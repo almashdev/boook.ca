@@ -4,25 +4,25 @@ import { motion } from "framer-motion"
 
 const steps = [
   {
-    number: "01",
-    title: "List",
-    description: "Share your property or vehicle details with us. We handle the rest — photography, listing optimization, and pricing strategy.",
+    number: "1",
+    title: "You List",
+    description: "Share your property or vehicle with us",
   },
   {
-    number: "02",
+    number: "2",
     title: "We Manage",
-    description: "Our team takes care of everything: guest communication, turnovers, maintenance, and 24/7 support.",
+    description: "We handle everything. Guests, logistics, maintenance.",
   },
   {
-    number: "03",
+    number: "3",
     title: "You Earn",
-    description: "Sit back and receive your monthly payouts. Track performance through transparent reporting.",
+    description: "Receive monthly payouts and reporting.",
   },
 ]
 
 export function HowItWorks() {
   return (
-    <section className="py-24 px-6 bg-secondary">
+    <section className="py-24 px-6 bg-[#0A0A0A]">
       <div className="container mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 40 }}
@@ -31,12 +31,9 @@ export function HowItWorks() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground mb-4">
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-white mb-4">
             How It Works
           </h2>
-          <p className="text-lg text-muted-foreground">
-            Simple, transparent, and hassle-free
-          </p>
         </motion.div>
 
         <div className="grid md:grid-cols-3 gap-12">
@@ -49,14 +46,14 @@ export function HowItWorks() {
               transition={{ duration: 0.6, delay: index * 0.15 }}
               className="relative"
             >
-              <span className="text-7xl font-bold text-foreground/10 absolute -top-4 -left-2">
+              <span className="text-8xl font-bold text-white/8 absolute -top-4 -left-2 select-none">
                 {step.number}
               </span>
-              <div className="relative pt-8">
-                <h3 className="text-2xl font-semibold text-foreground mb-4">
+              <div className="relative pt-10">
+                <h3 className="text-2xl font-semibold text-white mb-4">
                   {step.title}
                 </h3>
-                <p className="text-muted-foreground leading-relaxed">
+                <p className="text-white/60 leading-relaxed">
                   {step.description}
                 </p>
               </div>
