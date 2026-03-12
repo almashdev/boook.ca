@@ -30,9 +30,9 @@ export function Footer() {
           {/* Logo & Tagline */}
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="text-2xl font-bold tracking-tight mb-4 flex items-baseline">
-              <span>BO</span>
+              <span>BOO</span>
               <span className="text-[#C9A84C]">O</span>
-              <span>OK</span>
+              <span>K</span>
             </Link>
             <p className="text-white/60 text-sm leading-relaxed mt-4">
               Book with more. Premium hospitality and mobility management across the GTA and US markets.
