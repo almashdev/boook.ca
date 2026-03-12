@@ -6,9 +6,6 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  experimental: {
-    turbopackUseSystemTlsCerts: true,
-  },
   async redirects() {
     return [
       { source: "/for-owners", destination: "/owners", permanent: true },
