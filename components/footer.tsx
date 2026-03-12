@@ -1,25 +1,24 @@
 "use client"
 
 import Link from "next/link"
-import { Instagram, Linkedin, Twitter } from "lucide-react"
+import { TripleO } from "@/components/TripleO"
 
 const footerLinks = {
-  owners: [
-    { href: "/for-owners", label: "Property" },
-    { href: "/for-vehicles", label: "Vehicles" },
-    { href: "/for-investors", label: "Investors" },
-  ],
-  guests: [
-    { href: "/concierge", label: "Concierge" },
-    { href: "/calculator", label: "Calculator" },
-  ],
-  company: [
-    { href: "/about", label: "About" },
+  explore: [
+    { href: "/", label: "Home" },
+    { href: "/book", label: "Book" },
+    { href: "/owners", label: "For Owners" },
     { href: "/contact", label: "Contact" },
   ],
-  legal: [
-    { href: "/privacy", label: "Privacy" },
-    { href: "/terms", label: "Terms" },
+  services: [
+    { href: "/owners#property-owners", label: "Property Management" },
+    { href: "/owners#vehicle-owners", label: "Vehicle Management" },
+    { href: "/owners#investors", label: "Investors" },
+    { href: "/owners#concierge-partner", label: "Concierge" },
+  ],
+  connect: [
+    { href: "mailto:info@boook.ca", label: "info@boook.ca" },
+    { href: "https://wa.me/14161234567", label: "WhatsApp", external: true },
   ],
 }
 
@@ -27,29 +26,28 @@ export function Footer() {
   return (
     <footer className="bg-[#0A0A0A] text-white">
       <div className="container mx-auto px-6 py-16">
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-8 mb-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
           {/* Logo & Tagline */}
-          <div className="col-span-2">
-            <Link href="/" className="text-2xl font-bold tracking-tight mb-4 block">
-              BOOOK
+          <div className="col-span-2 md:col-span-1">
+            <Link href="/" className="text-2xl font-bold tracking-tight mb-4 flex items-baseline">
+              <span>BOO</span>
+              <span className="text-[#C9A84C]">O</span>
+              <span>K</span>
             </Link>
-            <p className="text-white/60 text-sm leading-relaxed">
+            <p className="text-white/60 text-sm leading-relaxed mt-4">
               Book with more. Premium hospitality and mobility management across the GTA and US markets.
             </p>
           </div>
 
-          {/* Owners */}
+          {/* Explore */}
           <div>
             <h4 className="text-sm font-semibold uppercase tracking-wider text-white/40 mb-4">
-              Owners
+              Explore
             </h4>
             <ul className="flex flex-col gap-3">
-              {footerLinks.owners.map((link) => (
+              {footerLinks.explore.map((link) => (
                 <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-white/70 hover:text-white transition-colors"
-                  >
+                  <Link href={link.href} className="text-sm text-white/70 hover:text-white transition-colors">
                     {link.label}
                   </Link>
                 </li>
@@ -57,18 +55,15 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Guests */}
+          {/* Services */}
           <div>
             <h4 className="text-sm font-semibold uppercase tracking-wider text-white/40 mb-4">
-              Guests
+              Services
             </h4>
             <ul className="flex flex-col gap-3">
-              {footerLinks.guests.map((link) => (
+              {footerLinks.services.map((link) => (
                 <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-white/70 hover:text-white transition-colors"
-                  >
+                  <Link href={link.href} className="text-sm text-white/70 hover:text-white transition-colors">
                     {link.label}
                   </Link>
                 </li>
@@ -76,92 +71,52 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Company */}
+          {/* Connect */}
           <div>
             <h4 className="text-sm font-semibold uppercase tracking-wider text-white/40 mb-4">
-              Company
+              Connect
             </h4>
             <ul className="flex flex-col gap-3">
-              {footerLinks.company.map((link) => (
+              {footerLinks.connect.map((link) => (
                 <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-white/70 hover:text-white transition-colors"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Legal */}
-          <div>
-            <h4 className="text-sm font-semibold uppercase tracking-wider text-white/40 mb-4">
-              Legal
-            </h4>
-            <ul className="flex flex-col gap-3">
-              {footerLinks.legal.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-white/70 hover:text-white transition-colors"
-                  >
-                    {link.label}
-                  </Link>
+                  {"external" in link && link.external ? (
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-white/70 hover:text-white transition-colors"
+                    >
+                      {link.label}
+                    </a>
+                  ) : (
+                    <a
+                      href={link.href}
+                      className="text-sm text-white/70 hover:text-white transition-colors"
+                    >
+                      {link.label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
           </div>
         </div>
 
-        {/* Social Icons */}
-        <div className="flex items-center gap-4 mb-8">
-          <a
-            href="https://instagram.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-2 text-white/60 hover:text-white transition-colors"
-            aria-label="Instagram"
-          >
-            <Instagram className="w-5 h-5" />
-          </a>
-          <a
-            href="https://twitter.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-2 text-white/60 hover:text-white transition-colors"
-            aria-label="Twitter"
-          >
-            <Twitter className="w-5 h-5" />
-          </a>
-          <a
-            href="https://linkedin.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-2 text-white/60 hover:text-white transition-colors"
-            aria-label="LinkedIn"
-          >
-            <Linkedin className="w-5 h-5" />
-          </a>
+        {/* TripleO Divider */}
+        <div className="text-white/20 mb-8">
+          <TripleO />
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-sm text-white/40">
-            &copy; 2025 BOOOK. All rights reserved.
+            &copy; 2025 BOOOK &middot; boook.ca
           </p>
-          <p className="text-sm text-white/40">
-            boook.ca
-          </p>
+          <div className="flex gap-6">
+            <Link href="/privacy" className="text-sm text-white/40 hover:text-white/60 transition-colors">Privacy</Link>
+            <Link href="/terms" className="text-sm text-white/40 hover:text-white/60 transition-colors">Terms</Link>
+          </div>
         </div>
-      </div>
-
-      {/* Triple O Motif - Subtle */}
-      <div className="flex justify-center pb-8 gap-2">
-        <div className="w-2 h-2 rounded-full bg-white/10" />
-        <div className="w-2 h-2 rounded-full bg-white/10" />
-        <div className="w-2.5 h-2.5 rounded-full bg-[#C9A84C]/30" />
       </div>
     </footer>
   )
