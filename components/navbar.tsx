@@ -38,9 +38,9 @@ export function Navbar() {
       >
         <nav className="container mx-auto px-6 py-4 flex items-center justify-between">
           <Link href="/" className="text-2xl font-bold tracking-tight text-white flex items-baseline">
-            <span>BO</span>
+            <span>BOO</span>
             <span className="text-[#C9A84C]">O</span>
-            <span>OK</span>
+            <span>K</span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -84,9 +84,9 @@ export function Navbar() {
                   className="text-2xl font-bold tracking-tight text-white flex items-baseline"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
-                  <span>BO</span>
+                  <span>BOO</span>
                   <span className="text-[#C9A84C]">O</span>
-                  <span>OK</span>
+                  <span>K</span>
                 </Link>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}

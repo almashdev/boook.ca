@@ -55,12 +55,12 @@ function useCountUp(target: number, duration = 400) {
   return display
 }
 
-function ResultRow({ label, value }: { label: string; value: number }) {
+function ResultRow({ label, value, negative }: { label: string; value: number; negative?: boolean }) {
   const display = useCountUp(value)
   return (
     <div className="flex justify-between items-center py-3 border-b border-gray-100 last:border-0">
       <span className="text-gray-600 text-sm">{label}</span>
-      <span className="font-semibold text-[#0A0A0A]">{fmt(display)}</span>
+      <span className={`font-semibold ${negative ? "text-red-500" : "text-[#0A0A0A]"}`}>{negative ? `-${fmt(display)}` : fmt(display)}</span>
     </div>
   )
 }
@@ -215,7 +215,7 @@ function PropertyTab() {
           <ResultRow label="Gross Monthly Revenue" value={gross} />
           <ResultRow label="Est. Bookings / Month" value={bookings} />
           <ResultRow label="Cleaning Revenue" value={cleaningRev} />
-          <ResultRow label={`BOOOK Fee (${Math.round(mgmtPct * 100)}%)`} value={boookFee} />
+          <ResultRow label={`BOOOK Fee (${Math.round(mgmtPct * 100)}%)`} value={boookFee} negative />
           <ResultRow label="Net Owner Payout" value={netOwner} />
           <div className="mt-6 p-4 bg-[#0A0A0A]">
             <div className="flex justify-between items-center">
@@ -334,8 +334,8 @@ function VehicleTab() {
         <div className="bg-gray-50 p-8">
           <h4 className="font-semibold text-[#0A0A0A] mb-6">Your Estimate</h4>
           <ResultRow label="Gross Monthly Revenue" value={gross} />
-          <ResultRow label={`BOOOK Fee (${Math.round(mgmtPct * 100)}%)`} value={boookFee} />
-          <ResultRow label="Insurance" value={monthlyInsurance} />
+          <ResultRow label={`BOOOK Fee (${Math.round(mgmtPct * 100)}%)`} value={boookFee} negative />
+          <ResultRow label="Insurance" value={monthlyInsurance} negative />
           <ResultRow label="Net Monthly Payout" value={net} />
           <div className="mt-6 p-4 bg-[#0A0A0A]">
             <div className="flex justify-between items-center">
@@ -364,12 +364,13 @@ export function Calculator() {
   const [tab, setTab] = useState<"property" | "vehicle">("property")
 
   return (
-    <section id="calculator" className="py-24 px-6 bg-white">
+    <section id="calculator" className="py-24 px-6" style={{backgroundColor:"#F8F7F5"}}> 
       <div className="container mx-auto">
         <div className="mb-12">
           <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-[#0A0A0A] mb-4">
             What could you be earning?
           </h2>
+          <p className="text-gray-500 mt-3">Estimate your monthly income from properties or vehicles.</p>
         </div>
 
         {/* Tabs */}
