@@ -5,22 +5,31 @@ import { Instagram, Linkedin, Twitter } from "lucide-react"
 
 const footerLinks = {
   owners: [
-    { href: "/for-owners", label: "Property" },
-    { href: "/for-vehicles", label: "Vehicles" },
-    { href: "/for-investors", label: "Investors" },
+    { href: "/owners#property-owners", label: "Property" },
+    { href: "/owners#vehicle-owners", label: "Vehicles" },
+    { href: "/owners#investors", label: "Investors" },
   ],
   guests: [
-    { href: "/concierge", label: "Concierge" },
-    { href: "/calculator", label: "Calculator" },
+    { href: "/book", label: "Browse Listings" },
+    { href: "/#calculator", label: "Calculator" },
   ],
   company: [
-    { href: "/about", label: "About" },
-    { href: "/contact", label: "Contact" },
+    { href: "/contact", label: "About & Contact" },
   ],
   legal: [
     { href: "/privacy", label: "Privacy" },
     { href: "/terms", label: "Terms" },
   ],
+}
+
+function TripleODivider({ className = "" }: { className?: string }) {
+  return (
+    <div className={`flex justify-center items-center gap-3 ${className}`}>
+      <div className="w-2 h-2 rounded-full border border-[#CCCCCC]" />
+      <div className="w-2 h-2 rounded-full border border-[#CCCCCC]" />
+      <div className="w-2 h-2 rounded-full border border-[#CCCCCC]" />
+    </div>
+  )
 }
 
 export function Footer() {
@@ -31,7 +40,9 @@ export function Footer() {
           {/* Logo & Tagline */}
           <div className="col-span-2">
             <Link href="/" className="text-2xl font-bold tracking-tight mb-4 block">
-              BOOOK
+              <span className="text-white">BO</span>
+              <span className="text-[#C9A84C]">O</span>
+              <span className="text-white">OK</span>
             </Link>
             <p className="text-white/60 text-sm leading-relaxed">
               Book with more. Premium hospitality and mobility management across the GTA and US markets.
@@ -146,22 +157,18 @@ export function Footer() {
           </a>
         </div>
 
+        {/* Triple O Divider */}
+        <TripleODivider className="py-6" />
+
         {/* Bottom Bar */}
-        <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-sm text-white/40">
-            &copy; 2025 BOOOK. All rights reserved.
+            &copy; 2026 BOOOK. All rights reserved.
           </p>
           <p className="text-sm text-white/40">
             boook.ca
           </p>
         </div>
-      </div>
-
-      {/* Triple O Motif - Subtle */}
-      <div className="flex justify-center pb-8 gap-2">
-        <div className="w-2 h-2 rounded-full bg-white/10" />
-        <div className="w-2 h-2 rounded-full bg-white/10" />
-        <div className="w-2.5 h-2.5 rounded-full bg-[#C9A84C]/30" />
       </div>
     </footer>
   )

@@ -2,36 +2,34 @@
 
 import { motion } from "framer-motion"
 
-const stats = [
-  { value: "7+", label: "Years Property Rental" },
-  { value: "9+", label: "Years Maintenance" },
-  { value: "5+", label: "Years Vehicle Rental" },
-  { value: "GTA + USA", label: "Markets Served" },
-]
+const marqueeText = "7+ Years Property Rental  ·  9+ Years Maintenance  ·  5+ Years Vehicle Rental  ·  GTA + USA Markets  ·  "
 
 export function SocialProof() {
+  // Repeat the text 4 times for seamless loop
+  const repeatedText = marqueeText.repeat(4)
+
   return (
-    <section className="py-16 px-6 bg-[#0A0A0A]">
-      <div className="container mx-auto">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-          {stats.map((stat, index) => (
-            <motion.div
-              key={stat.label}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              className="text-center"
-            >
-              <p className="text-3xl md:text-4xl font-bold text-white mb-2">
-                {stat.value}
-              </p>
-              <p className="text-sm text-white/60">
-                {stat.label}
-              </p>
-            </motion.div>
-          ))}
-        </div>
+    <section className="py-8 bg-[#0A0A0A] overflow-hidden">
+      <div className="relative">
+        <motion.div
+          animate={{ x: [0, -50 * marqueeText.length] }}
+          transition={{
+            x: {
+              repeat: Infinity,
+              repeatType: "loop",
+              duration: 30,
+              ease: "linear",
+            },
+          }}
+          className="flex whitespace-nowrap"
+        >
+          <span className="text-sm md:text-base text-white/60 font-medium tracking-wider">
+            {repeatedText}
+          </span>
+          <span className="text-sm md:text-base text-white/60 font-medium tracking-wider">
+            {repeatedText}
+          </span>
+        </motion.div>
       </div>
     </section>
   )

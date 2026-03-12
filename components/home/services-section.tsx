@@ -2,26 +2,23 @@
 
 import { motion } from "framer-motion"
 import { Home, Car, Sparkles } from "lucide-react"
-import Link from "next/link"
+import { TripleODivider } from "@/components/triple-o-divider"
 
 const services = [
   {
     icon: Home,
     title: "Property Management",
-    description: "Full-service Airbnb and short-term rental management for property owners.",
-    href: "/for-owners",
+    description: "Full-service Airbnb management. Listing to payout.",
   },
   {
     icon: Car,
     title: "Vehicle Management",
-    description: "End-to-end Turo-style vehicle rental management from listing to delivery.",
-    href: "/for-vehicles",
+    description: "Turo-style operations. Your car earns while it sits.",
   },
   {
     icon: Sparkles,
     title: "Concierge Services",
-    description: "Premium experiences for guests including yacht rentals, event access, and more.",
-    href: "/concierge",
+    description: "Premium experiences for your guests.",
   },
 ]
 
@@ -52,25 +49,20 @@ export function ServicesSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.6, delay: index * 0.1 }}
+              className="p-8 border border-border bg-card text-center"
             >
-              <Link 
-                href={service.href}
-                className="group block p-8 border border-border bg-card hover:border-accent transition-colors h-full"
-              >
-                <service.icon className="w-10 h-10 text-accent mb-6" />
-                <h3 className="text-xl font-semibold text-foreground mb-3 group-hover:text-accent transition-colors">
-                  {service.title}
-                </h3>
-                <p className="text-muted-foreground mb-4">
-                  {service.description}
-                </p>
-                <span className="text-sm font-medium text-foreground group-hover:text-accent transition-colors">
-                  Learn more &rarr;
-                </span>
-              </Link>
+              <service.icon className="w-10 h-10 text-accent mb-6 mx-auto" />
+              <h3 className="text-xl font-semibold text-foreground mb-3">
+                {service.title}
+              </h3>
+              <p className="text-muted-foreground">
+                {service.description}
+              </p>
             </motion.div>
           ))}
         </div>
+
+        <TripleODivider className="mt-16" />
       </div>
     </section>
   )

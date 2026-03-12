@@ -7,14 +7,20 @@ import { Menu, X } from "lucide-react"
 
 const navItems = [
   { href: "/", label: "Home" },
-  { href: "/for-owners", label: "For Owners" },
-  { href: "/for-vehicles", label: "For Vehicles" },
-  { href: "/for-investors", label: "For Investors" },
-  { href: "/concierge", label: "Concierge" },
-  { href: "/calculator", label: "Calculator" },
-  { href: "/about", label: "About" },
+  { href: "/book", label: "Book" },
+  { href: "/owners", label: "For Owners" },
   { href: "/contact", label: "Contact" },
 ]
+
+function BrandLogo() {
+  return (
+    <span className="text-2xl font-bold tracking-tight">
+      <span className="text-foreground">BO</span>
+      <span className="text-[#C9A84C]">O</span>
+      <span className="text-foreground">OK</span>
+    </span>
+  )
+}
 
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false)
@@ -41,8 +47,8 @@ export function Navbar() {
         }`}
       >
         <nav className="container mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="text-2xl font-bold tracking-tight text-foreground">
-            BOOOK
+          <Link href="/">
+            <BrandLogo />
           </Link>
 
           {/* Desktop Navigation */}
@@ -83,10 +89,9 @@ export function Navbar() {
               <div className="flex items-center justify-between px-6 py-4 border-b border-border">
                 <Link
                   href="/"
-                  className="text-2xl font-bold tracking-tight text-foreground"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
-                  BOOOK
+                  <BrandLogo />
                 </Link>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
