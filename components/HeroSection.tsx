@@ -73,9 +73,9 @@ export function HeroSection() {
       slots.forEach((slot, i) => {
         const diff = i - activeIdx
         if (diff === 0) {
-          gsap.to(slot, { opacity: 1, fontSize: "clamp(1.5rem, 4.5vw, 6rem)", filter: "blur(0px)", duration: 0.25, ease: "power3.out" })
+          gsap.to(slot, { opacity: 1, fontSize: "clamp(2.5rem, 5vw, 6rem)", filter: "blur(0px)", duration: 0.25, ease: "power3.out" })
         } else if (Math.abs(diff) === 1) {
-          gsap.to(slot, { opacity: 0.3, fontSize: "clamp(1rem, 3.3vw, 4.5rem)", filter: "blur(1px)", duration: 0.25, ease: "power3.out" })
+          gsap.to(slot, { opacity: 0.3, fontSize: "clamp(1.875rem, 3.75vw, 4.5rem)", filter: "blur(1px)", duration: 0.25, ease: "power3.out" })
         } else {
           gsap.to(slot, { opacity: 0, duration: 0.15 })
         }
@@ -187,51 +187,50 @@ export function HeroSection() {
           top: 0,
         }}
       >
-        {/* ── Left column: "book" + "with an extra" ─────── */}
+        {/* ── Single row: "book with an extra" + word wheel ── */}
         <div
-          ref={leftColRef}
-          className="absolute inset-y-0 left-0 flex items-center pl-8 md:pl-16 lg:pl-24"
+          className="absolute inset-0 flex items-center pl-8 md:pl-16 lg:pl-24"
           style={{
-            width: "55%",
             opacity: isMobile && showBoook ? 0 : 1,
             transition: isMobile ? "opacity 0.4s ease" : undefined,
           }}
         >
-          <div className="flex items-baseline gap-4 whitespace-nowrap">
-          {/* "book" — the word that will animate into BOOOK */}
-          <span
-            ref={bookWordRef}
-            className="font-bold text-white leading-none inline-block"
-            style={{
-              fontSize: "clamp(1.5rem, 4.5vw, 6rem)",
-              transformOrigin: "left center",
-            }}
+          {/* Left: "book" + "with an extra" */}
+          <div
+            ref={leftColRef}
+            className="flex items-baseline gap-4 whitespace-nowrap flex-shrink-0"
           >
-            book
-          </span>
+            {/* "book" — the word that will animate into BOOOK */}
+            <span
+              ref={bookWordRef}
+              className="font-bold text-white leading-none inline-block"
+              style={{
+                fontSize: "clamp(2.5rem, 5vw, 6rem)",
+                transformOrigin: "left center",
+              }}
+            >
+              book
+            </span>
 
-          {/* "with an extra" — fades out during merge */}
-          <span
-            ref={subtextRef}
-            className="font-bold text-white leading-none"
-            style={{ fontSize: "clamp(1.5rem, 4.5vw, 6rem)" }}
-          >
-            with an extra
-          </span>
+            {/* "with an extra" — fades out during merge */}
+            <span
+              ref={subtextRef}
+              className="font-bold text-white leading-none"
+              style={{ fontSize: "clamp(2.5rem, 5vw, 6rem)" }}
+            >
+              with an extra
+            </span>
           </div>
-        </div>
 
-        {/* ── Right column: word wheel ─────────────────── */}
-        <div
-          ref={rightColRef}
-          className="absolute inset-y-0 right-0 flex items-center justify-start pr-8 md:pr-16 lg:pr-24"
-          style={{
-            left: "55%",
-            overflow: "hidden",
-            opacity: isMobile && showBoook ? 0 : 1,
-            transition: isMobile ? "opacity 0.4s ease" : undefined,
-          }}
-        >
+          {/* Word-space gap */}
+          <div className="flex-shrink-0 ml-4 md:ml-6 lg:ml-8" />
+
+          {/* Right: word wheel */}
+          <div
+            ref={rightColRef}
+            className="flex-shrink-0"
+            style={{ overflow: "hidden" }}
+          >
           {/* 3-slot clip window */}
           <div style={{ height: `${SLOT_H * 3}px`, overflow: "hidden" }}>
             <div
@@ -250,7 +249,7 @@ export function HeroSection() {
                 const isGoldO = word === "o"
                 const style = isMobile ? getMobileSlotStyle(i) : {
                   opacity: i === 0 ? 1 : 0.3,
-                  fontSize: i === 0 ? "clamp(1.5rem, 4.5vw, 6rem)" : "clamp(1rem, 3.3vw, 4.5rem)",
+                  fontSize: i === 0 ? "clamp(2.5rem, 5vw, 6rem)" : "clamp(1.875rem, 3.75vw, 4.5rem)",
                   filter: i === 0 ? "blur(0px)" : "blur(1px)",
                 }
                 return (
@@ -274,6 +273,7 @@ export function HeroSection() {
                 )
               })}
             </div>
+          </div>
           </div>
         </div>
 
