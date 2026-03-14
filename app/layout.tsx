@@ -1,26 +1,48 @@
 import type { Metadata } from 'next'
 import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Navbar } from '@/components/navbar'
 import { Footer } from '@/components/footer'
 import { WhatsAppButton } from '@/components/whatsapp-button'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'BOOOK | Book With More',
-  description: 'Premium hospitality and mobility management. Property rentals, vehicle management, and concierge services across the GTA and US markets.',
-  keywords: ['Airbnb management', 'property management', 'vehicle rental', 'Turo management', 'short-term rental', 'concierge services', 'Toronto', 'GTA'],
-  authors: [{ name: 'BOOOK' }],
+  metadataBase: new URL('https://boook.ca'),
+  title: {
+    default: 'BOOOK — Book an Extra Night, Stay, or Experience',
+    template: '%s | BOOOK',
+  },
+  description: 'Full-service short-term rental and vehicle management across Toronto, the GTA, and US markets. Properties, vehicles, boats, clubs, and events — all managed by BOOOK.',
+  keywords: [
+    'Airbnb management Toronto', 'short-term rental management GTA',
+    'Turo management Toronto', 'property management Toronto',
+    'vehicle rental management', 'concierge services Toronto',
+    'STR management', 'BOOOK',
+  ],
+  authors: [{ name: 'BOOOK', url: 'https://boook.ca' }],
+  creator: 'BOOOK',
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
+  },
+  icons: {
+    icon: '/icon.svg',
+    apple: '/apple-icon.png',
+  },
   openGraph: {
-    title: 'BOOOK | Book With More',
-    description: 'Premium hospitality and mobility management across the GTA and US markets.',
+    title: 'BOOOK — Book an Extra Night, Stay, or Experience',
+    description: 'Full-service short-term rental and vehicle management across Toronto, the GTA, and US markets.',
     url: 'https://boook.ca',
     siteName: 'BOOOK',
+    locale: 'en_CA',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'BOOOK | Book With More',
-    description: 'Premium hospitality and mobility management across the GTA and US markets.',
+    title: 'BOOOK — Book an Extra Night, Stay, or Experience',
+    description: 'Full-service short-term rental and vehicle management across Toronto, the GTA, and US markets.',
+    creator: '@boookca',
   },
 }
 
@@ -39,6 +61,7 @@ export default function RootLayout({
         <Footer />
         <WhatsAppButton />
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   )
