@@ -203,7 +203,7 @@ export function HeroSection() {
             ref={bookWordRef}
             className="font-bold text-white leading-none inline-block"
             style={{
-              fontSize: "6rem",
+              fontSize: "clamp(1.5rem, 4.5vw, 6rem)",
               transformOrigin: "left center",
             }}
           >
@@ -214,7 +214,7 @@ export function HeroSection() {
           <span
             ref={subtextRef}
             className="font-bold text-white leading-none"
-            style={{ fontSize: "6rem" }}
+            style={{ fontSize: "clamp(1.5rem, 4.5vw, 6rem)" }}
           >
             with an extra
           </span>
@@ -250,7 +250,7 @@ export function HeroSection() {
                 const isGoldO = word === "o"
                 const style = isMobile ? getMobileSlotStyle(i) : {
                   opacity: i === 0 ? 1 : 0.3,
-                  fontSize: i === 0 ? "6rem" : "4.5rem",
+                  fontSize: i === 0 ? "clamp(1.5rem, 4.5vw, 6rem)" : "clamp(1rem, 3.3vw, 4.5rem)",
                   filter: i === 0 ? "blur(0px)" : "blur(1px)",
                 }
                 return (
