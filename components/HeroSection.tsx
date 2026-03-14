@@ -197,7 +197,7 @@ export function HeroSection() {
             transition: isMobile ? "opacity 0.4s ease" : undefined,
           }}
         >
-          <div className="flex items-baseline justify-between w-full pr-8 md:pr-16 lg:pr-24">
+          <div className="flex items-baseline gap-4 whitespace-nowrap">
           {/* "book" — the word that will animate into BOOOK */}
           <span
             ref={bookWordRef}
@@ -213,7 +213,7 @@ export function HeroSection() {
           {/* "with an extra" — fades out during merge */}
           <span
             ref={subtextRef}
-            className="text-white/50 font-light"
+            className="font-bold text-white leading-none"
             style={{ fontSize: "6rem" }}
           >
             with an extra
