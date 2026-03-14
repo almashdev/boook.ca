@@ -73,9 +73,9 @@ export function HeroSection() {
       slots.forEach((slot, i) => {
         const diff = i - activeIdx
         if (diff === 0) {
-          gsap.to(slot, { opacity: 1, fontSize: "6rem", filter: "blur(0px)", duration: 0.25, ease: "power3.out" })
+          gsap.to(slot, { opacity: 1, fontSize: "clamp(1.5rem, 4.5vw, 6rem)", filter: "blur(0px)", duration: 0.25, ease: "power3.out" })
         } else if (Math.abs(diff) === 1) {
-          gsap.to(slot, { opacity: 0.3, fontSize: "4.5rem", filter: "blur(1px)", duration: 0.25, ease: "power3.out" })
+          gsap.to(slot, { opacity: 0.3, fontSize: "clamp(1rem, 3.3vw, 4.5rem)", filter: "blur(1px)", duration: 0.25, ease: "power3.out" })
         } else {
           gsap.to(slot, { opacity: 0, duration: 0.15 })
         }
