@@ -26,8 +26,11 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true },
   },
+  alternates: {
+    canonical: 'https://boook.ca',
+  },
   icons: {
-    icon: '/icon.svg',
+    icon: [{ url: '/icon', type: 'image/png' }],
     apple: '/apple-icon.png',
   },
   openGraph: {
@@ -46,6 +49,23 @@ export const metadata: Metadata = {
   },
 }
 
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  name: 'BOOOK',
+  url: 'https://boook.ca',
+  logo: 'https://boook.ca/icon',
+  description: 'Full-service short-term rental and vehicle management across Toronto, the GTA, and US markets.',
+  areaServed: ['Toronto', 'Greater Toronto Area', 'United States'],
+  serviceType: [
+    'Airbnb Management',
+    'Short-Term Rental Management',
+    'Turo Vehicle Management',
+    'Concierge Services',
+  ],
+  sameAs: ['https://instagram.com/boookca'],
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -53,6 +73,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      </head>
       <body className="font-sans antialiased">
         <Navbar />
         <main>
