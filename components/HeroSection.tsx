@@ -142,13 +142,17 @@ export function HeroSection() {
         prevStep = step
 
         if (step < WORDS.length) {
-          // Reset reveal state if scrolling back
+          // Always kill in-flight merge tweens and restore state when scrolling back
+          gsap.killTweensOf([bookWord, subtext, leftCol, rightCol, boookReveal])
           if (boookReveal.style.display !== "none") {
-            gsap.to(boookReveal, { opacity: 0, duration: 0.2, onComplete: () => { boookReveal.style.display = "none" } })
-            gsap.to([leftCol, rightCol], { opacity: 1, duration: 0.3 })
-            gsap.set(bookWord, { clearProps: "all" })
-            gsap.set(subtext, { clearProps: "all" })
+            boookReveal.style.display = "none"
+            gsap.set(boookReveal, { opacity: 0 })
           }
+          gsap.set(leftCol, { opacity: 1 })
+          gsap.set(rightCol, { opacity: 1 })
+          // Only clear transform/opacity — never fontSize (that's React-managed)
+          gsap.set(bookWord, { clearProps: "transform,opacity,x,y,scale" })
+          gsap.set(subtext, { clearProps: "transform,opacity,x,y,scale" })
           gsap.to(reel, { y: SLOT_H * (1 - step), duration: 0.45, ease: "power3.out" })
           styleSlots(step)
           if (step > 0 && indicator) gsap.to(indicator, { opacity: 0, duration: 0.3 })
@@ -189,7 +193,7 @@ export function HeroSection() {
       >
         {/* ── Single row: "book with an extra" + word wheel ── */}
         <div
-          className="absolute inset-0 flex items-center pl-8 md:pl-16 lg:pl-24"
+          className="absolute inset-0 flex items-center justify-center px-8 md:px-16 lg:px-24"
           style={{
             opacity: isMobile && showBoook ? 0 : 1,
             transition: isMobile ? "opacity 0.4s ease" : undefined,
