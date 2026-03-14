@@ -65,7 +65,7 @@ export function HeroSection() {
 
     // Total snaps = words.length + 1 (the last "o" snap triggers the merge)
     const TOTAL = WORDS.length + 1 // 8 steps
-    gsap.set(reel, { y: 0 })
+    gsap.set(reel, { y: SLOT_H })
     gsap.set(boookReveal, { opacity: 0, display: "none" })
 
     const styleSlots = (activeIdx: number) => {
@@ -149,7 +149,7 @@ export function HeroSection() {
             gsap.set(bookWord, { clearProps: "all" })
             gsap.set(subtext, { clearProps: "all" })
           }
-          gsap.to(reel, { y: -step * SLOT_H, duration: 0.45, ease: "power3.out" })
+          gsap.to(reel, { y: SLOT_H * (1 - step), duration: 0.45, ease: "power3.out" })
           styleSlots(step)
           if (step > 0 && indicator) gsap.to(indicator, { opacity: 0, duration: 0.3 })
         } else {
@@ -202,7 +202,7 @@ export function HeroSection() {
             ref={bookWordRef}
             className="font-bold text-white leading-none inline-block"
             style={{
-              fontSize: "clamp(3rem,6vw,6rem)",
+              fontSize: "6rem",
               transformOrigin: "left center",
             }}
           >
