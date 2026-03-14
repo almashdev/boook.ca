@@ -190,13 +190,14 @@ export function HeroSection() {
         {/* ── Left column: "book" + "with an extra" ─────── */}
         <div
           ref={leftColRef}
-          className="absolute inset-y-0 left-0 flex flex-col justify-center pl-8 md:pl-16 lg:pl-24"
+          className="absolute inset-y-0 left-0 flex items-center pl-8 md:pl-16 lg:pl-24"
           style={{
             width: "55%",
             opacity: isMobile && showBoook ? 0 : 1,
             transition: isMobile ? "opacity 0.4s ease" : undefined,
           }}
         >
+          <div className="relative">
           {/* "book" — the word that will animate into BOOOK */}
           <span
             ref={bookWordRef}
@@ -212,10 +213,11 @@ export function HeroSection() {
           {/* "with an extra" — fades out during merge */}
           <div
             ref={subtextRef}
-            className="text-white/50 mt-2 font-light"
+            className="text-white/50 font-light absolute top-full mt-2"
             style={{ fontSize: "clamp(1rem,2vw,1.5rem)" }}
           >
             with an extra
+          </div>
           </div>
         </div>
 
