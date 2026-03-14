@@ -17,17 +17,17 @@ export function HeroAnimation() {
   })
 
   // Map scroll progress to word index
-  const wordProgress = useTransform(scrollYProgress, [0, 0.7], [0, cyclingWords.length])
-  
+  const wordProgress = useTransform(scrollYProgress, [0, 0.4], [0, cyclingWords.length])
+
   // Opacity for the cycling text
-  const cyclingOpacity = useTransform(scrollYProgress, [0.65, 0.75], [1, 0])
-  
+  const cyclingOpacity = useTransform(scrollYProgress, [0.38, 0.48], [1, 0])
+
   // Opacity and scale for the final BOOOK reveal
-  const boookOpacity = useTransform(scrollYProgress, [0.7, 0.85], [0, 1])
-  const boookScale = useTransform(scrollYProgress, [0.7, 0.85], [0.8, 1])
-  
+  const boookOpacity = useTransform(scrollYProgress, [0.44, 0.6], [0, 1])
+  const boookScale = useTransform(scrollYProgress, [0.44, 0.6], [0.8, 1])
+
   // Third O glow effect
-  const thirdOGlow = useTransform(scrollYProgress, [0.8, 1], [0, 1])
+  const thirdOGlow = useTransform(scrollYProgress, [0.58, 0.85], [0, 1])
 
   useEffect(() => {
     const unsubscribe = wordProgress.on("change", (latest) => {
@@ -46,23 +46,23 @@ export function HeroAnimation() {
           style={{ opacity: cyclingOpacity }}
           className="absolute inset-0 flex flex-col items-center justify-center"
         >
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight text-foreground text-center">
-            Book an extra
+          <h1 className="flex flex-col items-center md:flex-row md:items-baseline gap-2 md:gap-4 text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight text-foreground text-center md:text-left">
+            <span>Book an extra</span>
+            <div className="overflow-hidden" style={{ height: '1.15em' }}>
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={currentWordIndex}
+                  initial={{ y: '100%', opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: '-100%', opacity: 0 }}
+                  transition={{ duration: 0.25, ease: "easeOut" }}
+                  className="block text-accent"
+                >
+                  {cyclingWords[currentWordIndex]}
+                </motion.span>
+              </AnimatePresence>
+            </div>
           </h1>
-          <div className="h-20 md:h-28 lg:h-32 overflow-hidden mt-2">
-            <AnimatePresence mode="wait">
-              <motion.span
-                key={currentWordIndex}
-                initial={{ y: 60, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: -60, opacity: 0 }}
-                transition={{ duration: 0.4, ease: "easeOut" }}
-                className="block text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight text-accent"
-              >
-                {cyclingWords[currentWordIndex]}
-              </motion.span>
-            </AnimatePresence>
-          </div>
         </motion.div>
 
         {/* Final BOOOK Reveal */}
