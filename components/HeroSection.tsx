@@ -65,7 +65,7 @@ export function HeroSection() {
 
     // Total snaps = words.length + 1 (the last "o" snap triggers the merge)
     const TOTAL = WORDS.length + 1 // 8 steps
-    gsap.set(reel, { y: SLOT_H })
+    gsap.set(reel, { y: SLOT_H }) // center word[0] in middle slot
     gsap.set(boookReveal, { opacity: 0, display: "none" })
 
     const styleSlots = (activeIdx: number) => {
