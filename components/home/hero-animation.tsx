@@ -46,26 +46,25 @@ export function HeroAnimation() {
           style={{ opacity: cyclingOpacity }}
           className="absolute inset-0 flex flex-col items-center justify-center"
         >
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight text-foreground text-center px-4">
-            Book an extra{' '}
-            <span
-              className="inline-flex overflow-hidden text-accent"
-              style={{ height: '1.15em', verticalAlign: 'bottom' }}
-            >
+          <div className="flex items-end justify-center px-4">
+            <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight text-foreground leading-none whitespace-nowrap">
+              Book an extra&nbsp;
+            </h1>
+            <div className="overflow-hidden h-[3rem] md:h-[4.5rem] lg:h-[6rem]">
               <AnimatePresence mode="wait">
-                <motion.span
+                <motion.div
                   key={currentWordIndex}
                   initial={{ y: '100%' }}
                   animate={{ y: 0 }}
                   exit={{ y: '-100%' }}
                   transition={{ duration: 0.25, ease: "easeOut" }}
-                  className="inline-block"
+                  className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight text-accent leading-none whitespace-nowrap"
                 >
                   {cyclingWords[currentWordIndex]}
-                </motion.span>
+                </motion.div>
               </AnimatePresence>
-            </span>
-          </h1>
+            </div>
+          </div>
         </motion.div>
 
         {/* Final BOOOK Reveal */}
