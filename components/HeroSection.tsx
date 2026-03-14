@@ -8,8 +8,8 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger)
 }
 
-// Last word "o" triggers the BOOOK merge reveal
-const WORDS = ["night", "stay", "guest", "day", "km", "smile", "o"]
+// Last word "O" triggers the BOOOK merge reveal
+const WORDS = ["night", "stay", "guest", "day", "km", "smile", "O"]
 const SLOT_H = 120
 
 export function HeroSection() {
@@ -73,9 +73,9 @@ export function HeroSection() {
       slots.forEach((slot, i) => {
         const diff = i - activeIdx
         if (diff === 0) {
-          gsap.to(slot, { opacity: 1, fontSize: "clamp(2.5rem, 5vw, 6rem)", filter: "blur(0px)", duration: 0.25, ease: "power3.out" })
+          gsap.to(slot, { opacity: 1, fontSize: "clamp(2.5rem, 6vw, 9rem)", filter: "blur(0px)", duration: 0.25, ease: "power3.out" })
         } else if (Math.abs(diff) === 1) {
-          gsap.to(slot, { opacity: 0.3, fontSize: "clamp(1.875rem, 3.75vw, 4.5rem)", filter: "blur(1px)", duration: 0.25, ease: "power3.out" })
+          gsap.to(slot, { opacity: 0.3, fontSize: "clamp(1.875rem, 4.5vw, 6.75rem)", filter: "blur(1px)", duration: 0.25, ease: "power3.out" })
         } else {
           gsap.to(slot, { opacity: 0, duration: 0.15 })
         }
@@ -205,7 +205,7 @@ export function HeroSection() {
               ref={bookWordRef}
               className="font-bold text-white leading-none inline-block"
               style={{
-                fontSize: "clamp(2.5rem, 5vw, 6rem)",
+                fontSize: "clamp(2.5rem, 6vw, 9rem)",
                 transformOrigin: "left center",
               }}
             >
@@ -216,14 +216,14 @@ export function HeroSection() {
             <span
               ref={subtextRef}
               className="font-bold text-white leading-none"
-              style={{ fontSize: "clamp(2.5rem, 5vw, 6rem)" }}
+              style={{ fontSize: "clamp(2.5rem, 6vw, 9rem)" }}
             >
               with an extra
             </span>
           </div>
 
           {/* Word-space gap */}
-          <div className="flex-shrink-0 ml-4 md:ml-6 lg:ml-8" />
+          <div className="flex-shrink-0 ml-2" />
 
           {/* Right: word wheel */}
           <div
@@ -246,10 +246,10 @@ export function HeroSection() {
               }}
             >
               {WORDS.map((word, i) => {
-                const isGoldO = word === "o"
+                const isGoldO = word === "O"
                 const style = isMobile ? getMobileSlotStyle(i) : {
                   opacity: i === 0 ? 1 : 0.3,
-                  fontSize: i === 0 ? "clamp(2.5rem, 5vw, 6rem)" : "clamp(1.875rem, 3.75vw, 4.5rem)",
+                  fontSize: i === 0 ? "clamp(2.5rem, 6vw, 9rem)" : "clamp(1.875rem, 4.5vw, 6.75rem)",
                   filter: i === 0 ? "blur(0px)" : "blur(1px)",
                 }
                 return (
