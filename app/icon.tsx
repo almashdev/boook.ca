@@ -16,11 +16,7 @@ export default function Icon() {
         borderRadius: '6px',
       }}
     >
-      <div style={{ display: 'flex', color: 'white', fontSize: 11, fontWeight: 800, letterSpacing: '-0.3px' }}>
-        <span>BOO</span>
-        <span style={{ color: '#C9A84C' }}>O</span>
-        <span>K</span>
-      </div>
+      <span style={{ color: '#C9A84C', fontSize: 26, fontWeight: 800 }}>O</span>
     </div>,
     { ...size }
   )
