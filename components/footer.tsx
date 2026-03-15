@@ -18,7 +18,7 @@ const footerLinks = {
   ],
   connect: [
     { href: "mailto:info@boook.ca", label: "info@boook.ca" },
-    { href: "https://wa.me/14161234567", label: "WhatsApp", external: true },
+    { href: "https://wa.me/16475753377", label: "WhatsApp", external: true },
   ],
 }
 

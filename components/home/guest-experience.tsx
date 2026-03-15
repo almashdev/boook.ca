@@ -12,7 +12,7 @@ const perks = [
   {
     icon: MapPin,
     title: "Prime Locations",
-    description: "Properties in the best neighbourhoods — close to where you need to be.",
+    description: "Properties in the best neighbourhoods, close to where you need to be.",
   },
   {
     icon: Key,

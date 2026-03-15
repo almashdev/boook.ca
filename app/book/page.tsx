@@ -142,7 +142,7 @@ function InquiryModal({
             <h4 className="text-xl font-bold text-[#0A0A0A] mb-2">Something went wrong.</h4>
             <p className="text-gray-500 mb-6">Message us directly on WhatsApp.</p>
             <div className="flex flex-col gap-3">
-              <a href="https://wa.me/14161234567" target="_blank" rel="noopener noreferrer"
+              <a href="https://wa.me/16475753377" target="_blank" rel="noopener noreferrer"
                 className="px-6 py-3 bg-[#25D366] text-white font-medium text-center">
                 Message us directly
               </a>
@@ -346,7 +346,7 @@ export default function BookPage() {
           <div className="text-center py-24">
             <p className="text-xl font-semibold text-[#0A0A0A] mb-2">No listings found for those filters.</p>
             <p className="text-gray-500 mb-6">Try adjusting your dates or category, or message us directly.</p>
-            <a href="https://wa.me/14161234567" target="_blank" rel="noopener noreferrer"
+            <a href="https://wa.me/16475753377" target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-6 py-3 bg-[#25D366] text-white font-medium">
               Message us on WhatsApp
             </a>

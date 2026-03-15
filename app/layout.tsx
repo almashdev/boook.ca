@@ -9,10 +9,10 @@ import './globals.css'
 export const metadata: Metadata = {
   metadataBase: new URL('https://boook.ca'),
   title: {
-    default: 'BOOOK — Book an Extra Night, Stay, or Experience',
+    default: 'BOOOK: Book an Extra Night, Stay, or Experience',
     template: '%s | BOOOK',
   },
-  description: 'Full-service short-term rental and vehicle management across Toronto, the GTA, and US markets. Properties, vehicles, boats, clubs, and events — all managed by BOOOK.',
+  description: 'Full-service short-term rental and vehicle management across Toronto, the GTA, and US markets. Properties, vehicles, boats, clubs, and events, all managed by BOOOK.',
   keywords: [
     'Airbnb management Toronto', 'short-term rental management GTA',
     'Turo management Toronto', 'property management Toronto',
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     apple: '/apple-icon.png',
   },
   openGraph: {
-    title: 'BOOOK — Book an Extra Night, Stay, or Experience',
+    title: 'BOOOK: Book an Extra Night, Stay, or Experience',
     description: 'Full-service short-term rental and vehicle management across Toronto, the GTA, and US markets.',
     url: 'https://boook.ca',
     siteName: 'BOOOK',
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'BOOOK — Book an Extra Night, Stay, or Experience',
+    title: 'BOOOK: Book an Extra Night, Stay, or Experience',
     description: 'Full-service short-term rental and vehicle management across Toronto, the GTA, and US markets.',
     creator: '@boookca',
   },
