@@ -14,7 +14,7 @@ const testimonials = [
     role: "Car Owner",
   },
   {
-    quote: "Stayed, rented a boat, got club tables — all through one message. Insane experience.",
+    quote: "Stayed, rented a boat, got club tables, all through one message. Insane experience.",
     author: "Leila R.",
     role: "Guest",
   },
