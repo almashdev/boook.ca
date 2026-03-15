@@ -33,7 +33,7 @@ const FEE_TIERS = [
 const INVESTOR_STEPS = [
   { num: "1", title: "Market Analysis", desc: "We identify high-yield markets and property types based on live demand data." },
   { num: "2", title: "Acquisition Guidance", desc: "We advise on purchase price, location, and ROI projections before you commit." },
-  { num: "3", title: "Setup & Furnishing", desc: "Full turnkey setup — design, furnishing, photography, and listing creation." },
+  { num: "3", title: "Setup & Furnishing", desc: "Full turnkey setup: design, furnishing, photography, and listing creation." },
   { num: "4", title: "Listing Launch", desc: "Multi-platform launch across Airbnb, Vrbo, and direct booking channels." },
   { num: "5", title: "BOOOK Manages Everything", desc: "Ongoing management, reporting, and optimization from day one." },
 ]
@@ -57,7 +57,7 @@ const NAV_SECTIONS = [
 function WhatsAppButton({ label = "WhatsApp Us" }: { label?: string }) {
   return (
     <a
-      href="https://wa.me/14161234567"
+      href="https://wa.me/16475753377"
       target="_blank"
       rel="noopener noreferrer"
       className="inline-flex items-center gap-2 px-6 py-3 bg-[#25D366] text-white font-medium hover:bg-[#25D366]/90 transition-colors"
@@ -195,7 +195,7 @@ export default function OwnersPage() {
           </div>
 
           <p className="text-gray-600 mb-10 border-l-2 border-[#C9A84C] pl-4">
-            Operate under your own account or through BOOOK&apos;s managed fleet — your choice.
+            Operate under your own account or through BOOOK&apos;s managed fleet, your choice.
           </p>
 
           <div className="flex flex-wrap gap-4">
@@ -249,7 +249,7 @@ export default function OwnersPage() {
 
           <p className="text-gray-600 max-w-2xl mb-8 leading-relaxed">
             BOOOK&apos;s concierge network is available to partner hosts and operators. We handle
-            fulfillment — in-house or through our vetted partner network. You earn a revenue share
+            fulfillment, in-house or through our vetted partner network. You earn a revenue share
             on every booking your guests make.
           </p>
 

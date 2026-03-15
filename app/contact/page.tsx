@@ -102,7 +102,7 @@ export default function ContactPage() {
 
                 <div>
                   <a
-                    href="https://wa.me/14161234567"
+                    href="https://wa.me/16475753377"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-6 py-3 bg-[#25D366] text-white font-medium hover:bg-[#25D366]/90 transition-colors"
