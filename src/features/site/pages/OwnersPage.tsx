@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { WhatsApp, sendForm } from "@/features/site/SiteContext"
+import { WhatsApp, sendForm, tierLabel, useSite } from "@/features/site/SiteContext"
 import { Turnstile } from "@/features/site/Turnstile"
 import Link from "next/link"
 
@@ -24,12 +24,8 @@ const VEHICLE_SERVICES = [
   "Claims & Incident Support",
 ]
 
-const FEE_TIERS = [
-  { portfolio: "1 property", fee: "35%" },
-  { portfolio: "2 to 3 properties", fee: "28%" },
-  { portfolio: "4 to 6 properties", fee: "22%" },
-  { portfolio: "7 to 10 properties", fee: "18%" },
-  { portfolio: "11+ properties", fee: "15%" },
+const DEFAULT_FEE_TIERS = [
+  { from: 1, to: 1, pct: 35 }, { from: 2, to: 3, pct: 28 }, { from: 4, to: 6, pct: 22 }, { from: 7, to: 10, pct: 18 }, { from: 11, to: null, pct: 15 },
 ]
 
 const INVESTOR_STEPS = [
@@ -72,6 +68,9 @@ function WhatsAppButton({ label = "WhatsApp Us" }: { label?: string }) {
 }
 
 export default function OwnersPage() {
+  // the management fee by number of listings is a setting (Admin, Settings, fee_tiers)
+  const { feeTiers } = useSite()
+  const FEE_TIERS = (feeTiers.length ? feeTiers : DEFAULT_FEE_TIERS).map((t) => ({ portfolio: `${tierLabel(t)} ${t.from === 1 && t.to === 1 ? "property" : "properties"}`, fee: `${t.pct}%` }))
   const [stickyNavVisible, setStickyNavVisible] = useState(false)
   const [formData, setFormData] = useState({ name: "", email: "", business: "", message: "" })
   const [problem, setProblem] = useState("")
