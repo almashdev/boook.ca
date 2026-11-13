@@ -1,0 +1,41 @@
+import 'server-only';
+import { rpc } from '@/lib/db/repo';
+import type { PriceUnit } from '@/lib/money';
+
+// Public reads. Each is one database function; site-wide ones are kept for 30 seconds per instance and the last good
+// copy is served when the database is busy, so a crawl cannot take the site down.
+export interface Listing {
+  slug: string; category: 'property' | 'vehicle' | 'boat' | 'club' | 'event'; title: string; description: string; search_copy: string | null;
+  location: string; market: string; city_id: string | null; city: string | null; area_id: string | null; area: string | null;
+  price_cents: number; price_unit: PriceUnit; monthly_price_cents: number | null; max_guests: number; images: string[]; available: boolean; featured: boolean; is_sample: boolean;
+  property_type: string | null; property_type_label: string | null; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[];
+  house_rules: string | null; check_in_time: string | null; check_out_time: string | null; updated_at: string; taken?: Array<[string, string]>;
+}
+export interface Settings {
+  brand_name: string; contact_email: string; phone_e164: string | null; reply_promise: string | null; check_in_time: string; check_out_time: string;
+  deposit_rule: string | null; cancellation_rule: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>;
+  calculator: { property: Record<string, number>; vehicle: Record<string, number> }; categories: Array<{ id: string; label: string }>;
+  samples_visible: boolean; game_enabled: boolean; game_code_days: number; game_trigger_seconds: number;
+}
+export interface SeoPage { type: { id: string; label: string; plural: string }; place: { id: string; kind: 'city' | 'area'; name: string; city_id: string; city: string; region: string };
+  length: 'monthly' | null; count: number; facts: Array<[string, string]>; properties: Listing[]; lastmod: string; indexable: boolean; path: string }
+
+const TTL = 30_000;
+const kept = new Map<string, { at: number; value: unknown }>();
+async function shared<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const e = kept.get(key);
+  if (e && Date.now() - e.at < TTL) return e.value as T;
+  try { const value = await load(); kept.set(key, { at: Date.now(), value }); return value; }
+  catch (err) { if (e) return e.value as T; throw err; }
+}
+
+const FALLBACK: Settings = { brand_name: 'BOOOK', contact_email: 'hello@boook.ca', phone_e164: null, reply_promise: null, check_in_time: '16:00', check_out_time: '11:00', deposit_rule: null, cancellation_rule: null,
+  fee_tiers: [], calculator: { property: {}, vehicle: {} }, categories: [], samples_visible: false, game_enabled: false, game_code_days: 7, game_trigger_seconds: 15 };
+export const settings = (): Promise<Settings> => shared('settings', async () => ({ ...FALLBACK, ...(await rpc<Partial<Settings>>('public_settings')) })).catch(() => FALLBACK);
+export const catalogue = (): Promise<Listing[]> => shared('catalogue', () => rpc<Listing[]>('catalogue'));
+export const listingPage = (slug: string): Promise<Listing | null> => (/^[a-z0-9][a-z0-9-]{1,99}$/.test(slug) ? rpc<Listing | null>('listing_page', { p_slug: slug }) : Promise.resolve(null));
+export const seoPage = (type: string, length: string | null, place: string): Promise<SeoPage | null> =>
+  (/^[a-z][a-z0-9-]{1,79}$/.test(type) && /^[a-z][a-z0-9-]{1,79}$/.test(place) ? rpc<SeoPage | null>('seo_page', { p_type: type, p_length: length, p_place: place }) : Promise.resolve(null));
+export const gatedPages = (): Promise<Array<{ path: string; title: string; lastmod: string }>> => shared('gated', () => rpc<Array<{ path: string; title: string; lastmod: string }>>('seo_gated_list'));
+export const sitemapPages = (): Promise<Array<{ path: string; lastmod: string }>> => shared('sitemap', () => rpc<Array<{ path: string; lastmod: string }>>('sitemap_list'));
+export const myRequest = (token: string) => (/^[a-f0-9]{32,80}$/.test(token) ? rpc<Record<string, unknown> | null>('my_request', { p_token: token }) : Promise.resolve(null));

@@ -1,0 +1,25 @@
+import { organization, website } from '@almash/kit/seo';
+import { Navbar } from '@/features/site/navbar';
+import { Footer } from '@/features/site/footer';
+import { WhatsAppButton } from '@/features/site/whatsapp-button';
+import { SiteProvider } from '@/features/site/SiteContext';
+import { Beacon } from '@/features/site/Beacon';
+import { PrizeGame } from '@/features/site/PrizeGame';
+import { JsonLd } from '@/features/seo/JsonLd';
+import { SITE, SUMMARY } from '@/lib/site-seo';
+import { settings } from '@/server/public';
+
+export default async function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const s = await settings();
+  return (
+    <SiteProvider value={{ contactEmail: s.contact_email, phone: s.phone_e164, replyPromise: s.reply_promise, turnstileKey: process.env.TURNSTILE_SITE_KEY || null }}>
+      <JsonLd nodes={[organization(SITE, { description: SUMMARY, email: s.contact_email, phone: s.phone_e164 ?? undefined }), website(SITE)]} />
+      <Navbar />
+      <main>{children}</main>
+      <Footer />
+      <WhatsAppButton />
+      <Beacon />
+      {s.game_enabled && <PrizeGame afterSeconds={s.game_trigger_seconds} />}
+    </SiteProvider>
+  );
+}

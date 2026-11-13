@@ -1,0 +1,12 @@
+[
+  { "code": "stay_request_received", "to": "guest", "category": "transactional", "when": "A stay request is sent on a listing page" },
+  { "code": "stay_request_needs_info", "to": "guest", "category": "transactional", "when": "Staff ask the guest for more information" },
+  { "code": "stay_request_confirmed", "to": "guest", "category": "transactional", "when": "Staff confirm the dates" },
+  { "code": "stay_request_declined", "to": "guest", "category": "transactional", "when": "Staff decline the request" },
+  { "code": "stay_request_cancelled", "to": "guest", "category": "transactional", "when": "A request or stay is cancelled" },
+  { "code": "enquiry_received", "to": "customer", "category": "transactional", "when": "The contact form, a concierge partner form or a request on a sample listing is sent" },
+  { "code": "prize_code", "to": "customer", "category": "transactional", "when": "A prize is claimed in the game" },
+  { "code": "staff_stay_request_new", "to": "staff", "category": "staff", "when": "A stay request arrives" },
+  { "code": "staff_calendar_conflict", "to": "staff", "category": "staff", "when": "A stay request overlaps a block or another stay" },
+  { "code": "staff_enquiry_new", "to": "staff", "category": "staff", "when": "An enquiry or prize claim arrives" }
+]
