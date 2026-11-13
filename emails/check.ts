@@ -11,7 +11,7 @@ const mail = { name: 'Gina <b>Guest</b>', number: 'BK-10001', listing: 'Test Lof
   expires: '2026-11-20T15:00:00Z', message: 'Line one\nLine <two>', deposit: '$300.00', address: '1 Example Road', accessCode: '1234#', accessNotes: 'Lockbox', time: '16:00', reason: 'Line <two>' };
 const SAMPLE: Record<Code, unknown> = {
   stay_offer_sent: mail, stay_agreement_signed: mail, stay_confirmed: mail, payment_receipt: mail, payment_failed: mail, check_in_details: mail, check_in_soon: mail, check_out_due: mail, stay_cancelled_by_us: mail, stay_cancelled_paid: mail,
-  refund_issued: mail, deposit_declined: mail, deposit_released: mail, account_sign_in: { name: 'Gina', url: '/account/link/abc' }, staff_note: { title: 'Calendar feed failing', line: 'The Airbnb calendar for Test Loft could not be read three times.', url: '/admin/listings/x' },
+  refund_issued: mail, deposit_declined: mail, deposit_released: mail, deposit_charge: mail, late_check_out_notice: mail, late_check_out_fee: mail, guest_id_needed: mail, guest_id_refused: mail, account_sign_in: { name: 'Gina', url: '/account/link/abc' }, staff_note: { title: 'Calendar feed failing', line: 'The Airbnb calendar for Test Loft could not be read three times.', url: '/admin/listings/x' },
   stay_request_received: stay, stay_request_needs_info: stay, stay_request_confirmed: stay, stay_request_declined: stay, stay_request_cancelled: stay,
   enquiry_received: { name: 'Gina', about: 'a sample listing' }, prize_code: { name: 'Pat', prize: '10% off your first stay', code: 'BOOOK-ABC123', expires: '2026-12-01' },
   staff_stay_request_new: { number: 'BK-10001', listing: 'Test Loft', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, url: '/staff/requests/x' },

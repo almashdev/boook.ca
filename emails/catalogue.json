@@ -23,5 +23,10 @@
   {"code": "deposit_declined", "to": "guest", "category": "transactional", "when": "The card refuses the damage deposit hold"},
   {"code": "deposit_released", "to": "guest", "category": "transactional", "when": "Finance releases the damage deposit hold"},
   {"code": "account_sign_in", "to": "guest", "category": "transactional", "when": "A guest asks for a sign-in link"},
-  {"code": "staff_note", "to": "staff", "category": "staff", "when": "Calendar feed failing, payment failed, card dispute, guest asked to cancel"}
+  {"code": "staff_note", "to": "staff", "category": "staff", "when": "Calendar feed failing, payment failed, card dispute, guest asked to cancel"},
+  {"code": "deposit_charge", "to": "guest", "category": "transactional", "when": "Finance takes a charge after the stay from the damage deposit hold"},
+  {"code": "late_check_out_notice", "to": "guest", "category": "transactional", "when": "The check-out time and the grace minutes have passed and the stay is not checked out"},
+  {"code": "late_check_out_fee", "to": "guest", "category": "transactional", "when": "The late check-out fee is added to the stay"},
+  {"code": "guest_id_needed", "to": "guest", "category": "transactional", "when": "Check-in is near and the guest has not sent their photo ID"},
+  {"code": "guest_id_refused", "to": "guest", "category": "transactional", "when": "Staff cannot accept the guest's photo ID"}
 ]

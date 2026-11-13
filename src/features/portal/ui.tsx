@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ROLE_LABEL, type Role } from '@/server/session';
+import { CREW_PAGES, ROLE_LABEL, type Role } from '@/server/session';
 import { LiveRefresh } from './LiveRefresh';
 
 // The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
@@ -8,6 +8,7 @@ import { LiveRefresh } from './LiveRefresh';
 // reads a token, so the site and the portal change together. A status is always a word, never colour alone.
 const NAV: Array<{ href: string; label: string; roles?: Role[] }> = [
   { href: '/staff', label: 'Today' }, { href: '/staff/now', label: 'Now' }, { href: '/staff/requests', label: 'Requests' }, { href: '/staff/calendar', label: 'Calendar' },
+  { href: '/staff/turnovers', label: 'Turnovers', roles: ['admin', 'operations', 'guest_support', 'crew'] }, { href: '/staff/verify', label: 'Guest ID', roles: ['admin', 'guest_support', 'operations'] },
   { href: '/staff/unanswered', label: 'Unanswered' }, { href: '/staff/leads', label: 'Leads' }, { href: '/staff/phone', label: 'Phone' }, { href: '/staff/visitors', label: 'Visitors' },
   { href: '/staff/money', label: 'Money', roles: ['admin', 'finance'] }, { href: '/staff/alerts', label: 'Alerts' }, { href: '/staff/activity', label: 'Activity' },
   { href: '/admin/listings', label: 'Listings', roles: ['admin'] }, { href: '/admin/taxes', label: 'Taxes', roles: ['admin'] }, { href: '/admin/seo', label: 'SEO', roles: ['admin'] },
@@ -18,11 +19,11 @@ export function Shell({ role, current, children }: { role: Role; current: string
     <div className="min-h-screen bg-[var(--surface)] text-[var(--text)]">
       <header className="bg-[var(--black)] text-[var(--white)]">
         <div className="mx-auto max-w-7xl px-4 py-3 flex items-center justify-between gap-4">
-          <Link href="/staff" className="font-bold tracking-[0.3em]">BOO<span className="text-[var(--accent)]">O</span>K <span className="font-normal tracking-normal text-white/60 text-sm">{ROLE_LABEL[role]}</span></Link>
+          <Link href={role === 'crew' ? '/staff/turnovers' : '/staff'} className="font-bold tracking-[0.3em]">BOO<span className="text-[var(--accent)]">O</span>K <span className="font-normal tracking-normal text-white/60 text-sm">{ROLE_LABEL[role]}</span></Link>
           <form action="/sso/logout" method="post"><button className="text-sm text-white/80 underline">Sign out</button></form>
         </div>
         <nav aria-label="Portal" className="mx-auto max-w-7xl px-4 flex gap-1 overflow-x-auto">
-          {NAV.filter((n) => !n.roles || n.roles.includes(role)).map((n) => {
+          {NAV.filter((n) => (role === 'crew' ? CREW_PAGES.includes(n.href) : !n.roles || n.roles.includes(role))).map((n) => {
             const on = n.href === '/staff' ? current === '/staff' : current.startsWith(n.href);
             return <Link key={n.href} href={n.href} aria-current={on ? 'page' : undefined} className={`px-3 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 ${on ? 'border-[var(--accent)] text-white' : 'border-transparent text-white/60 hover:text-white'}`}>{n.label}</Link>;
           })}

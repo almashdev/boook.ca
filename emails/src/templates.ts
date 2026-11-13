@@ -82,6 +82,21 @@ export const TEMPLATES = {
     heading: 'Your card refused the damage deposit hold', lines: [hi(d.name), `Before check-in we place a hold of ${d.amount} on your card. It is not a charge. Your card refused it. Please reply to this email or call us so we can try another card before you arrive.`], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   deposit_released: ((d, c) => ({ subject: `Your damage deposit hold is released: ${d.number}`, category: 'transactional', block: {
     heading: 'Your deposit hold is released', lines: [hi(d.name), `Thank you for staying at ${d.listing}. The hold of ${d.amount} on your card is released. Your bank may take a few days to show it.`], facts: stayRows(d), button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  deposit_charge: ((d, c) => ({ subject: `A charge from your damage deposit: ${d.number}`, category: 'transactional', block: {
+    heading: 'We kept part of your deposit hold', lines: [hi(d.name), `After your stay at ${d.listing} our team checked the place. We have taken ${d.amount} from the damage deposit hold on your card for the reason below. The rest of the hold is released; your bank may take a few days to show it.`, 'If you have a question about this charge, reply to this email.'],
+    quote: d.reason, facts: [...stayRows(d), ['Charged', d.amount ?? '']], button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  late_check_out_notice: ((d, c) => ({ subject: `Check-out time has passed: ${d.listing}`, category: 'transactional', block: {
+    heading: 'Check-out time has passed', lines: [hi(d.name), `Check-out at ${d.listing} was at ${d.time ?? 'the time in your agreement'}. Our cleaning team is on the way to get the place ready for the next guests. Please leave as soon as you can, or reply to this email if something is wrong.`,
+      ...(d.amount ? [`A late check-out fee of ${d.amount} applies if you stay longer, as set out in your agreement.`] : [])], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  late_check_out_fee: ((d, c) => ({ subject: `Late check-out fee: ${d.number}`, category: 'transactional', block: {
+    heading: 'A late check-out fee was added', lines: [hi(d.name), `You were still at ${d.listing} well after check-out, so a late check-out fee of ${d.amount} was added to your stay. It is taken from your damage deposit hold. Reply to this email if you think this is a mistake.`],
+    facts: [...stayRows(d), ['Fee', d.amount ?? '']], button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  guest_id_needed: ((d, c) => ({ subject: `Send your photo ID before check-in: ${d.number}`, category: 'transactional', block: {
+    heading: 'One step before check-in', lines: [hi(d.name), `Before we send the address and how to get in to ${d.listing}, we check the photo ID of the guest who booked. It takes a minute: open your stay and add a photo of your driver's licence, passport or other government ID.`, 'We delete ID photos after your stay.'],
+    facts: stayRows(d), button: go(d, c, 'Add my ID'), why: WHY_STAY } })) as Builder<StayMail>,
+  guest_id_refused: ((d, c) => ({ subject: `Please send your ID again: ${d.number}`, category: 'transactional', block: {
+    heading: 'We could not accept your ID', lines: [hi(d.name), `We could not accept the ID you sent for your stay at ${d.listing}, for the reason below. Please open your stay and send it again.`],
+    quote: d.reason, facts: stayRows(d), button: go(d, c, 'Send my ID again'), why: WHY_STAY } })) as Builder<StayMail>,
   account_sign_in: ((d, c) => ({ subject: 'Your BOOOK sign-in link', category: 'transactional', block: {
     heading: 'Sign in to BOOOK', lines: [hi(d.name), 'Use the button to open your stays. The link works once and for 30 minutes. If you did not ask for it, ignore this email.'], button: { label: 'Sign in', href: `${c.origin}${d.url}` },
     why: 'You are getting this email because someone asked to sign in to BOOOK with this address.' } })) as Builder<LinkData>,
