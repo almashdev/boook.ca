@@ -104,8 +104,8 @@ Owner decision 2026-11-13: every business gets real iOS and Android apps. This r
 
 | Inventory row (section) | Status | Mark | CarmaCars files to open | What to build or change here |
 |---|---|---|---|---|
-| Store app (Capacitor) (27) | Copy from CarmaCars | A | `apps/carmacars/`, `wf/apps.yml`, `docs/apps/`, `l/native/`, mig `0390` | One Boook app for guests, owners and crews, see above |
-| Native app links (6) | Copy from CarmaCars | Y | `api/app-links/{apple,android}` | Ships with the app |
+| Store app (Capacitor) (27) | **[Built, runs on the live server: shell, bridge, camera, lock, alerts, offline screen, listings and the build workflow are in the repo; store builds need the owner's developer accounts]** Copy from CarmaCars | A | `apps/carmacars/`, `wf/apps.yml`, `docs/apps/`, `l/native/`, mig `0390` | One Boook app for guests, owners and crews, see above |
+| Native app links (6) | **[Built: 404 until the store ids are in the server env]** Copy from CarmaCars | Y | `api/app-links/{apple,android}` | Ships with the app |
 
 ## R3: operations (L)
 

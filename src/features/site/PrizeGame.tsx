@@ -45,7 +45,7 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
 
   useEffect(() => {
     const on = GAMES.filter((g) => kinds.includes(g))
-    if (!on.length || window.sessionStorage.getItem("bk-game")) return
+    if (!on.length || window.sessionStorage.getItem("bk-game") || document.documentElement.dataset.shell === "app") return
     const forced = new URLSearchParams(window.location.search).get("game") as GameKind | null
     const m = memory()
     const pick = forced && on.includes(forced) ? forced : nextGame({ seen: m.seen, last: m.last, on, r: Math.random }) ?? on[0]!

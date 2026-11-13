@@ -7,11 +7,12 @@ import { rpc } from '@/lib/db/repo';
 import type { Code } from '../../emails/src/templates';
 import { env, isProduction, origin } from './env';
 import { queueMail } from './mail';
+import { queuePush } from './push';
 
 // Stays after the request: offers, payments, deposit holds, reminders and calendar feeds. The database decides every
 // rule and hands back what to email; this side talks to the payment provider and renders the branded emails.
 export interface MailRow { to: string | null; name: string | null; number: string; listing: string; check_in: string; check_out: string; guests: number; token: string; total: string; booking_id: string;
-  check_in_time: string; check_out_time: string; offer_token?: string; expires_at?: string; message?: string | null; lines?: Array<{ label: string; amount_cents: number }>; deposit?: string; amount?: string; reason?: string | null }
+  check_in_time: string; check_out_time: string; customer_id?: string | null; offer_token?: string; expires_at?: string; message?: string | null; lines?: Array<{ label: string; amount_cents: number }>; deposit?: string; amount?: string; reason?: string | null }
 const money = (cents: number) => `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toFixed(2)}`;
 type StayCode = Extract<Code, 'stay_offer_sent' | 'stay_agreement_signed' | 'stay_confirmed' | 'payment_receipt' | 'payment_failed' | 'check_in_details' | 'check_in_soon' | 'check_out_due' | 'stay_cancelled_by_us' | 'stay_cancelled_paid' | 'refund_issued' | 'deposit_declined' | 'deposit_released'>;
 
@@ -23,7 +24,13 @@ export async function stayMail(code: StayCode, m: MailRow, once: string, extra: 
     amount: extra.amount ?? m.amount ?? null, lines: m.lines?.map((l) => [l.label, money(l.amount_cents)] as [string, string]), expires: m.expires_at ?? null, message: m.message ?? null, deposit: m.deposit ?? null,
     address: extra.address ?? null, accessCode: extra.accessCode ?? null, accessNotes: extra.accessNotes ?? null, time: code === 'check_out_due' ? m.check_out_time : m.check_in_time, reason: extra.reason ?? m.reason ?? null }, once)
     .catch(() => console.error(`stay mail ${code} could not be queued`));
+  // the same moment as a phone alert in the store app (once per moment; off until Firebase is set up)
+  const alert = PUSH[code];
+  if (alert) await queuePush(m.customer_id, alert[0], alert[1].replace('{place}', m.listing), url, `${code}:${once}`);
 }
+const PUSH: Partial<Record<StayCode, [string, string]>> = {
+  stay_offer_sent: ['Your offer is ready', 'See the price for {place}, sign and pay.'], stay_confirmed: ['Your stay is confirmed', '{place} is yours.'],
+  check_in_details: ['Your check-in details are ready', 'Open your stay for the address and how to get in.'], check_out_due: ['Check-out is today', 'Thank you for staying at {place}.'] };
 export async function staffNote(notify: Array<{ email: string }> | undefined, title: string, line: string, url: string, once: string): Promise<void> {
   for (const s of notify ?? []) await queueMail(s.email, 'staff_note', { title, line, url }, once).catch(() => console.error('staff note could not be queued'));
 }

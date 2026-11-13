@@ -3,6 +3,7 @@ import { dollars } from '@/lib/money';
 import { rpc } from '@/lib/db/repo';
 import { deleteAccount, signOut } from '@/server/actions/guest';
 import { requireGuest } from '@/server/guest';
+import { AppUnlockCard } from '@/features/app-shell/AppUnlockCard';
 import { STATUS_WORDS } from '@/features/site/stay-words';
 
 export const metadata = { title: 'Your stays', robots: { index: false, follow: false } };
@@ -28,6 +29,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             {s.offer_token && ['offered', 'accepted'].includes(s.status) ? <Link href={`/offer/${s.offer_token}`} className="px-4 py-2 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">{s.status === 'offered' ? 'Sign and pay' : 'Pay now'}</Link>
               : <Link href={`/account/stays/${s.number}`} className="px-4 py-2 border border-[#0A0A0A] text-sm font-medium">Open</Link>}
           </li>))}</ul>)}
+      <AppUnlockCard />
       <details className="mt-10 bg-white border border-gray-200 p-4"><summary className="font-medium cursor-pointer">Delete my account</summary>
         <p className="text-sm text-gray-700 mt-3">This removes your name, email and phone from BOOOK. Signed agreements and payment records are kept as the law requires, without your contact details. It cannot be undone, and it is refused while a stay is in progress.</p>
         <form action={deleteAccount} className="mt-3 flex flex-wrap gap-2 items-end"><label className="text-sm" htmlFor="confirm">Type the word delete to confirm<input id="confirm" name="confirm" required className="block border border-gray-300 p-2 mt-1" autoComplete="off" /></label>

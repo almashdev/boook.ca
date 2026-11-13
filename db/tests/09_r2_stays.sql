@@ -198,3 +198,13 @@ select test.ok('an order carries what was paid', (app.api_order(pg_temp.bid()::t
 select test.ok('Finance reads the payments view; others cannot', app.door(test.id('staff:Fay'), 'aal2', 'staff_read', 'money') ? 'payments');
 select test.throws('the payments view is for Finance', format($$select app.door(%L, 'aal2', 'staff_read', 'money')$$, test.id('staff:Gus')), 'role does not allow');
 select test.lives('an Admin saves a tax rule', format($$select app.door(%L, 'aal2', 'admin_do', 'tax_save', '{"code":"levy","label":"Test levy","rate":"1.5","city_id":"r2-town","base":"nights"}')$$, test.id('staff:Hana')));
+
+-- ---------------------------------------------------------------- store apps: alerts per person and moment
+select test.eq('a token with nobody signed in is not kept', app.push_register('tok-aaaaaaaaaaaaaaaaaaaaaaaa', 'ios', 'no-such-session'), false);
+select test.eq('a signed-in guest registers a phone', app.push_register('tok-bbbbbbbbbbbbbbbbbbbbbbbb', 'ios', (select j ->> 'session' from s2)), true);
+select test.eq('a staff member registers a phone', app.push_register('tok-cccccccccccccccccccccccc', 'android', null, test.id('staff:Opal')), true);
+select test.eq('an alert is queued for the guest''s phone', app.push_queue((select (j ->> 'customer_id')::uuid from s2), 'Your stay is confirmed', 'R2 Loft is yours.', '/account', 'confirmed:x'), 1);
+select test.eq('the same moment is not queued twice', app.push_queue((select (j ->> 'customer_id')::uuid from s2), 'Your stay is confirmed', 'R2 Loft is yours.', '/account', 'confirmed:x'), 0);
+select test.eq('one alert is due', jsonb_array_length(app.push_due()), 1);
+select app.push_result(jsonb_build_array(jsonb_build_object('id', (app.push_due() -> 0 ->> 'id')::bigint, 'outcome', 'gone')));
+select test.eq('a phone that removed the app is forgotten', (select count(*) from app.push_device where token = 'tok-bbbbbbbbbbbbbbbbbbbbbbbb'), 0::bigint);

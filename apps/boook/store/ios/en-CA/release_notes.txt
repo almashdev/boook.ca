@@ -1,0 +1,1 @@
+First release: browse places, sign and pay, check-in details and alerts.

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { breadcrumbs, product } from '@almash/kit/seo';
 import { RequestForm } from '@/features/site/RequestForm';
 import { LineButtons } from '@/features/site/SiteContext';
+import { ShareButton } from '@/features/app-shell/ShareButton';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
 import { dollars, unitLabel } from '@/lib/money';
@@ -69,6 +70,7 @@ export default async function ListingPage({ params }: Props) {
             </div>
             <RequestForm listing={{ slug: l.slug, title: l.title, price_cents: l.price_cents, price_unit: l.price_unit, max_guests: l.max_guests, is_sample: l.is_sample, taken: l.taken }} />
             <LineButtons className="mt-4" label={false} />
+            <p className="mt-4"><ShareButton title={l.title} path={`/book/${l.slug}`} /></p>
           </aside>
         </div>
       </div>

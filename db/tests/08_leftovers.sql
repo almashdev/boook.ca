@@ -44,13 +44,16 @@ update app.listing set title = title || ' ' where slug = (select slug from app.l
 select test.eq('a listing change drops the cached page', app.public_cache_get('seo:test'), null::jsonb);
 select test.ok('the sweep removes stale rows', app.public_cache_sweep() >= 1);
 
--- gazetteer
-select app.gazetteer_load('[{"id":"toronto","kind":"city","name":"Toronto","city_id":"toronto","region":"Ontario","lat":43.6532,"lng":-79.3832},
-  {"id":"test-hood","kind":"area","name":"Test Hood","city_id":"toronto","region":"Ontario","lat":43.66,"lng":-79.39},
-  {"id":"test-tower","kind":"poi","name":"Test Tower","city_id":"toronto","region":"Ontario","lat":43.6426,"lng":-79.3871,"poi_kind":"landmark"}]');
-select test.eq('an area in the gazetteer becomes a place a listing can use', (select count(*) from app.area where id = 'test-hood'), 1::bigint);
-select test.eq('nearby lists places with distances', jsonb_array_length(app.place_nearby('toronto')), 2);
-select test.ok('distances are in kilometres', (app.place_nearby('toronto') -> 0 ->> 'km')::numeric between 0.1 and 5);
+-- neighbourhoods and points of interest: names load, distances only for verified rows, never a page by themselves
+create temp table gz as select app.gazetteer_load('[{"id":"test-hood","kind":"area","name":"Test Hood","city_id":"toronto","region":"Ontario","lat":43.66,"lng":-79.39},
+  {"id":"test-tower","kind":"poi","name":"Test Tower","city_id":"toronto","region":"Ontario","lat":43.6426,"lng":-79.3871,"poi_kind":"landmark","verified":true},
+  {"id":"test-park","kind":"poi","name":"Test Park","city_id":"toronto","region":"Ontario","lat":43.6465,"lng":-79.4637,"poi_kind":"park","verified":true},
+  {"id":"lost-hood","kind":"area","name":"Lost Hood","city_id":"atlantis","region":"Ontario","lat":1,"lng":1}]') as j;
+select test.eq('a row whose city is not on the official list is skipped', (select (j ->> 'skipped')::integer from gz), 1);
+select test.eq('an area becomes a place a listing can use', (select count(*) from app.area where id = 'test-hood'), 1::bigint);
+select test.eq('an unverified row shows no distance', jsonb_array_length(app.place_nearby('test-hood')), 0);
+select test.eq('verified rows show distances from a verified place', jsonb_array_length(app.place_nearby('test-tower')), 1);
+select test.ok('distances are in kilometres', (app.place_nearby('test-tower') -> 0 ->> 'km')::numeric between 3 and 10);
 select test.eq('a gazetteer row alone makes no place page', app.seo_page('loft', null, 'test-hood'), null::jsonb);
 
 -- bug reports, owner steps, client errors, job results, housekeeping
