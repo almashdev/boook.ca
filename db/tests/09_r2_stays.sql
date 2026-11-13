@@ -1,4 +1,6 @@
 select test.suite('r2 stays');
+-- the R2 rules on their own: the R3 guest ID rule is tested in 10_r3_operations.sql
+update app.setting set value = 'false' where key = 'guest_id_required';
 select test.mk_staff('Gus', 'guest_support');
 select test.mk_staff('Fay', 'finance');
 select test.mk_staff('Opal', 'operations');
@@ -103,6 +105,8 @@ select app.door(test.id('staff:Opal'), 'aal2', 'staff_do', 'check_in', jsonb_bui
 select app.door(test.id('staff:Opal'), 'aal2', 'staff_do', 'check_out', jsonb_build_object('id', pg_temp.bid()));
 select test.eq('check-out opens a Finance to-do for the hold', (select count(*) from app.todo where ref = 'deposit:' || pg_temp.bid() and role = 'finance' and done_at is null), 1::bigint);
 select test.ok('the Now page lists the hold to release', jsonb_array_length(app.door(test.id('staff:Opal'), 'aal2', 'staff_read', 'now') -> 'holds') = 1);
+select test.throws('the hold waits for the turnover', format($$select app.door(%L, 'aal2', 'staff_do', 'deposit_release', '{"payment_id":"%s"}')$$, test.id('staff:Fay'), (select id from app.payment where kind = 'deposit_hold')), 'turnover is not done');
+update app.turnover set status = 'done' where booking_id = pg_temp.bid();
 select app.door(test.id('staff:Fay'), 'aal2', 'staff_do', 'deposit_release', jsonb_build_object('payment_id', (select id from app.payment where kind = 'deposit_hold')));
 select test.eq('Finance released the hold', (select status from app.payment where kind = 'deposit_hold'), 'released');
 select test.eq('nothing of the hold was kept', (select captured_cents from app.payment where kind = 'deposit_hold'), 0);

@@ -1,0 +1,44 @@
+import 'server-only';
+import { rpc } from '@/lib/db/repo';
+import { removeFiles } from './files';
+import { payments, stayMail, type MailRow } from './stays';
+
+// R3 operations on the server side: the database decides (turnovers, charges, late check-out, guest ID) and hands back
+// what to email or what to do at the payment provider and in the file store.
+
+type OpsMail = MailRow & { mail: 'late_check_out_notice' | 'late_check_out_fee' | 'guest_id_needed'; fee?: string | null; amount?: string };
+/** Late check-out notices and fee, ID reminders, turnover deadlines and late turnovers (minute tick). */
+export async function operationsMoments(): Promise<{ mails: number }> {
+  const r = await rpc<{ mails: OpsMail[] }>('tick_operations');
+  for (const m of r.mails) {
+    if (m.mail === 'late_check_out_notice') await stayMail('late_check_out_notice', m, `late:${m.booking_id}`, { amount: m.fee ?? null });
+    else if (m.mail === 'late_check_out_fee') await stayMail('late_check_out_fee', m, `latefee:${m.booking_id}`, { amount: m.amount ?? null });
+    else await stayMail('guest_id_needed', m, `idneeded:${m.booking_id}`);
+  }
+  return { mails: r.mails.length };
+}
+
+/** Guest ID photos past their keeping time: deleted from the store, then marked in the database. */
+export async function purgeIds(): Promise<{ purged: number }> {
+  const due = await rpc<Array<{ id: string; key: string }>>('id_purge_due', { p_limit: 50 });
+  if (!due.length) return { purged: 0 };
+  await removeFiles(due.map((d) => d.key));
+  await rpc('files_purged', { p_ids: due.map((d) => d.id) });
+  return { purged: due.length };
+}
+
+/** After Finance decides to take a charge from the hold: capture that part at the provider (the rest is let go), then
+ *  email the guest. The database has already recorded it; a provider refusal alerts Finance and sends no email. */
+export async function captureCharge(r: MailRow & { provider: string; payment_intent: string | null; capture_cents: number; amount: string; reason: string; charge_id: string }): Promise<void> {
+  const pay = payments();
+  if (r.provider === 'stripe' && pay && pay.mode !== 'fake' && r.payment_intent) {
+    try { await pay.adapter.captureIntent(r.payment_intent, `capture:${r.charge_id}`, r.capture_cents); }
+    catch {
+      console.error('a deposit capture was refused by the payment provider');
+      await rpc('alert_raise', { p_rule: 'payment_failed', p_title: `Deposit capture failed on ${r.number}`, p_body: 'The payment provider refused the capture. Check the hold in the provider and record what happened.',
+        p_url: `/staff/requests/${r.booking_id}`, p_ref: `capfail:${r.charge_id}` }).catch(() => undefined);
+      return;
+    }
+  }
+  await stayMail('deposit_charge', r, `charge:${r.charge_id}`, { amount: r.amount, reason: r.reason });
+}

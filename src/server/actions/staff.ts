@@ -5,7 +5,8 @@ import { safeNext } from '@almash/kit/security';
 import { DbRefusal } from '@/lib/db/repo';
 import { queueMail } from '../mail';
 import { door, requireStaff } from '../session';
-import { releaseHold, sendRefund, stayMail, type MailRow } from '../stays';
+import { captureCharge } from '../operations';
+import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 
 // Every staff write goes through the door (the database checks the role, the second step and the rule, and audits it).
 // A refusal comes back to the same page in the database's own plain words; what was typed stays in the URL-free form.
@@ -105,3 +106,24 @@ export async function taxSave(f: FormData) {
   return run(f, 'admin_do', 'tax_save', { id: s(f, 'id'), city_id: s(f, 'city_id'), code: s(f, 'code'), label: s(f, 'label'), rate: s(f, 'rate'), base: s(f, 'base'), max_nights: s(f, 'max_nights'), active: f.get('active') === 'on' });
 }
 export async function placeFacts(f: FormData) { return run(f, 'admin_do', 'place_facts', { slug: s(f, 'slug'), population: s(f, 'population'), lat: s(f, 'lat'), lng: s(f, 'lng'), source: s(f, 'source') }); }
+
+// ---------------------------------------------------------------- R3: turnovers, charges after the stay, guest ID
+export async function turnoverAssign(f: FormData) {
+  return run(f, 'staff_do', 'turnover_assign', { id: s(f, 'id'), staff_id: s(f, 'staff_id') }, async (r) => {
+    if (typeof r.email === 'string') await staffNote([{ email: r.email }], `Turnover for you: ${String(r.listing)}`, `You have a turnover at ${String(r.listing)}, to be done by ${new Date(String(r.due_at)).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })}.`, `/staff/turnovers/${String(r.id)}`, `turnover:${String(r.id)}:${r.email}`);
+  });
+}
+export async function turnoverStart(f: FormData) { return run(f, 'staff_do', 'turnover_start', { id: s(f, 'id') }); }
+export async function turnoverCheck(f: FormData) { return run(f, 'staff_do', 'turnover_check', { id: s(f, 'id'), i: Number(s(f, 'i')), done: s(f, 'done') !== 'false' }); }
+export async function turnoverDone(f: FormData) { return run(f, 'staff_do', 'turnover_done', { id: s(f, 'id'), damage: f.get('damage') === 'on', notes: s(f, 'notes') }); }
+export async function chargeAdd(f: FormData) { return run(f, 'staff_do', 'charge_add', { id: s(f, 'id'), kind: s(f, 'kind'), amount: s(f, 'amount'), reason: s(f, 'reason') }); }
+export async function chargeDecide(f: FormData) {
+  return run(f, 'staff_do', 'charge_decide', { charge_id: s(f, 'charge_id'), decision: s(f, 'decision'), amount: s(f, 'amount'), note: s(f, 'note') }, async (r) => {
+    if (!r.waived) await captureCharge(r as unknown as Parameters<typeof captureCharge>[0]);
+  });
+}
+export async function idReview(f: FormData) {
+  return run(f, 'staff_do', 'id_review', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', reason: s(f, 'reason') }, async (r) => {
+    if (!r.approved) await stayMail('guest_id_refused', r as unknown as MailRow, `idrefused:${String(r.booking_id)}:${Date.now()}`, { reason: (r.reason as string | null) ?? null });
+  });
+}

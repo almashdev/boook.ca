@@ -4,6 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { env, origin } from '../env';
 import { syncLine } from '../line';
 import { sendOutbox } from '../mail';
+import { operationsMoments, purgeIds } from '../operations';
 import { sendPush } from '../push';
 import { placeDeposits, stayMoments, syncFeeds } from '../stays';
 
@@ -24,6 +25,8 @@ export const JOBS: readonly Job[] = [
   { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'stays', every: 1, run: () => stayMoments() },
+  { name: 'operations', every: 1, run: () => operationsMoments() },
+  { name: 'id-purge', every: 60, run: () => purgeIds() },
   { name: 'push', every: 1, run: () => sendPush() },
   { name: 'deposits', every: 5, run: () => placeDeposits() },
   { name: 'feeds', every: 1, run: () => syncFeeds() },
