@@ -1,0 +1,82 @@
+# One workflow, two jobs, no scheduled runs (from the kit's src/ci/ci.yml). The check job needs no secrets: it runs
+# against a throwaway Postgres with test data. The deploy job ships the checked build to the Almash server over SSH.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['r*']
+  workflow_dispatch:
+    inputs:
+      action: { description: deploy or rollback, type: choice, options: [deploy, rollback], default: deploy }
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'deploy-boook' || format('ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: supabase/postgres:17.6.1.003
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env: { PGHOST: localhost, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Text check (dashes, focused tests, secrets)
+        run: bash packages/kit/bin/check-text.sh
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Migration guard
+        run: npm run check:migrations
+      - run: npm run test:unit
+      - name: Emails render in the brand theme
+        run: npm run check:emails
+      - name: Database suite (every migration, then db/tests)
+        run: npm run test:db
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: build, path: '.next/standalone', include-hidden-files: true, retention-days: 3 }
+      - name: Smoke, hub contract, SEO audit and end to end against the built server
+        run: npm run test:smoke
+      - run: npm audit --omit=dev --audit-level=high
+
+  deploy:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/r')
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund && npm run build
+      - name: SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id; chmod 600 ~/.ssh/id
+          ssh-keyscan -H "${{ vars.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+      # the deploy user's key can only run `almash deploy|rollback boook` (forced command), nothing else
+      - name: Deploy or rollback
+        run: |
+          if [ "${{ inputs.action || 'deploy' }}" = rollback ]; then ssh -i ~/.ssh/id "deploy-boook@${{ vars.DEPLOY_HOST }}" almash rollback boook; exit 0; fi
+          docker build -f infra/Dockerfile -t almash-boook:${{ github.sha }} --build-arg VERSION=${{ github.sha }} .
+          docker save almash-boook:${{ github.sha }} | zstd -T0 | ssh -i ~/.ssh/id "deploy-boook@${{ vars.DEPLOY_HOST }}" "almash deploy boook ${{ github.sha }}"
+      - name: Verify live
+        run: |
+          curl -fsS "https://${{ vars.PUBLIC_HOST }}/api/health" | tee health.json
+          node -e 'const h=require("./health.json");if(!h.ok||h.version!=="${{ github.sha }}"||h.schema!==h.db_schema)process.exit(1)'
