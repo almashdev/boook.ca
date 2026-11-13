@@ -1,3 +1,5 @@
+> **Claude Code project: start by reading docs/handoff/START_HERE.md and do everything in it. The owner may say only "go".**
+
 # Boook (boook.ca)
 
 A property rental site. Guests find a property, request dates, get an offer, sign and pay; property owners have their properties managed and paid out; crews turn properties over between stays.
