@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
-import { btn, Card, Flash, Head, input } from '@/features/portal/ui';
-import { listingSave } from '@/server/actions/staff';
+import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/portal/ui';
+import { feedAdd, feedRemove, listingSave } from '@/server/actions/staff';
+import { origin } from '@/server/env';
 import { door, requireAdmin } from '@/server/session';
 
 type L = Record<string, unknown> & { id: string; title: string };
@@ -18,6 +19,7 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
   const d = await door<Data>(staff, 'admin_read', 'listing', { id: isNew ? '00000000-0000-0000-0000-000000000000' : id });
   if (!isNew && !d.listing) notFound();
   const l = d.listing;
+  const feeds = isNew ? null : await door<{ ical_token: string; feeds: Array<{ id: string; name: string; url: string; last_ok_at: string | null; last_error: string | null; fails_in_row: number; events: number }> } | null>(staff, 'staff_read', 'feeds', { id });
   const sel = (name: string, label: string, opts: Array<[string, string]>, blank?: string) => (
     <label className="text-sm block">{label}<select name={name} defaultValue={v(l, name)} className={input}>{blank !== undefined && <option value="">{blank}</option>}{opts.map(([val, text]) => <option key={val} value={val}>{text}</option>)}</select></label>);
   const check = (name: string, label: string, dflt = false) => <label className="text-sm flex items-center gap-2"><input type="checkbox" name={name} defaultChecked={l ? l[name] === true : dflt} />{label}</label>;
@@ -52,7 +54,28 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
         <label className="text-sm block col-span-2 md:col-span-4">Amenities <span className="text-xs text-gray-500">(comma separated)</span><input name="amenities" defaultValue={Array.isArray(l?.amenities) ? (l!.amenities as string[]).join(', ') : ''} className={input} /></label>
         <label className="text-sm block col-span-2 md:col-span-4">House rules<textarea name="house_rules" rows={2} defaultValue={v(l, 'house_rules')} className={input} /></label>
       </div></Card>
+      <Card title="Stays: rates, deposit and access"><div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <label className="text-sm block">Weekend night (dollars)<input name="weekend_price" type="number" min="0" step="0.01" defaultValue={l?.weekend_price_cents != null ? String(Number(l.weekend_price_cents) / 100) : ''} className={input} /></label>
+        <label className="text-sm block">Cleaning fee (dollars)<input name="cleaning_fee" type="number" min="0" step="0.01" defaultValue={l?.cleaning_fee_cents ? String(Number(l.cleaning_fee_cents) / 100) : ''} className={input} /></label>
+        <F label="Weekly discount %" name="weekly_discount_pct" l={l} type="number" hint="7 nights or more" /><F label="Monthly discount %" name="monthly_discount_pct" l={l} type="number" hint="28 nights or more" />
+        <F label="Minimum nights" name="min_nights" l={l} type="number" />
+        <label className="text-sm block">Damage deposit hold (dollars)<input name="deposit" type="number" min="0" step="0.01" defaultValue={l?.deposit_cents != null ? String(Number(l.deposit_cents) / 100) : ''} placeholder="Settings default" className={input} /></label>
+        <div className="flex items-end col-span-2">{check('instant_book', 'Instant book: free dates get their offer at once')}</div>
+        <label className="text-sm block col-span-2">Access code <span className="text-xs text-gray-500">(private, like the address)</span><input name="access_code" defaultValue={v(l, 'access_code')} autoComplete="off" className={input} /></label>
+        <label className="text-sm block col-span-2">How to get in <span className="text-xs text-gray-500">(private)</span><input name="access_notes" defaultValue={v(l, 'access_notes')} autoComplete="off" className={input} /></label>
+      </div></Card>
       <button className={btn}>Save listing</button>
     </form>
+    {!isNew && feeds && <Card title="Calendars with listing sites">
+      <p className="text-sm mb-2">Give this address to Airbnb, VRBO or any site that imports a calendar. It shows this listing&apos;s confirmed stays and blocks as busy days, with no names.</p>
+      <p className="text-xs font-mono break-all bg-[var(--grey-50)] border border-[var(--line)] p-2 mb-4" data-testid="ical-out">{`${origin()}/api/ical/${feeds.ical_token}.ics`}</p>
+      {feeds.feeds.length > 0 && <ul className="divide-y divide-[var(--line)] text-sm mb-3">{feeds.feeds.map((f) => <li key={f.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+        <span><strong>{f.name}</strong> <span className="text-xs break-all text-[var(--text-2)]">{f.url}</span><br />{f.fails_in_row > 0 ? <Badge tone="warn">Failing: {f.last_error ?? 'no answer'}</Badge> : f.last_ok_at ? <Badge tone="dark">Read {when(f.last_ok_at)}, {f.events} bookings</Badge> : <Badge>Not read yet</Badge>}</span>
+        <form action={feedRemove}><input type="hidden" name="back" value={`/admin/listings/${id}`} /><input type="hidden" name="id" value={f.id} /><button className={btn2}>Disconnect</button></form></li>)}</ul>}
+      <form action={feedAdd} className="grid md:grid-cols-4 gap-2 items-end"><input type="hidden" name="back" value={`/admin/listings/${id}`} /><input type="hidden" name="listing_id" value={id} />
+        <label className="text-sm block">Site<input name="name" placeholder="Airbnb" required className={input} /></label>
+        <label className="text-sm block md:col-span-2">Its calendar address (https, ends in .ics)<input name="url" type="url" required className={input} /></label>
+        <button className={btn2}>Connect</button></form>
+    </Card>}
   </>);
 }

@@ -7,10 +7,10 @@ import { LiveRefresh } from './LiveRefresh';
 // BOOOK's brand values set in globals.css: black, gold and sand, square corners. No colour is typed here: every part
 // reads a token, so the site and the portal change together. A status is always a word, never colour alone.
 const NAV: Array<{ href: string; label: string; roles?: Role[] }> = [
-  { href: '/staff', label: 'Today' }, { href: '/staff/requests', label: 'Requests' }, { href: '/staff/calendar', label: 'Calendar' },
+  { href: '/staff', label: 'Today' }, { href: '/staff/now', label: 'Now' }, { href: '/staff/requests', label: 'Requests' }, { href: '/staff/calendar', label: 'Calendar' },
   { href: '/staff/unanswered', label: 'Unanswered' }, { href: '/staff/leads', label: 'Leads' }, { href: '/staff/phone', label: 'Phone' }, { href: '/staff/visitors', label: 'Visitors' },
-  { href: '/staff/alerts', label: 'Alerts' }, { href: '/staff/activity', label: 'Activity' },
-  { href: '/admin/listings', label: 'Listings', roles: ['admin'] }, { href: '/admin/seo', label: 'SEO', roles: ['admin'] },
+  { href: '/staff/money', label: 'Money', roles: ['admin', 'finance'] }, { href: '/staff/alerts', label: 'Alerts' }, { href: '/staff/activity', label: 'Activity' },
+  { href: '/admin/listings', label: 'Listings', roles: ['admin'] }, { href: '/admin/taxes', label: 'Taxes', roles: ['admin'] }, { href: '/admin/seo', label: 'SEO', roles: ['admin'] },
   { href: '/admin/email', label: 'Email log', roles: ['admin'] }, { href: '/admin/settings', label: 'Settings', roles: ['admin'] }, { href: '/admin/staff', label: 'Staff', roles: ['admin'] }, { href: '/admin/health', label: 'Site health', roles: ['admin'] }, { href: '/admin/logs', label: 'Logs', roles: ['admin'] }
 ];
 export function Shell({ role, current, children }: { role: Role; current: string; children: ReactNode }) {
@@ -48,7 +48,7 @@ export const Card = ({ title, children, warn }: { title?: string; children: Reac
 export const Badge = ({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'gold' | 'dark' | 'warn' }) => (
   <span className={`inline-block px-2 py-0.5 text-xs font-semibold ${tone === 'gold' ? 'bg-[var(--accent)] text-[var(--black)]' : tone === 'dark' ? 'bg-[var(--black)] text-[var(--white)]' : tone === 'warn' ? 'bg-[var(--destructive)] text-[var(--white)]' : 'bg-[var(--grey-100)] text-[var(--grey-800)]'}`}>{children}</span>
 );
-export const statusTone = (s: string): 'plain' | 'gold' | 'dark' | 'warn' => (s === 'requested' || s === 'new' ? 'gold' : s === 'confirmed' || s === 'won' ? 'dark' : s === 'needs_info' ? 'warn' : 'plain');
+export const statusTone = (s: string): 'plain' | 'gold' | 'dark' | 'warn' => (s === 'requested' || s === 'new' ? 'gold' : s === 'confirmed' || s === 'won' || s === 'checked_in' ? 'dark' : s === 'offered' || s === 'accepted' ? 'gold' : s === 'needs_info' ? 'warn' : 'plain');
 export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ');
 export const Empty = ({ children }: { children: ReactNode }) => <p className="border border-dashed border-[var(--grey-300)] bg-[var(--bg)] p-6 text-center text-[var(--text-2)]">{children}</p>;
 export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) : '');

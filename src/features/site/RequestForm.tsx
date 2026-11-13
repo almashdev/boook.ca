@@ -1,12 +1,13 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { sendForm, useSite } from "@/features/site/SiteContext"
 import { Turnstile } from "@/features/site/Turnstile"
 import { dollars, estimateCents, nightsBetween, nightsOverlap, unitLabel, type PriceUnit } from "@/lib/money"
 
-export interface RequestListing { slug: string; title: string; price_cents: number; price_unit: PriceUnit; max_guests: number; is_sample: boolean; taken?: Array<[string, string]> }
+export interface RequestListing { slug: string; title: string; price_cents: number; price_unit: PriceUnit; max_guests: number; is_sample: boolean; taken?: Array<[string, string]>; instant_book?: boolean; min_nights?: number }
+interface Quote { lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; deposit_cents: number; instant_book: boolean; free: boolean }
 
 // The stay request form (the existing inquiry form, same fields): dates, guests, name, email, phone, message. It lists
 // what is missing beside the send button, keeps what was typed, and shows the estimate per night, per person or per unit.
@@ -15,11 +16,26 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
   const [f, setF] = useState({ name: "", email: "", phone: "", message: "", check_in: dateFrom, check_out: dateTo, guests, consent: false, heard: "" })
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle")
   const [error, setError] = useState("")
-  const [sent, setSent] = useState<{ number?: string | null; token?: string | null }>({})
+  const [sent, setSent] = useState<{ number?: string | null; token?: string | null; offer?: string | null }>({})
+  const [quote, setQuote] = useState<Quote | null>(null)
+  const [quoteNote, setQuoteNote] = useState("")
   const today = new Date().toISOString().slice(0, 10)
   const nights = nightsBetween(f.check_in, f.check_out)
   const total = estimateCents(listing.price_cents, listing.price_unit, nights, f.guests)
   const clash = !!f.check_in && !!f.check_out && (listing.taken ?? []).some(([a, b]) => nightsOverlap(f.check_in, f.check_out, a, b))
+  // the real price for these dates (nights, cleaning fee, each tax), from the same function the offer uses
+  useEffect(() => {
+    if (listing.is_sample || !f.check_in || !f.check_out || f.check_out <= f.check_in) return
+    const ctl = new AbortController()
+    const t = window.setTimeout(() => {
+      fetch(`/api/quote?listing=${listing.slug}&check_in=${f.check_in}&check_out=${f.check_out}&guests=${f.guests}`, { signal: ctl.signal })
+        .then(async (r) => { const j = (await r.json()) as Quote & { error?: string }; if (r.ok) { setQuote(j); setQuoteNote("") } else { setQuote(null); setQuoteNote(j.error ?? "") } })
+        .catch(() => undefined)
+    }, 300)
+    return () => { ctl.abort(); window.clearTimeout(t) }
+  }, [listing.slug, listing.is_sample, f.check_in, f.check_out, f.guests])
+  const priced = quote && !listing.is_sample && f.check_in && f.check_out > f.check_in ? quote : null
+
   const missing = useMemo(() => {
     const m: string[] = []
     if (!f.check_in) m.push("Check-in date")
@@ -36,7 +52,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
     if (missing.length) { setError(`Still needed: ${missing.join(", ")}.`); return }
     setStatus("loading"); setError("")
     const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent, detail: f.heard ? { heard: f.heard } : {} }, e.target as HTMLFormElement)
-    if (r.ok) { setSent({ number: r.data.number as string | null, token: r.data.token as string | null }); setStatus("success") }
+    if (r.ok) { setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null }); setStatus("success") }
     else { setError(r.error); setStatus("idle") }
   }
 
@@ -46,6 +62,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
       <p className="text-xl font-bold text-[#0A0A0A] mb-2">{sent.number ? `Request ${sent.number} sent.` : "Message sent."}</p>
       <p className="text-gray-500 mb-6">{listing.is_sample ? "This is a sample listing, so we will match you with a real place like it." : "We are checking the calendar. Nothing is charged at this step."} {replyPromise ? `${replyPromise}.` : ""} A copy is on its way to your email.</p>
       <div className="flex flex-wrap gap-3 justify-center">
+        {sent.offer && <Link href={`/offer/${sent.offer}`} className="px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">These dates are free: sign and pay now</Link>}
         {sent.token && <Link href={`/my-request/${sent.token}`} className="px-6 py-3 bg-[#0A0A0A] text-white font-medium">See my request</Link>}
         {onDone && <button type="button" onClick={onDone} className="px-6 py-3 border border-gray-200 text-gray-600">Close</button>}
       </div>
@@ -70,6 +87,15 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
         <input id="rf-guests" type="number" min={1} max={listing.max_guests} value={f.guests} onChange={(e) => setF({ ...f, guests: Math.max(1, Number(e.target.value) || 1) })} className="w-full border border-gray-200 p-2 text-sm" />
       </div>
       {clash && <p className="text-sm bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-3">Some of these nights are already taken. Send the request anyway and we will suggest the closest free dates.</p>}
+      {quoteNote && <p role="alert" className="text-sm text-red-600">{quoteNote}</p>}
+      {priced ? (
+        <div className="bg-gray-50 p-4" data-testid="quote">
+          <dl className="text-sm">{priced.lines.map((l) => <div key={l.code + l.label} className="flex justify-between gap-3 py-0.5"><dt className="text-gray-600">{l.label}</dt><dd>{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}
+            <div className="flex justify-between gap-3 pt-2 mt-2 border-t border-gray-200 font-bold text-[#0A0A0A]"><dt>Total</dt><dd>{dollars(priced.total_cents, true)}</dd></div></dl>
+          {priced.deposit_cents > 0 && <p className="text-xs text-gray-500 mt-2">Plus a damage deposit hold of {dollars(priced.deposit_cents, true)} before check-in. It is a hold, not a charge.</p>}
+          {priced.instant_book && priced.free && <p className="text-xs font-medium text-[#0A0A0A] mt-2">Instant book: these dates are free, so you can sign and pay right after sending.</p>}
+        </div>
+      ) : (
       <div className="bg-gray-50 p-4 flex justify-between items-center gap-3">
         <span className="text-sm text-gray-500">
           {listing.price_unit === "night" || listing.price_unit === "day" ? `${dollars(listing.price_cents)} × ${Math.max(nights, 1)} ${unitLabel(listing.price_unit)}${Math.max(nights, 1) > 1 ? "s" : ""}`
@@ -77,7 +103,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
           <span className="block text-xs">Estimate before taxes and fees</span>
         </span>
         <span className="font-bold text-[#0A0A0A]">{dollars(total)}</span>
-      </div>
+      </div>)}
       <div>
         <label htmlFor="rf-name" className="block text-sm font-medium text-[#0A0A0A] mb-1">Full Name *</label>
         <input id="rf-name" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />

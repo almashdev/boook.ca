@@ -5,6 +5,7 @@ import { safeNext } from '@almash/kit/security';
 import { DbRefusal } from '@/lib/db/repo';
 import { queueMail } from '../mail';
 import { door, requireStaff } from '../session';
+import { releaseHold, sendRefund, stayMail, type MailRow } from '../stays';
 
 // Every staff write goes through the door (the database checks the role, the second step and the rule, and audits it).
 // A refusal comes back to the same page in the database's own plain words; what was typed stays in the URL-free form.
@@ -43,9 +44,9 @@ export async function todoClose(f: FormData) { return run(f, 'staff_do', 'todo_c
 export async function todoSnooze(f: FormData) { return run(f, 'staff_do', 'todo_snooze', { id: s(f, 'id'), until: new Date(Date.now() + 86_400_000).toISOString() }); }
 export async function alertsRead(f: FormData) { return run(f, 'staff_do', 'alerts_read', s(f, 'id') ? { id: s(f, 'id') } : {}); }
 export async function listingSave(f: FormData) {
-  const keys = ['id', 'category', 'title', 'description', 'search_copy', 'location_label', 'market', 'city_id', 'area_id', 'price', 'price_unit', 'monthly_price', 'max_guests', 'images', 'property_type', 'bedrooms', 'beds', 'baths', 'amenities', 'house_rules', 'check_in_time', 'check_out_time', 'exact_address', 'status'];
+  const keys = ['weekend_price', 'cleaning_fee', 'weekly_discount_pct', 'monthly_discount_pct', 'min_nights', 'deposit', 'access_code', 'access_notes', 'id', 'category', 'title', 'description', 'search_copy', 'location_label', 'market', 'city_id', 'area_id', 'price', 'price_unit', 'monthly_price', 'max_guests', 'images', 'property_type', 'bedrooms', 'beds', 'baths', 'amenities', 'house_rules', 'check_in_time', 'check_out_time', 'exact_address', 'status'];
   const p: Record<string, unknown> = Object.fromEntries(keys.map((k) => [k, s(f, k)]));
-  for (const k of ['is_sample', 'featured', 'available']) p[k] = f.get(k) === 'on';
+  for (const k of ['is_sample', 'featured', 'available', 'instant_book']) p[k] = f.get(k) === 'on';
   return run(f, 'admin_do', 'listing_save', p, async (r) => `/admin/listings/${String(r.id)}`);
 }
 export async function settingSet(f: FormData) {
@@ -57,3 +58,49 @@ export async function citySet(f: FormData) { return run(f, 'admin_do', 'city_set
 export async function bugReport(f: FormData) { return run(f, 'staff_do', 'bug_report', { page: s(f, 'page'), body: s(f, 'body') }); }
 export async function bugClose(f: FormData) { return run(f, 'admin_do', 'bug_close', { id: s(f, 'id'), status: s(f, 'status') }); }
 export async function ownerStep(f: FormData) { return run(f, 'admin_do', 'owner_step', { code: s(f, 'code'), done: s(f, 'done') === 'true' }); }
+
+// ---------------------------------------------------------------- R2: offers, money, check-in and check-out
+const mail = (r: Record<string, unknown>) => r as unknown as MailRow;
+export async function offerSend(f: FormData) {
+  return run(f, 'staff_do', 'offer_send', { id: s(f, 'id'), discount: s(f, 'discount'), discount_label: s(f, 'discount_label'), code: s(f, 'code'), message: s(f, 'message'), hours: s(f, 'hours') },
+    async (r) => { await stayMail('stay_offer_sent', mail(r), `offer:${String(r.offer_id)}`); });
+}
+export async function offerWithdraw(f: FormData) { return run(f, 'staff_do', 'offer_withdraw', { id: s(f, 'id') }); }
+export async function signPaper(f: FormData) {
+  return run(f, 'staff_do', 'sign_paper', { id: s(f, 'id'), name: s(f, 'name') }, async (r) => { if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`); });
+}
+export async function paymentManual(f: FormData) {
+  return run(f, 'staff_do', 'payment_manual', { id: s(f, 'id'), amount: s(f, 'amount'), method: s(f, 'method'), note: s(f, 'note'), kind: s(f, 'kind') }, async (r) => {
+    await stayMail('payment_receipt', mail(r), `pay:${String(r.payment_id)}`, { amount: String(r.amount) });
+    if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`);
+  });
+}
+export async function refund(f: FormData) {
+  return run(f, 'staff_do', 'refund', { id: s(f, 'id'), amount: s(f, 'amount'), note: s(f, 'note') }, async (r) => { await sendRefund(r as unknown as Parameters<typeof sendRefund>[0], s(f, 'note') || null); });
+}
+export async function stayCancel(f: FormData) {
+  const byUs = f.get('by_us') === 'on';
+  return run(f, 'staff_do', 'stay_cancel', { id: s(f, 'id'), reason: s(f, 'reason'), by_us: byUs }, async (r) => {
+    const paid = Number(r.paid_cents) > 0;
+    if (byUs) await stayMail('stay_cancelled_by_us', mail(r), `cancel:${String(r.booking_id)}`, { amount: paid ? String(r.refund) : null, reason: String(r.reason ?? '') });
+    else if (paid) await stayMail('stay_cancelled_paid', mail(r), `cancel:${String(r.booking_id)}`, { amount: Number(r.refund_cents) > 0 ? String(r.refund) : null });
+    else if (typeof r.to === 'string') await queueMail(r.to, 'stay_request_cancelled', { name: r.name as string | null, number: String(r.number), listing: String(r.listing), checkIn: String(r.check_in), checkOut: String(r.check_out), guests: Number(r.guests), token: String(r.token), reply: String(r.reason ?? '') }, `cancel:${String(r.booking_id)}`);
+  });
+}
+export async function depositRelease(f: FormData) {
+  return run(f, 'staff_do', 'deposit_release', { payment_id: s(f, 'payment_id') }, async (r) => { await releaseHold(r as unknown as Parameters<typeof releaseHold>[0]); });
+}
+export async function checkIn(f: FormData) { return run(f, 'staff_do', 'check_in', { id: s(f, 'id') }); }
+export async function checkOut(f: FormData) { return run(f, 'staff_do', 'check_out', { id: s(f, 'id') }); }
+export async function bookingCreate(f: FormData) {
+  const { normalisePhone } = await import('@almash/kit/track');
+  const raw = s(f, 'phone'), phone = raw ? normalisePhone(raw) : '';
+  if (raw && !phone) redirect(`/staff/requests/new?error=${encodeURIComponent('That phone number does not look right. Please check it.')}`);
+  return run(f, 'staff_do', 'booking_create', { listing_id: s(f, 'listing_id'), name: s(f, 'name'), email: s(f, 'email').toLowerCase(), phone, check_in: s(f, 'check_in'), check_out: s(f, 'check_out'), guests: s(f, 'guests'), message: s(f, 'message') },
+    async (r) => `/staff/requests/${String(r.booking_id)}`);
+}
+export async function feedAdd(f: FormData) { return run(f, 'staff_do', 'feed_add', { listing_id: s(f, 'listing_id'), name: s(f, 'name'), url: s(f, 'url') }); }
+export async function feedRemove(f: FormData) { return run(f, 'staff_do', 'feed_remove', { id: s(f, 'id') }); }
+export async function taxSave(f: FormData) {
+  return run(f, 'admin_do', 'tax_save', { id: s(f, 'id'), city_id: s(f, 'city_id'), code: s(f, 'code'), label: s(f, 'label'), rate: s(f, 'rate'), base: s(f, 'base'), max_nights: s(f, 'max_nights'), active: f.get('active') === 'on' });
+}

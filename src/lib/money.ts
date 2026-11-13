@@ -2,7 +2,8 @@
 // the database's figure is the one stored.
 export type PriceUnit = 'night' | 'day' | 'evening' | 'person' | 'half-day' | 'hour';
 
-export const dollars = (cents: number): string => `$${(cents / 100).toLocaleString('en-CA', { maximumFractionDigits: cents % 100 === 0 ? 0 : 2, minimumFractionDigits: cents % 100 === 0 ? 0 : 2 })}`;
+/** `exact`: always two decimals (offers, receipts). Otherwise whole dollars show without cents. */
+export const dollars = (cents: number, exact = false): string => { const d = exact || cents % 100 !== 0 ? 2 : 0; return `$${(cents / 100).toLocaleString('en-CA', { maximumFractionDigits: d, minimumFractionDigits: d })}`; };
 
 /** Nights between two ISO dates (check-out day is free). 0 when either is missing or out is not after in. */
 export function nightsBetween(checkIn: string | null | undefined, checkOut: string | null | undefined): number {
