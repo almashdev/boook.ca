@@ -1,0 +1,325 @@
+# Build state of every R1 row, read by scripts/plan/mark.py. One line: STATE | row name prefix | note.
+# DONE built and covered by a check. PART built in part (what is missing). SERVER needs the live server or GitHub.
+# OPEN not built yet. NA does not apply to stays (why). Unlisted rows are OPEN.
+DONE|One Next.js app for site|
+DONE|Website as Node server in Docker|image and standalone build; first run on the server is an owner step
+SERVER|Deploy pipeline (VPS)|workflow written; runs when GitHub and the server slot exist
+DONE|Owner-steps annotation|app.owner_step, Admin, Site health
+DONE|Worker/Node smoke and bundle budget|Node smoke (tests/smoke), 188 checks
+SERVER|Cloudflare free tier in front|Turnstile is wired; DNS and proxy are owner steps
+PART|Integration adapters with fakes|fake hub, fake feeds; payments and storage adapters arrive with R2 and R3
+DONE|Edge page cache + last-good copy|src/server/page-cache.ts
+DONE|Public read cache in the database|app.public_cache
+DONE|Fleet signature + public rebuild|app.catalogue_signature, app.cache_signature
+DONE|Minute/5-minute cron plan|kit tick, src/server/jobs
+DONE|Token-gated job endpoints|/api/tick
+DONE|Edge Functions for outside calls|jobs in the tick
+DONE|Setup and env documentation|.env.example, OWNER_STEPS.md, docs/hosting
+DONE|GeoIP and visitor place|country, region and city from the proxy headers
+SERVER|CI pipeline (2)|.github/workflows/ci.yml; same checks run locally
+DONE|CI minutes budget|one combined run per release, no scheduled workflows
+DONE|Migration guard|
+DONE|Generated DB types|npm run db:types, check:types
+DONE|Schema marker|
+PART|Release notes from change records|notes are written per release; the generator scripts are not ported
+SERVER|Post-deploy live verification|verify step is in the workflow
+PART|Engineering rules with checks|CLAUDE.md rules with lint, text and DB checks; no separate rules doc
+DONE|Text/copy checks|
+DONE|SEO copy check|
+OPEN|Blueprint + traceability|
+DONE|Release checks migrations|
+NA|Engineering prototypes|CarmaCars lab pages, nothing to port
+DONE|In-database site health + uptime|Admin, Site health; outside uptime monitor is infra
+DONE|Scheduled jobs framework|
+DONE|Outbox stale guard|
+DONE|Client error capture|
+DONE|Load guards (busy DB)|last good copy, 5 connection pool
+DONE|Database holds the rules|
+DONE|Foundation schema|
+DONE|Program settings (no constants)|
+DONE|Reference data seed|
+DONE|Audit every change|
+PART|Events core (`emit_event`)|activity and alerts are raised by functions; no general event table yet
+DONE|The door (single DB access seam)|
+DONE|Friendly refusals|
+PART|Safe updates|no unguarded update or delete in functions; pg_safeupdate is a server setting
+DONE|FK indexes everywhere|DB test
+DONE|DB test suite|
+DONE|Local stack|
+DONE|Seed and fixtures|
+DONE|Test accounts fenced|example.test only
+DONE|Person roles|
+DONE|Newest-first ordering|
+DONE|Live version number|
+DONE|RLS on every table|
+DONE|Function grants fixed in a test|
+DONE|Suspension kills access at once|
+NA|Admin access by allow-listed address|staff sign in through the hub with two-step sign-in instead
+DONE|Cross-site write guard|
+DONE|Nonce CSP + security headers|
+DONE|Webhook signature checks|SES now; Stripe in R2
+OPEN|Upload hardening|first upload is in R3 (turnover photos); kit upload checks are used there
+DONE|Rate limits|
+DONE|Bot shield + scraper guard + crawl scope|
+DONE|Turnstile on forms|
+DONE|Secrets server-side + vault|server env only
+DONE|No personal data in logs/URLs|
+DONE|Cookie notice and consent record|
+PART|Consents ("saved as you type")|marketing consent is stored per form; no draft saving
+PART|Legal texts managed in DB|terms and privacy are the existing pages; versioned texts arrive with the agreement in R2
+DONE|CASL implied consent + one-click unsubscribe|
+DONE|Visit summaries retention|90 days
+OPEN|Magic links (6)|guest sign-in links arrive with the guest portal in R2
+DONE|Role matrix|
+DONE|Admin portal|
+DONE|One staff portal, role-based pages|
+NA|Portal switcher|one portal here
+PART|No-access and read-only pages|non-admins are sent back to the staff home
+DONE|Portal design revamps|portal on the kit tokens
+DONE|Shared UI kit + tokens|
+DONE|Portal UI parts|
+DONE|App shell and nav|
+PART|Form guard|refusals keep what was typed on public forms; staff forms return with the reason
+OPEN|Address autofill|needs a geocoding provider key; the gazetteer covers place names
+PART|Date/range pickers, quick ranges, clock|native date inputs with taken nights listed
+OPEN|Info tips|
+PART|Motion and toasts|saved and refused banners; reduced motion honoured in games
+SERVER|Accessibility|axe at 375 and 1440 runs in the browser e2e job
+SERVER|Phone-first rule + overflow tool|needs the browser e2e job
+OPEN|Admin keeps scroll|
+DONE|Brand kit|
+DONE|Outbox pattern|
+DONE|Notification catalogue|
+DONE|Hand-built email templates|
+DONE|Email providers + sender chain|
+DONE|Daily email cap + capacity|
+DONE|Bounces and complaints|
+PART|Email status tracking|sent, failed and suppressed; opens are not tracked
+PART|Email aliases and reply-to desks|one desk address from settings
+DONE|Dedupe: one message per moment|app.outbox_queue_once
+DONE|Quiet hours (customer texts)|marketing email is held in quiet hours; texts go through the hub
+DONE|Plain staff emails|
+PART|In-app alerts bell|alerts page with unread, no bell in the header
+DONE|Caller matching|/internal/v1/customers/lookup
+DONE|Notes box (renter notes)|notes arrive from the hub as order.note and lead.note
+DONE|Call helper (scripts)|/staff/phone and /internal/v1/call-scripts for the hub pop-up
+DONE|Missed-call handling|missed call becomes a lead
+DONE|Call and Text buttons via Quo|shared line read from the hub; hidden until it is provided
+DONE|Number masking for Sales|
+DONE|Lead hold on a call|
+PART|Calls first rule|leads from calls are listed with the others, newest first
+DONE|Quiet hours on phone|kept at the hub
+DONE|First-party beacon|
+PART|Live visitors|Visitors page; no live map
+PART|Visitor signals (29 rules)|page, form and game signals; the scoring rules are not ported
+OPEN|Booking likelihood score|
+OPEN|Signal alerts on their own|
+PART|Visitor history|by visitor key for 90 days
+DONE|Lead capture from every form|
+DONE|One Sales lead list|
+PART|Claims with timers|hold with a timer; no claim pacing
+DONE|Open pool (no auto-assign)|
+DONE|Unassigned lead alerts|
+PART|Outcomes + attribution|won and lost with source; no revenue attribution until stays are paid
+OPEN|Lead intent score|
+DONE|Lead alerts|
+OPEN|Sales tracking + first reply target|
+DONE|SEO foundation|
+DONE|Per-item search copy|
+DONE|Search terms x places|
+DONE|Places gazetteer pipeline|db/places, scripts/places/load.mjs; coordinates need a check against an open dataset
+DONE|Region and scope switches|
+DONE|Sitemaps at scale|one file until 5,000 pages
+PART|IndexNow + crawl speed|queue and sender; the sweep of gated pages is not built
+OPEN|Search Console API|tables are in; the daily sync needs the Google connect step
+OPEN|Index coverage tracking|follows Search Console
+DONE|SEO admin page|
+DONE|OG images|
+DONE|llms.txt for AI search|
+DONE|Redirects|
+DONE|SEO audits|
+DONE|Public pages set|
+DONE|Site facts (14)|
+DONE|Catalogue listing + filters|
+DONE|Item page|
+DONE|My request page|
+DONE|"How did you hear about us?"|on the stay request form, kept on the lead
+DONE|Request to book|
+DONE|Placeholders and conflicting dates|
+DONE|Calendar (Admin/staff)|
+PART|Legal texts for lawyer|flagged in OWNER_STEPS; no export
+DONE|Sample items + sample photos|
+DONE|To do (tasks)|
+DONE|Unanswered (26)|/staff/unanswered
+DONE|Activity log|
+DONE|Admin logs|/admin/logs
+DONE|Bug reports (26)|
+PART|Admin overview|Today page for every role
+PART|New-request pulse|live refresh of the queue
+SERVER|E2E (Playwright)|HTTP end to end runs in the smoke; browsers run in CI
+PART|Crawl as every role|admin crawl in the smoke; other roles run in the browser job
+DONE|Unit tests (Vitest)|node --test
+SERVER|Lighthouse|
+DONE|Link check, SEO audit, copy lint, email DB check|
+SERVER|Screenshot + overflow tools|
+DONE|Flaky = failure, no focused tests|
+DONE|Test data rules|
+DONE|In-DB site check + job failure email|alert to Admins; no email
+PART|Tasks close themselves|bug and request to-dos close by rule
+DONE|Outbox stale + backlog release|
+DONE|Client errors (29)|
+DONE|Email provider fallback|
+DONE|SES suppression|
+SERVER|Deploy self-check|
+DONE|Build without database timeouts, schema marker|
+DONE|Listing row cache and post-deploy warming|cache; warming runs on first read
+DONE|Stale-on-error serving and fail-fast reads|
+DONE|Site self-check report|
+SERVER|CI on a public repository|
+OPEN|Guide-per-change CI rule|
+DONE|Friendly database errors|
+DONE|Deploy resolves owner steps and secrets|owner steps table; secrets are in the server env
+DONE|Uptime check settings|health and healthz routes
+DONE|Housekeeping jobs|
+DONE|Site check mechanics and alert rules|
+NA|Site-check hardening, Workers AI guard|no Workers here
+NA|Emails card and Cloudflare binding check|no Cloudflare Email here
+OPEN|Guide upkeep trigger|
+NA|Test bookings marked and deleted with the car|sample listings make leads, never stays
+OPEN|Data health checks (17)|
+NA|Encrypted pay identity|owner payouts are R4
+NA|Public sign-in code limits|no customer sign-in until R2
+DONE|Never-send-twice guard|outbox dedupe key
+PART|Company address on documents|legal line in every email
+NA|Microphone allowed|no voice features
+DONE|Scraper guard on long-tail pages|
+DONE|Database capacity for staff|small pool, cached public reads
+DONE|Image optimizer path closed|
+DONE|Admin portal menu and To do|
+DONE|Portal cleanup: shared frame|
+DONE|Portal design system rules|
+NA|Assistant portal To do|no assistant role
+NA|Which staff agreement a person signs|hiring lives at the hub
+PART|Booking page "Next step"|answer actions on the request page
+DONE|Page groups, sections|
+PART|Bookings area structure|one Requests list with status
+NA|Customer portal menus|guest portal is R2
+PART|Portal homes: next thing first|Today page
+NA|View as matches|no view-as
+PART|Staff parity and Visitors tabs|every role sees Visitors; one tab
+NA|Choose a portal|one portal
+DONE|One shared page per object|
+OPEN|Small pop-ups on a schedule|
+OPEN|Sort control on every list|
+PART|Motion layer|
+NA|Photos shrunk in the browser|first upload is R3
+NA|Class pickers read the real class list|property types are read from the table
+DONE|Staff screen polling pace|kit poller
+DONE|Error page says whose problem it is|
+OPEN|No jump to the top|
+PART|One primary action|
+PART|Moments of motion|
+NA|Booking and checklist progress motion|checklists are R3
+PART|Notification timing settings|waiting and unassigned minutes are settings
+DONE|Email capacity wording|
+DONE|Email footer contact values|
+PART|Event to outbox engine|
+DONE|Send priority classes and daily cap rules|
+OPEN|Notification exception thresholds|
+DONE|Email duplicate-avoidance wiring|queueMail once key
+PART|Reply-to resolution order|
+NA|Hand-added charge line emails|charges are R2
+OPEN|Marketing waits for the mailing address|no marketing mail is sent yet
+DONE|Staff reply and renter reply on a booking|staff reply in the email and on my request
+DONE|Text alert opt-out confirmations|at the hub
+OPEN|Unstaffed-function emails|
+NA|Cloudflare-first email budget release|no Cloudflare Email
+DONE|Notification speed: settings read once|
+OPEN|Quiet-hours summary|
+DONE|Text template and missed-call settings|at the hub
+DONE|Text button sends once|at the hub
+OPEN|Visitor signal thresholds as settings|
+OPEN|Lead alert burst and money alert rules|
+PART|Next lead order and old leads|
+OPEN|Lead intent score settings|
+OPEN|My sales figures|
+DONE|What is recorded, privacy of visitor signals|
+DONE|Beacon path and rate limits|
+OPEN|Visitor follow-up tasks|
+DONE|Contact capture rules|
+NA|Account opened by a captured form|accounts are R2
+NA|Unverified session (cc-pending)|accounts are R2
+OPEN|"Continue your request" email|
+PART|Extra tracking events for signals|
+OPEN|Live heartbeat|
+OPEN|Name a live visitor|
+NA|Live chat counts|chat is R3
+PART|Visitors page (Live now, History, map)|
+NA|Owner leads from the application|owner application is R4
+PART|Missed calls and Hot visitors become leads|missed calls do
+PART|Leads open to every salesperson|
+OPEN|Service synonyms|
+OPEN|Search growth loop settings|
+DONE|IndexNow and sitemap limits|
+PART|Region and demand steering|city switch
+PART|Listing publish gate and redirects|draft, live, hidden
+OPEN|Listing intake queue|
+PART|Editable site settings and content blocks|settings; no content blocks
+NA|Listing worker, budgets|no AI copy worker
+NA|Licence plate cover|cars only
+NA|Car copy written by itself|no generated copy: every sentence is page data
+DONE|Landing pages (places and uses)|place pages; use pages wait for real listings
+OPEN|Guides (articles)|
+DONE|Vehicle page sitemaps, IndexNow sweep|listing pages in the sitemap and IndexNow
+PART|IndexNow back-off and hub sitemap|back-off on 429 and 5xx
+OPEN|Intent landing pages|
+DONE|Place pages mechanics|
+OPEN|Place request leads|
+OPEN|Extra rental search terms|
+DONE|AI crawler robots, llms.txt facts|
+SERVER|Root-level sitemaps and Search Console submission|
+NA|Arranged mechanical work|cars only
+DONE|Stable public fleet order|
+DONE|Search scope Full/Core|
+OPEN|Alternative searches|
+DONE|Every page in search and sitemap lastmod|
+OPEN|Index coverage buckets|
+NA|01 Motors comparison pages|CarmaCars competitor pages
+NA|Turo-search landing pages|CarmaCars only
+DONE|Positive SEO copy rule|
+DONE|Booking request form limits|
+DONE|Site facts from settings|
+DONE|Sample cars kept out of search|sample listings
+DONE|Sample cars show/hide and enquiry|sample listings
+NA|Sample photos for cars without photos|real photos only
+DONE|Real cars look like sample cars|one listing page format
+NA|Studio stand-in images|real photos only
+OPEN|Car card photo hover and swipe|
+PART|Renter quick links|my request link in emails
+OPEN|Logo watermark|
+NA|Customer reviews added from outside|reviews only when real; R3
+OPEN|Turnaround and cleaning blocks|turnover blocks arrive with R3 jobs
+DONE|Confirming one booking pushes competitors back|a clashing stay cannot be confirmed
+DONE|Calendar blocking switch|
+DONE|Availability, public calendar and master calendar|
+NA|Handover readiness roll-up|check-in readiness is R3
+DONE|Questions from staff on a request|needs information status
+PART|Timing answers as defaults|check-in and check-out times from settings
+NA|Toll matching|cars only
+DONE|Double-booking clash check|feeds are R2 (iCal)
+NA|Legal review changes (0053)|CarmaCars texts
+PART|Legal name alone on invoices|legal line in emails; invoices are R2
+NA|Cars on sample photos|cars only
+DONE|Unanswered queue|
+DONE|Bug report (26)|
+OPEN|Release 'What's new' feed|
+DONE|Scheduled operations jobs|
+OPEN|Staff scorecard|
+NA|Find a renter, staff quotes, Turo trip import|quotes are R2 offers
+NA|Renter document review|guest ID is R3
+DONE|Nobody real on staff yet|alerts go to Admins when a role is empty
+PART|To do grouping and stale duplicate flags|one to-do per ref
+DONE|Staff To do without stale or duplicate tasks|
+NA|Address autofill and official-form coverage tests|no official forms
+DONE|Time-of-day-proof database tests|
+SERVER|No sideways scroll crawl|

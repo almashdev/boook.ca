@@ -18,6 +18,21 @@ export function WhatsApp({ children, ...rest }: AnchorHTMLAttributes<HTMLAnchorE
   return <a href={`https://wa.me/${phone.replace(/\D/g, "")}`} {...rest}>{children}</a>
 }
 
+/** Call and Text on the shared Almash line (one number for every business, read from the hub). Renders nothing until
+ *  the hub has provided the number. `from` is always the shared line; there are no per-person numbers. */
+export function LineButtons({ className = "", label = true }: { className?: string; label?: boolean }) {
+  const { phone } = useSite()
+  if (!phone) return null
+  const shown = phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3")
+  return (
+    <div className={`flex flex-wrap gap-3 ${className}`} data-testid="line-buttons">
+      <a href={`tel:${phone}`} className="px-5 py-3 bg-[#0A0A0A] text-white font-medium">Call {label ? shown : ""}</a>
+      <a href={`sms:${phone}`} className="px-5 py-3 border border-[#0A0A0A] text-[#0A0A0A] font-medium">Text us</a>
+      <a href={`https://wa.me/${phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="px-5 py-3 border border-[#0A0A0A] text-[#0A0A0A] font-medium">WhatsApp</a>
+    </div>
+  )
+}
+
 /** Posts one of the public forms. Returns the server's own words on a refusal. */
 export async function sendForm(body: Record<string, unknown>, form?: HTMLFormElement | null): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
   const turnstile = form ? (new FormData(form).get("cf-turnstile-response") as string | null) : null

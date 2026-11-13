@@ -8,10 +8,12 @@ import { settings } from './public';
 
 // Every email is rendered in BOOOK's own theme (emails/) and queued in the database outbox; the minute tick sends:
 // SES first, Resend as the fallback. Nothing is sent from a request.
-export async function queueMail<K extends Code>(to: string, code: K, data: Parameters<(typeof TEMPLATES)[K]>[0]): Promise<void> {
+/** `once`: a key for the moment ("offer:<id>:sent"); the same moment is mailed one time however often it is queued. */
+export async function queueMail<K extends Code>(to: string, code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], once?: string): Promise<void> {
   const s = await settings();
   const m = render(code, data, { origin: origin(), contactEmail: s.contact_email, replyPromise: s.reply_promise, unsubscribeUrl: null });
-  await rpc('outbox_queue', { p_to: to, p_subject: m.subject, p_html: m.html, p_text: m.text, p_category: m.category });
+  if (once) await rpc('outbox_queue_once', { p_key: `${code}:${once}:${to.toLowerCase()}`, p_to: to, p_subject: m.subject, p_html: m.html, p_text: m.text, p_category: m.category });
+  else await rpc('outbox_queue', { p_to: to, p_subject: m.subject, p_html: m.html, p_text: m.text, p_category: m.category });
 }
 
 const sign = (email: string): string => createHmac('sha256', env('LINK_SIGNING_KEY') ?? '').update(`unsubscribe|${email.toLowerCase()}`).digest('base64url');

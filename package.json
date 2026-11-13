@@ -19,7 +19,9 @@
     "check:migrations": "node packages/kit/bin/check-migrations.mjs",
     "check:emails": "node --experimental-strip-types --no-warnings emails/check.ts",
     "db:reset": "bash scripts/db-reset.sh boook_dev",
-    "check": "npm run -s check:text && npm run -s check:migrations && npm run -s lint && npm run -s typecheck && npm run -s test:unit && npm run -s check:emails && npm run -s test:db && npm run -s build && npm run -s test:smoke"
+    "db:types": "node scripts/gen-types.mjs",
+    "check:types": "node scripts/gen-types.mjs --check",
+    "check": "npm run -s check:text && npm run -s check:migrations && npm run -s lint && npm run -s typecheck && npm run -s test:unit && npm run -s check:emails && npm run -s test:db && npm run -s check:types && npm run -s build && npm run -s test:smoke"
   },
   "dependencies": {
     "@almash/kit": "file:./packages/kit",

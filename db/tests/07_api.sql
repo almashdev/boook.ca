@@ -25,4 +25,4 @@ select app.api_staff_sync(jsonb_build_object('staff_id', (select id from app.sta
 select test.eq('ended removes access', (select active from app.staff where email = 'fin@example.test'), false);
 select test.throws('an unknown role is refused', $$select app.api_staff_sync(jsonb_build_object('staff_id', gen_random_uuid(), 'email', 'x@example.test', 'name', 'X', 'role', 'wizard'))$$, 'not known');
 select test.throws('sign-in refuses a person whose access ended', format($$select app.staff_sign_in('{"id":"%s","email":"fin@example.test","name":"Fin","role":"finance","sid":"s"}')$$, (select id from app.staff where email = 'fin@example.test')), 'has ended');
-select test.eq('schema marker equals the newest migration', (app.health() ->> 'db_schema')::integer, 16);
+select test.eq('schema marker equals the newest migration', (app.health() ->> 'db_schema')::integer, :newest);

@@ -2,6 +2,7 @@ import 'server-only';
 import { ApiFailure, createInternalHandler, decodeCursor, encodeCursor, healthPayload, notSupported, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal';
 import { HubKeys } from '@almash/kit/sso';
 import { DbRefusal, rpc } from '@/lib/db/repo';
+import type { DbFn } from '@/lib/db/types';
 import { APP_VERSION, SCHEMA_MARKER } from '@/lib/schema-marker';
 import { env, SLUG } from './env';
 import { ROLE_LABEL } from './session';
@@ -9,15 +10,15 @@ import { ROLE_LABEL } from './session';
 // The hub contract (/internal/v1, spec section 7). The kit checks the signature, the actor and the rate; each route is
 // one database read model (db/migrations/0013_internal_api.sql). Orders are stay requests, kind "booking".
 interface Page { data: unknown[]; next: { t: string; id: string } | null }
-const list = (fn: string, filters: readonly string[] = []) => async (c: RouteContext) => {
+const list = (fn: DbFn, filters: readonly string[] = []) => async (c: RouteContext) => {
   const cur = decodeCursor<{ t: string; id: string }>(c.cursor);
   const p: Record<string, unknown> = { limit: c.limit, ...(cur ? { cursor_t: cur.t, cursor_id: cur.id } : {}) };
   for (const f of filters) { const v = c.url.searchParams.get(f); if (v) p[f] = v.slice(0, 120); }
-  const r = await rpc<Page>(fn, { p });
+  const r = await rpc<Page>(fn, { p } as never);
   return { data: r.data, next_cursor: r.next ? encodeCursor(r.next) : null };
 };
 const day = (c: RouteContext, k: string): string => { const v = c.url.searchParams.get(k) ?? ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new ApiFailure(400, 'bad_request', `${k} must be a date (YYYY-MM-DD).`); return v; };
-const one = async (fn: string, id: string) => { const r = await rpc<unknown>(fn, { p_id: id.slice(0, 80) }); if (!r) throw new ApiFailure(404, 'not_found', 'Not found.'); return { data: r }; };
+const one = async (fn: 'api_lead' | 'api_order', id: string) => { const r = await rpc<unknown>(fn, { p_id: id.slice(0, 80) }); if (!r) throw new ApiFailure(404, 'not_found', 'Not found.'); return { data: r }; };
 const STAFF_ROLES_FOR_LEADS = ['admin', 'sales', 'service', 'guest_support'];
 const ACTION_ROLES = ['admin', 'sales', 'service', 'guest_support', 'field', 'operations', 'finance'];
 
@@ -57,6 +58,14 @@ const routes: Record<string, Route> = {
     const r = await rpc<unknown>('api_customer_lookup', { p });
     if (!r) throw new ApiFailure(404, 'not_found', 'No customer here has that.');
     return { data: r };
+  } },
+  // the hub's call pop-up: the Boook tab's scripts (tokens filled from settings) and its call lanes
+  'GET /call-scripts': { handle: async () => ({ data: await rpc('api_call_scripts') }) },
+  // the shared phone line, pushed by the hub when it changes (the tick also reads it from the hub's settings)
+  'POST /settings/line': { handle: async (c) => {
+    const phone = ((c.body ?? {}) as { phone_e164?: unknown }).phone_e164;
+    if (phone !== null && (typeof phone !== 'string' || !/^\+[0-9]{8,15}$/.test(phone))) throw new ApiFailure(400, 'bad_request', 'phone_e164 must be in E.164 form or null.');
+    return { data: await rpc('hub_line_set', { p_phone: phone }) };
   } },
   'GET /staff': { handle: list('api_staff') },
   'POST /staff/sync': { handle: async (c) => {

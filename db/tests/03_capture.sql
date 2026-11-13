@@ -46,7 +46,7 @@ select app.capture(jsonb_build_object('form', 'contact', 'name', 'R', 'email', '
 select test.throws('the eleventh in an hour is refused', $$select app.capture('{"form":"contact","name":"R","email":"r11@example.test"}', null, 'flood')$$, 'lot of messages');
 -- prize game: the prize is drawn first, the claim makes a lead with the code
 create temp table g as select app.game_draw('visitor-game-0001') as j;
-select test.ok('a draw returns a prize', (select j ->> 'prize' like '%off%' from g));
+select test.ok('a draw returns a prize', (select j -> 'prize' ->> 'label' like '%off%' from g));
 select test.eq('the same visitor keeps the same unclaimed prize', (select app.game_draw('visitor-game-0001') ->> 'play_id'), (select j ->> 'play_id' from g));
 create temp table c as select app.capture(jsonb_build_object('form', 'game_claim', 'name', 'Pat', 'email', 'pat@example.test', 'detail', jsonb_build_object('play_id', (select j ->> 'play_id' from g))), 'visitor-game-0001') as j;
 select test.ok('the claim returns a code', (select j ->> 'code' like 'BOOOK-%' from c));
