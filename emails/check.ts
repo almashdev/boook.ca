@@ -26,7 +26,7 @@ for (const code of codes) {
   if (!m.html.includes(THEME.gold) || !m.html.includes(THEME.black) || !/BOO<span[^>]*>O<\/span>K/.test(m.html)) problems.push(`${code}: not in the BOOOK theme`);
   if (!m.html.includes(THEME.legal) || !m.text.includes(THEME.legal)) problems.push(`${code}: no legal line`);
   if (OTHER_BRANDS.test(m.html + m.subject + m.text)) problems.push(`${code}: names another brand`);
-  if (/[: –]/.test(m.html + m.subject + m.text)) problems.push(`${code}: has a long dash`);
+  if (/[\u2014\u2013]/.test(m.html + m.subject + m.text)) problems.push(`${code}: has a long dash`);
   if (/<b>Guest<\/b>|<two>/.test(m.html)) problems.push(`${code}: input is not escaped`);
   if (!m.subject.trim() || m.subject.length > 90) problems.push(`${code}: subject missing or too long`);
   if (row.category === 'staff' && /@example\.test|\+1555/.test(m.html)) problems.push(`${code}: staff mail carries contact details`);

@@ -2,8 +2,11 @@
 
 import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
+import { tierLabel, useSite } from "@/features/site/SiteContext"
 
-const MGMT_TIERS = [
+// The fee by number of listings and the slider defaults come from Admin, Settings (fee_tiers, calculator); these are
+// the same numbers, used only when settings cannot be read.
+const DEFAULT_TIERS = [
   { label: "1", min: 1, max: 1, pct: 0.35 },
   { label: "2 to 3", min: 2, max: 3, pct: 0.28 },
   { label: "4 to 6", min: 4, max: 6, pct: 0.22 },
@@ -11,8 +14,13 @@ const MGMT_TIERS = [
   { label: "11+", min: 11, max: Infinity, pct: 0.15 },
 ]
 
-function getMgmtPct(tierLabel: string) {
-  return MGMT_TIERS.find((t) => t.label === tierLabel)?.pct ?? 0.35
+type Tier = (typeof DEFAULT_TIERS)[number]
+function useTiers(): Tier[] {
+  const { feeTiers } = useSite()
+  return feeTiers.length ? feeTiers.map((t) => ({ label: tierLabel(t), min: t.from, max: t.to ?? Infinity, pct: t.pct / 100 })) : DEFAULT_TIERS
+}
+function getMgmtPct(label: string, tiers: Tier[]) {
+  return tiers.find((t) => t.label === label)?.pct ?? tiers[0]?.pct ?? 0.35
 }
 
 function fmt(n: number) {
@@ -71,7 +79,7 @@ function SegmentedGroup({
   onChange,
   mgmtPct,
 }: {
-  tiers: typeof MGMT_TIERS
+  tiers: Tier[]
   value: string
   onChange: (v: string) => void
   mgmtPct: number
@@ -102,14 +110,16 @@ function SegmentedGroup({
 }
 
 function PropertyTab() {
+  const MGMT_TIERS = useTiers()
+  const d = useSite().calculator.property
   const [city, setCity] = useState("Toronto")
   const [propType, setPropType] = useState("1BR")
-  const [nightlyRate, setNightlyRate] = useState(180)
-  const [occupancy, setOccupancy] = useState(72)
-  const [cleaningFee, setCleaningFee] = useState(80)
+  const [nightlyRate, setNightlyRate] = useState(d.rate ?? 180)
+  const [occupancy, setOccupancy] = useState(d.occupancy ?? 72)
+  const [cleaningFee, setCleaningFee] = useState(d.cleaning_fee ?? 80)
   const [portfolioSize, setPortfolioSize] = useState("1")
 
-  const mgmtPct = getMgmtPct(portfolioSize)
+  const mgmtPct = getMgmtPct(portfolioSize, MGMT_TIERS)
   const gross = nightlyRate * (30 * occupancy / 100)
   const bookings = (30 * occupancy / 100) / 3.5
   const cleaningRev = cleaningFee * bookings
@@ -241,13 +251,15 @@ function PropertyTab() {
 }
 
 function VehicleTab() {
+  const MGMT_TIERS = useTiers()
+  const d = useSite().calculator.vehicle
   const [vehicleType, setVehicleType] = useState("Standard")
-  const [dailyRate, setDailyRate] = useState(95)
-  const [daysRented, setDaysRented] = useState(18)
-  const [monthlyInsurance, setMonthlyInsurance] = useState(200)
+  const [dailyRate, setDailyRate] = useState(d.rate ?? 95)
+  const [daysRented, setDaysRented] = useState(d.days ?? 18)
+  const [monthlyInsurance, setMonthlyInsurance] = useState(d.insurance ?? 200)
   const [portfolioSize, setPortfolioSize] = useState("1")
 
-  const mgmtPct = getMgmtPct(portfolioSize)
+  const mgmtPct = getMgmtPct(portfolioSize, MGMT_TIERS)
   const gross = dailyRate * daysRented
   const boookFee = gross * mgmtPct
   const net = gross - boookFee - monthlyInsurance
