@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
-import { bookingNote, bookingStatus, checkIn, checkOut, depositRelease, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel } from '@/server/actions/staff';
+import { bookingNote, bookingStatus, chargeAdd, chargeDecide, checkIn, checkOut, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
 type Line = { code: string; label: string; amount_cents: number };
@@ -13,9 +13,14 @@ type Detail = { id: string; number: string; status: string; check_in: string; ch
   conflicts: Array<{ kind: string; label: string; from: string; to: string; status?: string; id: string }>;
   source: string; total_cents: number | null; signed_at: string | null; paid_at: string | null; paid_cents: number; cancel_reason: string | null; secondary_contact: { name: string; phone: string | null } | null; role: string;
   quote: { lines: Line[]; total_cents: number; deposit_cents: number } | null; cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number }; checkin_open: boolean;
+  ops: Ops;
   offers: Array<{ id: string; status: string; total_cents: number; deposit_cents: number; sent_at: string; expires_at: string; token: string; lines: Line[]; by: string | null }>;
   signature: { signer_name: string; signed_at: string; method: string; sha256: string; version: string } | null;
   payments: Array<{ id: string; kind: string; method: string; amount_cents: number; captured_cents: number; status: string; provider: string; note: string | null; at: string; by: string | null }>; notes: Array<{ at: string; body: string; author: string | null; via: string }> };
+type Ops = { turnover: { id: string; status: string; due_at: string; damage_found: boolean; notes: string | null; assignee: string | null; photos: Array<{ id: string; kind: string }> } | null;
+  charges: Array<{ id: string; kind: string; amount_cents: number | null; reason: string; status: string; at: string; mine: boolean; by: string | null; decided_by: string | null; note: string | null }>;
+  hold_cents: number | null; capture_limit_cents: number; guest_id: { status: string; reason: string | null; submitted_at: string; reviewed_at: string | null; by: string | null; files: string[] } | null; id_required: boolean };
+const CHARGE: Record<string, string> = { damage: 'Damage', late_check_out: 'Late check-out', cleaning: 'Extra cleaning', other: 'Other' };
 const NEXT: Record<string, Array<[string, string]>> = { requested: [['confirmed', 'Confirm the dates'], ['needs_info', 'Ask the guest a question'], ['declined', 'Decline'], ['cancelled', 'Cancel']],
   needs_info: [['confirmed', 'Confirm the dates'], ['requested', 'Back to new'], ['declined', 'Decline'], ['cancelled', 'Cancel']], offered: [['needs_info', 'Ask the guest a question'], ['declined', 'Decline']], checked_out: [['completed', 'Close the stay']] };
 
@@ -103,6 +108,37 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <p className="text-xs text-gray-600">The guest gets a BOOOK email for confirm, question, decline and cancel. Confirm the dates here only when the stay is paid another way; otherwise send an offer above.</p>
       </form></Card>}
     {r.staff_reply && <Card title="Last message to the guest"><p className="text-sm whitespace-pre-line">{r.staff_reply}</p></Card>}
+    {r.ops.id_required && ['accepted', 'confirmed', 'checked_in'].includes(r.status) || r.ops.guest_id ? <section id="guest-id"><Card title="Guest ID" warn={r.ops.guest_id?.status === 'submitted'}>
+      {!r.ops.guest_id ? <p className="text-sm">The guest has not sent their ID yet. The check-in details open once it is approved.</p> : (<>
+        <p className="text-sm mb-2"><Badge tone={r.ops.guest_id.status === 'approved' ? 'dark' : r.ops.guest_id.status === 'rejected' ? 'warn' : 'gold'}>{r.ops.guest_id.status === 'submitted' ? 'waiting for a check' : words(r.ops.guest_id.status)}</Badge> Sent {when(r.ops.guest_id.submitted_at)}{r.ops.guest_id.reviewed_at ? `, checked by ${r.ops.guest_id.by ?? 'staff'} ${when(r.ops.guest_id.reviewed_at)}` : ''}{r.ops.guest_id.reason ? `: ${r.ops.guest_id.reason}` : ''}</p>
+        {r.ops.guest_id.files.length > 0 ? <p className="text-sm flex gap-3">{r.ops.guest_id.files.map((f, i) => <a key={f} href={`/api/files/${f}`} target="_blank" rel="noopener" className="underline">{i === 0 ? 'Front' : 'Back'}</a>)}</p> : <p className="text-sm text-[var(--text-2)]">The photos were deleted after the stay.</p>}
+        {r.ops.guest_id.status === 'submitted' && ['guest_support', 'operations', 'admin'].includes(r.role) && <div className="grid md:grid-cols-2 gap-3 mt-3">
+          <form action={idReview}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="approve" value="true" /><button className={btn}>The ID matches: approve</button></form>
+          <form action={idReview} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="approve" value="false" />
+            <label className="text-sm">What is wrong (the guest reads it)<input name="reason" required minLength={5} maxLength={300} className={input} /></label><div><button className={btn2}>Ask for it again</button></div></form></div>}</>)}
+    </Card></section> : null}
+    {r.ops.turnover && <Card title="Turnover">
+      <p className="text-sm"><Badge tone={r.ops.turnover.status === 'done' ? (r.ops.turnover.damage_found ? 'warn' : 'dark') : 'gold'}>{r.ops.turnover.damage_found ? 'done, damage found' : words(r.ops.turnover.status)}</Badge> Ready by {when(r.ops.turnover.due_at)}, {r.ops.turnover.assignee ?? 'nobody assigned'}, {r.ops.turnover.photos.length} photo{r.ops.turnover.photos.length === 1 ? '' : 's'}. <Link href={`/staff/turnovers/${r.ops.turnover.id}`} className="underline">Open the turnover</Link></p>
+      {r.ops.turnover.notes && <p className="text-sm mt-2 whitespace-pre-line">{r.ops.turnover.notes}</p>}
+      {r.ops.turnover.photos.some((p) => p.kind === 'damage_photo') && <ul className="grid grid-cols-4 sm:grid-cols-8 gap-2 mt-2">{r.ops.turnover.photos.filter((p) => p.kind === 'damage_photo').map((p) => <li key={p.id}><a href={`/api/files/${p.id}`} target="_blank" rel="noopener"><img src={`/api/files/${p.id}`} alt="Damage photo" loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a></li>)}</ul>}
+      {r.ops.turnover.status !== 'done' && r.payments.some((p) => p.kind === 'deposit_hold' && p.status === 'held') && <p className="text-xs text-[var(--text-2)] mt-2">The deposit hold is released after the crew&apos;s check-out photos are in.</p>}</Card>}
+    {(r.ops.charges.length > 0 || ['checked_in', 'checked_out', 'completed'].includes(r.status)) && <Card title="Charges after the stay" warn={r.ops.charges.some((c) => c.status === 'proposed')}>
+      {r.ops.charges.length > 0 && <ul className="divide-y divide-[var(--line)] text-sm mb-3">{r.ops.charges.map((c) => <li key={c.id} className="py-2">
+        <div className="flex flex-wrap justify-between gap-2"><span><strong>{CHARGE[c.kind] ?? c.kind}</strong>: {c.reason} <Badge tone={c.status === 'proposed' ? 'gold' : c.status === 'captured' ? 'dark' : 'plain'}>{c.status === 'captured' ? 'charged' : words(c.status)}</Badge></span>
+          <span>{c.amount_cents ? dollars(c.amount_cents, true) : 'amount to set'}{c.by ? `, ${c.by}` : ''}{c.decided_by ? `, decided by ${c.decided_by}` : ''}</span></div>
+        {c.status === 'proposed' && finance && !c.mine && <div className="flex flex-wrap gap-3 mt-2 items-end">
+          {r.ops.hold_cents ? <form action={chargeDecide} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="charge_id" value={c.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="decision" value="capture" />
+            <label className="text-sm">Amount (hold {dollars(r.ops.hold_cents, true)}; above {dollars(r.ops.capture_limit_cents, true)} an Admin decides)<input name="amount" type="number" min="0.01" step="0.01" defaultValue={c.amount_cents ? (c.amount_cents / 100).toFixed(2) : ''} required className={input} /></label>
+            <button className={btn}>Charge from the hold</button></form> : <p className="text-xs text-[var(--text-2)]">No open hold on this stay to charge.</p>}
+          <form action={chargeDecide} className="flex gap-2 items-end"><input type="hidden" name="charge_id" value={c.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="decision" value="waive" />
+            <label className="text-sm">Note<input name="note" maxLength={500} className={input} /></label><button className={btn2}>Waive</button></form></div>}
+        {c.status === 'proposed' && finance && c.mine && <p className="text-xs text-[var(--text-2)] mt-1">Someone else in Finance decides a charge you proposed.</p>}</li>)}</ul>}
+      {['checked_in', 'checked_out', 'completed'].includes(r.status) && r.role !== 'sales' && <form action={chargeAdd} className="grid md:grid-cols-4 gap-2 items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+        <label className="text-sm">For<select name="kind" className={input}><option value="damage">Damage</option><option value="cleaning">Extra cleaning</option><option value="late_check_out">Late check-out</option><option value="other">Other</option></select></label>
+        <label className="text-sm">Amount (optional)<input name="amount" type="number" min="0.01" step="0.01" className={input} /></label>
+        <label className="text-sm md:col-span-2">Reason (the guest reads it)<input name="reason" required minLength={3} maxLength={500} className={input} /></label>
+        <div className="md:col-span-4"><button className={btn2}>Propose a charge</button></div></form>}
+      <p className="text-xs text-[var(--text-2)] mt-2">Finance takes a charge from the damage deposit hold or waives it. The hold is released only when every charge is decided.</p></Card>}
     <Card title="Notes (staff only)">
       {r.notes.length > 0 && <ul className="divide-y divide-gray-100 mb-3 text-sm">{r.notes.map((n) => <li key={n.at} className="py-2"><p className="whitespace-pre-line">{n.body}</p><p className="text-xs text-gray-500">{n.author ?? 'Staff'}, {when(n.at)}{n.via === 'hub' ? ', from the hub' : ''}</p></li>)}</ul>}
       <form action={bookingNote} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />

@@ -9,10 +9,12 @@ import { env, SLUG } from './env';
 // Staff sign in only through the Almash hub (routes /sso/*). The session is a signed cookie; the database is asked on
 // every request whether the person is still active and the session not revoked (app.session_ok). The 5 minute hub
 // check and its grace period run in src/proxy.ts, which can rewrite the cookie.
-export const HUB_ROLES = ['admin', 'sales', 'service', 'field', 'finance'] as const;
-export const ROLE_MAP: Record<string, Role> = { admin: 'admin', sales: 'sales', service: 'guest_support', field: 'operations', finance: 'finance' };
-export type Role = 'admin' | 'sales' | 'guest_support' | 'operations' | 'finance';
-export const ROLE_LABEL: Record<Role, string> = { admin: 'Admin', sales: 'Sales', guest_support: 'Guest support', operations: 'Operations', finance: 'Finance' };
+export const HUB_ROLES = ['admin', 'sales', 'service', 'field', 'finance', 'crew'] as const;
+export const ROLE_MAP: Record<string, Role> = { admin: 'admin', sales: 'sales', service: 'guest_support', field: 'operations', finance: 'finance', crew: 'crew' };
+export type Role = 'admin' | 'sales' | 'guest_support' | 'operations' | 'finance' | 'crew';
+export const ROLE_LABEL: Record<Role, string> = { admin: 'Admin', sales: 'Sales', guest_support: 'Guest support', operations: 'Operations', finance: 'Finance', crew: 'Crew' };
+/** A crew member reaches only these pages of the portal (the database refuses every other call for them too). */
+export const CREW_PAGES = ['/staff/turnovers', '/staff/alerts', '/staff/bug'];
 export interface Staff { id: string; role: Role; aal: 'aal1' | 'aal2'; sid: string; session: StaffSession }
 
 export const currentStaff = cache(async (): Promise<Staff | null> => {
