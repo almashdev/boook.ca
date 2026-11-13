@@ -15,3 +15,6 @@ set role authenticated;
 select test.eq('authenticated cannot read customers', test.visible('select 1 from app.customer'), -1::bigint);
 select test.throws('authenticated cannot read settings', $$select app.public_settings()$$, 'permission denied');
 reset role;
+-- every foreign key has an index that starts with its columns (joins and deletes stay fast)
+select test.eq('foreign keys without an index', (select count(*) from pg_constraint c where c.contype = 'f' and c.connamespace = 'app'::regnamespace
+  and not exists (select from pg_index i where i.indrelid = c.conrelid and (i.indkey::int2[])[0:cardinality(c.conkey) - 1] @> c.conkey)), 0::bigint);

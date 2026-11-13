@@ -2,6 +2,7 @@ import 'server-only';
 import type { Job } from '@almash/kit/platform';
 import { rpc } from '@/lib/db/repo';
 import { env, origin } from '../env';
+import { syncLine } from '../line';
 import { sendOutbox } from '../mail';
 
 // The jobs of the minute tick (POST /api/tick, called every minute by the server's scheduler).
@@ -20,5 +21,7 @@ async function indexNow(): Promise<void> {
 export const JOBS: readonly Job[] = [
   { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
-  { name: 'indexnow', every: 5, run: indexNow }
+  { name: 'indexnow', every: 5, run: indexNow },
+  { name: 'line', every: 10, run: () => syncLine() },
+  { name: 'housekeeping', every: 15, run: () => rpc('tick_housekeeping') }
 ];

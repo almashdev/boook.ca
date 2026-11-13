@@ -7,7 +7,8 @@ DB="${TEST_DB:-boook_test}"
 scripts/db-reset.sh "$DB" >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f packages/kit/src/sql/test-helpers.sql
 psql -q -d "$DB" -c "grant usage on schema test to anon, authenticated, service_role; grant execute on all functions in schema test to anon, authenticated, service_role" 
-for f in db/tests/*.sql; do psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f" >/dev/null 2>"/tmp/boook-dbtest.err" || { echo "ERROR in $f"; cat /tmp/boook-dbtest.err | grep -v WARNING | head -20; exit 1; }; done
+NEWEST=$((10#$(ls db/migrations | tail -1 | cut -c1-4)))
+for f in db/tests/*.sql; do psql -q -v ON_ERROR_STOP=1 -v newest="$NEWEST" -d "$DB" -f "$f" >/dev/null 2>"/tmp/boook-dbtest.err" || { echo "ERROR in $f"; cat /tmp/boook-dbtest.err | grep -v WARNING | head -20; exit 1; }; done
 psql -Atq -d "$DB" -c "select 'FAIL  ' || suite || ': ' || name || coalesce('  (' || detail || ')', '') from test.results where not passed order by id"
 N=$(psql -Atq -d "$DB" -c "select count(*) from test.results"); F=$(psql -Atq -d "$DB" -c "select count(*) from test.results where not passed")
 echo "db tests: $N run, $F failed"; [ "$F" = "0" ]

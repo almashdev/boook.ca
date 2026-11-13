@@ -22,3 +22,10 @@ One entry per migration. A migration on main is never edited; a fix is a new mig
 | `0016_public_lists` | JSON forms of the gated page list and the sitemap list | New |
 
 Written new rather than copied: the source platform's code is built around vehicles, its own sign-in and a Cloudflare Worker entry. For R1 the database rules were re-written for stays and the server code was written against the kit (SSO, internal API, security, SEO, email outbox, tick). Source migration numbers are named in each migration's header.
+
+## 0017_r1_leftovers, 0018_kit_grants, 0019_r1_small (R1.1)
+
+- `0017`: prize games (short words, game kind, `game_kinds`), `app.hub_line_set` and the refusal to edit `phone_e164`, break-glass functions, `app.public_cache`, `app.gazetteer` with `place_nearby`, cookie consent, bug reports, client errors, owner steps, job results, housekeeping, `api_call_scripts`, `live_state`.
+- `0018`: the kit's grants upgrade (server role grants on purpose, search paths, audit log refuses truncate, foreign key indexes).
+- `0019`: outbox dedupe key, visitor place, the unanswered queue and the audit log read.
+- Guide for staff: Admin, Site health explains each line on the page; Unanswered is a new tab for every role.

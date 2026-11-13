@@ -1,86 +1,120 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { lazy, Suspense, useEffect, useState, type ComponentType } from "react"
 import { sendForm } from "@/features/site/SiteContext"
 import { track } from "@/features/site/Beacon"
+import { addSeen, GAMES, nextGame, type GameKind } from "@/features/games/rules"
+import type { GameProps, Play } from "@/features/games/types"
+import "@/features/games/games.css"
 
-// The prize wheel (lead capture). Every play wins: the database draws the prize before the wheel turns and the wheel
-// only shows it. Offered once per browser session after a few seconds on the site; closing it keeps it away.
-interface Play { play_id: string; prize: string; prize_id: string; slices: Array<{ id: string; label: string }> }
-export function PrizeGame({ afterSeconds }: { afterSeconds: number }) {
-  const [stage, setStage] = useState<"hidden" | "offer" | "spinning" | "won" | "claimed">("hidden")
+// The prize games (lead capture). Eleven games shown in turn, never the same one twice in a row. Every play wins: the
+// database draws the prize before the game starts and the game only shows it. Offered once per browser session after a
+// few seconds on the site; closing it keeps it away. The games' code loads only when one opens.
+const LOAD: Record<GameKind, () => Promise<{ default: ComponentType<GameProps> }>> = {
+  wheel: () => import("@/features/games/games/Wheel"), scratch: () => import("@/features/games/games/Scratch"), blackjack: () => import("@/features/games/games/Blackjack"),
+  cups: () => import("@/features/games/games/Cups"), plinko: () => import("@/features/games/games/Plinko"), pack: () => import("@/features/games/games/Pack"),
+  coin: () => import("@/features/games/games/Coin"), dice: () => import("@/features/games/games/Dice"), slots: () => import("@/features/games/games/Slots"),
+  drop: () => import("@/features/games/games/Drop"), mystery: () => import("@/features/games/games/Mystery"),
+}
+const WORDS: Record<GameKind, { title: string; pitch: string }> = {
+  wheel: { title: "Spin to win", pitch: "Every spin wins a saving on your first stay." },
+  scratch: { title: "Scratch to win", pitch: "Scratch the card. Every card wins a saving." },
+  blackjack: { title: "Beat the dealer", pitch: "One quick hand of blackjack. Win or lose, you get a saving." },
+  cups: { title: "Find the ball", pitch: "Watch the cups, then pick one. Every cup hides a saving." },
+  plinko: { title: "Drop to win", pitch: "Drop the disc. Every slot is a saving." },
+  pack: { title: "Rip the pack", pitch: "Tear open the BOOOK pack. The last card is your saving." },
+  coin: { title: "Flip to win", pitch: "Call heads or tails. Every flip wins a saving." },
+  dice: { title: "Roll to win", pitch: "Roll the dice. Every roll wins a saving." },
+  slots: { title: "Pull to win", pitch: "Pull the lever. Every pull lines up a saving." },
+  drop: { title: "Prize drop", pitch: "Turn the handle. Every capsule holds a saving." },
+  mystery: { title: "Pick a box", pitch: "Three boxes. Every box holds a saving." },
+}
+const COMPONENTS = Object.fromEntries(GAMES.map((g) => [g, lazy(LOAD[g])])) as unknown as Record<GameKind, ComponentType<GameProps>>
+const MEMORY = "bk-games"
+function memory(): { seen?: GameKind[]; last?: GameKind } { try { return JSON.parse(window.localStorage.getItem(MEMORY) ?? "{}") as { seen?: GameKind[]; last?: GameKind } } catch { return {} } }
+
+export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds: string[] }) {
+  const [stage, setStage] = useState<"hidden" | "offer" | "playing" | "won" | "claimed">("hidden")
+  const [game, setGame] = useState<GameKind>("wheel")
   const [play, setPlay] = useState<Play | null>(null)
   const [f, setF] = useState({ name: "", email: "", consent: false })
   const [error, setError] = useState("")
   const [code, setCode] = useState("")
   const [busy, setBusy] = useState(false)
+  const [reduced, setReduced] = useState(false)
 
   useEffect(() => {
-    if (window.sessionStorage.getItem("bk-game")) return
-    const t = window.setTimeout(() => setStage("offer"), afterSeconds * 1000)
+    const on = GAMES.filter((g) => kinds.includes(g))
+    if (!on.length || window.sessionStorage.getItem("bk-game")) return
+    const forced = new URLSearchParams(window.location.search).get("game") as GameKind | null
+    const m = memory()
+    const pick = forced && on.includes(forced) ? forced : nextGame({ seen: m.seen, last: m.last, on, r: Math.random }) ?? on[0]!
+    const t = window.setTimeout(() => {
+      setGame(pick); setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches); setStage("offer")
+      void LOAD[pick]().catch(() => undefined)
+    }, forced ? 0 : afterSeconds * 1000)
     return () => window.clearTimeout(t)
-  }, [afterSeconds])
+  }, [afterSeconds, kinds])
   const close = () => { window.sessionStorage.setItem("bk-game", "1"); setStage("hidden") }
 
-  const spin = async () => {
+  const start = async () => {
     setError(""); setBusy(true); track("game_opened")
-    const r = await fetch("/api/game", { method: "POST" }).then((x) => x.json() as Promise<Play & { error?: string; off?: boolean }>).catch(() => null)
+    const r = await fetch("/api/game", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ game }) })
+      .then((x) => x.json() as Promise<Play & { error?: string; off?: boolean }>).catch(() => null)
     setBusy(false)
     if (!r || r.error || r.off) { setError(r?.error ?? "The game could not start. Please try again."); return }
-    setPlay(r); setStage("spinning")
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    window.setTimeout(() => setStage("won"), reduce ? 0 : 2600)
+    const m = memory()
+    try { window.localStorage.setItem(MEMORY, JSON.stringify({ seen: addSeen(m.seen, game, GAMES.filter((g) => kinds.includes(g))), last: game })) } catch { /* private mode: the rotation starts over */ }
+    setPlay(r); setStage("playing")
   }
   const claim = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!f.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(f.email.trim())) { setError("Still needed: your first name and an email address."); return }
     setBusy(true); setError("")
-    const r = await sendForm({ form: "game_claim", name: f.name, email: f.email, consent_marketing: f.consent, detail: { play_id: play!.play_id } }, e.target as HTMLFormElement)
+    const r = await sendForm({ form: "game_claim", name: f.name, email: f.email, consent_marketing: f.consent, detail: { play_id: play!.play_id, game } }, e.target as HTMLFormElement)
     setBusy(false)
     if (r.ok) { setCode(String(r.data.code ?? "")); setStage("claimed"); window.sessionStorage.setItem("bk-game", "1") } else setError(r.error)
   }
   if (stage === "hidden") return null
-  const idx = play ? Math.max(0, play.slices.findIndex((s) => s.id === play.prize_id)) : 0
-  const n = play?.slices.length ?? 3
-  const turn = play ? 360 * 4 + (360 - (idx * 360) / n - 180 / n) : 0
+  const Game = COMPONENTS[game]
 
   return (
-    <div className="fixed bottom-6 left-6 z-[150] w-[min(22rem,calc(100vw-3rem))] bg-white border border-[#0A0A0A] shadow-2xl" role="dialog" aria-label="Prize wheel">
-      <div className="bg-[#0A0A0A] text-white px-4 py-3 flex items-center justify-between">
-        <span className="font-bold tracking-widest text-sm">BOO<span className="text-[#C9A84C]">O</span>K PRIZE WHEEL</span>
-        <button onClick={close} aria-label="Close the prize wheel" className="text-white/70 hover:text-white text-xl leading-none">&times;</button>
+    <div className="bkg" role="dialog" aria-label={WORDS[game].title} data-game={game}>
+      <div className="bkg-head">
+        <div><p className="bkg-kicker">BOOOK prize game</p><h2 className="bkg-title">{WORDS[game].title}</h2></div>
+        <button onClick={close} aria-label="Close the prize game" className="bkg-x">&times;</button>
       </div>
-      <div className="p-4">
+      <div className="bkg-body">
         {stage === "offer" && (<>
-          <p className="font-semibold text-[#0A0A0A] mb-1">Spin once. Every spin wins.</p>
-          <p className="text-sm text-gray-600 mb-3">Win a saving on your first stay with us.</p>
-          {error && <p role="alert" className="text-sm text-red-600 mb-2">{error}</p>}
-          <button onClick={spin} disabled={busy} className="w-full py-2.5 bg-[#C9A84C] text-[#0A0A0A] font-bold disabled:opacity-50">{busy ? "Starting..." : "Spin the wheel"}</button>
+          <p className="bkg-pitch">{WORDS[game].pitch}</p>
+          {error && <p role="alert" className="bkg-err">{error}</p>}
+          <button onClick={start} disabled={busy} className="bkg-btn bkg-btn--gold bkg-play" data-testid="game-start">{busy ? "Starting..." : "Play now"}</button>
+          <p className="bkg-fine">One play a visit. Every play wins; the chances of each prize differ.</p>
         </>)}
-        {(stage === "spinning" || stage === "won") && play && (<>
-          <div className="relative mx-auto mb-3 h-40 w-40">
-            <div className="absolute left-1/2 -top-1 z-10 h-0 w-0 -translate-x-1/2 border-x-8 border-t-[14px] border-x-transparent border-t-[#0A0A0A]" aria-hidden="true" />
-            <div className="h-40 w-40 rounded-full border-4 border-[#0A0A0A]" aria-hidden="true"
-              style={{ background: `conic-gradient(${play.slices.map((_, i) => `${["#C9A84C", "#E8E0D4", "#0A0A0A"][i % 3]} ${(i * 360) / n}deg ${((i + 1) * 360) / n}deg`).join(", ")})`, transform: `rotate(${turn}deg)`, transition: stage === "spinning" ? "transform 2.5s cubic-bezier(.2,.8,.2,1)" : "none" }} />
+        {stage === "playing" && play && (
+          <Suspense fallback={<p className="bkg-live">Getting the game ready...</p>}>
+            <Game prize={play.prize} prizes={play.prizes} reduced={reduced} onReveal={() => setStage("won")} />
+          </Suspense>
+        )}
+        {stage === "won" && play && (
+          <form onSubmit={claim} className="bkg-form" noValidate>
+            <p className="bkg-prize">You won <strong>{play.prize.label}</strong></p>
+            <p className="bkg-fine">Tell us where to send your code.</p>
+            <label className="bkg-field">First name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="given-name" /></label>
+            <label className="bkg-field">Email<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" /></label>
+            <label className="bkg-check"><input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} /> Send me BOOOK offers by email. Unsubscribe any time.</label>
+            {error && <p role="alert" className="bkg-err">{error}</p>}
+            <button disabled={busy} className="bkg-btn bkg-play">{busy ? "Sending..." : "Email my code"}</button>
+          </form>
+        )}
+        {stage === "claimed" && (
+          <div className="bkg-done" role="status">
+            <p className="bkg-prize">Your code</p>
+            <p className="bkg-codebox"><strong>{code}</strong></p>
+            <p className="bkg-fine">It is in your inbox too. Quote it in your stay request and we take it off your first stay.</p>
+            <button onClick={close} className="bkg-btn bkg-btn--ghost bkg-play">Close</button>
           </div>
-          {stage === "won" && (
-            <form onSubmit={claim} className="flex flex-col gap-2" noValidate>
-              <p className="font-semibold text-[#0A0A0A]" role="status">You won {play.prize}.</p>
-              <label htmlFor="pg-name" className="text-xs font-medium text-gray-500">First name</label>
-              <input id="pg-name" autoComplete="given-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className="border border-gray-200 p-2 text-sm" />
-              <label htmlFor="pg-email" className="text-xs font-medium text-gray-500">Email for your code</label>
-              <input id="pg-email" type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className="border border-gray-200 p-2 text-sm" />
-              <label className="flex items-start gap-2 text-xs text-gray-600"><input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} className="mt-0.5" /><span>Email me BOOOK offers. Optional.</span></label>
-              {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-              <button type="submit" disabled={busy} className="py-2.5 bg-[#0A0A0A] text-white font-medium disabled:opacity-50">{busy ? "Saving..." : "Get my code"}</button>
-            </form>
-          )}
-        </>)}
-        {stage === "claimed" && (<div role="status">
-          <p className="font-semibold text-[#0A0A0A] mb-1">Your code: <span className="text-[#C9A84C]">{code}</span></p>
-          <p className="text-sm text-gray-600 mb-3">It is in your email too. Add it to your stay request message and we apply it to your offer.</p>
-          <button onClick={close} className="w-full py-2.5 border border-gray-200 text-gray-700">Close</button>
-        </div>)}
+        )}
       </div>
     </div>
   )

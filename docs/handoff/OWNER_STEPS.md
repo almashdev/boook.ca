@@ -10,7 +10,7 @@ Only what needs the owner's own account, payment or decision. Everything else is
 ## Before the first deploy
 
 3. **Domain on Cloudflare** (DNS and proxy only). If `boook.ca` is not there yet, change the nameservers at the registrar to the two Cloudflare names.
-4. **Confirm the phone number.** The old site's WhatsApp number differs by one digit from the Almash shared line on record. The number is now a setting (`phone_e164`) and is empty, so the Call, Text and WhatsApp buttons are hidden. Type the right number in Admin, Settings and they appear everywhere.
+4. **Phone number: nothing to type here.** Every Almash business uses the one shared line, and this site reads it from the hub's settings (`https://almash.ca/api/line`, or a signed push from the hub). The old site's own number is not used anywhere. The Call, Text and WhatsApp buttons stay hidden until the hub provides the number, then appear everywhere within ten minutes. Owner step: enter the shared number once at the hub.
 5. **Confirm the desk address.** The site used both `info@` and `hello@`. Default now: `hello@boook.ca` everywhere (setting `contact_email`), with `info@` forwarding to it.
 6. **Resend account** (fallback email), if Boook has none: sign up; the rest is done for you.
 
@@ -36,4 +36,7 @@ Only what needs the owner's own account, payment or decision. Everything else is
 - **Testimonials** were removed: the three quotes had no source. Reviews return when there are real, sourced ones.
 - **Terms and Privacy** texts are the old site's ("Last updated: January 2025"). They need a legal read before stays are paid on the site.
 - **Real listings.** None are loaded. Add them in Admin, Listings (real photos only). Place pages appear by themselves when a property type has 3 real listings in a city or neighbourhood.
-- **Careers feed.** The page reads Boook's open roles from the hub at `HUB_PUBLIC_URL/api/public/roles?biz=boook` and Apply opens `almash.ca/careers/apply`. Until the hub publishes that feed the page points to the central careers page.
+- **Careers feed.** The page reads Boook's open roles from `https://almash.ca/api/careers/roles?business=boook` (kept 10 minutes) and each Apply button opens the role's own link on almash.ca. When the feed cannot be read the page links to almash.ca/careers.
+- **Shared line feed.** `GET https://almash.ca/api/line` answering `{ "phone_e164": "+1..." }` is this build's default for reading the shared number; the hub may instead push it with a signed `POST /internal/v1/settings/line`. Both work.
+- **Break-glass admin.** Off until you run `node scripts/break-glass.mjs enable` on the server once (it prints a password and a code secret one time). It only works while the hub cannot be reached, and every use alerts the Admins.
+- **Places coordinates.** The 99 places in `db/places/ontario.json` carry approximate coordinates; distances on place pages are rounded to the kilometre. Check them against an open dataset before adding more regions.

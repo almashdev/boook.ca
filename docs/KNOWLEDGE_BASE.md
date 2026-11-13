@@ -1,11 +1,14 @@
 # Boook knowledge base
 
-Seed for a fresh session. Read `CLAUDE.md` first. Last updated at the end of R1 (2026-11-13).
+Seed for a fresh session. Read `CLAUDE.md` first. Last updated at the end of R1.1 (2026-11-13).
 
 ## State
 
 - R1 is built and passes every local check (`docs/releases/r1.md`). Nothing is deployed. Hosting: Next standalone on the Almash server (`docs/hosting/README.md`).
-- Next: finish the R1 leftovers listed in the release notes, then R2 (offers, pricing and taxes, Stripe, deposit holds, agreement, guest portal, iCal).
+- R1.1 (`docs/releases/r1-1.md`) closed the R1 leftovers that need no server. Each R1 row's state is in `docs/handoff/BUILD_PLAN.md` (edit `scripts/plan/r1-status.txt`, run `python3 scripts/plan/mark.py r1 'Rows in R1'`).
+- Next: R2 (offers, pricing and taxes, Stripe, deposit holds, agreement, guest portal, iCal).
+- Shared phone line: never typed here. Read from the hub (`src/server/line.ts`), stored in setting `phone_e164`, buttons hidden until set.
+- Careers: fixed feed `https://almash.ca/api/careers/roles?business=boook` (`src/server/careers.ts`).
 - Open owner steps: `docs/handoff/OWNER_STEPS.md`.
 
 ## Routes

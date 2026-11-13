@@ -2,6 +2,7 @@
 // `next build`): a fresh database, a fake hub, the real server on PORT, then every R1 acceptance item over HTTP.
 //   npm run build && npm run test:smoke
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { createServer, type Server } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { FakeHub } from '../../packages/kit/src/sso/fake-hub.ts';
 import { runConformance } from '../../packages/kit/src/internal/conformance.ts';
@@ -21,6 +22,10 @@ const future = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString(
 
 let server: ChildProcess | null = null;
 let hubClose: (() => Promise<void>) | null = null;
+let feed: Server | null = null;
+const FEED_PORT = PORT + 400;
+// the central feeds (careers roles and the shared phone line) as almash.ca would serve them
+const feedState: { line: string | null; up: boolean } = { line: null, up: true };
 async function main() {
   // ---------------------------------------------------------------- database
   execFileSync('bash', ['scripts/db-reset.sh', DB], { env: { ...process.env, ...PG }, stdio: 'ignore' });
@@ -35,11 +40,21 @@ async function main() {
   const hub = await FakeHub.create();
   const hubSrv = await hub.listen({ staff: { id: adminId, email: 'ada.admin@example.test', name: 'Ada Admin', role: 'admin', aal: 'aal2' }, redirects: { boook: `${BASE}/sso/callback` } });
   hubClose = hubSrv.close;
+  feed = createServer((req, res) => {
+    const u = new URL(req.url ?? '/', `http://localhost:${FEED_PORT}`);
+    if (!feedState.up) { res.writeHead(503).end(); return; }
+    res.setHeader('content-type', 'application/json');
+    if (u.pathname === '/api/careers/roles' && u.searchParams.get('business') === 'boook') res.end(JSON.stringify({ updated_at: new Date().toISOString(), roles: [
+      { id: 'guest-support-1', title: 'Guest Support Agent', business: 'boook', type: 'Full time', location: 'Remote', summary: 'Answer guests before and during their stay.', apply_url: `http://localhost:${FEED_PORT}/careers/apply?role=guest-support-1` },
+      { id: 'evil-1', title: 'Bad Link Role', business: 'boook', type: null, location: null, summary: '', apply_url: 'https://evil.example.test/apply' }] }));
+    else if (u.pathname === '/api/line') res.end(JSON.stringify({ phone_e164: feedState.line }));
+    else res.writeHead(404).end('{}');
+  }).listen(FEED_PORT, '127.0.0.1');
   const key = { id: 'hub-to-boook-test', secret: randomBytes(32).toString('hex') }, other = { id: 'hub-to-other-test', secret: randomBytes(32).toString('hex') };
   const tick = randomBytes(24).toString('hex'), link = randomBytes(24).toString('hex');
   server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
     DATABASE_URL: `postgres://boook_app:local-only@${PG.PGHOST}:${PG.PGPORT}/${DB}`, HUB_PUBLIC_URL: hubSrv.url, HUB_INTERNAL_URL: hubSrv.url, SESSION_SECRET: randomBytes(32).toString('hex'), SSO_AUDIENCE: 'boook',
-    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '' } });
+    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}` } });
   for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
 
   // ---------------------------------------------------------------- health and headers
@@ -95,12 +110,17 @@ async function main() {
   check('contact form makes a lead', (await post({ form: 'contact', name: 'Olive Owner', email: 'olive@example.test', role: 'property_owner', market: 'Toronto', message: 'I own two condos' })).status === 200 && sql(`select role_hint from app.lead where email = 'olive@example.test'`) === 'property_owner');
   check('concierge partner form makes a lead', (await post({ form: 'concierge_partner', name: 'Pat Partner', email: 'pat@example.test', message: 'Boats', detail: { business: 'Pat Boats' } })).status === 200 && sql(`select detail ->> 'business' from app.lead where email = 'pat@example.test'`) === 'Pat Boats');
   // prize game
-  const g = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: BASE, 'x-forwarded-for': '203.0.113.9', 'user-agent': 'smoke' } }); const gj = await g.json() as { play_id?: string; prize?: string };
-  check('prize game: the server draws a prize', g.status === 200 && !!gj.play_id && /off/.test(gj.prize ?? ''), JSON.stringify(gj));
+  const g = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.9', 'user-agent': 'smoke' }, body: JSON.stringify({ game: 'scratch' }) }); const gj = await g.json() as { play_id?: string; game?: string; games?: string[]; prize?: { label: string; short: string }; prizes?: unknown[] };
+  check('prize game: the server draws a prize for the game asked for', g.status === 200 && !!gj.play_id && gj.game === 'scratch' && /off/.test(gj.prize?.label ?? '') && gj.prizes?.length === 3, JSON.stringify(gj).slice(0, 200));
+  check('prize game: eleven games are on', gj.games?.length === 11);
   const claim = await post({ form: 'game_claim', name: 'Wynn', email: 'wynn@example.test', detail: { play_id: gj.play_id } }, { 'x-forwarded-for': '203.0.113.9', 'user-agent': 'smoke' });
   check('prize claim returns a code and queues the branded email', claim.status === 200 && /^BOOOK-/.test(((await claim.json()) as { code: string }).code) && sql(`select count(*) from app.notification_outbox where to_address = 'wynn@example.test' and subject like 'Your BOOOK prize%'`) === '1');
   // beacon, tick, unsubscribe
   await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify({ k: 'page_view', path: '/book', ref: 'https://www.google.com/search?q=x' }) });
+  const beacon = (body: unknown) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify(body) });
+  await beacon({ k: 'cookie_choice', path: '/', choice: 'essential' }); await beacon({ k: 'client_error', path: '/book', message: 'x is not a function' });
+  check('the cookie notice choice is recorded without a name', sql(`select choice from app.cookie_consent`) === 'essential');
+  check('a browser error reaches site health', sql(`select count(*) from app.client_error where path = '/book'`) === '1');
   check('first-party beacon stores a page view', sql(`select count(*) from app.visitor_signal where path = '/book' and referrer = 'www.google.com'`) === '1');
   check('tick is closed without the secret', (await fetch(`${BASE}/api/tick`, { method: 'POST' })).status === 404);
   const t = await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } });
@@ -117,10 +137,33 @@ async function main() {
   check('a replayed sign-in code is refused', (await fetch(authorize.headers.get('location')!, { redirect: 'manual', headers: { cookie: flowCookie } })).status !== 302);
   check('the staff row carries the mapped role', sql(`select role from app.staff where id = '${adminId}'`) === 'admin');
   const as = (path: string, init: RequestInit = {}) => get(path, { ...init, headers: { cookie: session, ...(init.headers as Record<string, string> | undefined) } });
+  const signedRaw = async (method: string, path: string, body?: unknown) => { const text = body === undefined ? '' : JSON.stringify(body); return fetch(BASE + path, { method, body: text || undefined, headers: { 'content-type': 'application/json', ...signRequest({ keyId: key.id, secret: key.secret, method, pathAndQuery: path, body: text }) } }); };
   const bookingId = sql(`select id from app.booking limit 1`), leadId = sql(`select id from app.lead where email = 'olive@example.test'`), listingId = sql(`select id from app.listing where slug = 'smoke-loft-one'`);
   // the crawl as a signed-in admin: every portal page
   for (const p of ['/staff', '/staff/requests', `/staff/requests/${bookingId}`, '/staff/calendar', '/staff/leads', `/staff/leads/${leadId}`, '/staff/phone', '/staff/visitors', '/staff/alerts', '/staff/activity', '/admin/listings', `/admin/listings/${listingId}`, '/admin/listings/new', '/admin/settings', '/admin/seo', '/admin/email', '/admin/staff']) {
     const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`); }
+  for (const p of ['/admin/health', '/staff/bug']) { const r = await as(p); check(`portal ${p} answers 200`, r.status === 200 && (await r.text()).includes('<h1'), `got ${r.status}`); }
+  check('the live stamp is for staff only', (await get('/api/live')).status === 404 && (await as('/api/live')).status === 200);
+  check('the portal reads the kit tokens (no colour typed in the shell)', /var\(--surface\)/.test(await (await as('/staff')).text()));
+  // careers: the fixed feed contract; only almash.ca (or the feed host) apply links are used
+  const careers = bodies.get('/careers')!;
+  check('careers shows Boook roles from the central feed with its apply link', careers.includes('Guest Support Agent') && careers.includes(`/careers/apply?role=guest-support-1`) && !careers.includes('evil.example.test') && !careers.includes('Bad Link Role'));
+  // the shared phone line: hidden until the hub provides it, then shown from the hub's value, never typed here
+  check('no Call, Text or WhatsApp button before the hub provides the line', !/href="(tel:|sms:|https:\/\/wa\.me)/.test(bodies.get('/contact')! + bodies.get('/book/smoke-loft-one')! + homeHtml));
+  feedState.line = '+14165550142';
+  sql(`select app.hub_line_set(null)`);
+  const pushed = await signedRaw('POST', '/internal/v1/settings/line', { phone_e164: '+14165550142' });
+  check('the hub sets the shared line with a signed call', pushed.status === 200 && sql(`select value #>> '{}' from app.setting where key = 'phone_e164'`) === '+14165550142', `got ${pushed.status}`);
+  check('an unsigned call cannot set the line', (await fetch(`${BASE}/internal/v1/settings/line`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: '{"phone_e164":"+14165550199"}' })).status === 401);
+  await new Promise((r) => setTimeout(r, 31_000));   // the settings copy is kept 30 seconds
+  const contactNow = await (await get('/contact')).text();
+  check('the buttons appear with the shared line once the hub provides it', contactNow.includes('href="tel:+14165550142"') && contactNow.includes('href="sms:+14165550142"') && contactNow.includes('https://wa.me/14165550142'));
+  const scripts = await signedRaw('GET', '/internal/v1/call-scripts'); const sj = await scripts.json() as { data?: { brand: string; situations: Array<{ steps: string[] }>; faq: Array<{ a: string }> } };
+  check('the hub call pop-up reads the Boook tab scripts with tokens filled', scripts.status === 200 && sj.data?.brand === 'boook' && sj.data.situations.length === 6 && !JSON.stringify(sj.data).includes('{{'), JSON.stringify(sj).slice(0, 160));
+  // break-glass: refused while the hub is up
+  const bg = await fetch(`${BASE}/break-glass/sign-in`, { method: 'POST', redirect: 'manual', headers: { origin: BASE, 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': '203.0.113.20' }, body: 'password=whatever&code=123456' });
+  check('break-glass is refused while the hub works', bg.status === 303 && decodeURIComponent(bg.headers.get('location') ?? '').includes('hub is working') && !bg.headers.get('set-cookie'));
+  check('the break-glass page is private', ((await get('/break-glass')).headers.get('x-robots-tag') ?? '').includes('noindex'));
   const queue = await (await as('/staff/requests')).text();
   check('staff see the request in the queue', queue.includes(rj.number!));
   // acceptance 2: a manual block over the request shows the conflict on the calendar and on the request
@@ -170,10 +213,23 @@ async function main() {
   sql(`update app.city set active = false where id = 'toronto'`);
   await new Promise((r) => setTimeout(r, 31_000));   // the public read cache holds 30 seconds
   check('turning a city off removes its pages from the sitemap and answers 404, data kept', !(await (await get('/sitemap.xml')).text()).includes('/rentals/') && (await get('/rentals/loft/toronto')).status === 404 && sql(`select count(*) from app.listing where city_id = 'toronto'`) === '3');
+
+  // ---------------------------------------------------------------- break-glass with the hub away
+  await hubClose?.().catch(() => undefined); hubClose = null;
+  const { scryptSync } = await import('node:crypto'); const { codeAt } = await import('../../packages/kit/src/auth/totp.ts');
+  const salt = Buffer.from('smoke-salt-16-by'), secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+  sql(`select app.local_admin_set('scrypt$32768$${salt.toString('base64url')}$${scryptSync('smoke-pass-phrase', salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('base64url')}', '${secret}', true)`);
+  const bgPost = (password: string, code: string) => fetch(`${BASE}/break-glass/sign-in`, { method: 'POST', redirect: 'manual', headers: { origin: BASE, 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': '203.0.113.21' }, body: `password=${password}&code=${code}` });
+  const wrong = await bgPost('not-the-password', codeAt(secret));
+  check('break-glass refuses a wrong password', wrong.status === 303 && !wrong.headers.get('set-cookie'));
+  const good = await bgPost('smoke-pass-phrase', codeAt(secret));
+  const bgCookie = (good.headers.getSetCookie().find((c) => c.startsWith('__Host-boook_staff=')) ?? '').split(';')[0]!;
+  check('with the hub away the owner signs in with password and code', good.status === 303 && !!bgCookie, `${good.status} ${good.headers.get('location')}`);
+  check('the break-glass session opens Admin, and its use is audited and alerted', (await get('/admin/health', { headers: { cookie: bgCookie } })).status === 200 && sql(`select count(*) from app.audit_log where action = 'break_glass_sign_in'`) === '1' && Number(sql(`select count(*) from app.alert where ref like 'breakglass:%'`)) >= 1);
 }
 
 main().catch((e) => { check('the smoke run completed', false, String(e instanceof Error ? e.stack : e)); }).finally(async () => {
-  server?.kill('SIGTERM'); await hubClose?.().catch(() => undefined);
+  server?.kill('SIGTERM'); feed?.close(); await hubClose?.().catch(() => undefined);
   const failed = results.filter((r) => !r.ok);
   console.log(`\nsmoke: ${results.length - failed.length} passed, ${failed.length} failed`);
   process.exit(failed.length ? 1 : 0);
