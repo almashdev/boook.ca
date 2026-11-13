@@ -14,6 +14,6 @@ export default defineConfig([
       'no-eval': 'error', 'no-implied-eval': 'error', 'no-new-func': 'error'
     }
   },
-  { files: ['scripts/**', 'tests/**', 'emails/**', 'src/**/*.test.ts'], rules: { 'no-console': 'off' } },
+  { files: ['scripts/**', 'apps/*/scripts/**', 'tests/**', 'emails/**', 'src/**/*.test.ts'], rules: { 'no-console': 'off' } },
   { files: ['src/lib/db/repo.ts', 'tests/**', 'scripts/**'], rules: { 'no-restricted-imports': 'off' } }
 ]);

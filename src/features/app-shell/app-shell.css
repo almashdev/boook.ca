@@ -1,0 +1,38 @@
+/* The store app's own layer (features/app-shell): loaded only inside the BOOOK app. The lock screen
+   (Face ID or fingerprint), the offline bar and the alert toast. Black, gold and white, like the splash screen. */
+.as-lock { position: fixed; inset: 0; z-index: 2147483000; background: var(--black); color: var(--white);
+  display: grid; place-items: center; padding: max(var(--s-6), env(safe-area-inset-top)) var(--s-5) max(var(--s-6), env(safe-area-inset-bottom)); text-align: center; }
+.as-lock__in { display: grid; justify-items: center; gap: var(--s-4); max-width: 22rem; }
+.as-lock__mark { line-height: 0; }
+.as-lock__mark { font-weight: 800; letter-spacing: 0.3em; font-size: 2rem; line-height: 1; }
+.as-lock__mark b { color: var(--gold, #C9A84C); }
+.as-lock__rule { width: 3.5rem; height: 5px; background: var(--gold, #C9A84C); margin: calc(-1 * var(--s-2)) 0 var(--s-5); }
+.as-lock__title { font: 700 var(--fs-d3)/var(--lh-tight) var(--font-display); margin: 0; }
+.as-lock__text { margin: 0; color: var(--grey-400); }
+.as-btn { min-width: 15rem; min-height: 46px; padding: 0 18px; background: var(--gold, #C9A84C); color: #0A0A0A; border: 0; font-weight: 700; cursor: pointer; }
+.as-btn--sm { min-width: 0; min-height: 36px; padding: 0 12px; }
+.as-btn--quiet { background: transparent; color: #fff; border: 1px solid #fff; }
+.as-lock__out { background: none; border: 0; color: var(--grey-400); font: inherit; font-size: var(--fs-sm); text-decoration: underline; padding: var(--s-2); cursor: pointer; }
+.as-lock__out:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+.as-lock--veil .as-lock__in > :not(.as-lock__mark):not(.as-lock__rule) { visibility: hidden; }
+
+.as-offline { position: fixed; left: 0; right: 0; top: 0; z-index: 2147482000; background: var(--black); color: var(--white);
+  padding: calc(env(safe-area-inset-top) + var(--s-2)) var(--s-4) var(--s-2); font-size: var(--fs-sm); text-align: center;
+  border-bottom: 3px solid var(--gold, #C9A84C); }
+
+.as-toast { position: fixed; left: var(--s-3); right: var(--s-3); top: calc(env(safe-area-inset-top) + var(--s-3)); z-index: 2147482500;
+  display: grid; grid-template-columns: 1fr auto; gap: var(--s-1) var(--s-3); align-items: center; padding: var(--s-3) var(--s-4);
+  background: var(--black); color: var(--white); border-left: 4px solid var(--gold, #C9A84C); 
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); max-width: 32rem; margin: 0 auto; }
+.as-toast__title { margin: 0; font-weight: 700; }
+.as-toast__body { margin: 0; color: var(--grey-300); font-size: var(--fs-sm); grid-column: 1; }
+.as-toast__actions { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: var(--s-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .as-toast { animation: as-drop 0.22s ease-out; }
+  @keyframes as-drop { from { transform: translateY(-1rem); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+
+
+/* Web-only parts (footer link lists, the WhatsApp bubble, the prize game) are hidden inside the app; app-only parts show only there. */
+html[data-shell="app"] .web-only { display: none !important; }
+html:not([data-shell="app"]) .app-only { display: none !important; }

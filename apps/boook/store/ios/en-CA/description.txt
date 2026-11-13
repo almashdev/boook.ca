@@ -1,0 +1,18 @@
+Boook is the app for your stay with BOOOK in Toronto and the Greater Toronto Area.
+
+Guests
+- Browse places and see the full price before you ask: nights, cleaning fee and each tax.
+- Get your offer, read the stay agreement and house rules, sign and pay on one page.
+- Your check-in details arrive in the app before you arrive: the address and how to get in.
+- Alerts for your offer, your confirmation, check-in and check-out.
+- Receipts, your signed agreement and your stays in one place.
+- Lock the app with Face ID or your fingerprint.
+
+Our crews
+- Turnover crews see their jobs for the day and add photos with the phone's camera.
+
+Your account
+- Sign in with a link sent to your email. No password to remember.
+- Delete your account at any time from the app.
+
+We use no advertising and no tracking across other apps or sites.

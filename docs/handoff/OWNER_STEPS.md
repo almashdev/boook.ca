@@ -27,6 +27,20 @@ Only what needs the owner's own account, payment or decision. Everything else is
 - **Deposit and cancellation defaults** (Admin, Settings): $500 hold placed 48 hours before check-in; offers open 48 hours; refunds of 100% at 14 days, 50% at 7 days, nothing later.
 - **Listing site calendars.** For each real listing, open Admin, Listings: copy its calendar address into Airbnb and VRBO, and paste their calendar addresses back.
 
+## Apps (iOS and Android)
+
+The app is ready to build: `apps/boook/`, the guide is `docs/apps/publish.md` and the listing notes are `docs/apps/store-listing.md`. What needs you:
+
+- Almash Corp's Apple Developer Program and Google Play Console accounts (enrol or confirm), and a Firebase project for alerts.
+- The secrets listed in `docs/apps/publish.md` step 6 (GitHub) and three lines in the server env: `APP_APPLE_TEAM_ID`, `APP_ANDROID_CERT_SHA256`, `FCM_SERVICE_ACCOUNT`.
+- Then run the `apps` workflow once: it uploads to TestFlight and Play Internal testing.
+- The icon is a plain B over a gold bar on black, drawn by `apps/boook/scripts/gen-assets.mjs`. Say so if you want a designed mark instead.
+
+## Place facts for search pages
+
+- Cities are now the province's official list of 444 Ontario municipalities (kit 0.1.3). A place page is indexed only when its city has a population and coordinates from a source you can name: enter them in Admin, SEO, City facts (the 2021 census profile is the usual source). Until then place pages work and are noindex.
+- The 73 neighbourhoods and points of interest in `db/places/ontario.json` carry approximate coordinates and are marked not verified, so no distance is shown from them yet.
+
 ## Kit additions asked for
 
 - A hosted payment page that keeps the card (for the deposit hold): this repo has it in `src/lib/payments-local/stripe.ts` until the kit ships one.
@@ -51,4 +65,3 @@ Only what needs the owner's own account, payment or decision. Everything else is
 - **Careers feed.** The page reads Boook's open roles from `https://almash.ca/api/careers/roles?business=boook` (kept 10 minutes) and each Apply button opens the role's own link on almash.ca. When the feed cannot be read the page links to almash.ca/careers.
 - **Shared line feed.** `GET https://almash.ca/api/line` answering `{ "phone_e164": "+1..." }` is this build's default for reading the shared number; the hub may instead push it with a signed `POST /internal/v1/settings/line`. Both work.
 - **Break-glass admin.** Off until you run `node scripts/break-glass.mjs enable` on the server once (it prints a password and a code secret one time). It only works while the hub cannot be reached, and every use alerts the Admins.
-- **Places coordinates.** The 99 places in `db/places/ontario.json` carry approximate coordinates; distances on place pages are rounded to the kilometre. Check them against an open dataset before adding more regions.
