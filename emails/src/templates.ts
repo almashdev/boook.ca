@@ -8,6 +8,11 @@ export interface EnquiryData { name?: string | null; about?: string | null }
 export interface PrizeData { name?: string | null; prize: string; code: string; expires: string }
 export interface StaffData { number?: string | null; listing?: string | null; checkIn?: string | null; checkOut?: string | null; guests?: number | null; source?: string | null; url: string; clashes?: string[] }
 
+export interface StayMail { name?: string | null; number: string; listing: string; checkIn: string; checkOut: string; guests: number; total?: string | null; url: string; amount?: string | null;
+  lines?: Array<[string, string]>; expires?: string | null; message?: string | null; deposit?: string | null; address?: string | null; accessCode?: string | null; accessNotes?: string | null; time?: string | null; reason?: string | null }
+export interface LinkData { name?: string | null; url: string }
+export interface StaffNote { title: string; line: string; url: string }
+
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const stayFacts = (d: StayData): Array<[string, string]> => [['Request', d.number], ['Place', d.listing], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)], ['Guests', String(d.guests)],
@@ -15,6 +20,11 @@ const stayFacts = (d: StayData): Array<[string, string]> => [['Request', d.numbe
 const WHY_GUEST = 'You are getting this email because you sent a stay request on boook.ca.';
 const WHY_FORM = 'You are getting this email because you sent a form on boook.ca.';
 const WHY_STAFF = 'You are getting this email because your role at BOOOK answers requests.';
+
+const WHY_STAY = 'You are getting this email because you have a stay with BOOOK.';
+const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
+const stayRows = (d: StayMail): Array<[string, string]> => [['Stay', d.number], ['Place', d.listing], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)], ['Guests', String(d.guests)]];
+const go = (d: { url: string }, c: Ctx, label: string) => ({ label, href: `${c.origin}${d.url}` });
 
 type Builder<T> = (d: T, c: Ctx) => { subject: string; category: Category; block: Block };
 const mine = (d: StayData, c: Ctx) => ({ label: 'See my request', href: `${c.origin}/my-request/${d.token}` });
@@ -39,6 +49,43 @@ export const TEMPLATES = {
   prize_code: ((d, c) => ({ subject: `Your BOOOK prize: ${d.prize}`, category: 'transactional', block: {
     heading: 'Your prize is saved', lines: [hi(d.name), `You won ${d.prize}. Add the code to your stay request message, or tell us on the phone, and we apply it to your offer.`],
     facts: [['Code', d.code], ['Valid until', day(d.expires)]], button: { label: 'Pick a place', href: `${c.origin}/book` }, why: 'You are getting this email because you claimed a prize on boook.ca.' } })) as Builder<PrizeData>,
+  stay_offer_sent: ((d, c) => ({ subject: `Your offer for ${d.listing}: ${d.total}`, category: 'transactional', block: {
+    heading: 'Your offer is ready', lines: [hi(d.name), `Here is the price for your stay at ${d.listing}. To confirm it, read the stay agreement, sign it and pay on one page.${d.expires ? ` The offer is open until ${when(d.expires)}.` : ''}`],
+    quote: d.message, facts: [...stayRows(d), ...(d.lines ?? []), ['Total', d.total ?? ''], ...(d.deposit ? [['Damage deposit (a hold, not a charge)', d.deposit] as [string, string]] : [])], button: go(d, c, 'See the offer, sign and pay'), why: WHY_GUEST } })) as Builder<StayMail>,
+  stay_agreement_signed: ((d, c) => ({ subject: `You signed the agreement for ${d.number}`, category: 'transactional', block: {
+    heading: 'Your agreement is signed', lines: [hi(d.name), `Thank you. Your copy of the stay agreement and the house rules for ${d.listing} is kept in your account. Payment confirms the stay.`],
+    facts: stayRows(d), button: go(d, c, 'Pay to confirm the stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  stay_confirmed: ((d, c) => ({ subject: `Your stay is confirmed: ${d.number}`, category: 'transactional', block: {
+    heading: 'Your stay is confirmed', lines: [hi(d.name), `${d.listing} is yours. The address and how to get in arrive by email before check-in, and they are in your account from then on.`],
+    facts: [...stayRows(d), ['Paid', d.amount ?? d.total ?? '']], button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  payment_receipt: ((d, c) => ({ subject: `Receipt for ${d.amount}: ${d.number}`, category: 'transactional', block: {
+    heading: 'We received your payment', lines: [hi(d.name), `Thank you. We received ${d.amount} for your stay at ${d.listing}.`], facts: [...stayRows(d), ['Received', d.amount ?? '']], button: go(d, c, 'See the receipt'), why: WHY_STAY } })) as Builder<StayMail>,
+  payment_failed: ((d, c) => ({ subject: `Your payment did not go through: ${d.number}`, category: 'transactional', block: {
+    heading: 'Your payment did not go through', lines: [hi(d.name), `Your card was not charged for ${d.listing}. Please try again with the same or another card. Your dates are held while the offer is open.`], facts: stayRows(d), button: go(d, c, 'Try the payment again'), why: WHY_STAY } })) as Builder<StayMail>,
+  check_in_details: ((d, c) => ({ subject: `How to get in: ${d.listing}`, category: 'transactional', block: {
+    heading: 'Your check-in details', lines: [hi(d.name), `Here is everything you need to arrive at ${d.listing}. Check-in is from ${d.time ?? 'the time in your offer'}. Please keep these details to the guests on your stay.`],
+    facts: [...stayRows(d), ...(d.address ? [['Address', d.address] as [string, string]] : []), ...(d.accessCode ? [['Access code', d.accessCode] as [string, string]] : []), ...(d.accessNotes ? [['Getting in', d.accessNotes] as [string, string]] : [])],
+    button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  check_in_soon: ((d, c) => ({ subject: `Your stay starts soon: ${d.listing}`, category: 'transactional', block: {
+    heading: 'See you soon', lines: [hi(d.name), `Your stay at ${d.listing} starts on ${day(d.checkIn)}, from ${d.time ?? 'the check-in time'}. Your check-in details are in your account.`], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  check_out_due: ((d, c) => ({ subject: `Check-out today: ${d.listing}`, category: 'transactional', block: {
+    heading: 'Check-out is today', lines: [hi(d.name), `We hope you enjoyed ${d.listing}. Check-out is by ${d.time ?? 'the check-out time'} today. Leave the keys as you found them and close the door behind you.`], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  stay_cancelled_by_us: ((d, c) => ({ subject: `We had to cancel your stay ${d.number}`, category: 'transactional', block: {
+    heading: 'We are sorry: we had to cancel your stay', lines: [hi(d.name), `We cannot host your stay at ${d.listing} on these dates.${d.amount ? ` Everything you paid, ${d.amount}, is being refunded to your card.` : ''} Reply to this email and we will find you another place.`],
+    quote: d.reason, facts: stayRows(d), button: { label: 'Browse places', href: `${c.origin}/book` }, why: WHY_STAY } })) as Builder<StayMail>,
+  stay_cancelled_paid: ((d, c) => ({ subject: `Your stay ${d.number} is cancelled`, category: 'transactional', block: {
+    heading: 'Your stay is cancelled', lines: [hi(d.name), `Your stay at ${d.listing} is cancelled.${d.amount ? ` By the cancellation rule in your agreement, ${d.amount} is being refunded to you.` : ''}`], facts: stayRows(d),
+    button: { label: 'Browse places', href: `${c.origin}/book` }, why: WHY_STAY } })) as Builder<StayMail>,
+  refund_issued: ((d, c) => ({ subject: `A refund of ${d.amount} is on its way`, category: 'transactional', block: {
+    heading: 'Your refund is on its way', lines: [hi(d.name), `We refunded ${d.amount} for stay ${d.number}. Card refunds take 5 to 10 business days to show.`], quote: d.reason, facts: stayRows(d), button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  deposit_declined: ((d, c) => ({ subject: `Action needed before check-in: ${d.number}`, category: 'transactional', block: {
+    heading: 'Your card refused the damage deposit hold', lines: [hi(d.name), `Before check-in we place a hold of ${d.amount} on your card. It is not a charge. Your card refused it. Please reply to this email or call us so we can try another card before you arrive.`], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  deposit_released: ((d, c) => ({ subject: `Your damage deposit hold is released: ${d.number}`, category: 'transactional', block: {
+    heading: 'Your deposit hold is released', lines: [hi(d.name), `Thank you for staying at ${d.listing}. The hold of ${d.amount} on your card is released. Your bank may take a few days to show it.`], facts: stayRows(d), button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  account_sign_in: ((d, c) => ({ subject: 'Your BOOOK sign-in link', category: 'transactional', block: {
+    heading: 'Sign in to BOOOK', lines: [hi(d.name), 'Use the button to open your stays. The link works once and for 30 minutes. If you did not ask for it, ignore this email.'], button: { label: 'Sign in', href: `${c.origin}${d.url}` },
+    why: 'You are getting this email because someone asked to sign in to BOOOK with this address.' } })) as Builder<LinkData>,
+  staff_note: ((d, c) => ({ subject: d.title, category: 'staff', block: { heading: d.title, lines: [d.line], button: { label: 'Open it', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffNote>,
   staff_stay_request_new: ((d, c) => ({ subject: `New stay request ${d.number ?? ''}`.trim(), category: 'staff', block: {
     heading: 'New stay request', lines: ['A guest asked for dates. Open it to check the calendar and answer.'],
     facts: [['Request', d.number ?? ''], ['Place', d.listing ?? ''], ['Check-in', d.checkIn ? day(d.checkIn) : ''], ['Check-out', d.checkOut ? day(d.checkOut) : ''], ['Guests', String(d.guests ?? '')]],

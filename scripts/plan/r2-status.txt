@@ -1,0 +1,141 @@
+# Build state of every R2 row (see r1-status.txt for the words). Unlisted rows are OPEN.
+DONE|Status flows table + history|statuses with guards; activity keeps the history
+DONE|In-window access|check-in details only for a signed, paid stay inside the window (DB test)
+DONE|Account deletion|
+PART|Limited views|the guest sees only their own stays; finance-only money actions
+PART|Approval and money-limit guards|refunds never exceed what was received; Finance only
+NA|Email + password sign-in and sign-up|guests sign in by an emailed link; no passwords are stored
+NA|Password links|no passwords
+NA|Show/Hide password and region cookie notice|no passwords; the cookie notice is in R1
+DONE|One confirmation email per sign-up|one sign-in link, works once
+DONE|Sessions and edge refresh|30 day guest session, hashed in the database
+DONE|After-sign-in routing|
+DONE|Customer (renter) portal|/account
+DONE|Renter account registration|an account exists from the first request
+DONE|Session refresh, landing and link handling|
+DONE|One door for portals and second-factor rule|
+PART|Bookings search|status filters; no text search
+DONE|One alert per booking moment|
+DONE|Reminders engine|check-in soon, check-out due, check-in details, each once
+DONE|Calendar invites (ICS)|/api/booking-ics
+DONE|Booking moments messages|
+PART|Booking moments settings|hours are settings; no per-moment switch
+DONE|Outbox decisions, consent and suppression|kit 0.1.2 routing by category
+DONE|Notification jobs and run keys|booking_moment and outbox dedupe keys
+DONE|Call lanes (Fleet vs CS)|in the call scripts read model
+DONE|Auto leads|an ended offer leaves its lead for Sales
+DONE|One offer per request|
+DONE|Choices drive charges|dates, guests, discount and prize code drive the lines
+DONE|Offer expiry, reminders, reopen|expiry and reopen; no reminder before expiry
+DONE|Offer lifetime and reminders|lifetime is a setting
+DONE|Expired offer closes the request, staff can reopen|
+DONE|Instant book / Book now choice|per listing
+PART|Book it now (staff override)|staff can confirm a stay paid another way
+DONE|Booked when accepted|confirmed when signed and paid
+DONE|Manual rentals + rentals in progress|phone bookings
+DONE|Calendar sync (iCal)|export per listing, import per feed
+DONE|iCal import rules|
+DONE|iCal export per platform|one address per listing
+DONE|Calendar sync settings|feeds per listing in Admin
+DONE|Calendar feed recovery|three failures alert and email; last good blocks are kept
+DONE|Bookings > Now|/staff/now
+PART|Booking page (six sections)|one page: request, offers, agreement and money, arrival, cancel, notes
+DONE|Cancellation tiers + non-refundable|tiers are a setting
+DONE|Pricing: rate cards + overrides|weekday, weekend, cleaning fee, weekly and monthly discounts, staff discount
+DONE|Lead-time pricing|
+DONE|Lead-time pricing tiers|
+DONE|Short-notice and ahead-of-time price interplay with the weekend rule|
+DONE|Tax rules|per city, to the cent (DB tests)
+DONE|Price and policy defaults|
+DONE|Secondary contact|
+PART|Wallet + calendar link|calendar file; no wallet pass
+DONE|Stripe payments|hosted Checkout, signed webhook
+PART|Pay links|the offer link is the pay link; no separate link for extras
+DONE|One card charge|
+DONE|Sign and pay on one page|
+DONE|Card payments outside + Stripe link|recorded by Finance
+DONE|Record a card payment taken outside the site|
+DONE|Link outside payment to a booking|
+DONE|Manual payments (cash, e-Transfer)|
+PART|Record a manual payment and void|record; no void
+DONE|Payments view (Finance)|/staff/money
+PART|Credit card required + overrides|a card payment is needed for the automatic hold
+DONE|Deposit holds|placed before check-in, never revenue, released by Finance
+DONE|Deposit timing settings|
+DONE|Deposits stay holds, with re-authorize|a lapsed hold is placed again
+DONE|Expired deposit holds|
+DONE|Expired holds fallback|
+DONE|Refunds and disputes|
+DONE|Issue an approved refund|
+OPEN|Balance overdue chase|
+DONE|Dev fake payments|test payment page outside production only
+DONE|Pay link paid in full confirms the booking|
+DONE|Paid before signing (rules)|signing comes first; paying before it is refused
+DONE|Booking Money tab: Rental charges and Security deposit|
+DONE|In-house e-signature everywhere|typed name, stored text and hash, cannot be changed
+DONE|Sign links and sign-now|
+DONE|Agreement generation, versions, wording per booking|versioned template filled per stay
+DONE|Booking-level agreement versions|
+DONE|Agreement opening and signature records|
+DONE|Paper signature fallback (refused)|recorded by staff
+DONE|Signatures on paper|
+PART|Document store|the signed text is kept in the database; no PDF yet
+OPEN|PDF generation|kit esign has the PDF writer; not wired
+OPEN|Forms drafts|
+DONE|Customer invoices|receipts in the account and by email
+PART|Reconciliation|payments view with provider and method; no bank match
+SERVER|Fee audit at deploy|
+PART|Guided actions|one next action per status on the stay page
+DONE|Request that fails is kept|a request is stored before any email
+DONE|Public request submission (one transaction)|
+DONE|Request rate limits|
+DONE|Quote and availability search|/api/quote
+DONE|Browser vs server action split|
+DONE|Booking status machine and database guards|
+DONE|Offer versions and booking history|
+DONE|Booking numbers and permission rules for the flow|
+DONE|Confirmation under a vehicle lock|row lock and exclusion constraint on nights
+DONE|Discounts apply to the rental charge only|
+PART|Promo codes (rules)|prize codes apply to an offer; campaign codes are R3
+DONE|Hand-added rentals await signature|
+DONE|One answer enforced in the database|
+DONE|Bookings list: waiting for payment first|Now, Owed
+DONE|Sales opens a booking waiting for payment|
+DONE|Staff-made offer housekeeping|
+PART|Data health nightly|site health page and alerts; no nightly sweep of stay data
+PART|Self-QA checks|
+PART|Transactional texts|emails only; texts go through the hub when its text route is live
+OPEN|Text alerts (customer choice)|
+OPEN|Text alert routing rules|
+OPEN|Staff digests|
+OPEN|Email the customer from the portal|
+NA|Drive API key kept hidden|no Drive here
+NA|Function switcher and portals a person has|one staff portal
+NA|Licence and selfie requirements|guest ID is R3
+NA|Vehicle classes, deposit tiers, km choices|cars only
+NA|Age rule and percentage-of-rate fees|cars only
+NA|Coverage sold through the company: pricing order|cars only
+NA|Additional driver signing links (versions)|additional guests are R3
+NA|Identity and coverage uploads and retention|R3
+NA|Pickup fee default|cars only
+NA|Quick start at pickup|cars only
+NA|Hold the car while I finish|offers hold the nights
+NA|Change the car before pickup|
+NA|Cars filters make, model, colour|
+NA|Credit card coverage: the same card pays|cars only
+NA|Pay with the card that covers the rental|cars only
+NA|Higher deposit on a debit or prepaid card|decision for the owner; not built
+NA|Debit deposit processing fee|
+NA|Coverage details before a proof exists|cars only
+NA|Insurer picked from a list|cars only
+NA|Form D on screen and second signing officer|CarmaCars corporate form
+NA|Shareholder's own car|
+NA|Field pay rules|R3
+NA|Staff assistant tax-included arguments|no staff assistant
+NA|Staff assistant: model, tools and confirm flow|no staff assistant
+NA|Review screen mode conversion fix|CarmaCars fix
+NA|Card payment hotfix (extended authorization refusal)|the kit adapter handles it
+NA|Late return is a staff choice|late check-out is R3
+NA|Review request hold on problem bookings|reviews are R3
+NA|Who bears a discount (owner split)|owners are R4
+NA|Rental already underway: case rules and tasks|

@@ -26,7 +26,7 @@ const META = {
   biz: SLUG, name: 'Boook',
   roles: (Object.keys(ROLE_LABEL) as Array<keyof typeof ROLE_LABEL>).map((role) => ({ role, label: ROLE_LABEL[role], description: '', is_admin: role === 'admin', functions: [] })),
   order_kinds: ['booking'], lead_statuses: ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'],
-  order_statuses: ['requested', 'needs_info', 'confirmed', 'declined', 'cancelled', 'completed'],
+  order_statuses: ['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed', 'declined', 'cancelled'],
   actions: REQUIRED_ACTIONS.map((action) => ({ action, target_kind: action.split('.')[0] === 'order' ? 'order' : action.split('.')[0], roles: ACTION_ROLES, money: false })),
   metrics: ['open_todos', 'open_leads', 'open_orders', 'unanswered']
 };

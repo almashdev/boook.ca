@@ -29,3 +29,9 @@ Written new rather than copied: the source platform's code is built around vehic
 - `0018`: the kit's grants upgrade (server role grants on purpose, search paths, audit log refuses truncate, foreign key indexes).
 - `0019`: outbox dedupe key, visitor place, the unanswered queue and the audit log read.
 - Guide for staff: Admin, Site health explains each line on the page; Unanswered is a new tab for every role.
+
+## 0020_r2_stays, 0021_kit_email_routing (R2)
+
+- `0020`: stay statuses and the night exclusion for confirmed and in-house stays; listing rates, deposit, access code and iCal token; `tax_rule`; `price_quote` and `quote_public`; `offer`, `agreement_template`, `signature` (cannot be changed); `payment`, `stripe_event`, `booking_moment`; `calendar_feed` and feed blocks; guest sign-in links and sessions; offers, signing, payments, refunds, cancelling, deposit holds, check-in details, the stay tick, the Now and Money reads, tax and feed admin, instant book in `capture`, and the hub's order and money read models from the payment ledger.
+- `0021`: the kit's email routing upgrade (categories, guard trigger, `email_may_send`, `email_suppress`), with the unsubscribe function and the outbox read following it.
+- Guide for staff: the request page now reads top to bottom as the stay moves: send the offer, agreement and money, arrival, cancel. Money actions show only for Finance and Admin.

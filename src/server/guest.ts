@@ -1,0 +1,23 @@
+import 'server-only';
+import { cache } from 'react';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { rpc } from '@/lib/db/repo';
+
+// Guest accounts: this site's own sign-in by an emailed link (no password). The cookie holds a random session token;
+// the database keeps only its hash and answers who it is on every request.
+export const GUEST_COOKIE = '__Host-boook_guest';
+export interface Guest { id: string; name: string | null; email: string; phone: string | null; kind: string; session: string }
+export const guestCookie = (value: string, maxAge = 30 * 86_400) => `${GUEST_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+
+export const currentGuest = cache(async (): Promise<Guest | null> => {
+  const session = (await cookies()).get(GUEST_COOKIE)?.value;
+  if (!session || !/^[a-f0-9]{64}$/.test(session)) return null;
+  const me = await rpc<Omit<Guest, 'session'> | null>('account_me', { p_session: session }).catch(() => null);
+  return me ? { ...me, session } : null;
+});
+export async function requireGuest(next = '/account'): Promise<Guest> {
+  const g = await currentGuest();
+  if (!g) redirect(`/account/sign-in?next=${encodeURIComponent(next)}`);
+  return g;
+}
