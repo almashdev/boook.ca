@@ -1,0 +1,17 @@
+import { addressKey } from '@almash/kit/security';
+import { DbRefusal, rpc } from '@/lib/db/repo';
+import { clientIp, env } from '@/server/env';
+
+// The price beside the request form: the same function the offer uses, so the guest sees the nights, the cleaning fee
+// and each tax before sending. 120 an hour per address.
+export async function GET(req: Request): Promise<Response> {
+  const q = new URL(req.url).searchParams;
+  const slug = q.get('listing') ?? '', a = q.get('check_in') ?? '', b = q.get('check_out') ?? '', guests = Number(q.get('guests') ?? '1');
+  if (!/^[a-z0-9][a-z0-9-]{1,99}$/.test(slug) || !/^\d{4}-\d{2}-\d{2}$/.test(a) || !/^\d{4}-\d{2}-\d{2}$/.test(b)) return Response.json({ error: 'Pick your dates.' }, { status: 400 });
+  const key = await addressKey(clientIp(req.headers), env('VISITOR_SALT') ?? 'local');
+  if (!(await rpc<boolean>('rate_check', { p_key: `quote:${key ?? 'none'}`, p_max: 120, p_window: '1 hour' }).catch(() => false))) return Response.json({ error: 'Please wait a moment and try again.' }, { status: 429 });
+  try {
+    const r = await rpc<Record<string, unknown> | null>('quote_public', { p_slug: slug, p_in: a, p_out: b, p_guests: Number.isInteger(guests) && guests > 0 ? guests : 1 });
+    return r ? Response.json(r, { headers: { 'cache-control': 'no-store' } }) : Response.json({ error: 'not found' }, { status: 404 });
+  } catch (e) { return Response.json({ error: e instanceof DbRefusal ? e.message : 'The price could not be worked out. Please try again.' }, { status: 400 }); }
+}

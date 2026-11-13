@@ -1,0 +1,19 @@
+import { readWebhook } from '@almash/kit/payments';
+import { paymentEvent, webhookSecret } from '@/server/stays';
+
+// Stripe's events. The signature is checked on the raw body before anything is read; without the secret every call is
+// refused. Each event is handled once (the database keeps its id).
+export async function POST(req: Request): Promise<Response> {
+  const raw = await req.text();
+  const v = readWebhook({ secretKey: '', webhookSecret: webhookSecret() ?? undefined }, raw, req.headers.get('stripe-signature'));
+  if (!v.ok) return new Response('Not accepted', { status: 400 });
+  const o = v.event.data.object as Record<string, unknown>;
+  const str = (x: unknown) => (typeof x === 'string' ? x : null);
+  const meta = (o.metadata ?? {}) as Record<string, unknown>;
+  if (meta.kind === 'deposit_hold') return Response.json({ received: true });      // holds are recorded by the job that places them
+  const base = { event_id: v.event.id, payment_id: str(meta.payment_id) ?? str(o.client_reference_id), payment_intent: str(o.payment_intent) ?? (v.event.type.startsWith('payment_intent.') ? str(o.id) : null), customer: str(o.customer) };
+  if (v.event.type === 'checkout.session.completed' && o.payment_status === 'paid') await paymentEvent({ ...base, type: 'paid', provider_ref: str(o.id) });
+  else if (v.event.type === 'checkout.session.async_payment_failed' || v.event.type === 'payment_intent.payment_failed') await paymentEvent({ ...base, type: 'failed' });
+  else if (v.event.type === 'charge.dispute.created') await paymentEvent({ ...base, type: 'dispute', payment_id: null });
+  return Response.json({ received: true });
+}

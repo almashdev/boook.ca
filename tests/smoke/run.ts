@@ -25,7 +25,7 @@ let hubClose: (() => Promise<void>) | null = null;
 let feed: Server | null = null;
 const FEED_PORT = PORT + 400;
 // the central feeds (careers roles and the shared phone line) as almash.ca would serve them
-const feedState: { line: string | null; up: boolean } = { line: null, up: true };
+const feedState: { line: string | null; up: boolean; ics: string } = { line: null, up: true, ics: '' };
 async function main() {
   // ---------------------------------------------------------------- database
   execFileSync('bash', ['scripts/db-reset.sh', DB], { env: { ...process.env, ...PG }, stdio: 'ignore' });
@@ -48,13 +48,14 @@ async function main() {
       { id: 'guest-support-1', title: 'Guest Support Agent', business: 'boook', type: 'Full time', location: 'Remote', summary: 'Answer guests before and during their stay.', apply_url: `http://localhost:${FEED_PORT}/careers/apply?role=guest-support-1` },
       { id: 'evil-1', title: 'Bad Link Role', business: 'boook', type: null, location: null, summary: '', apply_url: 'https://evil.example.test/apply' }] }));
     else if (u.pathname === '/api/line') res.end(JSON.stringify({ phone_e164: feedState.line }));
+    else if (u.pathname === '/feed.ics') { res.setHeader('content-type', 'text/calendar'); res.end(feedState.ics); }
     else res.writeHead(404).end('{}');
   }).listen(FEED_PORT, '127.0.0.1');
   const key = { id: 'hub-to-boook-test', secret: randomBytes(32).toString('hex') }, other = { id: 'hub-to-other-test', secret: randomBytes(32).toString('hex') };
-  const tick = randomBytes(24).toString('hex'), link = randomBytes(24).toString('hex');
+  const tick = randomBytes(24).toString('hex'), link = randomBytes(24).toString('hex'), stripeSecret = `whsec_${randomBytes(16).toString('hex')}`;
   server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
     DATABASE_URL: `postgres://boook_app:local-only@${PG.PGHOST}:${PG.PGPORT}/${DB}`, HUB_PUBLIC_URL: hubSrv.url, HUB_INTERNAL_URL: hubSrv.url, SESSION_SECRET: randomBytes(32).toString('hex'), SSO_AUDIENCE: 'boook',
-    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}` } });
+    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}` } });
   for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
 
   // ---------------------------------------------------------------- health and headers
@@ -201,6 +202,71 @@ async function main() {
   const token = createHmac('sha256', link).update('unsubscribe|gina@example.test').digest('base64url');
   check('one-click unsubscribe withdraws consent for Boook', (await fetch(`${BASE}/api/unsubscribe?e=gina%40example.test&t=${token}`, { method: 'POST' })).status === 200 && sql(`select app.may_market('gina@example.test')`) === 'f');
   check('a forged unsubscribe link is refused', (await fetch(`${BASE}/api/unsubscribe?e=olive%40example.test&t=${token}`, { method: 'POST' })).status === 400);
+
+  // ---------------------------------------------------------------- R2 acceptance 1: offer, sign, pay, confirmed, on the calendar and the iCal export
+  const runTick = async (...jobs: string[]) => { for (const j of jobs) await fetch(`${BASE}/api/tick?job=${j}`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } }); };
+  const door = (role: 'staff_do' | 'admin_do', name: string, p: unknown) => JSON.parse(sql(`select app.door('${adminId}', 'aal2', '${role}', '${name}', '${JSON.stringify(p).replace(/'/g, "''")}')`)) as Record<string, string>;
+  sql(`update app.listing set cleaning_fee_cents = 5000, access_code = '7788#', access_notes = 'Side door' where slug = 'smoke-loft-one'`);
+  sql(`delete from app.calendar_block where reason = 'Deep clean'`);
+  const qr = await get(`/api/quote?listing=smoke-loft-one&check_in=${future(10)}&check_out=${future(13)}&guests=2`); const qj = await qr.json() as { total_cents: number; lines: Array<{ code: string; amount_cents: number }> };
+  const expectTotal = 60000 + 5000 + Math.round(60000 * 0.06) + Math.round(65000 * 0.13);
+  check('the form shows the real price: nights, cleaning fee and each tax to the cent', qr.status === 200 && qj.total_cents === expectTotal && qj.lines.some((l) => l.code === 'tax_mat' && l.amount_cents === 3600) && qj.lines.some((l) => l.code === 'tax_hst' && l.amount_cents === 8450), JSON.stringify(qj).slice(0, 200));
+  const offer = door('staff_do', 'offer_send', { id: bookingId, message: 'Welcome to the loft' });
+  const offerPage = await (await get(`/offer/${offer.offer_token}`)).text();
+  check('the offer page shows the price, the agreement and one form to sign and pay', offerPage.includes('Sign and pay') && offerPage.includes('Stay agreement and house rules') && offerPage.includes('Municipal accommodation tax') && offerPage.includes('Welcome to the loft'));
+  check('the offer page has no address and no access code', !/Hidden Mews|7788#|Side door/.test(offerPage) && /<meta name="robots" content="noindex/.test(offerPage));
+  check('a made-up offer link answers 404', (await get(`/offer/${'b'.repeat(64)}`)).status === 404);
+  sql(`select app.offer_sign('${offer.offer_token}', 'Gina Guest', true, 'smoke')`);
+  const pay = JSON.parse(sql(`select app.payment_start('${offer.offer_token}')`)) as { payment_id: string; amount_cents: number };
+  sql(`select app.payment_ref_set('${pay.payment_id}', 'cs_smoke_1', 'fake')`);
+  const { signTestWebhook } = await import('../../packages/kit/src/payments/stripe.ts');
+  const evt = JSON.stringify({ id: 'evt_smoke_1', type: 'checkout.session.completed', data: { object: { id: 'cs_smoke_1', payment_status: 'paid', client_reference_id: pay.payment_id, payment_intent: 'pi_smoke_1', customer: 'cus_smoke_1', metadata: { payment_id: pay.payment_id } } } });
+  const hook = (body: string, sig: string) => fetch(`${BASE}/api/webhooks/stripe`, { method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': sig }, body });
+  check('an unsigned payment event is refused', (await hook(evt, 't=1,v1=bad')).status === 400 && sql(`select status from app.booking where id = '${bookingId}'`) === 'accepted');
+  const sigHeader = signTestWebhook(stripeSecret, evt) as unknown as string;
+  const okHook = await hook(evt, sigHeader); await hook(evt, sigHeader);
+  check('a signed payment event confirms the signed stay, once', okHook.status === 200 && sql(`select status from app.booking where id = '${bookingId}'`) === 'confirmed' && sql(`select count(*) from app.payment where booking_id = '${bookingId}' and status = 'succeeded'`) === '1', `${okHook.status}`);
+  check('the receipt and the confirmation are queued in the BOOOK theme, once each', sql(`select count(*) from app.notification_outbox where to_address = 'gina@example.test' and (subject like 'Receipt for%' or subject like 'Your stay is confirmed%') and html like '%#C9A84C%'`) === '2');
+  check('the confirmed nights show as taken on the public page', sql(`select app.listing_page('smoke-loft-one') -> 'taken'`).includes(future(10)));
+  const icalToken = sql(`select ical_token from app.listing where slug = 'smoke-loft-one'`);
+  const ics = await get(`/api/ical/${icalToken}.ics`); const icsText = await ics.text();
+  check('the nights are on the iCal export within the same minute, with no name', ics.status === 200 && icsText.includes(`DTSTART;VALUE=DATE:${future(10).replace(/-/g, '')}`) && icsText.includes('SUMMARY:Reserved') && !/Gina|Hidden Mews/.test(icsText));
+  check('a made-up calendar address answers 404', (await get(`/api/ical/${'c'.repeat(64)}.ics`)).status === 404);
+  // acceptance 5 over HTTP: the guest's account shows no address before the window, and shows it inside the window
+  const linkTok = (JSON.parse(sql(`select app.account_link_start('gina@example.test')`)) as { token: string }).token;
+  const linkRes = await get(`/account-link/${linkTok}`);
+  const guestCookie = (linkRes.headers.getSetCookie().find((c) => c.startsWith('__Host-boook_guest=')) ?? '').split(';')[0]!;
+  check('the emailed link signs the guest in once', linkRes.status === 303 && !!guestCookie && (await get(`/account-link/${linkTok}`)).headers.getSetCookie().length === 0);
+  const asGuest = (path: string) => get(path, { headers: { cookie: guestCookie } });
+  check('the account sends a visitor to sign-in', (await get('/account')).status === 307);
+  const acct = await (await asGuest('/account')).text(); const stayHtml = await (await asGuest(`/account/stays/${rj.number}`)).text();
+  check('the guest sees the stay, the receipt and the signed agreement', acct.includes(rj.number!) && stayHtml.includes('Your signed agreement') && stayHtml.includes('Receipts'));
+  check('before the check-in window the account shows no address and no code', !/Hidden Mews|7788#|Side door/.test(stayHtml) && stayHtml.includes('appear here and arrive by email'));
+  sql(`update app.setting set value = '2400' where key in ('address_reveal_hours', 'deposit_hold_hours')`);
+  const stayOpen = await (await asGuest(`/account/stays/${rj.number}`)).text();
+  check('inside the window the signed, paid guest reads the address and the code', stayOpen.includes('77 Hidden Mews Unit 9') && stayOpen.includes('7788#'));
+  check('a visitor without the session cannot open the stay', (await get(`/account/stays/${rj.number}`)).status === 307);
+  // acceptance 4: the hold is placed by the tick, is not revenue, and Finance releases it
+  await runTick('stays', 'deposits');
+  check('the tick places the damage deposit hold', sql(`select status || ':' || amount_cents from app.payment where booking_id = '${bookingId}' and kind = 'deposit_hold'`) === 'held:50000');
+  check('the tick emails the check-in details once', sql(`select count(*) from app.notification_outbox where to_address = 'gina@example.test' and subject like 'How to get in%' and html like '%7788#%'`) === '1');
+  const money = await (await signed('GET', `/internal/v1/money/summary?from=${future(-1)}&to=${future(1)}`)).json() as { data: { gross_cents: number } };
+  check('the hub sees the money received and never the hold', money.data.gross_cents === expectTotal, JSON.stringify(money).slice(0, 160));
+  const paidOrder = await (await signed('GET', `/internal/v1/orders/${bookingId}`)).json() as { data: { paid_cents: number; status_group: string } };
+  check('the hub order is active and paid', paidOrder.data.paid_cents === expectTotal && paidOrder.data.status_group === 'active');
+  for (const p of ['/staff/now', '/staff/money', '/staff/requests/new', '/admin/taxes', `/staff/requests/${bookingId}`, `/admin/listings/${listingId}`]) { const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`); }
+  check('the stay page shows the hold and the signature', /Deposit hold[\s\S]*Release the hold/.test(await (await as(`/staff/requests/${bookingId}`)).text()));
+  // acceptance 2: a listing site feed blocks nights; a failing feed alerts and emails
+  feedState.ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:air-1', `DTSTART;VALUE=DATE:${future(30).replace(/-/g, '')}`, `DTEND;VALUE=DATE:${future(33).replace(/-/g, '')}`, 'SUMMARY:Reserved', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const feedRow = door('staff_do', 'feed_add', { listing_id: listingId, name: 'Airbnb', url: `https://localhost:${FEED_PORT}/feed.ics` });
+  await runTick('feeds');
+  check('a booking on the listing site feed blocks the nights here', sql(`select count(*) from app.calendar_block where feed_id = '${feedRow.id}' and start_date = '${future(30)}'`) === '1' && !((await (await get(`/api/quote?listing=smoke-loft-one&check_in=${future(31)}&check_out=${future(32)}&guests=1`)).json()) as { free: boolean }).free);
+  check('the feed block is not echoed in our own export', !(await (await get(`/api/ical/${icalToken}.ics`)).text()).includes(future(30).replace(/-/g, '')));
+  feedState.ics = '<html>Please sign in</html>';
+  for (let i = 0; i < 3; i++) { sql(`update app.calendar_feed set last_try_at = null`); await runTick('feeds'); }
+  check('a failing feed keeps the last good blocks, alerts and emails staff', sql(`select count(*) from app.calendar_block where feed_id = '${feedRow.id}'`) === '1' && Number(sql(`select count(*) from app.alert where code = 'feed_failing'`)) >= 1
+    && Number(sql(`select count(*) from app.notification_outbox where subject = 'Airbnb calendar is not updating' and category = 'staff'`)) >= 1);
+  sql(`update app.calendar_feed set active = false`);
   // revoke
   await signed('POST', '/internal/v1/staff/revoke', { sid });
   check('a session the hub revoked is refused at once', (await as('/staff')).status === 307);

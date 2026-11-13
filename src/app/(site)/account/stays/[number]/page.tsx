@@ -1,0 +1,75 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { dollars } from '@/lib/money';
+import { rpc } from '@/lib/db/repo';
+import { askCancel, secondContact } from '@/server/actions/guest';
+import { requireGuest } from '@/server/guest';
+import { STATUS_WORDS } from '@/features/site/stay-words';
+
+export const metadata = { title: 'Your stay', robots: { index: false, follow: false } };
+interface Stay { number: string; status: string; check_in: string; check_out: string; guests: number; token: string; total_cents: number; paid_cents: number; signed_at: string | null; paid_at: string | null; staff_reply: string | null;
+  secondary_contact: { name: string; phone: string | null } | null; listing: { title: string; location: string; slug: string; house_rules: string | null; check_in_time: string; check_out_time: string };
+  offer: { token: string; status: string; quote: { lines: Array<{ code: string; label: string; amount_cents: number }> }; total_cents: number; deposit_cents: number } | null;
+  agreement: { signed_at: string; signer_name: string; document: string } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>;
+  cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number }; cancel_asked: boolean;
+  checkin: { address: string | null; access_code: string | null; access_notes: string | null; check_in_time: string; check_out_time: string } | null; checkin_opens_at: string }
+const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Damage deposit hold' };
+const at = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
+
+// One stay for its guest. The address and the way in appear here only for a signed, paid stay inside the check-in
+// window; they are never kept on the device.
+export default async function StayPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ error?: string; ok?: string }> }) {
+  const { number } = await params; const sp = await searchParams;
+  if (!/^BK-\d{4,9}$/.test(number)) notFound();
+  const g = await requireGuest(`/account/stays/${number}`);
+  const s = await rpc<Stay | null>('account_stay', { p_session: g.session, p_number: number });
+  if (!s) notFound();
+  const open = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(s.status);
+  return (
+    <div className="min-h-screen bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
+      <p className="text-sm mb-2"><Link href="/account" className="underline">Your stays</Link> / {s.number}</p>
+      <h1 className="text-3xl font-bold text-[#0A0A0A] mb-1">{s.listing.title}</h1>
+      <p className="text-gray-700 mb-1">{s.listing.location}. {s.check_in} to {s.check_out}, {s.guests} guest{s.guests === 1 ? '' : 's'}.</p>
+      <p className="font-semibold mb-6">{STATUS_WORDS[s.status] ?? s.status}</p>
+      {sp.error && <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm">{sp.error}</p>}
+      {sp.ok && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Saved.</p>}
+      {s.offer && ['offered', 'accepted'].includes(s.status) && <p className="mb-6"><Link href={`/offer/${s.offer.token}`} className="inline-block px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">{s.status === 'offered' ? 'See the offer, sign and pay' : 'Pay to confirm'}</Link></p>}
+
+      {['confirmed', 'checked_in'].includes(s.status) && (
+        <section className="bg-white border border-[#0A0A0A] p-5 mb-6" aria-labelledby="checkin"><h2 id="checkin" className="text-xl font-bold mb-3">Check-in details</h2>
+          {s.checkin ? (
+            <dl className="text-sm divide-y divide-gray-100" data-private="checkin">
+              {([['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', s.checkin.check_in_time], ['Check-out by', s.checkin.check_out_time]] as Array<[string, string | null]>)
+                .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium text-right whitespace-pre-line">{v}</dd></div>)}
+            </dl>) : <p className="text-sm text-gray-700">The address and how to get in appear here and arrive by email from {at(s.checkin_opens_at)}.</p>}
+          <p className="text-sm mt-3"><a href={`/api/booking-ics/${s.token}`} className="underline">Add the stay to my calendar</a></p>
+        </section>)}
+
+      {s.offer && <section className="bg-white border border-gray-200 p-5 mb-6"><h2 className="text-xl font-bold mb-3">Price and payments</h2>
+        <dl className="text-sm divide-y divide-gray-100">{s.offer.quote.lines.map((l) => <div key={l.code + l.label} className="py-2 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}
+          <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Total</dt><dd className="font-bold">{dollars(s.offer.total_cents, true)}</dd></div>
+          <div className="py-2 flex justify-between gap-4"><dt>Received</dt><dd className="font-medium">{dollars(s.paid_cents, true)}</dd></div></dl>
+        {s.payments.length > 0 && <><h3 className="font-semibold mt-4 mb-1">Receipts</h3><ul className="text-sm divide-y divide-gray-100">{s.payments.map((p) => <li key={p.at + p.kind} className="py-2 flex justify-between gap-4"><span>{KIND[p.kind] ?? p.kind}, {at(p.at)}{p.status !== 'succeeded' ? `, ${p.status}` : ''}</span><span className="font-medium">{p.kind === 'refund' ? '-' : ''}{dollars(p.amount_cents, true)}</span></li>)}</ul></>}
+      </section>}
+
+      {s.agreement && <section className="bg-white border border-gray-200 p-5 mb-6"><h2 className="text-xl font-bold mb-1">Your signed agreement</h2>
+        <p className="text-sm text-gray-600 mb-3">Signed by {s.agreement.signer_name} on {at(s.agreement.signed_at)}.</p>
+        <details><summary className="cursor-pointer underline text-sm">Read it</summary><div className="mt-3 border border-gray-200 p-4 text-sm whitespace-pre-line leading-relaxed">{s.agreement.document}</div></details></section>}
+
+      {open && <section className="bg-white border border-gray-200 p-5 mb-6"><h2 className="text-xl font-bold mb-1">A second contact</h2>
+        <p className="text-sm text-gray-600 mb-3">Someone we may call about this stay if we cannot reach you. Optional.</p>
+        <form action={secondContact} className="grid sm:grid-cols-3 gap-2 items-end"><input type="hidden" name="number" value={s.number} />
+          <label className="text-sm" htmlFor="sc-name">Name<input id="sc-name" name="name" defaultValue={s.secondary_contact?.name ?? ''} maxLength={120} className="block w-full border border-gray-300 p-2 mt-1" /></label>
+          <label className="text-sm" htmlFor="sc-phone">Phone<input id="sc-phone" name="phone" type="tel" defaultValue={s.secondary_contact?.phone ?? ''} className="block w-full border border-gray-300 p-2 mt-1" /></label>
+          <button className="px-4 py-2 border border-[#0A0A0A] text-sm font-medium">Save</button></form></section>}
+
+      {open && <section className="bg-white border border-gray-200 p-5"><h2 className="text-xl font-bold mb-1">Cancel this stay</h2>
+        {s.cancel_asked ? <p className="text-sm">We have your request to cancel. A person on our team will confirm it by email.</p> : (<>
+          <p className="text-sm text-gray-700 mb-3">{s.paid_cents > 0 ? `Check-in is ${s.cancel.days_before} days away. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you: ${dollars(s.cancel.refund_cents, true)}.` : 'Nothing has been charged. Cancelling is free.'}</p>
+          <form action={askCancel} className="grid gap-2"><input type="hidden" name="number" value={s.number} />
+            <label className="text-sm" htmlFor="reason">Reason (optional)<input id="reason" name="reason" maxLength={300} className="block w-full border border-gray-300 p-2 mt-1" /></label>
+            <div><button className="px-4 py-2 border border-red-600 text-red-700 text-sm font-medium">Ask to cancel</button></div></form></>)}
+      </section>}
+    </div></div>
+  );
+}

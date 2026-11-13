@@ -19,6 +19,18 @@ Only what needs the owner's own account, payment or decision. Everything else is
 7. **Search Console.** Sign in to Google once so the Domain property can be added, then click Allow on the connect screen. The tables and the Admin, SEO panel are ready; the daily sync is the first item of the next release.
 8. **Google Business Profile.** Claim or create the Boook profile; Google's verification is yours.
 
+## Before the first paid stay
+
+- **Stripe.** One Stripe account for Boook. Add the restricted live key, the webhook secret and `PAYMENTS_PROVIDER=stripe` to the server env; point the webhook at `https://boook.ca/api/webhooks/stripe` (events: checkout.session.completed, checkout.session.async_payment_failed, payment_intent.payment_failed, charge.dispute.created). Until then payments stay off in production.
+- **Taxes.** Admin, Taxes holds the starting rules: HST 13% on nights and fees; Toronto accommodation tax 6% on nights for stays up to 27 nights. Have your accountant confirm the rates, the 27 night limit and whether HST applies to stays of a month or more.
+- **Stay agreement.** Version 2026-11 is a plain-words draft, marked not reviewed. A lawyer should read it and the cancellation tiers.
+- **Deposit and cancellation defaults** (Admin, Settings): $500 hold placed 48 hours before check-in; offers open 48 hours; refunds of 100% at 14 days, 50% at 7 days, nothing later.
+- **Listing site calendars.** For each real listing, open Admin, Listings: copy its calendar address into Airbnb and VRBO, and paste their calendar addresses back.
+
+## Kit additions asked for
+
+- A hosted payment page that keeps the card (for the deposit hold): this repo has it in `src/lib/payments-local/stripe.ts` until the kit ships one.
+
 ## Decisions with a default (change in Admin, Settings)
 
 | Setting | Default now | Why you may want to change it |

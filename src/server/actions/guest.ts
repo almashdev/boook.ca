@@ -1,0 +1,90 @@
+'use server';
+
+import { cookies, headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { addressKey } from '@almash/kit/security';
+import { normalisePhone } from '@almash/kit/track';
+import { DbRefusal, rpc } from '@/lib/db/repo';
+import { clientIp, env, isProduction } from '../env';
+import { GUEST_COOKIE, requireGuest } from '../guest';
+import { queueMail } from '../mail';
+import { paymentEvent, payProvider, staffNote, startPayment, stayMail, type MailRow } from '../stays';
+
+// What a guest does: sign the agreement and pay on one page, sign in by emailed link, and look after their stays.
+// Every rule is the database's; a refusal comes back to the same page in its own words.
+const s = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 'string' ? v.trim() : ''; };
+const token = (v: string) => (/^[a-f0-9]{32,80}$/.test(v) ? v : null);
+const fail = (to: string, e: unknown): never => { if (e instanceof DbRefusal) redirect(`${to}${to.includes('?') ? '&' : '?'}error=${encodeURIComponent(e.message)}`); throw e; };
+const ipKey = async () => addressKey(clientIp(await headers()), env('VISITOR_SALT') ?? 'local');
+
+/** Sign and pay on one page: the signature is stored, then the guest goes straight to the payment page. */
+export async function signAndPay(f: FormData) {
+  const t = token(s(f, 'token'));
+  if (!t) redirect('/book');
+  const back = `/offer/${t}`;
+  let url = back;
+  try {
+    const r = await rpc<MailRow & { already: boolean }>('offer_sign', { p_token: t, p_name: s(f, 'name'), p_agree: f.get('agree') === 'on', p_ip_key: await ipKey() });
+    if (!r.already) await stayMail('stay_agreement_signed', r, `signed:${r.booking_id}`);
+    url = (await startPayment(t)).url;
+  } catch (e) {
+    if (e instanceof Error && e.message === 'not-open') redirect(`${back}?error=${encodeURIComponent('Card payment is not open yet. Your agreement is signed and we will email you how to pay.')}`);
+    if (e instanceof Error && e.message === 'provider') redirect(`${back}?error=${encodeURIComponent('The payment page could not open. Your agreement is signed. Please try the payment again.')}`);
+    fail(back, e);
+  }
+  redirect(url);
+}
+export async function payAgain(f: FormData) {
+  const t = token(s(f, 'token'));
+  if (!t) redirect('/book');
+  let url = `/offer/${t}`;
+  try { url = (await startPayment(t)).url; } catch (e) { if (e instanceof Error && (e.message === 'not-open' || e.message === 'provider')) redirect(`/offer/${t}?error=${encodeURIComponent('The payment page could not open. Please try again in a moment.')}`); fail(`/offer/${t}`, e); }
+  redirect(url);
+}
+/** The stand-in payment page outside production: marks the pending payment paid, exactly as the provider's event would. */
+export async function testPay(f: FormData) {
+  if (isProduction() || payProvider() !== 'fake') redirect('/');
+  const id = s(f, 'payment_id'), t = token(s(f, 'offer'));
+  if (!/^[0-9a-f-]{36}$/.test(id) || !t) redirect('/');
+  await paymentEvent({ event_id: `fake_evt_${id}_${s(f, 'outcome') === 'fail' ? 'fail' : 'paid'}`, type: s(f, 'outcome') === 'fail' ? 'failed' : 'paid', payment_id: id, payment_intent: `fake_pi_${id}`, customer: 'fake_cus' });
+  redirect(`/offer/${t}?paid=1`);
+}
+
+export async function signInLink(f: FormData) {
+  const email = s(f, 'email').toLowerCase(), next = s(f, 'next');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) redirect(`/account/sign-in?error=${encodeURIComponent('Type the email address you used for your stay.')}`);
+  try {
+    const r = await rpc<{ token: string; email: string; name: string | null } | null>('account_link_start', { p_email: email, p_rate_key: await ipKey() });
+    if (r) await queueMail(r.email, 'account_sign_in', { name: r.name, url: `/account-link/${r.token}${next.startsWith('/account') ? `?next=${encodeURIComponent(next)}` : ''}` });
+  } catch (e) { fail('/account/sign-in', e); }
+  redirect('/account/sign-in?sent=1');
+}
+export async function signOut() {
+  const jar = await cookies();
+  const session = jar.get(GUEST_COOKIE)?.value;
+  if (session) await rpc('account_end', { p_session: session }).catch(() => undefined);
+  jar.set({ name: GUEST_COOKIE, value: '', path: '/', maxAge: 0, httpOnly: true, secure: true, sameSite: 'lax' });
+  redirect('/account/sign-in');
+}
+export async function secondContact(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  const raw = s(f, 'phone'), phone = raw ? normalisePhone(raw) : null;
+  if (raw && !phone) redirect(`${back}?error=${encodeURIComponent('That phone number does not look right. Please check it.')}`);
+  try { await rpc('account_contact_set', { p_session: g.session, p_number: number, p: { name: s(f, 'name'), phone } }); } catch (e) { fail(back, e); }
+  redirect(`${back}?ok=1`);
+}
+export async function askCancel(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  try {
+    const r = await rpc<{ number: string; notify: Array<{ email: string }>; url: string }>('account_cancel_ask', { p_session: g.session, p_number: number, p_reason: s(f, 'reason') });
+    await staffNote(r.notify, `Guest asked to cancel ${r.number}`, 'Open the stay to cancel it and send the refund the rule gives.', r.url, `cancelask:${r.number}`);
+  } catch (e) { fail(back, e); }
+  redirect(`${back}?ok=1`);
+}
+export async function deleteAccount(f: FormData) {
+  const g = await requireGuest('/account');
+  if (s(f, 'confirm').toLowerCase() !== 'delete') redirect(`/account?error=${encodeURIComponent('Type the word delete to confirm.')}`);
+  try { await rpc('account_delete', { p_session: g.session }); } catch (e) { fail('/account', e); }
+  (await cookies()).set({ name: GUEST_COOKIE, value: '', path: '/', maxAge: 0, httpOnly: true, secure: true, sameSite: 'lax' });
+  redirect('/account/sign-in?deleted=1');
+}

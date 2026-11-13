@@ -24,7 +24,7 @@ export function unsubscribeValid(email: string, token: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-interface Due { rows: OutboxRow[]; suppressed: string[]; ses_today: number; resend_today: number; ses_cap: number; resend_cap: number; quiet: { from: number; until: number } }
+interface Due { rows: OutboxRow[]; suppressed: string[]; unsubscribed: string[]; ses_today: number; resend_today: number; ses_cap: number; resend_cap: number; quiet: { from: number; until: number } }
 export async function sendOutbox(): Promise<{ due: number; sent: number }> {
   const due = await rpc<Due>('outbox_due', { p_limit: 50 });
   if (!due.rows.length) return { due: 0, sent: 0 };
@@ -32,7 +32,9 @@ export async function sendOutbox(): Promise<{ due: number; sent: number }> {
   const senders: Senders = { ...(ses ? { ses: sesSender(ses) } : {}), ...(resend ? { resend: resendSender(resend) } : {}) };
   const s = await settings();
   const outcomes = await runOutbox(due.rows, env('EMAIL_FROM') ?? `BOOOK <${s.contact_email}>`, senders, {
-    now: Date.now(), suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: !!ses,
+    now: Date.now(), suppressed: new Set(due.suppressed), unsubscribed: new Set(due.unsubscribed ?? []),
+    // stay, payment and account mail goes through SES; Resend takes it only while SES is not set up yet. Marketing is Resend only.
+    transactionalFallback: !ses, sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: !!ses,
     resendUsedToday: due.resend_today, resendDailyCap: due.resend_cap, quiet: { ...due.quiet, offsetMinutes: -300 }
   });
   await rpc('outbox_result', { p: outcomes });
