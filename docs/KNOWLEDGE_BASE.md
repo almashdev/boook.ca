@@ -55,6 +55,6 @@ Almash hub (SSO, contract, careers feed), SES and Resend (email), Cloudflare Tur
 | One app for site and portals, pages, URLs, redirects, look | exists, upgraded |
 | Marketplace, inquiry modal, contact form, partner form | exists, upgraded (database, capture, emails, fixed estimate) |
 | Admin page and JSON API | exists, replaced with the portal behind hub sign-in |
-| Fee tiers, income calculator | exists, kept; numbers also in settings |
+| Fee tiers, income calculator | exists, upgraded (read from settings) |
 | Testimonials, Vercel analytics, unused starter | removed |
 | Listings table, listing pages, stay requests, calendar, leads, to-dos, alerts, activity, signals, email outbox, hub contract, SSO, phone lookup and scripts, place pages, sitemap, IndexNow, prize game, careers | new |
