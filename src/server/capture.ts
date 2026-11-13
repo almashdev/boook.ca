@@ -1,0 +1,55 @@
+import 'server-only';
+import { addressKey, verifyTurnstile } from '@almash/kit/security';
+import { normalisePhone } from '@almash/kit/track';
+import { rpc } from '@/lib/db/repo';
+import { dollars } from '@/lib/money';
+import { env, isProduction } from './env';
+import { queueMail } from './mail';
+
+// One entry for every public form. The database validates, rate limits and writes (app.capture); this side checks the
+// bot challenge, normalises the phone number and queues the branded emails.
+export const FORMS = ['stay_request', 'contact', 'concierge_partner', 'game_claim'] as const;
+export type Form = (typeof FORMS)[number];
+export interface CaptureInput { form: Form; name?: string; email?: string; phone?: string; message?: string; role?: string; market?: string; listing?: string;
+  check_in?: string; check_out?: string; guests?: number; purpose?: string; consent_marketing?: boolean; path?: string; detail?: Record<string, unknown>; turnstile?: string }
+interface Captured { lead_id: string; booking_id: string | null; number: string | null; token: string | null; estimate_cents: number | null; listing_title: string | null; is_sample: boolean;
+  conflicts: Array<{ kind: string; label: string; from: string; to: string }>; code: string | null; prize: string | null; code_expires_at: string | null; notify: Array<{ email: string; name: string }> }
+export class FormProblem extends Error {}
+
+const str = (v: unknown, n: number): string | undefined => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : undefined);
+export function cleanInput(raw: unknown): CaptureInput {
+  const b = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const form = FORMS.includes(b.form as Form) ? (b.form as Form) : 'contact';
+  const guests = Number(b.guests);
+  const detail = b.detail && typeof b.detail === 'object' && !Array.isArray(b.detail) ? Object.fromEntries(Object.entries(b.detail as Record<string, unknown>).filter(([k, v]) => /^[a-z_]{1,30}$/.test(k) && typeof v === 'string' && v.length <= 200).slice(0, 10)) : {};
+  return { form, name: str(b.name, 120), email: str(b.email, 254), phone: str(b.phone, 40), message: str(b.message, 4000), role: str(b.role, 30), market: str(b.market, 120),
+    listing: str(b.listing, 100), check_in: str(b.check_in, 10), check_out: str(b.check_out, 10), guests: Number.isInteger(guests) && guests > 0 ? guests : undefined,
+    purpose: str(b.purpose, 200), consent_marketing: b.consent_marketing === true, path: str(b.path, 500), detail, turnstile: str(b.turnstile, 2048) };
+}
+
+export async function capture(input: CaptureInput, who: { ip: string | null; visitor: string | null }) {
+  const human = await verifyTurnstile({ secret: env('TURNSTILE_SECRET'), token: input.turnstile, ip: who.ip, allowMissingSecret: !isProduction() });
+  if (!human) throw new FormProblem('We could not confirm you are a person. Reload the page and try again.');
+  let phone: string | null = null;
+  if (input.phone) { phone = normalisePhone(input.phone); if (!phone) throw new FormProblem('That phone number does not look right. Please check it.'); }
+  const { turnstile: _t, ...fields } = input; void _t;
+  const rateKey = (await addressKey(who.ip, env('VISITOR_SALT') ?? 'local')) ?? null;
+  const r = await rpc<Captured>('capture', { p: { ...fields, phone }, p_visitor: who.visitor, p_rate_key: rateKey });
+
+  // emails: a failure to queue never loses the request (it is already stored)
+  try {
+    if (r.booking_id && r.number && r.token && input.email) {
+      await queueMail(input.email, 'stay_request_received', { name: input.name, number: r.number, listing: r.listing_title ?? '', checkIn: input.check_in!, checkOut: input.check_out!, guests: input.guests ?? 1,
+        estimate: r.estimate_cents ? dollars(r.estimate_cents) : null, token: r.token });
+      for (const s of r.notify) {
+        await queueMail(s.email, 'staff_stay_request_new', { number: r.number, listing: r.listing_title, checkIn: input.check_in, checkOut: input.check_out, guests: input.guests ?? 1, url: `/staff/requests/${r.booking_id}` });
+        if (r.conflicts.length) await queueMail(s.email, 'staff_calendar_conflict', { number: r.number, listing: r.listing_title, url: `/staff/requests/${r.booking_id}`, clashes: r.conflicts.map((c) => `${c.label}, ${c.from} to ${c.to}`) });
+      }
+    } else if (input.email) {
+      if (input.form === 'game_claim' && r.code && r.prize && r.code_expires_at) await queueMail(input.email, 'prize_code', { name: input.name, prize: r.prize, code: r.code, expires: r.code_expires_at });
+      else await queueMail(input.email, 'enquiry_received', { name: input.name, about: r.is_sample ? 'a place like the sample you picked' : input.form === 'concierge_partner' ? 'a concierge partnership' : null });
+      for (const s of r.notify) await queueMail(s.email, 'staff_enquiry_new', { source: input.form.replace(/_/g, ' '), url: `/staff/leads/${r.lead_id}` });
+    }
+  } catch { console.error('capture: mail could not be queued'); }
+  return { ok: true as const, number: r.number, token: r.token, is_sample: r.is_sample, code: r.code, prize: r.prize, estimate_cents: r.estimate_cents };
+}

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# The database suite: a fresh database from the migrations, the kit's test helpers, then every db/tests/*.sql.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PGHOST="${PGHOST:-127.0.0.1}" PGPORT="${PGPORT:-55406}" PGUSER="${PGUSER:-postgres}"
+DB="${TEST_DB:-boook_test}"
+scripts/db-reset.sh "$DB" >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f packages/kit/src/sql/test-helpers.sql
+psql -q -d "$DB" -c "grant usage on schema test to anon, authenticated, service_role; grant execute on all functions in schema test to anon, authenticated, service_role" 
+for f in db/tests/*.sql; do psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f" >/dev/null 2>"/tmp/boook-dbtest.err" || { echo "ERROR in $f"; cat /tmp/boook-dbtest.err | grep -v WARNING | head -20; exit 1; }; done
+psql -Atq -d "$DB" -c "select 'FAIL  ' || suite || ': ' || name || coalesce('  (' || detail || ')', '') from test.results where not passed order by id"
+N=$(psql -Atq -d "$DB" -c "select count(*) from test.results"); F=$(psql -Atq -d "$DB" -c "select count(*) from test.results where not passed")
+echo "db tests: $N run, $F failed"; [ "$F" = "0" ]

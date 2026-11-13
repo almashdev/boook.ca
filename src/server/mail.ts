@@ -1,0 +1,38 @@
+import 'server-only';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { resendSender, runOutbox, sesConfig, sesSender, type OutboxRow, type Senders } from '@almash/kit/email';
+import { rpc } from '@/lib/db/repo';
+import { render, type Code, TEMPLATES } from '../../emails/src/templates';
+import { env, origin } from './env';
+import { settings } from './public';
+
+// Every email is rendered in BOOOK's own theme (emails/) and queued in the database outbox; the minute tick sends:
+// SES first, Resend as the fallback. Nothing is sent from a request.
+export async function queueMail<K extends Code>(to: string, code: K, data: Parameters<(typeof TEMPLATES)[K]>[0]): Promise<void> {
+  const s = await settings();
+  const m = render(code, data, { origin: origin(), contactEmail: s.contact_email, replyPromise: s.reply_promise, unsubscribeUrl: null });
+  await rpc('outbox_queue', { p_to: to, p_subject: m.subject, p_html: m.html, p_text: m.text, p_category: m.category });
+}
+
+const sign = (email: string): string => createHmac('sha256', env('LINK_SIGNING_KEY') ?? '').update(`unsubscribe|${email.toLowerCase()}`).digest('base64url');
+export const unsubscribeUrl = (email: string): string => `${origin()}/api/unsubscribe?e=${encodeURIComponent(email.toLowerCase())}&t=${sign(email)}`;
+export function unsubscribeValid(email: string, token: string): boolean {
+  if (!env('LINK_SIGNING_KEY')) return false;
+  const a = Buffer.from(sign(email)), b = Buffer.from(token);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+interface Due { rows: OutboxRow[]; suppressed: string[]; ses_today: number; resend_today: number; ses_cap: number; resend_cap: number; quiet: { from: number; until: number } }
+export async function sendOutbox(): Promise<{ due: number; sent: number }> {
+  const due = await rpc<Due>('outbox_due', { p_limit: 50 });
+  if (!due.rows.length) return { due: 0, sent: 0 };
+  const ses = sesConfig(env), resend = env('RESEND_API_KEY');
+  const senders: Senders = { ...(ses ? { ses: sesSender(ses) } : {}), ...(resend ? { resend: resendSender(resend) } : {}) };
+  const s = await settings();
+  const outcomes = await runOutbox(due.rows, env('EMAIL_FROM') ?? `BOOOK <${s.contact_email}>`, senders, {
+    now: Date.now(), suppressed: new Set(due.suppressed), sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: !!ses,
+    resendUsedToday: due.resend_today, resendDailyCap: due.resend_cap, quiet: { ...due.quiet, offsetMinutes: -300 }
+  });
+  await rpc('outbox_result', { p: outcomes });
+  return { due: due.rows.length, sent: outcomes.filter((o) => o.status === 'sent').length };
+}
