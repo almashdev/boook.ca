@@ -1,0 +1,24 @@
+import 'server-only';
+import type { Job } from '@almash/kit/platform';
+import { rpc } from '@/lib/db/repo';
+import { env, origin } from '../env';
+import { sendOutbox } from '../mail';
+
+// The jobs of the minute tick (POST /api/tick, called every minute by the server's scheduler).
+async function indexNow(): Promise<void> {
+  const key = env('INDEXNOW_KEY');
+  if (!key) return;                                   // nothing is marked sent until a key exists
+  const due = await rpc<Array<{ id: number; path: string }>>('indexnow_due', { p_limit: 100 });
+  if (!due.length) return;
+  const host = new URL(origin()).host;
+  const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(10_000),
+    body: JSON.stringify({ host, key, keyLocation: `${origin()}/indexnow.txt`, urlList: [...new Set(due.map((d) => origin() + d.path))] }) });
+  if (r.status === 429 || r.status >= 500) return;    // stays queued; the next tick tries again
+  await rpc('indexnow_mark', { p: { ids: due.map((d) => d.id), outcome: String(r.status) } });
+}
+
+export const JOBS: readonly Job[] = [
+  { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
+  { name: 'outbox', every: 1, run: () => sendOutbox() },
+  { name: 'indexnow', every: 5, run: indexNow }
+];

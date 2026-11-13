@@ -1,0 +1,56 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { cspHeader, newNonce, createShield, shieldResponse, crossSiteWriteRefused, crossSiteRefusal, unusedFrameworkPath, DEFAULT_PORTAL_SEGMENTS } from '@almash/kit/security';
+import { applyCheck, cookieName, open, seal, setCookieHeader, clearCookieHeader, standing, type CheckReply } from '@almash/kit/sso';
+import { signRequest } from '@almash/kit/internal';
+import { SCHEMA_HEADER, SCHEMA_MARKER } from '@/lib/schema-marker';
+
+// Runs before every request (Node): the cross-site write guard, the bot shield, the per-request nonce content
+// security policy, the schema header, and for staff pages the 5 minute hub check with its grace period.
+const SLUG = 'boook';
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe'], queryViewPattern: /^\/(book|rentals)(\/|$)/ });
+const base = { [SCHEMA_HEADER]: SCHEMA_MARKER };
+
+async function hubCheck(sid: string): Promise<CheckReply | null> {
+  const hub = process.env.HUB_INTERNAL_URL, keyId = process.env.HUB_KEY_ID, secret = process.env.HUB_KEY_SECRET;
+  if (!hub || !keyId || !secret) return null;
+  try {
+    const body = JSON.stringify({ sid, biz: SLUG });
+    const r = await fetch(`${hub.replace(/\/$/, '')}/internal/v1/sso/check`, { method: 'POST', body, signal: AbortSignal.timeout(3000),
+      headers: { 'content-type': 'application/json', ...signRequest({ keyId, secret, method: 'POST', pathAndQuery: '/internal/v1/sso/check', body }) } });
+    return r.ok ? ((await r.json()) as CheckReply) : null;
+  } catch { return null; }
+}
+
+export async function proxy(req: NextRequest): Promise<Response> {
+  const { pathname } = req.nextUrl;
+  if (unusedFrameworkPath(pathname)) return new Response('Not found', { status: 404, headers: base });
+  if (crossSiteWriteRefused(req.method, req.url, req.headers.get('origin'), req.headers.get('sec-fetch-site'))) return crossSiteRefusal(base);
+  const s = shield(req.method, req.url, req.headers.get('user-agent'));
+  if (s.kind !== 'pass') return shieldResponse(s, base);
+
+  const nonce = newNonce();
+  const csp = cspHeader(nonce, { turnstile: true, upgrade: req.nextUrl.protocol === 'https:' });
+  const headers = new Headers(req.headers);
+  headers.set('x-nonce', nonce);
+  headers.set('content-security-policy', csp);
+  headers.set('x-path', pathname);
+  const res = NextResponse.next({ request: { headers } });
+  res.headers.set('Content-Security-Policy', csp);
+  res.headers.set(SCHEMA_HEADER, SCHEMA_MARKER);
+
+  // staff pages: ask the hub every 5 minutes whether the person is still active; 30 minutes of grace when it is silent
+  if (pathname === '/staff' || pathname.startsWith('/staff/') || pathname === '/admin' || pathname.startsWith('/admin/')) {
+    const secret = process.env.SESSION_SECRET;
+    const session = secret ? await open(req.cookies.get(cookieName(SLUG))?.value, secret).catch(() => null) : null;
+    if (session && secret && standing(session, false).state === 'check') {
+      const reply = await hubCheck(session.sid);
+      if (reply) {
+        const next = applyCheck(session, reply);
+        res.headers.append('set-cookie', next ? setCookieHeader(SLUG, await seal(next, secret), Math.max(1, next.exp - Math.floor(Date.now() / 1000))) : clearCookieHeader(SLUG));
+      } else if (standing(session, false, undefined, false).state === 'ended') res.headers.append('set-cookie', clearCookieHeader(SLUG));
+    }
+  }
+  return res;
+}
+
+export const config = { matcher: ['/((?!_next/static|favicon.ico|icon|apple-icon.png).*)'] };

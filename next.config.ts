@@ -1,0 +1,44 @@
+import type { NextConfig } from 'next';
+
+// Hosting (docs/hosting/README.md): the self-contained Node server (.next/standalone) in this business's container on
+// the Almash server, behind Caddy. Cloudflare is DNS and proxy only. No Vercel, no Workers.
+const PRIVATE = ['/admin', '/staff', '/account', '/sso', '/api', '/internal', '/my-request', '/unsubscribe'];
+const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
+
+const config: NextConfig = {
+  output: 'standalone',
+  reactStrictMode: true,
+  poweredByHeader: false,
+  // images come pre-sized; no runtime resizing
+  images: { unoptimized: true },
+  transpilePackages: ['@almash/kit'],
+  serverExternalPackages: ['postgres'],
+  async headers() {
+    return [
+      // src/proxy.ts adds the nonce content security policy per request; these fixed headers go on every answer
+      { source: '/:path*', headers: [
+        { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(self), payment=(self), usb=(), interest-cohort=()' },
+        { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' }
+      ] },
+      ...PRIVATE.flatMap((p) => [{ source: p, headers: noindex }, { source: `${p}/:path*`, headers: noindex }]),
+      ...(process.env.APP_ENV === 'staging' ? [{ source: '/:path*', headers: noindex }] : [])
+    ];
+  },
+  // the existing site's redirects, kept
+  async redirects() {
+    return [
+      { source: '/for-owners', destination: '/owners', permanent: true },
+      { source: '/for-vehicles', destination: '/owners', permanent: true },
+      { source: '/for-investors', destination: '/owners', permanent: true },
+      { source: '/concierge', destination: '/book', permanent: true },
+      { source: '/about', destination: '/contact', permanent: true },
+      { source: '/calculator', destination: '/#calculator', permanent: false }
+    ];
+  }
+};
+
+export default config;

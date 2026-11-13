@@ -1,0 +1,46 @@
+// The database over PostgREST (self-hosted Supabase, schema "app" exposed, service role key): the second backend.
+// Pure: it builds the request and reads the answer; the caller hands in fetch. Every database call in this app is one
+// function that takes and returns JSON, so the same call works here and over the Postgres driver.
+
+/** Messages the database wrote for people (raise exception in a migration). Anything else is not shown. */
+const SHOWN = new Set(['P0001', 'P0429', 'P0409', '42501', '42883']);
+export const GENERIC = 'Something went wrong on our side. Please try again in a moment.';
+
+export class DbRefusal extends Error {
+  readonly code: string;
+  /** true when the message was written for the person and may be shown */
+  readonly shown: boolean;
+  constructor(message: string, code: string) {
+    const shown = SHOWN.has(code);
+    super(shown ? message : GENERIC);
+    this.name = 'DbRefusal'; this.code = code; this.shown = shown;
+  }
+}
+export const refusal = (e: unknown): DbRefusal => {
+  if (e instanceof DbRefusal) return e;
+  const o = (e ?? {}) as { code?: unknown; message?: unknown };
+  return new DbRefusal(String(o.message ?? ''), typeof o.code === 'string' ? o.code : '');
+};
+/** HTTP status for a refusal answered from an API route. */
+export const refusalStatus = (r: DbRefusal): number => (r.code === 'P0429' ? 429 : r.code === 'P0409' ? 409 : r.code === '42501' ? 403 : r.shown ? 400 : 503);
+
+export interface PostgrestConfig { url: string; key: string; schema?: string }
+export function rpcRequest(c: PostgrestConfig, fn: string, args: Record<string, unknown>): { url: string; init: RequestInit } {
+  if (!/^[a-z_][a-z0-9_]*$/.test(fn)) throw new Error('Bad function name.');
+  return {
+    url: `${c.url.replace(/\/$/, '')}/rest/v1/rpc/${fn}`,
+    init: {
+      method: 'POST', cache: 'no-store',
+      headers: { apikey: c.key, authorization: `Bearer ${c.key}`, 'content-type': 'application/json', 'content-profile': c.schema ?? 'app', 'accept-profile': c.schema ?? 'app' },
+      body: JSON.stringify(args)
+    }
+  };
+}
+export async function rpcOverPostgrest<T>(c: PostgrestConfig, fn: string, args: Record<string, unknown>, fetcher: typeof fetch = fetch): Promise<T> {
+  const { url, init } = rpcRequest(c, fn, args);
+  const r = await fetcher(url, { ...init, signal: AbortSignal.timeout(10_000) });
+  if (r.status === 204) return null as T;
+  const body = (await r.json().catch(() => null)) as unknown;
+  if (!r.ok) { const b = (body ?? {}) as { code?: string; message?: string }; throw new DbRefusal(b.message ?? `database answered ${r.status}`, b.code ?? ''); }
+  return body as T;
+}
