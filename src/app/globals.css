@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+/* the Almash kit's tokens and shared portal look; BOOOK's own values follow in :root below and win */
+@import '@almash/kit/ui/tokens.css';
+@import '@almash/kit/ui/ui-kit.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -31,6 +34,20 @@
   --chart-5: #F5F3F0;
   --radius: 0rem;
   
+  /* the kit's tokens in BOOOK's brand: black, gold and sand, square corners (one tokens file for the site and the portal) */
+  --black: #0A0A0A;
+  --red-700: #8A6D22;
+  --red-600: #C9A84C;
+  --red-400: #E0C878;
+  --red-100: #F3E9C9;
+  --red-50: #FAF5E6;
+  --accent-text: #7A5F14;
+  --focus: #0A0A0A;
+  --surface: #F5F3F0;
+  --ui-r-pill: 0;
+  --ui-r-card: 0;
+  --ui-r-tile: 0;
+
   /* Custom BOOOK tokens */
   --sand: #E8E0D4;
   --gold: #C9A84C;

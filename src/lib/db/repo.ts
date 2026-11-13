@@ -1,5 +1,6 @@
 import 'server-only';
 import { DbRefusal, refusal, rpcOverPostgrest } from './postgrest';
+import type { DbFn, Functions } from './types';
 
 // The one module that talks to the database. Two backends, one call shape:
 //   DATA_BACKEND=postgres  the Postgres driver with DATABASE_URL (the server, local, CI; the default)
@@ -28,6 +29,8 @@ function callSql(fn: string, args: Record<string, unknown>): { text: string; par
     params: keys.map((k) => (isJson(args[k]) ? JSON.stringify(args[k]) : args[k])) };
 }
 
+/** Calls one function of schema app. The name and the argument names are checked against the generated types. */
+export async function rpc<T = unknown, F extends DbFn = DbFn>(fn: F, args?: Functions[F]): Promise<T>;
 export async function rpc<T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   try {
     if (backend() === 'supabase') {

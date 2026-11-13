@@ -12,7 +12,7 @@ export interface RequestListing { slug: string; title: string; price_cents: numb
 // what is missing beside the send button, keeps what was typed, and shows the estimate per night, per person or per unit.
 export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, onDone }: { listing: RequestListing; dateFrom?: string; dateTo?: string; guests?: number; onDone?: () => void }) {
   const { replyPromise, contactEmail } = useSite()
-  const [f, setF] = useState({ name: "", email: "", phone: "", message: "", check_in: dateFrom, check_out: dateTo, guests, consent: false })
+  const [f, setF] = useState({ name: "", email: "", phone: "", message: "", check_in: dateFrom, check_out: dateTo, guests, consent: false, heard: "" })
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle")
   const [error, setError] = useState("")
   const [sent, setSent] = useState<{ number?: string | null; token?: string | null }>({})
@@ -35,7 +35,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
     e.preventDefault()
     if (missing.length) { setError(`Still needed: ${missing.join(", ")}.`); return }
     setStatus("loading"); setError("")
-    const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent }, e.target as HTMLFormElement)
+    const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent, detail: f.heard ? { heard: f.heard } : {} }, e.target as HTMLFormElement)
     if (r.ok) { setSent({ number: r.data.number as string | null, token: r.data.token as string | null }); setStatus("success") }
     else { setError(r.error); setStatus("idle") }
   }
@@ -93,6 +93,12 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
       <div>
         <label htmlFor="rf-msg" className="block text-sm font-medium text-[#0A0A0A] mb-1">Message (optional)</label>
         <textarea id="rf-msg" rows={2} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} className={`${field} resize-none`} placeholder="Purpose of the stay, arrival time, a prize code..." />
+      </div>
+      <div>
+        <label htmlFor="rf-heard" className="block text-sm font-medium text-[#0A0A0A] mb-1">How did you hear about us? (optional)</label>
+        <select id="rf-heard" value={f.heard} onChange={(e) => setF({ ...f, heard: e.target.value })} className={field}>
+          <option value="">Choose one</option>{["Google or another search", "A friend or family", "Instagram, TikTok or Facebook", "A listing site", "I stayed with BOOOK before", "Something else"].map((x) => <option key={x}>{x}</option>)}
+        </select>
       </div>
       <label className="flex items-start gap-2 text-sm text-gray-600">
         <input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} className="mt-1" />

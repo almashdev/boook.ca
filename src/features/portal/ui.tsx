@@ -1,56 +1,60 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ROLE_LABEL, type Role } from '@/server/session';
+import { LiveRefresh } from './LiveRefresh';
 
-// The one portal shell for every staff role and for Admin: BOOOK's own look (black, gold, sand, square corners).
-// A status is always a word, never colour alone.
+// The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
+// BOOOK's brand values set in globals.css: black, gold and sand, square corners. No colour is typed here: every part
+// reads a token, so the site and the portal change together. A status is always a word, never colour alone.
 const NAV: Array<{ href: string; label: string; roles?: Role[] }> = [
   { href: '/staff', label: 'Today' }, { href: '/staff/requests', label: 'Requests' }, { href: '/staff/calendar', label: 'Calendar' },
-  { href: '/staff/leads', label: 'Leads' }, { href: '/staff/phone', label: 'Phone' }, { href: '/staff/visitors', label: 'Visitors' },
+  { href: '/staff/unanswered', label: 'Unanswered' }, { href: '/staff/leads', label: 'Leads' }, { href: '/staff/phone', label: 'Phone' }, { href: '/staff/visitors', label: 'Visitors' },
   { href: '/staff/alerts', label: 'Alerts' }, { href: '/staff/activity', label: 'Activity' },
   { href: '/admin/listings', label: 'Listings', roles: ['admin'] }, { href: '/admin/seo', label: 'SEO', roles: ['admin'] },
-  { href: '/admin/email', label: 'Email log', roles: ['admin'] }, { href: '/admin/settings', label: 'Settings', roles: ['admin'] }, { href: '/admin/staff', label: 'Staff', roles: ['admin'] }
+  { href: '/admin/email', label: 'Email log', roles: ['admin'] }, { href: '/admin/settings', label: 'Settings', roles: ['admin'] }, { href: '/admin/staff', label: 'Staff', roles: ['admin'] }, { href: '/admin/health', label: 'Site health', roles: ['admin'] }, { href: '/admin/logs', label: 'Logs', roles: ['admin'] }
 ];
 export function Shell({ role, current, children }: { role: Role; current: string; children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#F5F3F0] text-[#0A0A0A]">
-      <header className="bg-[#0A0A0A] text-white">
+    <div className="min-h-screen bg-[var(--surface)] text-[var(--text)]">
+      <header className="bg-[var(--black)] text-[var(--white)]">
         <div className="mx-auto max-w-7xl px-4 py-3 flex items-center justify-between gap-4">
-          <Link href="/staff" className="font-bold tracking-[0.3em]">BOO<span className="text-[#C9A84C]">O</span>K <span className="font-normal tracking-normal text-white/60 text-sm">{ROLE_LABEL[role]}</span></Link>
+          <Link href="/staff" className="font-bold tracking-[0.3em]">BOO<span className="text-[var(--accent)]">O</span>K <span className="font-normal tracking-normal text-white/60 text-sm">{ROLE_LABEL[role]}</span></Link>
           <form action="/sso/logout" method="post"><button className="text-sm text-white/80 underline">Sign out</button></form>
         </div>
         <nav aria-label="Portal" className="mx-auto max-w-7xl px-4 flex gap-1 overflow-x-auto">
           {NAV.filter((n) => !n.roles || n.roles.includes(role)).map((n) => {
             const on = n.href === '/staff' ? current === '/staff' : current.startsWith(n.href);
-            return <Link key={n.href} href={n.href} aria-current={on ? 'page' : undefined} className={`px-3 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 ${on ? 'border-[#C9A84C] text-white' : 'border-transparent text-white/60 hover:text-white'}`}>{n.label}</Link>;
+            return <Link key={n.href} href={n.href} aria-current={on ? 'page' : undefined} className={`px-3 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 ${on ? 'border-[var(--accent)] text-white' : 'border-transparent text-white/60 hover:text-white'}`}>{n.label}</Link>;
           })}
         </nav>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+      <footer className="mx-auto max-w-7xl px-4 pb-8 text-sm text-[var(--text-2)]"><Link href={`/staff/bug?page=${encodeURIComponent(current)}`} className="underline">Report a problem with this page</Link></footer>
+      <LiveRefresh />
     </div>
   );
 }
 export function Head({ title, lead, children }: { title: string; lead?: string; children?: ReactNode }) {
-  return (<div className="flex flex-wrap items-end justify-between gap-3 mb-5"><div><h1 className="text-2xl md:text-3xl font-bold">{title}</h1>{lead && <p className="text-sm text-gray-600 mt-1">{lead}</p>}</div><div className="flex flex-wrap gap-2">{children}</div></div>);
+  return (<div className="flex flex-wrap items-end justify-between gap-3 mb-5"><div><h1 className="text-2xl md:text-3xl font-bold">{title}</h1>{lead && <p className="text-sm text-[var(--text-2)] mt-1">{lead}</p>}</div><div className="flex flex-wrap gap-2">{children}</div></div>);
 }
 export function Flash({ sp }: { sp: { error?: string; ok?: string } }) {
-  if (sp.error) return <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm"><strong>Not done.</strong> {sp.error}</p>;
-  if (sp.ok) return <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Saved.</p>;
+  if (sp.error) return <p role="alert" className="mb-4 border-l-4 border-[var(--destructive)] bg-[var(--bg)] p-3 text-sm"><strong>Not done.</strong> {sp.error}</p>;
+  if (sp.ok) return <p role="status" className="mb-4 border-l-4 border-[var(--accent)] bg-[var(--bg)] p-3 text-sm">Saved.</p>;
   return null;
 }
 export const Card = ({ title, children, warn }: { title?: string; children: ReactNode; warn?: boolean }) => (
-  <section className={`bg-white border ${warn ? 'border-red-600 border-l-4' : 'border-gray-200'} p-4 mb-4`}>{title && <h2 className="font-bold text-lg mb-3">{title}</h2>}{children}</section>
+  <section className={`bg-[var(--bg)] border ${warn ? 'border-[var(--destructive)] border-l-4' : 'border-[var(--line)]'} p-4 mb-4`}>{title && <h2 className="font-bold text-lg mb-3">{title}</h2>}{children}</section>
 );
 export const Badge = ({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'gold' | 'dark' | 'warn' }) => (
-  <span className={`inline-block px-2 py-0.5 text-xs font-semibold ${tone === 'gold' ? 'bg-[#C9A84C] text-[#0A0A0A]' : tone === 'dark' ? 'bg-[#0A0A0A] text-white' : tone === 'warn' ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-800'}`}>{children}</span>
+  <span className={`inline-block px-2 py-0.5 text-xs font-semibold ${tone === 'gold' ? 'bg-[var(--accent)] text-[var(--black)]' : tone === 'dark' ? 'bg-[var(--black)] text-[var(--white)]' : tone === 'warn' ? 'bg-[var(--destructive)] text-[var(--white)]' : 'bg-[var(--grey-100)] text-[var(--grey-800)]'}`}>{children}</span>
 );
 export const statusTone = (s: string): 'plain' | 'gold' | 'dark' | 'warn' => (s === 'requested' || s === 'new' ? 'gold' : s === 'confirmed' || s === 'won' ? 'dark' : s === 'needs_info' ? 'warn' : 'plain');
 export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ');
-export const Empty = ({ children }: { children: ReactNode }) => <p className="border border-dashed border-gray-300 bg-white p-6 text-center text-gray-600">{children}</p>;
+export const Empty = ({ children }: { children: ReactNode }) => <p className="border border-dashed border-[var(--grey-300)] bg-[var(--bg)] p-6 text-center text-[var(--text-2)]">{children}</p>;
 export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) : '');
-export const btn = 'px-4 py-2 bg-[#0A0A0A] text-white text-sm font-medium';
-export const btn2 = 'px-4 py-2 border border-[#0A0A0A] text-sm font-medium bg-white';
-export const input = 'border border-gray-300 p-2 text-sm bg-white w-full';
+export const btn = 'px-4 py-2 bg-[var(--black)] text-[var(--white)] text-sm font-medium';
+export const btn2 = 'px-4 py-2 border border-[var(--black)] text-sm font-medium bg-[var(--bg)]';
+export const input = 'border border-[var(--grey-300)] p-2 text-sm bg-[var(--bg)] w-full';
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
-  return (<div className="overflow-x-auto bg-white border border-gray-200"><table className="w-full text-sm"><thead><tr className="text-left border-b border-gray-200 bg-gray-50">{head.map((h) => <th key={h} scope="col" className="p-3 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>);
+  return (<div className="overflow-x-auto bg-[var(--bg)] border border-[var(--line)]"><table className="w-full text-sm"><thead><tr className="text-left border-b border-[var(--line)] bg-[var(--grey-50)]">{head.map((h) => <th key={h} scope="col" className="p-3 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>);
 }

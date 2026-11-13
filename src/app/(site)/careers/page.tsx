@@ -3,7 +3,7 @@ import { breadcrumbs } from '@almash/kit/seo';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
 import { SITE } from '@/lib/site-seo';
-import { applyUrl, CENTRAL, openRoles } from '@/server/careers';
+import { CENTRAL, openRoles } from '@/server/careers';
 
 export const metadata = meta({ title: 'Careers at BOOOK', path: '/careers',
   description: 'Open roles at BOOOK in guest support, operations and sales. Read what each role does and apply through the central Almash application in a few minutes.' });
@@ -23,7 +23,7 @@ export default async function CareersPage() {
               <h3 className="text-xl font-semibold text-[#0A0A0A] mb-1">{r.title}</h3>
               <p className="text-sm text-gray-500 mb-3">{[r.type, r.location].filter(Boolean).join(' · ')}</p>
               {r.summary && <p className="text-gray-700 mb-4">{r.summary}</p>}
-              <a href={applyUrl(r.id)} className="inline-block px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">Apply for {r.title}</a>
+              <a href={r.applyUrl} className="inline-block px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">Apply for {r.title}</a>
             </li>))}</ul>
         ) : (
           <p className="mb-10 bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-4">Roles for BOOOK and the shared customer service, operations and sales roles are posted on the central careers page. Applications are read by a person.</p>

@@ -7,7 +7,7 @@ import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
 import { dollars } from '@/lib/money';
 import { SITE } from '@/lib/site-seo';
-import { gatedPages, seoPage, type SeoPage } from '@/server/public';
+import { gatedPages, nearby, seoPage, type SeoPage } from '@/server/public';
 
 // Place pages: "<type> for rent in <place>" and the monthly version. Generated on demand from one database function
 // (app.seo_page). Every sentence is this page's own data; a missing fact drops its sentence. A page below the quality
@@ -36,7 +36,9 @@ export async function placeMetadata(type: string, length: 'monthly' | null, plac
 export async function PlacePage({ type, length, place }: { type: string; length: 'monthly' | null; place: string }) {
   const p = await seoPage(type, length, place).catch(() => null);
   if (!p) notFound();
-  const all = await gatedPages().catch(() => []);
+  const [all, near] = await Promise.all([gatedPages().catch(() => []), nearby(p.place.id)]);
+  const about = (km: number) => (km < 1 ? 'under 1 km' : `about ${Math.round(km)} km`);
+  const pois = near.filter((n) => n.kind === 'poi').slice(0, 4), hoods = near.filter((n) => n.kind === 'area').slice(0, 4);
   const related = all.filter((g) => g.path !== p.path && (g.path.endsWith(`/${p.place.id}`) || g.path.endsWith(`/${p.place.city_id}`) || g.path.startsWith(`/rentals/${p.type.id}/`))).slice(0, 6);
   const qa = questions(p);
   const h = heading(p);
@@ -64,6 +66,8 @@ export async function PlacePage({ type, length, place }: { type: string; length:
         </div>
         {qa.length > 0 && (<><h2 className="text-2xl font-bold text-[#0A0A0A] mb-4">Questions</h2>
           <div className="mb-12 max-w-3xl">{qa.map((x) => <div key={x.question} className="border-b border-gray-200 py-4"><h3 className="font-semibold text-[#0A0A0A] mb-1">{x.question}</h3><p className="text-gray-700">{x.answer}</p></div>)}</div></>)}
+        {(pois.length > 0 || hoods.length > 0) && (<><h2 className="text-2xl font-bold text-[#0A0A0A] mb-4">Around {p.place.name}</h2>
+          <ul className="grid md:grid-cols-2 gap-2 mb-12 text-gray-700">{[...pois, ...hoods].map((n) => <li key={n.id}>{n.name}: {about(n.km)} from the centre of {p.place.name}</li>)}</ul></>)}
         {related.length > 0 && (<><h2 className="text-2xl font-bold text-[#0A0A0A] mb-4">Nearby and similar</h2><ul className="grid md:grid-cols-2 gap-2 mb-12">{related.map((g) => <li key={g.path}><Link href={g.path} className="underline hover:text-[#C9A84C]">{g.title}</Link></li>)}</ul></>)}
         <p><Link href="/book" className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">Browse every stay and experience</Link></p>
       </div>

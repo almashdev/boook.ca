@@ -4,6 +4,7 @@ import { Footer } from '@/features/site/footer';
 import { WhatsAppButton } from '@/features/site/whatsapp-button';
 import { SiteProvider } from '@/features/site/SiteContext';
 import { Beacon } from '@/features/site/Beacon';
+import { CookieNotice } from '@/features/site/CookieNotice';
 import { PrizeGame } from '@/features/site/PrizeGame';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { SITE, SUMMARY } from '@/lib/site-seo';
@@ -19,7 +20,8 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
       <Footer />
       <WhatsAppButton />
       <Beacon />
-      {s.game_enabled && <PrizeGame afterSeconds={s.game_trigger_seconds} />}
+      <CookieNotice />
+      {s.game_enabled && <PrizeGame afterSeconds={s.game_trigger_seconds} kinds={s.game_kinds} />}
     </SiteProvider>
   );
 }

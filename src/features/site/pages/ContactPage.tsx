@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { WhatsApp, sendForm, useSite } from "@/features/site/SiteContext"
+import { LineButtons, WhatsApp, sendForm, useSite } from "@/features/site/SiteContext"
 import { Turnstile } from "@/features/site/Turnstile"
 
 const VALUES = [
@@ -92,6 +92,8 @@ export default function ContactPage() {
                     {contactEmail}
                   </a>
                 </div>
+
+                <LineButtons />
 
                 <div>
                   <WhatsApp

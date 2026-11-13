@@ -54,3 +54,6 @@ export async function settingSet(f: FormData) {
   return run(f, 'admin_do', 'setting_set', { key: s(f, 'key'), value });
 }
 export async function citySet(f: FormData) { return run(f, 'admin_do', 'city_set', { id: s(f, 'id'), active: s(f, 'active') === 'true' }); }
+export async function bugReport(f: FormData) { return run(f, 'staff_do', 'bug_report', { page: s(f, 'page'), body: s(f, 'body') }); }
+export async function bugClose(f: FormData) { return run(f, 'admin_do', 'bug_close', { id: s(f, 'id'), status: s(f, 'status') }); }
+export async function ownerStep(f: FormData) { return run(f, 'admin_do', 'owner_step', { code: s(f, 'code'), done: s(f, 'done') === 'true' }); }
