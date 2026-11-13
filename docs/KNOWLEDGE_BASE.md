@@ -1,13 +1,14 @@
 # Boook knowledge base
 
-Seed for a fresh session. Read `CLAUDE.md` first. Last updated at the end of R2 (2026-11-13).
+Seed for a fresh session. Read `CLAUDE.md` first. Last updated at the end of R2a (2026-11-13).
 
 ## State
 
 - R1 is built and passes every local check (`docs/releases/r1.md`). Nothing is deployed. Hosting: Next standalone on the Almash server (`docs/hosting/README.md`).
 - R1.1 (`docs/releases/r1-1.md`) closed the R1 leftovers that need no server. Each R1 row's state is in `docs/handoff/BUILD_PLAN.md` (edit `scripts/plan/r1-status.txt`, run `python3 scripts/plan/mark.py r1 'Rows in R1'`).
 - R2 (`docs/releases/r2.md`): offers, pricing and taxes, sign and pay, payments and refunds, deposit holds, guest accounts, iCal both ways, cancelling, instant book. Row states: `scripts/plan/r2-status.txt`.
-- Next: R2a (apps prep), then R3 (operations).
+- R2a (`docs/releases/r2a.md`): the store app shell (`apps/boook`), the site's app layer (`src/features/app-shell`, `src/lib/native`), phone alerts (`src/server/push.ts`, off until Firebase is set), app links, kit 0.1.3 places (444 Ontario municipalities; place pages index only with named-source facts).
+- Next: R3 (operations).
 - Stays: every rule is in `db/migrations/0020_r2_stays.sql`; the server side is `src/server/stays.ts` (payments through the kit adapter, feeds, reminders) and `src/server/actions/guest.ts`. Guest pages: `/offer/<token>`, `/account`, `/account/stays/<number>`. Staff: `/staff/now`, `/staff/money`, `/staff/requests/new`, `/admin/taxes`.
 - Check-in details rule: `app.checkin_details` is the only function that returns the exact address or the access code, and only for a signed, paid stay inside the window.
 - Shared phone line: never typed here. Read from the hub (`src/server/line.ts`), stored in setting `phone_e164`, buttons hidden until set.

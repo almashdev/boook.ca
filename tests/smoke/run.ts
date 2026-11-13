@@ -29,7 +29,8 @@ const feedState: { line: string | null; up: boolean; ics: string } = { line: nul
 async function main() {
   // ---------------------------------------------------------------- database
   execFileSync('bash', ['scripts/db-reset.sh', DB], { env: { ...process.env, ...PG }, stdio: 'ignore' });
-  sql(`insert into app.area (id, city_id, name) values ('king-west', 'toronto', 'King West');
+  sql(`update app.place set population = 1000, lat = 43.65, lng = -79.38 where slug = 'toronto';
+       insert into app.area (id, city_id, name) values ('king-west', 'toronto', 'King West');
        insert into app.listing (slug, category, title, description, location_label, city_id, area_id, price_cents, monthly_price_cents, price_unit, property_type, max_guests, bedrooms, beds, baths, amenities, exact_address, images) values
        ('smoke-loft-one', 'property', 'Smoke Loft One', 'A bright two bedroom loft with tall windows, a full kitchen and a quiet desk for work.', 'King West', 'toronto', 'king-west', 20000, 420000, 'night', 'loft', 4, 2, 2, 1, '{wifi,parking,workspace}', '77 Hidden Mews Unit 9', '[]'),
        ('smoke-loft-two', 'property', 'Smoke Loft Two', 'A three bedroom corner loft with a gym in the building and room for five guests.', 'King West', 'toronto', 'king-west', 26000, 510000, 'night', 'loft', 5, 3, 3, 2, '{wifi,gym}', '78 Hidden Mews', '[]'),
@@ -267,6 +268,15 @@ async function main() {
   check('a failing feed keeps the last good blocks, alerts and emails staff', sql(`select count(*) from app.calendar_block where feed_id = '${feedRow.id}'`) === '1' && Number(sql(`select count(*) from app.alert where code = 'feed_failing'`)) >= 1
     && Number(sql(`select count(*) from app.notification_outbox where subject = 'Airbnb calendar is not updating' and category = 'staff'`)) >= 1);
   sql(`update app.calendar_feed set active = false`);
+  // ---------------------------------------------------------------- R2a: the store app shell
+  const APP_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 BoookApp/1 ios';
+  const inApp = await (await get('/book', { headers: { 'user-agent': APP_UA } })).text();
+  check('inside the app the page is marked before the first paint', /<html[^>]*data-shell="app"[^>]*data-platform="ios"/.test(inApp) && !/<html[^>]*data-shell/.test(bodies.get('/book')!));
+  check('/app sends a visitor to the places, a guest to their stays and staff to the portal', ((await get('/app')).headers.get('location') ?? '').endsWith('/book') && ((await asGuest('/app')).headers.get('location') ?? '').endsWith('/account') && ((await as('/app')).headers.get('location') ?? '').endsWith('/staff'));
+  check('universal links and app links answer 404 until the store ids are set', (await get('/.well-known/apple-app-site-association')).status === 404 && (await get('/.well-known/assetlinks.json')).status === 404);
+  const pushPost = (headers: Record<string, string>) => fetch(`${BASE}/api/app/push`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, ...headers }, body: JSON.stringify({ token: 'smoke-device-token-0123456789', platform: 'ios' }) });
+  check('a phone alert token is kept only from the app with someone signed in', (await pushPost({ 'user-agent': 'Mozilla/5.0 Chrome/141', cookie: guestCookie })).status === 204 && (await pushPost({ 'user-agent': APP_UA })).status === 401
+    && (await pushPost({ 'user-agent': APP_UA, cookie: guestCookie })).status === 200 && sql(`select count(*) from app.push_device where customer_id is not null`) === '1');
   // revoke
   await signed('POST', '/internal/v1/staff/revoke', { sid });
   check('a session the hub revoked is refused at once', (await as('/staff')).status === 307);

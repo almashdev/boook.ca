@@ -4,6 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { env, origin } from '../env';
 import { syncLine } from '../line';
 import { sendOutbox } from '../mail';
+import { sendPush } from '../push';
 import { placeDeposits, stayMoments, syncFeeds } from '../stays';
 
 // The jobs of the minute tick (POST /api/tick, called every minute by the server's scheduler).
@@ -23,6 +24,7 @@ export const JOBS: readonly Job[] = [
   { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'stays', every: 1, run: () => stayMoments() },
+  { name: 'push', every: 1, run: () => sendPush() },
   { name: 'deposits', every: 5, run: () => placeDeposits() },
   { name: 'feeds', every: 1, run: () => syncFeeds() },
   { name: 'indexnow', every: 5, run: indexNow },

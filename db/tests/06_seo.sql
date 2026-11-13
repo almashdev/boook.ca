@@ -9,7 +9,15 @@ select test.eq('sample listings never make a place page', (select count(*) from 
 insert into app.listing (slug, category, title, location_label, city_id, area_id, price_cents, monthly_price_cents, price_unit, property_type, max_guests, bedrooms, amenities)
 values ('t-loft-2', 'property', 'Test Loft Two', 'King West', 'toronto', 'king-west', 26000, 510000, 'night', 'loft', 5, 3, '{wifi,gym}'),
        ('t-loft-3', 'property', 'Test Loft Three', 'King West', 'toronto', 'king-west', 18000, 380000, 'night', 'loft', 2, 1, '{wifi}');
-select test.eq('with enough real properties the page is indexable', (app.seo_page('loft', null, 'toronto') ->> 'indexable')::boolean, true);
+select test.eq('enough properties, but the city has no facts from a named source: still not indexable', (app.seo_page('loft', null, 'toronto') ->> 'indexable')::boolean, false);
+select test.eq('and not in the sitemap', (select count(*) from app.sitemap_pages() where path like '/rentals/%'), 0::bigint);
+-- test figures, entered the way an Admin would with a source
+select test.mk_staff('Sia', 'admin');
+select test.throws('place facts need a named source', format($$select app.door(%L, 'aal2', 'admin_do', 'place_facts', '{"slug":"toronto","population":"1000","lat":"43.65","lng":"-79.38"}')$$, test.id('staff:Sia')), 'Name the source');
+select app.door(test.id('staff:Sia'), 'aal2', 'admin_do', 'place_facts', '{"slug":"toronto","population":"1000","lat":"43.65","lng":"-79.38","source":"test figures"}');
+select test.eq('with enough real properties and the city facts the page is indexable', (app.seo_page('loft', null, 'toronto') ->> 'indexable')::boolean, true);
+select test.eq('all 444 Ontario municipalities are loaded', (select count(*) from app.place), 444::bigint);
+select test.ok('a listing can be placed in any municipality', exists (select from app.city where id = 'wasaga-beach'));
 select test.ok('the page carries at least 8 facts of its own', jsonb_array_length(app.seo_page('loft', null, 'toronto') -> 'facts') >= 8);
 select test.eq('from price is the real minimum', app.seo_page('loft', null, 'toronto') -> 'facts' -> 1 ->> 1, '$180');
 select test.ok('city, area and monthly pages are gated in', (select count(*) from app.seo_gated_pages() where path in ('/rentals/loft/toronto', '/rentals/loft/king-west', '/rentals/loft/monthly/toronto', '/rentals/loft/monthly/king-west')) = 4);

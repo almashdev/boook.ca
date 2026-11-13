@@ -27,7 +27,7 @@ export function Footer() {
   return (
     <footer className="bg-[#0A0A0A] text-white">
       <div className="container mx-auto px-6 py-16">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12 web-only">
           {/* Logo & Tagline */}
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="text-2xl font-bold tracking-tight mb-4 flex items-baseline">
