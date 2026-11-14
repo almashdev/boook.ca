@@ -1,6 +1,6 @@
 ## boook.ca
 
-Patches: `boook.ca/0001-Security-switch-off-the-admin-API-and-remove-the-pub.patch`, `boook.ca/0002-Hosting-build-as-a-standalone-Node-server-for-the-co.patch`
+Patches 0001 and 0002 are applied to the live site; what each changed is in `APPLIED.md` next to this file (the patch files are archived outside the repository).
 
 - **0001** `/api/admin/*` (listings, inquiries and their `[id]` routes) answer 410 to every method and read no env var, so no `undefined === undefined` check is left. `/admin` is a static, noindex "offline" page; no `NEXT_PUBLIC_ADMIN_*` value is referenced anywhere.
 - **0002** standalone build, `infra/Dockerfile`, `/healthz`, `/api/health`, `@vercel/*` removed. `/api/listings` reads the bundled JSON. `/api/inquiries` answers 503 and stores nothing (see storage).
