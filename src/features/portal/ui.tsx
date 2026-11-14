@@ -11,8 +11,10 @@ const NAV: Array<{ href: string; label: string; roles?: Role[] }> = [
   { href: '/staff/turnovers', label: 'Turnovers', roles: ['admin', 'operations', 'guest_support', 'crew'] }, { href: '/staff/verify', label: 'Guest ID', roles: ['admin', 'guest_support', 'operations'] },
   { href: '/staff/unanswered', label: 'Unanswered' }, { href: '/staff/leads', label: 'Leads' }, { href: '/staff/phone', label: 'Phone' }, { href: '/staff/visitors', label: 'Visitors' },
   { href: '/staff/money', label: 'Money', roles: ['admin', 'finance'] }, { href: '/staff/alerts', label: 'Alerts' }, { href: '/staff/activity', label: 'Activity' },
+  { href: '/staff/guide', label: 'Guide' }, { href: '/staff/academy', label: 'Academy' },
   { href: '/admin/listings', label: 'Listings', roles: ['admin'] }, { href: '/admin/taxes', label: 'Taxes', roles: ['admin'] }, { href: '/admin/seo', label: 'SEO', roles: ['admin'] },
-  { href: '/admin/email', label: 'Email log', roles: ['admin'] }, { href: '/admin/settings', label: 'Settings', roles: ['admin'] }, { href: '/admin/staff', label: 'Staff', roles: ['admin'] }, { href: '/admin/health', label: 'Site health', roles: ['admin'] }, { href: '/admin/logs', label: 'Logs', roles: ['admin'] }
+  { href: '/admin/email', label: 'Email log', roles: ['admin'] }, { href: '/admin/settings', label: 'Settings', roles: ['admin'] }, { href: '/admin/staff', label: 'Staff', roles: ['admin'] }, { href: '/admin/health', label: 'Site health', roles: ['admin'] }, { href: '/admin/logs', label: 'Logs', roles: ['admin'] },
+  { href: '/admin/academy', label: 'Academy setup', roles: ['admin'] }, { href: '/admin/deck', label: 'Investor deck', roles: ['admin'] }
 ];
 export function Shell({ role, current, children }: { role: Role; current: string; children: ReactNode }) {
   return (
