@@ -1,3 +1,5 @@
+-- dates in these stays are Toronto days, as the site counts them (current_date follows the session time zone)
+set timezone to 'America/Toronto';
 select test.suite('r2 stays');
 -- the R2 rules on their own: the R3 guest ID rule is tested in 10_r3_operations.sql
 update app.setting set value = 'false' where key = 'guest_id_required';

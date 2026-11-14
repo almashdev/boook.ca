@@ -244,6 +244,8 @@ async function main() {
   check('the guest sees the stay, the receipt and the signed agreement', acct.includes(rj.number!) && stayHtml.includes('Your signed agreement') && stayHtml.includes('Receipts'));
   check('before the check-in window the account shows no address and no code', !/Hidden Mews|7788#|Side door/.test(stayHtml) && stayHtml.includes('appear here and arrive by email'));
   sql(`update app.setting set value = '2400' where key in ('address_reveal_hours', 'deposit_hold_hours')`);
+  // the R3 guest ID step is tested in db/tests/10_r3_operations.sql; this release 2 check reads the window alone
+  sql(`update app.setting set value = 'false' where key = 'guest_id_required'`);
   const stayOpen = await (await asGuest(`/account/stays/${rj.number}`)).text();
   check('inside the window the signed, paid guest reads the address and the code', stayOpen.includes('77 Hidden Mews Unit 9') && stayOpen.includes('7788#'));
   check('a visitor without the session cannot open the stay', (await get(`/account/stays/${rj.number}`)).status === 307);

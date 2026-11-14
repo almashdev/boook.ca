@@ -1,3 +1,5 @@
+-- dates in these stays are Toronto days, as the site counts them (current_date follows the session time zone)
+set timezone to 'America/Toronto';
 select test.suite('r3 operations');
 select test.mk_staff('Crewe', 'crew');
 select test.mk_staff('Cass', 'crew');
