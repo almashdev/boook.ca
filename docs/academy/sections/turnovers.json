@@ -1,0 +1,84 @@
+{
+  "slug": "turnovers",
+  "title": "Turnovers",
+  "blurb": "Clean, check and photograph the place after every stay.",
+  "lessons": [
+    {
+      "title": "A turnover job",
+      "scenes": [
+        {
+          "caption": "Each check-out makes a turnover job: a checklist and photos, ready before the next guests arrive.",
+          "points": [
+            "The crew member gets an email with the place and the time"
+          ]
+        },
+        {
+          "caption": "Start the turnover once the guests have left; it checks the stay out if nobody has yet."
+        }
+      ]
+    },
+    {
+      "title": "Photos and damage",
+      "scenes": [
+        {
+          "caption": "Photos of every room as you leave it. Damage or something missing needs a damage photo and what and where."
+        },
+        {
+          "caption": "The crew's check-out photos drive the deposit review."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "When do you start a turnover?",
+      "options": [
+        "Once the guests have left",
+        "Before they leave",
+        "The next morning"
+      ],
+      "answer": 0,
+      "explain": "Starting checks the stay out if nobody has yet."
+    },
+    {
+      "prompt": "What must a damage report have?",
+      "options": [
+        "Only a note",
+        "A damage photo and what and where",
+        "Nothing"
+      ],
+      "answer": 1,
+      "explain": "It drives the deposit review."
+    },
+    {
+      "prompt": "What do you press when everything is done?",
+      "options": [
+        "Send the offer",
+        "Release the hold",
+        "The place is ready"
+      ],
+      "answer": 2,
+      "explain": "The next guests can arrive."
+    },
+    {
+      "prompt": "How does the crew member learn about a new job?",
+      "options": [
+        "An email with the place and the time",
+        "A text from their own phone",
+        "They guess"
+      ],
+      "answer": 0,
+      "explain": "The job is given in the portal."
+    },
+    {
+      "prompt": "What do the check-out photos decide?",
+      "options": [
+        "The next price",
+        "The deposit review",
+        "Nothing"
+      ],
+      "answer": 1,
+      "explain": "A charge after the stay is taken from the hold only with evidence."
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "portal": "admin",
-  "title": "Admin guide",
-  "blurb": "Settings, listings, staff and the site.",
+  "title": "BOOOK admin guide",
+  "blurb": "Listings, taxes, search pages, settings, staff, site health and logs.",
   "audience": [
     "admin"
   ],
@@ -10,10 +10,58 @@
     {
       "slug": "getting-started",
       "kind": "start",
-      "title": "Getting started",
+      "title": "Getting started as an Admin",
+      "blurb": "What only an Admin does.",
+      "body_md": "An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log**, **Settings**, **Staff**, **Site health**, **Academy setup** and **Investor deck**.",
+      "html": "<p class=\"gd-p\">An Admin has every staff page plus <b class=\"gd-ui\">Listings</b>, <b class=\"gd-ui\">Taxes</b>, <b class=\"gd-ui\">SEO</b>, <b class=\"gd-ui\">Email log</b>, <b class=\"gd-ui\">Settings</b>, <b class=\"gd-ui\">Staff</b>, <b class=\"gd-ui\">Site health</b>, <b class=\"gd-ui\">Academy setup</b> and <b class=\"gd-ui\">Investor deck</b>.</p>"
+    },
+    {
+      "slug": "listings",
+      "kind": "chapter",
+      "title": "Add and edit a listing",
+      "blurb": "The places guests can request.",
+      "body_md": "1. Open **Listings** and press **Add a listing**, or open one to edit it.\n2. Fill in the title, the description and the search copy, the photo addresses (real photos only for a real listing), the price, the monthly price, the weekend night, the cleaning fee and the damage deposit hold.\n3. The exact address and the access code are private: never on the site. A guest sees them only with a paid, signed stay.\n4. Press **Save**.\n\n> Watch out: A sample listing shows a stock photo and says so. Never present a sample as a real place.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Listings</b> and press <b class=\"gd-ui\">Add a listing</b>, or open one to edit it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Fill in the title, the description and the search copy, the photo addresses (real photos only for a real listing), the price, the monthly price, the weekend night, the cleaning fee and the damage deposit hold.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">The exact address and the access code are private: never on the site. A guest sees them only with a paid, signed stay.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Save</b>.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Watch out</span><div>A sample listing shows a stock photo and says so. Never present a sample as a real place.</div></aside>"
+    },
+    {
+      "slug": "taxes",
+      "kind": "chapter",
+      "title": "Taxes",
+      "blurb": "What each offer charges.",
+      "body_md": "1. Open **Taxes**. Each tax has the name on the offer, the rate, what it is charged on and the cities it applies to.\n2. Press **Add a tax** to add one; change a rate and press **Save**.\n3. Changes apply to new offers only. Have your accountant confirm these rates before the first paid stay.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Taxes</b>. Each tax has the name on the offer, the rate, what it is charged on and the cities it applies to.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Add a tax</b> to add one; change a rate and press <b class=\"gd-ui\">Save</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Changes apply to new offers only. Have your accountant confirm these rates before the first paid stay.</div></li></ol></div>"
+    },
+    {
+      "slug": "seo",
+      "kind": "chapter",
+      "title": "Search pages",
+      "blurb": "Place pages and the facts behind them.",
+      "body_md": "1. Open **SEO**. Each city shows its real properties and place pages. A page appears when a type has 3 real, live properties in a place.\n2. **Turn pages off** removes a city's place pages from the sitemap; **Turn pages on** brings them back.\n3. Under **City facts**, enter the population, latitude, longitude and the source. Enter only figures from a source you can name.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">SEO</b>. Each city shows its real properties and place pages. A page appears when a type has 3 real, live properties in a place.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Turn pages off</b> removes a city&#39;s place pages from the sitemap; <b class=\"gd-ui\">Turn pages on</b> brings them back.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Under <b class=\"gd-ui\">City facts</b>, enter the population, latitude, longitude and the source. Enter only figures from a source you can name.</div></li></ol></div>"
+    },
+    {
+      "slug": "settings",
+      "kind": "chapter",
+      "title": "Settings, staff, health and logs",
+      "blurb": "Values without a release, and what the site does by itself.",
+      "body_md": "1. **Settings**: change a value and press **Save**.\n2. **Staff**: people and roles are managed in the Almash hub. Ending someone there ends their access here at once.\n3. **Site health**: the database schema, the email queue, the shared phone line, scheduled jobs and problem reports. Trouble here also raises an alert for Admins.\n4. **Email log**: every email in BOOOK's own design, its state and any last problem. Addresses and bodies are not shown.\n5. **Logs**: every sign-in and every change, newest first. Rows cannot be changed or removed.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Settings</b>: change a value and press <b class=\"gd-ui\">Save</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Staff</b>: people and roles are managed in the Almash hub. Ending someone there ends their access here at once.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Site health</b>: the database schema, the email queue, the shared phone line, scheduled jobs and problem reports. Trouble here also raises an alert for Admins.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\"><b class=\"gd-ui\">Email log</b>: every email in BOOOK&#39;s own design, its state and any last problem. Addresses and bodies are not shown.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\"><b class=\"gd-ui\">Logs</b>: every sign-in and every change, newest first. Rows cannot be changed or removed.</div></li></ol></div>"
+    },
+    {
+      "slug": "academy",
+      "kind": "chapter",
+      "title": "The academy and the investor deck",
+      "blurb": "Training and investors.",
+      "body_md": "1. **Academy setup** sets the pass mark (80% by default) and the gate, shows everyone's **Progress** and lets you edit a lesson or a question (**Save lesson**, **Save question**).\n2. **Investor deck** shows the slides and the **Investor updates** written from each release note.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Academy setup</b> sets the pass mark (80% by default) and the gate, shows everyone&#39;s <b class=\"gd-ui\">Progress</b> and lets you edit a lesson or a question (<b class=\"gd-ui\">Save lesson</b>, <b class=\"gd-ui\">Save question</b>).</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Investor deck</b> shows the slides and the <b class=\"gd-ui\">Investor updates</b> written from each release note.</div></li></ol></div>"
+    },
+    {
+      "slug": "trouble",
+      "kind": "reference",
+      "title": "If something goes wrong",
       "blurb": "",
-      "body_md": "This guide is being written. Its chapters will show here.",
-      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+      "body_md": "| What you see | What to do |\n| --- | --- |\n| A tax change did not reach an offer | Changes apply to new offers only; withdraw and resend the offer |\n| A city has no place pages | It needs 3 real, live properties of a type |\n| **Site health** shows the phone line is not provided | The hub has not set the shared line yet; the buttons stay hidden |\n| An email shows a problem in **Email log** | Read the last problem; the minute job tries again |\n| Someone left the team | End their access in the Almash hub |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">What you see</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>A tax change did not reach an offer</td><td>Changes apply to new offers only; withdraw and resend the offer</td></tr><tr><td>A city has no place pages</td><td>It needs 3 real, live properties of a type</td></tr><tr><td><b class=\"gd-ui\">Site health</b> shows the phone line is not provided</td><td>The hub has not set the shared line yet; the buttons stay hidden</td></tr><tr><td>An email shows a problem in <b class=\"gd-ui\">Email log</b></td><td>Read the last problem; the minute job tries again</td></tr><tr><td>Someone left the team</td><td>End their access in the Almash hub</td></tr></tbody></table></div>"
     }
   ]
 }

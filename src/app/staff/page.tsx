@@ -6,12 +6,15 @@ import { door, requireStaff } from '@/server/session';
 type Today = { counts: Record<string, number>; todos: Array<{ id: string; kind: string; title: string; detail: string | null; url: string | null; priority: number; created_at: string }>; alerts: Array<{ id: string; tier: string; title: string; body: string | null; url: string; created_at: string }> };
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff');
-  const t = await door<Today>(staff, 'staff_read', 'today');
+  // its own fallback: a read that fails (the database busy) leaves the page up and says so (the reference platform's Release 46)
+  const got = await door<Today>(staff, 'staff_read', 'today').catch(() => null);
+  const t: Today = got ?? { counts: {}, todos: [], alerts: [] };
   const tiles: Array<[string, number, string]> = [['New requests', t.counts.new_requests ?? 0, '/staff/requests?status=requested'], ['Waiting on guest', t.counts.waiting_requests ?? 0, '/staff/requests?status=needs_info'],
     ['Open leads', t.counts.open_leads ?? 0, '/staff/leads'], ['Leads with no owner', t.counts.unassigned_leads ?? 0, '/staff/leads?status=new'], ['Unread alerts', t.counts.unread_alerts ?? 0, '/staff/alerts']];
   return (<>
     <Head title="Today" lead="What needs an answer now, newest first." />
     <Flash sp={await searchParams} />
+    {got ? null : <p role="status" className="mb-4 border-l-4 border-[var(--accent)] bg-[var(--bg)] p-3 text-sm">Today did not load this time. The page tries again in a moment.</p>}
     <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">{tiles.map(([label, n, href]) => <Link key={label} href={href} className="bg-white border border-gray-200 p-4 hover:border-[#C9A84C]"><span className="block text-3xl font-bold">{n}</span><span className="text-sm text-gray-600">{label}</span></Link>)}</div>
     <Card title="To-dos">
       {t.todos.length === 0 ? <Empty>All clear. New requests and enquiries land here.</Empty> : <ul className="divide-y divide-gray-100">{t.todos.map((d) => (

@@ -1,9 +1,61 @@
 ---
-title: Admin guide
-blurb: Settings, listings, staff and the site.
+title: BOOOK admin guide
+blurb: Listings, taxes, search pages, settings, staff, site health and logs.
 audience: admin
 sort: 2
 ---
-## Getting started {#getting-started}
+## Getting started as an Admin {#getting-started}
 > kind: start
-This guide is being written. Its chapters will show here.
+> blurb: What only an Admin does.
+
+An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log**, **Settings**, **Staff**, **Site health**, **Academy setup** and **Investor deck**.
+
+## Add and edit a listing {#listings}
+> blurb: The places guests can request.
+
+1. Open **Listings** and press **Add a listing**, or open one to edit it.
+2. Fill in the title, the description and the search copy, the photo addresses (real photos only for a real listing), the price, the monthly price, the weekend night, the cleaning fee and the damage deposit hold.
+3. The exact address and the access code are private: never on the site. A guest sees them only with a paid, signed stay.
+4. Press **Save**.
+
+> Watch out: A sample listing shows a stock photo and says so. Never present a sample as a real place.
+
+## Taxes {#taxes}
+> blurb: What each offer charges.
+
+1. Open **Taxes**. Each tax has the name on the offer, the rate, what it is charged on and the cities it applies to.
+2. Press **Add a tax** to add one; change a rate and press **Save**.
+3. Changes apply to new offers only. Have your accountant confirm these rates before the first paid stay.
+
+## Search pages {#seo}
+> blurb: Place pages and the facts behind them.
+
+1. Open **SEO**. Each city shows its real properties and place pages. A page appears when a type has 3 real, live properties in a place.
+2. **Turn pages off** removes a city's place pages from the sitemap; **Turn pages on** brings them back.
+3. Under **City facts**, enter the population, latitude, longitude and the source. Enter only figures from a source you can name.
+
+## Settings, staff, health and logs {#settings}
+> blurb: Values without a release, and what the site does by itself.
+
+1. **Settings**: change a value and press **Save**.
+2. **Staff**: people and roles are managed in the Almash hub. Ending someone there ends their access here at once.
+3. **Site health**: the database schema, the email queue, the shared phone line, scheduled jobs and problem reports. Trouble here also raises an alert for Admins.
+4. **Email log**: every email in BOOOK's own design, its state and any last problem. Addresses and bodies are not shown.
+5. **Logs**: every sign-in and every change, newest first. Rows cannot be changed or removed.
+
+## The academy and the investor deck {#academy}
+> blurb: Training and investors.
+
+1. **Academy setup** sets the pass mark (80% by default) and the gate, shows everyone's **Progress** and lets you edit a lesson or a question (**Save lesson**, **Save question**).
+2. **Investor deck** shows the slides and the **Investor updates** written from each release note.
+
+## If something goes wrong {#trouble}
+> kind: reference
+
+| What you see | What to do |
+| --- | --- |
+| A tax change did not reach an offer | Changes apply to new offers only; withdraw and resend the offer |
+| A city has no place pages | It needs 3 real, live properties of a type |
+| **Site health** shows the phone line is not provided | The hub has not set the shared line yet; the buttons stay hidden |
+| An email shows a problem in **Email log** | Read the last problem; the minute job tries again |
+| Someone left the team | End their access in the Almash hub |

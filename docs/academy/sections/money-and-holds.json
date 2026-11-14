@@ -1,0 +1,91 @@
+{
+  "slug": "money-and-holds",
+  "title": "Money and deposit holds",
+  "blurb": "Payments, refunds, holds and charges after the stay.",
+  "lessons": [
+    {
+      "title": "Payments and refunds",
+      "scenes": [
+        {
+          "caption": "Money lists payments, refunds and deposit holds, newest first. A hold is not money received."
+        },
+        {
+          "caption": "Record payment records money received another way; Send refund refunds with a reason the guest reads.",
+          "points": [
+            "Finance and Admin only"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The damage deposit hold",
+      "scenes": [
+        {
+          "caption": "The hold is placed before check-in and never counted as revenue. After the stay, release it, or propose a charge and charge from the hold, or waive it."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Is a damage deposit hold money received?",
+      "options": [
+        "No",
+        "Yes",
+        "Only after check-in"
+      ],
+      "answer": 0,
+      "explain": "A hold is not revenue."
+    },
+    {
+      "prompt": "Who may send a refund?",
+      "options": [
+        "Any staff member",
+        "Finance and Admin",
+        "The crew"
+      ],
+      "answer": 1,
+      "explain": "The database refuses everyone else."
+    },
+    {
+      "prompt": "A guest paid by e-transfer. What do you press on the stay?",
+      "options": [
+        "Send refund",
+        "Release the hold",
+        "Record payment"
+      ],
+      "answer": 2,
+      "explain": "Choose how it was paid and the amount."
+    },
+    {
+      "prompt": "The crew found damage. What comes first?",
+      "options": [
+        "Propose a charge",
+        "Charge the guest's card again",
+        "Delete the photos"
+      ],
+      "answer": 0,
+      "explain": "Then charge from the hold, or waive it."
+    },
+    {
+      "prompt": "The stay ended with no damage. What do you do with the hold?",
+      "options": [
+        "Keep it",
+        "Release the hold",
+        "Charge it"
+      ],
+      "answer": 1,
+      "explain": "Releasing returns it to the guest."
+    },
+    {
+      "prompt": "Where do you see what is on hold now?",
+      "options": [
+        "Visitors",
+        "Leads",
+        "Money"
+      ],
+      "answer": 2,
+      "explain": "On hold now is shown apart from revenue."
+    }
+  ]
+}

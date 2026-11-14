@@ -1,0 +1,70 @@
+{
+  "slug": "crew-basics",
+  "title": "Crew basics",
+  "blurb": "Your jobs, your phone, your sign-in.",
+  "lessons": [
+    {
+      "title": "Your portal",
+      "scenes": [
+        {
+          "caption": "You sign in through the Almash hub and see Turnovers, Alerts, Guide and Academy."
+        },
+        {
+          "caption": "Each job shows the place, when it must be ready, the checklist, the photos and the crew."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Which pages does a crew member see?",
+      "options": [
+        "Everything",
+        "Money and Leads",
+        "Turnovers, Alerts, Guide and Academy"
+      ],
+      "answer": 2,
+      "explain": "Crews reach only their jobs."
+    },
+    {
+      "prompt": "Where do you sign in?",
+      "options": [
+        "Through the Almash hub",
+        "On the guest page",
+        "With the access code"
+      ],
+      "answer": 0,
+      "explain": "One staff sign-in for everything."
+    },
+    {
+      "prompt": "A job is not in Turnovers. Why?",
+      "options": [
+        "It was deleted",
+        "It is not given to you yet",
+        "The app is broken"
+      ],
+      "answer": 1,
+      "explain": "Check your email for new jobs."
+    },
+    {
+      "prompt": "What does each job show?",
+      "options": [
+        "The guest's card",
+        "The owner's payout",
+        "The place, the ready-by time, the checklist, photos and crew"
+      ],
+      "answer": 2,
+      "explain": "Everything you need on site."
+    },
+    {
+      "prompt": "Something on the page is broken. What do you do?",
+      "options": [
+        "Report a problem",
+        "Skip the job",
+        "Call the guest"
+      ],
+      "answer": 0,
+      "explain": "An Admin gets a to-do with your report."
+    }
+  ]
+}

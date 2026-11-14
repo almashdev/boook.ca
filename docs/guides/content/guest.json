@@ -1,19 +1,43 @@
 {
   "portal": "guest",
   "title": "Guest guide",
-  "blurb": "Book a stay, sign, pay and manage your stays.",
+  "blurb": "Request a stay, sign, pay and manage your stays.",
   "audience": [
     "public"
   ],
   "sort": 10,
   "sections": [
     {
-      "slug": "getting-started",
+      "slug": "request",
       "kind": "start",
-      "title": "Getting started",
+      "title": "Request a stay",
+      "blurb": "Pick a place and your dates. Nothing is charged at this step.",
+      "body_md": "1. Find a place and open it. Read the details, the amenities and the house rules.\n2. Choose your **Check In** and **Check Out** dates and the number of guests.\n3. Fill in your full name and email (and your phone if you like), then send the request.\n4. We check the calendar and reply by email. If the dates are free and the place allows it, you can sign and pay right away.\n\n> Tip: Some of your nights already taken? Send the request anyway and we suggest the closest free dates.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Find a place and open it. Read the details, the amenities and the house rules.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Choose your <b class=\"gd-ui\">Check In</b> and <b class=\"gd-ui\">Check Out</b> dates and the number of guests.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Fill in your full name and email (and your phone if you like), then send the request.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">We check the calendar and reply by email. If the dates are free and the place allows it, you can sign and pay right away.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Tip</span><div>Some of your nights already taken? Send the request anyway and we suggest the closest free dates.</div></aside>"
+    },
+    {
+      "slug": "offer",
+      "kind": "chapter",
+      "title": "Sign and pay",
+      "blurb": "One page: the price, the agreement, the payment.",
+      "body_md": "1. Open the link in your offer email. It shows **The price** and the **Stay agreement and house rules**.\n2. Tick that you have read and agree, and type your full name to sign.\n3. Press **Sign and pay**, then pay on our payment provider's secure page. We never see your card number.\n4. Your stay is confirmed. The address and how to get in arrive by email before check-in, once your ID is checked.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the link in your offer email. It shows <b class=\"gd-ui\">The price</b> and the <b class=\"gd-ui\">Stay agreement and house rules</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Tick that you have read and agree, and type your full name to sign.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Sign and pay</b>, then pay on our payment provider&#39;s secure page. We never see your card number.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Your stay is confirmed. The address and how to get in arrive by email before check-in, once your ID is checked.</div></li></ol></div>"
+    },
+    {
+      "slug": "account",
+      "kind": "chapter",
+      "title": "Your stays",
+      "blurb": "Sign in with a link by email. No password.",
+      "body_md": "1. Open Your stays, type the email address you used and press **Email me a sign-in link**. The link works once, for 30 minutes.\n2. Open a stay to see the check-in details, the price and payments, your receipts and your signed agreement.\n3. Press **Add the stay to my calendar** to keep the dates.\n4. Add **A second contact** we may call if we cannot reach you, and press **Save**.\n5. Need to cancel? Press **Ask to cancel**. A person on our team confirms it by email.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open Your stays, type the email address you used and press <b class=\"gd-ui\">Email me a sign-in link</b>. The link works once, for 30 minutes.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open a stay to see the check-in details, the price and payments, your receipts and your signed agreement.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Add the stay to my calendar</b> to keep the dates.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Add <b class=\"gd-ui\">A second contact</b> we may call if we cannot reach you, and press <b class=\"gd-ui\">Save</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">Need to cancel? Press <b class=\"gd-ui\">Ask to cancel</b>. A person on our team confirms it by email.</div></li></ol></div>"
+    },
+    {
+      "slug": "trouble",
+      "kind": "reference",
+      "title": "If something goes wrong",
       "blurb": "",
-      "body_md": "This guide is being written. Its chapters will show here.",
-      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+      "body_md": "| What you see | What to do |\n| --- | --- |\n| \"This offer has ended\" | Reply to the offer email for a new one, or ask again for these dates |\n| \"Your payment is being confirmed\" | Reload the page in a moment; we email your receipt |\n| No sign-in link arrives | Check spam; the link goes only to an address with a stay |\n| Your ID was sent back | Read what is wrong and send it again |\n| \"We could not reach the site\" | Check your connection; what you typed is still there |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">What you see</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>&quot;This offer has ended&quot;</td><td>Reply to the offer email for a new one, or ask again for these dates</td></tr><tr><td>&quot;Your payment is being confirmed&quot;</td><td>Reload the page in a moment; we email your receipt</td></tr><tr><td>No sign-in link arrives</td><td>Check spam; the link goes only to an address with a stay</td></tr><tr><td>Your ID was sent back</td><td>Read what is wrong and send it again</td></tr><tr><td>&quot;We could not reach the site&quot;</td><td>Check your connection; what you typed is still there</td></tr></tbody></table></div>"
     }
   ]
 }
