@@ -1,0 +1,82 @@
+{
+  "slug": "portal-basics",
+  "title": "The staff portal",
+  "blurb": "Sign in, Today, Now and Unanswered.",
+  "lessons": [
+    {
+      "title": "Sign in and your menu",
+      "scenes": [
+        {
+          "caption": "You sign in through the Almash hub with your two steps. Your menu shows what your role uses.",
+          "points": [
+            "Lists are newest first",
+            "Unanswered is longest wait first"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "What is waiting",
+      "scenes": [
+        {
+          "caption": "Today lists what needs an answer now. Done when handled; Snooze a day when it must wait."
+        },
+        {
+          "caption": "Now shows arrivals and departures for today and tomorrow, guests in the house, money owed and holds to release."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Where do you sign in to the BOOOK staff portal?",
+      "options": [
+        "On the guest sign-in page",
+        "Through the Almash hub",
+        "With a shared password"
+      ],
+      "answer": 1,
+      "explain": "Staff sign in once at the hub, with the second step."
+    },
+    {
+      "prompt": "Which page lists everyone waiting on us, longest wait first?",
+      "options": [
+        "Activity",
+        "Visitors",
+        "Unanswered"
+      ],
+      "answer": 2,
+      "explain": "Work it from the top."
+    },
+    {
+      "prompt": "A to-do on Today must wait until tomorrow. What do you press?",
+      "options": [
+        "Snooze a day",
+        "Done",
+        "Mark all read"
+      ],
+      "answer": 0,
+      "explain": "Done is only for handled work."
+    },
+    {
+      "prompt": "Where do you see today's arrivals and departures?",
+      "options": [
+        "Leads",
+        "Now",
+        "Settings"
+      ],
+      "answer": 1,
+      "explain": "Now also shows money owed and holds to release."
+    },
+    {
+      "prompt": "Something on a page is broken. What do you do?",
+      "options": [
+        "Ignore it",
+        "Text the owner",
+        "Report a problem, saying what happened"
+      ],
+      "answer": 2,
+      "explain": "An Admin gets a to-do with your report."
+    }
+  ]
+}

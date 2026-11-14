@@ -5,6 +5,7 @@ import { rpc } from '@/lib/db/repo';
 import { askCancel, secondContact } from '@/server/actions/guest';
 import { requireGuest } from '@/server/guest';
 import { STATUS_WORDS } from '@/features/site/stay-words';
+import { dayClock } from '@/lib/clock';
 
 export const metadata = { title: 'Your stay', robots: { index: false, follow: false } };
 interface Stay { number: string; status: string; check_in: string; check_out: string; guests: number; token: string; total_cents: number; paid_cents: number; signed_at: string | null; paid_at: string | null; staff_reply: string | null;
@@ -14,7 +15,7 @@ interface Stay { number: string; status: string; check_in: string; check_out: st
   cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number }; cancel_asked: boolean;
   checkin: { address: string | null; access_code: string | null; access_notes: string | null; check_in_time: string; check_out_time: string } | null; checkin_opens_at: string }
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Damage deposit hold' };
-const at = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
+const at = (iso: string) => dayClock(iso);
 
 // One stay for its guest. The address and the way in appear here only for a signed, paid stay inside the check-in
 // window; they are never kept on the device.

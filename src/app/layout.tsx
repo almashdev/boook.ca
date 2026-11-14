@@ -4,12 +4,13 @@ import { AppShellMount } from '@/features/app-shell/AppShellMount';
 import { appShellOf, SHELL_MARK_SCRIPT } from '@/lib/native/shell';
 import './globals.css';
 import '@/features/app-shell/app-shell.css';
+import { StaleGuard } from '@/lib/client-error/StaleGuard.tsx';
 
 export const metadata: Metadata = {
   metadataBase: new URL((process.env.APP_URL ?? 'https://boook.ca').replace(/\/$/, '')),
   icons: { icon: [{ url: '/icon', type: 'image/png' }], apple: '/apple-icon.png' }
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0A0A0A' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0A0A0A' };
 // every page reads the database and carries a per-request nonce, so nothing is prerendered at build time
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const shell = appShellOf(h.get('user-agent'));
   return (
     <html lang="en-CA" data-shell={shell ? 'app' : undefined} data-platform={shell?.platform}>
-      <body className="font-sans antialiased">
+      <body className="font-sans antialiased"><StaleGuard />
         <script nonce={h.get('x-nonce') ?? undefined} dangerouslySetInnerHTML={{ __html: SHELL_MARK_SCRIPT }} />
         {children}
         <AppShellMount />

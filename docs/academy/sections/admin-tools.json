@@ -1,0 +1,81 @@
+{
+  "slug": "admin-tools",
+  "title": "Admin tools",
+  "blurb": "Listings, taxes, search pages and records.",
+  "lessons": [
+    {
+      "title": "Listings and taxes",
+      "scenes": [
+        {
+          "caption": "Real photos only for a real listing; a sample listing says it is a sample. Address and access code stay private."
+        },
+        {
+          "caption": "Tax changes apply to new offers only. Have an accountant confirm rates before the first paid stay."
+        }
+      ]
+    },
+    {
+      "title": "Search and records",
+      "scenes": [
+        {
+          "caption": "A place page appears when a type has 3 real, live properties in a place. City facts need a named source."
+        },
+        {
+          "caption": "Logs show every sign-in and change; rows cannot be changed or removed."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "May a sample listing be shown as a real place?",
+      "options": [
+        "Yes",
+        "Only with a real photo",
+        "No"
+      ],
+      "answer": 2,
+      "explain": "It shows a stock photo and says so."
+    },
+    {
+      "prompt": "You change a tax rate. Which offers use it?",
+      "options": [
+        "New offers only",
+        "Every offer already sent",
+        "None"
+      ],
+      "answer": 0,
+      "explain": "Resend an offer to use the new rate."
+    },
+    {
+      "prompt": "When does a city get place pages?",
+      "options": [
+        "Always",
+        "When a type has 3 real, live properties there",
+        "When an Admin writes one"
+      ],
+      "answer": 1,
+      "explain": "No thin pages."
+    },
+    {
+      "prompt": "Where are people and roles managed?",
+      "options": [
+        "Settings",
+        "Listings",
+        "The Almash hub"
+      ],
+      "answer": 2,
+      "explain": "Ending someone there ends their access here at once."
+    },
+    {
+      "prompt": "Can a log row be removed?",
+      "options": [
+        "No",
+        "Yes, by an Admin",
+        "After a week"
+      ],
+      "answer": 0,
+      "explain": "Logs are a permanent record."
+    }
+  ]
+}

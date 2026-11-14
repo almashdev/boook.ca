@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { CREW_PAGES, ROLE_LABEL, type Role } from '@/server/session';
 import { LiveRefresh } from './LiveRefresh';
+import { dayClock } from '@/lib/clock';
 
 // The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
 // BOOOK's brand values set in globals.css: black, gold and sand, square corners. No colour is typed here: every part
@@ -24,14 +25,14 @@ export function Shell({ role, current, children }: { role: Role; current: string
           <Link href={role === 'crew' ? '/staff/turnovers' : '/staff'} className="font-bold tracking-[0.3em]">BOO<span className="text-[var(--accent)]">O</span>K <span className="font-normal tracking-normal text-white/60 text-sm">{ROLE_LABEL[role]}</span></Link>
           <form action="/sso/logout" method="post"><button className="text-sm text-white/80 underline">Sign out</button></form>
         </div>
-        <nav aria-label="Portal" className="mx-auto max-w-7xl px-4 flex gap-1 overflow-x-auto">
+        <nav aria-label="Portal" className="portal-nav mx-auto max-w-7xl px-4 flex flex-wrap gap-1">
           {NAV.filter((n) => (role === 'crew' ? CREW_PAGES.includes(n.href) : !n.roles || n.roles.includes(role))).map((n) => {
             const on = n.href === '/staff' ? current === '/staff' : current.startsWith(n.href);
-            return <Link key={n.href} href={n.href} aria-current={on ? 'page' : undefined} className={`px-3 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 ${on ? 'border-[var(--accent)] text-white' : 'border-transparent text-white/60 hover:text-white'}`}>{n.label}</Link>;
+            return <Link key={n.href} href={n.href} aria-current={on ? 'page' : undefined} className={`px-3 py-2.5 text-sm font-medium text-center whitespace-normal sm:whitespace-nowrap border-b-2 ${on ? 'border-[var(--accent)] text-white' : 'border-transparent text-white/60 hover:text-white'}`}>{n.label}</Link>;
           })}
         </nav>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+      <main className="portal-main mx-auto max-w-7xl px-4 py-6">{children}</main>
       <footer className="mx-auto max-w-7xl px-4 pb-8 text-sm text-[var(--text-2)]"><Link href={`/staff/bug?page=${encodeURIComponent(current)}`} className="underline">Report a problem with this page</Link></footer>
       <LiveRefresh />
     </div>
@@ -54,7 +55,8 @@ export const Badge = ({ children, tone = 'plain' }: { children: ReactNode; tone?
 export const statusTone = (s: string): 'plain' | 'gold' | 'dark' | 'warn' => (s === 'requested' || s === 'new' ? 'gold' : s === 'confirmed' || s === 'won' || s === 'checked_in' ? 'dark' : s === 'offered' || s === 'accepted' ? 'gold' : s === 'needs_info' ? 'warn' : 'plain');
 export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ');
 export const Empty = ({ children }: { children: ReactNode }) => <p className="border border-dashed border-[var(--grey-300)] bg-[var(--bg)] p-6 text-center text-[var(--text-2)]">{children}</p>;
-export const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) : '');
+// the same words on the server and in the browser (the reference platform's Release 46)
+export const when = (iso: string | null | undefined) => (iso ? dayClock(iso) : '');
 export const btn = 'px-4 py-2 bg-[var(--black)] text-[var(--white)] text-sm font-medium';
 export const btn2 = 'px-4 py-2 border border-[var(--black)] text-sm font-medium bg-[var(--bg)]';
 export const input = 'border border-[var(--grey-300)] p-2 text-sm bg-[var(--bg)] w-full';

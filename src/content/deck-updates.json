@@ -3,7 +3,7 @@
     "id": "r3",
     "title": "R3: operations (in progress)",
     "date": "2026-11-13",
-    "summary": "Built and checked locally on 2026-11-13 (part 1). Not deployed: no server and no GitHub connection yet. Change records: docs/changes/r3-migrations.md.",
+    "summary": "Release 3 brings turnovers with checklists and photos for crews, guest ID before check-in, the deposit review from the crew's photos, and full guides, a staff academy and the first investor deck.",
     "points": [
       "Turnovers: A turnover job per check-out for the crew: checklist and photos on a phone; crews reach only their jobs",
       "Deposit: The crew's check-out photos drive the deposit review; a charge after the stay is taken from the damage deposit hold, and the guest is emailed in Boook's branding",

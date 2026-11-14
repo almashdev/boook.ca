@@ -1,0 +1,95 @@
+{
+  "slug": "requests-and-offers",
+  "title": "Stay requests and offers",
+  "blurb": "One link to read, sign and pay.",
+  "lessons": [
+    {
+      "title": "The request",
+      "scenes": [
+        {
+          "caption": "A stay request arrives from a listing page or by phone. A request that clashes with a block or another stay says so.",
+          "points": [
+            "Clash: move the dates, remove the block, or decline"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The offer",
+      "scenes": [
+        {
+          "caption": "Send the offer: the guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.",
+          "points": [
+            "Withdraw, then send a new one to change it",
+            "A paper signature can be recorded"
+          ]
+        },
+        {
+          "caption": "The address and access code reach the guest only with a paid, signed stay and a checked ID."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Can a clashing stay be confirmed?",
+      "options": [
+        "Yes, if the guest insists",
+        "No",
+        "Only by an Admin"
+      ],
+      "answer": 1,
+      "explain": "Move the dates, remove the block, or decline."
+    },
+    {
+      "prompt": "How many offers can be open on a request?",
+      "options": [
+        "Two",
+        "As many as needed",
+        "One"
+      ],
+      "answer": 2,
+      "explain": "Withdraw the open one before sending another."
+    },
+    {
+      "prompt": "What does the guest do on the offer link?",
+      "options": [
+        "Read the price, sign the agreement and pay",
+        "Only read the price",
+        "Only sign"
+      ],
+      "answer": 0,
+      "explain": "One page does all three."
+    },
+    {
+      "prompt": "A guest calls to book. Where do you start?",
+      "options": [
+        "Leads",
+        "New request by phone",
+        "Calendar"
+      ],
+      "answer": 1,
+      "explain": "Take their details; you send the offer on the next page."
+    },
+    {
+      "prompt": "When does a guest receive the address and access code?",
+      "options": [
+        "With the offer",
+        "When they ask",
+        "With a paid, signed stay and a checked ID"
+      ],
+      "answer": 2,
+      "explain": "They are private until then."
+    },
+    {
+      "prompt": "A guest signed the agreement on paper. What do you press?",
+      "options": [
+        "Record a paper signature",
+        "Send the offer",
+        "Withdraw"
+      ],
+      "answer": 0,
+      "explain": "The stay then shows it as signed."
+    }
+  ]
+}

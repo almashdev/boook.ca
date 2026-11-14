@@ -3,13 +3,14 @@ import { notFound } from 'next/navigation';
 import { dollars } from '@/lib/money';
 import { rpc } from '@/lib/db/repo';
 import { payAgain, signAndPay } from '@/server/actions/guest';
+import { calendarDay, dayClock } from '@/lib/clock';
 
 export const metadata = { title: 'Your BOOOK offer', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 interface Offer { offer_token: string; status: string; expired: boolean; expires_at: string; quote: { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number }; total_cents: number; deposit_cents: number;
   message: string | null; number: string; booking_status: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; paid: boolean; booking_token: string; agreement: string; agreement_reviewed: boolean;
   listing: { title: string; location: string; slug: string }; payments_enabled: boolean }
-const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const day = (iso: string) => calendarDay(iso);
 
 // The offer page: the price line by line, the stay agreement with the house rules, and one form to sign and pay.
 export default async function OfferPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string; paid?: string }> }) {
@@ -38,7 +39,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
             <div className="py-3 flex justify-between gap-4 text-base"><dt className="font-bold">Total</dt><dd className="font-bold">{dollars(o.total_cents, true)}</dd></div>
           </dl>
           {o.deposit_cents > 0 && <p className="text-sm text-gray-700 mt-2">Damage deposit: a hold of {dollars(o.deposit_cents, true)} is placed on your card before check-in. It is not a charge and is released after check-out.</p>}
-          {!o.signed && !o.expired && <p className="text-xs text-gray-500 mt-2">This offer is open until {new Date(o.expires_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })}.</p>}
+          {!o.signed && !o.expired && <p className="text-xs text-gray-500 mt-2">This offer is open until {dayClock(o.expires_at)}.</p>}
         </section>
 
         <section className="bg-white border border-gray-200 p-5 mb-6" aria-labelledby="agreement">
@@ -47,7 +48,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
         </section>
 
         {!o.signed && !o.expired && o.status === 'sent' && (
-          <form action={signAndPay} className="bg-white border border-[#0A0A0A] p-5 grid gap-3">
+          <form translate="no" action={signAndPay} className="bg-white border border-[#0A0A0A] p-5 grid gap-3">
             <h2 className="text-xl font-bold">Sign and pay</h2>
             <input type="hidden" name="token" value={token} />
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="agree" required className="mt-1" /><span>I have read and agree to the stay agreement and the house rules above.</span></label>
@@ -57,7 +58,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
             <p className="text-xs text-gray-500">You pay on our payment provider&apos;s secure page. We never see your card number.</p>
           </form>)}
         {o.signed && !o.paid && (
-          <form action={payAgain} className="bg-white border border-[#0A0A0A] p-5 grid gap-3">
+          <form translate="no" action={payAgain} className="bg-white border border-[#0A0A0A] p-5 grid gap-3">
             <h2 className="text-xl font-bold">Pay to confirm</h2>
             <p className="text-sm text-gray-700">Your agreement is signed. Pay the total to confirm the stay.</p>
             <input type="hidden" name="token" value={token} />
