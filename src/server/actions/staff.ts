@@ -5,6 +5,8 @@ import { safeNext } from '@almash/kit/security';
 import { DbRefusal } from '@/lib/db/repo';
 import { queueMail } from '../mail';
 import { door, requireStaff } from '../session';
+import { env } from '../env';
+import { requestHubCall } from '@almash/kit/comms';
 import { captureCharge } from '../operations';
 import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 
@@ -38,6 +40,24 @@ export async function bookingStatus(f: FormData) {
 export async function bookingNote(f: FormData) { return run(f, 'staff_do', 'booking_note', { id: s(f, 'id'), text: s(f, 'text') }); }
 export async function blockAdd(f: FormData) { return run(f, 'staff_do', 'block_add', { listing_id: s(f, 'listing_id'), from: s(f, 'from'), to: s(f, 'to'), reason: s(f, 'reason') }); }
 export async function blockRemove(f: FormData) { return run(f, 'staff_do', 'block_remove', { id: s(f, 'id') }); }
+/** Call on the shared line (r44 port, kit 0.1.4): the call is placed in the hub's browser phone from the shared number,
+ *  never the staff member's own. The number is read on the server (Sales: only a lead they own). */
+export async function leadCall(f: FormData) {
+  const back = safeNext(s(f, 'back'), '/staff/leads');
+  const staff = await requireStaff(back);
+  let url: string;
+  try {
+    const t = await door<{ phone: string; name: string | null; about: { kind: string; id: string } }>(staff, 'staff_read', 'lead_call', { id: s(f, 'id') });
+    const base = env('HUB_INTERNAL_URL'), keyId = env('HUB_KEY_ID'), secret = env('HUB_KEY_SECRET');
+    const r = await requestHubCall(base && keyId && secret ? { base, keyId, secret } : null, { to: t.phone, staffId: staff.id, about: t.about, name: t.name });
+    if (!r.ok) redirect(`${back}${back.includes('?') ? '&' : '?'}error=${encodeURIComponent(r.message)}`);
+    url = r.url;
+  } catch (e) {
+    if (!(e instanceof DbRefusal)) throw e;
+    redirect(`${back}${back.includes('?') ? '&' : '?'}error=${encodeURIComponent(e.message)}`);
+  }
+  redirect(url);
+}
 export async function leadAssign(f: FormData) { return run(f, 'staff_do', 'lead_assign', { id: s(f, 'id'), staff_id: s(f, 'staff_id') }); }
 export async function leadNote(f: FormData) { return run(f, 'staff_do', 'lead_note', { id: s(f, 'id'), text: s(f, 'text') }); }
 export async function leadStatus(f: FormData) { return run(f, 'staff_do', 'lead_status', { id: s(f, 'id'), status: s(f, 'status'), next_step: s(f, 'next_step') }); }

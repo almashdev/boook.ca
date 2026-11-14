@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
@@ -120,7 +121,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     {r.ops.turnover && <Card title="Turnover">
       <p className="text-sm"><Badge tone={r.ops.turnover.status === 'done' ? (r.ops.turnover.damage_found ? 'warn' : 'dark') : 'gold'}>{r.ops.turnover.damage_found ? 'done, damage found' : words(r.ops.turnover.status)}</Badge> Ready by {when(r.ops.turnover.due_at)}, {r.ops.turnover.assignee ?? 'nobody assigned'}, {r.ops.turnover.photos.length} photo{r.ops.turnover.photos.length === 1 ? '' : 's'}. <Link href={`/staff/turnovers/${r.ops.turnover.id}`} className="underline">Open the turnover</Link></p>
       {r.ops.turnover.notes && <p className="text-sm mt-2 whitespace-pre-line">{r.ops.turnover.notes}</p>}
-      {r.ops.turnover.photos.some((p) => p.kind === 'damage_photo') && <ul className="grid grid-cols-4 sm:grid-cols-8 gap-2 mt-2">{r.ops.turnover.photos.filter((p) => p.kind === 'damage_photo').map((p) => <li key={p.id}><a href={`/api/files/${p.id}`} target="_blank" rel="noopener"><img src={`/api/files/${p.id}`} alt="Damage photo" loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a></li>)}</ul>}
+      {r.ops.turnover.photos.some((p) => p.kind === 'damage_photo') && <ul className="grid grid-cols-4 sm:grid-cols-8 gap-2 mt-2">{r.ops.turnover.photos.filter((p) => p.kind === 'damage_photo').map((p) => <li key={p.id}><a href={`/api/files/${p.id}`} target="_blank" rel="noopener"><Image unoptimized width={240} height={240} src={`/api/files/${p.id}`} alt="Damage photo" loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a></li>)}</ul>}
       {r.ops.turnover.status !== 'done' && r.payments.some((p) => p.kind === 'deposit_hold' && p.status === 'held') && <p className="text-xs text-[var(--text-2)] mt-2">The deposit hold is released after the crew&apos;s check-out photos are in.</p>}</Card>}
     {(r.ops.charges.length > 0 || ['checked_in', 'checked_out', 'completed'].includes(r.status)) && <Card title="Charges after the stay" warn={r.ops.charges.some((c) => c.status === 'proposed')}>
       {r.ops.charges.length > 0 && <ul className="divide-y divide-[var(--line)] text-sm mb-3">{r.ops.charges.map((c) => <li key={c.id} className="py-2">
