@@ -144,7 +144,7 @@ async function main() {
   // the crawl as a signed-in admin: every portal page
   for (const p of ['/staff', '/staff/requests', `/staff/requests/${bookingId}`, '/staff/calendar', '/staff/leads', `/staff/leads/${leadId}`, '/staff/phone', '/staff/visitors', '/staff/alerts', '/staff/activity', '/admin/listings', `/admin/listings/${listingId}`, '/admin/listings/new', '/admin/settings', '/admin/seo', '/admin/email', '/admin/staff']) {
     const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`); }
-  for (const p of ['/admin/health', '/staff/bug']) { const r = await as(p); check(`portal ${p} answers 200`, r.status === 200 && (await r.text()).includes('<h1'), `got ${r.status}`); }
+  for (const p of ['/admin/health', '/staff/bug', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck']) { const r = await as(p); check(`portal ${p} answers 200`, r.status === 200 && (await r.text()).includes('<h1'), `got ${r.status}`); }
   check('the live stamp is for staff only', (await get('/api/live')).status === 404 && (await as('/api/live')).status === 200);
   check('the portal reads the kit tokens (no colour typed in the shell)', /var\(--surface\)/.test(await (await as('/staff')).text()));
   // careers: the fixed feed contract; only almash.ca (or the feed host) apply links are used

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "r3",
+    "title": "R3: operations (in progress)",
+    "date": "2026-11-13",
+    "summary": "Built and checked locally on 2026-11-13 (part 1). Not deployed: no server and no GitHub connection yet. Change records: docs/changes/r3-migrations.md.",
+    "points": [
+      "Turnovers: A turnover job per check-out for the crew: checklist and photos on a phone; crews reach only their jobs",
+      "Deposit: The crew's check-out photos drive the deposit review; a charge after the stay is taken from the damage deposit hold, and the guest is emailed in Boook's branding",
+      "Guest ID: Asked before the check-in details open; removed after the stay when its keeping time ends",
+      "Late check-out: Notice and fee",
+      "Sales and leads: Sales see the leads they own and the open pool; a lead another person owns stays theirs. Sales take an open lead only for themselves. The hub shows a Sales person the same",
+      "Calls: Call on the shared line on a lead opens the call in the Almash hub's browser phone from the shared number; your own number is never used"
+    ]
+  },
+  {
+    "id": "r2a",
+    "title": "R2a: iOS and Android apps, prepared",
+    "date": "2026-11-13",
+    "summary": "Built and checked locally on 2026-11-13. Not deployed, and no store build has been made: that needs the developer accounts (OWNER_STEPS.md, \"Apps\").",
+    "points": [
+      "The app: apps/boook/: a Capacitor shell, copied from CarmaCars' store app, in Boook's branding. App name Boook, id ca.boook.app, opens https://boook.ca/app, so every site release reaches the app...",
+      "Inside the app: The site marks itself before the first paint (data-shell=\"app\"): footer link lists, the WhatsApp bubble and the prize game are hidden. Links from emails open their page in the app;...",
+      "App lock: Face ID, Touch ID or fingerprint, switched on from Your stays. Asked when the app opens and after 5 minutes away; the screen is veiled in the app switcher, so check-in details never show...",
+      "Camera: Photo fields open the phone's camera and return the photo to the same field (used from R3 for guest ID and crew photos).",
+      "Phone alerts: Devices register only from the app with someone signed in. Offer ready, stay confirmed, check-in details and check-out today queue one alert per moment, sent through Firebase by the...",
+      "Links: /.well-known/apple-app-site-association and /.well-known/assetlinks.json answer 404 until the Apple team id and the Android certificate fingerprint are set."
+    ]
+  },
+  {
+    "id": "r2",
+    "title": "R2: bookable, paid stays",
+    "date": "2026-11-13",
+    "summary": "Built and checked locally on 2026-11-13. Not deployed (no server slot or GitHub connection yet).",
+    "points": [
+      "Price: Weekday and weekend nightly prices, cleaning fee, weekly and monthly discounts, lead-time rules, a staff discount or a prize code, and tax rules per city. One database function prices the...",
+      "Offers: One open offer per request. Staff send it from the request page; a new one replaces the old. It ends by itself (48 hours by default), the request waits again, and seven days later it...",
+      "Sign and pay: The guest opens one link: the price line by line, the stay agreement with that place's house rules, a box to tick, a name to type, then the payment page. The signed text is stored...",
+      "Payments: Stripe's hosted payment page; the signed webhook confirms the stay. Each event is handled once. Finance records money received another way, sends refunds (never more than was received)...",
+      "Damage deposit: A hold on the card used for the stay, placed by the tick before check-in (48 hours by default). It is never counted as money received. Finance releases it after check-out. A...",
+      "Stay statuses: requested, needs information, offered, accepted (signed), confirmed (signed and paid), checked in, checked out, completed, declined, cancelled. Two stays that are confirmed or in..."
+    ]
+  },
+  {
+    "id": "r1",
+    "title": "R1: platform base, listing pages, stay requests",
+    "date": "2026-11-13",
+    "summary": "Built and checked locally on 2026-11-13. Not deployed: there is no server slot or GitHub connection yet (see docs/handoff/OWNER_STEPS.md).",
+    "points": [
+      "Hosting (owner rule, 2026-11-13, final): no Vercel and no Cloudflare Workers. The site is the Next.js standalone Node server in the Boook container on the Almash server behind Caddy; Cloudflare is...",
+      "Security first: the public admin key path is gone. There is no NEXT_PUBLIC_ADMIN_KEY, no browser-side password and no x-admin-key API. Admin and the staff portal sit behind the Almash hub sign-in...",
+      "No invented reviews: the three unsourced testimonials are removed.",
+      "Emails in Boook's own branding, a lead-capture prize game, careers synced from the hub, the shared phone line rules, no long dashes in copy.",
+      "Existing site: Every page, URL, redirect, the hero, the calculator and the look are kept and moved into src/app/(site). Pages are server pages with their own title, description, canonical and JSON-LD.",
+      "Listings: Listings live in the database. /book keeps its filters and tabs; every listing has its own page /book/<slug>. The 56 old listings are kept as labelled sample items: out of the sitemap,..."
+    ]
+  },
+  {
+    "id": "r1-1",
+    "title": "R1.1: the R1 leftovers that need no live server",
+    "date": "2026-11-13",
+    "summary": "Built and checked locally on 2026-11-13. Not deployed (no server slot or GitHub connection yet).",
+    "points": [
+      "Shared phone line: The number is never typed in this site and the old site's number is not used. The site reads the one shared Almash line from the hub's settings (GET https://almash.ca/api/line,...",
+      "Careers: The fixed feed contract: GET https://almash.ca/api/careers/roles?business=boook, kept 10 minutes, Apply opens the role's apply_url on almash.ca, and the page links to almash.ca/careers...",
+      "Prize games: All eleven games copied from CarmaCars in BOOOK's look: wheel, scratch card, blackjack, cups, plinko, card pack, coin flip, dice, slots, prize drop and mystery box. Shown in turn,...",
+      "Break-glass admin: /break-glass: one local account with a password and a six-digit code that works only while the hub cannot be reached. Five wrong tries lock it for 15 minutes, a code works once,...",
+      "Generated database types: npm run db:types writes src/lib/db/types.ts (every table and every callable function with its argument names); rpc() is checked against it and npm run check:types fails...",
+      "Portal look: The portal reads the kit's tokens (@almash/kit/ui/tokens.css) with BOOOK's values set once in globals.css. No colour is typed in the portal shell."
+    ]
+  }
+]
