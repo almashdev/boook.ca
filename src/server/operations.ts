@@ -2,6 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { removeFiles } from './files';
 import { payments, stayMail, type MailRow } from './stays';
+import { captureChecked } from '@almash/kit/payments';
 
 // R3 operations on the server side: the database decides (turnovers, charges, late check-out, guest ID) and hands back
 // what to email or what to do at the payment provider and in the file store.
@@ -32,7 +33,8 @@ export async function purgeIds(): Promise<{ purged: number }> {
 export async function captureCharge(r: MailRow & { provider: string; payment_intent: string | null; capture_cents: number; amount: string; reason: string; charge_id: string }): Promise<void> {
   const pay = payments();
   if (r.provider === 'stripe' && pay && pay.mode !== 'fake' && r.payment_intent) {
-    try { await pay.adapter.captureIntent(r.payment_intent, `capture:${r.charge_id}`, r.capture_cents); }
+    // r44 port (kit 0.1.4 captureChecked): a refused capture asks the provider first; one already captured is never a failure
+    try { await captureChecked(pay.adapter, r.payment_intent, `capture:${r.charge_id}`, r.capture_cents); }
     catch {
       console.error('a deposit capture was refused by the payment provider');
       await rpc('alert_raise', { p_rule: 'payment_failed', p_title: `Deposit capture failed on ${r.number}`, p_body: 'The payment provider refused the capture. Check the hold in the provider and record what happened.',

@@ -10,9 +10,9 @@ import { ROLE_LABEL } from './session';
 // The hub contract (/internal/v1, spec section 7). The kit checks the signature, the actor and the rate; each route is
 // one database read model (db/migrations/0013_internal_api.sql). Orders are stay requests, kind "booking".
 interface Page { data: unknown[]; next: { t: string; id: string } | null }
-const list = (fn: DbFn, filters: readonly string[] = []) => async (c: RouteContext) => {
+const list = (fn: DbFn, filters: readonly string[] = [], extra: Record<string, unknown> = {}) => async (c: RouteContext) => {
   const cur = decodeCursor<{ t: string; id: string }>(c.cursor);
-  const p: Record<string, unknown> = { limit: c.limit, ...(cur ? { cursor_t: cur.t, cursor_id: cur.id } : {}) };
+  const p: Record<string, unknown> = { limit: c.limit, ...(cur ? { cursor_t: cur.t, cursor_id: cur.id } : {}), ...extra };
   for (const f of filters) { const v = c.url.searchParams.get(f); if (v) p[f] = v.slice(0, 120); }
   const r = await rpc<Page>(fn, { p } as never);
   return { data: r.data, next_cursor: r.next ? encodeCursor(r.next) : null };
@@ -43,8 +43,14 @@ const routes: Record<string, Route> = {
   'GET /todos': { handle: list('api_todos', ['status', 'assignee', 'role']) },
   'GET /alerts': { handle: list('api_alerts', ['open']) },
   'GET /activity': { handle: list('api_activity') },
-  'GET /leads': { handle: list('api_leads', ['status', 'assignee', 'q', 'from', 'to']) },
-  'GET /leads/:id': { actor: true, roles: STAFF_ROLES_FOR_LEADS, handle: (c) => one('api_lead', c.params.id!) },
+  // r44 port (0025): a Sales actor reads their own leads and the open pool, never another person's
+  'GET /leads': { handle: (c) => list('api_leads', ['status', 'assignee', 'q', 'from', 'to'], c.actor?.role === 'sales' ? { only_owner: c.actor.staff_id } : {})(c) },
+  'GET /leads/:id': { actor: true, roles: STAFF_ROLES_FOR_LEADS, handle: async (c) => {
+    const r = await one('api_lead', c.params.id!);
+    const owner = (r.data as { assignee_staff_id?: string | null }).assignee_staff_id ?? null;
+    if (c.actor?.role === 'sales' && owner && owner !== c.actor.staff_id) throw new ApiFailure(404, 'not_found', 'Not found.');
+    return r;
+  } },
   'GET /orders': { handle: list('api_orders', ['status', 'from', 'to', 'q', 'customer_id']) },
   'GET /orders/:id': { handle: (c) => one('api_order', c.params.id!) },
   'GET /money/summary': { actor: true, roles: ['admin', 'finance'], handle: async (c) => ({ data: await rpc('api_money_summary', { p_from: day(c, 'from'), p_to: day(c, 'to') }) }) },

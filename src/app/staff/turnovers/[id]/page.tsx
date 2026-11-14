@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when, words } from '@/features/portal/ui';
@@ -40,7 +41,7 @@ export default async function TurnoverPage({ params, searchParams }: { params: P
         {t.status === 'started' && <form action={turnoverCheck}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="i" value={i} /><input type="hidden" name="done" value={c.done ? 'false' : 'true'} />
           <button className={c.done ? btn2 : btn} aria-label={`${c.done ? 'Untick' : 'Tick'}: ${c.item}`}>{c.done ? 'Undo' : 'Done'}</button></form>}</li>)}</ul></Card>}
     {t.status !== 'open' && <Card title={`Photos (${t.photos.length}; at least ${t.min_photos})`}>
-      {t.photos.length > 0 && <ul className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-3">{t.photos.map((p) => <li key={p.id}><a href={`/api/files/${p.id}`} target="_blank" rel="noopener"><img src={`/api/files/${p.id}`} alt={p.kind === 'damage_photo' ? 'Damage photo' : 'Check-out photo'} loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a>{p.kind === 'damage_photo' && <Badge tone="warn">damage</Badge>}</li>)}</ul>}
+      {t.photos.length > 0 && <ul className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-3">{t.photos.map((p) => <li key={p.id}><a href={`/api/files/${p.id}`} target="_blank" rel="noopener"><Image unoptimized width={240} height={240} src={`/api/files/${p.id}`} alt={p.kind === 'damage_photo' ? 'Damage photo' : 'Check-out photo'} loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a>{p.kind === 'damage_photo' && <Badge tone="warn">damage</Badge>}</li>)}</ul>}
       {t.status === 'started' && <form action="/api/staff/turnover-photo" method="post" encType="multipart/form-data" className="grid gap-2">
         <input type="hidden" name="id" value={t.id} />
         <label className="text-sm">Photos of every room as you leave it<input type="file" name="photos" accept="image/jpeg,image/png" capture="environment" multiple required className={input} /></label>

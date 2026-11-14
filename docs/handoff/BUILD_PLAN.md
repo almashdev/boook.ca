@@ -32,6 +32,24 @@ Five releases plus the apps release R2a (owner rule 2026-11-13). R1 is a deploya
 
 The Boook brand repo already has working pages. List every existing page, form, table and integration in `docs/KNOWLEDGE_BASE.md`, then mark each R1 row as "exists, upgrade", "exists, replace with port" or "new". Keep existing URLs (301 any that move). Existing properties, stays and guests move by the hub spec section 12 cutovers, with `db/migrations/0001_baseline.sql` as the exported schema if there is data to keep.
 
+## Release 44 port (reference platform releases 43 and 44, 2026-11-13)
+
+| Piece | From | Boook change | Status |
+|---|---|---|---|
+| Calls in the browser on the shared line | `2790_r44_browser_calls` | The hub places every call (kit 0.1.4 `voice`); Call on a lead asks the hub (`requestHubCall`) | **[Built]** R3 part 1 (0025) |
+| Sales reads only their own leads | `2790` | Own leads plus the open pool; take only for themselves; hub list the same | **[Built]** (0025) |
+| Which cars are free | `2792`, `AvailabilityView.tsx` | Which places are free, top of Calendar, every staff role that has Calendar | **[Built]** (0025) |
+| Payment capture asks the processor first | `s/portal/payment.ts` | Deposit capture through kit `captureChecked` | **[Built]** |
+| Phone menu stays closable | `GroupNav.tsx` | Boook's portal nav scrolls sideways under the header and never covers the page | Not needed |
+| Booking totals follow every line change; a hand-set total | `2810` | When stays get editable lines (R2 prices are one quote) | R4 (owner statements need it) |
+| Missing check-in and check-out list | `2815` | Turnovers missing their photos, for Operations | R3 (next part) |
+| AI auto-reply waits when staff reply | `2814`, r43 | With chat and AI answers | R3 |
+| Owner statements: cancellations only for what was kept, first period, partial-month notice; owner rental history (owner-safe fields only) | `2781`, `2783`, `2830` | Property owner portal and statements | R4 |
+| Listing photos with Gemini (from originals only; never an image service that edits photos) | `2780` | Photo studio | R4 |
+| Insurer and third-party documents, agreements after a stay ended | `2811`, `2812` | Protection products | R5 |
+| Hiring defaults, the welcome, staff terms by country | `2791`, `2820` | Central in the hub | Not here (hub) |
+
+
 ## R1: property pages and stay requests (L)
 
 - **Branded email theme** (CLAUDE.md, "Email branding"): every email in this business's own brand from the first send.

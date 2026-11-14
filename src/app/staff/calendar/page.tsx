@@ -9,13 +9,19 @@ const addDays = (s: string, n: number) => iso(new Date(Date.parse(`${s}T00:00:00
 
 // The stay calendar: one row per place, one cell per night. A stay holds [check-in, check-out): the check-out day is
 // free. Blocks and stays that share a night are marked "clash" in words as well as colour.
-export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ from?: string; listing?: string; error?: string; ok?: string }> }) {
+type Free = Array<{ id: string; slug: string; title: string; category: string; free: boolean; reason: string | null; next_free: string | null }>;
+const WHY: Record<string, string> = { stay: 'A stay', block: 'Blocked on the calendar', feed: 'Booked on a listing site' };
+
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ from?: string; listing?: string; error?: string; ok?: string; in?: string; out?: string }> }) {
   const sp = await searchParams;
   const staff = await requireStaff('/staff/calendar');
   const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? '') ? sp.from! : iso(new Date());
   const to = addDays(from, 42);
   const listing = /^[0-9a-f-]{36}$/.test(sp.listing ?? '') ? sp.listing! : null;
-  const cal = await door<Cal>(staff, 'staff_read', 'calendar', { from, to, ...(listing ? { listing } : {}) });
+  const fIn = /^\d{4}-\d{2}-\d{2}$/.test(sp.in ?? '') ? sp.in! : null, fOut = /^\d{4}-\d{2}-\d{2}$/.test(sp.out ?? '') ? sp.out! : null;
+  // r44 port (0025): which places are free for a check-in and a check-out, with the reason and when they are free next
+  const [cal, free] = await Promise.all([door<Cal>(staff, 'staff_read', 'calendar', { from, to, ...(listing ? { listing } : {}) }),
+    fIn && fOut ? door<Free>(staff, 'staff_read', 'availability', { from: fIn, to: fOut }).catch((e: Error) => e.message) : Promise.resolve(null)]);
   const days = Array.from({ length: 42 }, (_, i) => addDays(from, i));
   const back = `/staff/calendar?from=${from}${listing ? `&listing=${listing}` : ''}`;
   return (<>
@@ -25,6 +31,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       {listing && <Link href={`/staff/calendar?from=${from}`} className={btn2}>All places</Link>}
     </Head>
     <Flash sp={sp} />
+    <Card title="Which places are free">
+      <form method="get" className="flex flex-wrap items-end gap-2"><label className="text-xs">Check-in<input type="date" name="in" defaultValue={fIn ?? ''} required className={input} /></label>
+        <label className="text-xs">Check-out<input type="date" name="out" defaultValue={fOut ?? ''} required className={input} /></label><button className={btn}>Show</button></form>
+      {typeof free === 'string' ? <p role="alert" className="mt-3 text-sm">{free}</p> : free && <ul className="mt-3 text-sm divide-y divide-gray-100" data-testid="free-places">{free.map((x) => (
+        <li key={x.id} className="py-2 flex flex-wrap justify-between gap-2"><span className="font-medium">{x.title}</span>
+          <span>{x.free ? <strong>Free</strong> : <>Not free: {WHY[x.reason ?? ''] ?? x.reason}{x.next_free ? `, free next from ${x.next_free}` : ', not in the next 120 days'}</>}</span></li>))}</ul>}
+    </Card>
     {cal.listings.length === 0 ? <Empty>The calendar shows real listings. Add the first one in Admin, Listings.</Empty> : cal.listings.map((l) => (
       <Card key={l.id} title={l.title}>
         <div className="overflow-x-auto"><div className="grid gap-px min-w-[840px]" style={{ gridTemplateColumns: 'repeat(42, minmax(0, 1fr))' }} role="img" aria-label={`Nights for ${l.title}: ${l.stays.length} stays, ${l.blocks.length} blocks`}>

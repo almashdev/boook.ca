@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
-import { leadAssign, leadNote, leadStatus } from '@/server/actions/staff';
+import { leadAssign, leadCall, leadNote, leadStatus } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
 type Lead = { id: string; created_at: string; name: string | null; email: string | null; phone: string | null; message: string | null; source: string; status: string; owner_id: string | null; owner: string | null; role_hint: string | null; market: string | null;
@@ -28,6 +28,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           ...Object.entries(l.detail ?? {}).filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean').map(([k, v]) => [words(k), String(v)] as [string, string])] as Array<[string, string]>)
           .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600 capitalize">{k}</dt><dd className="font-medium text-right whitespace-pre-line break-words max-w-[70%]">{v}</dd></div>)}</dl>
         {l.booking_id && <p className="mt-3 text-sm"><Link href={`/staff/requests/${l.booking_id}`} className="underline">Open stay request {l.booking_number}</Link></p>}
+        {l.phone && <form action={leadCall} className="mt-3"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} /><button className={btn} data-testid="call-shared-line">Call on the shared line</button></form>}
       </Card>
       <Card title="Work it">
         <form action={leadAssign} className="flex flex-wrap items-end gap-2 mb-4"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} />
