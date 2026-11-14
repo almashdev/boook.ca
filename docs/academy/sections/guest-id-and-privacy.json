@@ -1,0 +1,81 @@
+{
+  "slug": "guest-id-and-privacy",
+  "title": "Guest ID and privacy",
+  "blurb": "Check the ID; keep private details private.",
+  "lessons": [
+    {
+      "title": "Guest ID",
+      "scenes": [
+        {
+          "caption": "The ID is asked before the check-in details open. Check it against the name on the stay, then approve it or ask for it again with what is wrong."
+        },
+        {
+          "caption": "An ID is removed after the stay when its keeping time ends."
+        }
+      ]
+    },
+    {
+      "title": "Privacy",
+      "scenes": [
+        {
+          "caption": "The exact address and access code never appear on the site. Activity lines carry ids, never contact details.",
+          "points": [
+            "Never paste contact details in a chat"
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "The name on the ID does not match the stay. What do you do?",
+      "options": [
+        "Approve it",
+        "Ignore it",
+        "Ask for it again, saying what is wrong"
+      ],
+      "answer": 2,
+      "explain": "The guest reads your reason and sends it again."
+    },
+    {
+      "prompt": "When are the check-in details released?",
+      "options": [
+        "After the ID is checked, on a paid, signed stay",
+        "With the offer",
+        "When the request arrives"
+      ],
+      "answer": 0,
+      "explain": "ID comes first."
+    },
+    {
+      "prompt": "How long is a guest's ID kept?",
+      "options": [
+        "Forever",
+        "Until its keeping time ends after the stay",
+        "One hour"
+      ],
+      "answer": 1,
+      "explain": "It is removed after the stay."
+    },
+    {
+      "prompt": "Is a listing's exact address shown on the public site?",
+      "options": [
+        "Yes",
+        "Only on weekends",
+        "No"
+      ],
+      "answer": 2,
+      "explain": "It is private until a paid, signed stay."
+    },
+    {
+      "prompt": "A colleague asks for a guest's phone in a chat. What do you send?",
+      "options": [
+        "The link to the stay",
+        "The number",
+        "A screenshot"
+      ],
+      "answer": 0,
+      "explain": "Personal details stay in the portal."
+    }
+  ]
+}

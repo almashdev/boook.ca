@@ -144,3 +144,15 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--foreground);
 }
+
+/* Phone net (ported from the reference platform's Release 46). At 375 and 320 px: every dialog and panel (the prize
+   game, the enquiry box) stays inside the screen and its safe area, a long word, number or link wraps instead of running
+   past the sides, and the portal menu wraps with each label inside its own button. */
+dialog, [role="dialog"], .bkg { max-width: calc(100vw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+@media (max-width: 47.99rem) {
+  dialog, [role="dialog"], .bkg { overflow-wrap: anywhere; }
+  :is(dialog, [role="dialog"], .bkg) :is(h1, h2, h3, p, li, label, legend, dd, dt) { min-width: 0; }
+  .portal-nav a { flex: 1 0 auto; overflow-wrap: anywhere; }
+  .portal-nav, .portal-main { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+  .portal-main :is(td, th, dd, p, li) { overflow-wrap: anywhere; }
+}

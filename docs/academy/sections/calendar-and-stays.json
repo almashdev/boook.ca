@@ -1,0 +1,79 @@
+{
+  "slug": "calendar-and-stays",
+  "title": "The calendar and stays",
+  "blurb": "Which places are free, and blocks.",
+  "lessons": [
+    {
+      "title": "Which places are free",
+      "scenes": [
+        {
+          "caption": "Calendar shows, for a check-in and a check-out, every place free or not, the reason and the next free check-in."
+        }
+      ]
+    },
+    {
+      "title": "Blocks",
+      "scenes": [
+        {
+          "caption": "Block nights for an owner stay, a deep clean or a guest on hold, with the first night, the night it is free again and the reason.",
+          "points": [
+            "Remove block frees them again",
+            "A booking from a listing site blocks nights too"
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "An owner wants their place for a weekend. What do you do?",
+      "options": [
+        "Block nights with the reason",
+        "Tell guests it is full",
+        "Nothing"
+      ],
+      "answer": 0,
+      "explain": "A block keeps the calendar right for everyone."
+    },
+    {
+      "prompt": "How do you free blocked nights?",
+      "options": [
+        "Send the offer",
+        "Remove block",
+        "Mark all read"
+      ],
+      "answer": 1,
+      "explain": "The nights become free again."
+    },
+    {
+      "prompt": "Where do you check which places are free for given dates?",
+      "options": [
+        "Activity",
+        "Settings",
+        "The top of Calendar"
+      ],
+      "answer": 2,
+      "explain": "It shows the reason and the next free check-in."
+    },
+    {
+      "prompt": "A booking came from a listing site. Does it block nights here?",
+      "options": [
+        "Yes",
+        "No",
+        "Only after payment"
+      ],
+      "answer": 0,
+      "explain": "Imported bookings block the nights so stays never clash."
+    },
+    {
+      "prompt": "What must a block always say?",
+      "options": [
+        "The guest's phone",
+        "The reason",
+        "The price"
+      ],
+      "answer": 1,
+      "explain": "Everyone can see why the nights are held."
+    }
+  ]
+}

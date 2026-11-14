@@ -1,21 +1,113 @@
 {
   "paths": [
     {
-      "code": "all_staff",
-      "title": "Everyone",
-      "blurb": "",
+      "code": "admin",
+      "title": "Admin",
+      "blurb": "Run BOOOK: every flow plus listings, taxes and settings.",
       "roles": [
-        "admin",
-        "sales",
-        "service",
-        "field",
-        "finance",
-        "crew",
-        "guest_support",
+        "admin"
+      ],
+      "sections": [
+        "portal-basics",
+        "requests-and-offers",
+        "money-and-holds",
+        "guest-id-and-privacy",
+        "admin-tools"
+      ]
+    },
+    {
+      "code": "sales",
+      "title": "Sales",
+      "blurb": "Leads to stay requests to signed, paid stays.",
+      "roles": [
+        "sales"
+      ],
+      "sections": [
+        "portal-basics",
+        "leads-and-line",
+        "requests-and-offers"
+      ]
+    },
+    {
+      "code": "service",
+      "title": "Service",
+      "blurb": "Answer guests fast and keep requests moving.",
+      "roles": [
+        "service"
+      ],
+      "sections": [
+        "portal-basics",
+        "leads-and-line",
+        "requests-and-offers",
+        "calendar-and-stays"
+      ]
+    },
+    {
+      "code": "field",
+      "title": "Field",
+      "blurb": "Know the places, the calendar and the line.",
+      "roles": [
+        "field"
+      ],
+      "sections": [
+        "portal-basics",
+        "calendar-and-stays",
+        "leads-and-line"
+      ]
+    },
+    {
+      "code": "finance",
+      "title": "Finance",
+      "blurb": "Payments, refunds and damage deposit holds.",
+      "roles": [
+        "finance"
+      ],
+      "sections": [
+        "portal-basics",
+        "requests-and-offers",
+        "money-and-holds"
+      ]
+    },
+    {
+      "code": "crew",
+      "title": "Crew",
+      "blurb": "Turn a place over between stays, right the first time.",
+      "roles": [
+        "crew"
+      ],
+      "sections": [
+        "crew-basics",
+        "turnovers",
+        "privacy-on-site"
+      ]
+    },
+    {
+      "code": "guest_support",
+      "title": "Guest support",
+      "blurb": "Requests, offers, changes, cancellations and guest ID.",
+      "roles": [
+        "guest_support"
+      ],
+      "sections": [
+        "portal-basics",
+        "requests-and-offers",
+        "guest-id-and-privacy",
+        "calendar-and-stays",
+        "leads-and-line"
+      ]
+    },
+    {
+      "code": "operations",
+      "title": "Operations",
+      "blurb": "Stays in progress: arrivals, turnovers and access.",
+      "roles": [
         "operations"
       ],
       "sections": [
-        "getting-started"
+        "portal-basics",
+        "calendar-and-stays",
+        "turnovers",
+        "guest-id-and-privacy"
       ]
     }
   ]

@@ -1,0 +1,78 @@
+{
+  "slug": "privacy-on-site",
+  "title": "Privacy and care on site",
+  "blurb": "Codes, guests and the home itself.",
+  "lessons": [
+    {
+      "title": "Private details",
+      "scenes": [
+        {
+          "caption": "The access code and address are private. Never share them, write them down where others see them, or post them."
+        }
+      ]
+    },
+    {
+      "title": "Guests",
+      "scenes": [
+        {
+          "caption": "Start only once the guests have left. If they are still there, wait and tell Operations.",
+          "points": [
+            "Never take photos of guests or their things"
+          ]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "May you share an access code with a friend who helps you?",
+      "options": [
+        "No",
+        "Yes",
+        "Only by text"
+      ],
+      "answer": 0,
+      "explain": "Codes are private."
+    },
+    {
+      "prompt": "The guests are still in the house at the job time. What do you do?",
+      "options": [
+        "Go in anyway",
+        "Wait and tell Operations",
+        "Leave for the day"
+      ],
+      "answer": 1,
+      "explain": "Start only once they have left."
+    },
+    {
+      "prompt": "What do your photos show?",
+      "options": [
+        "The guests",
+        "The neighbours",
+        "Every room as you leave it"
+      ],
+      "answer": 2,
+      "explain": "Photos prove the place is ready."
+    },
+    {
+      "prompt": "The access code does not work. What do you do?",
+      "options": [
+        "Call the shared line and tell Operations",
+        "Force the door",
+        "Go home"
+      ],
+      "answer": 0,
+      "explain": "Operations handles access."
+    },
+    {
+      "prompt": "Where may the address be posted?",
+      "options": [
+        "On social media",
+        "Nowhere",
+        "In a group chat"
+      ],
+      "answer": 1,
+      "explain": "It stays private."
+    }
+  ]
+}
