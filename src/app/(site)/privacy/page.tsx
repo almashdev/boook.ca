@@ -1,11 +1,34 @@
-import { breadcrumbs } from '@almash/kit/seo';
-import PrivacyPage from '@/features/site/pages/PrivacyPage';
-import { JsonLd } from '@/features/seo/JsonLd';
+import Link from 'next/link';
+import { ContentPage } from '@/features/site/pages/ContentPage';
 import { meta } from '@/features/seo/meta';
-import { SITE } from '@/lib/site-seo';
+import { settings } from '@/server/public';
 
+export const dynamic = 'force-dynamic';
 export const metadata = meta({ title: 'Privacy Policy for BOOOK', path: '/privacy', description: 'What BOOOK collects when you use boook.ca or send a request, how it is used and kept, and how to ask for a copy or have it removed.' });
 
-export default function Page() {
-  return (<><JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Privacy']], '/privacy')]} /><PrivacyPage /></>);
+export default async function Page() {
+  const s = await settings();
+  return (
+    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated November 15, 2026. How BOOOK collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
+      <h2>What we collect</h2>
+      <ul>
+        <li>What you give us: your name, email, phone, the dates and guests of a request, messages, and for owners the details of the property or vehicle.</li>
+        <li>Photo ID for a stay, so we know who is staying. It is seen only by the team members who approve it and deleted after the stay, unless a charge is still open.</li>
+        <li>Payments: your card is handled by our payment processor; we receive a confirmation, the card brand and its last four digits, never the full number.</li>
+        <li>How you use the site: the pages you view and the forms you start, measured by our own analytics on our own server. We use no advertising trackers.</li>
+      </ul>
+      <h2>Why we use it</h2>
+      <p>To answer your request, send offers, book and run your stay, hold and release the deposit, give access to the place, pay owners, prevent fraud and improve the site. We keep what tax and accounting law requires and delete the rest when it is no longer needed.</p>
+      <h2>Emails and texts</h2>
+      <p>Messages about your request or booking are always sent. News and offers are sent only when Canada&rsquo;s Anti-Spam Legislation (CASL) allows it, and every one has a one-click unsubscribe link.</p>
+      <h2>Who we share it with</h2>
+      <p>Only those who help us run BOOOK, each bound to protect it: our payment processor, our email and text providers, our hosting, and for your stay the cleaners and the owner of the place, who see only what the stay needs. We do not sell personal information.</p>
+      <h2>Cookies</h2>
+      <p>We use cookies to keep you signed in and remember your choices, and a first-party cookie to count visits. You can choose in the cookie notice and clear cookies in your browser at any time.</p>
+      <h2>Your choices</h2>
+      <p>You can ask to see, correct or delete the personal information we hold about you, or withdraw consent, by writing to <a href={`mailto:${s.contact_email}`}>{s.contact_email}</a> or through the <Link href="/contact">contact page</Link>. We reply within 30 days. You can also contact the Office of the Privacy Commissioner of Canada.</p>
+      <h2>Security</h2>
+      <p>Information is sent over encrypted connections and kept on access-controlled servers. Team members see only what their role needs, and every sensitive change is logged.</p>
+    </ContentPage>
+  );
 }

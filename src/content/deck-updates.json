@@ -19,7 +19,7 @@
     "date": "2026-11-13",
     "summary": "Built and checked locally on 2026-11-13. Not deployed, and no store build has been made: that needs the developer accounts (OWNER_STEPS.md, \"Apps\").",
     "points": [
-      "The app: apps/boook/: a Capacitor shell, copied from CarmaCars' store app, in Boook's branding. App name Boook, id ca.boook.app, opens https://boook.ca/app, so every site release reaches the app...",
+      "The app: apps/boook/: a Capacitor shell built from the shared Almash store app, in Boook's branding. App name Boook, id ca.boook.app, opens https://boook.ca/app, so every site release reaches the...",
       "Inside the app: The site marks itself before the first paint (data-shell=\"app\"): footer link lists, the WhatsApp bubble and the prize game are hidden. Links from emails open their page in the app;...",
       "App lock: Face ID, Touch ID or fingerprint, switched on from Your stays. Asked when the app opens and after 5 minutes away; the screen is veiled in the app switcher, so check-in details never show...",
       "Camera: Photo fields open the phone's camera and return the photo to the same field (used from R3 for guest ID and crew photos).",
@@ -63,7 +63,7 @@
     "points": [
       "Shared phone line: The number is never typed in this site and the old site's number is not used. The site reads the one shared Almash line from the hub's settings (GET https://almash.ca/api/line,...",
       "Careers: The fixed feed contract: GET https://almash.ca/api/careers/roles?business=boook, kept 10 minutes, Apply opens the role's apply_url on almash.ca, and the page links to almash.ca/careers...",
-      "Prize games: All eleven games copied from CarmaCars in BOOOK's look: wheel, scratch card, blackjack, cups, plinko, card pack, coin flip, dice, slots, prize drop and mystery box. Shown in turn,...",
+      "Prize games: All eleven games from the shared Almash platform in BOOOK's look: wheel, scratch card, blackjack, cups, plinko, card pack, coin flip, dice, slots, prize drop and mystery box. Shown in...",
       "Break-glass admin: /break-glass: one local account with a password and a six-digit code that works only while the hub cannot be reached. Five wrong tries lock it for 15 minutes, a code works once,...",
       "Generated database types: npm run db:types writes src/lib/db/types.ts (every table and every callable function with its argument names); rpc() is checked against it and npm run check:types fails...",
       "Portal look: The portal reads the kit's tokens (@almash/kit/ui/tokens.css) with BOOOK's values set once in globals.css. No colour is typed in the portal shell."
