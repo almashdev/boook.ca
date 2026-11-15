@@ -64,6 +64,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Updates</b> keeps every email we sent you, newest first. Press <b class=\"gd-ui\">Mark all as read</b> when you have read them.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Urgent updates also come by text to the phone in <b class=\"gd-ui\">Profile</b>: a stay booked for tomorrow, a stay cancelled at short notice, or a payout that did not go through.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Change your name, phone or company in <b class=\"gd-ui\">Profile</b> and press <b class=\"gd-ui\">Save</b>.</div></li></ol></div>"
     },
     {
+      "slug": "care",
+      "kind": "chapter",
+      "title": "Problems, repairs and reviews",
+      "blurb": "What you hear about while guests stay.",
+      "body_md": "1. When a guest reports a problem with the place (getting in, an appliance, water, heating, damage, safety) you get an update. Our team handles it.\n2. When a repair is needed we tell you, arrange it and tell you again when it is done. Repairs up to the limit in your agreement are done without asking first and show on your statement.\n3. Every guest review of your property comes to you as an update, with the rating and the words.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">When a guest reports a problem with the place (getting in, an appliance, water, heating, damage, safety) you get an update. Our team handles it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">When a repair is needed we tell you, arrange it and tell you again when it is done. Repairs up to the limit in your agreement are done without asking first and show on your statement.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Every guest review of your property comes to you as an update, with the rating and the words.</div></li></ol></div>"
+    },
+    {
       "slug": "trouble",
       "kind": "reference",
       "title": "If something goes wrong",

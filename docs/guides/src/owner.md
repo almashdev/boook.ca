@@ -63,6 +63,13 @@ sort: 11
 2. Urgent updates also come by text to the phone in **Profile**: a stay booked for tomorrow, a stay cancelled at short notice, or a payout that did not go through.
 3. Change your name, phone or company in **Profile** and press **Save**.
 
+## Problems, repairs and reviews {#care}
+> blurb: What you hear about while guests stay.
+
+1. When a guest reports a problem with the place (getting in, an appliance, water, heating, damage, safety) you get an update. Our team handles it.
+2. When a repair is needed we tell you, arrange it and tell you again when it is done. Repairs up to the limit in your agreement are done without asking first and show on your statement.
+3. Every guest review of your property comes to you as an update, with the rating and the words.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 

@@ -24,7 +24,7 @@ export default async function Page() {
       <h2>Who we share it with</h2>
       <p>Only those who help us run BOOOK, each bound to protect it: our payment processor, our email and text providers, our hosting, and for your stay the cleaners and the owner of the place, who see only what the stay needs. We do not sell personal information.</p>
       <h2>Cookies</h2>
-      <p>We use cookies to keep you signed in and remember your choices, and a first-party cookie to count visits. You can choose in the cookie notice and clear cookies in your browser at any time.</p>
+      <p>We use cookies to keep you signed in and remember your choices, a first-party cookie to count visits, and, once you write in the chat box, a cookie that keeps your conversation together for 30 days. Chat messages are kept so our team can answer them; if you leave an email address we send the answer and a copy of the chat there. You can choose in the cookie notice and clear cookies in your browser at any time.</p>
       <h2>Your choices</h2>
       <p>You can ask to see, correct or delete the personal information we hold about you, or withdraw consent, by writing to <a href={`mailto:${s.contact_email}`}>{s.contact_email}</a> or through the <Link href="/contact">contact page</Link>. We reply within 30 days. You can also contact the Office of the Privacy Commissioner of Canada.</p>
       <h2>Security</h2>
