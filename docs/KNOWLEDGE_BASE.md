@@ -1,6 +1,6 @@
 # Boook knowledge base
 
-Seed for a fresh session. Read `CLAUDE.md` first. Last updated at the end of R2a (2026-11-13).
+Seed for a fresh session. Read `CLAUDE.md` first. Last updated at R4 (2026-11-15).
 
 ## State
 
@@ -8,7 +8,11 @@ Seed for a fresh session. Read `CLAUDE.md` first. Last updated at the end of R2a
 - R1.1 (`docs/releases/r1-1.md`) closed the R1 leftovers that need no server. Each R1 row's state is in `docs/handoff/BUILD_PLAN.md` (edit `scripts/plan/r1-status.txt`, run `python3 scripts/plan/mark.py r1 'Rows in R1'`).
 - R2 (`docs/releases/r2.md`): offers, pricing and taxes, sign and pay, payments and refunds, deposit holds, guest accounts, iCal both ways, cancelling, instant book. Row states: `scripts/plan/r2-status.txt`.
 - R2a (`docs/releases/r2a.md`): the store app shell (`apps/boook`), the site's app layer (`src/features/app-shell`, `src/lib/native`), phone alerts (`src/server/push.ts`, off until Firebase is set), app links, kit 0.1.3 places (444 Ontario municipalities; place pages index only with named-source facts).
-- Next: R3 (operations).
+- R3 (`docs/releases/r3.md`, `r3-1.md`): turnovers, deposit review, guest ID, late check-out, guides, academy, deck. Self check-in, claims, maintenance, reviews and chat are still open (R3 rows not marked Built).
+- R4 (`docs/releases/r4.md`): property owners and referral partners. Rules: `db/migrations/0029_owners.sql`, `0030_statements_partners.sql`; server: `src/server/owners.ts` (notices, texts, statements and payouts jobs, payout setup), `src/server/notices.ts`, `src/server/actions/{owner,partner}.ts`, `src/integrations/hub-text`. Owner pages `/owner/*` (same emailed-link sign-in as guests), partner page `/partners/portal/<id>/<key>`, referral link `/r/<code>`, public `/list-your-property`, `/partners`, `/owners/guide`, `/partners/guide`. Staff: `/staff/owners`, `/staff/statements`, `/staff/payouts`, `/staff/expenses`, `/staff/partners`, `/staff/approvals`. Row states: `scripts/plan/r4-status.txt`.
+- Notices (owner rule): every owner, partner and guest notice is emailed in BOOOK's theme, kept in the account (Updates), sent as an app alert, and texted through the hub's shared line only when urgent (`app.notice`, `app.text_outbox`, setting `notice_texts`).
+- Money out: owner statements and partner commissions are paid through the kit's payout queue (Stripe Connect Express) or recorded as a bank transfer by Finance. Refunds above `refund_finance_limit_cents` wait for a second Admin.
+- Next: the R4 rows still open (AI photo studio, social and ads, rewards, staff assistant, commissions and KPIs, company statement), the R3 leftovers, then R5.
 - Stays: every rule is in `db/migrations/0020_r2_stays.sql`; the server side is `src/server/stays.ts` (payments through the kit adapter, feeds, reminders) and `src/server/actions/guest.ts`. Guest pages: `/offer/<token>`, `/account`, `/account/stays/<number>`. Staff: `/staff/now`, `/staff/money`, `/staff/requests/new`, `/admin/taxes`.
 - Check-in details rule: `app.checkin_details` is the only function that returns the exact address or the access code, and only for a signed, paid stay inside the window.
 - Shared phone line: never typed here. Read from the hub (`src/server/line.ts`), stored in setting `phone_e164`, buttons hidden until set.
@@ -49,7 +53,7 @@ See `.env.example`. No `NEXT_PUBLIC_*` variable exists: one build runs in any en
 
 ## Scheduled
 
-`POST /api/tick` every minute: `alerts`, `outbox` (email), `stays` (offers that ended, reminders, check-in details), `feeds` (listing site calendars), `deposits` (every 5), `indexnow` (every 5, only with a key), `line` (every 10, the shared phone line from the hub), `housekeeping` (every 15). `?job=<name>` runs one job now.
+`POST /api/tick` every minute: `alerts`, `outbox` (email), `stays` (offers that ended, reminders, check-in details), `notices` (owner, partner and guest notices to email and app alerts), `texts` (urgent texts to the hub), `feeds` (listing site calendars), `deposits` (every 5), `payouts` (every 5), `owner-money` (hourly: statement drafts on the statement day, payouts with no account, Monday summaries), `indexnow` (every 5, only with a key), `line` (every 10, the shared phone line from the hub), `housekeeping` (every 15). `?job=<name>` runs one job now.
 
 ## Integrations
 

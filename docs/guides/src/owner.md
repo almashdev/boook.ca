@@ -1,0 +1,76 @@
+---
+title: Owner guide
+blurb: List your property with BOOOK: your account, the agreement, photos, stays, statements and payouts.
+audience: public
+sort: 11
+---
+## Your owner account {#account}
+> kind: start
+> blurb: Sign in with a link by email. No password.
+
+1. After your call with our owner team we open your owner account and email you a link that signs you in. It works once, for 7 days.
+2. Any time after that, open **Owner sign in** at the foot of the site, type the email address of your owner account and press **Email me a sign-in link**.
+3. Your account has **Overview**, **Stays**, **Statements**, **Payouts**, **Documents**, **Updates** and **Profile**.
+4. **Overview** lists what needs you now under **To do**: an agreement to sign, a property to finish, payouts to set up.
+
+## Add a property {#add}
+> blurb: Address first, then the rooms, the words and the photos.
+
+1. Press **Add a property**. Type the street address with the unit number, pick the city and the kind of property, and press **Start this property**.
+2. On the property page, fill in the title, a description of at least 80 characters, the rooms, how many it sleeps, the amenities and the house rules, and press **Save details**.
+3. Set your **Lowest nightly price ($)** and **Highest nightly price ($)**. We set the rate for each date inside them. Leave them empty to let us set it.
+4. Under **Photos**, choose real photos of this property and press **Upload photos**. Add at least five. Use **Make cover** for the photo guests see first, and **Earlier** or **Later** to change the order.
+5. When nothing is listed under **Before it goes live** except the agreement, press **Send for review**.
+
+> Tip: The address stays private. Guests see only the area until their stay is signed and paid.
+
+## Sign the management agreement {#agreement}
+> blurb: Online, in two minutes.
+
+1. When our team sends your agreement it shows under **To do** and you get an email. Press **Read and sign**.
+2. Read the whole text: the management fee, your price limits, statements, payouts, expenses and how to end it.
+3. Tick that you agree, type your full name and press **Sign the agreement**. Your signed copy is kept under **Documents**, exactly as you signed it.
+
+## Going live {#live}
+> blurb: Our team reviews every property before guests see it.
+
+1. Our team checks the details and the photos, usually within two business days.
+2. If something needs changing you get an email and the request shows on the property page. Make the changes and press **Send for review** again.
+3. When it is published you get an email and the page guests see is linked from your property.
+
+## Stays and your own nights {#stays}
+> blurb: Every stay, your share, and your own dates.
+
+1. We email you when a stay is confirmed, when one ends, and when one is cancelled or moved. A stay booked for the next two days also comes by text.
+2. **Stays** lists every stay with the nights, the guests and your share: the nightly revenue after discounts, less the management fee. You never see a guest's contact details or the taxes they pay.
+3. To stay at your own place, open the property and, under **Block your own stay**, pick free nights and press **Block my stay**. Your own nights cost nothing and are not on your statement.
+4. To take the property offline for repairs or a break, fill in **Take the property offline** and press **Ask to take it offline**. An Admin answers within one business day.
+
+## Statements and payouts {#money}
+> blurb: Once a month, checked by our Finance team.
+
+1. Early each month our Finance team checks and sends your statement for the month before: the stays that ended, the fee, damage guests paid for, expenses and the amount for you.
+2. Open **Statements** to read it. Press **Print or save as PDF** to keep a copy.
+3. Open **Payouts** and press **Set up payouts** once. You type your bank details on our payment provider's secure page; BOOOK never sees your account number.
+4. Each statement is paid to your payout account a few days after it is sent. Until your account is ready our Finance team pays you by bank transfer.
+
+> Watch out: When expenses in a month are more than your share, the difference carries to your next statement.
+
+## Updates and your profile {#updates}
+> blurb: Everything we told you, in one place.
+
+1. **Updates** keeps every email we sent you, newest first. Press **Mark all as read** when you have read them.
+2. Urgent updates also come by text to the phone in **Profile**: a stay booked for tomorrow, a stay cancelled at short notice, or a payout that did not go through.
+3. Change your name, phone or company in **Profile** and press **Save**.
+
+## If something goes wrong {#trouble}
+> kind: reference
+
+| What you see | What to do |
+| --- | --- |
+| "No owner account for this address" | Sign in with the email address we made your account with, or apply on the list your property page |
+| "Before sending it" with a list | Add what is listed, then press **Send for review** again |
+| "Set the nightly price between your lowest and highest price" | Change the price or your limits |
+| "The agreement changed while it was open" | Reload the page and read the newest text |
+| A payout did not go through | Open **Payouts** and press **Finish setting up payouts** |
+| No sign-in link arrives | Check spam; the link goes only to an address with an account |

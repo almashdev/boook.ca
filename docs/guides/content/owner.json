@@ -1,0 +1,75 @@
+{
+  "portal": "owner",
+  "title": "Owner guide",
+  "blurb": "List your property with BOOOK: your account, the agreement, photos, stays, statements and payouts.",
+  "audience": [
+    "public"
+  ],
+  "sort": 11,
+  "sections": [
+    {
+      "slug": "account",
+      "kind": "start",
+      "title": "Your owner account",
+      "blurb": "Sign in with a link by email. No password.",
+      "body_md": "1. After your call with our owner team we open your owner account and email you a link that signs you in. It works once, for 7 days.\n2. Any time after that, open **Owner sign in** at the foot of the site, type the email address of your owner account and press **Email me a sign-in link**.\n3. Your account has **Overview**, **Stays**, **Statements**, **Payouts**, **Documents**, **Updates** and **Profile**.\n4. **Overview** lists what needs you now under **To do**: an agreement to sign, a property to finish, payouts to set up.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">After your call with our owner team we open your owner account and email you a link that signs you in. It works once, for 7 days.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Any time after that, open <b class=\"gd-ui\">Owner sign in</b> at the foot of the site, type the email address of your owner account and press <b class=\"gd-ui\">Email me a sign-in link</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Your account has <b class=\"gd-ui\">Overview</b>, <b class=\"gd-ui\">Stays</b>, <b class=\"gd-ui\">Statements</b>, <b class=\"gd-ui\">Payouts</b>, <b class=\"gd-ui\">Documents</b>, <b class=\"gd-ui\">Updates</b> and <b class=\"gd-ui\">Profile</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\"><b class=\"gd-ui\">Overview</b> lists what needs you now under <b class=\"gd-ui\">To do</b>: an agreement to sign, a property to finish, payouts to set up.</div></li></ol></div>"
+    },
+    {
+      "slug": "add",
+      "kind": "chapter",
+      "title": "Add a property",
+      "blurb": "Address first, then the rooms, the words and the photos.",
+      "body_md": "1. Press **Add a property**. Type the street address with the unit number, pick the city and the kind of property, and press **Start this property**.\n2. On the property page, fill in the title, a description of at least 80 characters, the rooms, how many it sleeps, the amenities and the house rules, and press **Save details**.\n3. Set your **Lowest nightly price ($)** and **Highest nightly price ($)**. We set the rate for each date inside them. Leave them empty to let us set it.\n4. Under **Photos**, choose real photos of this property and press **Upload photos**. Add at least five. Use **Make cover** for the photo guests see first, and **Earlier** or **Later** to change the order.\n5. When nothing is listed under **Before it goes live** except the agreement, press **Send for review**.\n\n> Tip: The address stays private. Guests see only the area until their stay is signed and paid.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Add a property</b>. Type the street address with the unit number, pick the city and the kind of property, and press <b class=\"gd-ui\">Start this property</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">On the property page, fill in the title, a description of at least 80 characters, the rooms, how many it sleeps, the amenities and the house rules, and press <b class=\"gd-ui\">Save details</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Set your <b class=\"gd-ui\">Lowest nightly price ($)</b> and <b class=\"gd-ui\">Highest nightly price ($)</b>. We set the rate for each date inside them. Leave them empty to let us set it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Under <b class=\"gd-ui\">Photos</b>, choose real photos of this property and press <b class=\"gd-ui\">Upload photos</b>. Add at least five. Use <b class=\"gd-ui\">Make cover</b> for the photo guests see first, and <b class=\"gd-ui\">Earlier</b> or <b class=\"gd-ui\">Later</b> to change the order.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">When nothing is listed under <b class=\"gd-ui\">Before it goes live</b> except the agreement, press <b class=\"gd-ui\">Send for review</b>.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Tip</span><div>The address stays private. Guests see only the area until their stay is signed and paid.</div></aside>"
+    },
+    {
+      "slug": "agreement",
+      "kind": "chapter",
+      "title": "Sign the management agreement",
+      "blurb": "Online, in two minutes.",
+      "body_md": "1. When our team sends your agreement it shows under **To do** and you get an email. Press **Read and sign**.\n2. Read the whole text: the management fee, your price limits, statements, payouts, expenses and how to end it.\n3. Tick that you agree, type your full name and press **Sign the agreement**. Your signed copy is kept under **Documents**, exactly as you signed it.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">When our team sends your agreement it shows under <b class=\"gd-ui\">To do</b> and you get an email. Press <b class=\"gd-ui\">Read and sign</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Read the whole text: the management fee, your price limits, statements, payouts, expenses and how to end it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Tick that you agree, type your full name and press <b class=\"gd-ui\">Sign the agreement</b>. Your signed copy is kept under <b class=\"gd-ui\">Documents</b>, exactly as you signed it.</div></li></ol></div>"
+    },
+    {
+      "slug": "live",
+      "kind": "chapter",
+      "title": "Going live",
+      "blurb": "Our team reviews every property before guests see it.",
+      "body_md": "1. Our team checks the details and the photos, usually within two business days.\n2. If something needs changing you get an email and the request shows on the property page. Make the changes and press **Send for review** again.\n3. When it is published you get an email and the page guests see is linked from your property.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Our team checks the details and the photos, usually within two business days.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">If something needs changing you get an email and the request shows on the property page. Make the changes and press <b class=\"gd-ui\">Send for review</b> again.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">When it is published you get an email and the page guests see is linked from your property.</div></li></ol></div>"
+    },
+    {
+      "slug": "stays",
+      "kind": "chapter",
+      "title": "Stays and your own nights",
+      "blurb": "Every stay, your share, and your own dates.",
+      "body_md": "1. We email you when a stay is confirmed, when one ends, and when one is cancelled or moved. A stay booked for the next two days also comes by text.\n2. **Stays** lists every stay with the nights, the guests and your share: the nightly revenue after discounts, less the management fee. You never see a guest's contact details or the taxes they pay.\n3. To stay at your own place, open the property and, under **Block your own stay**, pick free nights and press **Block my stay**. Your own nights cost nothing and are not on your statement.\n4. To take the property offline for repairs or a break, fill in **Take the property offline** and press **Ask to take it offline**. An Admin answers within one business day.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">We email you when a stay is confirmed, when one ends, and when one is cancelled or moved. A stay booked for the next two days also comes by text.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Stays</b> lists every stay with the nights, the guests and your share: the nightly revenue after discounts, less the management fee. You never see a guest&#39;s contact details or the taxes they pay.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">To stay at your own place, open the property and, under <b class=\"gd-ui\">Block your own stay</b>, pick free nights and press <b class=\"gd-ui\">Block my stay</b>. Your own nights cost nothing and are not on your statement.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">To take the property offline for repairs or a break, fill in <b class=\"gd-ui\">Take the property offline</b> and press <b class=\"gd-ui\">Ask to take it offline</b>. An Admin answers within one business day.</div></li></ol></div>"
+    },
+    {
+      "slug": "money",
+      "kind": "chapter",
+      "title": "Statements and payouts",
+      "blurb": "Once a month, checked by our Finance team.",
+      "body_md": "1. Early each month our Finance team checks and sends your statement for the month before: the stays that ended, the fee, damage guests paid for, expenses and the amount for you.\n2. Open **Statements** to read it. Press **Print or save as PDF** to keep a copy.\n3. Open **Payouts** and press **Set up payouts** once. You type your bank details on our payment provider's secure page; BOOOK never sees your account number.\n4. Each statement is paid to your payout account a few days after it is sent. Until your account is ready our Finance team pays you by bank transfer.\n\n> Watch out: When expenses in a month are more than your share, the difference carries to your next statement.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Early each month our Finance team checks and sends your statement for the month before: the stays that ended, the fee, damage guests paid for, expenses and the amount for you.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Statements</b> to read it. Press <b class=\"gd-ui\">Print or save as PDF</b> to keep a copy.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Payouts</b> and press <b class=\"gd-ui\">Set up payouts</b> once. You type your bank details on our payment provider&#39;s secure page; BOOOK never sees your account number.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Each statement is paid to your payout account a few days after it is sent. Until your account is ready our Finance team pays you by bank transfer.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Watch out</span><div>When expenses in a month are more than your share, the difference carries to your next statement.</div></aside>"
+    },
+    {
+      "slug": "updates",
+      "kind": "chapter",
+      "title": "Updates and your profile",
+      "blurb": "Everything we told you, in one place.",
+      "body_md": "1. **Updates** keeps every email we sent you, newest first. Press **Mark all as read** when you have read them.\n2. Urgent updates also come by text to the phone in **Profile**: a stay booked for tomorrow, a stay cancelled at short notice, or a payout that did not go through.\n3. Change your name, phone or company in **Profile** and press **Save**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Updates</b> keeps every email we sent you, newest first. Press <b class=\"gd-ui\">Mark all as read</b> when you have read them.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Urgent updates also come by text to the phone in <b class=\"gd-ui\">Profile</b>: a stay booked for tomorrow, a stay cancelled at short notice, or a payout that did not go through.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Change your name, phone or company in <b class=\"gd-ui\">Profile</b> and press <b class=\"gd-ui\">Save</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "trouble",
+      "kind": "reference",
+      "title": "If something goes wrong",
+      "blurb": "",
+      "body_md": "| What you see | What to do |\n| --- | --- |\n| \"No owner account for this address\" | Sign in with the email address we made your account with, or apply on the list your property page |\n| \"Before sending it\" with a list | Add what is listed, then press **Send for review** again |\n| \"Set the nightly price between your lowest and highest price\" | Change the price or your limits |\n| \"The agreement changed while it was open\" | Reload the page and read the newest text |\n| A payout did not go through | Open **Payouts** and press **Finish setting up payouts** |\n| No sign-in link arrives | Check spam; the link goes only to an address with an account |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">What you see</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>&quot;No owner account for this address&quot;</td><td>Sign in with the email address we made your account with, or apply on the list your property page</td></tr><tr><td>&quot;Before sending it&quot; with a list</td><td>Add what is listed, then press <b class=\"gd-ui\">Send for review</b> again</td></tr><tr><td>&quot;Set the nightly price between your lowest and highest price&quot;</td><td>Change the price or your limits</td></tr><tr><td>&quot;The agreement changed while it was open&quot;</td><td>Reload the page and read the newest text</td></tr><tr><td>A payout did not go through</td><td>Open <b class=\"gd-ui\">Payouts</b> and press <b class=\"gd-ui\">Finish setting up payouts</b></td></tr><tr><td>No sign-in link arrives</td><td>Check spam; the link goes only to an address with an account</td></tr></tbody></table></div>"
+    }
+  ]
+}

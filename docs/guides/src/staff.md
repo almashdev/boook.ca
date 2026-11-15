@@ -83,6 +83,33 @@ sort: 1
 3. **Activity** shows what happened, newest first, with ids and never contact details.
 4. See something wrong? Open **Report a problem**, say what you did, what you expected and what happened, and press **Send the report**.
 
+## Property owners {#owners}
+> blurb: Applications, accounts, agreements and reviews.
+
+1. **Owners** lists the applications from the list your property page, the properties sent for review and every owner.
+2. Sales: call the applicant, then press **Make the owner account**. The owner gets a welcome email that signs them in.
+3. Open the owner and use **Send the management agreement** for one property or all of them. A fee above the table needs a reason.
+4. Operations: open a property under properties to review, check the details, the photos and **Same address as another listing**, then press **Publish it** or write what to change and press **Ask for changes**.
+5. To move a guest to another place (the owner took theirs offline, or a problem at the place), open the stay and use **Move the stay**. The guest and both owners are told.
+
+> Watch out: An owner never sees a guest's contact details, the taxes or the cleaning fee. Do not send them by email either.
+
+## Statements, payouts and expenses (Finance) {#statements}
+> blurb: Monthly owner statements and money out.
+
+1. On the statement day the site drafts last month's statements and gives Finance a To do. Open **Statements**, open each draft and check every stay, the fee, the expenses and the total.
+2. Press **Send to the owner**. The owner is emailed, the statement is kept in their account and its payout is queued.
+3. **Expenses**: add repairs and supplies with **Add the expense**. Charged to the owner, they come off the next statement and the owner is told.
+4. **Payouts**: the site sends each payout to the person's payout account when its hold ends. For a person with no payout account, pay by bank transfer, type the reference and press **Record as paid**.
+5. A refund above the Finance limit waits on **Approvals** for an Admin other than you.
+
+## Referral partners {#partners}
+> blurb: Links, partner pages and commissions.
+
+1. **Partners** lists applications, commissions and every partner.
+2. Sales: press **Make them a partner**. The partner gets their link and their private partner page by email. **Email a new page link** replaces a link that got out.
+3. Finance: a commission is approved only after the partner signed their agreement. Press **Approve** to queue its payout, or write why and press **Void**.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 > blurb: Quick answers.
@@ -95,4 +122,7 @@ sort: 1
 | The guest says the offer has ended | Send a new offer from the request |
 | A guest's ID is unreadable | Press **Ask for it again** with what is wrong |
 | A lead says a colleague has it open | Check with them before you call or write |
+| "Not yet" when publishing a property | Read what is missing; the owner adds it, or the agreement is still to sign |
+| A refund says it waits for an Admin | It is above the Finance limit; an Admin decides on **Approvals** |
+| A payout failed | Check the person's payout account, or pay by bank transfer and press **Record as paid** |
 | A page shows an error after an update | It reloads once by itself; if it stays, use **Report a problem** |
