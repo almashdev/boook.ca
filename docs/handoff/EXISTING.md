@@ -79,3 +79,30 @@ Vercel Analytics and Speed Insights, Unsplash image URLs, `wa.me` links (6 place
 | 56 sample listings | Keep as sample items only (flagged, out of search) until real ones are loaded. |
 | Testimonials | Remove until real reviews exist (Reviews rows). |
 | Vercel analytics, unused hero, shadcn starter, unused API route | Remove. |
+
+## Side branches on GitHub
+
+Read 2026-11-15. The inventory above is of `main` at `3fd5af02`; these branches were checked against it and against `almash-rebuild`.
+
+### Side branch claude/review-boook-project-SmWPu
+Its last commit (`14c2fd7`, "Improvements from second prompt review") is already in `main`, so everything on it is covered by the inventory above and by `almash-rebuild`. Nothing to port.
+
+### Side branch v0/info-b03afaa7
+Its last commit (`c8bba00`, "Add README.md") is the base `main` grew from, so it is fully in `main`. Nothing to port.
+
+### Side branch boook-site-changes
+One v0 commit (`0dda462`, "restructure BOOOK site with new components and animations"), 12 March 2026, never merged; `main` then rebuilt the same pages its own way two days later. Item by item:
+
+| Item on the branch | Decision |
+|---|---|
+| Split CTA banner (Start Earning for owners, Browse and Book for guests) with slide-in motion | Already in almash-rebuild (`src/features/site/home/cta-banner.tsx`, same copy and motion). |
+| Stats as a scrolling marquee ("7+ Years Property Rental ... GTA + USA Markets") | Already in almash-rebuild (`social-proof.tsx`, CSS marquee that pauses on hover). |
+| How it works on black, "You List, We Manage, You Earn" with short copy | Already in almash-rebuild (`how-it-works.tsx`, same copy). |
+| Services cards with the short copy ("Full-service Airbnb management. Listing to payout." and the rest) | Already in almash-rebuild (`services-section.tsx`). |
+| TripleO divider (three small circles) between sections | Already in almash-rebuild (`TripleO`, used on the home page and the footer). |
+| Gold middle O in the wordmark in the nav | Already in almash-rebuild (wordmark with the gold O on the site, the 404 page and statements). |
+| WhatsApp button: brand icon, appears after 3 seconds, "Chat with us" tooltip | Already in almash-rebuild (`whatsapp-button.tsx`), wired to the shared number from settings instead of the branch's placeholder number. |
+| Income calculator, property and vehicle tabs with the same defaults | Already in almash-rebuild (`Calculator.tsx`, numbers from Admin settings). |
+| Footer links to `/owners#property-owners`, `#vehicle-owners`, `#investors`, `/book`, `/#calculator` | Already in almash-rebuild (footer and owners page sections). |
+| Older word-reel hero (`hero-animation.tsx`, words night to experience, GSAP pinned scroll) | Not worth porting: superseded by the hero `main` and almash-rebuild use (same reel, ending in the gold O and the wordmark). |
+| New testimonials (named people, five stars) | Not worth porting: invented reviews (quality note 4); removed until real reviews exist. |
