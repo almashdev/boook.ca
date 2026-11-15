@@ -62,3 +62,5 @@ PART|Company statement draft job, expenses, chart of accounts, exports|draft job
 PART|Company statement sections and PDFs|sections on a printable page; no PDF file (0034)
 DONE|Commission base: what comes off on refunds|refunds come off the base; a change after approval is an adjustment line (0034)
 DONE|Role KPI targets|kpi_targets setting per role (0034)
+DONE|Rewards (loyalty)|BOOOK Rewards: points on nights, codes, tiers by 12-month points, birthday and holiday savings, expiry; /rewards, account, Admin (0036)
+DONE|Renter rewards|tiers Gold, Platinum, Black with perks; Black yearly credit; discounts paid from BOOOK's share, never the owner's (0036)

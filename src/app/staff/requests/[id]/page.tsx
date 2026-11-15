@@ -18,7 +18,7 @@ type Detail = { id: string; number: string; status: string; check_in: string; ch
   offers: Array<{ id: string; status: string; total_cents: number; deposit_cents: number; sent_at: string; expires_at: string; token: string; lines: Line[]; by: string | null }>;
   signature: { signer_name: string; signed_at: string; method: string; sha256: string; version: string } | null;
   payments: Array<{ id: string; kind: string; method: string; amount_cents: number; captured_cents: number; status: string; provider: string; note: string | null; at: string; by: string | null }>; notes: Array<{ at: string; body: string; author: string | null; via: string }> };
-type Ops = { sales: { id: string; name: string } | null; helped: string[]; sales_people: Array<{ id: string; name: string }>; turnover: { id: string; status: string; due_at: string; damage_found: boolean; notes: string | null; assignee: string | null; photos: Array<{ id: string; kind: string }> } | null;
+type Ops = { rewards: { tier: string; balance: number; perks: string[]; occasion: { pct: number; tier: string; why: string } | null; codes: string[] } | null; sales: { id: string; name: string } | null; helped: string[]; sales_people: Array<{ id: string; name: string }>; turnover: { id: string; status: string; due_at: string; damage_found: boolean; notes: string | null; assignee: string | null; photos: Array<{ id: string; kind: string }> } | null;
   charges: Array<{ id: string; kind: string; amount_cents: number | null; reason: string; status: string; at: string; mine: boolean; by: string | null; decided_by: string | null; note: string | null }>;
   hold_cents: number | null; capture_limit_cents: number; guest_id: { status: string; reason: string | null; submitted_at: string; reviewed_at: string | null; by: string | null; files: string[] } | null; claims: Array<{ id: string; amount_cents: number; reason: string; status: string; outside_ref: string | null; reply: string | null; paid_cents: number | null; paid_ref: string | null; mine: boolean; by: string | null; at: string; sent_at: string | null }>;
   issues: Array<{ id: string; label: string; urgent: boolean; status: string; at: string }>; id_required: boolean };
@@ -61,7 +61,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       <form action={offerSend} className="grid md:grid-cols-4 gap-3 max-w-3xl items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">Discount (dollars)<input name="discount" type="number" min="0" step="0.01" className={input} /></label>
         <label className="text-sm">Discount reason<input name="discount_label" maxLength={60} className={input} /></label>
-        <label className="text-sm">Prize code<input name="code" placeholder="BOOOK-XXXXXX" className={input} /></label>
+        <label className="text-sm">Prize or rewards code<input name="code" placeholder="BOOOK-XXXXXX or RW-XXXXXX" className={input} /></label>
         <label className="text-sm">Open for (hours)<input name="hours" type="number" min="1" max="720" placeholder="48" className={input} /></label>
         <label className="text-sm md:col-span-4">Message to the guest (optional)<textarea name="message" rows={2} maxLength={4000} className={input} /></label>
         <div className="md:col-span-4"><button className={btn}>Send the offer</button></div></form>
@@ -153,6 +153,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       <p className="text-xs text-[var(--text-2)] mt-2">Finance takes a charge from the damage deposit hold or waives it. The hold is released only when every charge is decided.</p></Card>}
     {r.source !== 'owner' && <Card title="Credit and thanks">
       <p className="text-sm">Credited to <strong>{r.ops.sales?.name ?? 'nobody yet'}</strong>. {r.ops.sales ? '' : 'The first Sales person to send an offer is credited.'}</p>
+      {r.ops.rewards && <p className="text-sm">Rewards: <strong>{r.ops.rewards.tier}</strong>, {r.ops.rewards.balance} points{r.ops.rewards.codes.length > 0 ? `, open codes ${r.ops.rewards.codes.join(', ')}` : ''}.
+        {r.ops.rewards.occasion ? ` This stay includes the guest's ${r.ops.rewards.occasion.why}: ${r.ops.rewards.occasion.pct}% off the nights is added to the offer by itself.` : ''}{r.ops.rewards.perks.length > 0 ? ` Perks: ${r.ops.rewards.perks.join('; ')}.` : ''}</p>}
       {r.ops.helped.length > 0 && <p className="text-sm text-[var(--text-2)]">Helped by {r.ops.helped.join(', ')}.</p>}
       {r.role === 'admin' && <form action={creditSet} className="grid sm:grid-cols-4 gap-2 items-end mt-2"><input type="hidden" name="back" value={`/staff/requests/${r.id}`} /><input type="hidden" name="id" value={r.id} />
         <label className="text-sm">Credit to<select name="staff_id" defaultValue={r.ops.sales?.id ?? ''} className={input}><option value="">Nobody</option>{r.ops.sales_people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>

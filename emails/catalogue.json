@@ -67,5 +67,9 @@
   {"code": "owner_maintenance", "to": "owner", "category": "transactional", "when": "A repair is added at the owner's property, and when it is done"},
   {"code": "owner_review", "to": "owner", "category": "transactional", "when": "A guest reviews the owner's property"},
   {"code": "chat_reply_visitor", "to": "customer", "category": "transactional", "when": "Staff reply in the site chat to a visitor who left an email and is not on the page"},
-  {"code": "chat_transcript", "to": "customer", "category": "transactional", "when": "A site chat closes and the visitor left an email"}
+  {"code": "chat_transcript", "to": "customer", "category": "transactional", "when": "A site chat closes and the visitor left an email"},
+  {"code": "rewards_earned", "to": "guest", "category": "transactional", "when": "Points arrive: a completed stay, the birthday, or points an Admin added"},
+  {"code": "rewards_tier_up", "to": "guest", "category": "transactional", "when": "The guest reaches a higher BOOOK Rewards tier"},
+  {"code": "rewards_code", "to": "guest", "category": "transactional", "when": "The guest turns points into a code, or a Black member's yearly credit is made"},
+  {"code": "rewards_expiring", "to": "guest", "category": "transactional", "when": "Points end in a month (12 months after the last stay or code)"}
 ]

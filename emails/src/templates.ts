@@ -34,6 +34,7 @@ type Builder<T> = (d: T, c: Ctx) => { subject: string; category: Category; block
 const WHY_OWNER = 'You are getting this email because you have an owner account with BOOOK.';
 const WHY_CHAT = 'You are getting this email because you wrote to us in the chat on boook.ca and gave this address.';
 const WHY_PARTNER = 'You are getting this email because you are a BOOOK referral partner.';
+const WHY_REWARDS = 'You are getting this email because you are a member of BOOOK Rewards through your stays with us.';
 /** One notice email: the moment's own words, its facts, and the button to the page in the account. */
 const notice = (label: string, why: string, fallback = '/owner') => ((d, c) => ({ subject: d.title, category: 'transactional', block: {
   heading: d.title, lines: [hi(d.name), d.body], quote: d.note ?? d.reason ?? null, facts: d.facts, button: { label, href: `${c.origin}${d.url ?? fallback}` }, why } })) as Builder<NoticeData>;
@@ -159,6 +160,10 @@ export const TEMPLATES = {
   owner_issue_reported: notice('Open my owner account', WHY_OWNER),
   owner_maintenance: notice('Open my owner account', WHY_OWNER),
   owner_review: notice('Open my owner account', WHY_OWNER),
+  rewards_earned: notice('See my points', WHY_REWARDS, '/account/rewards'),
+  rewards_tier_up: notice('See my perks', WHY_REWARDS, '/account/rewards'),
+  rewards_code: notice('See my code', WHY_REWARDS, '/account/rewards'),
+  rewards_expiring: notice('Use my points', WHY_REWARDS, '/account/rewards'),
   chat_reply_visitor: ((d, c) => ({ subject: 'A reply from BOOOK', category: 'transactional', block: {
     heading: 'We replied to your message', lines: [hi(d.name), 'Here is our answer to the message you sent in the chat on boook.ca. Reply to this email or open the chat on the site to keep talking.'],
     quote: d.body, button: { label: 'Open boook.ca', href: `${c.origin}${d.page ?? '/'}` }, why: WHY_CHAT } })) as Builder<ChatMail>,
@@ -183,7 +188,7 @@ export const NOTICE_CODES = ['owner_agreement_ready', 'owner_agreement_signed', 
   'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided',
   'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',
   'stay_checked_in', 'stay_checked_out', 'stay_issue_received', 'stay_issue_update', 'damage_claim', 'damage_claim_settled', 'review_request', 'review_replied', 'chat_reply',
-  'owner_issue_reported', 'owner_maintenance', 'owner_review'] as const satisfies readonly Code[];
+  'owner_issue_reported', 'owner_maintenance', 'owner_review', 'rewards_earned', 'rewards_tier_up', 'rewards_code', 'rewards_expiring'] as const satisfies readonly Code[];
 export function render<K extends Code>(code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], c: Ctx): Mail {
   const b = (TEMPLATES[code] as Builder<unknown>)(data, c);
   return { subject: b.subject, category: b.category, html: layout(b.block, c), text: plain(b.block, c) };

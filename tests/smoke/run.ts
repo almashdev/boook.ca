@@ -77,7 +77,7 @@ async function main() {
   check('private pages are noindex', ((await get('/staff')).headers.get('x-robots-tag') ?? '').includes('noindex'));
 
   // ---------------------------------------------------------------- pages, redirects, 404
-  const pages = ['/', '/book', '/owners', '/contact', '/terms', '/privacy', '/about', '/faq', '/guide', '/careers', '/rentals', '/book/smoke-loft-one', '/rentals/loft/toronto', '/rentals/loft/king-west', '/rentals/loft/monthly/toronto', '/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt', '/og?title=Test'];
+  const pages = ['/', '/book', '/owners', '/contact', '/terms', '/privacy', '/about', '/faq', '/guide', '/rewards', '/careers', '/rentals', '/book/smoke-loft-one', '/rentals/loft/toronto', '/rentals/loft/king-west', '/rentals/loft/monthly/toronto', '/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt', '/og?title=Test'];
   const bodies = new Map<string, string>();
   for (const p of pages) { const r = await get(p); bodies.set(p, r.headers.get('content-type')?.startsWith('image') ? '' : await r.text()); check(`GET ${p} answers 200`, r.status === 200, `got ${r.status}`); }
   for (const [from, to] of [['/for-owners', '/owners'], ['/for-vehicles', '/owners'], ['/for-investors', '/owners'], ['/concierge', '/book'], ['/calculator', '/#calculator']] as const) {
@@ -379,6 +379,13 @@ async function main() {
   check('the company statement downloads as a spreadsheet', csv.status === 200 && (csv.headers.get('content-type') ?? '').startsWith('text/csv') && (await csv.text()).startsWith('Section,Item,Value'));
   check('the export refuses a bad month', (await as('/staff/company/export?month=nope')).status === 404);
   { const u = await get(`/staff/company/export?month=${lm}`); check('the export needs a signed-in staff member', u.status >= 300 && u.status < 400, `got ${u.status}`); }
+
+  // ---------------------------------------------------------------- R4 BOOOK Rewards
+  const rw = await get('/rewards'); const rwHtml = await rw.text();
+  check('the Rewards page answers with one h1 and its FAQ markup', rw.status === 200 && (rwHtml.match(/<h1/g) ?? []).length === 1 && rwHtml.includes('FAQPage') && rwHtml.includes('Platinum'));
+  check('the Rewards page is in the sitemap and the footer', (await (await get('/sitemap.xml')).text()).includes('/rewards') && rwHtml.includes('href="/rewards"'));
+  { const r = await asGuest('/account/rewards'); const b = await r.text(); check('the guest sees their rewards', r.status === 200 && b.includes('Your rewards') && b.includes('Member')); }
+  { const r = await as('/admin/rewards'); check('Admin Rewards answers 200', r.status === 200 && (await r.text()).includes('Tiers and perks')); }
 
   // ---------------------------------------------------------------- R2a: the store app shell
   const APP_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 BoookApp/1 ios';
