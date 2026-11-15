@@ -115,3 +115,22 @@ export async function chatSend(f: FormData) {
   try { await rpc('account_chat_send', { p_session: g.session, p_number: number, p_body: s(f, 'body') }); } catch (e) { fail(back, e); }
   redirect(`${back}?sent=1#messages`);
 }
+
+// ---------------------------------------------------------------- BOOOK Rewards
+export async function rewardsRedeem(f: FormData) {
+  const g = await requireGuest('/account/rewards');
+  let code = '';
+  try { code = (await rpc<{ code: string }>('account_rewards_redeem', { p_session: g.session, p_points: Number(s(f, 'points')) || 0 })).code; } catch (e) { fail('/account/rewards', e); }
+  redirect(`/account/rewards?code=${encodeURIComponent(code)}`);
+}
+export async function rewardsCancel(f: FormData) {
+  const g = await requireGuest('/account/rewards');
+  try { await rpc('account_rewards_cancel', { p_session: g.session, p_code: s(f, 'code') }); } catch (e) { fail('/account/rewards', e); }
+  redirect('/account/rewards?ok=1');
+}
+export async function rewardsBirthday(f: FormData) {
+  const g = await requireGuest('/account/rewards');
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(s(f, 'birthday')) ? s(f, 'birthday') : null;
+  try { await rpc('account_birthday', { p_session: g.session, p_day: day }); } catch (e) { fail('/account/rewards', e); }
+  redirect('/account/rewards?ok=1');
+}

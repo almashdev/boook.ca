@@ -10,6 +10,7 @@ const footerLinks = {
     { href: "/owners", label: "For Owners" },
     { href: "/list-your-property", label: "List your property" },
     { href: "/partners", label: "Referral partners" },
+    { href: "/rewards", label: "BOOOK Rewards" },
     { href: "/about", label: "About" },
     { href: "/faq", label: "FAQ" },
     { href: "/guide", label: "Guest guide" },
