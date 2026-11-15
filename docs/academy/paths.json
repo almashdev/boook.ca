@@ -12,7 +12,8 @@
         "requests-and-offers",
         "money-and-holds",
         "guest-id-and-privacy",
-        "admin-tools"
+        "admin-tools",
+        "owners-and-statements"
       ]
     },
     {
@@ -25,7 +26,8 @@
       "sections": [
         "portal-basics",
         "leads-and-line",
-        "requests-and-offers"
+        "requests-and-offers",
+        "owners-and-statements"
       ]
     },
     {
@@ -52,7 +54,8 @@
       "sections": [
         "portal-basics",
         "calendar-and-stays",
-        "leads-and-line"
+        "leads-and-line",
+        "owners-and-statements"
       ]
     },
     {
@@ -65,7 +68,8 @@
       "sections": [
         "portal-basics",
         "requests-and-offers",
-        "money-and-holds"
+        "money-and-holds",
+        "owners-and-statements"
       ]
     },
     {
@@ -107,7 +111,8 @@
         "portal-basics",
         "calendar-and-stays",
         "turnovers",
-        "guest-id-and-privacy"
+        "guest-id-and-privacy",
+        "owners-and-statements"
       ]
     }
   ]

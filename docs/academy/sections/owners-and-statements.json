@@ -1,0 +1,124 @@
+{
+  "slug": "owners-and-statements",
+  "title": "Property owners and their money",
+  "blurb": "Applications, agreements, reviews, statements, payouts and partners.",
+  "lessons": [
+    {
+      "title": "From application to a live property",
+      "scenes": [
+        {
+          "caption": "An owner applies on the list your property page. Sales call them, then make the owner account; the owner gets a welcome email that signs them in."
+        },
+        {
+          "caption": "The owner adds the property address first, then the rooms, the words and at least five real photos, and sends it for review.",
+          "points": [
+            "The exact address stays private"
+          ]
+        },
+        {
+          "caption": "Staff send the management agreement; the owner signs it online. Operations check the property and publish it or ask for changes."
+        }
+      ]
+    },
+    {
+      "title": "What an owner sees",
+      "scenes": [
+        {
+          "caption": "Owners see each stay's dates, nights, guests and their share: nightly revenue after discounts, less the management fee.",
+          "points": [
+            "Never the guest's contact, the taxes or the cleaning fee"
+          ]
+        },
+        {
+          "caption": "Owners block their own nights at $0 and can ask to take a property offline; an Admin decides, and the stays on those dates are moved or cancelled."
+        }
+      ]
+    },
+    {
+      "title": "Statements, payouts and partners",
+      "scenes": [
+        {
+          "caption": "On the statement day last month's statements are drafted. Finance checks each one and sends it; sending queues the payout."
+        },
+        {
+          "caption": "Payouts go to the person's payout account at the payment provider. Without one, Finance pays by bank transfer and records the reference."
+        },
+        {
+          "caption": "Referral partners share their own link. A commission is approved by Finance only after the partner signed their agreement."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "What does an owner see about a stay at their property?",
+      "options": [
+        "The guest's email and phone",
+        "Dates, nights, guests and their share",
+        "The taxes and the cleaning fee"
+      ],
+      "answer": 1,
+      "explain": "Owner fee privacy: never the guest's contact or guest-side fees."
+    },
+    {
+      "prompt": "Who can publish an owner's property?",
+      "options": [
+        "Operations or Admin, after review",
+        "Sales",
+        "The owner"
+      ],
+      "answer": 0,
+      "explain": "Operations check the details and the photos first."
+    },
+    {
+      "prompt": "What must be done before a property can go live?",
+      "options": [
+        "Nothing",
+        "The management agreement is signed",
+        "The first payout is sent"
+      ],
+      "answer": 1,
+      "explain": "Publishing is refused until it is signed, with the photos and details in."
+    },
+    {
+      "prompt": "A statement draft is ready. Who sends it?",
+      "options": [
+        "The tick, by itself",
+        "Finance, after checking it",
+        "Sales"
+      ],
+      "answer": 1,
+      "explain": "Every statement is checked by Finance before it goes to the owner."
+    },
+    {
+      "prompt": "A refund is above the Finance limit. What happens?",
+      "options": [
+        "It is refused",
+        "It waits for an Admin other than the person who asked",
+        "It is sent at once"
+      ],
+      "answer": 1,
+      "explain": "Two people decide large refunds."
+    },
+    {
+      "prompt": "An owner has no payout account and a payout is due. What do you do?",
+      "options": [
+        "Wait",
+        "Pay by bank transfer and press Record as paid",
+        "Cancel the payout"
+      ],
+      "answer": 1,
+      "explain": "The owner is also asked to set up payouts."
+    },
+    {
+      "prompt": "When can Finance approve a partner commission?",
+      "options": [
+        "After the partner signed their agreement",
+        "Any time",
+        "Only at month end"
+      ],
+      "answer": 0,
+      "explain": "The database refuses it before the agreement is signed."
+    }
+  ]
+}

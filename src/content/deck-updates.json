@@ -1,5 +1,19 @@
 [
   {
+    "id": "r4",
+    "title": "R4: property owners",
+    "date": "2026-11-15",
+    "summary": "Release 4 opens BOOOK to property owners: an online application, an owner account, the management agreement signed online, monthly statements checked by Finance and payouts to the owner's own payout account, plus referral partners with their own links.",
+    "points": [
+      "Owner application: /list-your-property (indexed, Service and FAQ JSON-LD) with the application form; the application is a lead for Sales with a To do and an alert; the applicant gets a branded email",
+      "Owner account: /owner: Overview with To do, Stays, Statements, Payouts, Documents, Updates, Profile. Sign-in is the same emailed link as guests; the welcome email's first link works for 7 days",
+      "Add a property: Address first (street address, city, kind), then the rooms, the words, the owner's lowest and highest nightly price and the photos (cover, order, remove; at least 5). \"Before it...",
+      "Management agreement: Sent by Sales or Admin per property or for all; the text is made and frozen when sent (fee, limits, cleaning and damage terms, payout days, expense limit) and signed online...",
+      "Listing review: Operations publish a property only when nothing is missing and the agreement is signed, or send it back with what to change; same-address listings are flagged",
+      "Owner fee privacy: Owners read each stay's dates, nights, guests (first name) and their share; never the guest's contact, taxes, cleaning fee or the guest total (DB test)"
+    ]
+  },
+  {
     "id": "r3",
     "title": "R3: operations (in progress)",
     "date": "2026-11-13",
@@ -11,6 +25,17 @@
       "Late check-out: Notice and fee",
       "Sales and leads: Sales see the leads they own and the open pool; a lead another person owns stays theirs. Sales take an open lead only for themselves. The hub shows a Sales person the same",
       "Calls: Call on the shared line on a lead opens the call in the Almash hub's browser phone from the shared number; your own number is never used"
+    ]
+  },
+  {
+    "id": "r3-1",
+    "title": "Release 3.1: About, FAQ and guest guide pages; terms and privacy rewritten; kit 0.1.7",
+    "date": "2026-11-15",
+    "summary": "Built 2026-11-15. Schema marker unchanged. Change record: docs/changes/2026-11-15-r3-1-pages.md.",
+    "points": [
+      "About, FAQ (with FAQPage structured data) and the guest guide (the written guest chapters, public at /guide) are new pages, in the footer, the sitemap and llms.txt. /about is a page again instead...",
+      "Terms of service and the privacy policy are rewritten for stays: requests and offers, the stay agreement, the deposit hold, photo ID and when it is deleted, late check-out, cancellations, owners,...",
+      "No crawler is restricted; the Search Console and Bing verification slot; pages survive browser translation (kit 0.1.7). The footer year is the current year."
     ]
   },
   {
