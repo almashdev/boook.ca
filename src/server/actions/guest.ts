@@ -55,7 +55,7 @@ export async function signInLink(f: FormData) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) redirect(`/account/sign-in?error=${encodeURIComponent('Type the email address you used for your stay.')}`);
   try {
     const r = await rpc<{ token: string; email: string; name: string | null } | null>('account_link_start', { p_email: email, p_rate_key: await ipKey() });
-    if (r) await queueMail(r.email, 'account_sign_in', { name: r.name, url: `/account-link/${r.token}${next.startsWith('/account') ? `?next=${encodeURIComponent(next)}` : ''}` });
+    if (r) await queueMail(r.email, 'account_sign_in', { name: r.name, url: `/account-link/${r.token}${next.startsWith('/account') || next.startsWith('/owner') ? `?next=${encodeURIComponent(next)}` : ''}` });
   } catch (e) { fail('/account/sign-in', e); }
   redirect('/account/sign-in?sent=1');
 }
