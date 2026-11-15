@@ -1,7 +1,7 @@
 // The email check (CI step): every code in the catalogue has a template and the reverse; every template renders in
 // BOOOK's own theme with no other brand's name; escaping holds; no long dashes; no personal data in staff mail.
 import { readFileSync } from 'node:fs';
-import { render, TEMPLATES, type Code } from './src/templates.ts';
+import { NOTICE_CODES, render, TEMPLATES, type Code } from './src/templates.ts';
 import { THEME } from './src/theme.ts';
 
 const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as Array<{ code: string; category: string }>;
@@ -19,9 +19,8 @@ const SAMPLE = {
   staff_enquiry_new: { source: 'contact form', url: '/staff/leads/x' },
   stay_moved: mail, owner_application_received: { name: 'Olga' }, partner_application_received: { name: 'Paula' }, owner_welcome: { name: 'Olga', url: '/account-link/abc?next=/owner' },
   partner_welcome: { name: 'Paula <b>Guest</b>', portal: '/partners/portal/x/y', link: '/r/paula1234' },
-  ...Object.fromEntries((['owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_property_live', 'owner_stay_new', 'owner_stay_changed', 'owner_stay_completed',
-    'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided', 'partner_commission_earned', 'partner_commission_approved',
-    'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed'] as const).map((k) => [k, { name: 'Olga <b>Guest</b>', title: 'Your statement for October 2026 is ready', body: 'Line <two>', url: '/owner/statements/x', facts: [['Amount for you', '$404.50']], note: 'Line <two>' }]))
+  chat_reply_visitor: { name: 'Pat <b>Guest</b>', body: 'Line <two>', page: '/book' }, chat_transcript: { name: 'Pat', lines: [['Pat', 'Do you allow dogs?'], ['Gwen', 'Line <two>']] },
+  ...Object.fromEntries((NOTICE_CODES ).map((k) => [k, { name: 'Olga <b>Guest</b>', title: 'Your statement for October 2026 is ready', body: 'Line <two>', url: '/owner/statements/x', facts: [['Amount for you', '$404.50']], note: 'Line <two>' }]))
 } as Record<Code, unknown>;
 const OTHER_BRANDS = /carmacars|almash|zillions|cleanguys|adrunners|tokenrocket|piggybank|buyback|ajar/i;
 const problems: string[] = [];

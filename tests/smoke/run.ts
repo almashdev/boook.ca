@@ -336,6 +336,37 @@ async function main() {
   const tickMoney = await (await fetch(`${BASE}/api/tick?job=owner-money`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ name: string; ok: boolean; error?: string }> };
   check('the statements and payouts jobs run', tickMoney.ran.every((j) => j.ok) && (await (await fetch(`${BASE}/api/tick?job=payouts`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ ok: boolean }> }).ran.every((j) => j.ok), JSON.stringify(tickMoney));
 
+  // ---------------------------------------------------------------- R3 leftovers: problems, chat, reviews, maintenance
+  const stayNow = await (await asGuest(`/account/stays/${rj.number}`)).text();
+  check('the stay page offers Report a problem and Messages', stayNow.includes('Report a problem') && stayNow.includes('Send the report') && stayNow.includes('Messages'));
+  const ifd = new FormData(); ifd.set('number', rj.number!); ifd.set('category', 'wifi'); ifd.set('body', 'The wifi password on the card does not work.'); ifd.append('photos', new Blob([jpg], { type: 'image/jpeg' }), 'wifi.jpg');
+  const rep = await fetch(`${BASE}/api/account/issue`, { method: 'POST', redirect: 'manual', headers: { cookie: guestCookie, origin: BASE }, body: ifd });
+  check('a guest reports a problem with a photo from the stay page', rep.status === 303 && (rep.headers.get('location') ?? '').includes('reported=1') && sql(`select count(*) from app.stay_file where kind = 'issue_photo'`) === '1', rep.headers.get('location') ?? '');
+  check('a visitor who is not signed in cannot report a problem', ((await fetch(`${BASE}/api/account/issue`, { method: 'POST', redirect: 'manual', headers: { origin: BASE }, body: ifd })).headers.get('location') ?? '').includes('/account/sign-in'));
+  const issueId = sql(`select id from app.stay_issue order by created_at desc limit 1`);
+  door('staff_do', 'issue_update', { id: issueId, status: 'resolved', reply: 'The new password is on the fridge. Sorry about that.' });
+  check('the guest reads the answer on the stay page', (await (await asGuest(`/account/stays/${rj.number}`)).text()).includes('The new password is on the fridge'));
+  const chat1 = await fetch(`${BASE}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '203.0.113.61' }, body: JSON.stringify({ body: 'Do you take pets?', name: 'Vic', page: '/book' }) });
+  const chatCookie = (chat1.headers.getSetCookie().find((c) => c.startsWith('bk_chat=')) ?? '').split(';')[0]!;
+  const chatJ = await chat1.json() as { messages: Array<{ body: string }> };
+  check('the site chat takes a visitor message and keeps it on the device', chat1.status === 200 && !!chatCookie && chatJ.messages.length === 1 && sql(`select count(*) from app.chat_thread where visitor_key is not null`) === '1');
+  const thread = sql(`select id from app.chat_thread where visitor_key is not null`);
+  door('staff_do', 'chat_reply', { id: thread, body: 'Small pets are welcome at most places.' });
+  const chatBack = await (await get('/api/chat', { headers: { cookie: chatCookie } })).json() as { messages: Array<{ author: string }> };
+  check('the visitor reads the staff reply in the chat box', chatBack.messages.length === 2 && chatBack.messages[1]!.author === 'staff');
+  check('another device does not see that chat', ((await (await get('/api/chat')).json()) as { messages: unknown[] }).messages.length === 0);
+  door('staff_do', 'review_add', { listing_id: listingId, source: 'google', rating: '5', author: 'Rita Reviewer', url: 'https://example.test/review/smoke', body: 'Spotless loft and a quick team.' });
+  const reviewed = await (await get('/book/smoke-loft-one')).text();
+  check('a real review shows on the place page with its source and rating markup', reviewed.includes('Spotless loft and a quick team.') && reviewed.includes('from Google') && /"aggregateRating":\{"@type":"AggregateRating","ratingValue":5,"reviewCount":1/.test(reviewed));
+  check('a place with no reviews has no rating markup', !(await (await get('/book/smoke-loft-two')).text()).includes('AggregateRating'));
+  door('staff_do', 'maint_add', { listing_id: listingId, title: 'Replace the hallway bulb', priority: 'normal' });
+  await runTick('guest-ops');
+  for (const p of ['/staff/issues', `/staff/issues/${issueId}`, '/staff/maintenance', '/staff/reviews', '/staff/inbox', `/staff/inbox/${thread}`]) {
+    const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`);
+  }
+  await runTick('notices');
+  check('guest notices are emailed in the BOOOK theme', sql(`select count(*) from app.notification_outbox where to_address = 'gina@example.test' and subject in ('We have your report: wifi', 'Fixed: wifi') and html like '%#C9A84C%'`) === '2');
+
   // ---------------------------------------------------------------- R2a: the store app shell
   const APP_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 BoookApp/1 ios';
   const inApp = await (await get('/book', { headers: { 'user-agent': APP_UA } })).text();

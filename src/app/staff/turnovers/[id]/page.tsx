@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when, words } from '@/features/portal/ui';
-import { turnoverAssign, turnoverCheck, turnoverDone, turnoverStart } from '@/server/actions/staff';
+import { maintAdd, turnoverAssign, turnoverCheck, turnoverDone, turnoverStart } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
 type Detail = { id: string; status: string; due_at: string; checklist: Array<{ item: string; done: boolean }>; damage_found: boolean; notes: string | null; started_at: string | null; done_at: string | null;
@@ -53,6 +53,11 @@ export default async function TurnoverPage({ params, searchParams }: { params: P
         <label className="text-sm flex items-center gap-2"><input type="checkbox" name="damage" /> I found damage or something missing</label>
         <label className="text-sm">What and where (needed with damage; add a damage photo above)<textarea name="notes" rows={3} maxLength={2000} className={input} /></label>
         <div><button className={btn}>The place is ready</button></div></form></Card>}
+    {t.status !== 'open' && <Card title="Report a repair">
+      <form action={maintAdd} className="grid gap-2"><input type="hidden" name="turnover_id" value={t.id} /><input type="hidden" name="back" value={back} />
+        <label className="text-sm">What needs fixing (a dripping tap, a broken blind, a light out)<input name="title" required minLength={3} maxLength={160} className={input} /></label>
+        <label className="text-sm">How urgent<select name="priority" defaultValue="normal" className={input}><option value="urgent">Urgent: the next guests cannot use it</option><option value="normal">Normal</option><option value="low">Low</option></select></label>
+        <div><button className={btn2}>Send to Operations</button></div></form></Card>}
     {t.status === 'done' && <Card title="Done" warn={t.damage_found}><p className="text-sm">Finished {when(t.done_at)}.{t.damage_found ? ' Damage reported; Finance decides the charge.' : ' No damage reported.'}</p>{t.notes && <p className="text-sm mt-2 whitespace-pre-line">{t.notes}</p>}</Card>}
   </>);
 }

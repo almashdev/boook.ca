@@ -6,6 +6,7 @@ import { SiteProvider } from '@/features/site/SiteContext';
 import { Beacon } from '@/features/site/Beacon';
 import { CookieNotice } from '@/features/site/CookieNotice';
 import { PrizeGame } from '@/features/site/PrizeGame';
+import { ChatBox } from '@/features/site/ChatBox';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { SITE, SUMMARY } from '@/lib/site-seo';
 import { settings } from '@/server/public';
@@ -19,6 +20,7 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
       <main>{children}</main>
       <Footer />
       <WhatsAppButton />
+      <ChatBox />
       <Beacon />
       <CookieNotice />
       {s.game_enabled && <PrizeGame afterSeconds={s.game_trigger_seconds} kinds={s.game_kinds} />}

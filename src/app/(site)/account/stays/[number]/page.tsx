@@ -6,6 +6,7 @@ import { askCancel, secondContact } from '@/server/actions/guest';
 import { requireGuest } from '@/server/guest';
 import { STATUS_WORDS } from '@/features/site/stay-words';
 import { dayClock } from '@/lib/clock';
+import { StayExtras, type StayMore, type StayOps } from '@/features/site/StayExtras';
 
 export const metadata = { title: 'Your stay', robots: { index: false, follow: false } };
 interface Stay { number: string; status: string; check_in: string; check_out: string; guests: number; token: string; total_cents: number; paid_cents: number; signed_at: string | null; paid_at: string | null; staff_reply: string | null;
@@ -19,11 +20,12 @@ const at = (iso: string) => dayClock(iso);
 
 // One stay for its guest. The address and the way in appear here only for a signed, paid stay inside the check-in
 // window; they are never kept on the device.
-export default async function StayPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ error?: string; ok?: string }> }) {
+export default async function StayPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ error?: string; ok?: string; reported?: string; reviewed?: string; google?: string; sent?: string }> }) {
   const { number } = await params; const sp = await searchParams;
   if (!/^BK-\d{4,9}$/.test(number)) notFound();
   const g = await requireGuest(`/account/stays/${number}`);
-  const s = await rpc<Stay | null>('account_stay', { p_session: g.session, p_number: number });
+  const [s, ops, more] = await Promise.all([rpc<Stay | null>('account_stay', { p_session: g.session, p_number: number }), rpc<StayOps | null>('account_stay_ops', { p_session: g.session, p_number: number }).catch(() => null),
+    rpc<StayMore | null>('account_stay_more', { p_session: g.session, p_number: number }).catch(() => null)]);
   if (!s) notFound();
   const open = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(s.status);
   return (
@@ -45,6 +47,8 @@ export default async function StayPage({ params, searchParams }: { params: Promi
             </dl>) : <p className="text-sm text-gray-700">The address and how to get in appear here and arrive by email from {at(s.checkin_opens_at)}.</p>}
           <p className="text-sm mt-3"><a href={`/api/booking-ics/${s.token}`} className="underline">Add the stay to my calendar</a></p>
         </section>)}
+
+      <StayExtras number={s.number} status={s.status} ops={ops} more={more} sp={sp} />
 
       {s.offer && <section className="bg-white border border-gray-200 p-5 mb-6"><h2 className="text-xl font-bold mb-3">Price and payments</h2>
         <dl className="text-sm divide-y divide-gray-100">{s.offer.quote.lines.map((l) => <div key={l.code + l.label} className="py-2 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}

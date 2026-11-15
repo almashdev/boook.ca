@@ -5,7 +5,7 @@ import { connectOnboarding, connectRefresh, runPayouts, type FakePayments, type 
 import { FakeTextGateway, hubGateway, type TextJob } from '@/integrations/hub-text';
 import { rpc } from '@/lib/db/repo';
 import type { DbFn } from '@/lib/db/types';
-import type { Code } from '../../emails/src/templates';
+import { NOTICE_CODES, type Code } from '../../emails/src/templates';
 import { env, isProduction, origin } from './env';
 import { currentGuest, requireGuest, type Guest } from './guest';
 import { queueMail } from './mail';
@@ -42,14 +42,12 @@ const db: PaymentsDb = { rpc: <T,>(fn: string, args?: Record<string, unknown>) =
 
 // ---------------------------------------------------------------- notices: email, app alert, text
 interface DueNotice { id: number; code: string; title: string; body: string; url: string | null; data: { facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }; to: string | null; name: string | null; customer_id: string | null }
-const NOTICE_CODES = new Set<string>(['owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_property_live', 'owner_stay_new', 'owner_stay_changed',
-  'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided',
-  'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed']);
+const NOTICE_SET = new Set<string>(NOTICE_CODES);
 export async function sendNotices(): Promise<{ emailed: number }> {
   const due = await rpc<DueNotice[]>('notices_to_email', { p_limit: 50 });
   let n = 0;
   for (const d of due) {
-    if (d.to && !d.to.endsWith('@deleted.invalid') && NOTICE_CODES.has(d.code)) {
+    if (d.to && !d.to.endsWith('@deleted.invalid') && NOTICE_SET.has(d.code)) {
       await queueMail(d.to, d.code as Code & 'owner_stay_new', { name: d.name, title: d.title, body: d.body, url: d.url, facts: d.data.facts, note: d.data.note ?? null, reason: d.data.reason ?? null }, `notice:${d.id}`)
         .then(() => { n++; }).catch(() => console.error(`notice ${d.id} could not be queued`));
     }

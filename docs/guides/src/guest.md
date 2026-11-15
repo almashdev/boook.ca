@@ -32,6 +32,34 @@ sort: 10
 4. Add **A second contact** we may call if we cannot reach you, and press **Save**.
 5. Need to cancel? Press **Ask to cancel**. A person on our team confirms it by email.
 
+## Arriving and leaving {#arrive}
+> blurb: Tell us you are in, and tell us when you go.
+
+1. Open your stay on the check-in day. Once your photo ID is approved, the address and how to get in show here.
+2. No ID yet? Under **Your photo ID**, add the **Front** (and the **Back** if it has one) and press **Send my ID**.
+3. When you are inside, press **I have arrived**. If anything is not right when you walk in, report it before you unpack.
+4. When you leave, close the windows, leave the keys as you found them, lock the door and press **I have left**.
+5. Our crew checks the place next. The damage deposit hold is let go after that.
+
+## Report a problem {#problem}
+> blurb: Something wrong during your stay? Tell us here.
+
+1. On your stay, under **Report a problem**, pick what it is about and say what is wrong.
+2. Add photos if they help, and tick **It was like this when I arrived** when that is true.
+3. Press **Send the report**. Cannot get in, safety, water and heating problems are urgent and reach our team at once.
+4. Our answer shows under your report and comes by email. The first answer to an urgent problem also comes by text.
+
+> Watch out: Someone hurt, a fire or a gas smell? Call 911 first, then tell us.
+
+## Messages, reviews and claims {#after}
+> blurb: Write to us, review your stay, answer a claim.
+
+1. Under **Messages**, write to our team about your stay and press **Send**. We answer here and by email.
+2. The day after check-out we ask for a review. Pick the stars, add a few words if you like and press **Post my review**.
+3. Your review shows on the place's page with your first name and the first letter of your last name. Every review is published.
+4. If we find damage the deposit hold did not cover, you get a damage claim. Press **I accept the claim**, or say why you disagree and press **Send my answer**.
+5. On any page of the site, press **Questions? Chat with us** to ask about a place before you book.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 

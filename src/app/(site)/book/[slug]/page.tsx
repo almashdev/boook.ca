@@ -10,9 +10,10 @@ import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
 import { dollars, unitLabel } from '@/lib/money';
 import { SITE } from '@/lib/site-seo';
-import { gatedPages, listingPage } from '@/server/public';
+import { gatedPages, listingPage, listingReviews } from '@/server/public';
 
 type Props = { params: Promise<{ slug: string }> };
+const SOURCE: Record<string, string> = { google: 'Google', airbnb: 'Airbnb', vrbo: 'VRBO' };
 const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}.`);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -28,7 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ListingPage({ params }: Props) {
   const l = await listingPage((await params).slug).catch(() => null);
   if (!l) notFound();
-  const gated = l.is_sample || !l.property_type ? [] : await gatedPages().catch(() => []);
+  const [gated, rv] = await Promise.all([l.is_sample || !l.property_type ? [] : gatedPages().catch(() => []), l.is_sample ? null : listingReviews(l.slug).catch(() => null)]);
+  const rated = rv && rv.count > 0 && rv.average ? { average: Number(rv.average), count: rv.count } : undefined;
   const placeLinks = gated.filter((g) => [l.city_id, l.area_id].some((p) => p && g.path === `/rentals/${l.property_type}/${p}`));
   const facts: Array<[string, string]> = [
     ...(l.property_type_label ? [['Type', l.property_type_label] as [string, string]] : []),
@@ -43,7 +45,7 @@ export default async function ListingPage({ params }: Props) {
   return (
     <div className="min-h-screen bg-white pt-24 pb-16">
       <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Book', '/book'], [l.title]], `/book/${l.slug}`),
-        l.is_sample ? null : product(SITE, { name: l.title, path: `/book/${l.slug}`, description: l.description, images: l.images, priceCents: l.price_cents, currency: 'CAD', inStock: l.available })]} />
+        l.is_sample ? null : product(SITE, { name: l.title, path: `/book/${l.slug}`, description: l.description, images: l.images, priceCents: l.price_cents, currency: 'CAD', inStock: l.available, rating: rated })]} />
       <div className="container mx-auto px-6">
         <nav aria-label="Breadcrumb" className="text-sm text-gray-500 mb-6"><Link href="/" className="hover:text-[#0A0A0A]">Home</Link> / <Link href="/book" className="hover:text-[#0A0A0A]">Book</Link> / <span className="text-[#0A0A0A]">{l.title}</span></nav>
         {l.is_sample && <p className="mb-6 bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-4 text-sm"><strong>Sample listing.</strong> This shows the kind of place we arrange, with a stock photo. Ask about it and we match you with a real place like it.</p>}
@@ -61,6 +63,12 @@ export default async function ListingPage({ params }: Props) {
             {l.house_rules && (<><h2 className="text-xl font-bold text-[#0A0A0A] mb-3">House rules</h2><p className="text-gray-700 whitespace-pre-line mb-8">{l.house_rules}</p></>)}
             {(l.taken?.length ?? 0) > 0 && (<><h2 className="text-xl font-bold text-[#0A0A0A] mb-3">Nights already taken</h2>
               <ul className="text-sm text-gray-700 mb-8 space-y-1">{l.taken!.slice(0, 12).map(([a, b]) => <li key={a + b}>{a} to {b} (the check-out day is free)</li>)}</ul></>)}
+            {rv && rv.count > 0 && (<section aria-labelledby="reviews-h" className="mb-8"><h2 id="reviews-h" className="text-xl font-bold text-[#0A0A0A] mb-1">Guest reviews</h2>
+              <p className="text-gray-700 mb-4">{Number(rv.average).toFixed(1)} of 5 from {rv.count} review{rv.count === 1 ? '' : 's'}.</p>
+              <ul className="space-y-4">{rv.items.map((r) => <li key={r.at} className="border border-gray-200 p-4">
+                <p className="font-semibold text-[#0A0A0A]">{r.rating} of 5 <span className="font-normal text-gray-500">by {r.author}{r.stayed_on ? `, stayed ${new Date(`${r.stayed_on}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}{r.source !== 'boook' ? `, from ${SOURCE[r.source] ?? 'another site'}` : ''}</span></p>
+                {r.body && <p className="text-gray-700 mt-1 whitespace-pre-line">{r.body}</p>}
+                {r.reply && <p className="text-sm text-gray-600 mt-2 border-l-2 border-[#C9A84C] pl-3">Reply from BOOOK: {r.reply}</p>}</li>)}</ul></section>)}
             {placeLinks.length > 0 && (<><h2 className="text-xl font-bold text-[#0A0A0A] mb-3">More like this</h2><ul className="space-y-1 mb-8">{placeLinks.map((g) => <li key={g.path}><Link href={g.path} className="underline hover:text-[#C9A84C]">{g.title}</Link></li>)}</ul></>)}
           </div>
           <aside className="lg:sticky lg:top-24 self-start border border-gray-200">

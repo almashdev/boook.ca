@@ -1,0 +1,46 @@
+# Build state of every R3 row (see r1-status.txt for the words). Unlisted rows are OPEN.
+DONE|Field jobs (20)|a turnover per check-out, due before the next check-in (0024)
+DONE|Field (crew) portal|crew role sees only their turnovers, at 375 px
+DONE|Handover (check-out/check-in)|turnover photos and checklist; guest self check-in and check-out (0032)
+DONE|Self check-in / checkout|I have arrived and I have left on the stay page; leaving starts the deposit review and the turnover
+PART|Condition reports (20)|crew check-out photos and guest arrival reports with photos; no room-by-room report form
+DONE|Returns and overdue|late check-out notice, alert and fee (0024)
+DONE|Deposit guard + review|crew photos drive the review; hold released after every charge is decided
+DONE|Extra charges after the rental|charges from the hold, guest emailed
+DONE|Incidents and accidents|guest reports a problem with photos; urgent kinds alert and text; owner told (0032)
+DONE|Damage and claims|claims beyond the hold: drafted, sent by a second person, answered, settled with the reference (0032)
+DONE|Maintenance tracker|repairs and regular checks per property, To do before the date, cost to the owner's statement (0032)
+DONE|Data retention purge|guest ID photos deleted after the keeping time unless a charge is open
+PART|ID/licence upload + read|guest ID upload and staff review; no automatic reading (needs a vision provider key)
+DONE|Identity review queue|/staff/verify
+DONE|Live chat (10)|site chat for visitors and messages on each stay; staff Inbox; transcript email (0032)
+PART|Meta messaging|WhatsApp button kept with the shared number; Messenger and Instagram need Meta keys
+DONE|Reviews: requests|asked the day after check-out, one reminder (0032)
+PART|Reviews: Google sync|outside reviews copied in by staff with their link and source; no Google API sync (needs the Business Profile)
+PART|Review helper for staff|reply page with low reviews first; no AI draft (needs a model key)
+PART|Reviews on SEO pages|real reviews and rating markup on each place page; not yet on city pages
+DONE|Self-hosted fonts|next/font
+DONE|Live chat staff handling and settings|chat_on, idle close, email gap settings
+DONE|Live chat settings|chat_on, chat_idle_close_hours, chat_email_gap_minutes
+DONE|Review programme settings|review_request_days, review_reminder_days, review_low_rating, google_review_url
+PART|Google review request email|the Google link shows to guests who rated 4 or 5; no separate email
+DONE|Two-person deposit review|nobody decides a charge or sends a claim they made
+DONE|Charge the renter and deposit reasons|reason the guest reads on every charge and claim
+DONE|Maintenance settings|maintenance_ahead_days
+PART|Maintenance items, intervals|repeat interval per check; no parts catalogue
+PART|Maintenance reminders and blocks|To do and overdue alert; no calendar block
+DONE|Recording a service and billing it|cost becomes an expense, charged to the owner when ticked
+DONE|Late-return chase|late check-out notice, fee and alert
+DONE|Handover completion rules|checklist ticked and minimum photos before done
+DONE|Return completion, late damage and findings|damage found at turnover opens a charge for Finance
+PART|Incident first-response steps|urgent kinds, 911 line on the form, first answer texted; no scripted steps
+PART|Accident card per booking and Report an accident|Report a problem on every stay; no printable card
+DONE|Damage intake, match and bill|turnover damage, charge from the hold, claim beyond it
+DONE|Returned in one tap|I have left
+PART|One-screen handover and renter photos|one turnover screen; guest photos with a report
+PART|Field checklists by job kind|one checklist per property (setting or listing)
+DONE|Close ended trips and past trips|checked-out stays complete after three days
+NA|Odometer readings|no vehicles: places have no odometer
+NA|Insurer confirmed|stays have no insurer gate
+NA|Insurer gate on handovers|stays have no insurer gate
+NA|Toll and damage matching confidence|no tolls on stays

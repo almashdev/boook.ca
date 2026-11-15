@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
-import { bookingNote, bookingStatus, chargeAdd, chargeDecide, checkIn, checkOut, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
+import { bookingNote, bookingStatus, chargeAdd, chargeDecide, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
 type Line = { code: string; label: string; amount_cents: number };
@@ -20,7 +20,8 @@ type Detail = { id: string; number: string; status: string; check_in: string; ch
   payments: Array<{ id: string; kind: string; method: string; amount_cents: number; captured_cents: number; status: string; provider: string; note: string | null; at: string; by: string | null }>; notes: Array<{ at: string; body: string; author: string | null; via: string }> };
 type Ops = { turnover: { id: string; status: string; due_at: string; damage_found: boolean; notes: string | null; assignee: string | null; photos: Array<{ id: string; kind: string }> } | null;
   charges: Array<{ id: string; kind: string; amount_cents: number | null; reason: string; status: string; at: string; mine: boolean; by: string | null; decided_by: string | null; note: string | null }>;
-  hold_cents: number | null; capture_limit_cents: number; guest_id: { status: string; reason: string | null; submitted_at: string; reviewed_at: string | null; by: string | null; files: string[] } | null; id_required: boolean };
+  hold_cents: number | null; capture_limit_cents: number; guest_id: { status: string; reason: string | null; submitted_at: string; reviewed_at: string | null; by: string | null; files: string[] } | null; claims: Array<{ id: string; amount_cents: number; reason: string; status: string; outside_ref: string | null; reply: string | null; paid_cents: number | null; paid_ref: string | null; mine: boolean; by: string | null; at: string; sent_at: string | null }>;
+  issues: Array<{ id: string; label: string; urgent: boolean; status: string; at: string }>; id_required: boolean };
 const CHARGE: Record<string, string> = { damage: 'Damage', late_check_out: 'Late check-out', cleaning: 'Extra cleaning', other: 'Other' };
 const NEXT: Record<string, Array<[string, string]>> = { requested: [['confirmed', 'Confirm the dates'], ['needs_info', 'Ask the guest a question'], ['declined', 'Decline'], ['cancelled', 'Cancel']],
   needs_info: [['confirmed', 'Confirm the dates'], ['requested', 'Back to new'], ['declined', 'Decline'], ['cancelled', 'Cancel']], offered: [['needs_info', 'Ask the guest a question'], ['declined', 'Decline']], checked_out: [['completed', 'Close the stay']] };
@@ -150,6 +151,26 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <label className="text-sm md:col-span-2">Reason (the guest reads it)<input name="reason" required minLength={3} maxLength={500} className={input} /></label>
         <div className="md:col-span-4"><button className={btn2}>Propose a charge</button></div></form>}
       <p className="text-xs text-[var(--text-2)] mt-2">Finance takes a charge from the damage deposit hold or waives it. The hold is released only when every charge is decided.</p></Card>}
+    {r.ops.issues.length > 0 && <Card title="Problems the guest reported" warn={r.ops.issues.some((i) => i.status !== 'resolved')}>
+      <ul className="text-sm divide-y divide-[var(--line)]">{r.ops.issues.map((i) => <li key={i.id} className="py-2"><Link href={`/staff/issues/${i.id}`} className="underline">{i.label}</Link> {i.urgent && <Badge tone="warn">urgent</Badge>} <Badge>{i.status}</Badge> {when(i.at)}</li>)}</ul></Card>}
+    {(r.ops.claims.length > 0 || ['checked_in', 'checked_out', 'completed'].includes(r.status)) && r.role !== 'sales' && <Card title="Damage claims" warn={r.ops.claims.some((c) => c.status === 'disputed')}>
+      {r.ops.claims.length > 0 && <ul className="divide-y divide-[var(--line)] text-sm mb-3">{r.ops.claims.map((c) => <li key={c.id} className="py-2">
+        <p><strong>{dollars(c.amount_cents, true)}</strong> <Badge tone={c.status === 'disputed' ? 'warn' : c.status === 'paid' ? 'dark' : 'gold'}>{words(c.status)}</Badge> {c.by ? `drafted by ${c.by}` : ''}{c.sent_at ? `, sent ${when(c.sent_at)}` : ''}{c.outside_ref ? `, listing site claim ${c.outside_ref}` : ''}</p>
+        <p className="whitespace-pre-line mt-1">{c.reason}</p>{c.reply && <p className="mt-1 border-l-2 border-[var(--accent)] pl-3">Guest: {c.reply}</p>}
+        {c.paid_cents && <p className="mt-1">Paid {dollars(c.paid_cents, true)}, reference {c.paid_ref}</p>}
+        {finance && c.status === 'draft' && (c.mine && r.role !== 'admin' ? <p className="text-xs text-[var(--text-2)] mt-1">Someone else in Finance sends a claim you drafted.</p> :
+          <form action={claimSend} className="mt-2"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={back} /><button className={btn}>Send the claim to the guest</button></form>)}
+        {finance && ['draft', 'sent', 'disputed'].includes(c.status) && <form action={claimSettle} className="flex flex-wrap gap-2 items-end mt-2"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={back} />
+          <label className="text-sm">Outcome<select name="outcome" className={input}><option value="paid">Paid</option><option value="withdrawn">Withdrawn</option>{r.role === 'admin' && <option value="written_off">Written off</option>}</select></label>
+          <label className="text-sm">Amount paid ($)<input name="amount" type="number" min="0.01" step="0.01" defaultValue={(c.amount_cents / 100).toFixed(2)} className={input} /></label>
+          <label className="text-sm">Payment reference<input name="reference" maxLength={120} className={input} /></label>
+          <label className="text-sm">Note<input name="note" maxLength={500} className={input} /></label><button className={btn2}>Settle</button></form>}</li>)}</ul>}
+      {['checked_in', 'checked_out', 'completed'].includes(r.status) && <form action={claimAdd} className="grid md:grid-cols-4 gap-2 items-end"><input type="hidden" name="booking_id" value={r.id} /><input type="hidden" name="back" value={back} />
+        <label className="text-sm">Amount ($)<input name="amount" type="number" min="0.01" step="0.01" required className={input} /></label>
+        <label className="text-sm">Listing site claim number (optional)<input name="outside_ref" maxLength={120} className={input} /></label>
+        <label className="text-sm md:col-span-2">What was damaged and how the amount was worked out (the guest reads it)<textarea name="reason" required minLength={10} maxLength={1000} rows={2} className={input} /></label>
+        <div className="md:col-span-4"><button className={btn2}>Draft a claim</button></div></form>}
+      <p className="text-xs text-[var(--text-2)] mt-2">For damage the hold does not cover. Another person in Finance sends it; the guest answers on their stay page; Finance settles it with the payment reference.</p></Card>}
     <Card title="Notes (staff only)">
       {r.notes.length > 0 && <ul className="divide-y divide-gray-100 mb-3 text-sm">{r.notes.map((n) => <li key={n.at} className="py-2"><p className="whitespace-pre-line">{n.body}</p><p className="text-xs text-gray-500">{n.author ?? 'Staff'}, {when(n.at)}{n.via === 'hub' ? ', from the hub' : ''}</p></li>)}</ul>}
       <form action={bookingNote} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />

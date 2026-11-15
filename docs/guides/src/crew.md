@@ -24,6 +24,13 @@ sort: 3
 
 > Watch out: The access code and the address are private. Never share them or post them anywhere.
 
+## Report a repair {#repair}
+> blurb: Something broken? Send it to Operations from the job.
+
+1. On your turnover, under **Report a repair**, say what needs fixing.
+2. Pick how urgent it is: urgent when the next guests cannot use it.
+3. Press **Send to Operations**. They book the repair and the owner is told.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 
