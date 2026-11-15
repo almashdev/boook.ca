@@ -1,0 +1,52 @@
+# Build state of every R4 row (see r1-status.txt for the words). Unlisted rows are OPEN.
+DONE|Owner fee privacy|owners read dates, nights, guests and their share only (DB test)
+DONE|Supplier (owner) portal|/owner: overview, properties, stays, statements, payouts, documents, updates, profile
+PART|Partner portal|key link page for referral partners; cleaners and agents refer, no partner widget or feed
+DONE|Owner trip-complete email|owner_stay_completed with the share; owner_weekly_summary on Monday mornings
+DONE|Sales brings in suppliers|owner applications are leads for Sales; Make the owner account
+DONE|Earnings calculator|kept on the home page; linked from /list-your-property
+DONE|Referral/partner links|/r/<code> keeps the code on the device; first touch wins
+DONE|Guides on the public site|/owners/guide and /partners/guide
+DONE|Supplier pipeline|every applicant one lead with a To do and an alert
+DONE|Change the item|Move the stay: same dates and price; guest and both owners told
+DONE|Price limits for dynamic pricing|owner lowest and highest nightly price; refused for owner and staff outside them (DB test)
+DONE|Owner's own trip|own stay at $0, blocks the calendar, never on a statement (DB test)
+DONE|Supplier agreement set|management agreement per property or for all, frozen text, signed online with its SHA-256
+DONE|Vehicle disable|take a property offline: owner asks, Admin decides, stays get a To do to move or cancel
+DONE|Supplier application|/list-your-property with the application form
+PART|Onboarding checklist|To do on the owner home (sign, add a property, set up payouts); Before it goes live list
+DONE|Supplier added alone|an owner account without a property; staff add an owner who did not apply
+DONE|Add items|address first, then rooms, words, limits and photos
+PART|Supplier terms per item|fee and limits per property in the agreement; no terms grid
+DONE|Supplier visibility rules|draft photos private; live only after review
+DONE|Listing pipeline|send for review, publish or ask for changes
+PART|Listing photo studio|order, cover, remove, minimum photos; no AI enhance
+PART|Supplier fee invoices|the management fee is on each statement; no separate fee invoice
+DONE|Supplier statements|monthly, drafted by the tick, Finance checks and sends, printable
+DONE|Payouts|kit payout queue (Connect Express) or bank transfer recorded by Finance
+DONE|Booking split|nightly revenue after discounts, fee by agreement then owner then tiers
+DONE|Expenses|per property, charged to the owner on the next statement with a notice
+PART|Partner invoices|partner commissions approved and paid through the payout queue; no invoice document
+DONE|Referral partners|partners, agreement, link, commissions approved by Finance
+DONE|Similar items check|same-address listings flagged on the review page
+DONE|Agreements checklist for owners|
+DONE|Owner statement rules|cancellations only for what was kept, the first period, carried balances
+DONE|Owner application and situations|
+DONE|Owner account without a car|
+DONE|Add a car for an owner|staff put a listing under an owner (Admin)
+DONE|Why a car is not on the site yet|Before it goes live list for the owner and staff
+DONE|Owner terms precedence and re-sign|property agreement, then all-properties agreement, then owner fee, then setting, then tiers; a newer signed one supersedes
+DONE|Raise a car's fees before signing needs a reason|
+DONE|Car terms follow the current owner|
+DONE|Published listings always have a slug|
+DONE|Listing steps, photo removal, interior windows|steps and photo removal; a live place keeps the minimum photos
+DONE|Owner invoice lifecycle|statements are drafted, sent, voided and rebuilt; a sent one never changes
+DONE|Later owner revenue and statement reissue|a stay is on one statement; void and rebuild a draft
+DONE|Test owners and test-notice routing|DB and smoke tests use example.test owners and partners
+DONE|Already paid outside the platform|Record as paid with the bank transfer reference
+DONE|Referral partner sign-up, link and attribution|
+DONE|Referral partner kickback ledger|partner commissions
+DONE|Payment detail block on invoices|payout account at the payment provider; no account number kept here
+DONE|Swap revenue follows the car|a moved stay's revenue goes to the place where the guest stays
+DONE|Move a confirmed booking to another owner's car|
+PART|Mid-rental vehicle swap|a stay is moved before check-in; a stay in progress is not moved

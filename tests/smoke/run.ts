@@ -270,6 +270,72 @@ async function main() {
   check('a failing feed keeps the last good blocks, alerts and emails staff', sql(`select count(*) from app.calendar_block where feed_id = '${feedRow.id}'`) === '1' && Number(sql(`select count(*) from app.alert where code = 'feed_failing'`)) >= 1
     && Number(sql(`select count(*) from app.notification_outbox where subject = 'Airbnb calendar is not updating' and category = 'staff'`)) >= 1);
   sql(`update app.calendar_feed set active = false`);
+  // ---------------------------------------------------------------- R4: property owners, statements, payouts, partners
+  for (const p of ['/list-your-property', '/partners', '/owners/guide', '/partners/guide']) { const r = await get(p); const b = await r.text(); check(`public ${p} answers 200 with one h1`, r.status === 200 && (b.match(/<h1[\s>]/g) ?? []).length === 1, `got ${r.status}`); }
+  const sm = await (await get('/sitemap.xml')).text();
+  check('the owner and partner pages are in the sitemap', ['/list-your-property', '/partners', '/owners/guide', '/partners/guide'].every((p) => sm.includes(`${BASE}${p}<`)));
+  check('owner and partner portals are closed to robots', /Disallow: \/owner/.test(await (await get('/robots.txt')).text()));
+  const oa = await post({ form: 'owner_application', name: 'Olga Owner', email: 'olga.owner@example.test', phone: '(416) 555-0144', message: 'Two bedroom condo', detail: { city: 'Toronto', properties: '1' } }, { 'x-forwarded-for': '203.0.113.44' });
+  const oaj = await oa.json() as { ok?: boolean; error?: string };
+  check('an owner application is accepted and lands as a lead for Sales', oa.status === 200 && oaj.ok === true && sql(`select count(*) from app.lead where form = 'owner_application' and email = 'olga.owner@example.test'`) === '1', JSON.stringify(oaj));
+  check('the applicant gets a branded email', sql(`select count(*) from app.notification_outbox where to_address = 'olga.owner@example.test' and subject = 'We have your property owner application' and html like '%#C9A84C%'`) === '1');
+  const leadOwner = sql(`select id from app.lead where form = 'owner_application' limit 1`);
+  const own = door('staff_do', 'owner_approve', { lead_id: leadOwner });
+  const ownLink = await get(`/account-link/${own.token}?next=/owner`);
+  const ownerCookie = (ownLink.headers.getSetCookie().find((c) => c.startsWith('__Host-boook_guest=')) ?? '').split(';')[0]!;
+  check('the welcome link signs the owner in and opens the owner account', ownLink.status === 303 && (ownLink.headers.get('location') ?? '').endsWith('/owner') && !!ownerCookie, `${ownLink.status} ${ownLink.headers.get('location')}`);
+  const asOwner = (path: string, init: RequestInit = {}) => get(path, { ...init, headers: { cookie: ownerCookie, ...(init.headers as Record<string, string> | undefined) } });
+  const ownHome = await asOwner('/owner'); const ownHomeHtml = await ownHome.text();
+  check('the owner home shows what to do first', ownHome.status === 200 && ownHomeHtml.includes('Add your first property') && ownHomeHtml.includes('Set up payouts'));
+  check('a guest who is not an owner is sent to the not-yet page', ((await asGuest('/owner')).headers.get('location') ?? '').includes('/owner/not-yet'));
+  check('a visitor is sent to sign in', ((await get('/owner')).headers.get('location') ?? '').includes('/account/sign-in'));
+  const ownerSession = ownerCookie.split('=')[1]!;
+  const prop = JSON.parse(sql(`select app.owner_property_add('${ownerSession}', '{"address":"5 Smoke Owner Lane Unit 2","city_id":"toronto","property_type":"condo"}')`)) as { id: string };
+  sql(`select app.owner_property_save('${ownerSession}', '{"id":"${prop.id}","title":"Smoke Owner Condo","description":"A bright two bedroom condo with a long view of the lake, a full kitchen and a quiet desk.","bedrooms":"2","beds":"2","baths":"1","max_guests":"4","price":"210"}')`);
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
+  const fd = new FormData(); fd.set('listing_id', prop.id); for (let i = 0; i < 5; i++) fd.append('photos', new Blob([jpg], { type: 'image/jpeg' }), `p${i}.jpg`);
+  const up = await fetch(`${BASE}/api/owner/photo`, { method: 'POST', redirect: 'manual', headers: { cookie: ownerCookie, origin: BASE }, body: fd });
+  check('the owner uploads photos: checked by their bytes and stored', up.status === 303 && (up.headers.get('location') ?? '').includes('ok=1') && sql(`select count(*) from app.listing_photo where listing_id = '${prop.id}'`) === '5', up.headers.get('location') ?? '');
+  const photoId = sql(`select id from app.listing_photo where listing_id = '${prop.id}' order by sort limit 1`);
+  check('a draft photo is private: 404 to a visitor, shown to its owner', (await get(`/api/photos/${photoId}`)).status === 404 && (await asOwner(`/api/photos/${photoId}`)).status === 200);
+  const fake = new FormData(); fake.set('listing_id', prop.id); fake.append('photos', new Blob([new TextEncoder().encode('<svg onload=alert(1)>')], { type: 'image/jpeg' }), 'x.jpg');
+  check('a file that is not a photo is refused', ((await fetch(`${BASE}/api/owner/photo`, { method: 'POST', redirect: 'manual', headers: { cookie: ownerCookie, origin: BASE }, body: fake })).headers.get('location') ?? '').includes('error='));
+  sql(`select app.owner_property_submit('${ownerSession}', '{"id":"${prop.id}"}')`);
+  const ag = door('staff_do', 'agreement_send', { owner_id: own.id, listing_id: prop.id });
+  const agPage = await (await asOwner(`/owner/agreements/${ag.token}`)).text();
+  check('the owner reads the agreement with their address and fee, and a form to sign', agPage.includes('5 Smoke Owner Lane Unit 2') && agPage.includes('Sign the agreement') && /35% of the nightly revenue/.test(agPage));
+  sql(`select app.owner_agreement_sign('${ownerSession}', '${ag.token}', 'Olga Owner', true, (select document_sha256 from app.party_agreement where token = '${ag.token}'), 'smoke')`);
+  door('staff_do', 'listing_review', { id: prop.id, decision: 'publish' });
+  check('published: the property page and its photos are public', (await get(`/book/${sql(`select slug from app.listing where id = '${prop.id}'`)}`)).status === 200 && (await get(`/api/photos/${photoId}`)).status === 200);
+  await runTick('notices');
+  check('owner notices are emailed in the BOOOK theme by the tick', sql(`select count(*) from app.notification_outbox where to_address = 'olga.owner@example.test' and subject in ('Your management agreement is ready to sign', 'Smoke Owner Condo is live on BOOOK') and html like '%#C9A84C%'`) === '2');
+  for (const p of ['/owner/stays', '/owner/statements', '/owner/payouts', '/owner/documents', '/owner/updates', '/owner/profile', `/owner/properties/${prop.id}`, '/owner/properties/new']) {
+    const r = await asOwner(p); const b = await r.text(); check(`owner ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`);
+  }
+  check('owner pages are noindex', /noindex/.test(await (await asOwner('/owner/stays')).text()));
+  // partners: the key link page, the referral link and the attribution
+  const par = door('staff_do', 'partner_add', { name: 'Paula Partner', email: 'paula.partner@example.test', kind: 'agent' });
+  const portal = await get(`/partners/portal/${par.id}/${par.key}`); const portalHtml = await portal.text();
+  check('the partner page opens with the key and shows the link and the agreement', portal.status === 200 && portalHtml.includes(`/r/${par.code}`) && portalHtml.includes('Sign the agreement'));
+  check('a wrong key answers 404', (await get(`/partners/portal/${par.id}/${'d'.repeat(64)}`)).status === 404);
+  const refRes = await get(`/r/${par.code}?to=/book`);
+  const refCookie = (refRes.headers.getSetCookie().find((c) => c.startsWith('__boook_ref=')) ?? '').split(';')[0]!;
+  check('the referral link keeps the code on the device and lands on the page', refRes.status === 302 && refRes.headers.get('location') === '/book' && refCookie === `__boook_ref=${par.code}`);
+  check('an unknown code keeps nothing', (await get('/r/nosuchcode1')).headers.getSetCookie().length === 0);
+  const refReq = await (await post({ form: 'stay_request', listing: 'smoke-loft-three', check_in: future(80), check_out: future(82), guests: 1, name: 'Rex Referred', email: 'rex.referred@example.test' }, { cookie: refCookie, 'x-forwarded-for': '203.0.113.45' })).json() as { number?: string };
+  check('a request through the link carries the partner', sql(`select partner_id from app.booking where number = '${refReq.number}'`) === par.id);
+  for (const p of ['/staff/owners', `/staff/owners/${own.id}`, `/staff/owners/listing/${prop.id}`, '/staff/statements', '/staff/payouts', '/staff/expenses', '/staff/partners', '/staff/approvals']) {
+    const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`);
+  }
+  const ownersHtml = await (await as(`/staff/owners/${own.id}`)).text();
+  check('staff see the owner, the property and the signed agreement', ownersHtml.includes('Smoke Owner Condo') && ownersHtml.includes('Olga Owner'));
+  const guestUpdates = await asGuest('/account/updates');
+  check('the guest account keeps its updates', guestUpdates.status === 200 && (await guestUpdates.text()).includes('Your stay at Smoke Loft One is confirmed'));
+  const ticked = await (await fetch(`${BASE}/api/tick?job=texts`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ name: string; ok: boolean }> };
+  check('the texts job runs', ticked.ran.some((j) => j.name === 'texts' && j.ok));
+  const tickMoney = await (await fetch(`${BASE}/api/tick?job=owner-money`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ name: string; ok: boolean; error?: string }> };
+  check('the statements and payouts jobs run', tickMoney.ran.every((j) => j.ok) && (await (await fetch(`${BASE}/api/tick?job=payouts`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ ok: boolean }> }).ran.every((j) => j.ok), JSON.stringify(tickMoney));
+
   // ---------------------------------------------------------------- R2a: the store app shell
   const APP_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 BoookApp/1 ios';
   const inApp = await (await get('/book', { headers: { 'user-agent': APP_UA } })).text();
@@ -290,7 +356,7 @@ async function main() {
   check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.pages >= 12);
   sql(`update app.city set active = false where id = 'toronto'`);
   await new Promise((r) => setTimeout(r, 31_000));   // the public read cache holds 30 seconds
-  check('turning a city off removes its pages from the sitemap and answers 404, data kept', !(await (await get('/sitemap.xml')).text()).includes('/rentals/') && (await get('/rentals/loft/toronto')).status === 404 && sql(`select count(*) from app.listing where city_id = 'toronto'`) === '3');
+  check('turning a city off removes its pages from the sitemap and answers 404, data kept', !(await (await get('/sitemap.xml')).text()).includes('/rentals/') && (await get('/rentals/loft/toronto')).status === 404 && Number(sql(`select count(*) from app.listing where city_id = 'toronto'`)) >= 3);
 
   // ---------------------------------------------------------------- break-glass with the hub away
   await hubClose?.().catch(() => undefined); hubClose = null;

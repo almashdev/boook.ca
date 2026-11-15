@@ -43,6 +43,15 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 4. **Email log**: every email in BOOOK's own design, its state and any last problem. Addresses and bodies are not shown.
 5. **Logs**: every sign-in and every change, newest first. Rows cannot be changed or removed.
 
+## Approvals and owner terms {#approvals}
+> blurb: What only an Admin decides.
+
+1. **Approvals** lists refunds above the Finance limit and owners asking to take a property offline.
+2. A refund: press **Approve and send**, or write why and press **Decline**. You cannot decide a refund you asked for; another Admin does.
+3. An offline request shows the stays on those dates. Press **Approve** to block the dates (or hide the place when there is no end date); each stay gets a To do to move or cancel it. Or write why and press **Decline**; the owner reads it.
+4. On an owner's page, **Terms and notes (Admin)** sets a fee for that owner with a reason, the status and staff notes. On a listing, **Owner and photos** puts the place under an owner.
+5. In **Settings**: `owner_fee_pct`, `owner_cleaning_fee_to`, `owner_damage_to_owner`, `owner_statement_day`, `owner_payout_hold_days`, `refund_finance_limit_cents`, `partner_guest_pct`, `partner_owner_bounty_cents` and `notice_texts`.
+
 ## The academy and the investor deck {#academy}
 > blurb: Training and investors.
 

@@ -27,6 +27,13 @@ Only what needs the owner's own account, payment or decision. Everything else is
 - **Deposit and cancellation defaults** (Admin, Settings): $500 hold placed 48 hours before check-in; offers open 48 hours; refunds of 100% at 14 days, 50% at 7 days, nothing later.
 - **Listing site calendars.** For each real listing, open Admin, Listings: copy its calendar address into Airbnb and VRBO, and paste their calendar addresses back.
 
+## Before the first owner is paid (R4)
+
+- **Stripe Connect.** In the Boook Stripe account, turn on Connect (Express accounts, Canada) once; that is a button in the Stripe dashboard. Add these events to the existing webhook at `https://boook.ca/api/webhooks/stripe`: `account.updated`, `transfer.created`, `transfer.updated`, `transfer.reversed`. Until Connect is on, Finance pays owners by bank transfer and records the reference on Payouts.
+- **Management and partner agreements.** Versions `mgmt-2026-11` and `partner-2026-11` are plain-words drafts marked not reviewed. A lawyer should read both.
+- **Defaults to confirm** (Admin, Settings; the full list is in `docs/releases/r4.md`): the cleaning fee pays the crew (`owner_cleaning_fee_to` = boook); damage charges go to the owner; statements drafted on the 3rd, paid 2 days after Finance sends them (the agreement promises within 10 days); BOOOK may spend up to $250 on one repair without asking; refunds above $500 need a second Admin; partners earn 5% of nightly revenue on a referred guest's stay and $250 per referred owner gone live; urgent owner texts for stays within 2 days, at most 3 texts a day per person.
+- **Vehicle owners.** The owner account adds properties only. Vehicle owners stay on the enquiry form until you decide whether they get accounts too.
+
 ## Apps (iOS and Android)
 
 The app is ready to build: `apps/boook/`, the guide is `docs/apps/publish.md` and the listing notes are `docs/apps/store-listing.md`. What needs you:
