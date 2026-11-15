@@ -6,7 +6,7 @@ Built and checked locally on 2026-11-13. Not deployed, and no store build has be
 
 | Area | What |
 |---|---|
-| The app | `apps/boook/`: a Capacitor shell, copied from CarmaCars' store app, in Boook's branding. App name Boook, id `ca.boook.app`, opens `https://boook.ca/app`, so every site release reaches the app at once. Bundled offline screen with Try again. |
+| The app | `apps/boook/`: a Capacitor shell built from the shared Almash store app, in Boook's branding. App name Boook, id `ca.boook.app`, opens `https://boook.ca/app`, so every site release reaches the app at once. Bundled offline screen with Try again. |
 | Inside the app | The site marks itself before the first paint (`data-shell="app"`): footer link lists, the WhatsApp bubble and the prize game are hidden. Links from emails open their page in the app; a tapped alert opens its page; a bar shows when the phone is offline; an alert that arrives while the app is open shows as a banner. |
 | App lock | Face ID, Touch ID or fingerprint, switched on from Your stays. Asked when the app opens and after 5 minutes away; the screen is veiled in the app switcher, so check-in details never show there. |
 | Camera | Photo fields open the phone's camera and return the photo to the same field (used from R3 for guest ID and crew photos). |

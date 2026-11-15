@@ -77,10 +77,10 @@ async function main() {
   check('private pages are noindex', ((await get('/staff')).headers.get('x-robots-tag') ?? '').includes('noindex'));
 
   // ---------------------------------------------------------------- pages, redirects, 404
-  const pages = ['/', '/book', '/owners', '/contact', '/terms', '/privacy', '/careers', '/rentals', '/book/smoke-loft-one', '/rentals/loft/toronto', '/rentals/loft/king-west', '/rentals/loft/monthly/toronto', '/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt', '/og?title=Test'];
+  const pages = ['/', '/book', '/owners', '/contact', '/terms', '/privacy', '/about', '/faq', '/guide', '/careers', '/rentals', '/book/smoke-loft-one', '/rentals/loft/toronto', '/rentals/loft/king-west', '/rentals/loft/monthly/toronto', '/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt', '/og?title=Test'];
   const bodies = new Map<string, string>();
   for (const p of pages) { const r = await get(p); bodies.set(p, r.headers.get('content-type')?.startsWith('image') ? '' : await r.text()); check(`GET ${p} answers 200`, r.status === 200, `got ${r.status}`); }
-  for (const [from, to] of [['/for-owners', '/owners'], ['/for-vehicles', '/owners'], ['/for-investors', '/owners'], ['/concierge', '/book'], ['/about', '/contact'], ['/calculator', '/#calculator']] as const) {
+  for (const [from, to] of [['/for-owners', '/owners'], ['/for-vehicles', '/owners'], ['/for-investors', '/owners'], ['/concierge', '/book'], ['/calculator', '/#calculator']] as const) {
     const r = await get(from); check(`redirect ${from} is kept`, [301, 302, 307, 308].includes(r.status) && (r.headers.get('location') ?? '').endsWith(to), `${r.status} ${r.headers.get('location')}`); }
   for (const p of ['/nope', '/book/no-such-place', '/rentals/castle/toronto', '/rentals/loft/atlantis', '/rentals/villa/toronto', '/my-request/' + 'a'.repeat(40)]) check(`missing page ${p} answers 404`, (await get(p)).status === 404);
   const sample = sql(`select slug from app.listing where is_sample order by slug limit 1`);

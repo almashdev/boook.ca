@@ -13,6 +13,13 @@ const config: NextConfig = {
   images: { unoptimized: true },
   transpilePackages: ['@almash/kit'],
   serverExternalPackages: ['postgres'],
+  // the Search Console and Bing verification slot (kit 0.1.7)
+  async rewrites() {
+    return [
+      { source: '/:file(google[0-9a-z]+\\.html)', destination: '/api/site-verification/:file' },
+      { source: '/BingSiteAuth.xml', destination: '/api/site-verification/BingSiteAuth.xml' }
+    ];
+  },
   async headers() {
     return [
       // src/proxy.ts adds the nonce content security policy per request; these fixed headers go on every answer
@@ -35,7 +42,6 @@ const config: NextConfig = {
       { source: '/for-vehicles', destination: '/owners', permanent: true },
       { source: '/for-investors', destination: '/owners', permanent: true },
       { source: '/concierge', destination: '/book', permanent: true },
-      { source: '/about', destination: '/contact', permanent: true },
       { source: '/calculator', destination: '/#calculator', permanent: false }
     ];
   }

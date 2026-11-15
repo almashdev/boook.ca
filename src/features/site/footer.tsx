@@ -8,6 +8,9 @@ const footerLinks = {
     { href: "/", label: "Home" },
     { href: "/book", label: "Book" },
     { href: "/owners", label: "For Owners" },
+    { href: "/about", label: "About" },
+    { href: "/faq", label: "FAQ" },
+    { href: "/guide", label: "Guest guide" },
     { href: "/contact", label: "Contact" },
     { href: "/rentals", label: "Rentals by place" },
     { href: "/careers", label: "Careers" },
@@ -111,7 +114,7 @@ export function Footer() {
         {/* Bottom Bar */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-sm text-white/40">
-            &copy; 2025 BOOOK &middot; boook.ca
+            &copy; {new Date().getFullYear()} BOOOK &middot; boook.ca
           </p>
           <div className="flex gap-6">
             <Link href="/privacy" className="text-sm text-white/40 hover:text-white/60 transition-colors">Privacy</Link>
