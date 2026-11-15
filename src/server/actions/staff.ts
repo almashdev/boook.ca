@@ -231,3 +231,17 @@ export async function chatClose(f: FormData) {
     return '/staff/inbox';
   });
 }
+
+// ---------------------------------------------------------------- people money: credit, commissions, payroll, company statement
+const ids = (f: FormData) => f.getAll('ids').filter((v): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v));
+export async function creditSet(f: FormData) { return run(f, 'admin_do', 'credit_set', { id: s(f, 'id'), staff_id: s(f, 'staff_id'), reason: s(f, 'reason') }); }
+export async function commissionApprove(f: FormData) { return run(f, 'admin_do', 'commission_approve', { month: s(f, 'month'), staff_id: s(f, 'staff_id') }); }
+export async function commissionPay(f: FormData) { return run(f, 'staff_do', 'commission_pay', { ids: ids(f), method: s(f, 'method'), reference: s(f, 'reference') }); }
+export async function staffPaySet(f: FormData) {
+  return run(f, 'admin_do', 'staff_pay_set', { staff_id: s(f, 'staff_id'), salary: s(f, 'salary'), hourly: s(f, 'hourly'), currency: s(f, 'currency'), commission_pct: s(f, 'commission_pct'), reason: s(f, 'reason') });
+}
+export async function payrollStep(f: FormData) {
+  return run(f, 'staff_do', 'payroll', { step: s(f, 'step'), id: s(f, 'id'), start: s(f, 'start'), end: s(f, 'end'), line_id: s(f, 'line_id'), hours: s(f, 'hours'), adjust: s(f, 'adjust'),
+    adjust_note: s(f, 'adjust_note'), method: s(f, 'method'), reference: s(f, 'reference') });
+}
+export async function companyStep(f: FormData) { return run(f, 'staff_do', 'company', { step: s(f, 'step'), month: s(f, 'month'), note: s(f, 'note') }); }

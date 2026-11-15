@@ -14,7 +14,7 @@ export const ROLE_MAP: Record<string, Role> = { admin: 'admin', sales: 'sales', 
 export type Role = 'admin' | 'sales' | 'guest_support' | 'operations' | 'finance' | 'crew';
 export const ROLE_LABEL: Record<Role, string> = { admin: 'Admin', sales: 'Sales', guest_support: 'Guest support', operations: 'Operations', finance: 'Finance', crew: 'Crew' };
 /** A crew member reaches only these pages of the portal (the database refuses every other call for them too). */
-export const CREW_PAGES = ['/staff/turnovers', '/staff/alerts', '/staff/bug', '/staff/guide', '/staff/academy'];
+export const CREW_PAGES = ['/staff/turnovers', '/staff/alerts', '/staff/bug', '/staff/guide', '/staff/academy', '/staff/pay'];
 export interface Staff { id: string; role: Role; aal: 'aal1' | 'aal2'; sid: string; session: StaffSession }
 
 export const currentStaff = cache(async (): Promise<Staff | null> => {

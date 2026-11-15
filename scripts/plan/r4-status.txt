@@ -50,3 +50,15 @@ DONE|Payment detail block on invoices|payout account at the payment provider; no
 DONE|Swap revenue follows the car|a moved stay's revenue goes to the place where the guest stays
 DONE|Move a confirmed booking to another owner's car|
 PART|Mid-rental vehicle swap|a stay is moved before check-in; a stay in progress is not moved
+DONE|Sales leaderboard and KPI scorecards|Sales leaderboard by credited nights, no money of others; scorecards on My pay and Admin Team KPIs (0034)
+DONE|Company monthly statement|booked, cash, costs and result; drafted by the tick, final by an Admin, printable and CSV (0034)
+DONE|Role KPIs + scorecards|a scorecard per role each week with targets from settings and Helped (0034)
+DONE|Commissions (25)|Sales commission by the month's tier, approved by an Admin, paid by Finance or on the pay run (0034)
+DONE|Returning customer goes to their last salesperson|a returning guest's request is credited and assigned to their last active salesperson (0034)
+DONE|Who a booking is credited to|first Sales offer, a stay Sales add, Admin change with a reason (0034)
+DONE|Staff commission rules|nights after discounts net of refunds, completed and paid in full; adjustments after approval (0034)
+DONE|Payroll run|every two weeks: salary by days, hours, approved commissions, adjustments; Finance sends, Admin approves and records (0034)
+PART|Company statement draft job, expenses, chart of accounts, exports|draft job, expenses and CSV export; no chart of accounts (0034)
+PART|Company statement sections and PDFs|sections on a printable page; no PDF file (0034)
+DONE|Commission base: what comes off on refunds|refunds come off the base; a change after approval is an adjustment line (0034)
+DONE|Role KPI targets|kpi_targets setting per role (0034)

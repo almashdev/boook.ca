@@ -367,6 +367,19 @@ async function main() {
   await runTick('notices');
   check('guest notices are emailed in the BOOOK theme', sql(`select count(*) from app.notification_outbox where to_address = 'gina@example.test' and subject in ('We have your report: wifi', 'Fixed: wifi') and html like '%#C9A84C%'`) === '2');
 
+  // ---------------------------------------------------------------- R4 people money: pay, commissions, payroll, company statement, KPIs
+  const lastMonth = new Date(); lastMonth.setUTCDate(1); lastMonth.setUTCMonth(lastMonth.getUTCMonth() - 1);
+  const lm = lastMonth.toISOString().slice(0, 10);
+  await runTick('owner-money');
+  check('the tick drafts last month\'s company statement', sql(`select count(*) from app.company_statement where period = '${lm}'`) === '1');
+  for (const p of ['/staff/pay', '/staff/commissions', '/staff/payroll', '/staff/company', `/staff/company?month=${lm}`, '/admin/kpis', '/admin/staff']) {
+    const r = await as(p); const b = await r.text(); check(`portal ${p} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`);
+  }
+  const csv = await as(`/staff/company/export?month=${lm}`);
+  check('the company statement downloads as a spreadsheet', csv.status === 200 && (csv.headers.get('content-type') ?? '').startsWith('text/csv') && (await csv.text()).startsWith('Section,Item,Value'));
+  check('the export refuses a bad month', (await as('/staff/company/export?month=nope')).status === 404);
+  { const u = await get(`/staff/company/export?month=${lm}`); check('the export needs a signed-in staff member', u.status >= 300 && u.status < 400, `got ${u.status}`); }
+
   // ---------------------------------------------------------------- R2a: the store app shell
   const APP_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 BoookApp/1 ios';
   const inApp = await (await get('/book', { headers: { 'user-agent': APP_UA } })).text();
