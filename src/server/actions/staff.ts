@@ -245,3 +245,8 @@ export async function payrollStep(f: FormData) {
     adjust_note: s(f, 'adjust_note'), method: s(f, 'method'), reference: s(f, 'reference') });
 }
 export async function companyStep(f: FormData) { return run(f, 'staff_do', 'company', { step: s(f, 'step'), month: s(f, 'month'), note: s(f, 'note') }); }
+
+// ---------------------------------------------------------------- BOOOK Rewards (Admin)
+export async function rewardsAdjust(f: FormData) { return run(f, 'admin_do', 'rewards_adjust', { email: s(f, 'email'), points: Number(s(f, 'points')) || 0, reason: s(f, 'reason') }); }
+export async function rewardsTier(f: FormData) { return run(f, 'admin_do', 'rewards_tier', { code: s(f, 'code'), name: s(f, 'name'), min_points: Number(s(f, 'min_points')) || 0, occasion_pct: s(f, 'occasion_pct'), perks: s(f, 'perks') }); }
+export async function rewardsAction(f: FormData) { return run(f, 'admin_do', 'rewards_action', { code: s(f, 'code'), points: Number(s(f, 'points')) || 0, on: f.get('on') === 'on' }); }

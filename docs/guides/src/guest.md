@@ -60,6 +60,17 @@ sort: 10
 4. If we find damage the deposit hold did not cover, you get a damage claim. Press **I accept the claim**, or say why you disagree and press **Send my answer**.
 5. On any page of the site, press **Questions? Chat with us** to ask about a place before you book.
 
+## BOOOK Rewards {#rewards}
+> blurb: Points on every stay and money off the next one.
+
+1. Every completed stay earns points on its nights. Your first stay and a review on boook.ca earn extra. Open **Rewards** in your account to see them.
+2. From 500 points, press **Make my code**. Write the code in the message of your next stay request and it comes off the nights in your offer.
+3. Changed your mind? Press **Give it back for the points** while the code is unused. A code that ends unused gives its points back by itself.
+4. Your tier comes from the points you earned in the last 12 months. Gold, Platinum and Black add perks; from Platinum a stay over your birthday or a holiday gets money off the nights by itself.
+5. Add your date of birth once and press **Save my birthday** for birthday points on the day.
+
+> Tip: Points end 12 months after your last stay or code. We email you a month before.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 
@@ -69,4 +80,5 @@ sort: 10
 | "Your payment is being confirmed" | Reload the page in a moment; we email your receipt |
 | No sign-in link arrives | Check spam; the link goes only to an address with a stay |
 | Your ID was sent back | Read what is wrong and send it again |
+| Your points have not arrived | They arrive once the stay is complete, a few days after check-out |
 | "We could not reach the site" | Check your connection; what you typed is still there |
