@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
-import { bookingNote, bookingStatus, chargeAdd, chargeDecide, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
+import { bookingNote, bookingStatus, creditSet, chargeAdd, chargeDecide, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
 type Line = { code: string; label: string; amount_cents: number };
@@ -18,7 +18,7 @@ type Detail = { id: string; number: string; status: string; check_in: string; ch
   offers: Array<{ id: string; status: string; total_cents: number; deposit_cents: number; sent_at: string; expires_at: string; token: string; lines: Line[]; by: string | null }>;
   signature: { signer_name: string; signed_at: string; method: string; sha256: string; version: string } | null;
   payments: Array<{ id: string; kind: string; method: string; amount_cents: number; captured_cents: number; status: string; provider: string; note: string | null; at: string; by: string | null }>; notes: Array<{ at: string; body: string; author: string | null; via: string }> };
-type Ops = { turnover: { id: string; status: string; due_at: string; damage_found: boolean; notes: string | null; assignee: string | null; photos: Array<{ id: string; kind: string }> } | null;
+type Ops = { sales: { id: string; name: string } | null; helped: string[]; sales_people: Array<{ id: string; name: string }>; turnover: { id: string; status: string; due_at: string; damage_found: boolean; notes: string | null; assignee: string | null; photos: Array<{ id: string; kind: string }> } | null;
   charges: Array<{ id: string; kind: string; amount_cents: number | null; reason: string; status: string; at: string; mine: boolean; by: string | null; decided_by: string | null; note: string | null }>;
   hold_cents: number | null; capture_limit_cents: number; guest_id: { status: string; reason: string | null; submitted_at: string; reviewed_at: string | null; by: string | null; files: string[] } | null; claims: Array<{ id: string; amount_cents: number; reason: string; status: string; outside_ref: string | null; reply: string | null; paid_cents: number | null; paid_ref: string | null; mine: boolean; by: string | null; at: string; sent_at: string | null }>;
   issues: Array<{ id: string; label: string; urgent: boolean; status: string; at: string }>; id_required: boolean };
@@ -151,6 +151,13 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <label className="text-sm md:col-span-2">Reason (the guest reads it)<input name="reason" required minLength={3} maxLength={500} className={input} /></label>
         <div className="md:col-span-4"><button className={btn2}>Propose a charge</button></div></form>}
       <p className="text-xs text-[var(--text-2)] mt-2">Finance takes a charge from the damage deposit hold or waives it. The hold is released only when every charge is decided.</p></Card>}
+    {r.source !== 'owner' && <Card title="Credit and thanks">
+      <p className="text-sm">Credited to <strong>{r.ops.sales?.name ?? 'nobody yet'}</strong>. {r.ops.sales ? '' : 'The first Sales person to send an offer is credited.'}</p>
+      {r.ops.helped.length > 0 && <p className="text-sm text-[var(--text-2)]">Helped by {r.ops.helped.join(', ')}.</p>}
+      {r.role === 'admin' && <form action={creditSet} className="grid sm:grid-cols-4 gap-2 items-end mt-2"><input type="hidden" name="back" value={`/staff/requests/${r.id}`} /><input type="hidden" name="id" value={r.id} />
+        <label className="text-sm">Credit to<select name="staff_id" defaultValue={r.ops.sales?.id ?? ''} className={input}><option value="">Nobody</option>{r.ops.sales_people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <label className="text-sm sm:col-span-2">Reason (kept on the stay)<input name="reason" required minLength={5} maxLength={300} className={input} /></label>
+        <div><button className={btn2}>Change the credit</button></div></form>}</Card>}
     {r.ops.issues.length > 0 && <Card title="Problems the guest reported" warn={r.ops.issues.some((i) => i.status !== 'resolved')}>
       <ul className="text-sm divide-y divide-[var(--line)]">{r.ops.issues.map((i) => <li key={i.id} className="py-2"><Link href={`/staff/issues/${i.id}`} className="underline">{i.label}</Link> {i.urgent && <Badge tone="warn">urgent</Badge>} <Badge>{i.status}</Badge> {when(i.at)}</li>)}</ul></Card>}
     {(r.ops.claims.length > 0 || ['checked_in', 'checked_out', 'completed'].includes(r.status)) && r.role !== 'sales' && <Card title="Damage claims" warn={r.ops.claims.some((c) => c.status === 'disputed')}>

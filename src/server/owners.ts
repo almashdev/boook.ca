@@ -11,7 +11,7 @@ import { currentGuest, requireGuest, type Guest } from './guest';
 import { queueMail } from './mail';
 import { queuePush } from './push';
 import { hubPost } from './sso';
-import { payments } from './stays';
+import { payments, staffNote } from './stays';
 
 // Property owners and referral partners. Every notice is written by the database where the moment happens (app.notice):
 // it is kept in the person's account (Updates), emailed in BOOOK's theme by the minute tick, sent to the store app as an
@@ -76,7 +76,15 @@ export async function ownerMoney(): Promise<Record<string, unknown>> {
   const built = await rpc<{ built: number }>('statements_due');
   const waiting = await rpc<number>('payouts_waiting');
   const weekly = await rpc<number>('owner_weekly');
-  return { built: built.built, waiting, weekly };
+  const people = await rpc<{ commission_lines: number }>('tick_staff_money');
+  return { built: built.built, waiting, weekly, commission_lines: people.commission_lines };
+}
+
+/** Personal staff moments (commission approved or paid, a pay statement ready): one email each in BOOOK's theme. */
+export async function sendStaffMail(): Promise<{ queued: number }> {
+  const due = await rpc<Array<{ id: number; email: string; title: string; line: string; url: string }>>('staff_mail_take', { p_limit: 30 });
+  for (const m of due) await staffNote([m], m.title, m.line, m.url, `staffmail:${m.id}`);
+  return { queued: due.length };
 }
 /** Payouts whose hold has passed, to the payout accounts at the payment provider (Connect Express through the kit). */
 export async function sendPayouts(): Promise<{ sent: number; failed: number }> {

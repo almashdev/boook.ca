@@ -129,6 +129,19 @@ sort: 1
 5. A review left on Google or a listing site? Copy it word for word with its link and press **Add the review**.
 6. Every review is published. An Admin hides one only when it breaks a rule, with the reason.
 
+## Your pay, commissions and scorecard {#pay}
+> blurb: My pay, credit for stays, commissions, payroll and the company statement.
+
+1. **My pay** shows your week against your role's targets, your commissions and your pay statements. Only you and Finance see your money.
+2. Sales: the first Sales person to send an offer on a request is credited with the stay, and a returning guest goes back to their last salesperson. An Admin can change the credit on the stay page with a reason.
+3. Commission is counted on the nights of a completed stay paid in full, after discounts and refunds. The month's tier covers all its stays and is final when the month ends.
+4. Support, operations, finance and crews are never paid commission. Every piece of work you log counts in **Helped** on your scorecard and on the stay's "Helped by" line.
+5. Finance: **Commissions** lists each month. An Admin approves a month once it has ended; approved lines go on the next pay run by themselves, or tick them and press **Mark the ticked lines paid**.
+6. Finance: on **Payroll**, press **Start the run**, add hours and any adjustment with its reason, then **Send for approval**. An Admin presses **Approve the run** and records the payment. Everyone is emailed when their statement is ready and when it is paid.
+7. **Company statement** shows the month: booked stays, cash, costs and the result. The tick drafts last month's on the first; check it, then an Admin presses **Make it final**. Download it as a spreadsheet for the accountant.
+
+> Watch out: A final company statement never changes. Fix a mistake in the month it is found, with a note.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 > blurb: Quick answers.
@@ -144,4 +157,6 @@ sort: 1
 | "Not yet" when publishing a property | Read what is missing; the owner adds it, or the agreement is still to sign |
 | A refund says it waits for an Admin | It is above the Finance limit; an Admin decides on **Approvals** |
 | A payout failed | Check the person's payout account, or pay by bank transfer and press **Record as paid** |
+| My pay shows no commission | Only completed stays paid in full count; check the stay is credited to you |
+| A pay run will not send | Set pay terms on **Staff** first, or add the reason for an adjustment |
 | A page shows an error after an update | It reloads once by itself; if it stays, use **Report a problem** |
