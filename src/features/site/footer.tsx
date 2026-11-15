@@ -8,6 +8,8 @@ const footerLinks = {
     { href: "/", label: "Home" },
     { href: "/book", label: "Book" },
     { href: "/owners", label: "For Owners" },
+    { href: "/list-your-property", label: "List your property" },
+    { href: "/partners", label: "Referral partners" },
     { href: "/about", label: "About" },
     { href: "/faq", label: "FAQ" },
     { href: "/guide", label: "Guest guide" },
@@ -20,6 +22,7 @@ const footerLinks = {
     { href: "/owners#vehicle-owners", label: "Vehicle Management" },
     { href: "/owners#investors", label: "Investors" },
     { href: "/owners#concierge-partner", label: "Concierge" },
+    { href: "/account/sign-in?next=/owner", label: "Owner sign in" },
   ],
   connect: [
     { href: "mailto:hello@boook.ca", label: "hello@boook.ca" },

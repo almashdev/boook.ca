@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 
 // Hosting (docs/hosting/README.md): the self-contained Node server (.next/standalone) in this business's container on
 // the Almash server, behind Caddy. Cloudflare is DNS and proxy only. No Vercel, no Workers.
-const PRIVATE = ['/admin', '/staff', '/break-glass', '/offer', '/pay', '/account-link', '/account', '/sso', '/api', '/internal', '/my-request', '/unsubscribe'];
+const PRIVATE = ['/admin', '/staff', '/break-glass', '/offer', '/pay', '/account-link', '/account', '/sso', '/api', '/internal', '/my-request', '/unsubscribe', '/owner', '/partners/portal', '/r'];
 const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
 
 const config: NextConfig = {
