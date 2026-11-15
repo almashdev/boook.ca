@@ -78,6 +78,7 @@ export async function ownerMoney(): Promise<Record<string, unknown>> {
   const weekly = await rpc<number>('owner_weekly');
   const people = await rpc<{ commission_lines: number }>('tick_staff_money');
   await rpc('tick_rewards');
+  await rpc('help_stuck_trim');
   return { built: built.built, waiting, weekly, commission_lines: people.commission_lines };
 }
 
