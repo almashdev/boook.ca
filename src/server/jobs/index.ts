@@ -5,7 +5,7 @@ import { env, origin } from '../env';
 import { syncLine } from '../line';
 import { sendOutbox } from '../mail';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
-import { ownerMoney, sendNotices, sendPayouts, sendTexts } from '../owners';
+import { ownerMoney, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
 import { placeDeposits, stayMoments, syncFeeds } from '../stays';
 
@@ -31,6 +31,7 @@ export const JOBS: readonly Job[] = [
   { name: 'guest-ops', every: 5, run: () => guestOps() },
   { name: 'notices', every: 1, run: () => sendNotices() },
   { name: 'texts', every: 1, run: () => sendTexts() },
+  { name: 'staff-mail', every: 1, run: () => sendStaffMail() },
   { name: 'push', every: 1, run: () => sendPush() },
   { name: 'owner-money', every: 60, run: () => ownerMoney() },
   { name: 'payouts', every: 5, run: () => sendPayouts() },
