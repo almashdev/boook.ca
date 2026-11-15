@@ -1,6 +1,7 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/portal/ui';
-import { feedAdd, feedRemove, listingSave } from '@/server/actions/staff';
+import { feedAdd, feedRemove, listingOwner, listingSave } from '@/server/actions/staff';
 import { origin } from '@/server/env';
 import { door, requireAdmin } from '@/server/session';
 
@@ -66,6 +67,7 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
       </div></Card>
       <button className={btn}>Save listing</button>
     </form>
+    {!isNew && <OwnerCard id={id} staff={staff} current={(l as Record<string, unknown> | null)?.owner_id as string | null ?? null} />}
     {!isNew && feeds && <Card title="Calendars with listing sites">
       <p className="text-sm mb-2">Give this address to Airbnb, VRBO or any site that imports a calendar. It shows this listing&apos;s confirmed stays and blocks as busy days, with no names.</p>
       <p className="text-xs font-mono break-all bg-[var(--grey-50)] border border-[var(--line)] p-2 mb-4" data-testid="ical-out">{`${origin()}/api/ical/${feeds.ical_token}.ics`}</p>
@@ -78,4 +80,15 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
         <button className={btn2}>Connect</button></form>
     </Card>}
   </>);
+}
+
+// Who owns the place (empty: BOOOK's own), and its photos and review on the owners page.
+async function OwnerCard({ id, staff, current }: { id: string; staff: Awaited<ReturnType<typeof requireAdmin>>; current: string | null }) {
+  const o = await door<{ owners: Array<{ id: string; name: string }> }>(staff, 'staff_read', 'owners');
+  return (<Card title="Owner and photos">
+    <form action={listingOwner} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="listing_id" value={id} /><input type="hidden" name="back" value={`/admin/listings/${id}`} />
+      <label className="text-sm">Owner<select name="owner_id" defaultValue={current ?? ''} className={input}><option value="">BOOOK&apos;s own place</option>{o.owners.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+      <button className={btn2}>Save the owner</button></form>
+    <p className="text-sm mt-3"><Link className="underline" href={`/staff/owners/listing/${id}`}>Photos, review and the owner&apos;s price limits</Link></p>
+  </Card>);
 }
