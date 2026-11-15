@@ -161,4 +161,5 @@ sort: 1
 | A payout failed | Check the person's payout account, or pay by bank transfer and press **Record as paid** |
 | My pay shows no commission | Only completed stays paid in full count; check the stay is credited to you |
 | A pay run will not send | Set pay terms on **Staff** first, or add the reason for an adjustment |
+| "Need a hand with this page?" shows | Press **Open the guide section**: the guide opens beside the page and what you typed stays. **Not now** quiets it for a day |
 | A page shows an error after an update | It reloads once by itself; if it stays, use **Report a problem** |
