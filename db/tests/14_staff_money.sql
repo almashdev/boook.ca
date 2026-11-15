@@ -3,7 +3,7 @@ set timezone to 'America/Toronto';
 select test.suite('staff money');
 select test.mk_staff('Sid', 'sales');
 select test.mk_staff('Sue', 'sales');
-select test.mk_staff('Gwen', 'guest_support');
+select test.mk_staff('Gil', 'guest_support');
 select test.mk_staff('Fay', 'finance');
 select test.mk_staff('Al', 'admin');
 create function pg_temp.door(who text, call text, name text, p jsonb) returns jsonb language sql as $$ select app.door(test.id('staff:' || who), 'aal2', call, name, p) $$;
@@ -21,18 +21,18 @@ begin
   update app.booking set status = 'completed' where id = v;
   return v;
 end $$;
-create temp table st as select pg_temp.stay('mona.one@example.test', 'Sid', 3, 0) as a, pg_temp.stay('mona.two@example.test', 'Gwen', 2, 5) as b, pg_temp.stay('mona.one@example.test', null, 4, 10) as c;
+create temp table st as select pg_temp.stay('mona.one@example.test', 'Sid', 3, 0) as a, pg_temp.stay('mona.two@example.test', 'Gil', 2, 5) as b, pg_temp.stay('mona.one@example.test', null, 4, 10) as c;
 
 -- ---------------------------------------------------------------- credit
 select test.eq('the first Sales person to send an offer is credited', (select sales_staff_id from app.booking where id = (select a from st)), test.id('staff:Sid'));
 select test.ok('guest support sending an offer is not credited', (select sales_staff_id from app.booking where id = (select b from st)) is null);
 select test.eq('a returning guest goes to their last salesperson', (select sales_staff_id from app.booking where id = (select c from st)), test.id('staff:Sid'));
 select test.throws('only Admin changes the credit', format($$select pg_temp.door('Fay', 'admin_do', 'credit_set', %L)$$, jsonb_build_object('id', (select b from st), 'staff_id', test.id('staff:Sue'), 'reason', 'Sue took the call')), 'administrators');
-select test.throws('a support person is never credited', format($$select pg_temp.door('Al', 'admin_do', 'credit_set', %L)$$, jsonb_build_object('id', (select b from st), 'staff_id', test.id('staff:Gwen'), 'reason', 'Gwen answered the chat')), 'thanked in Helped');
+select test.throws('a support person is never credited', format($$select pg_temp.door('Al', 'admin_do', 'credit_set', %L)$$, jsonb_build_object('id', (select b from st), 'staff_id', test.id('staff:Gil'), 'reason', 'Gil answered the chat')), 'thanked in Helped');
 select test.throws('a credit change needs a reason', format($$select pg_temp.door('Al', 'admin_do', 'credit_set', %L)$$, jsonb_build_object('id', (select b from st), 'staff_id', test.id('staff:Sue'))), 'reason');
 select pg_temp.door('Al', 'admin_do', 'credit_set', jsonb_build_object('id', (select b from st), 'staff_id', test.id('staff:Sue'), 'reason', 'Sue took the phone call'));
 select test.eq('the Admin''s credit change is kept on the stay', (select count(*) from app.booking_note where booking_id = (select b from st) and body like 'Credit:%'), 1::bigint);
-select test.ok('who helped shows support too', app.stay_helped((select b from st)) ? 'Gwen Test' or jsonb_array_length(app.stay_helped((select b from st))) >= 1);
+select test.ok('who helped shows support too', app.stay_helped((select b from st)) ? 'Gil Test' or jsonb_array_length(app.stay_helped((select b from st))) >= 1);
 
 -- ---------------------------------------------------------------- commissions
 select app.commissions_refresh((date_trunc('month', current_date) - interval '1 month')::date);
@@ -59,18 +59,18 @@ select test.eq('My pay shows Sid his own lines only', jsonb_array_length(pg_temp
 
 -- ---------------------------------------------------------------- KPIs and the leaderboard
 select test.ok('a Sales scorecard has the month''s nights target', (select bool_or(k ->> 'key' = 'nights_month') from jsonb_array_elements(app.staff_scorecard(test.id('staff:Sid')) -> 'kpis') k));
-select test.ok('a rate with no cases is neither met nor missed', (select (k -> 'met') = 'null'::jsonb from jsonb_array_elements(app.staff_scorecard(test.id('staff:Gwen')) -> 'kpis') k where k ->> 'key' = 'first_reply'));
+select test.ok('a rate with no cases is neither met nor missed', (select (k -> 'met') = 'null'::jsonb from jsonb_array_elements(app.staff_scorecard(test.id('staff:Gil')) -> 'kpis') k where k ->> 'key' = 'first_reply'));
 select test.ok('Helped counts the person''s logged work', (app.staff_scorecard(test.id('staff:Fay')) ->> 'helped')::integer >= 1);
 select test.throws('the team board is for Admin', $$select pg_temp.door('Sid', 'admin_read', 'kpis', '{}')$$, 'administrators');
 select test.ok('the leaderboard shows no money', (select bool_and(not (x ? 'amount_cents')) from jsonb_array_elements(app.sales_leaderboard(null)) x));
 
 -- ---------------------------------------------------------------- payroll
-select test.throws('pay terms need a reason', format($$select pg_temp.door('Al', 'admin_do', 'staff_pay_set', %L)$$, jsonb_build_object('staff_id', test.id('staff:Gwen'), 'salary', '1200')), 'reason');
-select test.throws('support earns no commission rate', format($$select pg_temp.door('Al', 'admin_do', 'staff_pay_set', %L)$$, jsonb_build_object('staff_id', test.id('staff:Gwen'), 'salary', '1200', 'commission_pct', '5', 'reason', 'Hired in November')), 'Only Sales');
-select pg_temp.door('Al', 'admin_do', 'staff_pay_set', jsonb_build_object('staff_id', test.id('staff:Gwen'), 'salary', '1217', 'reason', 'Hired in November'));
+select test.throws('pay terms need a reason', format($$select pg_temp.door('Al', 'admin_do', 'staff_pay_set', %L)$$, jsonb_build_object('staff_id', test.id('staff:Gil'), 'salary', '1200')), 'reason');
+select test.throws('support earns no commission rate', format($$select pg_temp.door('Al', 'admin_do', 'staff_pay_set', %L)$$, jsonb_build_object('staff_id', test.id('staff:Gil'), 'salary', '1200', 'commission_pct', '5', 'reason', 'Hired in November')), 'Only Sales');
+select pg_temp.door('Al', 'admin_do', 'staff_pay_set', jsonb_build_object('staff_id', test.id('staff:Gil'), 'salary', '1217', 'reason', 'Hired in November'));
 select pg_temp.door('Al', 'admin_do', 'staff_pay_set', jsonb_build_object('staff_id', test.id('staff:Fay'), 'hourly', '8', 'reason', 'Part time hours'));
 create temp table run as select (pg_temp.door('Fay', 'staff_do', 'payroll', jsonb_build_object('step', 'start', 'start', current_date - 14, 'end', current_date - 1)) ->> 'id')::uuid as id;
-select test.eq('salary by the days of the period', (select salary_cents from app.payroll_line where run_id = (select id from run) and staff_id = test.id('staff:Gwen')), 56015);
+select test.eq('salary by the days of the period', (select salary_cents from app.payroll_line where run_id = (select id from run) and staff_id = test.id('staff:Gil')), 56015);
 select test.ok('Sid''s approved commissions go on the run', (select commission_cents from app.payroll_line where run_id = (select id from run) and staff_id = test.id('staff:Sid')) = 6000);
 select test.throws('an overlapping run is refused', format($$select pg_temp.door('Fay', 'staff_do', 'payroll', %L)$$, jsonb_build_object('step', 'start', 'start', current_date - 3, 'end', current_date + 10)), 'already covers');
 select test.throws('an adjustment needs its reason', format($$select pg_temp.door('Fay', 'staff_do', 'payroll', %L)$$, jsonb_build_object('step', 'line', 'id', (select id from run), 'line_id', (select id from app.payroll_line where run_id = (select id from run) and staff_id = test.id('staff:Fay')), 'hours', '20', 'adjust', '10')), 'payroll_line_check');
@@ -79,9 +79,9 @@ select test.eq('hours times the rate plus the adjustment', (select total_cents f
 select pg_temp.door('Fay', 'staff_do', 'payroll', jsonb_build_object('step', 'send', 'id', (select id from run)));
 select test.ok('the Admin is alerted', exists (select from app.alert where code = 'payroll_approval'));
 select test.throws('Finance cannot approve a pay run', format($$select pg_temp.door('Fay', 'staff_do', 'payroll', %L)$$, jsonb_build_object('step', 'approve', 'id', (select id from run))), 'Only an Admin');
-select test.eq('stubs stay hidden until approval', jsonb_array_length(pg_temp.door('Gwen', 'staff_read', 'my_pay', '{}') -> 'stubs'), 0);
+select test.eq('stubs stay hidden until approval', jsonb_array_length(pg_temp.door('Gil', 'staff_read', 'my_pay', '{}') -> 'stubs'), 0);
 select pg_temp.door('Al', 'staff_do', 'payroll', jsonb_build_object('step', 'approve', 'id', (select id from run)));
-select test.eq('approved: Gwen sees her stub', jsonb_array_length(pg_temp.door('Gwen', 'staff_read', 'my_pay', '{}') -> 'stubs'), 1);
+select test.eq('approved: Gil sees her stub', jsonb_array_length(pg_temp.door('Gil', 'staff_read', 'my_pay', '{}') -> 'stubs'), 1);
 select pg_temp.door('Al', 'staff_do', 'payroll', jsonb_build_object('step', 'paid', 'id', (select id from run), 'method', 'wise', 'reference', 'WISE-77'));
 select test.eq('paid: the run is closed', (select status from app.payroll_run where id = (select id from run)), 'paid');
 select test.eq('the commissions on it are paid by payroll', (select count(*) from app.staff_commission where paid_method = 'payroll'), 2::bigint);
@@ -89,7 +89,7 @@ select test.eq('the commissions on it are paid by payroll', (select count(*) fro
 -- ---------------------------------------------------------------- company statement
 select app.tick_staff_money();
 select test.eq('the tick drafts last month''s company statement', (select status from app.company_statement where period = (date_trunc('month', current_date) - interval '1 month')::date), 'draft');
-select test.eq('it counts the stays checked out last month', (select (figures #>> '{booked,stays}')::integer from app.company_statement), 3);
+select test.eq('it counts the stays checked out last month', (select count(*) from app.company_statement c, jsonb_array_elements(c.figures -> 'stays') x where x ->> 'listing' = 'Money Flat'), 3::bigint);
 select test.ok('Finance is alerted', exists (select from app.alert where code = 'company_statement'));
 select test.throws('Finance cannot make it final', format($$select pg_temp.door('Fay', 'staff_do', 'company', %L)$$, jsonb_build_object('step', 'final', 'month', current_date - 35)), 'Only an Admin');
 select pg_temp.door('Al', 'staff_do', 'company', jsonb_build_object('step', 'final', 'month', (date_trunc('month', current_date) - interval '1 month')::date));
