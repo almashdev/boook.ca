@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
-import { bookingNote, bookingStatus, chargeAdd, chargeDecide, checkIn, checkOut, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel } from '@/server/actions/staff';
+import { bookingNote, bookingStatus, chargeAdd, chargeDecide, checkIn, checkOut, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
 type Line = { code: string; label: string; amount_cents: number };
@@ -32,6 +32,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const r = await door<Detail | null>(staff, 'staff_read', 'stay', { id });
   if (!r) notFound();
   const back = `/staff/requests/${r.id}`;
+  const movable = ['offered', 'accepted', 'confirmed'].includes(r.status) && r.source !== 'owner' && ['admin', 'operations', 'guest_support'].includes(r.role);
+  const places = movable ? (await door<Array<{ id: string; title: string; category: string; status: string; is_sample: boolean; city: string | null }>>(staff, 'staff_read', 'listings')).filter((l) => l.category === 'property' && l.status === 'live' && !l.is_sample && l.id !== r.listing.id) : [];
   const finance = r.role === 'finance' || r.role === 'admin';
   return (<>
     <Head title={`Stay request ${r.number}`} lead={`${r.listing.title}, asked ${when(r.placed_at)}`}><Badge tone={statusTone(r.status)}>{words(r.status)}</Badge></Head>
@@ -88,7 +90,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <label className="text-sm">Note<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Record payment</button></div></form>
         <form action={refund} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><h3 className="font-semibold text-sm">Refund</h3>
           <label className="text-sm">Amount (up to {dollars(r.paid_cents, true)}{r.status === 'cancelled' ? `; the cancellation rule gives ${dollars(r.cancel.refund_cents, true)}` : ''})<input name="amount" type="number" min="0.01" step="0.01" required className={input} /></label>
-          <label className="text-sm">Reason for the guest<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Send refund</button></div></form></div>}
+          <label className="text-sm">Reason for the guest<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Send refund</button></div>
+          <p className="text-xs text-gray-600">Above the Finance limit a refund waits on <Link href="/staff/approvals" className="underline">Approvals</Link> for an Admin other than you.</p></form></div>}
       {!finance && <p className="text-xs text-gray-600">Recording money, refunds and releasing a hold are Finance actions.</p>}</Card>}
     {(r.status === 'confirmed' || r.status === 'checked_in') && <Card title={r.status === 'confirmed' ? 'Arrival' : 'Departure'}>
       <form action={r.status === 'confirmed' ? checkIn : checkOut}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
@@ -99,6 +102,13 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <label className="text-sm">Reason (the guest reads it)<input name="reason" required maxLength={500} className={input} /></label>
         <label className="text-sm flex items-center gap-2"><input type="checkbox" name="by_us" /> We are cancelling (refund everything)</label>
         <div><button className={btn2}>Cancel the stay</button></div></form></Card>}
+    {movable && <Card title="Move to another place">
+      <form action={stayMove} className="grid gap-2 max-w-xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+        <p className="text-sm">Same dates and price; the guest and both owners are told. Use it when a place goes offline or has a problem.</p>
+        <label className="text-sm">Move to<select name="listing_id" required className={input}><option value="">Pick a live place</option>{places.map((l) => <option key={l.id} value={l.id}>{l.title}{l.city ? `, ${l.city}` : ''}</option>)}</select></label>
+        <label className="text-sm">Why (the guest reads it)<input name="reason" required minLength={5} maxLength={500} className={input} /></label>
+        <div><button className={btn2}>Move the stay</button></div></form></Card>}
+    {r.source === 'owner' && <Card title="Owner's own stay"><p className="text-sm">The owner blocked these nights for themselves at $0. It is not on their statement.</p></Card>}
     {r.cancel_reason && <Card title="Cancelled"><p className="text-sm">{r.cancel_reason}</p></Card>}
     {NEXT[r.status] && <Card title="Answer">
       <form action={bookingStatus} className="grid gap-3 max-w-2xl">

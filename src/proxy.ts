@@ -7,7 +7,7 @@ import { SCHEMA_HEADER, SCHEMA_MARKER } from '@/lib/schema-marker';
 // Runs before every request (Node): the cross-site write guard, the bot shield, the per-request nonce content
 // security policy, the schema header, and for staff pages the 5 minute hub check with its grace period.
 const SLUG = 'boook';
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'break-glass', 'offer', 'pay', 'account-link'], queryViewPattern: /^\/(book|rentals)(\/|$)/ });
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'break-glass', 'offer', 'pay', 'account-link', 'owner'], queryViewPattern: /^\/(book|rentals)(\/|$)/ });
 const base = { [SCHEMA_HEADER]: SCHEMA_MARKER };
 
 async function hubCheck(sid: string): Promise<CheckReply | null> {
