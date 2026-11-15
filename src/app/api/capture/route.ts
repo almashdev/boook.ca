@@ -3,6 +3,7 @@ import { refusalStatus } from '@/lib/db/postgrest';
 import { capture, cleanInput, FormProblem } from '@/server/capture';
 import { clientIp } from '@/server/env';
 import { visitorKey } from '@/server/visitor';
+import { REF_COOKIE } from '@/server/referral';
 
 // Every public form posts here: stay request, contact, concierge partner, prize claim.
 export async function POST(req: Request): Promise<Response> {
@@ -11,7 +12,9 @@ export async function POST(req: Request): Promise<Response> {
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return Response.json({ error: 'The form could not be read. Reload the page and try again.' }, { status: 400 }); }
   try {
-    return Response.json(await capture(cleanInput(body), { ip: clientIp(req.headers), visitor: await visitorKey(req.headers) }), { headers: { 'cache-control': 'no-store' } });
+    // the referral partner's code, kept on the device by /r/<code>
+    const ref = new RegExp(`(?:^|;\\s*)${REF_COOKIE}=([a-z0-9]{4,24})(?:;|$)`).exec(req.headers.get('cookie') ?? '')?.[1];
+    return Response.json(await capture({ ...cleanInput(body), ref }, { ip: clientIp(req.headers), visitor: await visitorKey(req.headers) }), { headers: { 'cache-control': 'no-store' } });
   } catch (e) {
     if (e instanceof FormProblem) return Response.json({ error: e.message }, { status: 400 });
     if (e instanceof DbRefusal) return Response.json({ error: e.message }, { status: refusalStatus(e) });

@@ -8,10 +8,10 @@ import { queueMail } from './mail';
 
 // One entry for every public form. The database validates, rate limits and writes (app.capture); this side checks the
 // bot challenge, normalises the phone number and queues the branded emails.
-export const FORMS = ['stay_request', 'contact', 'concierge_partner', 'game_claim'] as const;
+export const FORMS = ['stay_request', 'contact', 'concierge_partner', 'game_claim', 'owner_application', 'partner_application'] as const;
 export type Form = (typeof FORMS)[number];
 export interface CaptureInput { form: Form; name?: string; email?: string; phone?: string; message?: string; role?: string; market?: string; listing?: string;
-  check_in?: string; check_out?: string; guests?: number; purpose?: string; consent_marketing?: boolean; path?: string; detail?: Record<string, unknown>; turnstile?: string }
+  check_in?: string; check_out?: string; guests?: number; purpose?: string; consent_marketing?: boolean; path?: string; detail?: Record<string, unknown>; turnstile?: string; ref?: string }
 interface Captured { lead_id: string; booking_id: string | null; number: string | null; token: string | null; estimate_cents: number | null; listing_title: string | null; is_sample: boolean;
   conflicts: Array<{ kind: string; label: string; from: string; to: string }>; code: string | null; prize: string | null; code_expires_at: string | null; offer_token: string | null; notify: Array<{ email: string; name: string }> }
 export class FormProblem extends Error {}
@@ -53,6 +53,8 @@ export async function capture(input: CaptureInput, who: { ip: string | null; vis
       }
     } else if (input.email) {
       if (input.form === 'game_claim' && r.code && r.prize && r.code_expires_at) await queueMail(input.email, 'prize_code', { name: input.name, prize: r.prize, code: r.code, expires: r.code_expires_at });
+      else if (input.form === 'owner_application') await queueMail(input.email, 'owner_application_received', { name: input.name });
+      else if (input.form === 'partner_application') await queueMail(input.email, 'partner_application_received', { name: input.name });
       else await queueMail(input.email, 'enquiry_received', { name: input.name, about: r.is_sample ? 'a place like the sample you picked' : input.form === 'concierge_partner' ? 'a concierge partnership' : null });
       for (const s of r.notify) await queueMail(s.email, 'staff_enquiry_new', { source: input.form.replace(/_/g, ' '), url: `/staff/leads/${r.lead_id}` });
     }

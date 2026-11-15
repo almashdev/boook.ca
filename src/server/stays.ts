@@ -8,13 +8,14 @@ import type { Code } from '../../emails/src/templates';
 import { env, isProduction, origin } from './env';
 import { queueMail } from './mail';
 import { queuePush } from './push';
+import { logGuestNotice } from './notices';
 
 // Stays after the request: offers, payments, deposit holds, reminders and calendar feeds. The database decides every
 // rule and hands back what to email; this side talks to the payment provider and renders the branded emails.
 export interface MailRow { to: string | null; name: string | null; number: string; listing: string; check_in: string; check_out: string; guests: number; token: string; total: string; booking_id: string;
   check_in_time: string; check_out_time: string; customer_id?: string | null; offer_token?: string; expires_at?: string; message?: string | null; lines?: Array<{ label: string; amount_cents: number }>; deposit?: string; amount?: string; reason?: string | null }
 const money = (cents: number) => `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toFixed(2)}`;
-type StayCode = Extract<Code, 'stay_offer_sent' | 'stay_agreement_signed' | 'stay_confirmed' | 'payment_receipt' | 'payment_failed' | 'check_in_details' | 'check_in_soon' | 'check_out_due' | 'stay_cancelled_by_us' | 'stay_cancelled_paid' | 'refund_issued' | 'deposit_declined' | 'deposit_released' | 'deposit_charge' | 'late_check_out_notice' | 'late_check_out_fee' | 'guest_id_needed' | 'guest_id_refused'>;
+type StayCode = Extract<Code, 'stay_offer_sent' | 'stay_agreement_signed' | 'stay_confirmed' | 'payment_receipt' | 'payment_failed' | 'check_in_details' | 'check_in_soon' | 'check_out_due' | 'stay_cancelled_by_us' | 'stay_cancelled_paid' | 'refund_issued' | 'deposit_declined' | 'deposit_released' | 'deposit_charge' | 'late_check_out_notice' | 'late_check_out_fee' | 'guest_id_needed' | 'guest_id_refused' | 'stay_moved'>;
 
 /** One stay email, once per moment (`once`). A failure to queue never undoes what the database already did. */
 export async function stayMail(code: StayCode, m: MailRow, once: string, extra: { address?: string | null; accessCode?: string | null; accessNotes?: string | null; amount?: string | null; reason?: string | null } = {}): Promise<void> {
@@ -24,6 +25,9 @@ export async function stayMail(code: StayCode, m: MailRow, once: string, extra: 
     amount: extra.amount ?? m.amount ?? null, lines: m.lines?.map((l) => [l.label, money(l.amount_cents)] as [string, string]), expires: m.expires_at ?? null, message: m.message ?? null, deposit: m.deposit ?? null,
     address: extra.address ?? null, accessCode: extra.accessCode ?? null, accessNotes: extra.accessNotes ?? null, time: code === 'check_out_due' || code === 'late_check_out_notice' ? m.check_out_time : m.check_in_time, reason: extra.reason ?? m.reason ?? null }, once)
     .catch(() => console.error(`stay mail ${code} could not be queued`));
+  // the same moment in the guest's account (Updates), and texted through the shared line when it is urgent
+  const words = NOTICE[code];
+  if (words) await logGuestNotice(m.customer_id, code, words[0].replace('{place}', m.listing), words[1].replace('{place}', m.listing).replace('{number}', m.number), url, once);
   // the same moment as a phone alert in the store app (once per moment; off until Firebase is set up)
   const alert = PUSH[code];
   if (alert) await queuePush(m.customer_id, alert[0], alert[1].replace('{place}', m.listing), url, `${code}:${once}`);
@@ -31,6 +35,26 @@ export async function stayMail(code: StayCode, m: MailRow, once: string, extra: 
 const PUSH: Partial<Record<StayCode, [string, string]>> = {
   stay_offer_sent: ['Your offer is ready', 'See the price for {place}, sign and pay.'], stay_confirmed: ['Your stay is confirmed', '{place} is yours.'],
   check_in_details: ['Your check-in details are ready', 'Open your stay for the address and how to get in.'], check_out_due: ['Check-out is today', 'Thank you for staying at {place}.'] };
+const NOTICE: Partial<Record<StayCode, [string, string]>> = {
+  stay_offer_sent: ['Your offer for {place} is ready', 'Read the price and the agreement, then sign and pay on one page.'],
+  stay_agreement_signed: ['You signed the agreement for {place}', 'Payment confirms the stay.'],
+  stay_confirmed: ['Your stay at {place} is confirmed', 'The address and how to get in arrive before check-in.'],
+  payment_receipt: ['We received your payment', 'Your receipt for {number} is in your stay.'],
+  payment_failed: ['Your payment did not go through', 'Please try again for {number}. Your dates are held while the offer is open.'],
+  check_in_details: ['Your check-in details for {place} are ready', 'Open your stay for the address and how to get in.'],
+  check_in_soon: ['Your stay at {place} starts soon', 'Your check-in details are in your stay.'],
+  check_out_due: ['Check-out at {place} is today', 'Leave the keys as you found them. Thank you for staying.'],
+  stay_cancelled_by_us: ['We had to cancel your stay {number}', 'We are sorry. Everything you paid is refunded. Reply to our email and we will find you another place.'],
+  stay_cancelled_paid: ['Your stay {number} is cancelled', 'Any refund the cancellation rule gives is on its way.'],
+  refund_issued: ['A refund is on its way', 'Card refunds take 5 to 10 business days to show.'],
+  deposit_declined: ['Your card refused the deposit hold', 'Please call or reply to our email so we can try another card before you arrive.'],
+  deposit_released: ['Your deposit hold is released', 'Your bank may take a few days to show it.'],
+  deposit_charge: ['A charge from your deposit hold', 'We took part of the hold for {number}. The reason is in our email.'],
+  late_check_out_notice: ['Check-out time has passed', 'Please leave {place} as soon as you can, or call us if something is wrong.'],
+  late_check_out_fee: ['A late check-out fee was added', 'It is taken from your deposit hold for {number}.'],
+  guest_id_needed: ['Send your photo ID before check-in', 'Open your stay and add a photo of your ID.'],
+  guest_id_refused: ['Please send your ID again', 'We could not accept the ID you sent. The reason is in your stay.'],
+  stay_moved: ['Your stay {number} has moved to {place}', 'Same dates, same price. The reason is in our email; reply if the new place does not suit you.'] };
 export async function staffNote(notify: Array<{ email: string }> | undefined, title: string, line: string, url: string, once: string): Promise<void> {
   for (const s of notify ?? []) await queueMail(s.email, 'staff_note', { title, line, url }, once).catch(() => console.error('staff note could not be queued'));
 }
