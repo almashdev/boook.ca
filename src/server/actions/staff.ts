@@ -9,6 +9,7 @@ import { env } from '../env';
 import { requestHubCall } from '@almash/kit/comms';
 import { captureCharge } from '../operations';
 import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
+import { removeFiles } from '../files';
 
 // Every staff write goes through the door (the database checks the role, the second step and the rule, and audits it).
 // A refusal comes back to the same page in the database's own plain words; what was typed stays in the URL-free form.
@@ -97,7 +98,11 @@ export async function paymentManual(f: FormData) {
   });
 }
 export async function refund(f: FormData) {
-  return run(f, 'staff_do', 'refund', { id: s(f, 'id'), amount: s(f, 'amount'), note: s(f, 'note') }, async (r) => { await sendRefund(r as unknown as Parameters<typeof sendRefund>[0], s(f, 'note') || null); });
+  return run(f, 'staff_do', 'refund', { id: s(f, 'id'), amount: s(f, 'amount'), note: s(f, 'note') }, async (r) => {
+    // above the Finance limit the refund waits for an Admin other than the person who asked
+    if (r.waiting) { await staffNote(r.notify as Array<{ email: string }>, `A refund of ${String(r.amount)} on ${String(r.number)} waits for you`, 'It is above the Finance limit, so an Admin other than the person who asked approves or declines it.', '/staff/approvals', `refundask:${String(r.ask_id)}`); return; }
+    await sendRefund(r as unknown as Parameters<typeof sendRefund>[0], s(f, 'note') || null);
+  });
 }
 export async function stayCancel(f: FormData) {
   const byUs = f.get('by_us') === 'on';
@@ -145,5 +150,56 @@ export async function chargeDecide(f: FormData) {
 export async function idReview(f: FormData) {
   return run(f, 'staff_do', 'id_review', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', reason: s(f, 'reason') }, async (r) => {
     if (!r.approved) await stayMail('guest_id_refused', r as unknown as MailRow, `idrefused:${String(r.booking_id)}:${Date.now()}`, { reason: (r.reason as string | null) ?? null });
+  });
+}
+
+// ---------------------------------------------------------------- R4: owners, statements, payouts, partners, approvals
+export async function ownerApprove(f: FormData) {
+  const { normalisePhone } = await import('@almash/kit/track');
+  const raw = s(f, 'phone'), phone = raw ? normalisePhone(raw) : '';
+  if (raw && !phone) redirect(`${safeNext(s(f, 'back'), '/staff/owners')}?error=${encodeURIComponent('That phone number does not look right. Please check it.')}`);
+  return run(f, 'staff_do', 'owner_approve', { lead_id: s(f, 'lead_id'), name: s(f, 'name'), email: s(f, 'email').toLowerCase(), phone, company: s(f, 'company') }, async (r) => {
+    await queueMail(String(r.email), 'owner_welcome', { name: r.name as string | null, url: `/account-link/${String(r.token)}?next=/owner` }, `welcome:${String(r.id)}`);
+    return `/staff/owners/${String(r.id)}`;
+  });
+}
+export async function ownerUpdate(f: FormData) { return run(f, 'admin_do', 'owner_update', { id: s(f, 'id'), fee_pct: s(f, 'fee_pct'), fee_reason: s(f, 'fee_reason'), status: s(f, 'status'), company: s(f, 'company'), notes: s(f, 'notes') }); }
+export async function agreementSend(f: FormData) { return run(f, 'staff_do', 'agreement_send', { owner_id: s(f, 'owner_id'), listing_id: s(f, 'listing_id'), fee_pct: s(f, 'fee_pct'), reason: s(f, 'reason') }); }
+export async function listingReview(f: FormData) { return run(f, 'staff_do', 'listing_review', { id: s(f, 'id'), decision: s(f, 'decision'), note: s(f, 'note') }); }
+export async function listingOwner(f: FormData) { return run(f, 'admin_do', 'listing_owner', { listing_id: s(f, 'listing_id'), owner_id: s(f, 'owner_id') }); }
+export async function staffPhotoChange(f: FormData) {
+  return run(f, 'staff_do', 'photo_change', { listing_id: s(f, 'listing_id'), photo_id: s(f, 'photo_id'), action: s(f, 'action') }, async (r) => { if (typeof r.removed_key === 'string') await removeFiles([r.removed_key]); });
+}
+export async function stayMove(f: FormData) {
+  return run(f, 'staff_do', 'stay_move', { id: s(f, 'id'), listing_id: s(f, 'listing_id'), reason: s(f, 'reason') }, async (r) => {
+    await stayMail('stay_moved', mail(r), `moved:${String(r.booking_id)}:${Date.now()}`, { reason: String(r.reason ?? '') });
+  });
+}
+export async function statementBuild(f: FormData) { return run(f, 'staff_do', 'statement_build', { owner_id: s(f, 'owner_id'), period: s(f, 'period') }, async (r) => `/staff/statements/${String(r.id)}`); }
+export async function statementSend(f: FormData) { return run(f, 'staff_do', 'statement_send', { id: s(f, 'id'), note: s(f, 'note') }); }
+export async function statementVoid(f: FormData) { return run(f, 'staff_do', 'statement_void', { id: s(f, 'id'), reason: s(f, 'reason') }); }
+export async function expenseAdd(f: FormData) {
+  return run(f, 'staff_do', 'expense_add', { listing_id: s(f, 'listing_id'), amount: s(f, 'amount'), category: s(f, 'category'), note: s(f, 'note'), spent_on: s(f, 'spent_on'), charge_owner: f.get('charge_owner') === 'on' });
+}
+export async function expenseVoid(f: FormData) { return run(f, 'staff_do', 'expense_void', { id: s(f, 'id') }); }
+export async function payoutHold(f: FormData) { return run(f, 'staff_do', 'payout_hold', { id: s(f, 'id'), hold: s(f, 'hold') !== 'false', reason: s(f, 'reason') }); }
+export async function payoutManual(f: FormData) { return run(f, 'staff_do', 'payout_manual', { id: s(f, 'id'), reference: s(f, 'reference') }); }
+const partnerWelcome = async (r: Record<string, unknown>) => {
+  await queueMail(String(r.email), 'partner_welcome', { name: r.name as string | null, portal: `/partners/portal/${String(r.id)}/${String(r.key)}`, link: `/r/${String(r.code)}` }, `partner_link:${String(r.id)}:${Date.now()}`);
+};
+export async function partnerAdd(f: FormData) {
+  const { normalisePhone } = await import('@almash/kit/track');
+  const raw = s(f, 'phone'), phone = raw ? normalisePhone(raw) : '';
+  if (raw && !phone) redirect(`/staff/partners?error=${encodeURIComponent('That phone number does not look right. Please check it.')}`);
+  return run(f, 'staff_do', 'partner_add', { lead_id: s(f, 'lead_id'), name: s(f, 'name'), email: s(f, 'email').toLowerCase(), phone, kind: s(f, 'kind') || 'agent', business: s(f, 'business') }, partnerWelcome);
+}
+export async function partnerNewKey(f: FormData) { return run(f, 'staff_do', 'partner_newkey', { id: s(f, 'id') }, partnerWelcome); }
+export async function partnerUpdate(f: FormData) { return run(f, 'admin_do', 'partner_update', { id: s(f, 'id'), status: s(f, 'status'), guest_pct: s(f, 'guest_pct'), owner_bounty: s(f, 'owner_bounty') }); }
+export async function commissionDecide(f: FormData) { return run(f, 'staff_do', 'commission_decide', { id: s(f, 'id'), decision: s(f, 'decision'), reason: s(f, 'reason') }); }
+export async function offlineDecide(f: FormData) { return run(f, 'admin_do', 'offline_decide', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', note: s(f, 'note') }); }
+export async function refundDecide(f: FormData) {
+  return run(f, 'admin_do', 'refund_decide', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', reason: s(f, 'reason') }, async (r) => {
+    if (r.approved) await sendRefund(r as unknown as Parameters<typeof sendRefund>[0], null);
+    else if (typeof r.asker === 'string') await staffNote([{ email: r.asker }], `Refund on ${String(r.number)} declined`, `The refund of ${String(r.amount)} was declined by an Admin. ${s(f, 'reason')}`, '/staff/approvals', `refunddeclined:${s(f, 'id')}`);
   });
 }

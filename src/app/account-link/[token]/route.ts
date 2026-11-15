@@ -13,7 +13,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   if (req.headers.get('purpose') === 'prefetch' || req.headers.get('sec-purpose')?.includes('prefetch')) return new Response(null, { status: 204 });
   try {
     const r = await rpc<{ session: string }>('account_link_use', { p_token: token, p_via: (req.headers.get('user-agent') ?? '').includes('BoookApp/') ? 'app' : 'web' });
-    const res = to(/^\/account(\/[A-Za-z0-9/_-]*)?$/.test(next) ? next : '/account');
+    const res = to(/^\/(account|owner)(\/[A-Za-z0-9/_-]*)?$/.test(next) ? next : '/account');
     res.headers.append('set-cookie', guestCookie(r.session));
     return res;
   } catch (e) { return to(`/account/sign-in?error=${encodeURIComponent(e instanceof DbRefusal ? e.message : 'That link did not work. Ask for a new one.')}`); }

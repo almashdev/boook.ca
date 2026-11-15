@@ -9,15 +9,20 @@ const ctx = { origin: 'https://boook.ca', contactEmail: 'hello@boook.ca', replyP
 const stay = { name: 'Gina <b>Guest</b>', number: 'BK-10001', listing: 'Test Loft & Co', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, estimate: '$600', token: 't'.repeat(40), reply: 'Line one\nLine <two>' };
 const mail = { name: 'Gina <b>Guest</b>', number: 'BK-10001', listing: 'Test Loft & Co', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, total: '$804.40', amount: '$804.40', url: '/offer/abc', lines: [['3 nights at $200.00', '$600.00']] as Array<[string, string]>,
   expires: '2026-11-20T15:00:00Z', message: 'Line one\nLine <two>', deposit: '$300.00', address: '1 Example Road', accessCode: '1234#', accessNotes: 'Lockbox', time: '16:00', reason: 'Line <two>' };
-const SAMPLE: Record<Code, unknown> = {
+const SAMPLE = {
   stay_offer_sent: mail, stay_agreement_signed: mail, stay_confirmed: mail, payment_receipt: mail, payment_failed: mail, check_in_details: mail, check_in_soon: mail, check_out_due: mail, stay_cancelled_by_us: mail, stay_cancelled_paid: mail,
   refund_issued: mail, deposit_declined: mail, deposit_released: mail, deposit_charge: mail, late_check_out_notice: mail, late_check_out_fee: mail, guest_id_needed: mail, guest_id_refused: mail, account_sign_in: { name: 'Gina', url: '/account/link/abc' }, staff_note: { title: 'Calendar feed failing', line: 'The Airbnb calendar for Test Loft could not be read three times.', url: '/admin/listings/x' },
   stay_request_received: stay, stay_request_needs_info: stay, stay_request_confirmed: stay, stay_request_declined: stay, stay_request_cancelled: stay,
   enquiry_received: { name: 'Gina', about: 'a sample listing' }, prize_code: { name: 'Pat', prize: '10% off your first stay', code: 'BOOOK-ABC123', expires: '2026-12-01' },
   staff_stay_request_new: { number: 'BK-10001', listing: 'Test Loft', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, url: '/staff/requests/x' },
   staff_calendar_conflict: { number: 'BK-10001', listing: 'Test Loft', url: '/staff/requests/x', clashes: ['Deep clean, Dec 3 to Dec 5'] },
-  staff_enquiry_new: { source: 'contact form', url: '/staff/leads/x' }
-};
+  staff_enquiry_new: { source: 'contact form', url: '/staff/leads/x' },
+  stay_moved: mail, owner_application_received: { name: 'Olga' }, partner_application_received: { name: 'Paula' }, owner_welcome: { name: 'Olga', url: '/account-link/abc?next=/owner' },
+  partner_welcome: { name: 'Paula <b>Guest</b>', portal: '/partners/portal/x/y', link: '/r/paula1234' },
+  ...Object.fromEntries((['owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_property_live', 'owner_stay_new', 'owner_stay_changed', 'owner_stay_completed',
+    'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided', 'partner_commission_earned', 'partner_commission_approved',
+    'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed'] as const).map((k) => [k, { name: 'Olga <b>Guest</b>', title: 'Your statement for October 2026 is ready', body: 'Line <two>', url: '/owner/statements/x', facts: [['Amount for you', '$404.50']], note: 'Line <two>' }]))
+} as Record<Code, unknown>;
 const OTHER_BRANDS = /carmacars|almash|zillions|cleanguys|adrunners|tokenrocket|piggybank|buyback|ajar/i;
 const problems: string[] = [];
 const codes = Object.keys(TEMPLATES) as Code[];

@@ -11,6 +11,9 @@ export interface StaffData { number?: string | null; listing?: string | null; ch
 export interface StayMail { name?: string | null; number: string; listing: string; checkIn: string; checkOut: string; guests: number; total?: string | null; url: string; amount?: string | null;
   lines?: Array<[string, string]>; expires?: string | null; message?: string | null; deposit?: string | null; address?: string | null; accessCode?: string | null; accessNotes?: string | null; time?: string | null; reason?: string | null }
 export interface LinkData { name?: string | null; url: string }
+/** A notice kept in the person's account and emailed: the title and body are written where the moment happens. */
+export interface NoticeData { name?: string | null; title: string; body: string; url?: string | null; facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }
+export interface PartnerLinks { name?: string | null; portal: string; link: string }
 export interface StaffNote { title: string; line: string; url: string }
 
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
@@ -27,6 +30,11 @@ const stayRows = (d: StayMail): Array<[string, string]> => [['Stay', d.number], 
 const go = (d: { url: string }, c: Ctx, label: string) => ({ label, href: `${c.origin}${d.url}` });
 
 type Builder<T> = (d: T, c: Ctx) => { subject: string; category: Category; block: Block };
+const WHY_OWNER = 'You are getting this email because you have an owner account with BOOOK.';
+const WHY_PARTNER = 'You are getting this email because you are a BOOOK referral partner.';
+/** One notice email: the moment's own words, its facts, and the button to the page in the account. */
+const notice = (label: string, why: string, fallback = '/owner') => ((d, c) => ({ subject: d.title, category: 'transactional', block: {
+  heading: d.title, lines: [hi(d.name), d.body], quote: d.note ?? d.reason ?? null, facts: d.facts, button: { label, href: `${c.origin}${d.url ?? fallback}` }, why } })) as Builder<NoticeData>;
 const mine = (d: StayData, c: Ctx) => ({ label: 'See my request', href: `${c.origin}/my-request/${d.token}` });
 
 export const TEMPLATES = {
@@ -100,6 +108,43 @@ export const TEMPLATES = {
   account_sign_in: ((d, c) => ({ subject: 'Your BOOOK sign-in link', category: 'transactional', block: {
     heading: 'Sign in to BOOOK', lines: [hi(d.name), 'Use the button to open your stays. The link works once and for 30 minutes. If you did not ask for it, ignore this email.'], button: { label: 'Sign in', href: `${c.origin}${d.url}` },
     why: 'You are getting this email because someone asked to sign in to BOOOK with this address.' } })) as Builder<LinkData>,
+  stay_moved: ((d, c) => ({ subject: `Your stay ${d.number} has moved to ${d.listing}`, category: 'transactional', block: {
+    heading: 'Your stay has moved to another place', lines: [hi(d.name), `We are sorry for the change. Your stay is now at ${d.listing}, on the same dates and for the same price. The reason is below.`, 'If the new place does not work for you, reply to this email and we will cancel with a full refund.'],
+    quote: d.reason, facts: stayRows(d), button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  owner_application_received: ((d, c) => ({ subject: 'We have your property owner application', category: 'transactional', block: {
+    heading: 'Thanks for applying to list with BOOOK', lines: [hi(d.name), `A person on our owner team reads every application and calls you to talk about your property, the fee and the next steps.${c.replyPromise ? ` ${c.replyPromise}.` : ''}`, 'Nothing is signed or charged at this step.'],
+    button: { label: 'How management works', href: `${c.origin}/list-your-property` }, why: 'You are getting this email because you applied to list a property on boook.ca.' } })) as Builder<EnquiryData>,
+  partner_application_received: ((d, c) => ({ subject: 'We have your referral partner application', category: 'transactional', block: {
+    heading: 'Thanks for applying to be a partner', lines: [hi(d.name), 'We read every application and reply by email. When you are approved you get your own link and a partner page that shows what you have earned.'],
+    button: { label: 'How the programme works', href: `${c.origin}/partners` }, why: 'You are getting this email because you applied to the BOOOK referral programme on boook.ca.' } })) as Builder<EnquiryData>,
+  owner_welcome: ((d, c) => ({ subject: 'Welcome to BOOOK, your owner account is ready', category: 'transactional', block: {
+    heading: 'Your owner account is ready', lines: [hi(d.name), 'Welcome to BOOOK. In your owner account you add your property with its address and photos, sign the management agreement, set up your payouts, and see every stay and statement.',
+      'The button signs you in. It works once, for 7 days. After that, sign in any time with your email address and we send you a new link.'],
+    button: { label: 'Open my owner account', href: `${c.origin}${d.url}` }, why: WHY_OWNER } })) as Builder<LinkData>,
+  owner_agreement_ready: notice('Read and sign', WHY_OWNER),
+  owner_agreement_signed: notice('See my signed copy', WHY_OWNER),
+  owner_property_submitted: notice('See my property', WHY_OWNER),
+  owner_property_changes: notice('Make the changes', WHY_OWNER),
+  owner_property_live: notice('See my property', WHY_OWNER),
+  owner_stay_new: notice('See my stays', WHY_OWNER, '/owner/stays'),
+  owner_stay_changed: notice('See my stays', WHY_OWNER, '/owner/stays'),
+  owner_stay_completed: notice('See my stays', WHY_OWNER, '/owner/stays'),
+  owner_weekly_summary: notice('Open my owner account', WHY_OWNER),
+  owner_statement_ready: notice('Read my statement', WHY_OWNER, '/owner/statements'),
+  owner_expense_added: notice('See my statements', WHY_OWNER, '/owner/statements'),
+  owner_payout_sent: notice('See my payouts', WHY_OWNER, '/owner/payouts'),
+  owner_payout_setup: notice('Set up my payouts', WHY_OWNER, '/owner/payouts'),
+  owner_payout_failed: notice('Check my payout account', WHY_OWNER, '/owner/payouts'),
+  owner_offline_decided: notice('See my property', WHY_OWNER),
+  partner_welcome: ((d, c) => ({ subject: 'Welcome to the BOOOK referral programme', category: 'transactional', block: {
+    heading: 'You are a BOOOK referral partner', lines: [hi(d.name), 'Your partner page shows your link, the people you referred and what you have earned. First, read and sign the short partner agreement there.',
+      `Share your own link: ${c.origin}${d.link}`, 'Keep the partner page link to yourself: anyone with it can see your page. If it gets out, ask us for a new one.'],
+    button: { label: 'Open my partner page', href: `${c.origin}${d.portal}` }, why: WHY_PARTNER } })) as Builder<PartnerLinks>,
+  partner_commission_earned: notice('See the programme', WHY_PARTNER, '/partners'),
+  partner_commission_approved: notice('See the programme', WHY_PARTNER, '/partners'),
+  partner_payout_sent: notice('See the programme', WHY_PARTNER, '/partners'),
+  partner_payout_setup: notice('See the programme', WHY_PARTNER, '/partners'),
+  partner_payout_failed: notice('See the programme', WHY_PARTNER, '/partners'),
   staff_note: ((d, c) => ({ subject: d.title, category: 'staff', block: { heading: d.title, lines: [d.line], button: { label: 'Open it', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffNote>,
   staff_stay_request_new: ((d, c) => ({ subject: `New stay request ${d.number ?? ''}`.trim(), category: 'staff', block: {
     heading: 'New stay request', lines: ['A guest asked for dates. Open it to check the calendar and answer.'],

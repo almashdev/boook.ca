@@ -1,0 +1,109 @@
+import 'server-only';
+import { cache } from 'react';
+import { redirect } from 'next/navigation';
+import { connectOnboarding, connectRefresh, runPayouts, type FakePayments, type PaymentsDb } from '@almash/kit/payments';
+import { FakeTextGateway, hubGateway, type TextJob } from '@/integrations/hub-text';
+import { rpc } from '@/lib/db/repo';
+import type { DbFn } from '@/lib/db/types';
+import type { Code } from '../../emails/src/templates';
+import { env, isProduction, origin } from './env';
+import { currentGuest, requireGuest, type Guest } from './guest';
+import { queueMail } from './mail';
+import { queuePush } from './push';
+import { hubPost } from './sso';
+import { payments } from './stays';
+
+// Property owners and referral partners. Every notice is written by the database where the moment happens (app.notice):
+// it is kept in the person's account (Updates), emailed in BOOOK's theme by the minute tick, sent to the store app as an
+// alert, and, only when urgent, texted through the hub's shared line. Money out goes through the kit's payout queue.
+
+// ---------------------------------------------------------------- the owner account
+export interface OwnerHome { id: string; name: string | null; email: string; phone: string | null; company: string | null; status: string; fee_pct: number;
+  properties: Array<{ id: string; title: string; status: string; review: string; review_note: string | null; slug: string; location: string; cover: string | null; blockers: string[] }>;
+  upcoming: OwnerStay[]; month_cents: number; to_sign: Array<{ token: string; title: string; listing: string | null; sent_at: string }>; unread: number; payouts_ready: boolean }
+export interface OwnerStay { number: string; listing_id: string; listing: string; check_in: string; check_out: string; nights: number; guests: number; guest: string; own: boolean; status: string;
+  split: { base_cents: number; fee_pct: number; fee_cents: number; owner_cents: number; damage_cents: number } }
+
+/** The signed-in owner, or null (a guest account, or nobody). */
+export const currentOwner = cache(async (): Promise<{ guest: Guest; home: OwnerHome } | null> => {
+  const g = await currentGuest();
+  if (!g) return null;
+  const home = await rpc<OwnerHome>('owner_home', { p_session: g.session }).catch(() => null);
+  return home ? { guest: g, home } : null;
+});
+/** Owner pages: a visitor signs in first; a signed-in guest who is not an owner is told how to become one. */
+export async function requireOwner(next = '/owner'): Promise<{ guest: Guest; home: OwnerHome }> {
+  await requireGuest(next);
+  const o = await currentOwner();
+  if (!o) redirect('/owner/not-yet');
+  return o;
+}
+const db: PaymentsDb = { rpc: <T,>(fn: string, args?: Record<string, unknown>) => rpc<T>(fn as DbFn, args ?? {}) };
+
+// ---------------------------------------------------------------- notices: email, app alert, text
+interface DueNotice { id: number; code: string; title: string; body: string; url: string | null; data: { facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }; to: string | null; name: string | null; customer_id: string | null }
+const NOTICE_CODES = new Set<string>(['owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_property_live', 'owner_stay_new', 'owner_stay_changed',
+  'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided',
+  'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed']);
+export async function sendNotices(): Promise<{ emailed: number }> {
+  const due = await rpc<DueNotice[]>('notices_to_email', { p_limit: 50 });
+  let n = 0;
+  for (const d of due) {
+    if (d.to && !d.to.endsWith('@deleted.invalid') && NOTICE_CODES.has(d.code)) {
+      await queueMail(d.to, d.code as Code & 'owner_stay_new', { name: d.name, title: d.title, body: d.body, url: d.url, facts: d.data.facts, note: d.data.note ?? null, reason: d.data.reason ?? null }, `notice:${d.id}`)
+        .then(() => { n++; }).catch(() => console.error(`notice ${d.id} could not be queued`));
+    }
+    if (d.customer_id) await queuePush(d.customer_id, d.title, d.body.slice(0, 160), d.url ?? '/owner', `notice:${d.id}`);
+  }
+  return { emailed: n };
+}
+
+/** Urgent texts go to the hub's gateway one after another; this site holds no phone key. */
+export const fakeTexts = new FakeTextGateway();
+export async function sendTexts(): Promise<{ sent: number }> {
+  const jobs = await rpc<TextJob[]>('texts_take', { p_limit: 10 });
+  let sent = 0;
+  const hubSet = !!(env('HUB_INTERNAL_URL') && env('HUB_KEY_ID') && env('HUB_KEY_SECRET'));
+  const gateway = hubSet ? hubGateway(hubPost) : isProduction() ? null : fakeTexts;
+  for (const j of jobs) {
+    const r = gateway ? await gateway.send(j) : { state: 'retry' as const, error: 'hub not configured' };
+    await rpc('text_result', { p_id: j.id, p_state: r.state, p_hub_id: r.state === 'sent' ? r.hubId : null, p_error: r.state === 'sent' ? null : r.error });
+    if (r.state === 'sent') sent++;
+  }
+  return { sent };
+}
+
+// ---------------------------------------------------------------- statements and payouts (the tick)
+export async function ownerMoney(): Promise<Record<string, unknown>> {
+  const built = await rpc<{ built: number }>('statements_due');
+  const waiting = await rpc<number>('payouts_waiting');
+  const weekly = await rpc<number>('owner_weekly');
+  return { built: built.built, waiting, weekly };
+}
+/** Payouts whose hold has passed, to the payout accounts at the payment provider (Connect Express through the kit). */
+export async function sendPayouts(): Promise<{ sent: number; failed: number }> {
+  const pay = payments();
+  if (!pay) return { sent: 0, failed: 0 };
+  const r = await runPayouts(pay.adapter, db, { limit: 20 });
+  return { sent: r.sent, failed: r.failed };
+}
+
+/** The payout account: made once per person at the payment provider, then a fresh one-use setup link. Outside
+ *  production with the stand-in provider the setup completes at once, so the flow can be tried end to end. */
+export async function payoutSetupUrl(who: { party_id: string; email: string; account_id: string | null }, back: string): Promise<string> {
+  const pay = payments();
+  if (!pay) throw new Error('Payouts are not switched on yet. Our Finance team pays you by bank transfer until then.');
+  const r = await connectOnboarding(pay.adapter, db, { party: { id: who.party_id, email: who.email, name: who.email }, accountId: who.account_id, country: 'CA', refreshUrl: `${origin()}${back}?setup=again`, returnUrl: `${origin()}${back}?setup=done` });
+  if (pay.mode === 'fake') {
+    await (pay.adapter as FakePayments).completeOnboarding(r.accountId, { payoutsEnabled: true });
+    await connectRefresh(pay.adapter, db, r.accountId, who.party_id);
+    return `${back}?setup=done`;
+  }
+  return r.url;
+}
+/** The return page: what the provider says now is kept (the return address itself proves nothing). */
+export async function payoutRefresh(who: { party_id: string; account_id: string | null }): Promise<void> {
+  const pay = payments();
+  if (!pay || !who.account_id) return;
+  await connectRefresh(pay.adapter, db, who.account_id, who.party_id).catch(() => console.error('payout account could not be read'));
+}
