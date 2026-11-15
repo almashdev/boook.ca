@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { removeFiles } from './files';
+import { queueMail } from './mail';
 import { payments, stayMail, type MailRow } from './stays';
 import { captureChecked } from '@almash/kit/payments';
 
@@ -43,4 +44,12 @@ export async function captureCharge(r: MailRow & { provider: string; payment_int
     }
   }
   await stayMail('deposit_charge', r, `charge:${r.charge_id}`, { amount: r.amount, reason: r.reason });
+}
+
+/** Review asks and reminders, maintenance coming due, idle chats closed (every 5 minutes). Notices go out with the
+ *  notices job; a visitor whose chat closed and who left an email gets the transcript here. */
+export async function guestOps(): Promise<{ review_asks: number; transcripts: number }> {
+  const r = await rpc<{ review_asks: number; transcripts: Array<{ id: string; email: string; name: string | null; messages: Array<[string, string]> }> }>('tick_guest_ops');
+  for (const t of r.transcripts) await queueMail(t.email, 'chat_transcript', { name: t.name, lines: t.messages }, `transcript:${t.id}`).catch(() => console.error(`chat ${t.id}: transcript not queued`));
+  return { review_asks: r.review_asks, transcripts: r.transcripts.length };
 }

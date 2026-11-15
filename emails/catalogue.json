@@ -53,5 +53,19 @@
   {"code": "partner_commission_approved", "to": "partner", "category": "transactional", "when": "Finance approves a commission"},
   {"code": "partner_payout_sent", "to": "partner", "category": "transactional", "when": "A partner payout is sent"},
   {"code": "partner_payout_setup", "to": "partner", "category": "transactional", "when": "Money is due and the partner has no payout account yet (once)"},
-  {"code": "partner_payout_failed", "to": "partner", "category": "transactional", "when": "A partner payout failed (urgent: texted too)"}
+  {"code": "partner_payout_failed", "to": "partner", "category": "transactional", "when": "A partner payout failed (urgent: texted too)"},
+  {"code": "stay_checked_in", "to": "guest", "category": "transactional", "when": "The guest presses I have arrived on their stay page"},
+  {"code": "stay_checked_out", "to": "guest", "category": "transactional", "when": "The guest presses I have left, or staff check the stay out"},
+  {"code": "stay_issue_received", "to": "guest", "category": "transactional", "when": "The guest reports a problem during the stay"},
+  {"code": "stay_issue_update", "to": "guest", "category": "transactional", "when": "Staff answer a reported problem or mark it fixed (the first answer to an urgent one is texted too)"},
+  {"code": "damage_claim", "to": "guest", "category": "transactional", "when": "Finance sends a damage claim beyond the deposit hold"},
+  {"code": "damage_claim_settled", "to": "guest", "category": "transactional", "when": "Finance marks a damage claim paid, withdrawn or closed"},
+  {"code": "review_request", "to": "guest", "category": "transactional", "when": "The day after check-out, and one reminder a few days later"},
+  {"code": "review_replied", "to": "guest", "category": "transactional", "when": "Staff reply to the guest's review"},
+  {"code": "chat_reply", "to": "guest", "category": "transactional", "when": "Staff reply in the guest's stay messages (at most one email per gap)"},
+  {"code": "owner_issue_reported", "to": "owner", "category": "transactional", "when": "A guest reports a problem with the place (access, appliance, water, heating, damage, safety)"},
+  {"code": "owner_maintenance", "to": "owner", "category": "transactional", "when": "A repair is added at the owner's property, and when it is done"},
+  {"code": "owner_review", "to": "owner", "category": "transactional", "when": "A guest reviews the owner's property"},
+  {"code": "chat_reply_visitor", "to": "customer", "category": "transactional", "when": "Staff reply in the site chat to a visitor who left an email and is not on the page"},
+  {"code": "chat_transcript", "to": "customer", "category": "transactional", "when": "A site chat closes and the visitor left an email"}
 ]

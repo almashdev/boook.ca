@@ -110,6 +110,25 @@ sort: 1
 2. Sales: press **Make them a partner**. The partner gets their link and their private partner page by email. **Email a new page link** replaces a link that got out.
 3. Finance: a commission is approved only after the partner signed their agreement. Press **Approve** to queue its payout, or write why and press **Void**.
 
+## Problems, the Inbox and claims {#guest-care}
+> blurb: Answer guests during and after their stay.
+
+1. **Problems** lists what guests report from their stay page, urgent ones first. Open one, write your answer and press **Send: we are on it** or **Send: it is fixed**. The guest reads it on their stay and by email; the first answer to an urgent problem is also texted.
+2. If the place needs work, press **Make a repair job**. It goes to Maintenance and the owner is told.
+3. **Inbox** holds the site chat and guests' messages about a stay. Answer waiting ones first, sign with your own name only, and press **Close the chat** when it is done.
+4. Damage the hold does not cover: on the stay, under **Damage claims**, write what was damaged and how the amount was worked out and press **Draft a claim**.
+5. Another person in Finance presses **Send the claim to the guest**. When the guest pays, pick the outcome, type the payment reference and press **Settle**. Only an Admin writes a claim off.
+
+## Maintenance and reviews {#upkeep}
+> blurb: Keep the places in shape and answer every review.
+
+1. **Maintenance** lists repairs and regular checks. Add one with the property, what needs doing, how urgent and the date, then press **Add the job**.
+2. A regular check comes back by itself after its days. Operations get a To do a week before each date and an alert when it is late.
+3. Booked a tradesperson? Set the date and press **Booked for this date**. Done? Say what was done, add the cost and press **Mark done**: the cost becomes an expense, charged to the owner when you leave the box ticked.
+4. **Reviews** lists every guest review, low ones without a reply first. Write a public reply and press **Post the reply**: the guest is told.
+5. A review left on Google or a listing site? Copy it word for word with its link and press **Add the review**.
+6. Every review is published. An Admin hides one only when it breaks a rule, with the reason.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 > blurb: Quick answers.

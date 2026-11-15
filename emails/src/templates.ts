@@ -14,6 +14,7 @@ export interface LinkData { name?: string | null; url: string }
 /** A notice kept in the person's account and emailed: the title and body are written where the moment happens. */
 export interface NoticeData { name?: string | null; title: string; body: string; url?: string | null; facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }
 export interface PartnerLinks { name?: string | null; portal: string; link: string }
+export interface ChatMail { name?: string | null; body?: string; page?: string | null; lines?: Array<[string, string]> }
 export interface StaffNote { title: string; line: string; url: string }
 
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
@@ -31,6 +32,7 @@ const go = (d: { url: string }, c: Ctx, label: string) => ({ label, href: `${c.o
 
 type Builder<T> = (d: T, c: Ctx) => { subject: string; category: Category; block: Block };
 const WHY_OWNER = 'You are getting this email because you have an owner account with BOOOK.';
+const WHY_CHAT = 'You are getting this email because you wrote to us in the chat on boook.ca and gave this address.';
 const WHY_PARTNER = 'You are getting this email because you are a BOOOK referral partner.';
 /** One notice email: the moment's own words, its facts, and the button to the page in the account. */
 const notice = (label: string, why: string, fallback = '/owner') => ((d, c) => ({ subject: d.title, category: 'transactional', block: {
@@ -145,6 +147,24 @@ export const TEMPLATES = {
   partner_payout_sent: notice('See the programme', WHY_PARTNER, '/partners'),
   partner_payout_setup: notice('See the programme', WHY_PARTNER, '/partners'),
   partner_payout_failed: notice('See the programme', WHY_PARTNER, '/partners'),
+  stay_checked_in: notice('Open my stay', WHY_STAY, '/account'),
+  stay_checked_out: notice('Open my stay', WHY_STAY, '/account'),
+  stay_issue_received: notice('See my report', WHY_STAY, '/account'),
+  stay_issue_update: notice('See the answer', WHY_STAY, '/account'),
+  damage_claim: notice('Read and answer the claim', WHY_STAY, '/account'),
+  damage_claim_settled: notice('Open my stay', WHY_STAY, '/account'),
+  review_request: notice('Write my review', WHY_STAY, '/account'),
+  review_replied: notice('Read the reply', WHY_STAY, '/account'),
+  chat_reply: notice('Read and reply', WHY_STAY, '/account'),
+  owner_issue_reported: notice('Open my owner account', WHY_OWNER),
+  owner_maintenance: notice('Open my owner account', WHY_OWNER),
+  owner_review: notice('Open my owner account', WHY_OWNER),
+  chat_reply_visitor: ((d, c) => ({ subject: 'A reply from BOOOK', category: 'transactional', block: {
+    heading: 'We replied to your message', lines: [hi(d.name), 'Here is our answer to the message you sent in the chat on boook.ca. Reply to this email or open the chat on the site to keep talking.'],
+    quote: d.body, button: { label: 'Open boook.ca', href: `${c.origin}${d.page ?? '/'}` }, why: WHY_CHAT } })) as Builder<ChatMail>,
+  chat_transcript: ((d, c) => ({ subject: 'Your chat with BOOOK', category: 'transactional', block: {
+    heading: 'Your chat with us', lines: [hi(d.name), 'The chat is closed. Here is a copy for your records. Reply to this email any time and a person on our team answers.'],
+    facts: d.lines, button: { label: 'Browse places', href: `${c.origin}/book` }, why: WHY_CHAT } })) as Builder<ChatMail>,
   staff_note: ((d, c) => ({ subject: d.title, category: 'staff', block: { heading: d.title, lines: [d.line], button: { label: 'Open it', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffNote>,
   staff_stay_request_new: ((d, c) => ({ subject: `New stay request ${d.number ?? ''}`.trim(), category: 'staff', block: {
     heading: 'New stay request', lines: ['A guest asked for dates. Open it to check the calendar and answer.'],
@@ -158,6 +178,12 @@ export const TEMPLATES = {
     button: { label: 'Open the lead', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffData>
 };
 export type Code = keyof typeof TEMPLATES;
+/** Notices written by the database (app.notice) and emailed by the minute tick, one template shape for all. */
+export const NOTICE_CODES = ['owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_property_live', 'owner_stay_new', 'owner_stay_changed',
+  'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided',
+  'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',
+  'stay_checked_in', 'stay_checked_out', 'stay_issue_received', 'stay_issue_update', 'damage_claim', 'damage_claim_settled', 'review_request', 'review_replied', 'chat_reply',
+  'owner_issue_reported', 'owner_maintenance', 'owner_review'] as const satisfies readonly Code[];
 export function render<K extends Code>(code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], c: Ctx): Mail {
   const b = (TEMPLATES[code] as Builder<unknown>)(data, c);
   return { subject: b.subject, category: b.category, html: layout(b.block, c), text: plain(b.block, c) };

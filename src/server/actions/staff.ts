@@ -203,3 +203,31 @@ export async function refundDecide(f: FormData) {
     else if (typeof r.asker === 'string') await staffNote([{ email: r.asker }], `Refund on ${String(r.number)} declined`, `The refund of ${String(r.amount)} was declined by an Admin. ${s(f, 'reason')}`, '/staff/approvals', `refunddeclined:${s(f, 'id')}`);
   });
 }
+
+// ---------------------------------------------------------------- R3 leftovers: problems, claims, maintenance, reviews, chat
+export async function issueUpdate(f: FormData) { return run(f, 'staff_do', 'issue_update', { id: s(f, 'id'), status: s(f, 'status'), reply: s(f, 'reply') }); }
+export async function claimAdd(f: FormData) { return run(f, 'staff_do', 'claim_add', { booking_id: s(f, 'booking_id'), amount: s(f, 'amount'), reason: s(f, 'reason'), outside_ref: s(f, 'outside_ref') }); }
+export async function claimSend(f: FormData) { return run(f, 'staff_do', 'claim_send', { id: s(f, 'id') }); }
+export async function claimSettle(f: FormData) { return run(f, 'staff_do', 'claim_settle', { id: s(f, 'id'), outcome: s(f, 'outcome'), amount: s(f, 'amount'), reference: s(f, 'reference'), note: s(f, 'note') }); }
+export async function maintAdd(f: FormData) {
+  return run(f, 'staff_do', 'maint_add', { listing_id: s(f, 'listing_id'), turnover_id: s(f, 'turnover_id'), issue_id: s(f, 'issue_id'), title: s(f, 'title'), detail: s(f, 'detail'), kind: s(f, 'kind') || 'repair',
+    priority: s(f, 'priority') || 'normal', due_on: s(f, 'due_on'), every_days: s(f, 'every_days') });
+}
+export async function maintUpdate(f: FormData) { return run(f, 'staff_do', 'maint_update', { id: s(f, 'id'), status: s(f, 'status'), due_on: s(f, 'due_on'), priority: s(f, 'priority') }); }
+export async function maintDone(f: FormData) { return run(f, 'staff_do', 'maint_done', { id: s(f, 'id'), note: s(f, 'note'), cost: s(f, 'cost'), charge_owner: f.get('charge_owner') === 'on' }); }
+export async function reviewReply(f: FormData) { return run(f, 'staff_do', 'review_reply', { id: s(f, 'id'), reply: s(f, 'reply') }); }
+export async function reviewAdd(f: FormData) {
+  return run(f, 'staff_do', 'review_add', { listing_id: s(f, 'listing_id'), source: s(f, 'source'), rating: s(f, 'rating'), author: s(f, 'author'), body: s(f, 'body'), url: s(f, 'url'), stayed_on: s(f, 'stayed_on') });
+}
+export async function reviewHide(f: FormData) { return run(f, 'admin_do', 'review_hide', { id: s(f, 'id'), hide: s(f, 'hide') !== 'false', reason: s(f, 'reason') }); }
+export async function chatReply(f: FormData) {
+  return run(f, 'staff_do', 'chat_reply', { id: s(f, 'id'), body: s(f, 'body') }, async (r) => {
+    if (typeof r.email === 'string') await queueMail(r.email, 'chat_reply_visitor', { name: r.name as string | null, body: s(f, 'body'), page: '/' }, String(r.once));
+  });
+}
+export async function chatClose(f: FormData) {
+  return run(f, 'staff_do', 'chat_close', { id: s(f, 'id') }, async (r) => {
+    if (typeof r.email === 'string') await queueMail(r.email, 'chat_transcript', { name: r.name as string | null, lines: r.messages as Array<[string, string]> }, `transcript:${String(r.id)}`);
+    return '/staff/inbox';
+  });
+}

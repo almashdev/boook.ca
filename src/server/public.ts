@@ -27,6 +27,9 @@ const FALLBACK: Settings = { brand_name: 'BOOOK', contact_email: 'hello@boook.ca
   fee_tiers: [], calculator: { property: {}, vehicle: {} }, categories: [], samples_visible: false, game_enabled: false, game_code_days: 7, game_trigger_seconds: 15, game_kinds: [] };
 export const settings = (): Promise<Settings> => shared('settings', async () => ({ ...FALLBACK, ...(await rpc<Partial<Settings>>('public_settings')) })).catch(() => FALLBACK);
 export const catalogue = (): Promise<Listing[]> => shared('catalogue', () => rpc<Listing[]>('catalogue'));
+export interface ListingReviews { count: number; average: number | null; items: Array<{ rating: number; body: string | null; author: string; stayed_on: string | null; source: string; reply: string | null; at: string }> }
+/** Published reviews of one place: the real average and count, and the newest six with their source. */
+export const listingReviews = (slug: string): Promise<ListingReviews | null> => (/^[a-z0-9][a-z0-9-]{1,99}$/.test(slug) ? rpc<ListingReviews | null>('listing_reviews', { p_slug: slug }) : Promise.resolve(null));
 export const listingPage = (slug: string): Promise<Listing | null> => (/^[a-z0-9][a-z0-9-]{1,99}$/.test(slug) ? rpc<Listing | null>('listing_page', { p_slug: slug }) : Promise.resolve(null));
 export const seoPage = (type: string, length: string | null, place: string): Promise<SeoPage | null> =>
   (/^[a-z][a-z0-9-]{1,79}$/.test(type) && /^[a-z][a-z0-9-]{1,79}$/.test(place) ? cached(`seo:${type}:${length ?? ''}:${place}`, () => rpc<SeoPage | null>('seo_page', { p_type: type, p_length: length, p_place: place }), { database: true }) : Promise.resolve(null));

@@ -88,3 +88,30 @@ export async function deleteAccount(f: FormData) {
   (await cookies()).set({ name: GUEST_COOKIE, value: '', path: '/', maxAge: 0, httpOnly: true, secure: true, sameSite: 'lax' });
   redirect('/account/sign-in?deleted=1');
 }
+
+// ---------------------------------------------------------------- during and after the stay
+export async function selfCheck(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  try { await rpc('account_self_check', { p_session: g.session, p_number: number, p_step: s(f, 'step') === 'out' ? 'out' : 'in', p_note: s(f, 'note') || null }); } catch (e) { fail(back, e); }
+  redirect(`${back}?ok=1`);
+}
+export async function claimAnswer(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  try { await rpc('account_claim_answer', { p_session: g.session, p_claim: s(f, 'id'), p_accept: s(f, 'accept') === 'true', p_text: s(f, 'text') || null }); } catch (e) { fail(back, e); }
+  redirect(`${back}?ok=1#claims`);
+}
+export async function reviewSubmit(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  let google: string | null = null;
+  try {
+    const r = await rpc<{ google: string | null }>('account_review_submit', { p_session: g.session, p_number: number,
+      p: { rating: s(f, 'rating'), cleanliness: s(f, 'cleanliness'), accuracy: s(f, 'accuracy'), communication: s(f, 'communication'), location: s(f, 'location'), body: s(f, 'body') } });
+    google = r.google;
+  } catch (e) { fail(back, e); }
+  redirect(`${back}?reviewed=1${google ? '&google=1' : ''}#review`);
+}
+export async function chatSend(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  try { await rpc('account_chat_send', { p_session: g.session, p_number: number, p_body: s(f, 'body') }); } catch (e) { fail(back, e); }
+  redirect(`${back}?sent=1#messages`);
+}
