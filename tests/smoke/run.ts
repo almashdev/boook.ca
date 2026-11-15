@@ -387,6 +387,15 @@ async function main() {
   { const r = await asGuest('/account/rewards'); const b = await r.text(); check('the guest sees their rewards', r.status === 200 && b.includes('Your rewards') && b.includes('Member')); }
   { const r = await as('/admin/rewards'); check('Admin Rewards answers 200', r.status === 200 && (await r.text()).includes('Tiers and perks')); }
 
+  // ---------------------------------------------------------------- R4 "Stuck?" help
+  { const r = await as('/api/help'); const j = await r.json() as { settings?: { on?: boolean } }; check('stuck help: a signed-in person gets the settings', r.status === 200 && j.settings?.on === true); }
+  { const j = await (await get('/api/help')).json() as { settings?: { on?: boolean } }; check('stuck help: nobody signed in gets it switched off', j.settings?.on === false); }
+  { const r = await as('/api/help?portal=staff&slug=requests'); const j = await r.json() as { section?: { title?: string } }; check('stuck help: the guide section opens beside the page', r.status === 200 && !!j.section?.title); }
+  { const r = await asGuest('/api/help?portal=staff&slug=requests'); check('stuck help: a guest cannot read the staff guide through it', r.status === 404); }
+  { const r = await as('/api/help', { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify({ portal: 'staff', route: '/staff/requests/[id]', trigger: 'idle', action: 'shown' }) });
+    check('stuck help: what the prompt showed is kept', r.status === 204 && sql(`select count(*) from app.help_stuck_event where route = '/staff/requests/[id]'`) === '1'); }
+  { const r = await as('/admin/health'); check('Site health lists where people got stuck', r.status === 200 && (await r.text()).includes('Where people got stuck')); }
+
   // ---------------------------------------------------------------- R2a: the store app shell
   const APP_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 BoookApp/1 ios';
   const inApp = await (await get('/book', { headers: { 'user-agent': APP_UA } })).text();

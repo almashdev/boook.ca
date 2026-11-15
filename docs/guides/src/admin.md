@@ -43,6 +43,8 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 4. **Email log**: every email in BOOOK's own design, its state and any last problem. Addresses and bodies are not shown.
 5. **Logs**: every sign-in and every change, newest first. Rows cannot be changed or removed.
 
+**Where people got stuck** on Site health lists the pages where the "Stuck?" help offered the guide, and how often it was opened. A page high on the list needs clearer words or a better guide section. The `stuck_help` setting turns it off or changes the minutes and the errors.
+
 ## Approvals and owner terms {#approvals}
 > blurb: What only an Admin decides.
 

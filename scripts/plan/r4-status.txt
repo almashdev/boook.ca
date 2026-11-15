@@ -64,3 +64,5 @@ DONE|Commission base: what comes off on refunds|refunds come off the base; a cha
 DONE|Role KPI targets|kpi_targets setting per role (0034)
 DONE|Rewards (loyalty)|BOOOK Rewards: points on nights, codes, tiers by 12-month points, birthday and holiday savings, expiry; /rewards, account, Admin (0036)
 DONE|Renter rewards|tiers Gold, Platinum, Black with perks; Black yearly credit; discounts paid from BOOOK's share, never the owner's (0036)
+DONE|"Stuck?" help|on every staff, Admin, crew, owner and guest page: busy with nothing saved, form errors or back and forth offer the guide section beside the page; never on signing or payment (0038)
+DONE|'Stuck?' help thresholds|stuck_help setting: on, minutes, errors; Site health lists where people got stuck (0038)
