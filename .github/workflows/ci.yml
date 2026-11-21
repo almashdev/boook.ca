@@ -43,6 +43,10 @@ jobs:
       - name: Migration guard
         run: npm run check:migrations
       - run: npm run test:unit
+      # The Expo app's own types (its packages are not part of the site's install)
+      - name: Native app types
+        working-directory: apps/boook-native
+        run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit
       - name: Emails render in the brand theme
         run: npm run check:emails
       - name: Database suite (every migration, then db/tests)
