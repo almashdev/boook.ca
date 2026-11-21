@@ -34,9 +34,19 @@ Only what needs the owner's own account, payment or decision. Everything else is
 - **Defaults to confirm** (Admin, Settings; the full list is in `docs/releases/r4.md`): the cleaning fee pays the crew (`owner_cleaning_fee_to` = boook); damage charges go to the owner; statements drafted on the 3rd, paid 2 days after Finance sends them (the agreement promises within 10 days); BOOOK may spend up to $250 on one repair without asking; refunds above $500 need a second Admin; partners earn 5% of nightly revenue on a referred guest's stay and $250 per referred owner gone live; urgent owner texts for stays within 2 days, at most 3 texts a day per person.
 - **Vehicle owners.** The owner account adds properties only. Vehicle owners stay on the enquiry form until you decide whether they get accounts too.
 
+## R48 port (2026-11-20)
+
+- **Almash Corp D-U-N-S number.** Apple needs it for an organisation account. Request it free at Apple's D-U-N-S lookup page with Almash Corp's legal name and address (about 5 business days).
+- **Apple Developer Program** (organisation, Almash Corp, USD 99 a year) and **Google Play Console** (organisation, USD 25 once), both in Almash Corp's name, separate from every other brand's accounts. Then an **Expo** account (free) owned by Almash Corp; Claude links the project and the store keys by API.
+- **Stripe extended holds.** Ask Stripe support whether the BOOOK account qualifies for extended authorisations (holds up to 30 days). Without it nothing breaks: the site renews each deposit hold every 6 days (`deposit_reauth_days`).
+- **Google API key** for the Drive photo import (public folders only), made in the Google step of GO_LIVE.
+- **Optional: Anthropic API key** for the staff assistant's worded answers. Without it the assistant answers from the guide.
+- **BIMI.** The mark is `public/brand/boook-bimi.svg` (the gold O on black). Most inboxes show it only with a mark certificate (a CMC needs no trademark, a VMC needs a registered one). Say which, or skip it: DMARC and the record are set either way.
+- **Defaults to confirm** (Admin, Settings; list in `docs/releases/r48.md`): smoking $250, extra cleaning $150, keys not returned $150, overstay $50 an hour, extra guests $50 a guest a night, party $500; owners get 100% of damage and keys, 50% of smoking and party, their own split of overstay and extra guests; guests have 3 days to answer a charge; holds kept up to 30 days; tips 10, 15 or 20 percent, half to the salesperson; a $25 birthday credit valid 60 days.
+
 ## Apps (iOS and Android)
 
-The app is ready to build: `apps/boook/`, the guide is `docs/apps/publish.md` and the listing notes are `docs/apps/store-listing.md`. What needs you:
+The store app is now the Expo app `apps/boook-native/` (real native screens on the mobile API; README there). The older Capacitor shell `apps/boook/` stays until the first Expo build is approved. Guides: the guide is `docs/apps/publish.md` and the listing notes are `docs/apps/store-listing.md`. What needs you:
 
 - Almash Corp's Apple Developer Program and Google Play Console accounts (enrol or confirm), and a Firebase project for alerts.
 - The secrets listed in `docs/apps/publish.md` step 6 (GitHub) and three lines in the server env: `APP_APPLE_TEAM_ID`, `APP_ANDROID_CERT_SHA256`, `FCM_SERVICE_ACCOUNT`.
