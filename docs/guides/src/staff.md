@@ -62,7 +62,7 @@ sort: 1
 2. On a stay, **Record payment** records money received another way (e-transfer, cash, card terminal).
 3. **Send refund** refunds the guest, with a reason they read.
 4. **Release the hold** releases the damage deposit hold after the stay.
-5. Under **Charges after the stay**, **Propose a charge** for damage or something missing, then **Charge from the hold** or **Waive**.
+5. Under **Charges after the stay**, **Propose a charge**: pick the kind (smoking, damage, extra cleaning, keys not returned, overstay, unauthorised guests, party), the hours or extra guest nights when it is charged by them, and the reason the guest reads. Add what cannot be gathered by itself with **Add evidence** or **Add the note**. Finance then presses **Take the charge** or **Drop it**.
 
 > Watch out: Recording money, refunds and releasing a hold are Finance and Admin actions. The database refuses them for everyone else.
 
@@ -143,6 +143,27 @@ sort: 1
 8. BOOOK Rewards: the stay page shows the guest's tier, points and open codes. A guest's code (RW-) goes in the **Prize or rewards code** box when you send the offer; a birthday or holiday saving for Platinum and Black is added by itself. Rewards discounts come out of our share, never the owner's.
 
 > Watch out: A final company statement never changes. Fix a mistake in the month it is found, with a note.
+
+## Charges, evidence and the dispute kit {#charges}
+> blurb: Charges after a stay, what evidence each needs, the guest's answer and the PDF for a card dispute.
+
+1. A charge gathers its evidence by itself: the stay timeline, the cleaner checklist, the crew's photos from the turnover before the stay (how the place was left for the guest), the guest's arrival photos, and the photos after the stay.
+2. Each kind says what it needs. A party or extra guests needs an upload (a neighbour's photo, a building notice); add it with **Add evidence**. **Take the charge** stays off until nothing is missing.
+3. The guest is told at once, by email and text, with the evidence, and has 3 days to answer. Finance decides after the answer, or after the 3 days.
+4. The deposit hold pays first. What it cannot cover becomes a claim to send to the guest.
+5. **Dispute kit (PDF)** has everything about one charge with each file's fingerprint: send it when a guest disputes the charge with their card.
+6. The hold is let go by itself a day after a clean turnover with nothing open, or 30 days after check-out at the latest.
+
+> Watch out: Nobody decides a charge they proposed. Evidence is added, never changed.
+
+## Tips, social plan and accounting {#tips}
+> blurb: Tips from guests, the monthly social plan, the books.
+
+1. **Tips** lists every tip a guest left after a stay: half to the salesperson, half to the cleaner (all to the cleaner when there is no salesperson). Tips join the next pay run; Finance can **Record paid** for anyone paid another way.
+2. **Social plan** is written by itself for next month on the 20th. Edit a caption with **Save the edit**, then **Approve** (or **Approve every draft**). After posting it by hand, **Mark posted** with the link. Nothing is posted that was not approved.
+3. **Accounting** (Finance and Admin) shows the books: every payment, charge, refund, tip, commission and payout is posted by itself within a minute. **Download CSV** or **Download PDF** for the accountant; **Post the entry** for a bank fee or a bill; **Close the month** once the statements match.
+4. On **Leads**, possible duplicates (the same email or phone) are listed first: **Merge into the first** keeps the notes and where each came from.
+5. **Ask** (bottom right on every page) answers from this guide. Press **Yes** or **No** under the answer so the guide gets better.
 
 ## If something goes wrong {#trouble}
 > kind: reference
