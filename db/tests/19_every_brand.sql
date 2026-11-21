@@ -4,6 +4,7 @@ set timezone to 'America/Toronto';
 select test.suite('every brand');
 select test.mk_staff('Sue', 'sales');
 select test.mk_staff('Ari', 'admin');
+update app.setting set value = '{"enabled": true, "per_day": 3}' where key = 'notice_texts';
 select test.mk_staff('Finn', 'finance');
 create function pg_temp.door(who text, call text, name text, p jsonb) returns jsonb language sql as $$ select app.door(test.id('staff:' || who), 'aal2', call, name, p) $$;
 create function pg_temp.session(p_customer uuid) returns text language plpgsql as $$
