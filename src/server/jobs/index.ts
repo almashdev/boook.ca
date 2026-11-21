@@ -5,11 +5,19 @@ import { env, origin } from '../env';
 import { runDriveImport } from '../drive-import';
 import { syncLine } from '../line';
 import { releaseDeposits, renewDeposits, standardisePhotos } from '../stay-set';
-import { sendOutbox } from '../mail';
+import { queueMail, sendOutbox } from '../mail';
+import { dollars } from '@/lib/money';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
 import { placeDeposits, stayMoments, syncFeeds } from '../stays';
+
+/** The books: every new money event posted once; on the 1st, last month's statement for Finance. */
+async function postLedger(): Promise<void> {
+  const r = await rpc<{ posted: number; failed: number; statement: { month: string; to: string[]; revenue_cents: number; expense_cents: number; net_cents: number; owed_cents: number } | null }>('ledger_sweep', { p_limit: 500 });
+  const s = r.statement;
+  if (s) for (const to of s.to) await queueMail(to, 'staff_note', { title: `The books for ${s.month}`, line: `Revenue ${dollars(s.revenue_cents, true)}, expenses ${dollars(s.expense_cents, true)}, net ${dollars(s.net_cents, true)}. Owed to owners and partners: ${dollars(s.owed_cents, true)}. Check it, then close the month.`, url: '/staff/accounting?view=pl' }, `ledger:${s.month}`);
+}
 
 // The jobs of the minute tick (POST /api/tick, called every minute by the server's scheduler).
 async function indexNow(): Promise<void> {
@@ -49,5 +57,6 @@ export const JOBS: readonly Job[] = [
   { name: 'drive-import', every: 1, run: () => runDriveImport() },
   { name: 'indexnow', every: 5, run: indexNow },
   { name: 'line', every: 10, run: () => syncLine() },
+  { name: 'ledger', every: 1, run: () => postLedger() },
   { name: 'housekeeping', every: 15, run: () => rpc('tick_housekeeping') }
 ];
