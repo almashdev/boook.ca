@@ -23,20 +23,22 @@ A fresh session resumes from branch `almash-rebuild` with this file. Updated at 
 5. Native app: Expo app `apps/boook-native` on the mobile API `/api/m/v1` (contract and tests in `src/features/mobile`),
    sign-in by the emailed link; CI types it.
 
-## Not verified yet
+## Verified locally (2026-11-20)
 
-- The DB suite has not run on 0040 to 0043 (the machine-wide heavy queue was full all session). Next: build a base at 0039,
-  apply 0040 to 0043 one by one, run `17_r4_close.sql` and `18_stay_set.sql`, regenerate `src/lib/db/types.ts`
-  (`npm run db:types`), then `npm run typecheck` (new rpc names fail until the types are regenerated).
-- No DB tests yet for 0042 and 0043 (write `19_every_brand.sql`, `20_ledger.sql`).
-- Lint and the e2e/screenshot pass for the new screens.
+- Migrations 0040 to 0044 apply on a base at 0039; DB tests 10, 17, 18, 19, 20 pass (198 assertions), 01_rls and
+  02_security pass on the new schema; types regenerated at 0044; `tsc` clean; eslint clean on changed files; unit 68 of
+  68 (incl. the design lint, the mobile contract, the app's API client, the ledger drift test); email, text, learn,
+  migration and app checks pass.
+- Not run locally (rules): the full DB suite in one run, the production build, smoke, e2e and screenshots. They run in
+  the combined CI on the draft pull request almash-rebuild to main.
 
 ## Left for later
 
 - Security audit against `security-checklist-reel.md` (separate pass, Opus). Known items to look at first: `clientIp`
   falls back to X-Forwarded-For (item 11).
 - R4 rows that need keys (social posting, ads, video) or are car-only (mark "Does not apply" in BUILD_PLAN).
-- The final combined CI run: open the draft PR almash-rebuild to main (REST), read the result, fix, then GO_LIVE.
+- Read the combined CI result on the draft PR, fix what it finds, then fill in GO_LIVE's Checks with the numbers.
+- e2e and 320/375/768/1280/1440 screenshots of the new screens (charges, tips, notifications, social, accounting, terms pop-up).
 
 ## Local database for tests
 
