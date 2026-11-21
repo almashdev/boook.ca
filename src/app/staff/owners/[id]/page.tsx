@@ -34,7 +34,7 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
       {o.agreements.length > 0 && <ul className="grid gap-1 mb-3 text-sm">{o.agreements.map((a) => <li key={a.id}><Badge tone={a.status === 'signed' ? 'dark' : a.status === 'sent' ? 'gold' : 'plain'}>{a.status}</Badge> {a.listing ?? 'All properties'}, {a.fee_pct}%, sent {when(a.sent_at)}{a.signed_at ? `, signed ${when(a.signed_at)} by ${a.signer}` : ''} (fingerprint {a.sha})</li>)}</ul>}
       {(staff.role === 'sales' || staff.role === 'admin') && <form action={agreementSend} className="grid sm:grid-cols-4 gap-2 items-end"><input type="hidden" name="owner_id" value={o.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">For<select name="listing_id" className={input}><option value="">All their properties</option>{o.listings.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label>
-        <label className="text-sm">Fee % (empty: {o.fee_now}%)<input name="fee_pct" type="number" min={0} max={100} step="0.5" className={input} /></label>
+        <label className="text-sm">Fee % (empty: {o.fee_now}%)<input name="fee_pct" type="number" inputMode="decimal" min={0} max={100} step="0.5" className={input} /></label>
         <label className="text-sm">Reason if above the table<input name="reason" className={input} /></label><button className={btn}>Send the management agreement</button></form>}
     </Card>
     <Card title="Stays">
@@ -48,7 +48,7 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
     <Card title="Payouts"><p className="text-sm">{o.payout_account?.enabled ? 'Payout account ready.' : o.payout_account ? `Payout account started, ${o.payout_account.due.length} detail(s) still needed.` : 'No payout account yet: Finance pays by bank transfer and records it on Payouts.'}</p></Card>
     {staff.role === 'admin' && <Card title="Terms and notes (Admin)">
       <form action={ownerUpdate} className="grid sm:grid-cols-2 gap-2"><input type="hidden" name="id" value={o.id} /><input type="hidden" name="back" value={back} />
-        <label className="text-sm">Fee % for this owner (empty: the table)<input name="fee_pct" type="number" min={0} max={100} step="0.5" defaultValue={o.fee_pct ?? ''} className={input} /></label>
+        <label className="text-sm">Fee % for this owner (empty: the table)<input name="fee_pct" type="number" inputMode="decimal" min={0} max={100} step="0.5" defaultValue={o.fee_pct ?? ''} className={input} /></label>
         <label className="text-sm">Why it differs<input name="fee_reason" defaultValue={o.fee_reason ?? ''} className={input} /></label>
         <label className="text-sm">Status<select name="status" defaultValue={o.status} className={input}><option value="active">Active</option><option value="paused">Paused</option><option value="ended">Ended</option></select></label>
         <label className="text-sm">Company<input name="company" defaultValue={o.company ?? ''} className={input} /></label>

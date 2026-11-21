@@ -21,7 +21,7 @@ export default async function MyRewards({ searchParams }: { searchParams: Promis
   const d = await rpc<Data>('account_rewards', { p_session: g.session });
   const most = Math.floor(d.balance / 100) * 100;
   return (
-    <div className="min-h-screen bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
+    <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
       <p className="mb-2"><Link href="/account" className="underline text-sm">Your stays</Link></p>
       <h1 className="text-3xl font-bold text-[#0A0A0A] mb-1">Your rewards</h1>
       <p className="text-gray-700 mb-6">Points on every stay, money off the next one. <Link href="/rewards" className="underline">How BOOOK Rewards works</Link>.</p>
@@ -38,7 +38,7 @@ export default async function MyRewards({ searchParams }: { searchParams: Promis
         <h2 className="text-xl font-semibold mb-2">Use your points</h2>
         {d.balance < d.rules.min_redeem ? <p className="text-sm text-gray-700">From {n(d.rules.min_redeem)} points you can make a code: 100 points are {dollars(d.rules.cents_per_100)}.</p> : (
           <form action={rewardsRedeem} className="flex flex-wrap gap-2 items-end">
-            <label className="text-sm">Points to use<input name="points" type="number" min={d.rules.min_redeem} max={most} step={100} defaultValue={most} required className="block border border-gray-300 p-2 mt-1" /></label>
+            <label className="text-sm">Points to use<input name="points" type="number" inputMode="numeric" min={d.rules.min_redeem} max={most} step={100} defaultValue={most} required className="block border border-gray-300 p-2 mt-1" /></label>
             <button className="px-4 py-2 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">Make my code</button>
             <p className="text-xs text-gray-600 w-full">The code lasts {d.rules.code_days} days and comes off the nights of one stay. An unused code gives its points back.</p></form>)}
         {d.codes.length > 0 && <ul className="mt-3 divide-y divide-gray-200 text-sm">{d.codes.map((c) => <li key={c.code} className="py-2 flex flex-wrap justify-between gap-2 items-center">

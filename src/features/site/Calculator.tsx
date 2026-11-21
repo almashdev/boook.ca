@@ -162,7 +162,7 @@ function PropertyTab() {
           <div className="flex justify-between mb-2">
             <label className="text-sm font-medium text-[#0A0A0A]">Avg Nightly Rate</label>
             <input
-              type="number"
+              type="number" inputMode="decimal"
               value={nightlyRate}
               min={50}
               max={1500}
@@ -204,7 +204,7 @@ function PropertyTab() {
         <div>
           <label className="block text-sm font-medium text-[#0A0A0A] mb-2">Cleaning Fee / Turnover</label>
           <input
-            type="number"
+            type="number" inputMode="decimal"
             value={cleaningFee}
             min={0}
             onChange={(e) => setCleaningFee(Number(e.target.value))}
@@ -286,7 +286,7 @@ function VehicleTab() {
           <div className="flex justify-between mb-2">
             <label className="text-sm font-medium text-[#0A0A0A]">Daily Rental Rate</label>
             <input
-              type="number"
+              type="number" inputMode="decimal"
               value={dailyRate}
               min={20}
               max={500}
@@ -328,7 +328,7 @@ function VehicleTab() {
         <div>
           <label className="block text-sm font-medium text-[#0A0A0A] mb-2">Monthly Insurance</label>
           <input
-            type="number"
+            type="number" inputMode="decimal"
             value={monthlyInsurance}
             min={0}
             onChange={(e) => setMonthlyInsurance(Number(e.target.value))}

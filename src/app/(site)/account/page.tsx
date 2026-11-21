@@ -14,7 +14,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const stays = await rpc<Stay[]>('account_stays', { p_session: g.session });
   const { error } = await searchParams;
   return (
-    <div className="min-h-screen bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
+    <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
       <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
         <div><h1 className="text-3xl font-bold text-[#0A0A0A]">Your stays</h1><p className="text-sm text-gray-600">Signed in as {g.email}</p></div>
         <div className="flex gap-2"><Link href="/account/updates" className="px-4 py-2 border border-[#0A0A0A] text-sm font-medium bg-white">Updates</Link><Link href="/account/rewards" className="px-4 py-2 border border-[#0A0A0A] text-sm font-medium bg-white">Rewards</Link>{g.kind === 'owner' && <Link href="/owner" className="px-4 py-2 border border-[#0A0A0A] text-sm font-medium bg-white">Owner account</Link>}<form action={signOut}><button className="px-4 py-2 border border-[#0A0A0A] text-sm font-medium bg-white">Sign out</button></form></div>

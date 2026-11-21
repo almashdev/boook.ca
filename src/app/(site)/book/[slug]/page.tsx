@@ -43,7 +43,7 @@ export default async function ListingPage({ params }: Props) {
     ...(l.monthly_price_cents ? [['Monthly', `${dollars(l.monthly_price_cents)} per month`] as [string, string]] : [])
   ];
   return (
-    <div className="min-h-screen bg-white pt-24 pb-16">
+    <div className="min-h-dvh bg-white pt-24 pb-16">
       <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Book', '/book'], [l.title]], `/book/${l.slug}`),
         l.is_sample ? null : product(SITE, { name: l.title, path: `/book/${l.slug}`, description: l.description, images: l.images, priceCents: l.price_cents, currency: 'CAD', inStock: l.available, rating: rated })]} />
       <div className="container mx-auto px-6">

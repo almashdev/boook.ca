@@ -98,7 +98,7 @@ export default function OwnersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white pt-16">
+    <div className="min-h-dvh bg-white pt-16">
       {/* Sticky sub-nav */}
       <div
         className={`sticky top-16 z-40 bg-white border-b border-gray-100 shadow-sm transition-all duration-300 ${

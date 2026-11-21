@@ -26,7 +26,7 @@ const NAV: Array<{ href: string; label: string; roles?: Role[] }> = [
 ];
 export function Shell({ role, current, children }: { role: Role; current: string; children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[var(--surface)] text-[var(--text)]">
+    <div className="min-h-dvh bg-[var(--surface)] text-[var(--text)]">
       <header className="bg-[var(--black)] text-[var(--white)]">
         <div className="mx-auto max-w-7xl px-4 py-3 flex items-center justify-between gap-4">
           <Link href={role === 'crew' ? '/staff/turnovers' : '/staff'} className="font-bold tracking-[0.3em]">BOO<span className="text-[var(--accent)]">O</span>K <span className="font-normal tracking-normal text-white/60 text-sm">{ROLE_LABEL[role]}</span></Link>

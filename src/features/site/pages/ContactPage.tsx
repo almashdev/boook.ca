@@ -36,7 +36,7 @@ export default function ContactPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white pt-16">
+    <div className="min-h-dvh bg-white pt-16">
       {/* About section */}
       <section className="py-24 px-6 bg-[#0A0A0A]">
         <div className="container mx-auto max-w-5xl">

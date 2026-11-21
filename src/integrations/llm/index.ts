@@ -11,7 +11,7 @@ const firstSentences = (s: string, n = 2) => s.replace(/[#*_`>]/g, '').replace(/
 export const fakeLlm: Llm = {
   async answer(_q, sources) {
     if (!sources.length) return { provider: 'guides', text: 'The guide does not cover that yet. Ask in the team chat, and the guide will be updated.' };
-    const top = sources[0];
+    const top = sources[0]!;
     return { provider: 'guides', text: `${top.title}: ${firstSentences(top.blurb || top.text) || 'see the guide section below.'}` };
   }
 };

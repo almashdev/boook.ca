@@ -13,7 +13,7 @@ export default async function BookPage() {
   const cards = listings.map((l) => ({ slug: l.slug, category: l.category, title: l.title, location: l.location, market: l.market, description: l.description, price_cents: l.price_cents, price_unit: l.price_unit,
     max_guests: l.max_guests, images: l.images.slice(0, 1), available: l.available, is_sample: l.is_sample }));
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-dvh bg-white">
       <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Book']], '/book')]} />
       <div className="bg-[#0A0A0A] pt-32 pb-16 px-6">
         <div className="container mx-auto text-center">

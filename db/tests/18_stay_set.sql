@@ -62,7 +62,7 @@ select test.ok('the guest is invited to tip once the turnover is done', exists (
 select test.throws('evidence is never changed', format($$update app.charge_evidence set label = 'x' where charge_id = '%s'$$, pg_temp.ch((select leaving from b), 'smoking')), 'cannot be changed');
 
 -- ---------------------------------------------------------------- staff charges: types, units, evidence that cannot be automatic
-select test.throws('an unknown type is refused', format($$select pg_temp.door('Gus', 'staff_do', 'charge_add', '{"id":"%s","kind":"speeding","reason":"Ticket"}')$$, (select leaving from b)), 'violates foreign key|Pick what');
+select test.throws('an unknown type is refused', format($$select pg_temp.door('Gus', 'staff_do', 'charge_add', '{"id":"%s","kind":"speeding","reason":"Ticket"}')$$, (select leaving from b)), 'Pick what');
 create temp table gc as select pg_temp.door('Gus', 'staff_do', 'charge_add', jsonb_build_object('id', (select leaving from b), 'kind', 'guests', 'units', '3', 'reason', 'Four people stayed on a booking for two (the neighbour sent photos)')) as j;
 select test.eq('extra guests: the rate times the guest nights', (select amount_cents from app.stay_charge where id = (select (j ->> 'id')::uuid from gc)), 15000);
 select test.ok('it needs an upload that cannot be automatic', (select j -> 'missing' ? 'upload' from gc));
@@ -147,7 +147,7 @@ select test.throws('one tip a stay', format($$select app.account_tip_start('%s',
 insert into app.payroll_run (period_start, period_end) values (current_date - 13, current_date);
 select app.payroll_refresh((select id from app.payroll_run order by created_at desc limit 1));
 select test.eq('the cleaner''s share joins the next pay run on a CAD line', (select tip_cents || ':' || currency from app.payroll_line where staff_id = test.id('staff:Kit') and run_id = (select id from app.payroll_run order by created_at desc limit 1)), '3750:CAD');
-select test.ok('the team reads the tips; a cleaner reads only their own', jsonb_array_length(pg_temp.door('Fay', 'staff_read', 'tips', '{}') -> 'shares') >= 2 and jsonb_array_length(pg_temp.door('Kit', 'staff_read', 'tips', '{}') -> 'shares') = 0);
+select test.ok('the team reads the tips; a cleaner reads only their own', jsonb_array_length(pg_temp.door('Fay', 'staff_read', 'tips', '{}') -> 'shares') >= 2 and (select bool_and(x ->> 'staff' = 'Kit') and count(*) = 1 from jsonb_array_elements(pg_temp.door('Kit', 'staff_read', 'tips', '{}') -> 'shares') x));
 
 -- ---------------------------------------------------------------- listing photos: one standard, the original kept
 insert into app.listing_photo (listing_id, storage_key, content_type, bytes) values ((select id from app.listing where slug = 'ss-loft'), 'listings/ss/raw-1.png', 'image/png', 100);

@@ -7,7 +7,7 @@ export default async function BreakGlassPage({ searchParams }: { searchParams: P
   const { error } = await searchParams;
   const up = await hubReachable();
   return (
-    <main className="min-h-screen bg-[var(--surface)] grid place-items-center p-4">
+    <main className="min-h-dvh bg-[var(--surface)] grid place-items-center p-4">
       <div className="w-full max-w-sm bg-[var(--bg)] border border-[var(--black)] p-6">
         <h1 className="text-xl font-bold mb-2">Emergency sign-in</h1>
         {up ? <p className="text-sm">The hub is working. <a href="/sso/start" className="underline">Sign in there</a>.</p> : (<>

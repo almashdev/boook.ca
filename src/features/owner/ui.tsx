@@ -7,7 +7,7 @@ import { dollars } from '@/lib/money';
 export const NAV: Array<[string, string]> = [['/owner', 'Overview'], ['/owner/stays', 'Stays'], ['/owner/statements', 'Statements'], ['/owner/payouts', 'Payouts'], ['/owner/documents', 'Documents'], ['/owner/updates', 'Updates'], ['/owner/profile', 'Profile']];
 export function OwnerPage({ title, lead, current, unread = 0, children }: { title: string; lead?: string; current: string; unread?: number; children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-4xl">
+    <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-4xl">
       <nav aria-label="Owner account" className="flex flex-wrap gap-1 mb-6 border-b border-gray-300">
         {NAV.map(([href, label]) => {
           const on = href === '/owner' ? current === '/owner' : current.startsWith(href);
