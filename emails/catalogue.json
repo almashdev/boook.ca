@@ -71,5 +71,9 @@
   {"code": "rewards_earned", "to": "guest", "category": "transactional", "when": "Points arrive: a completed stay, the birthday, or points an Admin added"},
   {"code": "rewards_tier_up", "to": "guest", "category": "transactional", "when": "The guest reaches a higher BOOOK Rewards tier"},
   {"code": "rewards_code", "to": "guest", "category": "transactional", "when": "The guest turns points into a code, or a Black member's yearly credit is made"},
-  {"code": "rewards_expiring", "to": "guest", "category": "transactional", "when": "Points end in a month (12 months after the last stay or code)"}
+  {"code": "rewards_expiring", "to": "guest", "category": "transactional", "when": "Points end in a month (12 months after the last stay or code)"},
+  {"code": "stay_charge_proposed", "to": "guest", "category": "transactional", "when": "A charge after the stay is proposed (smoking, damage, extra cleaning, keys, overstay, extra guests, a party), with the evidence and the days to answer"},
+  {"code": "stay_charge_decided", "to": "guest", "category": "transactional", "when": "Finance takes a charge (from the deposit hold first) or drops it"},
+  {"code": "tip_invite", "to": "guest", "category": "transactional", "when": "The turnover after the stay is done: the guest may thank the cleaner (once a stay)"},
+  {"code": "tip_receipt", "to": "guest", "category": "transactional", "when": "A tip is paid"}
 ]

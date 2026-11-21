@@ -164,6 +164,10 @@ export const TEMPLATES = {
   rewards_tier_up: notice('See my perks', WHY_REWARDS, '/account/rewards'),
   rewards_code: notice('See my code', WHY_REWARDS, '/account/rewards'),
   rewards_expiring: notice('Use my points', WHY_REWARDS, '/account/rewards'),
+  stay_charge_proposed: notice('See the evidence and answer', WHY_STAY, '/account'),
+  stay_charge_decided: notice('Open my stay', WHY_STAY, '/account'),
+  tip_invite: notice('Leave a tip', WHY_STAY, '/account'),
+  tip_receipt: notice('Open my stay', WHY_STAY, '/account'),
   chat_reply_visitor: ((d, c) => ({ subject: 'A reply from BOOOK', category: 'transactional', block: {
     heading: 'We replied to your message', lines: [hi(d.name), 'Here is our answer to the message you sent in the chat on boook.ca. Reply to this email or open the chat on the site to keep talking.'],
     quote: d.body, button: { label: 'Open boook.ca', href: `${c.origin}${d.page ?? '/'}` }, why: WHY_CHAT } })) as Builder<ChatMail>,
@@ -188,7 +192,8 @@ export const NOTICE_CODES = ['owner_agreement_ready', 'owner_agreement_signed', 
   'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided',
   'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',
   'stay_checked_in', 'stay_checked_out', 'stay_issue_received', 'stay_issue_update', 'damage_claim', 'damage_claim_settled', 'review_request', 'review_replied', 'chat_reply',
-  'owner_issue_reported', 'owner_maintenance', 'owner_review', 'rewards_earned', 'rewards_tier_up', 'rewards_code', 'rewards_expiring'] as const satisfies readonly Code[];
+  'owner_issue_reported', 'owner_maintenance', 'owner_review', 'rewards_earned', 'rewards_tier_up', 'rewards_code', 'rewards_expiring',
+  'stay_charge_proposed', 'stay_charge_decided', 'tip_invite', 'tip_receipt'] as const satisfies readonly Code[];
 export function render<K extends Code>(code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], c: Ctx): Mail {
   const b = (TEMPLATES[code] as Builder<unknown>)(data, c);
   return { subject: b.subject, category: b.category, html: layout(b.block, c), text: plain(b.block, c) };
