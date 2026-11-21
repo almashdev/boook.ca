@@ -3,7 +3,7 @@
 What it takes to put boook.ca live on the Almash server, in order. Only the clicks a person must make are owner steps;
 everything else Claude does by API once the sign-in exists. Nothing has been deployed and no DNS record was changed.
 
-State: releases 1 to 4 and the R48 port (`docs/releases/r48.md`) on branch `almash-rebuild`, schema 0043. The release
+State: releases 1 to 4 and the R48 port (`docs/releases/r48.md`) on branch `almash-rebuild`, schema 0044. The release
 checks are in the section "Checks" below; the security audit against `docs/almash-port/security-checklist-reel.md` is a
 separate pass and must be done before the DNS switch.
 
@@ -21,9 +21,9 @@ separate pass and must be done before the DNS switch.
 | 8 | Apps (separate track) | Almash Corp D-U-N-S number, then the Apple Developer Program and Google Play Console organisation accounts in Almash Corp's name, the Expo account, the Firebase project (see OWNER_STEPS) | Yes | Store apps and phone alerts |
 
 Then Claude, with no further click: writes `/opt/almash/env/boook.env`, creates the database `boook` and runs migrations
-0001 to 0043, starts the slim Auth, REST and Storage set, registers `boook` on the hub (role map, service keys, the shared
+0001 to 0044, starts the slim Auth, REST and Storage set, registers `boook` on the hub (role map, service keys, the shared
 line), installs the Caddy site and the minute timer, runs the CI `deploy` job from `main`, checks `/api/health`
-(schema 0043), points DNS at the server, submits the sitemap and posts the update.
+(schema 0044), points DNS at the server, submits the sitemap and posts the update.
 
 ## Environment variables
 

@@ -1,5 +1,19 @@
 [
   {
+    "id": "r48",
+    "title": "Release 48 port (2026-11-20)",
+    "date": "2026-11-20",
+    "summary": "The reference platform's release 48 upgrades, in BOOOK's own words and brand. Migrations 0040 to 0043 (docs/changes/r48-migrations.md).",
+    "points": [
+      "Staff: an \"Ask\" button on every page answers from the staff guide (crew excluded). Operations can bring a property's",
+      "Charges after a stay: smoking, damage, extra cleaning, keys not returned, overstay, unauthorised guests and parties,",
+      "Deposits: kept up to 30 days after check-out when charges can still come, let go by themselves when the place is fine,",
+      "Owners: charges are shared at each type's split, on the statement and in the books.",
+      "Guests: arrival photos on the stay page, charges with their evidence and an answer form, a tip for the cleaner, a",
+      "Staff: Tips, Social plan, Accounting (trial balance, P&L, balance sheet, general ledger, GST/HST return, payouts owed,"
+    ]
+  },
+  {
     "id": "r4",
     "title": "R4: property owners",
     "date": "2026-11-15",

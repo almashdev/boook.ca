@@ -20,7 +20,8 @@ sort: 3
 3. Work through the checklist: press **Done** on each line as you finish it (**Undo** if you made a mistake).
 4. Take photos of every room as you leave it and press **Add photos**.
 5. Found damage or something missing? Tick the damage box, add a damage photo and say what and where.
-6. Press **The place is ready** when everything is done.
+6. Four lines check for a charge: keys returned, no smoke smell, no sign of a party or extra guests, normal cleaning was enough. If one is not right, press **A problem**, write what you found and **Save the problem**, then take a photo of it. Finance gets the charge with your checklist and photos as the evidence.
+7. Press **The place is ready** when everything is done. The guest may then thank you with a tip; it is added to your pay.
 
 > Watch out: The access code and the address are private. Never share them or post them anywhere.
 

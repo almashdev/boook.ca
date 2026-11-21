@@ -54,6 +54,13 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 4. On an owner's page, **Terms and notes (Admin)** sets a fee for that owner with a reason, the status and staff notes. On a listing, **Owner and photos** puts the place under an owner.
 5. In **Settings**: `owner_fee_pct`, `owner_cleaning_fee_to`, `owner_damage_to_owner`, `owner_statement_day`, `owner_payout_hold_days`, `refund_finance_limit_cents`, `partner_guest_pct`, `partner_owner_bounty_cents` and `notice_texts`.
 
+## Terms updates and charge settings {#terms}
+> blurb: Tell people the terms changed; the money defaults of the stay set.
+
+1. **Terms updates**: choose who it is for, the page with the full text, a title and what changed in plain words, then **Publish**. Each person sees it once and confirms with one click; the count shows here.
+2. Charge amounts, the owner split of each kind, the answer days, the hold days, tips and the birthday credit are in **Settings** (`charge_answer_days`, `deposit_hold_days`, `deposit_reauth_days`, `tips`, `birthday_credit`, `turnover_checks`, `photo_standard`).
+3. Photos: every new listing photo is brought to the standard (4:3, levelled, no location data). On a property, **Use the original** keeps the photo as it was taken.
+
 ## The academy and the investor deck {#academy}
 > blurb: Training and investors.
 
