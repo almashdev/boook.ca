@@ -176,6 +176,12 @@ export async function staffTermsAck(f: FormData) { return run(f, 'staff_do', 'te
 export async function termsPublish(f: FormData) { return run(f, 'admin_do', 'terms_publish', { audience: s(f, 'audience'), url: s(f, 'url'), title: s(f, 'title'), summary: s(f, 'summary') }); }
 export async function socialDo(f: FormData) { return run(f, 'staff_do', 'social', { do: s(f, 'do'), id: s(f, 'id'), month: s(f, 'month'), caption: s(f, 'caption'), url: s(f, 'url') }); }
 export async function leadMerge(f: FormData) { return run(f, 'staff_do', 'lead_merge', { keep: s(f, 'keep'), other: s(f, 'other') }); }
+export async function ledgerEntry(f: FormData) {
+  const p: Record<string, unknown> = { action: s(f, 'action'), id: s(f, 'id'), posted_on: s(f, 'posted_on'), memo: s(f, 'memo'), ref: s(f, 'ref') };
+  for (const i of [1, 2, 3, 4, 5, 6, 7, 8]) { p[`account_${i}`] = s(f, `account_${i}`); p[`debit_${i}`] = s(f, `debit_${i}`); p[`credit_${i}`] = s(f, `credit_${i}`); }
+  return run(f, 'staff_do', 'ledger_entry', p);
+}
+export async function ledgerPeriod(f: FormData) { return run(f, 'staff_do', 'ledger_period', { action: s(f, 'action'), month: s(f, 'month') }); }
 export async function driveImport(f: FormData) { return run(f, 'staff_do', 'drive_import', { listing_id: s(f, 'listing_id'), link: s(f, 'link') }); }
 export async function stayMove(f: FormData) {
   return run(f, 'staff_do', 'stay_move', { id: s(f, 'id'), listing_id: s(f, 'listing_id'), reason: s(f, 'reason') }, async (r) => {
