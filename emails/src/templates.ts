@@ -16,6 +16,7 @@ export interface NoticeData { name?: string | null; title: string; body: string;
 export interface PartnerLinks { name?: string | null; portal: string; link: string }
 export interface ChatMail { name?: string | null; body?: string; page?: string | null; lines?: Array<[string, string]> }
 export interface StaffNote { title: string; line: string; url: string }
+export interface DigestData { name?: string | null; weekly: boolean; items: Array<[string, string]> }
 
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -168,6 +169,12 @@ export const TEMPLATES = {
   stay_charge_decided: notice('Open my stay', WHY_STAY, '/account'),
   tip_invite: notice('Leave a tip', WHY_STAY, '/account'),
   tip_receipt: notice('Open my stay', WHY_STAY, '/account'),
+  birthday_credit: notice('See my code', WHY_REWARDS, '/account/rewards'),
+  text_failed: notice('Check my number', WHY_STAY, '/account/notifications'),
+  push_stopped: notice('Turn alerts back on', WHY_STAY, '/account/notifications'),
+  notice_digest: ((d, c) => ({ subject: d.weekly ? 'Your week at BOOOK' : 'Your day at BOOOK', category: 'transactional', block: {
+    heading: d.weekly ? 'What happened this week' : 'What happened today', lines: [hi(d.name), 'You asked for your updates together. Here they are. Locked notices (money, bookings, agreements, security) still come at once.'],
+    facts: d.items.map(([t, u]) => [t, u] as [string, string]), button: { label: 'Change how I get these', href: `${c.origin}/account/notifications` }, why: WHY_STAY } })) as Builder<DigestData>,
   chat_reply_visitor: ((d, c) => ({ subject: 'A reply from BOOOK', category: 'transactional', block: {
     heading: 'We replied to your message', lines: [hi(d.name), 'Here is our answer to the message you sent in the chat on boook.ca. Reply to this email or open the chat on the site to keep talking.'],
     quote: d.body, button: { label: 'Open boook.ca', href: `${c.origin}${d.page ?? '/'}` }, why: WHY_CHAT } })) as Builder<ChatMail>,
@@ -193,7 +200,7 @@ export const NOTICE_CODES = ['owner_agreement_ready', 'owner_agreement_signed', 
   'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',
   'stay_checked_in', 'stay_checked_out', 'stay_issue_received', 'stay_issue_update', 'damage_claim', 'damage_claim_settled', 'review_request', 'review_replied', 'chat_reply',
   'owner_issue_reported', 'owner_maintenance', 'owner_review', 'rewards_earned', 'rewards_tier_up', 'rewards_code', 'rewards_expiring',
-  'stay_charge_proposed', 'stay_charge_decided', 'tip_invite', 'tip_receipt'] as const satisfies readonly Code[];
+  'stay_charge_proposed', 'stay_charge_decided', 'tip_invite', 'tip_receipt', 'birthday_credit', 'text_failed', 'push_stopped'] as const satisfies readonly Code[];
 export function render<K extends Code>(code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], c: Ctx): Mail {
   const b = (TEMPLATES[code] as Builder<unknown>)(data, c);
   return { subject: b.subject, category: b.category, html: layout(b.block, c), text: plain(b.block, c) };

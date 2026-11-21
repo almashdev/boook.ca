@@ -445,10 +445,11 @@ select pg_temp.patch_fn('app.deposit_result(jsonb)'::regprocedure,
    where booking_id = k.id and kind = 'deposit_hold' and provider_ref = p ->> 'ref';$n$);
 
 -- ------------------------------------------------------------------ owners: each charge shared at the type's split
--- owner_pct on the type, or (empty) the owner's own split of the nights. Damage stays 100% the owner's.
+-- owner_pct on the type, or (empty) the owner's own split of the nights. Damage stays 100% the owner's. A charge whose
+-- rest became a claim counts only what the hold paid; the claim, once paid, is a charge of its own (0032).
 select pg_temp.patch_fn('app.stay_split(uuid)'::regprocedure,
   $o$    v_damage := coalesce((select sum(amount_cents) from app.stay_charge where booking_id = k.id and kind = 'damage' and status = 'captured'), 0)::integer;$o$,
-  $n$    v_damage := coalesce((select sum(round(c.collected_cents * coalesce(t.owner_pct, 100 - app.owner_fee_pct(l.owner_id, l.id)) / 100.0)) from app.stay_charge c join app.charge_type t on t.code = c.kind where c.booking_id = k.id and c.status = 'captured'), 0)::integer;$n$);
+  $n$    v_damage := coalesce((select sum(round(case when c.claim_id is null then coalesce(c.amount_cents, 0) else c.collected_cents end * coalesce(t.owner_pct, 100 - app.owner_fee_pct(l.owner_id, l.id)) / 100.0)) from app.stay_charge c join app.charge_type t on t.code = c.kind where c.booking_id = k.id and c.status = 'captured'), 0)::integer;$n$);
 
 -- ------------------------------------------------------------------ cleaner tips
 alter table app.payment drop constraint payment_kind_check;

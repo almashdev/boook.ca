@@ -41,7 +41,7 @@ export async function requireOwner(next = '/owner'): Promise<{ guest: Guest; hom
 const db: PaymentsDb = { rpc: <T,>(fn: string, args?: Record<string, unknown>) => rpc<T>(fn as DbFn, args ?? {}) };
 
 // ---------------------------------------------------------------- notices: email, app alert, text
-interface DueNotice { id: number; code: string; title: string; body: string; url: string | null; data: { facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }; to: string | null; name: string | null; customer_id: string | null }
+interface DueNotice { id: number; push: boolean; code: string; title: string; body: string; url: string | null; data: { facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }; to: string | null; name: string | null; customer_id: string | null }
 const NOTICE_SET = new Set<string>(NOTICE_CODES);
 export async function sendNotices(): Promise<{ emailed: number }> {
   const due = await rpc<DueNotice[]>('notices_to_email', { p_limit: 50 });
@@ -51,9 +51,21 @@ export async function sendNotices(): Promise<{ emailed: number }> {
       await queueMail(d.to, d.code as Code & 'owner_stay_new', { name: d.name, title: d.title, body: d.body, url: d.url, facts: d.data.facts, note: d.data.note ?? null, reason: d.data.reason ?? null }, `notice:${d.id}`)
         .then(() => { n++; }).catch(() => console.error(`notice ${d.id} could not be queued`));
     }
-    if (d.customer_id) await queuePush(d.customer_id, d.title, d.body.slice(0, 160), d.url ?? '/owner', `notice:${d.id}`);
+    if (d.customer_id && d.push !== false) await queuePush(d.customer_id, d.title, d.body.slice(0, 160), d.url ?? '/owner', `notice:${d.id}`);
   }
   return { emailed: n };
+}
+
+/** The daily or weekly summary of notices a person chose to get together (after the hour in Settings). */
+export async function sendDigests(): Promise<{ sent: number }> {
+  const due = await rpc<Array<{ who: string; to: string | null; name: string | null; weekly: boolean; items: Array<[string, string]> }>>('notify_digest_due');
+  let n = 0;
+  for (const d of due) {
+    if (!d.to || d.to.endsWith('@deleted.invalid') || !d.items?.length) continue;
+    await queueMail(d.to, 'notice_digest', { name: d.name, weekly: d.weekly, items: d.items.map(([t, u]) => [t, u ? `${origin()}${u}` : ''] as [string, string]) }, `digest:${d.who}:${new Date().toISOString().slice(0, 10)}`)
+      .then(() => { n++; }).catch(() => console.error('a summary could not be queued'));
+  }
+  return { sent: n };
 }
 
 /** Urgent texts go to the hub's gateway one after another; this site holds no phone key. */

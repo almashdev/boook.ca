@@ -20,6 +20,9 @@ type StayCode = Extract<Code, 'stay_offer_sent' | 'stay_agreement_signed' | 'sta
 /** One stay email, once per moment (`once`). A failure to queue never undoes what the database already did. */
 export async function stayMail(code: StayCode, m: MailRow, once: string, extra: { address?: string | null; accessCode?: string | null; accessNotes?: string | null; amount?: string | null; reason?: string | null } = {}): Promise<void> {
   if (!m.to || m.to.endsWith('@deleted.invalid')) return;
+  // reminders follow the guest's notification choices; every other stay email is locked on (booking, money, legal)
+  const optional = code === 'check_in_soon' || code === 'check_out_due';
+  if (optional && m.customer_id && !(await rpc<boolean>('notify_email_ok', { p_customer: m.customer_id, p_code: code }).catch(() => true))) return;
   const url = code === 'stay_offer_sent' || code === 'stay_agreement_signed' || code === 'payment_failed' ? `/offer/${m.offer_token ?? ''}` : `/account/stays/${m.number}`;
   await queueMail(m.to, code, { name: m.name, number: m.number, listing: m.listing, checkIn: m.check_in, checkOut: m.check_out, guests: m.guests, total: m.total, url,
     amount: extra.amount ?? m.amount ?? null, lines: m.lines?.map((l) => [l.label, money(l.amount_cents)] as [string, string]), expires: m.expires_at ?? null, message: m.message ?? null, deposit: m.deposit ?? null,

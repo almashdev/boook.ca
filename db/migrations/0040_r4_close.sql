@@ -26,11 +26,11 @@ revoke all on app.assistant_ask from public, anon, authenticated;
 
 -- the guide sections that best answer a question, for the staff portal (published guide text only)
 create function app.assistant_sources(p_q text, p_limit integer default 3) returns jsonb language sql stable security definer set search_path = app as $$
-  select coalesce(jsonb_agg(jsonb_build_object('slug', x.slug, 'title', x.title, 'blurb', nullif(x.blurb, ''), 'text', left(x.body_md, 1500)) order by x.rank desc), '[]'::jsonb)
-  from (select s.slug, s.title, s.blurb, s.body_md,
+  select coalesce(jsonb_agg(jsonb_build_object('slug', y.slug, 'title', y.title, 'blurb', nullif(y.blurb, ''), 'text', left(y.body_md, 1500)) order by y.rank desc), '[]'::jsonb)
+  from (select * from (select s.slug, s.title, s.blurb, s.body_md,
           ts_rank(to_tsvector('english', s.title || ' ' || coalesce(s.blurb, '') || ' ' || coalesce(s.body_md, '')), websearch_to_tsquery('english', left(coalesce(p_q, ''), 500))) as rank
         from app.guide_section s where s.portal = 'staff') x
-  where x.rank > 0 order by x.rank desc limit greatest(1, least(coalesce(p_limit, 3), 5)) $$;
+  where x.rank > 0 order by x.rank desc limit greatest(1, least(coalesce(p_limit, 3), 5))) y $$;
 
 -- one question: the daily cap, the log, and the sources to answer from
 create function app.assistant_ask(p jsonb) returns jsonb language plpgsql security definer set search_path = app as $$
