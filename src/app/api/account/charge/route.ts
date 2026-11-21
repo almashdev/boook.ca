@@ -17,7 +17,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     if (file instanceof File && file.size > 0) {
       if (!(await rpc<string | null>('account_charge_upload_ok', { p_session: g.session, p_charge: charge }))) return go(`error=${encodeURIComponent('This charge is already decided.')}`);
-      saved = await saveUpload(file, `charges/${charge}`, true);
+      saved = await saveUpload(file, `charges/${charge}`, true, g.id);
       await rpc('account_charge_answer', { p_session: g.session, p: { charge, label: String(f!.get('label') ?? ''), ...saved } });
     } else await rpc('account_charge_answer', { p_session: g.session, p: { charge, agree: f!.get('agree') === 'yes', answer: String(f!.get('answer') ?? '') } });
   } catch (e) {

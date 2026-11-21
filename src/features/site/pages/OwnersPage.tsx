@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react"
 import { WhatsApp, sendForm, tierLabel, useSite } from "@/features/site/SiteContext"
-import { Turnstile } from "@/features/site/Turnstile"
 import Link from "next/link"
 
 const PROPERTY_SERVICES = [
@@ -92,7 +91,7 @@ export default function OwnersPage() {
   const handleConciergeSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormStatus("loading")
-    const r = await sendForm({ form: "concierge_partner", name: formData.name, email: formData.email, message: formData.message, detail: { business: formData.business } }, e.target as HTMLFormElement)
+    const r = await sendForm({ form: "concierge_partner", name: formData.name, email: formData.email, message: formData.message, detail: { business: formData.business } })
     if (r.ok) setFormStatus("success")
     else { setProblem(r.error); setFormStatus("error") }
   }
@@ -298,7 +297,6 @@ export default function OwnersPage() {
                   className="w-full border border-gray-200 p-3 text-sm resize-none"
                 />
               </div>
-              <Turnstile />
               {formStatus === "error" && (
                 <p className="text-red-500 text-sm">{problem}</p>
               )}

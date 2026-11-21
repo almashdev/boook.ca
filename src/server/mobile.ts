@@ -2,7 +2,7 @@ import 'server-only';
 import { addressKey } from '@almash/kit/security';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { bearerToken, foldEmail, linkToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, readNotify, type MobileAnswer, type MobileRoute } from '@/features/mobile/contract';
-import { clientIp, env, origin } from './env';
+import { clientIp, env, origin, rateIp } from './env';
 import { queueMail } from './mail';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
@@ -24,10 +24,10 @@ type Ctx = { req: Request; url: URL; id: string | null; me: Me | null; session: 
 const S = (c: Ctx) => ({ p_session: c.session! });
 const HANDLERS: Record<string, (c: Ctx) => Promise<Response>> = {
   'GET /meta': async () => json({ ok: true, data: { version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: origin(), help: `${origin()}/faq`, privacy: `${origin()}/privacy`, terms: `${origin()}/terms`, delete_account: `${origin()}/account` } }),
-  'POST /auth/start': async ({ req, ip }) => {
+  'POST /auth/start': async ({ req }) => {
     const email = foldEmail((await body(req)).email);
     if (!email) return fail('bad_request', 'Type the email address you used for your stay.', 400);
-    const r = await rpc<{ token: string; email: string; name: string | null } | null>('account_link_start', { p_email: email, p_rate_key: await addressKey(ip, env('VISITOR_SALT') ?? 'local') });
+    const r = await rpc<{ token: string; email: string; name: string | null } | null>('account_link_start', { p_email: email, p_rate_key: await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local') });
     // the same answer whether or not the address is known
     if (r) await queueMail(r.email, 'account_sign_in', { name: r.name, url: `/account-link/${r.token}?app=1` });
     return json({ ok: true, data: { sent: true } });
@@ -87,7 +87,7 @@ export async function handleMobile(req: Request, segments: string[]): Promise<Re
   if (m.route.auth === 'guest' && !me) return fail('auth', 'Sign in again to continue.', 401);
   const ip = clientIp(req.headers);
   // one limit per operation (not per request), per person when signed in, else per address
-  const who = me?.id ?? (await addressKey(ip, env('VISITOR_SALT') ?? 'local')) ?? 'unknown';
+  const who = me?.id ?? (await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local')) ?? 'unknown';
   if (!(await rpc<boolean>('rate_check', { p_key: `m:${key(m.route)}:${who}`, p_max: m.route.perMinute, p_window: '1 minute' }).catch(() => false))) return fail('rate', 'Too many requests. Wait a moment.', 429);
   try { return await HANDLERS[key(m.route)]!({ req, url, id: m.id, me, session: me ? session : null, ip }); }
   catch (e) {

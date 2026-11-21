@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { LineButtons, WhatsApp, sendForm, useSite } from "@/features/site/SiteContext"
-import { Turnstile } from "@/features/site/Turnstile"
 
 const VALUES = [
   { label: "Transparent", desc: "No hidden fees, no surprises." },
@@ -30,7 +29,7 @@ export default function ContactPage() {
     e.preventDefault()
     setStatus("loading")
     const r = await sendForm({ form: "contact", name: formData.fullName, email: formData.email, phone: formData.phone, role: ROLES[formData.userType] ?? "",
-      market: formData.city, message: formData.message, consent_marketing: false }, e.target as HTMLFormElement)
+      market: formData.city, message: formData.message, consent_marketing: false })
     if (r.ok) setStatus("success")
     else { setProblem(r.error); setStatus("error") }
   }
@@ -188,7 +187,6 @@ export default function ContactPage() {
                       placeholder="How can we help you?"
                     />
                   </div>
-                  <Turnstile />
                   {status === "error" && (
                     <p className="text-red-500 text-sm">{problem}</p>
                   )}

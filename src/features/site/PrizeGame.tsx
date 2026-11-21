@@ -71,7 +71,7 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
     e.preventDefault()
     if (!f.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(f.email.trim())) { setError("Still needed: your first name and an email address."); return }
     setBusy(true); setError("")
-    const r = await sendForm({ form: "game_claim", name: f.name, email: f.email, consent_marketing: f.consent, detail: { play_id: play!.play_id, game } }, e.target as HTMLFormElement)
+    const r = await sendForm({ form: "game_claim", name: f.name, email: f.email, consent_marketing: f.consent, detail: { play_id: play!.play_id, game } })
     setBusy(false)
     if (r.ok) { setCode(String(r.data.code ?? "")); setStage("claimed"); window.sessionStorage.setItem("bk-game", "1") } else setError(r.error)
   }
