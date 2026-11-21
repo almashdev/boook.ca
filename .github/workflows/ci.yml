@@ -60,29 +60,13 @@ jobs:
         run: npm run test:smoke
       - run: npm audit --omit=dev --audit-level=high
 
+  # The Almash server's one deploy (almashdev/almash .github/workflows/deploy-brand.yml, docs/server/RUNBOOK.md): the image
+  # is built on the runner, sent with the migrations and site file as deploy-boook (forced command: the server's gate),
+  # then dump, drift check, migrate, blue/green switch, verify; a failed check rolls back. Settings in environment
+  # production: DEPLOY_HOST, DEPLOY_KNOWN_HOSTS, PUBLIC_HOST, DEPLOY_SSH_KEY (set by server-provision), APP_SECRETS.
   deploy:
     needs: check
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/r')
-    runs-on: ubuntu-24.04
-    environment: production
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci --no-audit --no-fund && npm run build
-      - name: SSH key
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id; chmod 600 ~/.ssh/id
-          ssh-keyscan -H "${{ vars.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
-      # the deploy user's key can only run `almash deploy|rollback boook` (forced command), nothing else
-      - name: Deploy or rollback
-        run: |
-          if [ "${{ inputs.action || 'deploy' }}" = rollback ]; then ssh -i ~/.ssh/id "deploy-boook@${{ vars.DEPLOY_HOST }}" almash rollback boook; exit 0; fi
-          docker build -f infra/Dockerfile -t almash-boook:${{ github.sha }} --build-arg VERSION=${{ github.sha }} .
-          docker save almash-boook:${{ github.sha }} | zstd -T0 | ssh -i ~/.ssh/id "deploy-boook@${{ vars.DEPLOY_HOST }}" "almash deploy boook ${{ github.sha }}"
-      - name: Verify live
-        run: |
-          curl -fsS "https://${{ vars.PUBLIC_HOST }}/api/health" | tee health.json
-          node -e 'const h=require("./health.json");if(!h.ok||h.version!=="${{ github.sha }}"||h.schema!==h.db_schema)process.exit(1)'
+    uses: almashdev/almash/.github/workflows/deploy-brand.yml@main
+    with: { slug: boook, action: "${{ inputs.action || 'deploy' }}", artifact: '', build: 'npm ci --no-audit --no-fund && npm run build' }
+    secrets: inherit

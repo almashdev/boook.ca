@@ -1,0 +1,2 @@
+# Extensions boook's migrations use, created by `almash migrate` as the superuser (infra/pg/extensions-allowed.txt)
+btree_gist
