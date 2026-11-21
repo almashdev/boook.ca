@@ -1,0 +1,82 @@
+{
+  "expo": {
+    "name": "BOOOK",
+    "slug": "boook",
+    "scheme": "boook",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "../boook/assets/icon-only.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "../boook/assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A0A"
+    },
+    "ios": {
+      "bundleIdentifier": "ca.boook.app",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "associatedDomains": [
+        "applinks:boook.ca"
+      ],
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "BOOOK uses Face ID to unlock your account on this phone."
+      }
+    },
+    "android": {
+      "package": "ca.boook.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "../boook/assets/icon-foreground.png",
+        "backgroundImage": "../boook/assets/icon-background.png"
+      },
+      "permissions": [
+        "USE_BIOMETRIC",
+        "POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.CAMERA"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "boook.ca"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#C9A84C"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "BOOOK uses Face ID to unlock your account on this phone."
+        }
+      ]
+    ],
+    "extra": {
+      "apiBase": "https://boook.ca/api/m/v1",
+      "build": 1
+    }
+  }
+}

@@ -505,6 +505,11 @@ begin
   return jsonb_build_object('ok', true, 'id', k.id);
 end $$;
 
+-- ------------------------------------------------------------------ the native app (/api/m/v1)
+-- stop alerts on one phone (sign-out in the app, or "Turn alerts off")
+create function app.push_forget(p_token text, p_session text) returns void language sql security definer set search_path = app as $$
+  delete from app.push_device where token = p_token and customer_id = app.account_who(p_session) $$;
+
 -- ------------------------------------------------------------------ the door
 select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, 'when ''staff_read:whoami'' then', 'when ''staff_read:terms_pending'' then return app.s_terms_pending(p);
     when ''staff_do:terms_ack'' then return app.d_terms_ack(p);
