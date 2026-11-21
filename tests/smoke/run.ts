@@ -18,6 +18,14 @@ const sql = (q: string): string => execFileSync('psql', ['-Atq', '-v', 'ON_ERROR
 const results: Array<{ name: string; ok: boolean; detail?: string }> = [];
 const check = (name: string, ok: boolean, detail?: string) => { results.push({ name, ok, detail: ok ? undefined : detail }); if (!ok) console.log(`FAIL ${name}${detail ? `  (${detail})` : ''}`); };
 const get = (path: string, init: RequestInit = {}) => fetch(BASE + path, { redirect: 'manual', ...init });
+// a page under a loading skeleton streams: its not-found page or its redirect arrives in a 200 (noindex), not as a 404 or a 307
+const is404 = async (r: Response): Promise<boolean> => r.status === 404 || (r.status === 200 && (await r.text()).includes('This page has moved on'));
+const redirectsTo = async (r: Response, to: string): Promise<boolean> => {
+  if ((r.headers.get('location') ?? '').includes(to)) return true;
+  if (r.status !== 200) return false;
+  const body = await r.text();
+  return body.includes(to) && /http-equiv="refresh"|NEXT_REDIRECT/.test(body);
+};
 const future = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 let server: ChildProcess | null = null;
@@ -82,7 +90,7 @@ async function main() {
   for (const p of pages) { const r = await get(p); bodies.set(p, r.headers.get('content-type')?.startsWith('image') ? '' : await r.text()); check(`GET ${p} answers 200`, r.status === 200, `got ${r.status}`); }
   for (const [from, to] of [['/for-owners', '/owners'], ['/for-vehicles', '/owners'], ['/for-investors', '/owners'], ['/concierge', '/book'], ['/calculator', '/#calculator']] as const) {
     const r = await get(from); check(`redirect ${from} is kept`, [301, 302, 307, 308].includes(r.status) && (r.headers.get('location') ?? '').endsWith(to), `${r.status} ${r.headers.get('location')}`); }
-  for (const p of ['/nope', '/book/no-such-place', '/rentals/castle/toronto', '/rentals/loft/atlantis', '/rentals/villa/toronto', '/my-request/' + 'a'.repeat(40)]) check(`missing page ${p} answers 404`, (await get(p)).status === 404);
+  for (const p of ['/nope', '/book/no-such-place', '/rentals/castle/toronto', '/rentals/loft/atlantis', '/rentals/villa/toronto', '/my-request/' + 'a'.repeat(40)]) check(`missing page ${p} answers 404`, await is404(await get(p)));
   const sample = sql(`select slug from app.listing where is_sample order by slug limit 1`);
   const sampleHtml = await (await get(`/book/${sample}`)).text();
   check('a sample listing page is labelled and noindex', /Sample listing/.test(sampleHtml) && /<meta name="robots" content="noindex/.test(sampleHtml));
@@ -96,7 +104,7 @@ async function main() {
   check('search pages use positive wording', neg.length === 0, neg.slice(0, 3).join(' | '));
 
   // ---------------------------------------------------------------- acceptance 1: a stay request
-  const post = (body: unknown, headers: Record<string, string> = {}) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '203.0.113.7', ...headers }, body: JSON.stringify(body) });
+  const post = (body: unknown, headers: Record<string, string> = {}) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.7', ...headers }, body: JSON.stringify(body) });
   const req = await post({ form: 'stay_request', listing: 'smoke-loft-one', check_in: future(10), check_out: future(13), guests: 2, name: 'Gina Guest', email: 'gina@example.test', phone: '(416) 555-0100', message: 'Arriving late', consent_marketing: true });
   const rj = await req.json() as { number?: string; token?: string; estimate_cents?: number; error?: string };
   check('stay request is accepted', req.status === 200 && /^BK-\d+$/.test(rj.number ?? ''), JSON.stringify(rj));
@@ -112,14 +120,14 @@ async function main() {
   check('contact form makes a lead', (await post({ form: 'contact', name: 'Olive Owner', email: 'olive@example.test', role: 'property_owner', market: 'Toronto', message: 'I own two condos' })).status === 200 && sql(`select role_hint from app.lead where email = 'olive@example.test'`) === 'property_owner');
   check('concierge partner form makes a lead', (await post({ form: 'concierge_partner', name: 'Pat Partner', email: 'pat@example.test', message: 'Boats', detail: { business: 'Pat Boats' } })).status === 200 && sql(`select detail ->> 'business' from app.lead where email = 'pat@example.test'`) === 'Pat Boats');
   // prize game
-  const g = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.9', 'user-agent': 'smoke' }, body: JSON.stringify({ game: 'scratch' }) }); const gj = await g.json() as { play_id?: string; game?: string; games?: string[]; prize?: { label: string; short: string }; prizes?: unknown[] };
+  const g = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', 'x-real-ip': '203.0.113.9', 'user-agent': 'smoke' }, body: JSON.stringify({ game: 'scratch' }) }); const gj = await g.json() as { play_id?: string; game?: string; games?: string[]; prize?: { label: string; short: string }; prizes?: unknown[] };
   check('prize game: the server draws a prize for the game asked for', g.status === 200 && !!gj.play_id && gj.game === 'scratch' && /off/.test(gj.prize?.label ?? '') && gj.prizes?.length === 3, JSON.stringify(gj).slice(0, 200));
   check('prize game: eleven games are on', gj.games?.length === 11);
-  const claim = await post({ form: 'game_claim', name: 'Wynn', email: 'wynn@example.test', detail: { play_id: gj.play_id } }, { 'x-forwarded-for': '203.0.113.9', 'user-agent': 'smoke' });
+  const claim = await post({ form: 'game_claim', name: 'Wynn', email: 'wynn@example.test', detail: { play_id: gj.play_id } }, { 'x-real-ip': '203.0.113.9', 'user-agent': 'smoke' });
   check('prize claim returns a code and queues the branded email', claim.status === 200 && /^BOOOK-/.test(((await claim.json()) as { code: string }).code) && sql(`select count(*) from app.notification_outbox where to_address = 'wynn@example.test' and subject like 'Your BOOOK prize%'`) === '1');
   // beacon, tick, unsubscribe
-  await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify({ k: 'page_view', path: '/book', ref: 'https://www.google.com/search?q=x' }) });
-  const beacon = (body: unknown) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify(body) });
+  await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify({ k: 'page_view', path: '/book', ref: 'https://www.google.com/search?q=x' }) });
+  const beacon = (body: unknown) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify(body) });
   await beacon({ k: 'cookie_choice', path: '/', choice: 'essential' }); await beacon({ k: 'client_error', path: '/book', message: 'x is not a function' });
   check('the cookie notice choice is recorded without a name', sql(`select choice from app.cookie_consent`) === 'essential');
   check('a browser error reaches site health', sql(`select count(*) from app.client_error where path = '/book'`) === '1');
@@ -163,7 +171,7 @@ async function main() {
   const scripts = await signedRaw('GET', '/internal/v1/call-scripts'); const sj = await scripts.json() as { data?: { brand: string; situations: Array<{ steps: string[] }>; faq: Array<{ a: string }> } };
   check('the hub call pop-up reads the Boook tab scripts with tokens filled', scripts.status === 200 && sj.data?.brand === 'boook' && sj.data.situations.length === 6 && !JSON.stringify(sj.data).includes('{{'), JSON.stringify(sj).slice(0, 160));
   // break-glass: refused while the hub is up
-  const bg = await fetch(`${BASE}/break-glass/sign-in`, { method: 'POST', redirect: 'manual', headers: { origin: BASE, 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': '203.0.113.20' }, body: 'password=whatever&code=123456' });
+  const bg = await fetch(`${BASE}/break-glass/sign-in`, { method: 'POST', redirect: 'manual', headers: { origin: BASE, 'content-type': 'application/x-www-form-urlencoded', 'x-real-ip': '203.0.113.20' }, body: 'password=whatever&code=123456' });
   check('break-glass is refused while the hub works', bg.status === 303 && decodeURIComponent(bg.headers.get('location') ?? '').includes('hub is working') && !bg.headers.get('set-cookie'));
   check('the break-glass page is private', ((await get('/break-glass')).headers.get('x-robots-tag') ?? '').includes('noindex'));
   const queue = await (await as('/staff/requests')).text();
@@ -216,7 +224,7 @@ async function main() {
   const offerPage = await (await get(`/offer/${offer.offer_token}`)).text();
   check('the offer page shows the price, the agreement and one form to sign and pay', offerPage.includes('Sign and pay') && offerPage.includes('Stay agreement and house rules') && offerPage.includes('Municipal accommodation tax') && offerPage.includes('Welcome to the loft'));
   check('the offer page has no address and no access code', !/Hidden Mews|7788#|Side door/.test(offerPage) && /<meta name="robots" content="noindex/.test(offerPage));
-  check('a made-up offer link answers 404', (await get(`/offer/${'b'.repeat(64)}`)).status === 404);
+  check('a made-up offer link answers 404', await is404(await get(`/offer/${'b'.repeat(64)}`)));
   sql(`select app.offer_sign('${offer.offer_token}', 'Gina Guest', true, 'smoke')`);
   const pay = JSON.parse(sql(`select app.payment_start('${offer.offer_token}')`)) as { payment_id: string; amount_cents: number };
   sql(`select app.payment_ref_set('${pay.payment_id}', 'cs_smoke_1', 'fake')`);
@@ -239,7 +247,7 @@ async function main() {
   const guestCookie = (linkRes.headers.getSetCookie().find((c) => c.startsWith('__Host-boook_guest=')) ?? '').split(';')[0]!;
   check('the emailed link signs the guest in once', linkRes.status === 303 && !!guestCookie && (await get(`/account-link/${linkTok}`)).headers.getSetCookie().length === 0);
   const asGuest = (path: string) => get(path, { headers: { cookie: guestCookie } });
-  check('the account sends a visitor to sign-in', (await get('/account')).status === 307);
+  check('the account sends a visitor to sign-in', await redirectsTo(await get('/account'), '/account/sign-in'));
   const acct = await (await asGuest('/account')).text(); const stayHtml = await (await asGuest(`/account/stays/${rj.number}`)).text();
   check('the guest sees the stay, the receipt and the signed agreement', acct.includes(rj.number!) && stayHtml.includes('Your signed agreement') && stayHtml.includes('Receipts'));
   check('before the check-in window the account shows no address and no code', !/Hidden Mews|7788#|Side door/.test(stayHtml) && stayHtml.includes('appear here and arrive by email'));
@@ -248,7 +256,7 @@ async function main() {
   sql(`update app.setting set value = 'false' where key = 'guest_id_required'`);
   const stayOpen = await (await asGuest(`/account/stays/${rj.number}`)).text();
   check('inside the window the signed, paid guest reads the address and the code', stayOpen.includes('77 Hidden Mews Unit 9') && stayOpen.includes('7788#'));
-  check('a visitor without the session cannot open the stay', (await get(`/account/stays/${rj.number}`)).status === 307);
+  check('a visitor without the session cannot open the stay', await redirectsTo(await get(`/account/stays/${rj.number}`), '/account/sign-in'));
   // acceptance 4: the hold is placed by the tick, is not revenue, and Finance releases it
   await runTick('stays', 'deposits');
   check('the tick places the damage deposit hold', sql(`select status || ':' || amount_cents from app.payment where booking_id = '${bookingId}' and kind = 'deposit_hold'`) === 'held:50000');
@@ -275,7 +283,7 @@ async function main() {
   const sm = await (await get('/sitemap.xml')).text();
   check('the owner and partner pages are in the sitemap', ['/list-your-property', '/partners', '/owners/guide', '/partners/guide'].every((p) => sm.includes(`${BASE}${p}<`)));
   check('owner and partner portals are closed to robots', /Disallow: \/owner/.test(await (await get('/robots.txt')).text()));
-  const oa = await post({ form: 'owner_application', name: 'Olga Owner', email: 'olga.owner@example.test', phone: '(416) 555-0144', message: 'Two bedroom condo', detail: { city: 'Toronto', properties: '1' } }, { 'x-forwarded-for': '203.0.113.44' });
+  const oa = await post({ form: 'owner_application', name: 'Olga Owner', email: 'olga.owner@example.test', phone: '(416) 555-0144', message: 'Two bedroom condo', detail: { city: 'Toronto', properties: '1' } }, { 'x-real-ip': '203.0.113.44' });
   const oaj = await oa.json() as { ok?: boolean; error?: string };
   check('an owner application is accepted and lands as a lead for Sales', oa.status === 200 && oaj.ok === true && sql(`select count(*) from app.lead where form = 'owner_application' and email = 'olga.owner@example.test'`) === '1', JSON.stringify(oaj));
   check('the applicant gets a branded email', sql(`select count(*) from app.notification_outbox where to_address = 'olga.owner@example.test' and subject = 'We have your property owner application' and html like '%#C9A84C%'`) === '1');
@@ -287,8 +295,8 @@ async function main() {
   const asOwner = (path: string, init: RequestInit = {}) => get(path, { ...init, headers: { cookie: ownerCookie, ...(init.headers as Record<string, string> | undefined) } });
   const ownHome = await asOwner('/owner'); const ownHomeHtml = await ownHome.text();
   check('the owner home shows what to do first', ownHome.status === 200 && ownHomeHtml.includes('Add your first property') && ownHomeHtml.includes('Set up payouts'));
-  check('a guest who is not an owner is sent to the not-yet page', ((await asGuest('/owner')).headers.get('location') ?? '').includes('/owner/not-yet'));
-  check('a visitor is sent to sign in', ((await get('/owner')).headers.get('location') ?? '').includes('/account/sign-in'));
+  check('a guest who is not an owner is sent to the not-yet page', await redirectsTo(await asGuest('/owner'), '/owner/not-yet'));
+  check('a visitor is sent to sign in', await redirectsTo(await get('/owner'), '/account/sign-in'));
   const ownerSession = ownerCookie.split('=')[1]!;
   const prop = JSON.parse(sql(`select app.owner_property_add('${ownerSession}', '{"address":"5 Smoke Owner Lane Unit 2","city_id":"toronto","property_type":"condo"}')`)) as { id: string };
   sql(`select app.owner_property_save('${ownerSession}', '{"id":"${prop.id}","title":"Smoke Owner Condo","description":"A bright two bedroom condo with a long view of the lake, a full kitchen and a quiet desk.","bedrooms":"2","beds":"2","baths":"1","max_guests":"4","price":"210"}')`);
@@ -317,12 +325,12 @@ async function main() {
   const par = door('staff_do', 'partner_add', { name: 'Paula Partner', email: 'paula.partner@example.test', kind: 'agent' });
   const portal = await get(`/partners/portal/${par.id}/${par.key}`); const portalHtml = await portal.text();
   check('the partner page opens with the key and shows the link and the agreement', portal.status === 200 && portalHtml.includes(`/r/${par.code}`) && portalHtml.includes('Sign the agreement'));
-  check('a wrong key answers 404', (await get(`/partners/portal/${par.id}/${'d'.repeat(64)}`)).status === 404);
+  check('a wrong key answers 404', await is404(await get(`/partners/portal/${par.id}/${'d'.repeat(64)}`)));
   const refRes = await get(`/r/${par.code}?to=/book`);
   const refCookie = (refRes.headers.getSetCookie().find((c) => c.startsWith('__boook_ref=')) ?? '').split(';')[0]!;
   check('the referral link keeps the code on the device and lands on the page', refRes.status === 302 && refRes.headers.get('location') === '/book' && refCookie === `__boook_ref=${par.code}`);
   check('an unknown code keeps nothing', (await get('/r/nosuchcode1')).headers.getSetCookie().length === 0);
-  const refReq = await (await post({ form: 'stay_request', listing: 'smoke-loft-three', check_in: future(80), check_out: future(82), guests: 1, name: 'Rex Referred', email: 'rex.referred@example.test' }, { cookie: refCookie, 'x-forwarded-for': '203.0.113.45' })).json() as { number?: string };
+  const refReq = await (await post({ form: 'stay_request', listing: 'smoke-loft-three', check_in: future(80), check_out: future(82), guests: 1, name: 'Rex Referred', email: 'rex.referred@example.test' }, { cookie: refCookie, 'x-real-ip': '203.0.113.45' })).json() as { number?: string };
   check('a request through the link carries the partner', sql(`select partner_id from app.booking where number = '${refReq.number}'`) === par.id);
   for (const p of ['/staff/owners', `/staff/owners/${own.id}`, `/staff/owners/listing/${prop.id}`, '/staff/statements', '/staff/payouts', '/staff/expenses', '/staff/partners', '/staff/approvals']) {
     const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`);
@@ -346,7 +354,7 @@ async function main() {
   const issueId = sql(`select id from app.stay_issue order by created_at desc limit 1`);
   door('staff_do', 'issue_update', { id: issueId, status: 'resolved', reply: 'The new password is on the fridge. Sorry about that.' });
   check('the guest reads the answer on the stay page', (await (await asGuest(`/account/stays/${rj.number}`)).text()).includes('The new password is on the fridge'));
-  const chat1 = await fetch(`${BASE}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '203.0.113.61' }, body: JSON.stringify({ body: 'Do you take pets?', name: 'Vic', page: '/book' }) });
+  const chat1 = await fetch(`${BASE}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.61' }, body: JSON.stringify({ body: 'Do you take pets?', name: 'Vic', page: '/book' }) });
   const chatCookie = (chat1.headers.getSetCookie().find((c) => c.startsWith('bk_chat=')) ?? '').split(';')[0]!;
   const chatJ = await chat1.json() as { messages: Array<{ body: string }> };
   check('the site chat takes a visitor message and keeps it on the device', chat1.status === 200 && !!chatCookie && chatJ.messages.length === 1 && sql(`select count(*) from app.chat_thread where visitor_key is not null`) === '1');
@@ -416,14 +424,14 @@ async function main() {
   check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.pages >= 12);
   sql(`update app.city set active = false where id = 'toronto'`);
   await new Promise((r) => setTimeout(r, 31_000));   // the public read cache holds 30 seconds
-  check('turning a city off removes its pages from the sitemap and answers 404, data kept', !(await (await get('/sitemap.xml')).text()).includes('/rentals/') && (await get('/rentals/loft/toronto')).status === 404 && Number(sql(`select count(*) from app.listing where city_id = 'toronto'`)) >= 3);
+  check('turning a city off removes its pages from the sitemap and answers 404, data kept', !(await (await get('/sitemap.xml')).text()).includes('/rentals/') && await is404(await get('/rentals/loft/toronto')) && Number(sql(`select count(*) from app.listing where city_id = 'toronto'`)) >= 3);
 
   // ---------------------------------------------------------------- break-glass with the hub away
   await hubClose?.().catch(() => undefined); hubClose = null;
   const { scryptSync } = await import('node:crypto'); const { codeAt } = await import('../../packages/kit/src/auth/totp.ts');
   const salt = Buffer.from('smoke-salt-16-by'), secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
   sql(`select app.local_admin_set('scrypt$32768$${salt.toString('base64url')}$${scryptSync('smoke-pass-phrase', salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('base64url')}', '${secret}', true)`);
-  const bgPost = (password: string, code: string) => fetch(`${BASE}/break-glass/sign-in`, { method: 'POST', redirect: 'manual', headers: { origin: BASE, 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': '203.0.113.21' }, body: `password=${password}&code=${code}` });
+  const bgPost = (password: string, code: string) => fetch(`${BASE}/break-glass/sign-in`, { method: 'POST', redirect: 'manual', headers: { origin: BASE, 'content-type': 'application/x-www-form-urlencoded', 'x-real-ip': '203.0.113.21' }, body: `password=${password}&code=${code}` });
   const wrong = await bgPost('not-the-password', codeAt(secret));
   check('break-glass refuses a wrong password', wrong.status === 303 && !wrong.headers.get('set-cookie'));
   const good = await bgPost('smoke-pass-phrase', codeAt(secret));
