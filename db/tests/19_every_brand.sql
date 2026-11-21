@@ -4,7 +4,7 @@ set timezone to 'America/Toronto';
 select test.suite('every brand');
 select test.mk_staff('Sue', 'sales');
 select test.mk_staff('Ari', 'admin');
-select test.mk_staff('Fin', 'finance');
+select test.mk_staff('Finn', 'finance');
 create function pg_temp.door(who text, call text, name text, p jsonb) returns jsonb language sql as $$ select app.door(test.id('staff:' || who), 'aal2', call, name, p) $$;
 create function pg_temp.session(p_customer uuid) returns text language plpgsql as $$
 declare v text := md5(random()::text) || md5(random()::text);
@@ -73,7 +73,7 @@ select test.eq('worth $25', (select value_cents from app.reward_code where custo
 select test.eq('once a year', app.birthday_credits(), 0);
 
 -- ---------------------------------------------------------------- social plan
-select test.throws('finance does not run the social plan', $$select pg_temp.door('Fin', 'staff_read', 'social', '{}')$$, 'role');
+select test.throws('finance does not run the social plan', $$select pg_temp.door('Finn', 'staff_read', 'social', '{}')$$, 'role');
 create temp table sg as select pg_temp.door('Sue', 'staff_do', 'social', jsonb_build_object('do', 'generate', 'month', (date_trunc('month', now()) + interval '2 months')::date)) as j;
 select test.ok('a month of drafts for each channel', (select (j ->> 'created')::integer = 36 from sg));
 create function pg_temp.post() returns uuid language sql as $$ select id from app.social_post where status = 'draft' order by day, channel limit 1 $$;
