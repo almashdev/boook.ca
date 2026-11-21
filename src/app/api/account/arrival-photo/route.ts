@@ -16,7 +16,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!files.length) return go(`error=${encodeURIComponent('Choose at least one photo.')}`);
   const saved: Saved[] = [];
   try {
-    for (const p of files) { const s = await saveUpload(p, `checkin/${number}`); saved.push(s); await rpc('account_checkin_photo', { p_session: g.session, p: { number, ...s } }); }
+    for (const p of files) { const s = await saveUpload(p, `checkin/${number}`, false, g.id); saved.push(s); await rpc('account_checkin_photo', { p_session: g.session, p: { number, ...s } }); }
   } catch (e) {
     await removeFiles(saved.slice(-1).map((s) => s.key));
     if (e instanceof UploadProblem || e instanceof DbRefusal) return go(`error=${encodeURIComponent(e.message)}`);

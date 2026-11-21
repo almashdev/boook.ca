@@ -18,7 +18,7 @@ export async function POST(req: Request): Promise<Response> {
   const files = f!.getAll('photos').filter((p): p is File => p instanceof File && p.size > 0).slice(0, 6);
   const saved: Saved[] = [];
   try {
-    for (const p of files) saved.push(await saveUpload(p, `issues/${number}`));
+    for (const p of files) saved.push(await saveUpload(p, `issues/${number}`, false, g.id));
     await rpc('account_issue_add', { p_session: g.session, p_number: number, p: { category: KINDS.has(category) ? category : '', body: String(f!.get('body') ?? ''), urgent: f!.get('urgent') === 'on', on_arrival: f!.get('on_arrival') === 'on', files: saved } });
   } catch (e) {
     await removeFiles(saved.map((s) => s.key));

@@ -2,6 +2,8 @@ import 'server-only';
 import { addressKey, verifyTurnstile } from '@almash/kit/security';
 import { normalisePhone } from '@almash/kit/track';
 import { rpc } from '@/lib/db/repo';
+import { rateAddress } from '@/lib/identity';
+import { foldEmail } from '@/features/mobile/contract';
 import { dollars } from '@/lib/money';
 import { env, isProduction } from './env';
 import { queueMail } from './mail';
@@ -23,7 +25,7 @@ export function cleanInput(raw: unknown): CaptureInput {
   const guests = Number(b.guests);
   const origin = b.origin && typeof b.origin === 'object' && !Array.isArray(b.origin) ? Object.fromEntries(Object.entries(b.origin as Record<string, unknown>).filter(([k, v]) => /^[a-z_]{1,20}$/.test(k) && typeof v === 'string').slice(0, 10).map(([k, v]) => [k, String(v).slice(0, 120)])) : {};
   const detail = b.detail && typeof b.detail === 'object' && !Array.isArray(b.detail) ? Object.fromEntries(Object.entries(b.detail as Record<string, unknown>).filter(([k, v]) => /^[a-z_]{1,30}$/.test(k) && typeof v === 'string' && v.length <= 200).slice(0, 10)) : {};
-  return { form, name: str(b.name, 120), email: str(b.email, 254), phone: str(b.phone, 40), message: str(b.message, 4000), role: str(b.role, 30), market: str(b.market, 120),
+  return { form, name: str(b.name, 120), email: b.email === undefined || b.email === '' ? undefined : foldEmail(b.email) || str(b.email, 254), phone: str(b.phone, 40), message: str(b.message, 4000), role: str(b.role, 30), market: str(b.market, 120),
     listing: str(b.listing, 100), check_in: str(b.check_in, 10), check_out: str(b.check_out, 10), guests: Number.isInteger(guests) && guests > 0 ? guests : undefined,
     purpose: str(b.purpose, 200), consent_marketing: b.consent_marketing === true, path: str(b.path, 500), detail, origin, turnstile: str(b.turnstile, 2048) };
 }
@@ -34,7 +36,7 @@ export async function capture(input: CaptureInput, who: { ip: string | null; vis
   let phone: string | null = null;
   if (input.phone) { phone = normalisePhone(input.phone); if (!phone) throw new FormProblem('That phone number does not look right. Please check it.'); }
   const { turnstile: _t, ...fields } = input; void _t;
-  const rateKey = (await addressKey(who.ip, env('VISITOR_SALT') ?? 'local')) ?? null;
+  const rateKey = (await addressKey(rateAddress(who.ip, isProduction()), env('VISITOR_SALT') ?? 'local')) ?? null;
   const r = await rpc<Captured>('capture', { p: { ...fields, phone }, p_visitor: who.visitor, p_rate_key: rateKey });
 
   // emails: a failure to queue never loses the request (it is already stored)
