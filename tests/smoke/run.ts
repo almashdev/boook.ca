@@ -18,14 +18,10 @@ const sql = (q: string): string => execFileSync('psql', ['-Atq', '-v', 'ON_ERROR
 const results: Array<{ name: string; ok: boolean; detail?: string }> = [];
 const check = (name: string, ok: boolean, detail?: string) => { results.push({ name, ok, detail: ok ? undefined : detail }); if (!ok) console.log(`FAIL ${name}${detail ? `  (${detail})` : ''}`); };
 const get = (path: string, init: RequestInit = {}) => fetch(BASE + path, { redirect: 'manual', ...init });
-// a page under a loading skeleton streams: its not-found page or its redirect arrives in a 200 (noindex), not as a 404 or a 307
-const is404 = async (r: Response): Promise<boolean> => r.status === 404 || (r.status === 200 && (await r.text()).includes('This page has moved on'));
-const redirectsTo = async (r: Response, to: string): Promise<boolean> => {
-  if ((r.headers.get('location') ?? '').includes(to)) return true;
-  if (r.status !== 200) return false;
-  const body = await r.text();
-  return body.includes(to) && /http-equiv="refresh"|NEXT_REDIRECT/.test(body);
-};
+// no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): a missing page is a
+// real 404 and a redirect a real 307 or 308 with its Location header, never a streamed 200. Never loosen these.
+const is404 = async (r: Response): Promise<boolean> => r.status === 404;
+const redirectsTo = async (r: Response, to: string): Promise<boolean> => [307, 308].includes(r.status) && (r.headers.get('location') ?? '').includes(to);
 const future = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 let server: ChildProcess | null = null;
