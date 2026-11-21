@@ -156,3 +156,8 @@ dialog, [role="dialog"], .bkg { max-width: calc(100vw - 1rem - env(safe-area-ins
   .portal-nav, .portal-main { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
   .portal-main :is(td, th, dd, p, li) { overflow-wrap: anywhere; }
 }
+
+/* Loading skeletons (features/site/Skeleton.tsx): a soft shimmer, still under reduced motion. */
+.sk { background: linear-gradient(90deg in oklch, oklch(0.92 0 0), oklch(0.96 0 0), oklch(0.92 0 0)); background-size: 200% 100%; border-radius: 2px; animation: sk-shimmer 1.4s ease-in-out infinite; }
+@keyframes sk-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
