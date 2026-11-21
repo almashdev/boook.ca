@@ -170,6 +170,7 @@ export async function listingOwner(f: FormData) { return run(f, 'admin_do', 'lis
 export async function staffPhotoChange(f: FormData) {
   return run(f, 'staff_do', 'photo_change', { listing_id: s(f, 'listing_id'), photo_id: s(f, 'photo_id'), action: s(f, 'action') }, async (r) => { if (typeof r.removed_key === 'string') await removeFiles([r.removed_key]); });
 }
+export async function driveImport(f: FormData) { return run(f, 'staff_do', 'drive_import', { listing_id: s(f, 'listing_id'), link: s(f, 'link') }); }
 export async function stayMove(f: FormData) {
   return run(f, 'staff_do', 'stay_move', { id: s(f, 'id'), listing_id: s(f, 'listing_id'), reason: s(f, 'reason') }, async (r) => {
     await stayMail('stay_moved', mail(r), `moved:${String(r.booking_id)}:${Date.now()}`, { reason: String(r.reason ?? '') });

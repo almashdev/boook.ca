@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
-import { listingReview, staffPhotoChange } from '@/server/actions/staff';
+import { driveImport, listingReview, staffPhotoChange } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
 type Review = { id: string; title: string; status: string; review: string; review_note: string | null; submitted_at: string | null; address: string; city: string; property_type: string; description: string | null; bedrooms: number | null;
@@ -15,7 +15,7 @@ export default async function ListingReview({ params, searchParams }: { params: 
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const staff = await requireStaff(`/staff/owners/listing/${id}`);
-  const [sp, l] = await Promise.all([searchParams, door<Review | null>(staff, 'staff_read', 'listing_review', { id })]);
+  const [sp, l, imports] = await Promise.all([searchParams, door<Review | null>(staff, 'staff_read', 'listing_review', { id }), door<Array<{ id: string; status: string; imported: number; skipped: number; error: string | null }>>(staff, 'staff_read', 'drive_imports', { listing_id: id })]);
   if (!l) notFound();
   const back = `/staff/owners/listing/${id}`, ops = staff.role === 'operations' || staff.role === 'admin';
   return (<>
@@ -36,6 +36,9 @@ export default async function ListingReview({ params, searchParams }: { params: 
           {p.cover ? <Badge tone="gold">cover</Badge> : <button name="action" value="cover" className="underline">Make cover</button>}<button name="action" value="up" className="underline">Earlier</button><button name="action" value="down" className="underline">Later</button><button name="action" value="remove" className="underline">Remove</button></form>}</li>)}</ul>
       {ops && <form action="/api/staff/listing-photo" method="post" encType="multipart/form-data" className="flex flex-wrap gap-2 items-end"><input type="hidden" name="listing_id" value={l.id} />
         <label className="text-sm">Add photos<input name="photos" type="file" accept="image/jpeg,image/png" multiple required className="block" /></label><button className={btn2}>Upload</button></form>}
+      {ops && <form action={driveImport} className="flex flex-wrap gap-2 items-end mt-3"><input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="back" value={back} />
+        <label className="text-sm grow">Or bring them in from a shared Google Drive folder<input name="link" type="url" inputMode="url" required placeholder="https://drive.google.com/drive/folders/..." className={input} /></label><button className={btn2}>Import from Drive</button></form>}
+      {imports.length > 0 && <ul className="mt-2 text-sm text-[var(--text-2)]">{imports.slice(0, 3).map((d) => <li key={d.id}>Drive import {words(d.status)}{d.status === 'done' ? `: ${d.imported} added${d.skipped ? `, ${d.skipped} skipped` : ''}` : d.error ? `: ${d.error}` : ''}</li>)}</ul>}
     </Card>
     {ops && l.owner_id && l.status !== 'live' && <Card title="Decide">
       {l.blockers.length > 0 && <p className="text-sm mb-2">Missing: {l.blockers.join('; ')}.</p>}

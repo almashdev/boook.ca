@@ -14,7 +14,7 @@ import { settings } from '@/server/public';
 export default async function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const s = await settings();
   return (
-    <SiteProvider value={{ contactEmail: s.contact_email, phone: s.phone_e164, replyPromise: s.reply_promise, turnstileKey: process.env.TURNSTILE_SITE_KEY || null, feeTiers: s.fee_tiers, calculator: s.calculator }}>
+    <SiteProvider value={{ contactEmail: s.contact_email, phone: s.phone_e164, replyPromise: s.reply_promise, feeTiers: s.fee_tiers, calculator: s.calculator }}>
       <JsonLd nodes={[organization(SITE, { description: SUMMARY, email: s.contact_email, phone: s.phone_e164 ?? undefined }), website(SITE)]} />
       <Navbar />
       <main>{children}</main>
