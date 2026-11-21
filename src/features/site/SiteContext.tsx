@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useContext, type AnchorHTMLAttributes, type ReactNode } from "react"
+import { botToken } from "@/features/site/bot-check"
 
 // What the public pages read from settings: the desk address, the shared phone line (empty hides the buttons) and the
 // reply promise. Set once by the site layout.
@@ -49,9 +50,9 @@ export function visitOrigin(): Record<string, string> {
   } catch { return {} }
 }
 
-/** Posts one of the public forms. Returns the server's own words on a refusal. */
-export async function sendForm(body: Record<string, unknown>, form?: HTMLFormElement | null): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
-  const turnstile = form ? (new FormData(form).get("cf-turnstile-response") as string | null) : null
+/** Posts one of the public forms with a fresh bot check answer. Returns the server's own words on a refusal. */
+export async function sendForm(body: Record<string, unknown>): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
+  const turnstile = await botToken(typeof body.form === "string" ? body.form : "form")
   try {
     const res = await fetch("/api/capture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, turnstile, path: window.location.pathname, origin: visitOrigin() }) })
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>

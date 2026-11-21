@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { sendForm, useSite } from "@/features/site/SiteContext"
-import { Turnstile } from "@/features/site/Turnstile"
 import { dollars, estimateCents, nightsBetween, nightsOverlap, unitLabel, type PriceUnit } from "@/lib/money"
 
 export interface RequestListing { slug: string; title: string; price_cents: number; price_unit: PriceUnit; max_guests: number; is_sample: boolean; taken?: Array<[string, string]>; instant_book?: boolean; min_nights?: number }
@@ -51,7 +50,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
     e.preventDefault()
     if (missing.length) { setError(`Still needed: ${missing.join(", ")}.`); return }
     setStatus("loading"); setError("")
-    const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent, detail: f.heard ? { heard: f.heard } : {} }, e.target as HTMLFormElement)
+    const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent, detail: f.heard ? { heard: f.heard } : {} })
     if (r.ok) { setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null }); setStatus("success") }
     else { setError(r.error); setStatus("idle") }
   }
@@ -130,7 +129,6 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
         <input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} className="mt-1" />
         <span>Email me BOOOK offers and new places. Optional. Unsubscribe with one click at any time.</span>
       </label>
-      <Turnstile />
       {error && <p role="alert" className="text-sm text-red-600">{error} <span className="text-gray-500">You can also write to {contactEmail}.</span></p>}
       {!error && missing.length > 0 && <p className="text-xs text-gray-500">Still needed: {missing.join(", ")}.</p>}
       <button type="submit" disabled={status === "loading"} className="py-3 bg-[#0A0A0A] text-white font-medium disabled:opacity-50">

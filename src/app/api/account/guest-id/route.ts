@@ -17,7 +17,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!files.length) return go(`error=${encodeURIComponent('Add a photo of the front of your ID.')}`);
   const saved: Saved[] = [];
   try {
-    for (const p of files) saved.push(await saveUpload(p, `guest-id/${number}`, true));
+    for (const p of files) saved.push(await saveUpload(p, `guest-id/${number}`, true, g.id));
     const r = await rpc<{ old_keys: string[] }>('account_id_submit', { p_session: g.session, p_number: number, p_files: saved });
     await removeFiles(r.old_keys ?? []);
   } catch (e) {

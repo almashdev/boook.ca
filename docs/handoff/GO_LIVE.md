@@ -41,7 +41,7 @@ not been written.
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | Bot check on public forms. The site key is public and read when a page loads (`/api/site-key`), never at build time | Step 2 |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `SES_CONFIGURATION_SET`, `EMAIL_FROM`, `RESEND_API_KEY` | Email | Step 5 |
 | `PAYMENTS_PROVIDER` (`stripe`), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Payments, holds, refunds, tips, payouts | Step 4 |
-| `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | Private files (photos, evidence, IDs). In production uploads are off without them | Claude, the storage service on the server |
+| `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | Private files (photos, evidence, IDs). In production uploads are off without them. `STORAGE_BUCKET=boook-private` (migration 0045 makes it private) | Claude, the storage service on the server |
 
 ### Optional (each feature runs on its fake, or says it is off, until set)
 

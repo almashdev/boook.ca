@@ -56,10 +56,14 @@ export function bearerToken(h: string | null | undefined): string | null {
   const m = /^Bearer ([a-f0-9]{64})$/.exec((h ?? '').slice(0, 80));
   return m ? m[1]! : null;
 }
-/** An email address folded the one way the site folds it (NFKC, lower case, trimmed), capped before anything reads it. */
+/**
+ * The one way the site and the app read an email address (checklist 20 and 2): NFKC, trimmed, lower case, plain ASCII
+ * only, 254 characters at most; anything else is refused (''), so two look-alike addresses never reach one account.
+ * The database reads it the same way (app.email_norm).
+ */
 export function foldEmail(v: unknown): string {
   const e = typeof v === 'string' ? v.slice(0, 300).normalize('NFKC').trim().toLowerCase() : '';
-  return e.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(e) ? e : '';
+  return e.length <= 254 && /^[\x21-\x7e]+$/.test(e) && /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(e) ? e : '';
 }
 /** The sign-in token in an emailed link (64 hex), from the link or the bare token. */
 export function linkToken(v: unknown): string | null {

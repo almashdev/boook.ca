@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { addressKey } from '@almash/kit/security';
 import { normalisePhone } from '@almash/kit/track';
 import { DbRefusal, rpc } from '@/lib/db/repo';
-import { clientIp, env, isProduction } from '../env';
+import { foldEmail } from '@/features/mobile/contract';
+import { clientIp, env, isProduction, rateIp } from '../env';
 import { GUEST_COOKIE, requireGuest } from '../guest';
 import { queueMail } from '../mail';
 import { paymentEvent, payProvider, staffNote, startPayment, stayMail, type MailRow } from '../stays';
@@ -16,6 +17,7 @@ const s = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 
 const token = (v: string) => (/^[a-f0-9]{32,80}$/.test(v) ? v : null);
 const fail = (to: string, e: unknown): never => { if (e instanceof DbRefusal) redirect(`${to}${to.includes('?') ? '&' : '?'}error=${encodeURIComponent(e.message)}`); throw e; };
 const ipKey = async () => addressKey(clientIp(await headers()), env('VISITOR_SALT') ?? 'local');
+const rateKeyNow = async () => addressKey(rateIp(await headers()), env('VISITOR_SALT') ?? 'local');
 
 /** Sign and pay on one page: the signature is stored, then the guest goes straight to the payment page. */
 export async function signAndPay(f: FormData) {
@@ -51,10 +53,10 @@ export async function testPay(f: FormData) {
 }
 
 export async function signInLink(f: FormData) {
-  const email = s(f, 'email').toLowerCase(), next = s(f, 'next');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) redirect(`/account/sign-in?error=${encodeURIComponent('Type the email address you used for your stay.')}`);
+  const email = foldEmail(s(f, 'email')), next = s(f, 'next');
+  if (!email) redirect(`/account/sign-in?error=${encodeURIComponent('Type the email address you used for your stay.')}`);
   try {
-    const r = await rpc<{ token: string; email: string; name: string | null } | null>('account_link_start', { p_email: email, p_rate_key: await ipKey() });
+    const r = await rpc<{ token: string; email: string; name: string | null } | null>('account_link_start', { p_email: email, p_rate_key: await rateKeyNow() });
     if (r) await queueMail(r.email, 'account_sign_in', { name: r.name, url: `/account-link/${r.token}${next.startsWith('/account') || next.startsWith('/owner') ? `?next=${encodeURIComponent(next)}` : ''}` });
   } catch (e) { fail('/account/sign-in', e); }
   redirect('/account/sign-in?sent=1');

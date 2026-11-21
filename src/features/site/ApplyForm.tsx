@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { sendForm } from "@/features/site/SiteContext"
-import { Turnstile } from "@/features/site/Turnstile"
 
 // The owner and partner applications. They post to the one capture endpoint; what was typed stays when it cannot send.
 const OWNER_FIELDS: Array<[string, string, string]> = [["city", "City of the property", "address-level2"], ["properties", "How many properties", "off"], ["listed", "Listed anywhere now? (Airbnb, VRBO, none)", "off"]]
@@ -19,7 +18,7 @@ export function ApplyForm({ kind }: { kind: "owner" | "partner" }) {
     if (missing.length) return
     setState("sending")
     const detail = Object.fromEntries(extra.map(([k]) => [k, (f[k] ?? "").slice(0, 200)]).filter(([, v]) => v))
-    const r = await sendForm({ form: kind === "owner" ? "owner_application" : "partner_application", name: f.name, email: f.email, phone: f.phone || undefined, message: f.message || undefined, detail }, e.currentTarget)
+    const r = await sendForm({ form: kind === "owner" ? "owner_application" : "partner_application", name: f.name, email: f.email, phone: f.phone || undefined, message: f.message || undefined, detail })
     if (r.ok) setState("sent")
     else { setProblem(r.error); setState("error") }
   }
@@ -38,7 +37,6 @@ export function ApplyForm({ kind }: { kind: "owner" | "partner" }) {
         {extra.map(([k, label, ac]) => <label key={k} className="text-sm font-medium text-[#0A0A0A]">{label}<input className={`${input} mt-1`} autoComplete={ac} maxLength={200} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}
       </div>
       <label className="text-sm font-medium text-[#0A0A0A]">{kind === "owner" ? "Tell us about the property" : "Anything else we should know"}<textarea className={`${input} mt-1`} rows={4} maxLength={4000} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} /></label>
-      <Turnstile />
       {state === "error" && <p role="alert" className="text-sm text-red-700">{problem}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={state === "sending" || missing.length > 0} className="py-3 px-6 bg-[#0A0A0A] text-white font-medium disabled:opacity-50">{state === "sending" ? "Sending" : kind === "owner" ? "Apply to list my property" : "Apply to be a partner"}</button>
