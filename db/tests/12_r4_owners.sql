@@ -195,6 +195,7 @@ select test.eq('a sent text is recorded', (select count(*) from app.text_outbox 
 update app.setting set value = '{"enabled": false, "per_day": 3}' where key = 'notice_texts';
 select app.notice_add((select customer_id from app.owner where id = pg_temp.oid()), null, 'owner_payout_failed', 'Test urgent', 'Body', '/owner', true, '{}', 'urgent-off');
 select test.eq('with texts off, an urgent notice is not texted', (select count(*) from app.text_outbox where notice_id = (select id from app.notice where once_key = 'urgent-off')), 0::bigint);
+update app.setting set value = '{"enabled": true, "per_day": 3}' where key = 'notice_texts';
 
 -- ---------------------------------------------------------------- price limits hold for staff too
 select test.throws('staff cannot set a price above the owner''s highest', format($$select pg_temp.door('Abe', 'admin_do', 'listing_save', jsonb_build_object('id', %L, 'title', 'Bright Owner Condo', 'category', 'property', 'property_type', 'condo', 'location_label', 'Downtown', 'market', 'Toronto', 'city_id', 'toronto', 'price', '350', 'price_unit', 'night', 'max_guests', '4', 'status', 'live'))$$, pg_temp.lid()), 'Keep the price');
