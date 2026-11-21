@@ -20,7 +20,7 @@ export function Places({ open }: { open: (slug: string) => void }) {
             <Enter index={index}>
               <Pressable accessibilityRole="button" accessibilityLabel={item.title} style={{ minHeight: HIT }} onPress={() => open(item.slug)}>
                 <Card>
-                  {item.images?.[0] ? <Image source={{ uri: item.images[0].startsWith('http') ? item.images[0] : `${SITE}${item.images[0]}` }} accessibilityIgnoresInvertColors style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 4 }} /> : null}
+                  {item.images?.[0] ? <Image source={{ uri: item.images[0].startsWith('http') ? item.images[0] : `${SITE}${item.images[0]}` }} accessibilityIgnoresInvertColors accessibilityLabel={`Photo of ${item.title}`} alt={`Photo of ${item.title}`} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 4 }} /> : null}
                   <Text numberOfLines={2} style={{ fontSize: 17, fontWeight: '700', color: c.text }}>{item.title}</Text>
                   <P quiet>{[item.location_label, item.price_cents ? `from ${money(item.price_cents)} a night` : null].filter(Boolean).join(', ')}</P>
                 </Card>
