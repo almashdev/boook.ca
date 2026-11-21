@@ -15,7 +15,7 @@ export function Place({ slug }: { slug: string }) {
   if (!p) return <Screen><Skeleton rows={1} height={260} /><Skeleton rows={3} height={24} /></Screen>;
   return (
     <ScrollView><Screen>
-      {p.images?.[0] ? <Image source={{ uri: p.images[0].startsWith('http') ? p.images[0] : `${SITE}${p.images[0]}` }} accessibilityIgnoresInvertColors style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 8 }} /> : null}
+      {p.images?.[0] ? <Image source={{ uri: p.images[0].startsWith('http') ? p.images[0] : `${SITE}${p.images[0]}` }} accessibilityIgnoresInvertColors accessibilityLabel={`Photo of ${p.title}`} alt={`Photo of ${p.title}`} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 8 }} /> : null}
       <H1>{p.title}</H1>
       <P quiet>{[p.location_label, p.max_guests ? `sleeps ${p.max_guests}` : null, p.price_cents ? `from ${money(p.price_cents)} a night` : null].filter(Boolean).join(' · ')}</P>
       {p.description ? <Card><P>{p.description}</P></Card> : null}
