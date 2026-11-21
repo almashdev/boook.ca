@@ -32,6 +32,14 @@ A fresh session resumes from branch `almash-rebuild` with this file. Updated at 
 - Not run locally (rules): the full DB suite in one run, the production build, smoke, e2e and screenshots. They run in
   the combined CI on the draft pull request almash-rebuild to main.
 
+## Combined CI (draft PR #20, almash-rebuild to main)
+
+- Run 44848715073 stops at gitleaks, before lint, types, DB suite, build and e2e. On a pull request gitleaks scans every
+  commit of the branch and finds 7 matches: made-up keys in the vendored kit's tests (`packages/kit/src/payments/adapter.test.ts`,
+  `packages/kit/src/auth/totp.test.ts`) and a PEM-parsing line in `src/lib/push/fcm.ts`. None is a real secret (checked).
+- Needs a decision (not taken here: it changes the secret scanner): a `.gitleaks.toml` allowlist for those paths, or the
+  kit's tests renamed to values the default rules skip. Then re-run the PR checks and read the remaining steps.
+
 ## Left for later
 
 - Security audit against `security-checklist-reel.md` (separate pass, Opus). Known items to look at first: `clientIp`
