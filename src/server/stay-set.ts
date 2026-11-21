@@ -1,0 +1,76 @@
+import 'server-only';
+import { randomUUID } from 'node:crypto';
+import { putChecked, safeKey } from '@almash/kit/storage';
+import { rpc } from '@/lib/db/repo';
+import { fileStore } from './files';
+import { isProduction } from './env';
+import { payments, releaseHold, type MailRow } from './stays';
+import { standardise } from './stay-set-standard';
+
+// Jobs of the stay set: deposit holds let go once nothing is open (or after the hold days), holds renewed at the card
+// provider before they lapse, and listing photos brought to one standard.
+
+/** Holds with no charge open, after a clean turnover or the hold days: let go in the database, then at the provider. */
+export async function releaseDeposits(): Promise<{ released: number }> {
+  const due = await rpc<Array<{ payment_id: string }>>('deposits_to_release');
+  let n = 0;
+  for (const d of due) {
+    const r = await rpc<(MailRow & { provider: string; payment_intent: string | null; amount: string }) | null>('deposit_auto_release', { p_payment: d.payment_id });
+    if (r) { await releaseHold(r); n++; }
+  }
+  return { released: n };
+}
+
+/** A card hold lapses at the provider after about 7 days. One still needed is renewed: a new hold on the same card, then
+ *  the old one let go. A refusal becomes a To do for Finance (decide any charge before the old hold lapses). */
+export async function renewDeposits(): Promise<{ renewed: number }> {
+  const due = await rpc<Array<{ payment_id: string; booking_id: string; number: string; amount_cents: number; provider: string; payment_intent: string | null; customer: string | null }>>('deposits_reauth_due');
+  let n = 0;
+  for (const d of due) {
+    let ok = false, ref: string | null = null;
+    const pay = payments();
+    if (d.provider === 'fake' && !isProduction()) { ok = true; ref = `fake_hold_${d.booking_id}_${Date.now()}`; }
+    else if (pay && pay.mode !== 'fake' && d.payment_intent) {
+      try {
+        const old = await pay.adapter.retrieveIntent(d.payment_intent);
+        const customer = old.customerId ?? d.customer;
+        if (old.paymentMethodId && customer) {
+          const hold = await pay.adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: customer, paymentMethodId: old.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number} (renewed)`,
+            metadata: { booking_id: d.booking_id, kind: 'deposit_hold' }, idempotencyKey: `rehold:${d.payment_id}` });
+          ok = hold.status === 'requires_capture'; ref = ok ? hold.id : null;
+        }
+      } catch { console.error(`deposit hold ${d.payment_id} could not be renewed`); }
+    }
+    const r = await rpc<{ ok: boolean; old_intent?: string | null } | null>('deposit_renewed', { p: { payment_id: d.payment_id, ok, ref } });
+    if (r?.ok) {
+      n++;
+      if (pay && pay.mode !== 'fake' && r.old_intent) await pay.adapter.cancelIntent(r.old_intent, `release:${r.old_intent}`).catch(() => console.error('an old hold could not be let go; it lapses by itself'));
+    }
+  }
+  return { renewed: n };
+}
+
+/** The photo standard: 4:3 at the size in Settings, colour and light levelled, sharpened a little, saved as JPEG with
+ *  no location or camera data. The original is kept; the owner or staff can choose it instead. */
+export async function standardisePhotos(): Promise<{ done: number }> {
+  const job = await rpc<{ photos: Array<{ id: string; key: string; listing_id: string }>; width: number; height: number; quality: number } | []>('photo_std_take', { p_limit: 5 });
+  if (Array.isArray(job) || !job.photos.length) return { done: 0 };
+  const store = fileStore();
+  const sharp = (await import('sharp')).default;
+  let done = 0;
+  for (const p of job.photos) {
+    let error: string | null = null, key: string | null = null;
+    try {
+      const src = store ? await store.get(p.key) : null;
+      if (!src || !store) throw new Error('The original photo could not be read.');
+      const out = await standardise(sharp, src.body, job.width, job.height, job.quality);
+      key = safeKey(`listings/${p.listing_id}/std-${randomUUID()}.jpg`);
+      const put = await putChecked(store, key, out, 'image/jpeg');
+      if (!put.ok) throw new Error(put.message);
+      done++;
+    } catch (e) { error = e instanceof Error ? e.message.slice(0, 200) : 'The photo could not be processed.'; key = null; }
+    await rpc('photo_std_done', { p: { id: p.id, std_key: key, error } });
+  }
+  return { done };
+}
+

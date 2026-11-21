@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
-import { bookingNote, bookingStatus, creditSet, chargeAdd, chargeDecide, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
+import { bookingNote, bookingStatus, creditSet, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
+import { StaffCharges } from '@/features/charges/StaffCharges';
 
 type Line = { code: string; label: string; amount_cents: number };
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Deposit hold' };
@@ -22,7 +23,6 @@ type Ops = { rewards: { tier: string; balance: number; perks: string[]; occasion
   charges: Array<{ id: string; kind: string; amount_cents: number | null; reason: string; status: string; at: string; mine: boolean; by: string | null; decided_by: string | null; note: string | null }>;
   hold_cents: number | null; capture_limit_cents: number; guest_id: { status: string; reason: string | null; submitted_at: string; reviewed_at: string | null; by: string | null; files: string[] } | null; claims: Array<{ id: string; amount_cents: number; reason: string; status: string; outside_ref: string | null; reply: string | null; paid_cents: number | null; paid_ref: string | null; mine: boolean; by: string | null; at: string; sent_at: string | null }>;
   issues: Array<{ id: string; label: string; urgent: boolean; status: string; at: string }>; id_required: boolean };
-const CHARGE: Record<string, string> = { damage: 'Damage', late_check_out: 'Late check-out', cleaning: 'Extra cleaning', other: 'Other' };
 const NEXT: Record<string, Array<[string, string]>> = { requested: [['confirmed', 'Confirm the dates'], ['needs_info', 'Ask the guest a question'], ['declined', 'Decline'], ['cancelled', 'Cancel']],
   needs_info: [['confirmed', 'Confirm the dates'], ['requested', 'Back to new'], ['declined', 'Decline'], ['cancelled', 'Cancel']], offered: [['needs_info', 'Ask the guest a question'], ['declined', 'Decline']], checked_out: [['completed', 'Close the stay']] };
 
@@ -134,23 +134,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       {r.ops.turnover.notes && <p className="text-sm mt-2 whitespace-pre-line">{r.ops.turnover.notes}</p>}
       {r.ops.turnover.photos.some((p) => p.kind === 'damage_photo') && <ul className="grid grid-cols-4 sm:grid-cols-8 gap-2 mt-2">{r.ops.turnover.photos.filter((p) => p.kind === 'damage_photo').map((p) => <li key={p.id}><a href={`/api/files/${p.id}`} target="_blank" rel="noopener"><Image unoptimized width={240} height={240} src={`/api/files/${p.id}`} alt="Damage photo" loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a></li>)}</ul>}
       {r.ops.turnover.status !== 'done' && r.payments.some((p) => p.kind === 'deposit_hold' && p.status === 'held') && <p className="text-xs text-[var(--text-2)] mt-2">The deposit hold is released after the crew&apos;s check-out photos are in.</p>}</Card>}
-    {(r.ops.charges.length > 0 || ['checked_in', 'checked_out', 'completed'].includes(r.status)) && <Card title="Charges after the stay" warn={r.ops.charges.some((c) => c.status === 'proposed')}>
-      {r.ops.charges.length > 0 && <ul className="divide-y divide-[var(--line)] text-sm mb-3">{r.ops.charges.map((c) => <li key={c.id} className="py-2">
-        <div className="flex flex-wrap justify-between gap-2"><span><strong>{CHARGE[c.kind] ?? c.kind}</strong>: {c.reason} <Badge tone={c.status === 'proposed' ? 'gold' : c.status === 'captured' ? 'dark' : 'plain'}>{c.status === 'captured' ? 'charged' : words(c.status)}</Badge></span>
-          <span>{c.amount_cents ? dollars(c.amount_cents, true) : 'amount to set'}{c.by ? `, ${c.by}` : ''}{c.decided_by ? `, decided by ${c.decided_by}` : ''}</span></div>
-        {c.status === 'proposed' && finance && !c.mine && <div className="flex flex-wrap gap-3 mt-2 items-end">
-          {r.ops.hold_cents ? <form action={chargeDecide} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="charge_id" value={c.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="decision" value="capture" />
-            <label className="text-sm">Amount (hold {dollars(r.ops.hold_cents, true)}; above {dollars(r.ops.capture_limit_cents, true)} an Admin decides)<input name="amount" type="number" min="0.01" step="0.01" defaultValue={c.amount_cents ? (c.amount_cents / 100).toFixed(2) : ''} required className={input} /></label>
-            <button className={btn}>Charge from the hold</button></form> : <p className="text-xs text-[var(--text-2)]">No open hold on this stay to charge.</p>}
-          <form action={chargeDecide} className="flex gap-2 items-end"><input type="hidden" name="charge_id" value={c.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="decision" value="waive" />
-            <label className="text-sm">Note<input name="note" maxLength={500} className={input} /></label><button className={btn2}>Waive</button></form></div>}
-        {c.status === 'proposed' && finance && c.mine && <p className="text-xs text-[var(--text-2)] mt-1">Someone else in Finance decides a charge you proposed.</p>}</li>)}</ul>}
-      {['checked_in', 'checked_out', 'completed'].includes(r.status) && r.role !== 'sales' && <form action={chargeAdd} className="grid md:grid-cols-4 gap-2 items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
-        <label className="text-sm">For<select name="kind" className={input}><option value="damage">Damage</option><option value="cleaning">Extra cleaning</option><option value="late_check_out">Late check-out</option><option value="other">Other</option></select></label>
-        <label className="text-sm">Amount (optional)<input name="amount" type="number" min="0.01" step="0.01" className={input} /></label>
-        <label className="text-sm md:col-span-2">Reason (the guest reads it)<input name="reason" required minLength={3} maxLength={500} className={input} /></label>
-        <div className="md:col-span-4"><button className={btn2}>Propose a charge</button></div></form>}
-      <p className="text-xs text-[var(--text-2)] mt-2">Finance takes a charge from the damage deposit hold or waives it. The hold is released only when every charge is decided.</p></Card>}
+    <StaffCharges staff={staff} bookingId={r.id} status={r.status} role={r.role} back={back} />
     {r.source !== 'owner' && <Card title="Credit and thanks">
       <p className="text-sm">Credited to <strong>{r.ops.sales?.name ?? 'nobody yet'}</strong>. {r.ops.sales ? '' : 'The first Sales person to send an offer is credited.'}</p>
       {r.ops.rewards && <p className="text-sm">Rewards: <strong>{r.ops.rewards.tier}</strong>, {r.ops.rewards.balance} points{r.ops.rewards.codes.length > 0 ? `, open codes ${r.ops.rewards.codes.join(', ')}` : ''}.

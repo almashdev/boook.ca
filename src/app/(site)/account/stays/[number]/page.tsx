@@ -15,12 +15,12 @@ interface Stay { number: string; status: string; check_in: string; check_out: st
   agreement: { signed_at: string; signer_name: string; document: string } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>;
   cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number }; cancel_asked: boolean;
   checkin: { address: string | null; access_code: string | null; access_notes: string | null; check_in_time: string; check_out_time: string } | null; checkin_opens_at: string }
-const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Damage deposit hold' };
+const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Damage deposit hold', tip: 'Tip for the team' };
 const at = (iso: string) => dayClock(iso);
 
 // One stay for its guest. The address and the way in appear here only for a signed, paid stay inside the check-in
 // window; they are never kept on the device.
-export default async function StayPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ error?: string; ok?: string; reported?: string; reviewed?: string; google?: string; sent?: string }> }) {
+export default async function StayPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ error?: string; ok?: string; reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string }> }) {
   const { number } = await params; const sp = await searchParams;
   if (!/^BK-\d{4,9}$/.test(number)) notFound();
   const g = await requireGuest(`/account/stays/${number}`);

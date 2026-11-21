@@ -5,7 +5,7 @@ import { Badge, btn, btn2, Card, Flash, Head, input, when, words } from '@/featu
 import { maintAdd, turnoverAssign, turnoverCheck, turnoverDone, turnoverStart } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
-type Detail = { id: string; status: string; due_at: string; checklist: Array<{ item: string; done: boolean }>; damage_found: boolean; notes: string | null; started_at: string | null; done_at: string | null;
+type Detail = { id: string; status: string; due_at: string; checklist: Array<{ item: string; done: boolean; charge?: string; problem?: boolean; note?: string }>; damage_found: boolean; notes: string | null; started_at: string | null; done_at: string | null;
   assignee_staff_id: string | null; assignee: string | null; booking_id: string; number: string; booking_status: string; check_out: string; check_out_time: string; listing: string; location: string;
   address: string | null; access_code: string | null; access_notes: string | null; min_photos: number; photos: Array<{ id: string; kind: string; at: string }>; crew: Array<{ id: string; name: string; role: string }> | null; role: string };
 
@@ -37,9 +37,14 @@ export default async function TurnoverPage({ params, searchParams }: { params: P
       <p className="text-xs text-[var(--text-2)] mt-2">Start once the guests have left. It checks the stay out if nobody has yet.</p></Card>}
     {t.status !== 'open' && <Card title={`Checklist (${ticked} of ${t.checklist.length})`}>
       <ul className="divide-y divide-[var(--line)]">{t.checklist.map((c, i) => <li key={i} className="py-2 flex items-center justify-between gap-3">
-        <span className={c.done ? 'line-through text-[var(--text-2)]' : ''}>{c.item}</span>
-        {t.status === 'started' && <form action={turnoverCheck}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="i" value={i} /><input type="hidden" name="done" value={c.done ? 'false' : 'true'} />
-          <button className={c.done ? btn2 : btn} aria-label={`${c.done ? 'Untick' : 'Tick'}: ${c.item}`}>{c.done ? 'Undo' : 'Done'}</button></form>}</li>)}</ul></Card>}
+        <span className={`min-w-0 break-words ${c.done && !c.problem ? 'line-through text-[var(--text-2)]' : ''}`}>{c.item}{c.problem && <> <Badge tone="warn">problem</Badge> {c.note}</>}</span>
+        {t.status === 'started' && <div className="flex flex-wrap gap-2 justify-end">
+          <form action={turnoverCheck}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="i" value={i} /><input type="hidden" name="done" value={c.done ? 'false' : 'true'} />
+            <button className={c.done ? btn2 : btn} aria-label={`${c.done ? 'Untick' : 'Tick'}: ${c.item}`}>{c.done ? 'Undo' : 'Done'}</button></form>
+          {c.charge && !c.problem && <details><summary className={`${btn2} cursor-pointer list-none`}>A problem</summary>
+            <form action={turnoverCheck} className="mt-2 grid gap-2"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="i" value={i} /><input type="hidden" name="problem" value="true" />
+              <label className="text-sm">What you found (the guest reads it)<input name="note" required minLength={5} maxLength={300} className={input} /></label><button className={btn}>Save the problem</button></form></details>}</div>}</li>)}</ul>
+      {t.checklist.some((c) => c.charge) && <p className="text-xs text-[var(--text-2)] mt-2">A problem on a line proposes the charge to Finance when you finish, with this checklist and your photos as the evidence. Take a photo of what you found.</p>}</Card>}
     {t.status !== 'open' && <Card title={`Photos (${t.photos.length}; at least ${t.min_photos})`}>
       {t.photos.length > 0 && <ul className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-3">{t.photos.map((p) => <li key={p.id}><a href={`/api/files/${p.id}`} target="_blank" rel="noopener"><Image unoptimized width={240} height={240} src={`/api/files/${p.id}`} alt={p.kind === 'damage_photo' ? 'Damage photo' : 'Check-out photo'} loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a>{p.kind === 'damage_photo' && <Badge tone="warn">damage</Badge>}</li>)}</ul>}
       {t.status === 'started' && <form action="/api/staff/turnover-photo" method="post" encType="multipart/form-data" className="grid gap-2">
