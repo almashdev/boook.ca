@@ -20,7 +20,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
   if (!o) notFound();
   const done = o.paid && o.signed;
   return (
-    <div className="min-h-screen bg-[#F5F3F0] pt-24 pb-16">
+    <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16">
       <div className="container mx-auto px-4 max-w-3xl">
         <p className="text-sm text-gray-600 mb-1">Stay {o.number}</p>
         <h1 className="text-3xl md:text-4xl font-bold text-[#0A0A0A] mb-2">{done ? 'Your stay is confirmed' : o.signed ? 'One step left: payment' : 'Your offer'}</h1>

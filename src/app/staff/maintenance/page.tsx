@@ -28,7 +28,7 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
         <label className="text-sm">Kind<select name="kind" className={input}><option value="repair">Repair</option><option value="check">Regular check</option></select></label>
         <label className="text-sm">How urgent<select name="priority" defaultValue="normal" className={input}><option value="urgent">Urgent</option><option value="normal">Normal</option><option value="low">Low</option></select></label>
         <label className="text-sm">Due on<input name="due_on" type="date" className={input} /></label>
-        <label className="text-sm">A regular check comes back every (days)<input name="every_days" type="number" min={7} max={730} className={input} /></label>
+        <label className="text-sm">A regular check comes back every (days)<input name="every_days" type="number" inputMode="decimal" min={7} max={730} className={input} /></label>
         <label className="text-sm sm:col-span-2">Details (optional)<input name="detail" maxLength={1000} className={input} /></label>
         <div><button className={btn}>Add the job</button></div></form>
       <p className="text-xs text-[var(--text-2)] mt-2">A repair at an owner&apos;s property is told to the owner. Urgent jobs give Operations a To do today.</p></Card>
@@ -44,7 +44,7 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
             <button name="status" value="scheduled" className={btn2}>Booked for this date</button><button name="status" value="cancelled" className={btn2}>Not needed</button></form>
           <form action={maintDone} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
             <label className="text-sm">What was done<input name="note" required minLength={3} maxLength={1000} className={input} /></label>
-            <label className="text-sm">Cost ($, optional)<input name="cost" type="number" min="0.01" step="0.01" className={input} /></label>
+            <label className="text-sm">Cost ($, optional)<input name="cost" type="number" inputMode="decimal" min="0.01" step="0.01" className={input} /></label>
             <label className="text-sm flex items-center gap-2"><input type="checkbox" name="charge_owner" defaultChecked /> Charge the cost to the owner (when the place has one)</label>
             <div><button className={btn}>Mark done</button></div></form></div>}</li>))}</ul>}</Card>
     {closed.length > 0 && <Card title="Done in the last 60 days"><ul className="divide-y divide-[var(--line)] text-sm">{closed.map((r) => <li key={r.id} className="py-2">

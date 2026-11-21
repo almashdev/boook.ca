@@ -43,7 +43,7 @@ export async function PlacePage({ type, length, place }: { type: string; length:
   const qa = questions(p);
   const h = heading(p);
   return (
-    <div className="min-h-screen bg-white pt-24 pb-16">
+    <div className="min-h-dvh bg-white pt-24 pb-16">
       <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Rentals', '/rentals'], [h]], p.path), qa.length >= 3 ? faq(qa) : null]} />
       <div className="container mx-auto px-6 max-w-6xl">
         <nav aria-label="Breadcrumb" className="text-sm text-gray-500 mb-6"><Link href="/" className="hover:text-[#0A0A0A]">Home</Link> / <Link href="/rentals" className="hover:text-[#0A0A0A]">Rentals</Link> / <span className="text-[#0A0A0A]">{h}</span></nav>

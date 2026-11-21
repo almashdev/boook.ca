@@ -15,7 +15,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   const [p, sp] = await Promise.all([rpc<Prefs | null>('account_notify_prefs', { p_session: g.session }), searchParams]);
   if (!p) return null;
   return (
-    <div className="min-h-screen bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
+    <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
       <p className="text-sm mb-2"><Link href="/account" className="underline">Your account</Link> / Notifications</p>
       <h1 className="text-3xl font-bold mb-2">How we keep you posted</h1>
       <p className="text-gray-700 mb-6">Choose how each kind of message reaches you. Locked kinds always come, at once, so you never miss a payment, a booking or a sign-in.</p>

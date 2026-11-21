@@ -178,13 +178,13 @@ export function HeroSection() {
   return (
     <div
       ref={containerRef}
-      style={{ height: isMobile ? "100vh" : `${(WORDS.length + 2) * 100}vh` }}
+      style={{ height: isMobile ? "100dvh" : `${(WORDS.length + 2) * 100}dvh` }}
     >
       <div
         ref={stickyRef}
         className="w-full overflow-hidden"
         style={{
-          height: "100vh",
+          height: "100dvh",
           backgroundColor: "#0A0A0A",
           position: isMobile ? "relative" : "sticky",
           top: 0,

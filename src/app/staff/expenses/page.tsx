@@ -16,7 +16,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
     <Card title="Add an expense">
       <form action={expenseAdd} className="grid sm:grid-cols-3 gap-2 items-end"><input type="hidden" name="back" value="/staff/expenses" />
         <label className="text-sm">Property<select name="listing_id" required className={input}><option value="">Pick a property</option>{d.listings.map((l) => <option key={l.id} value={l.id}>{l.title}{l.owned ? '' : ' (BOOOK)'}</option>)}</select></label>
-        <label className="text-sm">Amount ($)<input name="amount" type="number" min="0.01" step="0.01" required className={input} /></label>
+        <label className="text-sm">Amount ($)<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required className={input} /></label>
         <label className="text-sm">Date<input name="spent_on" type="date" className={input} /></label>
         <label className="text-sm">Kind<select name="category" className={input}><option value="repair">Repair</option><option value="supplies">Supplies</option><option value="cleaning">Cleaning</option><option value="utilities">Utilities</option><option value="furnishing">Furnishing</option><option value="other">Other</option></select></label>
         <label className="text-sm sm:col-span-2">What it was for (the owner reads it)<input name="note" required minLength={3} maxLength={500} className={input} /></label>

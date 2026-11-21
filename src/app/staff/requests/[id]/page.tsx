@@ -59,10 +59,10 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <div className="py-1.5 flex justify-between gap-4"><dt className="font-bold">Total today</dt><dd className="font-bold">{dollars(r.quote.total_cents, true)}</dd></div>
         <div className="py-1.5 flex justify-between gap-4"><dt>Damage deposit hold</dt><dd>{dollars(r.quote.deposit_cents, true)}</dd></div></dl>}
       <form action={offerSend} className="grid md:grid-cols-4 gap-3 max-w-3xl items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
-        <label className="text-sm">Discount (dollars)<input name="discount" type="number" min="0" step="0.01" className={input} /></label>
+        <label className="text-sm">Discount (dollars)<input name="discount" type="number" inputMode="decimal" min="0" step="0.01" className={input} /></label>
         <label className="text-sm">Discount reason<input name="discount_label" maxLength={60} className={input} /></label>
         <label className="text-sm">Prize or rewards code<input name="code" placeholder="BOOOK-XXXXXX or RW-XXXXXX" className={input} /></label>
-        <label className="text-sm">Open for (hours)<input name="hours" type="number" min="1" max="720" placeholder="48" className={input} /></label>
+        <label className="text-sm">Open for (hours)<input name="hours" type="number" inputMode="numeric" min="1" max="720" placeholder="48" className={input} /></label>
         <label className="text-sm md:col-span-4">Message to the guest (optional)<textarea name="message" rows={2} maxLength={4000} className={input} /></label>
         <div className="md:col-span-4"><button className={btn}>Send the offer</button></div></form>
       <p className="text-xs text-gray-600 mt-2">The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.</p></Card>}
@@ -86,11 +86,11 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           {p.kind === 'deposit_hold' && p.status === 'held' && finance && <form action={depositRelease}><input type="hidden" name="payment_id" value={p.id} /><input type="hidden" name="back" value={back} /><button className={btn2}>Release the hold</button></form>}</span></li>)}</ul>}
       {finance && <div className="grid md:grid-cols-2 gap-4">
         <form action={paymentManual} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><h3 className="font-semibold text-sm">Record money received another way</h3>
-          <div className="grid grid-cols-2 gap-2"><label className="text-sm">Amount<input name="amount" type="number" min="0.01" step="0.01" required className={input} /></label>
+          <div className="grid grid-cols-2 gap-2"><label className="text-sm">Amount<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required className={input} /></label>
             <label className="text-sm">How<select name="method" className={input}><option value="etransfer">E-transfer</option><option value="cash">Cash</option><option value="card">Card terminal</option><option value="other">Other</option></select></label></div>
           <label className="text-sm">Note<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Record payment</button></div></form>
         <form action={refund} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><h3 className="font-semibold text-sm">Refund</h3>
-          <label className="text-sm">Amount (up to {dollars(r.paid_cents, true)}{r.status === 'cancelled' ? `; the cancellation rule gives ${dollars(r.cancel.refund_cents, true)}` : ''})<input name="amount" type="number" min="0.01" step="0.01" required className={input} /></label>
+          <label className="text-sm">Amount (up to {dollars(r.paid_cents, true)}{r.status === 'cancelled' ? `; the cancellation rule gives ${dollars(r.cancel.refund_cents, true)}` : ''})<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required className={input} /></label>
           <label className="text-sm">Reason for the guest<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Send refund</button></div>
           <p className="text-xs text-gray-600">Above the Finance limit a refund waits on <Link href="/staff/approvals" className="underline">Approvals</Link> for an Admin other than you.</p></form></div>}
       {!finance && <p className="text-xs text-gray-600">Recording money, refunds and releasing a hold are Finance actions.</p>}</Card>}
@@ -155,11 +155,11 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <form action={claimSend} className="mt-2"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={back} /><button className={btn}>Send the claim to the guest</button></form>)}
         {finance && ['draft', 'sent', 'disputed'].includes(c.status) && <form action={claimSettle} className="flex flex-wrap gap-2 items-end mt-2"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={back} />
           <label className="text-sm">Outcome<select name="outcome" className={input}><option value="paid">Paid</option><option value="withdrawn">Withdrawn</option>{r.role === 'admin' && <option value="written_off">Written off</option>}</select></label>
-          <label className="text-sm">Amount paid ($)<input name="amount" type="number" min="0.01" step="0.01" defaultValue={(c.amount_cents / 100).toFixed(2)} className={input} /></label>
+          <label className="text-sm">Amount paid ($)<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" defaultValue={(c.amount_cents / 100).toFixed(2)} className={input} /></label>
           <label className="text-sm">Payment reference<input name="reference" maxLength={120} className={input} /></label>
           <label className="text-sm">Note<input name="note" maxLength={500} className={input} /></label><button className={btn2}>Settle</button></form>}</li>)}</ul>}
       {['checked_in', 'checked_out', 'completed'].includes(r.status) && <form action={claimAdd} className="grid md:grid-cols-4 gap-2 items-end"><input type="hidden" name="booking_id" value={r.id} /><input type="hidden" name="back" value={back} />
-        <label className="text-sm">Amount ($)<input name="amount" type="number" min="0.01" step="0.01" required className={input} /></label>
+        <label className="text-sm">Amount ($)<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required className={input} /></label>
         <label className="text-sm">Listing site claim number (optional)<input name="outside_ref" maxLength={120} className={input} /></label>
         <label className="text-sm md:col-span-2">What was damaged and how the amount was worked out (the guest reads it)<textarea name="reason" required minLength={10} maxLength={1000} rows={2} className={input} /></label>
         <div className="md:col-span-4"><button className={btn2}>Draft a claim</button></div></form>}

@@ -12,7 +12,7 @@ export default async function TestPayPage({ params, searchParams }: { params: Pr
   const tipBack = back && /^\/account\/stays\/BK-\d{4,9}$/.test(back) ? back : null;
   if (isProduction() || payProvider() !== 'fake' || !/^[0-9a-f-]{36}$/.test(id) || ((!offer || !/^[a-f0-9]{32,80}$/.test(offer)) && !tipBack)) notFound();
   return (
-    <div className="min-h-screen bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-md">
+    <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-md">
       <h1 className="text-2xl font-bold mb-2">Test payment page</h1>
       <p className="text-sm text-gray-700 mb-4">No card is charged here. This page stands in for the payment provider until the payment account is connected.</p>
       <form action={testPay} className="grid gap-2 bg-white border border-gray-200 p-5">

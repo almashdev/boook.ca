@@ -10,5 +10,5 @@ export default async function OwnerStatement({ params }: { params: Promise<{ id:
   const { guest } = await requireOwner(`/owner/statements/${id}`);
   const s = await rpc<Statement | null>('owner_statement', { p_session: guest.session, p_id: id });
   if (!s) notFound();
-  return <div className="min-h-screen bg-[#F5F3F0] pt-24 pb-16 print:pt-0 print:bg-white"><div className="container mx-auto px-4 max-w-4xl"><StatementView s={s} back="/owner/statements" /></div></div>;
+  return <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16 print:pt-0 print:bg-white"><div className="container mx-auto px-4 max-w-4xl"><StatementView s={s} back="/owner/statements" /></div></div>;
 }

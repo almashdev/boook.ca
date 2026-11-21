@@ -29,7 +29,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
   if (!s) notFound();
   const open = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(s.status);
   return (
-    <div className="min-h-screen bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
+    <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
       <p className="text-sm mb-2"><Link href="/account" className="underline">Your stays</Link> / {s.number}</p>
       <h1 className="text-3xl font-bold text-[#0A0A0A] mb-1">{s.listing.title}</h1>
       <p className="text-gray-700 mb-1">{s.listing.location}. {s.check_in} to {s.check_out}, {s.guests} guest{s.guests === 1 ? '' : 's'}.</p>

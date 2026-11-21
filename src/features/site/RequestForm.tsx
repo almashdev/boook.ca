@@ -84,7 +84,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
       </div>
       <div>
         <label htmlFor="rf-guests" className="block text-xs font-medium text-gray-500 mb-1">Guests (up to {listing.max_guests})</label>
-        <input id="rf-guests" type="number" min={1} max={listing.max_guests} value={f.guests} onChange={(e) => setF({ ...f, guests: Math.max(1, Number(e.target.value) || 1) })} className="w-full border border-gray-200 p-2 text-sm" />
+        <input id="rf-guests" type="number" inputMode="decimal" min={1} max={listing.max_guests} value={f.guests} onChange={(e) => setF({ ...f, guests: Math.max(1, Number(e.target.value) || 1) })} className="w-full border border-gray-200 p-2 text-sm" />
       </div>
       {clash && <p className="text-sm bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-3">Some of these nights are already taken. Send the request anyway and we will suggest the closest free dates.</p>}
       {quoteNote && <p role="alert" className="text-sm text-red-600">{quoteNote}</p>}

@@ -11,7 +11,7 @@ export const metadata = meta({ title: 'Careers at BOOOK', path: '/careers',
 export default async function CareersPage() {
   const { roles } = await openRoles();
   return (
-    <div className="min-h-screen bg-white pt-24 pb-16">
+    <div className="min-h-dvh bg-white pt-24 pb-16">
       <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Careers']], '/careers')]} />
       <div className="container mx-auto px-6 max-w-4xl">
         <h1 className="text-4xl md:text-5xl font-bold text-[#0A0A0A] mb-4">Careers at BOO<span className="text-[#C9A84C]">O</span>K</h1>

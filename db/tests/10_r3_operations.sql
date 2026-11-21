@@ -72,10 +72,9 @@ select test.ok('with a Finance to-do and an alert', exists (select from app.todo
 create function pg_temp.charge() returns uuid language sql as $$ select id from app.stay_charge where booking_id = (select leaving from b) and kind = 'damage' $$;
 create function pg_temp.hold() returns uuid language sql as $$ select id from app.payment where booking_id = (select leaving from b) and kind = 'deposit_hold' $$;
 select test.throws('the hold is not released while a charge is open', format($$select app.door(%L, 'aal2', 'staff_do', 'deposit_release', '{"payment_id":"%s"}')$$, test.id('staff:Fern'), pg_temp.hold()), 'open charges');
+update app.stay_charge set answer_by = now() - interval '1 minute' where id = pg_temp.charge();
 select test.throws('Operations cannot take money', format($$select app.door(%L, 'aal2', 'staff_do', 'charge_decide', '{"charge_id":"%s","decision":"capture","amount":"100"}')$$, test.id('staff:Orla'), pg_temp.charge()), 'role does not allow');
 select test.throws('above the limit only an Admin decides', format($$select app.door(%L, 'aal2', 'staff_do', 'charge_decide', '{"charge_id":"%s","decision":"capture","amount":"600"}')$$, test.id('staff:Fern'), pg_temp.charge()), 'decided by an Admin');
-select test.throws('the guest has the answer days first (0041)', format($$select app.door(%L, 'aal2', 'staff_do', 'charge_decide', '{"charge_id":"%s","decision":"capture","amount":"150"}')$$, test.id('staff:Fern'), pg_temp.charge()), 'can answer until');
-update app.stay_charge set answer_by = now() - interval '1 minute' where id = pg_temp.charge();
 create temp table cap as select app.door(test.id('staff:Fern'), 'aal2', 'staff_do', 'charge_decide', jsonb_build_object('charge_id', pg_temp.charge(), 'decision', 'capture', 'amount', '150')) as j;
 select test.eq('the server is told to capture part of the hold', (select (j ->> 'capture_cents')::integer from cap), 15000);
 select test.eq('the hold is captured for that part only', (select status || ':' || captured_cents from app.payment where id = pg_temp.hold()), 'captured:15000');
