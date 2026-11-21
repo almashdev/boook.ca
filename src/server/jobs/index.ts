@@ -4,6 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { env, origin } from '../env';
 import { runDriveImport } from '../drive-import';
 import { syncLine } from '../line';
+import { releaseDeposits, renewDeposits, standardisePhotos } from '../stay-set';
 import { sendOutbox } from '../mail';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
 import { ownerMoney, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
@@ -37,6 +38,9 @@ export const JOBS: readonly Job[] = [
   { name: 'owner-money', every: 60, run: () => ownerMoney() },
   { name: 'payouts', every: 5, run: () => sendPayouts() },
   { name: 'deposits', every: 5, run: () => placeDeposits() },
+  { name: 'deposit-release', every: 15, run: () => releaseDeposits() },
+  { name: 'deposit-renew', every: 60, run: () => renewDeposits() },
+  { name: 'photo-standard', every: 1, run: () => standardisePhotos() },
   { name: 'feeds', every: 1, run: () => syncFeeds() },
   { name: 'drive-import', every: 1, run: () => runDriveImport() },
   { name: 'indexnow', every: 5, run: indexNow },

@@ -1,10 +1,12 @@
 import { dollars } from '@/lib/money';
 import { dayClock } from '@/lib/clock';
 import { chatSend, claimAnswer, reviewSubmit, selfCheck } from '@/server/actions/guest';
+import { ArrivalPhotos, GuestCharges, TipBox, type Tip } from '@/features/charges/GuestCharges';
+import type { Charge } from '@/features/charges/types';
 
 // The parts of a guest's stay page for the stay itself and after it: the photo ID, arriving and leaving, problems,
 // messages with our team, charges and claims after the stay, and the review. The database decides what is open.
-export interface StayOps { id_required: boolean; id_status: string | null; id_reason: string | null; charges: Array<{ kind: string; amount_cents: number; reason: string; at: string }> }
+export interface StayOps { id_required: boolean; id_status: string | null; id_reason: string | null; charges: Charge[]; checkin_photos: number; can_add_checkin: boolean; tip: Tip | null }
 export interface StayMore {
   self_check: boolean; can_arrive: boolean; can_leave: boolean; can_report: boolean; can_review: boolean; google_review_url: string | null;
   issues: Array<{ id: string; label: string; urgent: boolean; status: string; body: string; reply: string | null; at: string }>;
@@ -12,14 +14,13 @@ export interface StayMore {
   review: { rating: number; body: string | null; reply: string | null; status: string } | null;
   chat: { id: string; status: string; messages: Array<{ author: string; body: string; at: string; by: string | null }> } | null;
 }
-type Sp = { reported?: string; reviewed?: string; google?: string; sent?: string };
+type Sp = { reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string };
 const box = 'bg-white border border-gray-200 p-5 mb-6';
 const field = 'block w-full border border-gray-300 p-2 mt-1';
 const btn = 'px-4 py-2 border border-[#0A0A0A] text-sm font-medium';
 const gold = 'px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold';
 const ISSUE = [['access', 'I cannot get in'], ['heating_cooling', 'Heating or cooling'], ['plumbing', 'Water or plumbing'], ['safety', 'Safety'], ['appliance', 'An appliance is not working'], ['wifi', 'Wifi'],
   ['cleanliness', 'Not clean'], ['damage', 'Something is damaged'], ['noise', 'Noise or neighbours'], ['other', 'Something else']] as const;
-const KIND: Record<string, string> = { damage: 'Damage', late_check_out: 'Late check-out', cleaning: 'Extra cleaning', other: 'Other' };
 const CLAIM: Record<string, string> = { sent: 'Waiting for you', disputed: 'You disagreed: Finance is looking again', paid: 'Paid, thank you', written_off: 'Closed', withdrawn: 'Withdrawn' };
 const Stars = ({ name, label, required }: { name: string; label: string; required?: boolean }) => (
   <fieldset className="mb-3"><legend className="text-sm font-medium">{label}{required ? '' : ' (optional)'}</legend>
@@ -74,8 +75,9 @@ export function StayExtras({ number, status, ops, more, sp }: { number: string; 
         <div><button className={btn}>Send</button></div></form>
     </section>}
 
-    {ops && ops.charges.length > 0 && <section className={box}><h2 className="text-xl font-bold mb-1">Charges after the stay</h2>
-      <ul className="text-sm divide-y divide-gray-100">{ops.charges.map((c, i) => <li key={i} className="py-2 flex justify-between gap-4"><span>{KIND[c.kind] ?? c.kind}: {c.reason}</span><span className="font-medium">{dollars(c.amount_cents, true)}</span></li>)}</ul></section>}
+    {ops && <ArrivalPhotos number={number} count={ops.checkin_photos} open={ops.can_add_checkin} sp={sp} />}
+    {ops && <GuestCharges number={number} charges={ops.charges} sp={sp} />}
+    {ops && <TipBox number={number} tip={ops.tip} sp={sp} />}
 
     {more.claims.length > 0 && <section id="claims" className={box} aria-labelledby="claims-h"><h2 id="claims-h" className="text-xl font-bold mb-1">Damage claims</h2>
       {more.claims.map((c) => <div key={c.id} className="border-t border-gray-100 pt-3 mt-3 text-sm">

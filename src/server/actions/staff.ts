@@ -139,12 +139,14 @@ export async function turnoverAssign(f: FormData) {
   });
 }
 export async function turnoverStart(f: FormData) { return run(f, 'staff_do', 'turnover_start', { id: s(f, 'id') }); }
-export async function turnoverCheck(f: FormData) { return run(f, 'staff_do', 'turnover_check', { id: s(f, 'id'), i: Number(s(f, 'i')), done: s(f, 'done') !== 'false' }); }
+export async function turnoverCheck(f: FormData) { return run(f, 'staff_do', 'turnover_check', { id: s(f, 'id'), i: Number(s(f, 'i')), done: s(f, 'done') !== 'false', problem: s(f, 'problem') === 'true', note: s(f, 'note') }); }
 export async function turnoverDone(f: FormData) { return run(f, 'staff_do', 'turnover_done', { id: s(f, 'id'), damage: f.get('damage') === 'on', notes: s(f, 'notes') }); }
-export async function chargeAdd(f: FormData) { return run(f, 'staff_do', 'charge_add', { id: s(f, 'id'), kind: s(f, 'kind'), amount: s(f, 'amount'), reason: s(f, 'reason') }); }
+export async function chargeAdd(f: FormData) { return run(f, 'staff_do', 'charge_add', { id: s(f, 'id'), kind: s(f, 'kind'), units: s(f, 'units'), amount: s(f, 'amount'), reason: s(f, 'reason') }); }
+export async function chargeNote(f: FormData) { return run(f, 'staff_do', 'charge_evidence', { charge_id: s(f, 'charge_id'), kind: 'note', label: s(f, 'label') }); }
+export async function tipSharePaid(f: FormData) { return run(f, 'staff_do', 'tip_share_paid', { id: s(f, 'id'), ref: s(f, 'ref') }); }
 export async function chargeDecide(f: FormData) {
   return run(f, 'staff_do', 'charge_decide', { charge_id: s(f, 'charge_id'), decision: s(f, 'decision'), amount: s(f, 'amount'), note: s(f, 'note') }, async (r) => {
-    if (!r.waived) await captureCharge(r as unknown as Parameters<typeof captureCharge>[0]);
+    if (!r.waived && Number(r.capture_cents) > 0) await captureCharge(r as unknown as Parameters<typeof captureCharge>[0]);
   });
 }
 export async function idReview(f: FormData) {

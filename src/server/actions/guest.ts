@@ -44,10 +44,10 @@ export async function payAgain(f: FormData) {
 /** The stand-in payment page outside production: marks the pending payment paid, exactly as the provider's event would. */
 export async function testPay(f: FormData) {
   if (isProduction() || payProvider() !== 'fake') redirect('/');
-  const id = s(f, 'payment_id'), t = token(s(f, 'offer'));
-  if (!/^[0-9a-f-]{36}$/.test(id) || !t) redirect('/');
+  const id = s(f, 'payment_id'), t = token(s(f, 'offer')), back = /^\/account\/stays\/BK-\d{4,9}$/.test(s(f, 'back')) ? s(f, 'back') : null;
+  if (!/^[0-9a-f-]{36}$/.test(id) || (!t && !back)) redirect('/');
   await paymentEvent({ event_id: `fake_evt_${id}_${s(f, 'outcome') === 'fail' ? 'fail' : 'paid'}`, type: s(f, 'outcome') === 'fail' ? 'failed' : 'paid', payment_id: id, payment_intent: `fake_pi_${id}`, customer: 'fake_cus' });
-  redirect(`/offer/${t}?paid=1`);
+  redirect(back ? `${back}?tipped=1#tip` : `/offer/${t}?paid=1`);
 }
 
 export async function signInLink(f: FormData) {
