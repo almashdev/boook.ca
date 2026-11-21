@@ -16,19 +16,20 @@ create temp table nc as select id, pg_temp.session(id) as s from app.customer wh
 select test.eq('money is locked', app.notify_type_of('stay_charge_proposed'), 'money');
 select test.eq('reminders are optional', app.notify_type_of('check_in_soon'), 'reminders');
 select test.eq('an unknown code is a booking notice (locked on)', app.notify_type_of('something_new'), 'booking');
-select app.account_notify_save((select s from nc), '{"frequency": "daily", "types": {"reviews": {"email": false, "push": false, "text": false}, "money": {"email": false}}}');
+select app.account_notify_save((select s from nc), '{"frequency": "daily", "types": {"reviews": {"email": false, "push": false, "text": false}, "news": {"email": true, "push": true, "text": false}, "money": {"email": false}}}');
 select test.ok('a locked kind cannot be switched off', (app.notify_plan('c:' || (select id from nc), 'payment_receipt') ->> 'email')::boolean);
 select test.eq('an optional kind is off', app.notify_plan('c:' || (select id from nc), 'review_request') ->> 'email', 'false');
 select test.ok('the page shows every guest kind, money always on', (select bool_and((t ->> 'locked')::boolean = false or (t ->> 'email')::boolean) from jsonb_array_elements(app.account_notify_prefs((select s from nc)) -> 'types') t));
 select app.notice_add((select id from nc), null, 'rewards_earned', 'Points arrived', 'You got points.', '/account/rewards', false, '{}', 'nb:1');
 select app.notice_add((select id from nc), null, 'payment_receipt', 'Receipt', 'Paid.', '/account', false, '{}', 'nb:2');
 create temp table mails as select app.notices_to_email(50) as j;
-select test.ok('a locked notice is emailed at once', (select j @> '[{"code": "payment_receipt"}]' from mails));
-select test.ok('a daily-summary notice waits for the summary', (select not (j @> '[{"code": "rewards_earned"}]') from mails) and exists (select from app.notify_digest_item where who = 'c:' || (select id from nc)));
+select test.ok('a locked notice is emailed at once', (select j @> jsonb_build_array(jsonb_build_object('code', 'payment_receipt', 'customer_id', (select id from nc))) from mails));
+select test.ok('a daily-summary notice waits for the summary', (select not (j @> jsonb_build_array(jsonb_build_object('code', 'rewards_earned', 'customer_id', (select id from nc)))) from mails) and exists (select from app.notify_digest_item where who = 'c:' || (select id from nc)));
 select test.ok('the account still keeps every notice', (select count(*) = 2 from app.notice where customer_id = (select id from nc)));
 update app.notify_setting set digest_sent_at = now() - interval '2 days' where who = 'c:' || (select id from nc);
 update app.setting set value = '0' where key = 'notify_digest_hour';
-select test.ok('the summary is handed to the server once', (select jsonb_array_length(app.notify_digest_due()) >= 1) and not exists (select from app.notify_digest_item where who = 'c:' || (select id from nc)));
+create temp table dg as select app.notify_digest_due() as j;
+select test.ok('the summary is handed to the server once', (select j @> jsonb_build_array(jsonb_build_object('who', 'c:' || (select id from nc))) from dg) and not exists (select from app.notify_digest_item where who = 'c:' || (select id from nc)));
 -- quiet hours: no text, the email held
 select app.account_notify_save((select s from nc), jsonb_build_object('frequency', 'instant', 'quiet_on', true, 'quiet_from', to_char((now() at time zone 'America/Toronto') - interval '1 hour', 'HH24:MI'), 'quiet_until', to_char((now() at time zone 'America/Toronto') + interval '2 hours', 'HH24:MI'),
   'types', '{"reviews": {"email": true, "push": true, "text": true}}'::jsonb));

@@ -200,13 +200,14 @@ create function app.notify_email_ok(p_customer uuid, p_code text) returns boolea
 
 -- ------------------------------------------------------------------ comms fallbacks
 -- A text that failed for good: the email already went; the person sees why on their account (once a week at most).
-select pg_temp.patch_fn('app.text_result(uuid,text,text,text)'::regprocedure, $o$hub_id = p_hub_id, error = left(p_error, 300), sent_at = case when p_state = 'sent' then now() end where id = p_id $$;$o$,
-  $n$hub_id = p_hub_id, error = left(p_error, 300), sent_at = case when p_state = 'sent' then now() end where id = p_id;
+create or replace function app.text_result(p_id uuid, p_state text, p_hub_id text, p_error text) returns void language sql security definer set search_path = app as $$
+  update app.text_outbox set status = case p_state when 'retry' then case when attempts >= 5 then 'failed' else 'queued' end else p_state end,
+    hub_id = p_hub_id, error = left(p_error, 300), sent_at = case when p_state = 'sent' then now() end where id = p_id;
   insert into app.notice (customer_id, code, title, body, url, emailed, plan, once_key)
     select n.customer_id, 'text_failed', 'We could not text you', 'A text to your phone did not go through, so we emailed you instead. Check the number on your account.', '/account/notifications', true, '{}'::jsonb,
       'text-failed:' || n.customer_id || ':' || to_char(now(), 'IYYY-IW')
     from app.text_outbox t join app.notice n on n.id = t.notice_id where t.id = p_id and t.status = 'failed' and n.customer_id is not null
-  on conflict (once_key) do nothing $$;$n$);
+  on conflict (once_key) do nothing $$;
 -- a text older than a day is dropped, never sent late
 select pg_temp.patch_fn('app.texts_take(integer)'::regprocedure, $o$      select id from app.text_outbox where status = 'queued' or (status = 'sending' and created_at < now() - interval '15 minutes' and attempts < 5)$o$,
   $n$      select id from app.text_outbox where (status = 'queued' or (status = 'sending' and created_at < now() - interval '15 minutes' and attempts < 5)) and created_at > now() - interval '1 day'$n$);
@@ -301,11 +302,12 @@ begin
   if k.number is not null then
     v := v || jsonb_build_object('code', 'id_missing', 'level', 'block', 'title', 'Your photo ID is needed for ' || k.number, 'body', 'The address and the way in are shown once your ID is checked.', 'url', '/account/stays/' || k.number);
   end if;
-  -- the name on the ID does not match the account
-  select k2.number, g.name_on_id into k from app.booking k2 join app.guest_id g on g.booking_id = k2.id
-  where k2.customer_id = c.id and g.name_on_id is not null and lower(regexp_replace(g.name_on_id, '[^A-Za-z]', '', 'g')) <> lower(regexp_replace(coalesce(c.name, ''), '[^A-Za-z]', '', 'g')) order by g.submitted_at desc limit 1;
+  -- the name the agreement was signed with does not match the account
+  select k2.number, sg.signer_name as name_on_id into k from app.booking k2 join app.signature sg on sg.booking_id = k2.id
+  where k2.customer_id = c.id and k2.status in ('accepted', 'confirmed', 'checked_in') and lower(regexp_replace(sg.signer_name, '[^A-Za-z]', '', 'g')) <> lower(regexp_replace(coalesce(c.name, ''), '[^A-Za-z]', '', 'g'))
+  order by sg.signed_at desc limit 1;
   if k.number is not null then
-    v := v || jsonb_build_object('code', 'name_mismatch', 'level', 'warn', 'title', 'The name on your ID is different', 'body', 'Your ID says "' || left(k.name_on_id, 60) || '". Use the same name on your account so the agreement matches.', 'fix', 'name');
+    v := v || jsonb_build_object('code', 'name_mismatch', 'level', 'warn', 'title', 'The name on your agreement is different', 'body', 'Stay ' || k.number || ' was signed as "' || left(k.name_on_id, 60) || '". Use the name on your ID on your account, so the agreement and the ID match at check-in.', 'fix', 'name');
   end if;
   select * into o from app.owner where customer_id = c.id;
   if o.id is not null then
@@ -521,6 +523,6 @@ select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, 'wh
     when ''staff_do:lead_merge'' then return app.d_lead_merge(p);
     when ''staff_read:whoami'' then');
 -- the crew reaches the terms pop-up too
-select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$''file'', ''alerts'', ''alerts_read'', ''bug_report'')$o$, $o2$''file'', ''alerts'', ''alerts_read'', ''bug_report'', ''terms_pending'', ''terms_ack'', ''tips'')$o2$);
+select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$'file', 'alerts', 'alerts_read', 'bug_report')$o$, $o2$'file', 'alerts', 'alerts_read', 'bug_report', 'terms_pending', 'terms_ack', 'tips')$o2$);
 
 update app.schema_marker set version = 42, applied_at = now();

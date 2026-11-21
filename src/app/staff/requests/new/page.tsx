@@ -13,7 +13,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
     <Card><form action={bookingCreate} className="grid md:grid-cols-2 gap-3 max-w-3xl"><input type="hidden" name="back" value="/staff/requests/new" />
       <label className="text-sm md:col-span-2">Place<select name="listing_id" required className={input}><option value="">Choose a listing</option>{listings.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label>
       <label className="text-sm">Check-in<input name="check_in" type="date" required className={input} /></label><label className="text-sm">Check-out<input name="check_out" type="date" required className={input} /></label>
-      <label className="text-sm">Guests<input name="guests" type="number" min="1" defaultValue="1" required className={input} /></label><label className="text-sm">Guest name<input name="name" required maxLength={120} className={input} /></label>
+      <label className="text-sm">Guests<input name="guests" type="number" inputMode="numeric" min="1" defaultValue="1" required className={input} /></label><label className="text-sm">Guest name<input name="name" required maxLength={120} className={input} /></label>
       <label className="text-sm">Email<input name="email" type="email" required className={input} /></label><label className="text-sm">Phone<input name="phone" type="tel" className={input} /></label>
       <label className="text-sm md:col-span-2">Note from the call<textarea name="message" rows={2} maxLength={4000} className={input} /></label>
       <div className="md:col-span-2"><button className={btn}>Make the request</button></div></form></Card>

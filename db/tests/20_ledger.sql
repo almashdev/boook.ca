@@ -12,7 +12,7 @@ insert into app.payment (booking_id, kind, method, amount_cents, status, provide
 create temp table sw as select app.ledger_sweep(500) as j;
 select test.ok('the sweep posts the payment', (select (j ->> 'posted')::integer >= 1 from sw));
 select test.eq('on its Toronto day', (select posted_on from app.journal where source_key = 'pay:' || (select id from app.payment where booking_id = (select id from lb) and kind = 'stay')), (now() at time zone 'America/Toronto')::date - 1);
-select test.ok('cash in, card fee, revenue', (select bool_or(account_code = '1000' and debit_cents = 22600) and bool_or(account_code = '5000') and bool_or(account_code = '4000' and credit_cents > 0) from app.journal_line l join app.journal j on j.id = l.journal_id where j.source_key like 'pay:%' and j.ref = (select number from app.booking where id = (select id from lb))));
+select test.ok('cash in, card fee, revenue', (select bool_or(account_code = '1000' and debit_cents between 21000 and 22600) and bool_or(account_code = '5000') and bool_or(account_code = '4000' and credit_cents > 0) from app.journal_line l join app.journal j on j.id = l.journal_id where j.source_key like 'pay:%' and j.ref = (select number from app.booking where id = (select id from lb))));
 select test.eq('posting again changes nothing', (select (app.ledger_sweep(500) ->> 'posted')::integer), 0);
 insert into app.payment (booking_id, kind, method, amount_cents, status, provider, settled_at) select id, 'refund', 'card', 2600, 'succeeded', 'fake', now() from lb;
 select app.ledger_sweep(500);

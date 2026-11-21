@@ -59,7 +59,7 @@ export function Marketplace({ listings, categories }: { listings: Card[]; catego
             <div><label htmlFor="mk-city" className="block text-xs font-medium text-gray-500 mb-1">City</label>
               <select id="mk-city" value={city} onChange={(e) => setCity(e.target.value)} className="border border-gray-200 p-2 text-sm bg-white">{CITIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></div>
             <div><label htmlFor="mk-guests" className="block text-xs font-medium text-gray-500 mb-1">Guests</label>
-              <input id="mk-guests" type="number" min={1} value={guests} onChange={(e) => setGuests(Math.max(1, Number(e.target.value) || 1))} className="border border-gray-200 p-2 text-sm w-20" /></div>
+              <input id="mk-guests" type="number" inputMode="decimal" min={1} value={guests} onChange={(e) => setGuests(Math.max(1, Number(e.target.value) || 1))} className="border border-gray-200 p-2 text-sm w-20" /></div>
           </div>
         </div>
       </div>

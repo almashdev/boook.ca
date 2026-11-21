@@ -23,10 +23,10 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         <p className="text-sm"><strong>{p.name}</strong>, {words(p.role)}: {p.salary_cents ? `${dollars(p.salary_cents, true)} a month` : ''}{p.hourly_cents ? `${dollars(p.hourly_cents, true)} an hour` : ''}{!p.salary_cents && !p.hourly_cents ? 'no pay terms yet' : ''}
           {p.commission_bps !== null ? `, ${p.commission_bps / 100}% commission` : ''}{p.note ? ` (${p.note})` : ''}</p>
         <form action={staffPaySet} className="grid sm:grid-cols-6 gap-2 items-end mt-1"><input type="hidden" name="back" value="/admin/staff" /><input type="hidden" name="staff_id" value={p.id} />
-          <label className="text-xs">Monthly salary<input name="salary" type="number" min="1" step="0.01" defaultValue={p.salary_cents ? p.salary_cents / 100 : ''} className={input} /></label>
-          <label className="text-xs">Hourly rate<input name="hourly" type="number" min="1" step="0.01" defaultValue={p.hourly_cents ? p.hourly_cents / 100 : ''} className={input} /></label>
+          <label className="text-xs">Monthly salary<input name="salary" type="number" inputMode="decimal" min="1" step="0.01" defaultValue={p.salary_cents ? p.salary_cents / 100 : ''} className={input} /></label>
+          <label className="text-xs">Hourly rate<input name="hourly" type="number" inputMode="decimal" min="1" step="0.01" defaultValue={p.hourly_cents ? p.hourly_cents / 100 : ''} className={input} /></label>
           <label className="text-xs">Currency<select name="currency" defaultValue={p.currency ?? ''} className={input}><option value="">{terms.currency} (default)</option><option value="USD">USD</option><option value="CAD">CAD</option></select></label>
-          {p.role === 'sales' ? <label className="text-xs">Own commission %<input name="commission_pct" type="number" min="0" max="50" step="0.5" defaultValue={p.commission_bps !== null ? p.commission_bps / 100 : ''} className={input} /></label> : <span />}
+          {p.role === 'sales' ? <label className="text-xs">Own commission %<input name="commission_pct" type="number" inputMode="decimal" min="0" max="50" step="0.5" defaultValue={p.commission_bps !== null ? p.commission_bps / 100 : ''} className={input} /></label> : <span />}
           <label className="text-xs">Reason<input name="reason" required minLength={5} maxLength={300} className={input} /></label>
           <div><button className={btn2}>Save</button></div></form></li>)}</ul>}
     </Card>

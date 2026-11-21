@@ -40,18 +40,18 @@ export default async function PropertyPage({ params, searchParams }: { params: P
             <label className="text-sm font-medium">Title<input name="title" defaultValue={p.title} required minLength={3} maxLength={120} className={field} /></label>
             <label className="text-sm font-medium">Description (what guests read, 80 characters or more)<textarea name="description" defaultValue={p.description ?? ''} rows={6} maxLength={4000} className={field} /></label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <label className="text-sm font-medium">Bedrooms<input name="bedrooms" type="number" min={0} max={30} defaultValue={p.bedrooms ?? ''} className={field} /></label>
-              <label className="text-sm font-medium">Beds<input name="beds" type="number" min={0} max={60} defaultValue={p.beds ?? ''} className={field} /></label>
-              <label className="text-sm font-medium">Bathrooms<input name="baths" type="number" min={0} max={30} step="0.5" defaultValue={p.baths ?? ''} className={field} /></label>
-              <label className="text-sm font-medium">Sleeps<input name="max_guests" type="number" min={1} max={50} defaultValue={p.max_guests} className={field} /></label>
+              <label className="text-sm font-medium">Bedrooms<input name="bedrooms" type="number" inputMode="numeric" min={0} max={30} defaultValue={p.bedrooms ?? ''} className={field} /></label>
+              <label className="text-sm font-medium">Beds<input name="beds" type="number" inputMode="numeric" min={0} max={60} defaultValue={p.beds ?? ''} className={field} /></label>
+              <label className="text-sm font-medium">Bathrooms<input name="baths" type="number" inputMode="decimal" min={0} max={30} step="0.5" defaultValue={p.baths ?? ''} className={field} /></label>
+              <label className="text-sm font-medium">Sleeps<input name="max_guests" type="number" inputMode="numeric" min={1} max={50} defaultValue={p.max_guests} className={field} /></label>
             </div>
             <label className="text-sm font-medium">Amenities, separated by commas<input name="amenities" defaultValue={(p.amenities ?? []).join(', ')} className={field} /></label>
             <label className="text-sm font-medium">House rules<textarea name="house_rules" defaultValue={p.house_rules ?? ''} rows={4} maxLength={4000} className={field} /></label>
-            <label className="text-sm font-medium">Nightly price you suggest ($)<input name="price" type="number" min={0} step="1" defaultValue={cents(p.price_cents) || ''} className={field} /></label>
+            <label className="text-sm font-medium">Nightly price you suggest ($)<input name="price" type="number" inputMode="numeric" min={0} step="1" defaultValue={cents(p.price_cents) || ''} className={field} /></label>
           </fieldset>
           <div className="grid grid-cols-2 gap-3">
-            <label className="text-sm font-medium">Lowest nightly price ($)<input name="owner_min" type="number" min={0} step="1" defaultValue={cents(p.owner_min_cents)} className={field} /></label>
-            <label className="text-sm font-medium">Highest nightly price ($)<input name="owner_max" type="number" min={0} step="1" defaultValue={cents(p.owner_max_cents)} className={field} /></label>
+            <label className="text-sm font-medium">Lowest nightly price ($)<input name="owner_min" type="number" inputMode="numeric" min={0} step="1" defaultValue={cents(p.owner_min_cents)} className={field} /></label>
+            <label className="text-sm font-medium">Highest nightly price ($)<input name="owner_max" type="number" inputMode="numeric" min={0} step="1" defaultValue={cents(p.owner_max_cents)} className={field} /></label>
           </div>
           <p className="text-sm text-gray-600">We set the nightly rate for each date between your lowest and highest price. Leave them empty to let us set it.</p>
           <div><button className={btn}>Save details</button></div>
@@ -90,7 +90,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
           <form action={ownStay} className="flex flex-wrap items-end gap-3"><input type="hidden" name="listing_id" value={p.id} />
             <label className="text-sm font-medium">First night<input name="check_in" type="date" min={today} required className={field} /></label>
             <label className="text-sm font-medium">Day you leave<input name="check_out" type="date" min={today} required className={field} /></label>
-            <label className="text-sm font-medium">Guests<input name="guests" type="number" min={1} max={50} defaultValue={1} className={field} /></label>
+            <label className="text-sm font-medium">Guests<input name="guests" type="number" inputMode="numeric" min={1} max={50} defaultValue={1} className={field} /></label>
             <button className={btn}>Block my stay</button></form>
         </>)}
       </Box>

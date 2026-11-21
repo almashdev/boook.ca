@@ -9,7 +9,7 @@ type L = Record<string, unknown> & { id: string; title: string };
 type Data = { listing: L | null; cities: Array<{ id: string; name: string }>; areas: Array<{ id: string; name: string }>; types: Array<{ id: string; label: string }> };
 const v = (l: L | null, k: string) => (l && l[k] !== null && l[k] !== undefined ? String(l[k]) : '');
 const F = ({ label, name, l, type = 'text', hint, required }: { label: string; name: string; l: L | null; type?: string; hint?: string; required?: boolean }) => (
-  <label className="text-sm block">{label}{hint && <span className="text-xs text-gray-500"> ({hint})</span>}<input name={name} type={type} defaultValue={v(l, name)} required={required} className={input} /></label>);
+  <label className="text-sm block">{label}{hint && <span className="text-xs text-gray-500"> ({hint})</span>}<input name={name} type={type} inputMode={type === 'number' ? 'decimal' : undefined} defaultValue={v(l, name)} required={required} className={input} /></label>);
 
 // Admin only: one listing. The exact address is stored here and shown nowhere on the public site.
 export default async function ListingEdit({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string }> }) {
@@ -47,20 +47,20 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
         <label className="text-sm block md:col-span-2">Exact address <span className="text-xs text-gray-500">(private: never on the site; a guest sees it only with a paid, signed stay)</span><input name="exact_address" defaultValue={v(l, 'exact_address')} autoComplete="off" className={input} /></label>
       </div></Card>
       <Card title="Price and space"><div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <label className="text-sm block">Price (dollars)<input name="price" type="number" min="0" step="0.01" required defaultValue={l ? String(Number(l.price_cents) / 100) : ''} className={input} /></label>
+        <label className="text-sm block">Price (dollars)<input name="price" type="number" inputMode="decimal" min="0" step="0.01" required defaultValue={l ? String(Number(l.price_cents) / 100) : ''} className={input} /></label>
         {sel('price_unit', 'Per', [['night', 'night'], ['day', 'day'], ['evening', 'evening'], ['person', 'person'], ['half-day', 'half day'], ['hour', 'hour']])}
-        <label className="text-sm block">Monthly price (dollars)<input name="monthly_price" type="number" min="0" step="0.01" defaultValue={l?.monthly_price_cents ? String(Number(l.monthly_price_cents) / 100) : ''} className={input} /></label>
+        <label className="text-sm block">Monthly price (dollars)<input name="monthly_price" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={l?.monthly_price_cents ? String(Number(l.monthly_price_cents) / 100) : ''} className={input} /></label>
         <F label="Max guests" name="max_guests" l={l} type="number" /><F label="Bedrooms" name="bedrooms" l={l} type="number" /><F label="Beds" name="beds" l={l} type="number" /><F label="Bathrooms" name="baths" l={l} type="number" />
         <F label="Check-in from" name="check_in_time" l={l} hint="HH:MM, empty uses Settings" /><F label="Check-out by" name="check_out_time" l={l} hint="HH:MM" />
         <label className="text-sm block col-span-2 md:col-span-4">Amenities <span className="text-xs text-gray-500">(comma separated)</span><input name="amenities" defaultValue={Array.isArray(l?.amenities) ? (l!.amenities as string[]).join(', ') : ''} className={input} /></label>
         <label className="text-sm block col-span-2 md:col-span-4">House rules<textarea name="house_rules" rows={2} defaultValue={v(l, 'house_rules')} className={input} /></label>
       </div></Card>
       <Card title="Stays: rates, deposit and access"><div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <label className="text-sm block">Weekend night (dollars)<input name="weekend_price" type="number" min="0" step="0.01" defaultValue={l?.weekend_price_cents != null ? String(Number(l.weekend_price_cents) / 100) : ''} className={input} /></label>
-        <label className="text-sm block">Cleaning fee (dollars)<input name="cleaning_fee" type="number" min="0" step="0.01" defaultValue={l?.cleaning_fee_cents ? String(Number(l.cleaning_fee_cents) / 100) : ''} className={input} /></label>
+        <label className="text-sm block">Weekend night (dollars)<input name="weekend_price" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={l?.weekend_price_cents != null ? String(Number(l.weekend_price_cents) / 100) : ''} className={input} /></label>
+        <label className="text-sm block">Cleaning fee (dollars)<input name="cleaning_fee" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={l?.cleaning_fee_cents ? String(Number(l.cleaning_fee_cents) / 100) : ''} className={input} /></label>
         <F label="Weekly discount %" name="weekly_discount_pct" l={l} type="number" hint="7 nights or more" /><F label="Monthly discount %" name="monthly_discount_pct" l={l} type="number" hint="28 nights or more" />
         <F label="Minimum nights" name="min_nights" l={l} type="number" />
-        <label className="text-sm block">Damage deposit hold (dollars)<input name="deposit" type="number" min="0" step="0.01" defaultValue={l?.deposit_cents != null ? String(Number(l.deposit_cents) / 100) : ''} placeholder="Settings default" className={input} /></label>
+        <label className="text-sm block">Damage deposit hold (dollars)<input name="deposit" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={l?.deposit_cents != null ? String(Number(l.deposit_cents) / 100) : ''} placeholder="Settings default" className={input} /></label>
         <div className="flex items-end col-span-2">{check('instant_book', 'Instant book: free dates get their offer at once')}</div>
         <label className="text-sm block col-span-2">Access code <span className="text-xs text-gray-500">(private, like the address)</span><input name="access_code" defaultValue={v(l, 'access_code')} autoComplete="off" className={input} /></label>
         <label className="text-sm block col-span-2">How to get in <span className="text-xs text-gray-500">(private)</span><input name="access_notes" defaultValue={v(l, 'access_notes')} autoComplete="off" className={input} /></label>

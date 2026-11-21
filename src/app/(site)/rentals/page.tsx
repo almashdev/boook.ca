@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RentalsHub() {
   const pages = await gatedPages().catch(() => []);
   return (
-    <div className="min-h-screen bg-white pt-24 pb-16">
+    <div className="min-h-dvh bg-white pt-24 pb-16">
       <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Rentals']], '/rentals')]} />
       <div className="container mx-auto px-6 max-w-4xl">
         <h1 className="text-4xl md:text-5xl font-bold text-[#0A0A0A] mb-4">Rentals by type and place</h1>

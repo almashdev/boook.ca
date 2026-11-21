@@ -24,7 +24,7 @@ export default async function PartnerPortal({ params, searchParams }: { params: 
   const link = `${ORIGIN}/r/${p.code}`;
   const hidden = <><input type="hidden" name="id" value={id} /><input type="hidden" name="key" value={key} /></>;
   return (
-    <div className="min-h-screen bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
+    <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
       <h1 className="text-3xl font-bold text-[#0A0A0A] mb-1">Hello, {p.name.split(' ')[0]}</h1>
       <p className="text-gray-700 mb-6">Your BOOOK partner page. Keep this link to yourself.</p>
       <Note sp={sp} />

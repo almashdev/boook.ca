@@ -21,7 +21,7 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
       {d.facts.length === 0 ? <Empty>Cities appear here once they have a real listing. The 444 Ontario municipalities come from the province&apos;s official list.</Empty> : d.facts.map((f) => (
         <form key={f.slug} action={placeFacts} className="grid grid-cols-2 md:grid-cols-6 gap-2 items-end mb-3"><input type="hidden" name="back" value="/admin/seo" /><input type="hidden" name="slug" value={f.slug} />
           <p className="font-medium text-sm md:col-span-1">{f.name} {f.population && f.lat ? <Badge tone="dark">Has facts</Badge> : <Badge tone="warn">Pages are noindex</Badge>}</p>
-          <label className="text-sm">Population<input name="population" type="number" min="0" defaultValue={f.population ?? ''} className={input} /></label>
+          <label className="text-sm">Population<input name="population" type="number" inputMode="decimal" min="0" defaultValue={f.population ?? ''} className={input} /></label>
           <label className="text-sm">Latitude<input name="lat" defaultValue={f.lat ?? ''} className={input} /></label><label className="text-sm">Longitude<input name="lng" defaultValue={f.lng ?? ''} className={input} /></label>
           <label className="text-sm">Source<input name="source" required placeholder="2021 census profile" className={input} /></label><button className={btn2}>Save</button></form>))}
       <p className="text-xs text-gray-600">Enter only figures from a source you can name. Nothing here is estimated by the site.</p>

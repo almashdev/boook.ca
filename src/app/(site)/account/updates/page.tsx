@@ -9,7 +9,7 @@ export default async function GuestUpdates() {
   const g = await requireGuest('/account/updates');
   const rows = await rpc<Notice[]>('account_notices', { p_session: g.session });
   return (
-    <div className="min-h-screen bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
+    <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
       <p className="mb-2"><Link href="/account" className="underline text-sm">Your stays</Link></p>
       <h1 className="text-3xl font-bold text-[#0A0A0A] mb-1">Your updates</h1>
       <p className="text-gray-700 mb-6">Everything we told you about your stays, newest first. Urgent ones, like a payment that did not go through, also come by text.</p>

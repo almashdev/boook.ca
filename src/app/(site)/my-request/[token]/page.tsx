@@ -25,7 +25,7 @@ export default async function MyRequestPage({ params }: { params: Promise<{ toke
   const s = await settings();
   const [title, line] = WORDS[r.status] ?? WORDS.requested!;
   return (
-    <div className="min-h-screen bg-white pt-28 pb-16">
+    <div className="min-h-dvh bg-white pt-28 pb-16">
       <div className="container mx-auto px-6 max-w-2xl">
         <p className="text-sm text-gray-500 mb-2">Stay request {r.number}</p>
         <h1 className="text-3xl md:text-4xl font-bold text-[#0A0A0A] mb-3">{title}</h1>

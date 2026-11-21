@@ -117,8 +117,8 @@ end $$;
 create function app.drive_import_end(p jsonb) returns jsonb language plpgsql security definer set search_path = app as $$
 declare d app.drive_import;
 begin
-  update app.drive_import set status = case when nullif(p ->> 'error', '') is null then 'done' else 'failed' end, found = coalesce((p ->> 'found')::integer, found), skipped = coalesce((p ->> 'skipped')::integer, skipped),
-    error = left(nullif(p ->> 'error', ''), 300), done_at = now() where id = (p ->> 'id')::uuid returning * into d;
+  update app.drive_import di set status = case when nullif(p ->> 'error', '') is null then 'done' else 'failed' end, found = coalesce((p ->> 'found')::integer, di.found), skipped = coalesce((p ->> 'skipped')::integer, di.skipped),
+    error = left(nullif(p ->> 'error', ''), 300), done_at = now() where di.id = (p ->> 'id')::uuid returning di.* into d;
   if d.id is null then return null; end if;
   perform app.activity_add(d.status, 'listing', d.listing_id::text, 'Drive photo import ' || case when d.status = 'done' then 'brought in ' || d.imported || ' photos' else 'failed: ' || coalesce(d.error, '') end,
     '/staff/owners/listing/' || d.listing_id, d.by_staff);
