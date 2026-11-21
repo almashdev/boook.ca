@@ -35,7 +35,7 @@ select test.eq('it is due at the next guests'' check-in', (select due_at from ap
 select test.eq('the last stay at a place is due the day after', (select due_at from app.turnover where booking_id = (select next_one from b)), ((current_date + 4) + time '16:00') at time zone 'America/Toronto');
 select app.turnover_make((select leaving from b));
 select test.eq('making it again changes nothing', (select count(*) from app.turnover where booking_id = (select leaving from b)), 1::bigint);
-select test.eq('the checklist comes from the setting', (select jsonb_array_length(checklist) from app.turnover where booking_id = (select leaving from b)), jsonb_array_length(app.setting('turnover_checklist')));
+select test.eq('the checklist comes from the settings (the lines and the evidence checks)', (select jsonb_array_length(checklist) from app.turnover where booking_id = (select leaving from b)), jsonb_array_length(app.setting('turnover_checklist')) + jsonb_array_length(app.setting('turnover_checks')));
 create temp table cancelled as select pg_temp.stay('r3-cottage', 'carl.cancel@example.test', current_date + 20, current_date + 22, 'confirmed') as id;
 update app.booking set status = 'cancelled' where id = (select id from cancelled);
 select test.eq('a cancelled stay drops its unstarted turnover', (select count(*) from app.turnover where booking_id = (select id from cancelled)), 0::bigint);
@@ -56,7 +56,7 @@ select test.eq('starting checks the guest out', (select status from app.booking 
 select test.eq('and opens the Finance to-do for the hold', (select count(*) from app.todo where ref = 'deposit:' || (select leaving from b) and done_at is null), 1::bigint);
 select test.throws('done needs every checklist line', format($$select app.door(%L, 'aal2', 'staff_do', 'turnover_done', '{"id":"%s"}')$$, test.id('staff:Crewe'), pg_temp.t((select leaving from b))), 'Tick every line');
 select app.door(test.id('staff:Crewe'), 'aal2', 'staff_do', 'turnover_check', jsonb_build_object('id', pg_temp.t((select leaving from b)), 'i', i, 'done', true))
-from generate_series(0, jsonb_array_length(app.setting('turnover_checklist')) - 1) i;
+from generate_series(0, jsonb_array_length(app.setting('turnover_checklist')) + jsonb_array_length(app.setting('turnover_checks')) - 1) i;
 select test.throws('done needs the photos', format($$select app.door(%L, 'aal2', 'staff_do', 'turnover_done', '{"id":"%s"}')$$, test.id('staff:Crewe'), pg_temp.t((select leaving from b))), 'at least 4 photos');
 select app.door(test.id('staff:Crewe'), 'aal2', 'staff_do', 'turnover_file', jsonb_build_object('turnover_id', pg_temp.t((select leaving from b)), 'key', 'turnovers/r3/photo-' || i || '.jpg', 'content_type', 'image/jpeg', 'bytes', 1000))
 from generate_series(1, 4) i;
@@ -74,7 +74,8 @@ create function pg_temp.hold() returns uuid language sql as $$ select id from ap
 select test.throws('the hold is not released while a charge is open', format($$select app.door(%L, 'aal2', 'staff_do', 'deposit_release', '{"payment_id":"%s"}')$$, test.id('staff:Fern'), pg_temp.hold()), 'open charges');
 select test.throws('Operations cannot take money', format($$select app.door(%L, 'aal2', 'staff_do', 'charge_decide', '{"charge_id":"%s","decision":"capture","amount":"100"}')$$, test.id('staff:Orla'), pg_temp.charge()), 'role does not allow');
 select test.throws('above the limit only an Admin decides', format($$select app.door(%L, 'aal2', 'staff_do', 'charge_decide', '{"charge_id":"%s","decision":"capture","amount":"600"}')$$, test.id('staff:Fern'), pg_temp.charge()), 'decided by an Admin');
-select test.throws('never more than the hold', format($$select app.door(%L, 'aal2', 'staff_do', 'charge_decide', '{"charge_id":"%s","decision":"capture","amount":"450"}')$$, test.id('staff:Fern'), pg_temp.charge()), 'cannot be more than the hold');
+select test.throws('the guest has the answer days first (0041)', format($$select app.door(%L, 'aal2', 'staff_do', 'charge_decide', '{"charge_id":"%s","decision":"capture","amount":"150"}')$$, test.id('staff:Fern'), pg_temp.charge()), 'can answer until');
+update app.stay_charge set answer_by = now() - interval '1 minute' where id = pg_temp.charge();
 create temp table cap as select app.door(test.id('staff:Fern'), 'aal2', 'staff_do', 'charge_decide', jsonb_build_object('charge_id', pg_temp.charge(), 'decision', 'capture', 'amount', '150')) as j;
 select test.eq('the server is told to capture part of the hold', (select (j ->> 'capture_cents')::integer from cap), 15000);
 select test.eq('the hold is captured for that part only', (select status || ':' || captured_cents from app.payment where id = pg_temp.hold()), 'captured:15000');

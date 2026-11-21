@@ -75,5 +75,9 @@
   {"code": "stay_charge_proposed", "to": "guest", "category": "transactional", "when": "A charge after the stay is proposed (smoking, damage, extra cleaning, keys, overstay, extra guests, a party), with the evidence and the days to answer"},
   {"code": "stay_charge_decided", "to": "guest", "category": "transactional", "when": "Finance takes a charge (from the deposit hold first) or drops it"},
   {"code": "tip_invite", "to": "guest", "category": "transactional", "when": "The turnover after the stay is done: the guest may thank the cleaner (once a stay)"},
-  {"code": "tip_receipt", "to": "guest", "category": "transactional", "when": "A tip is paid"}
+  {"code": "tip_receipt", "to": "guest", "category": "transactional", "when": "A tip is paid"},
+  {"code": "birthday_credit", "to": "guest", "category": "transactional", "when": "On the guest's birthday: a stay credit code (once a year, the birthday on file a month ahead)"},
+  {"code": "text_failed", "to": "guest", "category": "transactional", "when": "A text to the guest failed for good: the email went instead (once a week at most)"},
+  {"code": "push_stopped", "to": "guest", "category": "transactional", "when": "The guest's phone stopped taking alerts: turn them on again"},
+  {"code": "notice_digest", "to": "guest", "category": "transactional", "when": "The daily or weekly summary for people who chose one (locked notices still come at once)"}
 ]

@@ -7,7 +7,7 @@ import { syncLine } from '../line';
 import { releaseDeposits, renewDeposits, standardisePhotos } from '../stay-set';
 import { sendOutbox } from '../mail';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
-import { ownerMoney, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
+import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
 import { placeDeposits, stayMoments, syncFeeds } from '../stays';
 
@@ -33,6 +33,10 @@ export const JOBS: readonly Job[] = [
   { name: 'guest-ops', every: 5, run: () => guestOps() },
   { name: 'notices', every: 1, run: () => sendNotices() },
   { name: 'texts', every: 1, run: () => sendTexts() },
+  { name: 'texts-stale', every: 15, run: () => rpc('texts_drop_stale') },
+  { name: 'digests', every: 15, run: () => sendDigests() },
+  { name: 'birthday-credit', every: 60, run: () => rpc('birthday_credits') },
+  { name: 'social-plan', every: 720, run: () => rpc('social_generate', {}) },
   { name: 'staff-mail', every: 1, run: () => sendStaffMail() },
   { name: 'push', every: 1, run: () => sendPush() },
   { name: 'owner-money', every: 60, run: () => ownerMoney() },

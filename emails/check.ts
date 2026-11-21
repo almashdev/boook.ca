@@ -19,6 +19,7 @@ const SAMPLE = {
   staff_enquiry_new: { source: 'contact form', url: '/staff/leads/x' },
   stay_moved: mail, owner_application_received: { name: 'Olga' }, partner_application_received: { name: 'Paula' }, owner_welcome: { name: 'Olga', url: '/account-link/abc?next=/owner' },
   partner_welcome: { name: 'Paula <b>Guest</b>', portal: '/partners/portal/x/y', link: '/r/paula1234' },
+  notice_digest: { name: 'Gina <b>Guest</b>', weekly: true, items: [['Line <two>', 'https://boook.ca/account']] },
   chat_reply_visitor: { name: 'Pat <b>Guest</b>', body: 'Line <two>', page: '/book' }, chat_transcript: { name: 'Pat', lines: [['Pat', 'Do you allow dogs?'], ['Gwen', 'Line <two>']] },
   ...Object.fromEntries((NOTICE_CODES ).map((k) => [k, { name: 'Olga <b>Guest</b>', title: 'Your statement for October 2026 is ready', body: 'Line <two>', url: '/owner/statements/x', facts: [['Amount for you', '$404.50']], note: 'Line <two>' }]))
 } as Record<Code, unknown>;

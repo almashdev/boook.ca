@@ -33,11 +33,27 @@ export function LineButtons({ className = "", label = true }: { className?: stri
   )
 }
 
+/** Where this visit came from (first page of the visit): campaign tags, ad click ids, the referring site and the
+ *  landing page. Kept for the visit only and sent with any form, so every lead carries its source. */
+const ORIGIN_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "fbclid"]
+export function visitOrigin(): Record<string, string> {
+  try {
+    const kept = sessionStorage.getItem("bk-origin")
+    if (kept) return JSON.parse(kept) as Record<string, string>
+    const q = new URLSearchParams(window.location.search), o: Record<string, string> = {}
+    for (const k of ORIGIN_KEYS) { const v = q.get(k); if (v) o[k] = v.slice(0, 120) }
+    if (document.referrer && !document.referrer.startsWith(window.location.origin)) o.referrer = document.referrer.slice(0, 120)
+    o.landing = window.location.pathname.slice(0, 120)
+    sessionStorage.setItem("bk-origin", JSON.stringify(o))
+    return o
+  } catch { return {} }
+}
+
 /** Posts one of the public forms. Returns the server's own words on a refusal. */
 export async function sendForm(body: Record<string, unknown>, form?: HTMLFormElement | null): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
   const turnstile = form ? (new FormData(form).get("cf-turnstile-response") as string | null) : null
   try {
-    const res = await fetch("/api/capture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, turnstile, path: window.location.pathname }) })
+    const res = await fetch("/api/capture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, turnstile, path: window.location.pathname, origin: visitOrigin() }) })
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>
     if (res.ok) return { ok: true, data }
     return { ok: false, error: typeof data.error === "string" ? data.error : "Something went wrong on our side. Please try again in a moment." }
