@@ -11,6 +11,8 @@ on:
       action: { description: deploy or rollback, type: choice, options: [deploy, rollback], default: deploy }
 permissions:
   contents: read
+  # gitleaks reads the pull request's commits on pull_request runs
+  pull-requests: read
 concurrency:
   group: ${{ github.event_name == 'workflow_dispatch' && 'deploy-boook' || format('ci-{0}', github.ref) }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
