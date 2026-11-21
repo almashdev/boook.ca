@@ -37,9 +37,10 @@ sort: 10
 
 1. Open your stay on the check-in day. Once your photo ID is approved, the address and how to get in show here.
 2. No ID yet? Under **Your photo ID**, add the **Front** (and the **Back** if it has one) and press **Send my ID**.
-3. When you are inside, press **I have arrived**. If anything is not right when you walk in, report it before you unpack.
+3. When you are inside, press **I have arrived**. Under **Photos on arrival**, add a few photos and press **Save the photos**: if anything is already broken or dirty, they show it was not you. Report it before you unpack.
 4. When you leave, close the windows, leave the keys as you found them, lock the door and press **I have left**.
-5. Our crew checks the place next. The damage deposit hold is let go after that.
+5. Our crew checks the place next. The damage deposit hold is let go by itself once the place is fine, at the latest 30 days after you leave.
+6. If you liked how the place was looked after, **Leave the tip** for the team: pick 10, 15 or 20 percent or write your own amount.
 
 ## Report a problem {#problem}
 > blurb: Something wrong during your stay? Tell us here.
@@ -58,7 +59,17 @@ sort: 10
 2. The day after check-out we ask for a review. Pick the stars, add a few words if you like and press **Post my review**.
 3. Your review shows on the place's page with your first name and the first letter of your last name. Every review is published.
 4. If we find damage the deposit hold did not cover, you get a damage claim. Press **I accept the claim**, or say why you disagree and press **Send my answer**.
-5. On any page of the site, press **Questions? Chat with us** to ask about a place before you book.
+5. If we find something after your stay (smoking, damage, extra cleaning, keys not returned, an overstay, extra guests, a party), you see it under **Charges after the stay** with the photos and the checklist. Pick **I agree** or **I do not agree**, say why, and press **Send my answer**. **Add it** sends your own photo or document. You have 3 days.
+6. **Download everything about this charge (PDF)** gives you the same evidence our team decides on.
+7. On any page of the site, press **Questions? Chat with us** to ask about a place before you book.
+
+## Notifications {#notifications}
+> blurb: Choose how we keep you posted.
+
+1. On **Notifications**, choose for each kind of message: email, phone alert, text.
+2. Payments, charges, bookings, agreements and sign-in messages always come, at once.
+3. Choose **One summary a day** or **One summary a week** for the rest, and quiet hours with **From** and **Until**. Press **Save my choices**.
+4. When we update our terms you see a short note once: press **I have read it, continue**.
 
 ## BOOOK Rewards {#rewards}
 > blurb: Points on every stay and money off the next one.
