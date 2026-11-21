@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { CREW_PAGES, ROLE_LABEL, type Role } from '@/server/session';
 import { LiveRefresh } from './LiveRefresh';
 import { StuckHelp } from '@/features/help/StuckHelp';
+import { Assistant } from '@/features/assistant/Assistant';
 import { dayClock } from '@/lib/clock';
 
 // The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
@@ -42,6 +43,7 @@ export function Shell({ role, current, children }: { role: Role; current: string
       <footer className="mx-auto max-w-7xl px-4 pb-8 text-sm text-[var(--text-2)]"><Link href={`/staff/bug?page=${encodeURIComponent(current)}`} className="underline">Report a problem with this page</Link></footer>
       <LiveRefresh />
       <StuckHelp role={role} />
+      {role !== 'crew' && <Assistant route={current} />}
     </div>
   );
 }

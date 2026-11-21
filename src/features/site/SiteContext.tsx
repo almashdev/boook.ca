@@ -5,9 +5,9 @@ import { createContext, useContext, type AnchorHTMLAttributes, type ReactNode } 
 // What the public pages read from settings: the desk address, the shared phone line (empty hides the buttons) and the
 // reply promise. Set once by the site layout.
 export interface FeeTier { from: number; to: number | null; pct: number }
-export interface SiteFacts { contactEmail: string; phone: string | null; replyPromise: string | null; turnstileKey: string | null; feeTiers: FeeTier[]; calculator: { property: Record<string, number>; vehicle: Record<string, number> } }
+export interface SiteFacts { contactEmail: string; phone: string | null; replyPromise: string | null; feeTiers: FeeTier[]; calculator: { property: Record<string, number>; vehicle: Record<string, number> } }
 export const tierLabel = (t: FeeTier): string => (t.to === null ? `${t.from}+` : t.to === t.from ? String(t.from) : `${t.from} to ${t.to}`)
-const Ctx = createContext<SiteFacts>({ contactEmail: "hello@boook.ca", phone: null, replyPromise: null, turnstileKey: null, feeTiers: [], calculator: { property: {}, vehicle: {} } })
+const Ctx = createContext<SiteFacts>({ contactEmail: "hello@boook.ca", phone: null, replyPromise: null, feeTiers: [], calculator: { property: {}, vehicle: {} } })
 export const useSite = () => useContext(Ctx)
 export function SiteProvider({ value, children }: { value: SiteFacts; children: ReactNode }) { return <Ctx.Provider value={value}>{children}</Ctx.Provider> }
 

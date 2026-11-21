@@ -2,6 +2,7 @@ import 'server-only';
 import type { Job } from '@almash/kit/platform';
 import { rpc } from '@/lib/db/repo';
 import { env, origin } from '../env';
+import { runDriveImport } from '../drive-import';
 import { syncLine } from '../line';
 import { sendOutbox } from '../mail';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
@@ -37,6 +38,7 @@ export const JOBS: readonly Job[] = [
   { name: 'payouts', every: 5, run: () => sendPayouts() },
   { name: 'deposits', every: 5, run: () => placeDeposits() },
   { name: 'feeds', every: 1, run: () => syncFeeds() },
+  { name: 'drive-import', every: 1, run: () => runDriveImport() },
   { name: 'indexnow', every: 5, run: indexNow },
   { name: 'line', every: 10, run: () => syncLine() },
   { name: 'housekeeping', every: 15, run: () => rpc('tick_housekeeping') }
