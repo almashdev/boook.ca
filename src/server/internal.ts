@@ -1,5 +1,5 @@
 import 'server-only';
-import { ApiFailure, createInternalHandler, decodeCursor, encodeCursor, healthPayload, notSupported, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal';
+import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, parseApprovalAction, parseDoorCall, decodeCursor, encodeCursor, healthPayload, notSupported, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal';
 import { HubKeys } from '@almash/kit/sso';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import type { DbFn } from '@/lib/db/types';
@@ -27,7 +27,7 @@ const META = {
   roles: (Object.keys(ROLE_LABEL) as Array<keyof typeof ROLE_LABEL>).map((role) => ({ role, label: ROLE_LABEL[role], description: '', is_admin: role === 'admin', functions: [] })),
   order_kinds: ['booking'], lead_statuses: ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'],
   order_statuses: ['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed', 'declined', 'cancelled'],
-  actions: REQUIRED_ACTIONS.map((action) => ({ action, target_kind: action.split('.')[0] === 'order' ? 'order' : action.split('.')[0], roles: ACTION_ROLES, money: false })),
+  actions: [...REQUIRED_ACTIONS, ...APPROVAL_ACTIONS].map((action) => ({ action, target_kind: action.split('.')[0] === 'order' ? 'order' : action.split('.')[0], roles: ACTION_ROLES, money: false })),
   metrics: ['open_todos', 'open_leads', 'open_orders', 'unanswered']
 };
 
@@ -38,7 +38,16 @@ const routes: Record<string, Route> = {
     const cur = decodeCursor<{ t: string }>(c.cursor);
     const r = await rpc<{ cursor: { t: string } } & Record<string, unknown>>('api_changes', { p: cur ? { cursor_t: cur.t } : {} });
     const { cursor, ...data } = r;
-    return { data, next_cursor: encodeCursor(cursor) };
+    return { data: { ...data, approvals: await rpc<unknown[]>('internal_approvals') }, next_cursor: encodeCursor(cursor) };
+  } },
+  // the hub's admin bridge (kit internal/bridge.ts): approvals, and this business's own door for the names it lists
+  'GET /approvals': { actor: true, handle: async () => ({ data: await rpc('internal_approvals') }) },
+  'GET /door/catalog': { actor: true, handle: async () => ({ data: await rpc('hub_catalog') }) },
+  'POST /door': { actor: true, handle: async (c) => {
+    const d = parseDoorCall(c.body);
+    if (d.call.endsWith('_do') && !c.idempotencyKey) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
+    try { return { data: await rpc('hub_door', { p_staff: c.actor!.staff_id, p_call: d.call, p_name: d.name, p: d.params, p_request: c.requestId }) }; }
+    catch (e) { if (e instanceof DbRefusal && e.shown) throw bridgeFailure(e.code, e.message); throw e; }
   } },
   'GET /todos': { handle: list('api_todos', ['status', 'assignee', 'role']) },
   'GET /alerts': { handle: list('api_alerts', ['open']) },
@@ -82,6 +91,11 @@ const routes: Record<string, Route> = {
   'POST /staff/revoke': { handle: async (c) => ({ data: await rpc('api_staff_revoke', { p: (c.body ?? {}) as Record<string, unknown> }) }) },
   'POST /actions': { actor: true, handle: async (c) => {
     if (!c.idempotencyKey || c.idempotencyKey.length < 8 || c.idempotencyKey.length > 200) throw new ApiFailure(400, 'idempotency_key_required', 'Idempotency-Key header is required.');
+    const ap = parseApprovalAction(c.body);
+    if (ap) {
+      try { return { data: await rpc('internal_approval_decide', { p_staff: c.actor!.staff_id, p_id: ap.id, p_approve: ap.approve, p_reason: ap.reason, p_request: c.requestId }) }; }
+      catch (e) { if (e instanceof DbRefusal && e.shown) throw bridgeFailure(e.code, e.message); throw e; }
+    }
     const b = (c.body ?? {}) as { action?: string; target?: { id?: string }; params?: Record<string, unknown> };
     if (!b.action || !(REQUIRED_ACTIONS as readonly string[]).includes(b.action)) throw notSupported();
     try {
