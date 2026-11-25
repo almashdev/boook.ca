@@ -15,8 +15,8 @@ export default async function BugPage({ searchParams }: { searchParams: Promise<
         <label className="text-sm font-medium" htmlFor="page">Page</label>
         <input id="page" name="page" defaultValue={page} className={input} maxLength={300} />
         <label className="text-sm font-medium" htmlFor="body">What went wrong</label>
-        <textarea id="body" name="body" rows={5} required minLength={5} maxLength={4000} className={input} defaultValue={popup ? `\n\nOpen when it happened: ${popup}` : undefined} />
-        <div><button className={btn}>Send the report</button></div>
+        <textarea id="body" name="body" data-guide="problem-body" rows={5} required minLength={5} maxLength={4000} className={input} defaultValue={popup ? `\n\nOpen when it happened: ${popup}` : undefined} />
+        <div><button className={btn} data-guide="problem-send">Send the report</button></div>
       </form>
     </Card>
   </>);

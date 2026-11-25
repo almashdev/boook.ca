@@ -35,7 +35,8 @@ export async function proxy(req: NextRequest): Promise<Response> {
     return NextResponse.redirect(u, { status: 307, headers: base });
   }
   const nonce = newNonce();
-  const csp = cspHeader(nonce, { turnstile: true, upgrade: req.nextUrl.protocol === 'https:' });
+  // HelcimPay.js (the card window, owner rule 2026-11-24: cards on Helcim only) is allowed only on the card page
+  const csp = cspHeader(nonce, { turnstile: true, helcim: pathname.startsWith('/pay/card/'), upgrade: req.nextUrl.protocol === 'https:' });
   const headers = new Headers(req.headers);
   headers.set('x-nonce', nonce);
   headers.set('content-security-policy', csp);

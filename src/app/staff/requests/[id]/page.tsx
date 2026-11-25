@@ -64,8 +64,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <label className="text-sm">Discount reason<input name="discount_label" maxLength={60} className={input} /></label>
         <label className="text-sm">Prize or rewards code<input name="code" placeholder="BOOOK-XXXXXX or RW-XXXXXX" className={input} /></label>
         <label className="text-sm">Open for (hours)<input name="hours" type="number" inputMode="numeric" min="1" max="720" placeholder="48" className={input} /></label>
-        <label className="text-sm md:col-span-4">Message to the guest (optional)<textarea name="message" rows={2} maxLength={4000} className={input} /></label>
-        <div className="md:col-span-4"><button className={btn}>Send the offer</button></div></form>
+        <label className="text-sm md:col-span-4">Message to the guest (optional)<textarea name="message" data-guide="offer-message" rows={2} maxLength={4000} className={input} /></label>
+        <div className="md:col-span-4"><button className={btn} data-guide="offer-send">Send the offer</button></div></form>
       <p className="text-xs text-gray-600 mt-2">The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.</p></Card>}
     {r.offers.length > 0 && <Card title="Offers">
       <ul className="divide-y divide-gray-100 text-sm">{r.offers.map((o) => <li key={o.id} className="py-2 flex flex-wrap items-center justify-between gap-2">

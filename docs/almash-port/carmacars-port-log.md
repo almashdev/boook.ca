@@ -4,6 +4,14 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 **Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
 
+## 2026-11-24 port, round 3 (Helcim card page, Guide me)
+
+| Item | Here |
+|---|---|
+| Helcim card page (stays, the deposit hold, tips) | done: `0050_helcim.sql` (EJAR's Helcim store, and `helcim` added to `app.payment.provider`, which allowed only stripe, fake and manual), `src/server/helcim.ts`, the card page `/pay/card/<payment id>` with `features/pay/HelcimCard.tsx`, `/api/payments/helcim/confirm` and `/api/webhooks/helcim`. Helcim's answer is mapped onto `paymentEvent` (paid or failed, once per event id) for stays and tips; the guest is a Helcim customer, so the damage deposit hold is a Helcim preauth on the card kept from the stay; refunds, captures, releases and renewals go to Helcim for Helcim payments. Payouts stay manual To dos. With no Helcim keys cards stay off and the offer shows the e-Transfer steps. Helcim's origin is in the CSP on `/pay/card/` only. |
+| Guide me (engine, button, preference, runs, step files) | done: `0051_guide_me.sql` (kit `sql/guide-me.sql.tmpl`), `/api/guide-me` (staff, or `?as=guest`), the coach in the staff header for every role and on the guest's account page, four step files with their `data-guide` anchors, checked by `src/features/guide-me/flows.test.ts`; `docs/guide-me-coverage.md`. |
+| Checks | DB suite on a fresh database: 881 assertions, 0 failed; types regenerated; `tsc` and eslint on the changed files clean. |
+
 ## 2026-11-24 port, round 2 (the rest of release 50)
 
 **Round 2 ported through CarmaCars origin/main `376600b3` (`424b8e28`: the production card provider is Helcim) and origin/r50-investor-docs `609d10db` (read, not ported yet), 2026-11-24.**

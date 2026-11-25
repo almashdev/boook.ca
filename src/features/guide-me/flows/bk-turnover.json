@@ -1,0 +1,6 @@
+{ "id": "bk-turnover", "title": "Do a turnover", "summary": "Start a place's turnover between stays and tick each item as it is done.", "who": ["admin", "operations", "crew"], "start": "/staff/turnovers",
+  "steps": [
+    { "id": "open", "target": "turnover-open", "text": "Press the place to open its turnover.", "on": "/staff/turnovers", "done": { "route": "/staff/turnovers/*" } },
+    { "id": "start", "target": "turnover-start", "text": "Press Start the turnover when you arrive.", "on": "/staff/turnovers/*", "done": { "gone": "turnover-start" } },
+    { "id": "tick", "target": "turnover-tick", "text": "Press Done on each item as you finish it. Add photos before you leave.", "on": "/staff/turnovers/*", "done": { "clicked": "turnover-tick" } }
+  ] }
