@@ -192,7 +192,7 @@ export default function ContactPage() {
                   )}
                   <button
                     type="submit"
-                    disabled={status === "loading"}
+                    disabled={status === "loading"} title={status === "loading" ? 'One moment: this is still working.' : undefined}
                     className="py-3 bg-[#0A0A0A] text-white font-medium hover:bg-[#0A0A0A]/90 transition-colors disabled:opacity-50"
                   >
                     {status === "loading" ? "Sending..." : "Send Message"}

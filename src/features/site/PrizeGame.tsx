@@ -88,7 +88,7 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
         {stage === "offer" && (<>
           <p className="bkg-pitch">{WORDS[game].pitch}</p>
           {error && <p role="alert" className="bkg-err">{error}</p>}
-          <button onClick={start} disabled={busy} className="bkg-btn bkg-btn--gold bkg-play" data-testid="game-start">{busy ? "Starting..." : "Play now"}</button>
+          <button onClick={start} disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className="bkg-btn bkg-btn--gold bkg-play" data-testid="game-start">{busy ? "Starting..." : "Play now"}</button>
           <p className="bkg-fine">One play a visit. Every play wins; the chances of each prize differ.</p>
         </>)}
         {stage === "playing" && play && (
@@ -104,7 +104,7 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
             <label className="bkg-field">Email<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" /></label>
             <label className="bkg-check"><input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} /> Send me BOOOK offers by email. Unsubscribe any time.</label>
             {error && <p role="alert" className="bkg-err">{error}</p>}
-            <button disabled={busy} className="bkg-btn bkg-play">{busy ? "Sending..." : "Email my code"}</button>
+            <button disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className="bkg-btn bkg-play">{busy ? "Sending..." : "Email my code"}</button>
           </form>
         )}
         {stage === "claimed" && (

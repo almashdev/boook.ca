@@ -302,7 +302,7 @@ export default function OwnersPage() {
               )}
               <button
                 type="submit"
-                disabled={formStatus === "loading"}
+                disabled={formStatus === "loading"} title={formStatus === "loading" ? 'One moment: this is still working.' : undefined}
                 className="py-3 bg-[#0A0A0A] text-white font-medium disabled:opacity-50"
               >
                 {formStatus === "loading" ? "Submitting..." : "Submit"}

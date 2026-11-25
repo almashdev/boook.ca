@@ -39,7 +39,7 @@ export function ApplyForm({ kind }: { kind: "owner" | "partner" }) {
       <label className="text-sm font-medium text-[#0A0A0A]">{kind === "owner" ? "Tell us about the property" : "Anything else we should know"}<textarea className={`${input} mt-1`} rows={4} maxLength={4000} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} /></label>
       {state === "error" && <p role="alert" className="text-sm text-red-700">{problem}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={state === "sending" || missing.length > 0} className="py-3 px-6 bg-[#0A0A0A] text-white font-medium disabled:opacity-50">{state === "sending" ? "Sending" : kind === "owner" ? "Apply to list my property" : "Apply to be a partner"}</button>
+        <button type="submit" disabled={state === "sending" || missing.length > 0} title={state === "sending" ? 'One moment: this is still working.' : missing.length > 0 ? 'Fill in what is listed as missing first.' : undefined} className="py-3 px-6 bg-[#0A0A0A] text-white font-medium disabled:opacity-50">{state === "sending" ? "Sending" : kind === "owner" ? "Apply to list my property" : "Apply to be a partner"}</button>
         {missing.length > 0 && <p className="text-sm text-gray-600">Still needed: {missing.join(" and ")}.</p>}
       </div>
     </form>
