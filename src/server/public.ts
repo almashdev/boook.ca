@@ -17,6 +17,8 @@ export interface Settings {
   deposit_rule: string | null; cancellation_rule: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>;
   calculator: { property: Record<string, number>; vehicle: Record<string, number> }; categories: Array<{ id: string; label: string }>;
   samples_visible: boolean; game_enabled: boolean; game_code_days: number; game_trigger_seconds: number; game_kinds: string[];
+  /** The Interac e-Transfer email an offer shows while card payments are off (0058). */
+  etransfer_email: string;
 }
 export interface SeoPage { type: { id: string; label: string; plural: string }; place: { id: string; kind: 'city' | 'area'; name: string; city_id: string; city: string; region: string };
   length: 'monthly' | null; count: number; facts: Array<[string, string]>; properties: Listing[]; lastmod: string; indexable: boolean; path: string }
@@ -24,7 +26,7 @@ export interface SeoPage { type: { id: string; label: string; plural: string }; 
 const shared = <T>(key: string, load: () => Promise<T>): Promise<T> => cached(key, load);
 
 const FALLBACK: Settings = { brand_name: 'BOOOK', contact_email: 'hello@boook.ca', phone_e164: null, reply_promise: null, check_in_time: '16:00', check_out_time: '11:00', deposit_rule: null, cancellation_rule: null,
-  fee_tiers: [], calculator: { property: {}, vehicle: {} }, categories: [], samples_visible: false, game_enabled: false, game_code_days: 7, game_trigger_seconds: 15, game_kinds: [] };
+  fee_tiers: [], calculator: { property: {}, vehicle: {} }, categories: [], samples_visible: false, game_enabled: false, game_code_days: 7, game_trigger_seconds: 15, game_kinds: [], etransfer_email: '' };
 export const settings = (): Promise<Settings> => shared('settings', async () => ({ ...FALLBACK, ...(await rpc<Partial<Settings>>('public_settings')) })).catch(() => FALLBACK);
 export const catalogue = (): Promise<Listing[]> => shared('catalogue', () => rpc<Listing[]>('catalogue'));
 export interface ListingReviews { count: number; average: number | null; items: Array<{ rating: number; body: string | null; author: string; stayed_on: string | null; source: string; reply: string | null; at: string }> }

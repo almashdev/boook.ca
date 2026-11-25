@@ -10,7 +10,7 @@ import { StaffCharges } from '@/features/charges/StaffCharges';
 type Line = { code: string; label: string; amount_cents: number };
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Deposit hold' };
 const amount = (c: number) => (c < 0 ? `-${dollars(-c, true)}` : dollars(c, true));
-type Detail = { id: string; number: string; status: string; check_in: string; check_out: string; guests: number; purpose: string | null; message: string | null; placed_at: string; answered_at: string | null; estimate_cents: number; staff_reply: string | null;
+type Detail = { book_choice?: 'instant' | 'request' | null; book_choice_note?: string | null; id: string; number: string; status: string; check_in: string; check_out: string; guests: number; purpose: string | null; message: string | null; placed_at: string; answered_at: string | null; estimate_cents: number; staff_reply: string | null;
   listing: { id: string; slug: string; title: string; max_guests: number }; customer: { name: string | null; email: string | null; phone: string | null; kind: string }; lead_id: string | null;
   conflicts: Array<{ kind: string; label: string; from: string; to: string; status?: string; id: string }>;
   source: string; total_cents: number | null; signed_at: string | null; paid_at: string | null; paid_cents: number; cancel_reason: string | null; secondary_contact: { name: string; phone: string | null } | null; role: string;
@@ -37,7 +37,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const places = movable ? (await door<Array<{ id: string; title: string; category: string; status: string; is_sample: boolean; city: string | null }>>(staff, 'staff_read', 'listings')).filter((l) => l.category === 'property' && l.status === 'live' && !l.is_sample && l.id !== r.listing.id) : [];
   const finance = r.role === 'finance' || r.role === 'admin';
   return (<>
-    <Head title={`Stay request ${r.number}`} lead={`${r.listing.title}, asked ${when(r.placed_at)}`}><Badge tone={statusTone(r.status)}>{words(r.status)}</Badge></Head>
+    <Head title={`Stay request ${r.number}`} lead={`${r.listing.title}, asked ${when(r.placed_at)}`}><Badge tone={statusTone(r.status)}>{words(r.status)}</Badge>{r.book_choice_note ? <Badge tone="gold">Asked to book instantly</Badge> : r.book_choice === 'request' ? <Badge>Chose Request to book</Badge> : null}</Head>
+    {r.book_choice_note && <p className="text-sm mb-3" data-testid="asked-instant">{r.book_choice_note}</p>}
     <Flash sp={await searchParams} />
     {r.conflicts.length > 0 && <Card title="These dates clash" warn>
       <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {c.from} to {c.to}</li>)}</ul>

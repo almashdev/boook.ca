@@ -13,7 +13,7 @@ import { queueMail } from './mail';
 export const FORMS = ['stay_request', 'contact', 'concierge_partner', 'game_claim', 'owner_application', 'partner_application'] as const;
 export type Form = (typeof FORMS)[number];
 export interface CaptureInput { form: Form; name?: string; email?: string; phone?: string; message?: string; role?: string; market?: string; listing?: string;
-  check_in?: string; check_out?: string; guests?: number; purpose?: string; consent_marketing?: boolean; path?: string; detail?: Record<string, unknown>; turnstile?: string; ref?: string; origin?: Record<string, string> }
+  check_in?: string; check_out?: string; guests?: number; purpose?: string; how?: 'instant' | 'request'; consent_marketing?: boolean; path?: string; detail?: Record<string, unknown>; turnstile?: string; ref?: string; origin?: Record<string, string> }
 interface Captured { lead_id: string; booking_id: string | null; number: string | null; token: string | null; estimate_cents: number | null; listing_title: string | null; is_sample: boolean;
   conflicts: Array<{ kind: string; label: string; from: string; to: string }>; code: string | null; prize: string | null; code_expires_at: string | null; offer_token: string | null; notify: Array<{ email: string; name: string }> }
 export class FormProblem extends Error {}
@@ -27,7 +27,7 @@ export function cleanInput(raw: unknown): CaptureInput {
   const detail = b.detail && typeof b.detail === 'object' && !Array.isArray(b.detail) ? Object.fromEntries(Object.entries(b.detail as Record<string, unknown>).filter(([k, v]) => /^[a-z_]{1,30}$/.test(k) && typeof v === 'string' && v.length <= 200).slice(0, 10)) : {};
   return { form, name: str(b.name, 120), email: b.email === undefined || b.email === '' ? undefined : foldEmail(b.email) || str(b.email, 254), phone: str(b.phone, 40), message: str(b.message, 4000), role: str(b.role, 30), market: str(b.market, 120),
     listing: str(b.listing, 100), check_in: str(b.check_in, 10), check_out: str(b.check_out, 10), guests: Number.isInteger(guests) && guests > 0 ? guests : undefined,
-    purpose: str(b.purpose, 200), consent_marketing: b.consent_marketing === true, path: str(b.path, 500), detail, origin, turnstile: str(b.turnstile, 2048) };
+    purpose: str(b.purpose, 200), how: b.how === 'request' ? 'request' : b.how === 'instant' ? 'instant' : undefined, consent_marketing: b.consent_marketing === true, path: str(b.path, 500), detail, origin, turnstile: str(b.turnstile, 2048) };
 }
 
 export async function capture(input: CaptureInput, who: { ip: string | null; visitor: string | null }) {

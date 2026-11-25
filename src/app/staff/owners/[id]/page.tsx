@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
-import { agreementSend, ownerUpdate, statementBuild } from '@/server/actions/staff';
+import { agreementRemind, agreementSend, ownerUpdate, statementBuild } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
 type Split = { base_cents: number; fee_pct: number; fee_cents: number; owner_cents: number; damage_cents: number };
@@ -31,6 +31,8 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
             <td className="p-3">{l.price ? dollars(l.price) : 'not set'}</td><td className="p-3">{l.min !== null ? dollars(l.min) : 'none'} to {l.max !== null ? dollars(l.max) : 'none'}</td><td className="p-3 text-sm">{l.blockers.join('; ')}</td></tr>))}</Table>)}
     </Card>
     <Card title="Agreements">
+      {o.agreements.some((a) => a.status === 'sent') && <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" data-testid="agreements-waiting"><p><strong>Waiting for the owner&apos;s signature.</strong> No property of theirs goes live until it is signed.</p>
+        {['sales', 'guest_support', 'admin'].includes(staff.role) && <form action={agreementRemind}><input type="hidden" name="owner_id" value={o.id} /><input type="hidden" name="back" value={back} /><button className={btn2}>Send reminder</button></form>}</div>}
       {o.agreements.length > 0 && <ul className="grid gap-1 mb-3 text-sm">{o.agreements.map((a) => <li key={a.id}><Badge tone={a.status === 'signed' ? 'dark' : a.status === 'sent' ? 'gold' : 'plain'}>{a.status}</Badge> {a.listing ?? 'All properties'}, {a.fee_pct}%, sent {when(a.sent_at)}{a.signed_at ? `, signed ${when(a.signed_at)} by ${a.signer}` : ''} (fingerprint {a.sha})</li>)}</ul>}
       {(staff.role === 'sales' || staff.role === 'admin') && <form action={agreementSend} className="grid sm:grid-cols-4 gap-2 items-end"><input type="hidden" name="owner_id" value={o.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">For<select name="listing_id" className={input}><option value="">All their properties</option>{o.listings.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label>

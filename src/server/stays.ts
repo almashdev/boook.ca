@@ -1,6 +1,6 @@
 import 'server-only';
 import { lookup } from 'node:dns/promises';
-import { paymentsFromEnv, type PaymentsSetup } from '@almash/kit/payments';
+import { cardSetupFromEnv, type CardSetup } from '@almash/kit/payments';
 import { stayCheckout } from '@/lib/payments-local/stripe';
 import { parseIcal } from '@/lib/ical';
 import { rpc } from '@/lib/db/repo';
@@ -63,14 +63,18 @@ export async function staffNote(notify: Array<{ email: string }> | undefined, ti
 }
 
 // ---------------------------------------------------------------- payments
-/** The kit decides the provider and fails closed: production takes only Stripe with a live key and a webhook secret;
- *  outside production with nothing set, the stand-in provider and the test payment page are used. A wrong setup means
- *  no payments at all (null), never a guess. */
-let setup: PaymentsSetup | null | undefined;
-export function payments(): PaymentsSetup | null {
+/** The kit's card processor seam decides: PAYMENTS_PROVIDER is helcim, stripe, off or fake (unset: Stripe when its key
+ *  is set). A processor with a key missing is off, never half configured; the fake is never used in production. Stays
+ *  pay on Stripe's hosted page, so Helcim (no hosted page) counts as off here until a card page of our own is built.
+ *  Off (null): the offer shows how to pay by Interac e-Transfer, never a guess. */
+let setup: CardSetup | null | undefined;
+export function payments(): CardSetup | null {
   if (setup !== undefined) return setup;
-  try { setup = paymentsFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER') ?? (env('STRIPE_SECRET_KEY') ? 'stripe' : ''), STRIPE_SECRET_KEY: env('STRIPE_SECRET_KEY'), STRIPE_WEBHOOK_SECRET: env('STRIPE_WEBHOOK_SECRET'), ALMASH_ENV: isProduction() ? 'production' : 'development' }); }
-  catch (e) { console.error(`payments are off: ${e instanceof Error ? e.message : 'bad setup'}`); setup = null; }
+  try {
+    const s = cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER') ?? (env('STRIPE_SECRET_KEY') ? 'stripe' : ''), STRIPE_SECRET_KEY: env('STRIPE_SECRET_KEY'), STRIPE_WEBHOOK_SECRET: env('STRIPE_WEBHOOK_SECRET'), ALMASH_ENV: isProduction() ? 'production' : 'development' });
+    if (s.provider === 'off') console.error(`card payments are off: ${s.reason}`);
+    setup = s.provider === 'off' ? null : s;
+  } catch (e) { console.error(`payments are off: ${e instanceof Error ? e.message : 'bad setup'}`); setup = null; }
   return setup;
 }
 export const payProvider = (): 'stripe' | 'fake' | null => { const p = payments(); return p ? (p.mode === 'fake' ? 'fake' : 'stripe') : null; };
@@ -81,7 +85,8 @@ export async function startPayment(offerToken: string): Promise<{ url: string }>
   const p = await rpc<Start>('payment_start', { p_token: offerToken });
   if (p.paid) return { url: `/offer/${offerToken}?paid=1` };
   const provider = payProvider();
-  if (!provider) throw new Error('not-open');
+  // cards off: the offer shows the Interac e-Transfer steps (the stay waits until Finance records the payment)
+  if (!provider) return { url: `/offer/${offerToken}?pay=etransfer` };
   if (provider === 'fake') { await rpc('payment_ref_set', { p_payment: p.payment_id, p_ref: `fake_${p.payment_id}`, p_provider: 'fake' }); return { url: `/pay/test/${p.payment_id}?offer=${offerToken}` }; }
   const r = await stayCheckout({ secretKey: env('STRIPE_SECRET_KEY')! }, { paymentId: p.payment_id!, amountCents: p.amount_cents!, name: `Stay ${p.number}: ${p.listing}`, email: p.to, saveCard: true,
     successUrl: `${origin()}/offer/${offerToken}?paid=1`, cancelUrl: `${origin()}/offer/${offerToken}` });

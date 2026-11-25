@@ -14,6 +14,8 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
   const { replyPromise, contactEmail } = useSite()
   const [f, setF] = useState({ name: "", email: "", phone: "", message: "", check_in: dateFrom, check_out: dateTo, guests, consent: false, heard: "" })
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle")
+  // r50 (3900): on a property with instant book the guest chooses Book instantly or Request to book
+  const [how, setHow] = useState<"instant" | "request">("instant")
   const [error, setError] = useState("")
   const [sent, setSent] = useState<{ number?: string | null; token?: string | null; offer?: string | null }>({})
   const [quote, setQuote] = useState<Quote | null>(null)
@@ -50,7 +52,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
     e.preventDefault()
     if (missing.length) { setError(`Still needed: ${missing.join(", ")}.`); return }
     setStatus("loading"); setError("")
-    const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent, detail: f.heard ? { heard: f.heard } : {} })
+    const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent, ...(priced?.instant_book ? { how } : {}), detail: f.heard ? { heard: f.heard } : {} })
     if (r.ok) { setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null }); setStatus("success") }
     else { setError(r.error); setStatus("idle") }
   }
@@ -92,7 +94,10 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
           <dl className="text-sm">{priced.lines.map((l) => <div key={l.code + l.label} className="flex justify-between gap-3 py-0.5"><dt className="text-gray-600">{l.label}</dt><dd>{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}
             <div className="flex justify-between gap-3 pt-2 mt-2 border-t border-gray-200 font-bold text-[#0A0A0A]"><dt>Total</dt><dd>{dollars(priced.total_cents, true)}</dd></div></dl>
           {priced.deposit_cents > 0 && <p className="text-xs text-gray-500 mt-2">Plus a damage deposit hold of {dollars(priced.deposit_cents, true)} before check-in. It is a hold, not a charge.</p>}
-          {priced.instant_book && priced.free && <p className="text-xs font-medium text-[#0A0A0A] mt-2">Instant book: these dates are free, so you can sign and pay right after sending.</p>}
+          {priced.instant_book && <fieldset className="mt-3 grid gap-1 text-sm" data-testid="book-choice"><legend className="text-xs font-medium text-gray-500 mb-1">How do you want to book?</legend>
+            <label className="flex items-start gap-2"><input type="radio" name="how" value="instant" checked={how === "instant"} onChange={() => setHow("instant")} className="mt-1" /><span><strong>Book instantly</strong>: {priced.free ? "these dates are free, so you sign and pay right after sending" : "some nights are taken, so it goes as a request and we suggest the closest free dates"}</span></label>
+            <label className="flex items-start gap-2"><input type="radio" name="how" value="request" checked={how === "request"} onChange={() => setHow("request")} className="mt-1" /><span><strong>Request to book</strong>: we answer first with an offer, nothing is charged</span></label>
+          </fieldset>}
         </div>
       ) : (
       <div className="bg-gray-50 p-4 flex justify-between items-center gap-3">
@@ -132,7 +137,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
       {error && <p role="alert" className="text-sm text-red-600">{error} <span className="text-gray-500">You can also write to {contactEmail}.</span></p>}
       {!error && missing.length > 0 && <p className="text-xs text-gray-500">Still needed: {missing.join(", ")}.</p>}
       <button type="submit" disabled={status === "loading"} className="py-3 bg-[#0A0A0A] text-white font-medium disabled:opacity-50">
-        {status === "loading" ? "Sending..." : listing.is_sample ? "Ask about a place like this" : "Send stay request"}
+        {status === "loading" ? "Sending..." : listing.is_sample ? "Ask about a place like this" : priced?.instant_book ? (how === "instant" ? "Book instantly" : "Request to book") : "Send stay request"}
       </button>
       <p className="text-xs text-gray-500">By sending you agree to our <Link href="/terms" className="underline">Terms of Service</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.</p>
     </form>

@@ -4,6 +4,9 @@ import { dollars } from '@/lib/money';
 import { rpc } from '@/lib/db/repo';
 import { payAgain, signAndPay } from '@/server/actions/guest';
 import { calendarDay, dayClock } from '@/lib/clock';
+import { eTransferSteps } from '@almash/kit/payments';
+import { payProvider } from '@/server/stays';
+import { settings } from '@/server/public';
 
 export const metadata = { title: 'Your BOOOK offer', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -13,12 +16,15 @@ interface Offer { offer_token: string; status: string; expired: boolean; expires
 const day = (iso: string) => calendarDay(iso);
 
 // The offer page: the price line by line, the stay agreement with the house rules, and one form to sign and pay.
-export default async function OfferPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string; paid?: string }> }) {
+export default async function OfferPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string; paid?: string; pay?: string }> }) {
   const { token } = await params; const sp = await searchParams;
   if (!/^[a-f0-9]{32,80}$/.test(token)) notFound();
   const o = await rpc<Offer | null>('offer_view', { p_token: token });
   if (!o) notFound();
   const done = o.paid && o.signed;
+  // cards off (or sent here to pay by e-Transfer): the steps instead of the card button
+  const cfg = !o.paid && (sp.pay === 'etransfer' || !payProvider()) ? await settings() : null;
+  const eTransfer = cfg ? { steps: eTransferSteps({ email: cfg.etransfer_email, reference: o.number, amountCents: o.total_cents })?.steps ?? null, help: cfg.contact_email } : null;
   return (
     <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16">
       <div className="container mx-auto px-4 max-w-3xl">
@@ -57,7 +63,14 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
             <button className="py-3 bg-[#0A0A0A] text-white font-medium">Sign and pay {dollars(o.total_cents, true)}</button>
             <p className="text-xs text-gray-500">You pay on our payment provider&apos;s secure page. We never see your card number.</p>
           </form>)}
-        {o.signed && !o.paid && (
+        {o.signed && !o.paid && eTransfer && (
+          <section className="bg-white border border-[#0A0A0A] p-5 grid gap-3" data-testid="etransfer" aria-labelledby="etransfer-h">
+            <h2 id="etransfer-h" className="text-xl font-bold">Pay by Interac e-Transfer</h2>
+            <p className="text-sm text-gray-700">Card payments are paused for a short while. Your agreement is signed and the dates are held for you while the payment arrives.</p>
+            {eTransfer.steps ? <ol className="list-decimal pl-5 text-sm grid gap-1">{eTransfer.steps.map((x) => <li key={x}>{x}</li>)}</ol>
+              : <p className="text-sm">Write to <a className="underline" href={`mailto:${eTransfer.help}`}>{eTransfer.help}</a> with {o.number} and we will send you a way to pay. Nothing has been charged.</p>}
+          </section>)}
+        {o.signed && !o.paid && !eTransfer && (
           <form translate="no" action={payAgain} className="bg-white border border-[#0A0A0A] p-5 grid gap-3">
             <h2 className="text-xl font-bold">Pay to confirm</h2>
             <p className="text-sm text-gray-700">Your agreement is signed. Pay the total to confirm the stay.</p>
