@@ -1,0 +1,6 @@
+{ "id": "bk-guest-stay", "title": "Find your stay and check-in details", "summary": "Open your stay to see how to get in and what you paid.", "who": ["guest"], "start": "/account",
+  "steps": [
+    { "id": "open", "target": "stay-open", "text": "Press the place's name to open your stay.", "on": "/account", "done": { "route": "/account/stays/*" } },
+    { "id": "checkin", "target": "stay-checkin", "text": "The address and how to get in show here once your check-in window opens.", "on": "/account/stays/*" },
+    { "id": "payments", "target": "stay-payments", "text": "Your price, payments and receipts are here.", "on": "/account/stays/*" }
+  ] }

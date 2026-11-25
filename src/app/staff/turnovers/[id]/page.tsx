@@ -33,14 +33,14 @@ export default async function TurnoverPage({ params, searchParams }: { params: P
         <button className={btn2}>Save</button></form>
       <p className="text-xs text-[var(--text-2)] mt-2">The crew member gets an email with the place and the time.</p></Card>}
     {t.status === 'open' && <Card title="Start">
-      <form action={turnoverStart}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} /><button className={btn}>Start the turnover</button></form>
+      <form action={turnoverStart}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} /><button className={btn} data-guide="turnover-start">Start the turnover</button></form>
       <p className="text-xs text-[var(--text-2)] mt-2">Start once the guests have left. It checks the stay out if nobody has yet.</p></Card>}
     {t.status !== 'open' && <Card title={`Checklist (${ticked} of ${t.checklist.length})`}>
       <ul className="divide-y divide-[var(--line)]">{t.checklist.map((c, i) => <li key={i} className="py-2 flex items-center justify-between gap-3">
         <span className={`min-w-0 break-words ${c.done && !c.problem ? 'line-through text-[var(--text-2)]' : ''}`}>{c.item}{c.problem && <> <Badge tone="warn">problem</Badge> {c.note}</>}</span>
         {t.status === 'started' && <div className="flex flex-wrap gap-2 justify-end">
           <form action={turnoverCheck}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="i" value={i} /><input type="hidden" name="done" value={c.done ? 'false' : 'true'} />
-            <button className={c.done ? btn2 : btn} aria-label={`${c.done ? 'Untick' : 'Tick'}: ${c.item}`}>{c.done ? 'Undo' : 'Done'}</button></form>
+            <button className={c.done ? btn2 : btn} data-guide="turnover-tick" aria-label={`${c.done ? 'Untick' : 'Tick'}: ${c.item}`}>{c.done ? 'Undo' : 'Done'}</button></form>
           {c.charge && !c.problem && <details><summary className={`${btn2} cursor-pointer list-none`}>A problem</summary>
             <form action={turnoverCheck} className="mt-2 grid gap-2"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="i" value={i} /><input type="hidden" name="problem" value="true" />
               <label className="text-sm">What you found (the guest reads it)<input name="note" required minLength={5} maxLength={300} className={input} /></label><button className={btn}>Save the problem</button></form></details>}</div>}</li>)}</ul>

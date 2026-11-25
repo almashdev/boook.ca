@@ -39,7 +39,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
       {s.offer && ['offered', 'accepted'].includes(s.status) && <p className="mb-6"><Link href={`/offer/${s.offer.token}`} className="inline-block px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">{s.status === 'offered' ? 'See the offer, sign and pay' : 'Pay to confirm'}</Link></p>}
 
       {['confirmed', 'checked_in'].includes(s.status) && (
-        <section className="bg-white border border-[#0A0A0A] p-5 mb-6" aria-labelledby="checkin"><h2 id="checkin" className="text-xl font-bold mb-3">Check-in details</h2>
+        <section className="bg-white border border-[#0A0A0A] p-5 mb-6" aria-labelledby="checkin" data-guide="stay-checkin"><h2 id="checkin" className="text-xl font-bold mb-3">Check-in details</h2>
           {s.checkin ? (
             <dl className="text-sm divide-y divide-gray-100" data-private="checkin">
               {([['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', s.checkin.check_in_time], ['Check-out by', s.checkin.check_out_time]] as Array<[string, string | null]>)
@@ -50,7 +50,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
 
       <StayExtras number={s.number} status={s.status} ops={ops} more={more} sp={sp} />
 
-      {s.offer && <section className="bg-white border border-gray-200 p-5 mb-6"><h2 className="text-xl font-bold mb-3">Price and payments</h2>
+      {s.offer && <section className="bg-white border border-gray-200 p-5 mb-6" data-guide="stay-payments"><h2 className="text-xl font-bold mb-3">Price and payments</h2>
         <dl className="text-sm divide-y divide-gray-100">{s.offer.quote.lines.map((l) => <div key={l.code + l.label} className="py-2 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}
           <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Total</dt><dd className="font-bold">{dollars(s.offer.total_cents, true)}</dd></div>
           <div className="py-2 flex justify-between gap-4"><dt>Received</dt><dd className="font-medium">{dollars(s.paid_cents, true)}</dd></div></dl>

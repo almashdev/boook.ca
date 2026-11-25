@@ -1,0 +1,5 @@
+{ "id": "bk-report-problem", "title": "Report a problem with a page", "summary": "Tell the team what went wrong on a page, in your own words.", "who": ["admin", "sales", "guest_support", "operations", "finance", "crew"], "start": "/staff/bug",
+  "steps": [
+    { "id": "body", "target": "problem-body", "text": "Say what you did and what you saw.", "on": "/staff/bug", "done": { "filled": "problem-body" } },
+    { "id": "send", "target": "problem-send", "text": "Press Send the report. An Admin looks at it.", "on": "/staff/bug", "done": { "clicked": "problem-send" } }
+  ] }
