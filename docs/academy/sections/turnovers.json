@@ -34,51 +34,61 @@
       "prompt": "When do you start a turnover?",
       "options": [
         "Once the guests have left",
+        "Shake the magic 8 ball",
         "Before they leave",
         "The next morning"
       ],
       "answer": 0,
-      "explain": "Starting checks the stay out if nobody has yet."
+      "explain": "Starting checks the stay out if nobody has yet.",
+      "joke": 1
     },
     {
       "prompt": "What must a damage report have?",
       "options": [
         "Only a note",
         "A damage photo and what and where",
-        "Nothing"
+        "Nothing",
+        "Turn the screen upside down"
       ],
       "answer": 1,
-      "explain": "It drives the deposit review."
+      "explain": "It drives the deposit review.",
+      "joke": 3
     },
     {
       "prompt": "What do you press when everything is done?",
       "options": [
         "Send the offer",
+        "Ask the weather app",
         "Release the hold",
         "The place is ready"
       ],
-      "answer": 2,
-      "explain": "The next guests can arrive."
+      "answer": 3,
+      "explain": "The next guests can arrive.",
+      "joke": 1
     },
     {
       "prompt": "How does the crew member learn about a new job?",
       "options": [
+        "Bake a cake and see what happens",
         "An email with the place and the time",
         "A text from their own phone",
         "They guess"
       ],
-      "answer": 0,
-      "explain": "The job is given in the portal."
+      "answer": 1,
+      "explain": "The job is given in the portal.",
+      "joke": 0
     },
     {
       "prompt": "What do the check-out photos decide?",
       "options": [
+        "Restart the whole internet",
         "The next price",
         "The deposit review",
         "Nothing"
       ],
-      "answer": 1,
-      "explain": "A charge after the stay is taken from the hold only with evidence."
+      "answer": 2,
+      "explain": "A charge after the stay is taken from the hold only with evidence.",
+      "joke": 0
     }
   ]
 }
