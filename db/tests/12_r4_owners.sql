@@ -43,6 +43,9 @@ select app.owner_property_save(pg_temp.s(), jsonb_build_object('id', pg_temp.lid
   'bedrooms', '2', 'beds', '2', 'baths', '1', 'max_guests', '4', 'price', '200', 'owner_min', '150', 'owner_max', '300'));
 select test.throws('a price outside the owner''s own limits is refused', $$select app.owner_property_save(pg_temp.s(), jsonb_build_object('id', pg_temp.lid(), 'title', 'Bright Owner Condo', 'price', '400', 'owner_min', '150', 'owner_max', '300'))$$, 'between your lowest');
 select app.owner_photo_add(pg_temp.s(), jsonb_build_object('listing_id', pg_temp.lid(), 'key', 'listings/test/' || n || '.jpg', 'content_type', 'image/jpeg', 'bytes', 1000)) from generate_series(1, 5) n;
+select test.eq('photos still being standardised are not shown: one coming-soon picture (0048)', (select images from app.listing where id = pg_temp.lid()), '["/studio/coming-soon.jpg"]'::jsonb);
+-- the photo job made them to the standard
+update app.listing_photo set std_status = 'done', std_key = 'listings/test/std-' || id || '.jpg' where listing_id = pg_temp.lid();
 select test.eq('the first photo is the cover and the image list follows the photos', (select jsonb_array_length(images) from app.listing where id = pg_temp.lid()), 5);
 select test.eq('a draft photo is not public', app.photo_get((select id from app.listing_photo where listing_id = pg_temp.lid() and is_cover)), null::jsonb);
 select test.ok('its owner sees it', app.photo_get((select id from app.listing_photo where listing_id = pg_temp.lid() and is_cover), pg_temp.s()) is not null);
@@ -105,7 +108,7 @@ update app.booking set status = 'checked_in' where id = (select id from st);
 update app.booking set status = 'checked_out', checked_out_at = now() where id = (select id from st);
 select test.eq('the owner hears the stay ended with their share', (select count(*) from app.notice where code = 'owner_stay_completed'), 1::bigint);
 insert into app.stay_charge (booking_id, kind, amount_cents, reason, status) values ((select id from st), 'damage', 4000, 'Broken lamp', 'captured');
-select pg_temp.door('Fiona', 'staff_do', 'expense_add', jsonb_build_object('listing_id', pg_temp.lid(), 'amount', '25.50', 'category', 'supplies', 'note', 'New towels', 'spent_on', current_date - 38));
+select pg_temp.door('Fiona', 'staff_do', 'expense_add', jsonb_build_object('listing_id', pg_temp.lid(), 'amount', '25.50', 'category', 'supplies', 'note', 'New towels', 'spent_on', current_date - 38, 'paid_with', 'company'));
 create temp table per as select date_trunc('month', current_date - 37)::date as d;
 create temp table stm as select pg_temp.door('Fiona', 'staff_do', 'statement_build', jsonb_build_object('owner_id', pg_temp.oid(), 'period', (select d from per))) as j;
 create function pg_temp.sid() returns uuid language sql as $$ select (j ->> 'id')::uuid from stm $$;
