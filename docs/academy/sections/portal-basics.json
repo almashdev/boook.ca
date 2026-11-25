@@ -33,50 +33,60 @@
       "options": [
         "On the guest sign-in page",
         "Through the Almash hub",
+        "Mail a postcard to the moon",
         "With a shared password"
       ],
       "answer": 1,
-      "explain": "Staff sign in once at the hub, with the second step."
+      "explain": "Staff sign in once at the hub, with the second step.",
+      "joke": 2
     },
     {
       "prompt": "Which page lists everyone waiting on us, longest wait first?",
       "options": [
+        "Ask the vending machine",
         "Activity",
         "Visitors",
         "Unanswered"
       ],
-      "answer": 2,
-      "explain": "Work it from the top."
+      "answer": 3,
+      "explain": "Work it from the top.",
+      "joke": 0
     },
     {
       "prompt": "A to-do on Today must wait until tomorrow. What do you press?",
       "options": [
+        "Restart the whole internet",
         "Snooze a day",
         "Done",
         "Mark all read"
       ],
-      "answer": 0,
-      "explain": "Done is only for handled work."
+      "answer": 1,
+      "explain": "Done is only for handled work.",
+      "joke": 0
     },
     {
       "prompt": "Where do you see today's arrivals and departures?",
       "options": [
         "Leads",
+        "Check under the couch cushions",
         "Now",
         "Settings"
       ],
-      "answer": 1,
-      "explain": "Now also shows money owed and holds to release."
+      "answer": 2,
+      "explain": "Now also shows money owed and holds to release.",
+      "joke": 1
     },
     {
       "prompt": "Something on a page is broken. What do you do?",
       "options": [
         "Ignore it",
         "Text the owner",
+        "Ask the office plant",
         "Report a problem, saying what happened"
       ],
-      "answer": 2,
-      "explain": "An Admin gets a to-do with your report."
+      "answer": 3,
+      "explain": "An Admin gets a to-do with your report.",
+      "joke": 2
     }
   ]
 }

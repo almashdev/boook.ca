@@ -36,60 +36,72 @@
       "options": [
         "Yes, if the guest insists",
         "No",
-        "Only by an Admin"
+        "Only by an Admin",
+        "Blame the printer"
       ],
       "answer": 1,
-      "explain": "Move the dates, remove the block, or decline."
+      "explain": "Move the dates, remove the block, or decline.",
+      "joke": 3
     },
     {
       "prompt": "How many offers can be open on a request?",
       "options": [
         "Two",
         "As many as needed",
+        "Put it in a time capsule for next year",
         "One"
       ],
-      "answer": 2,
-      "explain": "Withdraw the open one before sending another."
+      "answer": 3,
+      "explain": "Withdraw the open one before sending another.",
+      "joke": 2
     },
     {
       "prompt": "What does the guest do on the offer link?",
       "options": [
         "Read the price, sign the agreement and pay",
+        "Do a little dance and hope it fixes itself",
         "Only read the price",
         "Only sign"
       ],
       "answer": 0,
-      "explain": "One page does all three."
+      "explain": "One page does all three.",
+      "joke": 1
     },
     {
       "prompt": "A guest calls to book. Where do you start?",
       "options": [
         "Leads",
         "New request by phone",
+        "Ask the vending machine",
         "Calendar"
       ],
       "answer": 1,
-      "explain": "Take their details; you send the offer on the next page."
+      "explain": "Take their details; you send the offer on the next page.",
+      "joke": 2
     },
     {
       "prompt": "When does a guest receive the address and access code?",
       "options": [
         "With the offer",
         "When they ask",
-        "With a paid, signed stay and a checked ID"
+        "With a paid, signed stay and a checked ID",
+        "Check under the couch cushions"
       ],
       "answer": 2,
-      "explain": "They are private until then."
+      "explain": "They are private until then.",
+      "joke": 3
     },
     {
       "prompt": "A guest signed the agreement on paper. What do you press?",
       "options": [
         "Record a paper signature",
         "Send the offer",
-        "Withdraw"
+        "Withdraw",
+        "Ask the office plant"
       ],
       "answer": 0,
-      "explain": "The stay then shows it as signed."
+      "explain": "The stay then shows it as signed.",
+      "joke": 3
     }
   ]
 }

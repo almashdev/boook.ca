@@ -32,51 +32,61 @@
       "prompt": "How do you greet a caller?",
       "options": [
         "With \"BOOOK, hello\"",
+        "Flip a coin and hope for the best",
         "With the owner's name",
         "With your own name"
       ],
-      "answer": 2,
-      "explain": "The line is shared by several businesses."
+      "answer": 3,
+      "explain": "The line is shared by several businesses.",
+      "joke": 1
     },
     {
       "prompt": "Where can you see a lead's full phone number?",
       "options": [
+        "Restart the whole internet",
         "On the lead itself",
         "In the leads list",
         "Nowhere"
       ],
-      "answer": 0,
-      "explain": "Lists mask numbers; the lead shows them."
+      "answer": 1,
+      "explain": "Lists mask numbers; the lead shows them.",
+      "joke": 0
     },
     {
       "prompt": "A colleague has the lead open now. What do you do?",
       "options": [
         "Call anyway",
         "Check with them before you call or write",
+        "Hum loudly until someone else does it",
         "Delete the lead"
       ],
       "answer": 1,
-      "explain": "Two people should not answer the same person."
+      "explain": "Two people should not answer the same person.",
+      "joke": 2
     },
     {
       "prompt": "Which number does the guest see when you call from the lead?",
       "options": [
         "Your mobile",
         "The owner's number",
-        "The shared number"
+        "The shared number",
+        "Read the manual for a toaster"
       ],
       "answer": 2,
-      "explain": "Your own number is never used."
+      "explain": "Your own number is never used.",
+      "joke": 3
     },
     {
       "prompt": "Where do you write what a caller agreed?",
       "options": [
         "A note on the lead, Save note",
+        "Do a little dance and hope it fixes itself",
         "In your phone",
         "Nowhere"
       ],
       "answer": 0,
-      "explain": "Notes keep the story for the next person."
+      "explain": "Notes keep the story for the next person.",
+      "joke": 1
     }
   ]
 }
