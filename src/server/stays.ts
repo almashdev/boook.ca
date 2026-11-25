@@ -8,6 +8,7 @@ import { env, isProduction } from './env';
 import { queueMail } from './mail';
 import { queuePush } from './push';
 import { logGuestNotice } from './notices';
+import { helcimOnly, startHelcim } from './helcim';
 
 // Stays after the request: offers, payments, deposit holds, reminders and calendar feeds. The database decides every
 // rule and hands back what to email; this side talks to the payment provider and renders the branded emails.
@@ -64,8 +65,9 @@ export async function staffNote(notify: Array<{ email: string }> | undefined, ti
 // ---------------------------------------------------------------- payments
 /** The kit's card processor seam decides (owner rule 2026-11-24: Helcim only, nothing on Stripe): PAYMENTS_PROVIDER is
  *  helcim, off or fake, and production defaults to helcim. A processor with a key missing is off, never half configured;
- *  the fake is never used in production. Helcim counts as off here until BOOOK's own Helcim card page is built (the
- *  stays, deposits and tips paid in its window). Off (null): the offer shows how to pay by Interac e-Transfer. */
+ *  the fake is never used in production. This is the test processor only (payouts, holds and the test page); Helcim's
+ *  card window is src/server/helcim.ts (stays and tips; holds on the card kept from the stay). Neither: the offer shows
+ *  how to pay by Interac e-Transfer. */
 let setup: CardSetup | null | undefined;
 export function payments(): CardSetup | null {
   if (setup !== undefined) return setup;
@@ -76,7 +78,9 @@ export function payments(): CardSetup | null {
   } catch (e) { console.error(`payments are off: ${e instanceof Error ? e.message : 'bad setup'}`); setup = null; }
   return setup;
 }
-export const payProvider = (): 'fake' | null => (payments() ? 'fake' : null);
+export const payProvider = (): 'fake' | 'helcim' | null => (payments() ? 'fake' : helcimOnly() ? 'helcim' : null);
+/** The processor that took a payment, to refund, capture or release it there (null: none, or the test one). */
+export const adapterFor = (provider: string) => { if (provider === 'helcim') return helcimOnly(); const p = payments(); return p && p.mode !== 'fake' ? p.adapter : null; };
 export const webhookSecret = (): string | null => payments()?.webhookSecret ?? null;
 
 interface Start extends MailRow { paid: boolean; payment_id?: string; amount_cents?: number; booking_token: string }
@@ -86,6 +90,12 @@ export async function startPayment(offerToken: string): Promise<{ url: string }>
   const provider = payProvider();
   // cards off: the offer shows the Interac e-Transfer steps (the stay waits until Finance records the payment)
   if (!provider) return { url: `/offer/${offerToken}?pay=etransfer` };
+  const h = provider === 'helcim' ? helcimOnly() : null;
+  if (h && p.payment_id && p.amount_cents) {
+    try { await startHelcim(h, { payment_id: p.payment_id, amount_cents: p.amount_cents, to: p.to, name: p.name, party: p.customer_id ?? p.booking_id, what: `BOOOK stay ${p.number}` }); }
+    catch { throw new Error('provider'); }
+    return { url: `/pay/card/${p.payment_id}?offer=${offerToken}` };
+  }
   await rpc('payment_ref_set', { p_payment: p.payment_id, p_ref: `fake_${p.payment_id}`, p_provider: 'fake' });
   return { url: `/pay/test/${p.payment_id}?offer=${offerToken}` };
 }
@@ -107,10 +117,10 @@ export async function paymentEvent(e: { event_id: string; type: 'paid' | 'failed
 /** After Finance records a refund: send it to the provider when the money came by card there, then record the result. */
 export async function sendRefund(r: MailRow & { refund_id: string; provider: string; payment_intent: string | null; amount_cents: number; amount: string; pending: boolean }, note: string | null): Promise<void> {
   if (r.pending) {
-    const pay = payments();
+    const adapter = adapterFor(r.provider);
     let ok = false, ref: string | null = null;
-    if (pay && pay.mode !== 'fake' && r.payment_intent) {
-      try { const out = await pay.adapter.refund({ paymentIntentId: r.payment_intent, chargeId: null, amountCents: r.amount_cents, idempotencyKey: `refund:${r.refund_id}`, metadata: { refund_id: r.refund_id } }); ok = out.status === 'succeeded' || out.status === 'pending'; ref = out.id; }
+    if (adapter && r.payment_intent) {
+      try { const out = await adapter.refund({ paymentIntentId: r.payment_intent, chargeId: null, amountCents: r.amount_cents, idempotencyKey: `refund:${r.refund_id}`, metadata: { refund_id: r.refund_id } }); ok = out.status === 'succeeded' || out.status === 'pending'; ref = out.id; }
       catch { console.error('a refund was refused by the payment provider'); }
     }
     await rpc('refund_result', { p_refund: r.refund_id, p_ok: ok, p_ref: ref });
@@ -119,9 +129,9 @@ export async function sendRefund(r: MailRow & { refund_id: string; provider: str
   await stayMail('refund_issued', r, `refund:${r.refund_id}`, { amount: r.amount, reason: note });
 }
 export async function releaseHold(r: MailRow & { provider: string; payment_intent: string | null; amount: string }): Promise<void> {
-  const pay = payments();
-  if (r.provider === 'stripe' && pay && pay.mode !== 'fake' && r.payment_intent) {
-    try { await pay.adapter.cancelIntent(r.payment_intent, `release:${r.payment_intent}`); } catch { console.error('a hold could not be released at the provider; it lapses there by itself'); }
+  const adapter = adapterFor(r.provider);
+  if ((r.provider === 'stripe' || r.provider === 'helcim') && adapter && r.payment_intent) {
+    try { await adapter.cancelIntent(r.payment_intent, `release:${r.payment_intent}`); } catch { console.error('a hold could not be released at the provider; it lapses there by itself'); }
   }
   await stayMail('deposit_released', r, `released:${r.booking_id}`, { amount: r.amount });
 }
@@ -147,14 +157,14 @@ export async function placeDeposits(): Promise<{ due: number; held: number }> {
     let ok = false, ref: string | null = null, error: string | null = null;
     if (d.provider === 'fake' && !isProduction()) { ok = true; ref = `fake_hold_${d.booking_id}`; }
     else {
-      const pay = payments();
-      if (!pay || pay.mode === 'fake' || !d.payment_intent) error = 'no card on file';
+      const adapter = adapterFor(d.provider);
+      if (!adapter || !d.payment_intent) error = 'no card on file';
       else try {
         // the card used for the stay, held (never captured here) with the guest away
-        const stay = await pay.adapter.retrieveIntent(d.payment_intent);
+        const stay = await adapter.retrieveIntent(d.payment_intent);
         if (!stay.paymentMethodId || !(stay.customerId ?? d.customer)) error = 'the card used for the stay was not kept';
         else {
-          const hold = await pay.adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: (stay.customerId ?? d.customer)!, paymentMethodId: stay.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number}`,
+          const hold = await adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: (stay.customerId ?? d.customer)!, paymentMethodId: stay.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number}`,
             metadata: { booking_id: d.booking_id, kind: 'deposit_hold' }, idempotencyKey: `hold:${d.booking_id}:${new Date().toISOString().slice(0, 10)}` });
           ok = hold.status === 'requires_capture'; ref = hold.id; error = ok ? null : hold.lastError ?? `the hold is ${hold.status}`;
         }

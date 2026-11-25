@@ -4,7 +4,7 @@ import { putChecked, safeKey } from '@almash/kit/storage';
 import { rpc } from '@/lib/db/repo';
 import { fileStore } from './files';
 import { isProduction } from './env';
-import { payments, releaseHold, type MailRow } from './stays';
+import { adapterFor, releaseHold, type MailRow } from './stays';
 import { standardise } from './stay-set-standard';
 
 // Jobs of the stay set: deposit holds let go once nothing is open (or after the hold days), holds renewed at the card
@@ -28,14 +28,14 @@ export async function renewDeposits(): Promise<{ renewed: number }> {
   let n = 0;
   for (const d of due) {
     let ok = false, ref: string | null = null;
-    const pay = payments();
+    const adapter = adapterFor(d.provider);
     if (d.provider === 'fake' && !isProduction()) { ok = true; ref = `fake_hold_${d.booking_id}_${Date.now()}`; }
-    else if (pay && pay.mode !== 'fake' && d.payment_intent) {
+    else if (adapter && d.payment_intent) {
       try {
-        const old = await pay.adapter.retrieveIntent(d.payment_intent);
+        const old = await adapter.retrieveIntent(d.payment_intent);
         const customer = old.customerId ?? d.customer;
         if (old.paymentMethodId && customer) {
-          const hold = await pay.adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: customer, paymentMethodId: old.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number} (renewed)`,
+          const hold = await adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: customer, paymentMethodId: old.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number} (renewed)`,
             metadata: { booking_id: d.booking_id, kind: 'deposit_hold' }, idempotencyKey: `rehold:${d.payment_id}` });
           ok = hold.status === 'requires_capture'; ref = ok ? hold.id : null;
         }
@@ -44,7 +44,7 @@ export async function renewDeposits(): Promise<{ renewed: number }> {
     const r = await rpc<{ ok: boolean; old_intent?: string | null } | null>('deposit_renewed', { p: { payment_id: d.payment_id, ok, ref } });
     if (r?.ok) {
       n++;
-      if (pay && pay.mode !== 'fake' && r.old_intent) await pay.adapter.cancelIntent(r.old_intent, `release:${r.old_intent}`).catch(() => console.error('an old hold could not be let go; it lapses by itself'));
+      if (adapter && r.old_intent) await adapter.cancelIntent(r.old_intent, `release:${r.old_intent}`).catch(() => console.error('an old hold could not be let go; it lapses by itself'));
     }
   }
   return { renewed: n };

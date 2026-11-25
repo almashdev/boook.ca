@@ -16,7 +16,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
     {rows.length === 0 ? <Empty>No requests here yet. They arrive from the listing pages.</Empty> : (
       <Table head={['Request', 'Place', 'Guest', 'Dates', 'Guests', 'Estimate', 'Status', 'Asked']}>{rows.map((r) => (
         <tr key={r.id} className="border-b border-gray-100">
-          <td className="p-3 font-medium"><Link href={`/staff/requests/${r.id}`} className="underline">{r.number}</Link></td><td className="p-3">{r.listing}</td><td className="p-3">{r.customer}</td>
+          <td className="p-3 font-medium"><Link href={`/staff/requests/${r.id}`} className="underline" data-guide="request-open">{r.number}</Link></td><td className="p-3">{r.listing}</td><td className="p-3">{r.customer}</td>
           <td className="p-3 whitespace-nowrap">{r.check_in} to {r.check_out} {r.conflicts > 0 && <Badge tone="warn">Dates clash</Badge>}</td><td className="p-3">{r.guests}</td><td className="p-3">{dollars(r.estimate_cents)}</td>
           <td className="p-3"><Badge tone={statusTone(r.status)}>{words(r.status)}</Badge></td><td className="p-3 whitespace-nowrap">{when(r.placed_at)}</td>
         </tr>))}</Table>)}

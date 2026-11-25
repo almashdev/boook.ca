@@ -1,0 +1,7 @@
+{ "id": "bk-send-offer", "title": "Answer a stay request with an offer", "summary": "Open a guest's request, check the price and send the offer to sign and pay.", "who": ["admin", "sales", "guest_support"], "start": "/staff/requests",
+  "steps": [
+    { "id": "open-list", "text": "Open Requests: the newest are at the top.", "on": "/staff/requests", "href": "/staff/requests", "done": { "route": "/staff/requests/*" }, "skipIfDone": true },
+    { "id": "open", "target": "request-open", "text": "Press a request number to open it.", "on": "/staff/requests", "done": { "route": "/staff/requests/*" } },
+    { "id": "message", "target": "offer-message", "text": "Check the dates and the price. Add a short message for the guest if it helps.", "on": "/staff/requests/*" },
+    { "id": "send", "target": "offer-send", "text": "Press Send the offer. The guest signs and pays on one page.", "on": "/staff/requests/*", "done": { "clicked": "offer-send" } }
+  ] }

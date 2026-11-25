@@ -13,7 +13,7 @@ export default async function TurnoversPage({ searchParams }: { searchParams: Pr
   const list = (rs: Row[]) => (
     <Table head={['Place', 'Ready by', 'Status', 'Checklist', 'Photos', 'Crew']}>{rs.map((r) => (
       <tr key={r.id} className="border-b border-[var(--line)]">
-        <td className="p-3"><Link href={`/staff/turnovers/${r.id}`} className="underline font-medium">{r.listing}</Link><span className="block text-xs text-[var(--text-2)]">{r.location}, after {r.number}</span></td>
+        <td className="p-3"><Link href={`/staff/turnovers/${r.id}`} className="underline font-medium" data-guide="turnover-open">{r.listing}</Link><span className="block text-xs text-[var(--text-2)]">{r.location}, after {r.number}</span></td>
         <td className="p-3 whitespace-nowrap">{when(r.due_at)}</td>
         <td className="p-3"><Badge tone={r.status === 'started' ? 'gold' : r.status === 'done' ? (r.damage_found ? 'warn' : 'dark') : 'plain'}>{r.damage_found ? 'done, damage found' : words(r.status)}</Badge></td>
         <td className="p-3">{r.ticked} of {r.items}</td><td className="p-3">{r.photos}</td><td className="p-3">{r.assignee ?? 'Nobody yet'}{r.mine ? ' (you)' : ''}</td></tr>))}</Table>);
