@@ -24,6 +24,77 @@
           ]
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "From ID to check-in details.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Releasing check-in details",
+            "alt": "Four steps: the guest sends ID, staff check it against the stay, the stay is paid and signed, the details open",
+            "steps": [
+              {
+                "icon": "card",
+                "label": "The guest sends ID"
+              },
+              {
+                "icon": "search",
+                "label": "Check it against the stay"
+              },
+              {
+                "icon": "doc",
+                "label": "Paid and signed"
+              },
+              {
+                "icon": "key",
+                "label": "The details open"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Handling guest details.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Guest privacy",
+            "alt": "Do send the link to the stay; do not paste a guest's phone in a chat",
+            "pairs": [
+              {
+                "do": "Send the link to the stay",
+                "dont": "Paste a phone number in a chat"
+              },
+              {
+                "do": "Ask again, saying what is wrong",
+                "dont": "Approve an ID that does not match"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What stays private.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Private, always",
+            "alt": "The exact address, the access code and contact details in activity lines",
+            "items": [
+              {
+                "icon": "home",
+                "text": "The exact address"
+              },
+              {
+                "icon": "key",
+                "text": "The access code"
+              },
+              {
+                "icon": "eye",
+                "text": "Contact details in activity"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -32,60 +103,50 @@
       "options": [
         "Approve it",
         "Ignore it",
-        "Mail a postcard to the moon",
         "Ask for it again, saying what is wrong"
       ],
-      "answer": 3,
-      "explain": "The guest reads your reason and sends it again.",
-      "joke": 2
+      "answer": 2,
+      "explain": "The guest reads your reason and sends it again."
     },
     {
       "prompt": "When are the check-in details released?",
       "options": [
-        "Wait for a sign from the stars",
         "After the ID is checked, on a paid, signed stay",
         "With the offer",
         "When the request arrives"
       ],
-      "answer": 1,
-      "explain": "ID comes first.",
-      "joke": 0
+      "answer": 0,
+      "explain": "ID comes first."
     },
     {
       "prompt": "How long is a guest's ID kept?",
       "options": [
-        "Ask the coffee machine for advice",
         "Forever",
         "Until its keeping time ends after the stay",
         "One hour"
       ],
-      "answer": 2,
-      "explain": "It is removed after the stay.",
-      "joke": 0
+      "answer": 1,
+      "explain": "It is removed after the stay."
     },
     {
       "prompt": "Is a listing's exact address shown on the public site?",
       "options": [
-        "Wait until the rubber duck answers",
         "Yes",
         "Only on weekends",
         "No"
       ],
-      "answer": 3,
-      "explain": "It is private until a paid, signed stay.",
-      "joke": 0
+      "answer": 2,
+      "explain": "It is private until a paid, signed stay."
     },
     {
       "prompt": "A colleague asks for a guest's phone in a chat. What do you send?",
       "options": [
         "The link to the stay",
         "The number",
-        "A screenshot",
-        "Whisper it to a houseplant"
+        "A screenshot"
       ],
       "answer": 0,
-      "explain": "Personal details stay in the portal.",
-      "joke": 3
+      "explain": "Personal details stay in the portal."
     }
   ]
 }

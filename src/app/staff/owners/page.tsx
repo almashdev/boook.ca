@@ -14,6 +14,7 @@ export default async function OwnersPage({ searchParams }: { searchParams: Promi
   const sales = staff.role === 'sales' || staff.role === 'admin';
   return (<>
     <Head title="Owners" lead="Applications, properties to review and every property owner." />
+    <p className="text-sm mb-4"><Link className="underline" href="/staff/owners/onboarding">Owner onboarding board: every property step by step</Link></p>
     <Flash sp={sp} />
     <Card title={`Applications (${o.applications.length})`}>
       {o.applications.length === 0 ? <Empty>No open applications. They arrive from the list your property page.</Empty> : (

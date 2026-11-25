@@ -94,6 +94,18 @@ sort: 1
 
 > Watch out: An owner never sees a guest's contact details, the taxes or the cleaning fee. Do not send them by email either.
 
+6. **Owner onboarding** (the board linked at the top of Owners) shows every owner's property by step: the details, photos, agreement sent, agreement signed, sent for review, checked and live. Each row says the next action, whose it is and how many days it has waited.
+7. Sales: when it is the owner's turn, open **Call script** and call, or press **Send a nudge** (once a day). A step that waits more than three days alerts the Admins and gives Sales a To do.
+8. An Admin can use **Mark this step** (done or not needed) with a short note, for example an agreement signed on paper.
+
+## Monthly check-ins on long stays {#checkins}
+> blurb: A short visit about once a month on stays of 28 nights or more.
+
+1. A stay of 28 nights or more gets a check-in about every 30 days. The guest is asked, never required and never charged, to pick a time on their stay page.
+2. **Check-ins** lists what is booked, overdue and waiting for a time. Open one to see the address and the time; after a call you can set the time with **Save the time**.
+3. At the place: add the photos (at least four) with **Add photos**, answer every checklist line Yes or No, and press **The visit is done**. A No or damage opens a repair To do for Operations.
+4. Not needed this month? Write why and press **Skip this visit**.
+
 ## Statements, payouts and expenses (Finance) {#statements}
 > blurb: Monthly owner statements and money out.
 

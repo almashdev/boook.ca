@@ -58,5 +58,7 @@ export const JOBS: readonly Job[] = [
   { name: 'indexnow', every: 5, run: indexNow },
   { name: 'line', every: 10, run: () => syncLine() },
   { name: 'ledger', every: 1, run: () => postLedger() },
+  { name: 'checkins', every: 5, run: () => rpc('checkins_tick') },
+  { name: 'owner-stages', every: 15, run: () => rpc('owner_stages_tick') },
   { name: 'housekeeping', every: 15, run: () => rpc('tick_housekeeping') }
 ];

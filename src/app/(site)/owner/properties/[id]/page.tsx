@@ -5,6 +5,8 @@ import { DbRefusal, rpc } from '@/lib/db/repo';
 import { Box, btn, btnGold, btnLine, day, field, money, Note, OwnerPage, STATUS } from '@/features/owner/ui';
 import { offlineAsk, ownStay, ownStayCancel, photoChange, propertySave, propertySubmit } from '@/server/actions/owner';
 import { requireOwner } from '@/server/owners';
+import type { Track } from '@almash/kit/steps';
+import { OwnerSteps } from '@/features/steps/OwnerSteps';
 
 type Property = { id: string; title: string; status: string; review: string; review_note: string | null; slug: string; address: string; description: string | null; bedrooms: number | null; beds: number | null; baths: number | null;
   max_guests: number; amenities: string[] | null; house_rules: string | null; price_cents: number; owner_min_cents: number | null; owner_max_cents: number | null; blockers: string[]; min_photos: number;
@@ -18,12 +20,14 @@ export default async function PropertyPage({ params, searchParams }: { params: P
   const { guest, home } = await requireOwner(`/owner/properties/${id}`);
   const sp = await searchParams;
   const p = await rpc<Property>('owner_property', { p_session: guest.session, p: { id } }).catch((e) => { if (e instanceof DbRefusal) notFound(); throw e; });
+  const steps = await rpc<Track>('owner_stages', { p_session: guest.session, p_listing: id }).catch(() => null);
   const editable = p.review === 'draft' || p.review === 'changes';
   const today = new Date().toISOString().slice(0, 10);
   return (
     <OwnerPage title={p.title} lead={`${p.address}. ${STATUS[p.status === 'live' ? 'live' : p.review] ?? p.review}.`} current="/owner" unread={home.unread}>
       <Note sp={sp} />
       {p.review === 'changes' && p.review_note && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm"><strong>Our team asked for changes:</strong> {p.review_note}</p>}
+      {steps && steps.stage && <Box title="Your steps to go live"><OwnerSteps t={steps} viewer="owner" /></Box>}
       {p.status !== 'live' && (
         <Box title="Before it goes live">
           {p.blockers.length === 0 ? <p>Everything is in. {p.review === 'submitted' ? 'Our team is reviewing it now.' : 'Send it for review.'}</p> : <ul className="list-disc pl-6 text-gray-700">{p.blockers.map((b) => <li key={b}>{b}</li>)}</ul>}

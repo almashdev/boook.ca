@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { dollars } from '@/lib/money';
 import { rpc } from '@/lib/db/repo';
-import { askCancel, secondContact } from '@/server/actions/guest';
+import { askCancel, checkinPick, secondContact } from '@/server/actions/guest';
 import { requireGuest } from '@/server/guest';
 import { STATUS_WORDS } from '@/features/site/stay-words';
 import { dayClock } from '@/lib/clock';
@@ -17,6 +17,8 @@ interface Stay { number: string; status: string; check_in: string; check_out: st
   checkin: { address: string | null; access_code: string | null; access_notes: string | null; check_in_time: string; check_out_time: string } | null; checkin_opens_at: string }
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Damage deposit hold', tip: 'Tip for the team' };
 const at = (iso: string) => dayClock(iso);
+type Checkin = { settings: { enabled: boolean; interval_days: number }; visits: Array<{ id: string; seq: number; status: string; due_on: string; slot_at: string | null; done_at: string | null }>;
+  next: { id: string; seq: number; status: string; due_on: string; slot_at: string | null; slots: string[] } | null };
 
 // One stay for its guest. The address and the way in appear here only for a signed, paid stay inside the check-in
 // window; they are never kept on the device.
@@ -26,6 +28,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
   const g = await requireGuest(`/account/stays/${number}`);
   const [s, ops, more] = await Promise.all([rpc<Stay | null>('account_stay', { p_session: g.session, p_number: number }), rpc<StayOps | null>('account_stay_ops', { p_session: g.session, p_number: number }).catch(() => null),
     rpc<StayMore | null>('account_stay_more', { p_session: g.session, p_number: number }).catch(() => null)]);
+  const ci = ['confirmed', 'checked_in'].includes(s?.status ?? '') ? await rpc<Checkin | null>('account_checkin', { p_session: g.session, p_number: number }).catch(() => null) : null;
   if (!s) notFound();
   const open = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(s.status);
   return (
@@ -46,6 +49,19 @@ export default async function StayPage({ params, searchParams }: { params: Promi
                 .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium text-right whitespace-pre-line">{v}</dd></div>)}
             </dl>) : <p className="text-sm text-gray-700">The address and how to get in appear here and arrive by email from {at(s.checkin_opens_at)}.</p>}
           <p className="text-sm mt-3"><a href={`/api/booking-ics/${s.token}`} className="underline">Add the stay to my calendar</a></p>
+        </section>)}
+
+      {ci && ci.visits.length > 0 && (
+        <section className="bg-white border border-gray-200 p-5 mb-6" aria-labelledby="visits" data-guide="stay-checkin-visit"><h2 id="visits" className="text-xl font-bold mb-1">Monthly check-in</h2>
+          <p className="text-sm text-gray-700 mb-3">You are with us a while, so our team looks in about every {ci.settings.interval_days} days to check all is well and fix anything that needs it. It takes about 15 minutes and costs nothing.</p>
+          {ci.next && (ci.next.slot_at
+            ? <p className="text-sm mb-3"><strong>Booked:</strong> {at(ci.next.slot_at)}. You can change it below.</p>
+            : <p className="text-sm mb-3">Your next check-in is due around {ci.next.due_on}. Pick a time that suits you.</p>)}
+          {ci.next && ci.next.slots.length > 0 && <form action={checkinPick} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="number" value={s.number} /><input type="hidden" name="visit" value={ci.next.id} />
+            <label className="text-sm" htmlFor="ci-at">A time<select id="ci-at" name="at" defaultValue={ci.next.slot_at ?? ci.next.slots[0]} className="block border border-gray-300 p-2 text-sm">{ci.next.slots.map((t) => <option key={t} value={t}>{at(t)}</option>)}</select></label>
+            <button className="px-4 py-2 bg-[#0A0A0A] text-white text-sm font-medium">{ci.next.slot_at ? 'Change the time' : 'Book this time'}</button></form>}
+          {ci.next && ci.next.slots.length === 0 && <p className="text-sm text-gray-700">Times open five days before the visit is due. Reply to our email if you would like another day.</p>}
+          {ci.visits.some((v) => v.status === 'done') && <p className="text-sm text-gray-600 mt-3">Done: {ci.visits.filter((v) => v.status === 'done').map((v) => at(v.done_at!)).join(', ')}.</p>}
         </section>)}
 
       <StayExtras number={s.number} status={s.status} ops={ops} more={more} sp={sp} />

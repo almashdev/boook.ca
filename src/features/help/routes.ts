@@ -15,12 +15,12 @@ export const STAFF: Record<string, string> = {
   'academy/[slug]': 'getting-started', owners: 'owners', 'owners/[id]': 'owners', 'owners/listing/[id]': 'owners', approvals: 'money', statements: 'statements', 'statements/[id]': 'statements',
   payouts: 'statements', expenses: 'statements', partners: 'partners', issues: 'guest-care', 'issues/[id]': 'guest-care', inbox: 'guest-care', 'inbox/[id]': 'guest-care',
   maintenance: 'upkeep', reviews: 'upkeep', turnovers: 'upkeep', 'turnovers/[id]': 'upkeep', pay: 'pay', commissions: 'pay', payroll: 'pay', company: 'pay',
-  tips: 'tips', social: 'tips', accounting: 'tips'
+  tips: 'tips', social: 'tips', accounting: 'tips', checkins: 'checkins', 'checkins/[id]': 'checkins', 'owners/onboarding': 'owners'
 };
-export const CREW: Record<string, string> = { turnovers: 'turnover', 'turnovers/[id]': 'turnover', alerts: 'getting-started', bug: 'trouble', guide: 'getting-started', academy: 'getting-started', 'academy/[slug]': 'getting-started', pay: 'getting-started' };
+export const CREW: Record<string, string> = { turnovers: 'turnover', 'turnovers/[id]': 'turnover', checkins: 'checkin-visit', 'checkins/[id]': 'checkin-visit', alerts: 'getting-started', bug: 'trouble', guide: 'getting-started', academy: 'getting-started', 'academy/[slug]': 'getting-started', pay: 'getting-started' };
 export const ADMIN: Record<string, string> = {
   '': 'getting-started', listings: 'listings', 'listings/[id]': 'listings', taxes: 'taxes', seo: 'seo', settings: 'settings', staff: 'settings', health: 'trouble', logs: 'trouble', email: 'trouble',
-  academy: 'academy', deck: 'getting-started', kpis: 'settings', rewards: 'settings', terms: 'terms'
+  academy: 'academy', deck: 'getting-started', investors: 'academy', kpis: 'settings', rewards: 'settings', terms: 'terms'
 };
 export const OWNER: Record<string, string> = {
   '': 'account', properties: 'add', 'properties/new': 'add', 'properties/[id]': 'live', 'not-yet': 'live', stays: 'stays', statements: 'money', 'statements/[id]': 'money', payouts: 'money',
