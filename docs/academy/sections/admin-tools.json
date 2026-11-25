@@ -32,50 +32,60 @@
       "options": [
         "Yes",
         "Only with a real photo",
+        "Draw it in the sand at the beach",
         "No"
       ],
-      "answer": 2,
-      "explain": "It shows a stock photo and says so."
+      "answer": 3,
+      "explain": "It shows a stock photo and says so.",
+      "joke": 2
     },
     {
       "prompt": "You change a tax rate. Which offers use it?",
       "options": [
         "New offers only",
+        "Leave it to the office ghost",
         "Every offer already sent",
         "None"
       ],
       "answer": 0,
-      "explain": "Resend an offer to use the new rate."
+      "explain": "Resend an offer to use the new rate.",
+      "joke": 1
     },
     {
       "prompt": "When does a city get place pages?",
       "options": [
         "Always",
+        "Ask the coffee machine for advice",
         "When a type has 3 real, live properties there",
         "When an Admin writes one"
       ],
-      "answer": 1,
-      "explain": "No thin pages."
+      "answer": 2,
+      "explain": "No thin pages.",
+      "joke": 1
     },
     {
       "prompt": "Where are people and roles managed?",
       "options": [
         "Settings",
         "Listings",
+        "Close your eyes and click anywhere",
         "The Almash hub"
       ],
-      "answer": 2,
-      "explain": "Ending someone there ends their access here at once."
+      "answer": 3,
+      "explain": "Ending someone there ends their access here at once.",
+      "joke": 2
     },
     {
       "prompt": "Can a log row be removed?",
       "options": [
         "No",
         "Yes, by an Admin",
-        "After a week"
+        "After a week",
+        "Do a little dance and hope it fixes itself"
       ],
       "answer": 0,
-      "explain": "Logs are a permanent record."
+      "explain": "Logs are a permanent record.",
+      "joke": 3
     }
   ]
 }

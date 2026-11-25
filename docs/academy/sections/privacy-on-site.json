@@ -27,52 +27,62 @@
     {
       "prompt": "May you share an access code with a friend who helps you?",
       "options": [
+        "Let the office cat decide",
         "No",
         "Yes",
         "Only by text"
       ],
-      "answer": 0,
-      "explain": "Codes are private."
+      "answer": 1,
+      "explain": "Codes are private.",
+      "joke": 0
     },
     {
       "prompt": "The guests are still in the house at the job time. What do you do?",
       "options": [
+        "Wait for a sign from the stars",
         "Go in anyway",
         "Wait and tell Operations",
         "Leave for the day"
       ],
-      "answer": 1,
-      "explain": "Start only once they have left."
+      "answer": 2,
+      "explain": "Start only once they have left.",
+      "joke": 0
     },
     {
       "prompt": "What do your photos show?",
       "options": [
         "The guests",
+        "Turn the screen upside down",
         "The neighbours",
         "Every room as you leave it"
       ],
-      "answer": 2,
-      "explain": "Photos prove the place is ready."
+      "answer": 3,
+      "explain": "Photos prove the place is ready.",
+      "joke": 1
     },
     {
       "prompt": "The access code does not work. What do you do?",
       "options": [
+        "Close your eyes and click anywhere",
         "Call the shared line and tell Operations",
         "Force the door",
         "Go home"
       ],
-      "answer": 0,
-      "explain": "Operations handles access."
+      "answer": 1,
+      "explain": "Operations handles access.",
+      "joke": 0
     },
     {
       "prompt": "Where may the address be posted?",
       "options": [
         "On social media",
         "Nowhere",
+        "Ask the vending machine",
         "In a group chat"
       ],
       "answer": 1,
-      "explain": "It stays private."
+      "explain": "It stays private.",
+      "joke": 2
     }
   ]
 }

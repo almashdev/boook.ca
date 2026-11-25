@@ -32,50 +32,60 @@
       "options": [
         "Approve it",
         "Ignore it",
+        "Mail a postcard to the moon",
         "Ask for it again, saying what is wrong"
       ],
-      "answer": 2,
-      "explain": "The guest reads your reason and sends it again."
+      "answer": 3,
+      "explain": "The guest reads your reason and sends it again.",
+      "joke": 2
     },
     {
       "prompt": "When are the check-in details released?",
       "options": [
+        "Wait for a sign from the stars",
         "After the ID is checked, on a paid, signed stay",
         "With the offer",
         "When the request arrives"
       ],
-      "answer": 0,
-      "explain": "ID comes first."
+      "answer": 1,
+      "explain": "ID comes first.",
+      "joke": 0
     },
     {
       "prompt": "How long is a guest's ID kept?",
       "options": [
+        "Ask the coffee machine for advice",
         "Forever",
         "Until its keeping time ends after the stay",
         "One hour"
       ],
-      "answer": 1,
-      "explain": "It is removed after the stay."
+      "answer": 2,
+      "explain": "It is removed after the stay.",
+      "joke": 0
     },
     {
       "prompt": "Is a listing's exact address shown on the public site?",
       "options": [
+        "Wait until the rubber duck answers",
         "Yes",
         "Only on weekends",
         "No"
       ],
-      "answer": 2,
-      "explain": "It is private until a paid, signed stay."
+      "answer": 3,
+      "explain": "It is private until a paid, signed stay.",
+      "joke": 0
     },
     {
       "prompt": "A colleague asks for a guest's phone in a chat. What do you send?",
       "options": [
         "The link to the stay",
         "The number",
-        "A screenshot"
+        "A screenshot",
+        "Whisper it to a houseplant"
       ],
       "answer": 0,
-      "explain": "Personal details stay in the portal."
+      "explain": "Personal details stay in the portal.",
+      "joke": 3
     }
   ]
 }
