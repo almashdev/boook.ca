@@ -5,6 +5,7 @@ import { LiveRefresh } from './LiveRefresh';
 import { StuckHelp } from '@/features/help/StuckHelp';
 import { Assistant } from '@/features/assistant/Assistant';
 import { dayClock } from '@/lib/clock';
+import { BugOverPopup } from '@almash/kit/ui/bug-over-popup';
 
 // The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
 // BOOOK's brand values set in globals.css: black, gold and sand, square corners. No colour is typed here: every part
@@ -40,7 +41,8 @@ export function Shell({ role, current, children }: { role: Role; current: string
         </nav>
       </header>
       <main className="portal-main mx-auto max-w-7xl px-4 py-6">{children}</main>
-      <footer className="mx-auto max-w-7xl px-4 pb-8 text-sm text-[var(--text-2)]"><Link href={`/staff/bug?page=${encodeURIComponent(current)}`} className="underline">Report a problem with this page</Link></footer>
+      <footer className="mx-auto max-w-7xl px-4 pb-8 text-sm text-[var(--text-2)]"><Link href={`/staff/bug?page=${encodeURIComponent(current)}`} className="underline" data-bug-report-link>Report a problem with this page</Link></footer>
+      <BugOverPopup href="/staff/bug" trigger="[data-bug-report-link]" label="Report a problem" />
       <LiveRefresh />
       <StuckHelp role={role} />
       {role !== 'crew' && <Assistant route={current} />}

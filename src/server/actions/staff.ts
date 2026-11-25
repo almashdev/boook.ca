@@ -166,6 +166,8 @@ export async function ownerApprove(f: FormData) {
   });
 }
 export async function ownerUpdate(f: FormData) { return run(f, 'admin_do', 'owner_update', { id: s(f, 'id'), fee_pct: s(f, 'fee_pct'), fee_reason: s(f, 'fee_reason'), status: s(f, 'status'), company: s(f, 'company'), notes: s(f, 'notes') }); }
+/** One tap: remind the owner to sign the agreement waiting for them. */
+export async function agreementRemind(f: FormData) { return run(f, 'staff_do', 'agreement_remind', { owner_id: s(f, 'owner_id') }); }
 export async function agreementSend(f: FormData) { return run(f, 'staff_do', 'agreement_send', { owner_id: s(f, 'owner_id'), listing_id: s(f, 'listing_id'), fee_pct: s(f, 'fee_pct'), reason: s(f, 'reason') }); }
 export async function listingReview(f: FormData) { return run(f, 'staff_do', 'listing_review', { id: s(f, 'id'), decision: s(f, 'decision'), note: s(f, 'note') }); }
 export async function listingOwner(f: FormData) { return run(f, 'admin_do', 'listing_owner', { listing_id: s(f, 'listing_id'), owner_id: s(f, 'owner_id') }); }
@@ -192,8 +194,10 @@ export async function statementBuild(f: FormData) { return run(f, 'staff_do', 's
 export async function statementSend(f: FormData) { return run(f, 'staff_do', 'statement_send', { id: s(f, 'id'), note: s(f, 'note') }); }
 export async function statementVoid(f: FormData) { return run(f, 'staff_do', 'statement_void', { id: s(f, 'id'), reason: s(f, 'reason') }); }
 export async function expenseAdd(f: FormData) {
-  return run(f, 'staff_do', 'expense_add', { listing_id: s(f, 'listing_id'), amount: s(f, 'amount'), category: s(f, 'category'), note: s(f, 'note'), spent_on: s(f, 'spent_on'), charge_owner: f.get('charge_owner') === 'on' });
+  return run(f, 'staff_do', 'expense_add', { listing_id: s(f, 'listing_id'), amount: s(f, 'amount'), category: s(f, 'category'), note: s(f, 'note'), spent_on: s(f, 'spent_on'), charge_owner: f.get('charge_owner') === 'on', paid_with: s(f, 'paid_with') });
 }
+/** Finance pays back an expense paid with someone's own money, or declines it with the reason (the person is told). */
+export async function reimbursementDecide(f: FormData) { return run(f, 'staff_do', 'reimbursement_decide', { id: s(f, 'id'), decision: s(f, 'decision'), reason: s(f, 'reason') }); }
 export async function expenseVoid(f: FormData) { return run(f, 'staff_do', 'expense_void', { id: s(f, 'id') }); }
 export async function payoutHold(f: FormData) { return run(f, 'staff_do', 'payout_hold', { id: s(f, 'id'), hold: s(f, 'hold') !== 'false', reason: s(f, 'reason') }); }
 export async function payoutManual(f: FormData) { return run(f, 'staff_do', 'payout_manual', { id: s(f, 'id'), reference: s(f, 'reference') }); }
