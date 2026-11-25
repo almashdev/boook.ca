@@ -21,68 +21,125 @@
           ]
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Arriving at a place.",
+          "visual": {
+            "kind": "flow",
+            "heading": "On site",
+            "alt": "Three steps: check the guests have left, start the job, photograph every room as you leave it",
+            "steps": [
+              {
+                "icon": "home",
+                "label": "The guests have left"
+              },
+              {
+                "icon": "check",
+                "label": "Start the job"
+              },
+              {
+                "icon": "camera",
+                "label": "Photograph every room"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "The address and the code.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Private details",
+            "alt": "Do call the shared line if the code fails; do not share the code with anyone",
+            "pairs": [
+              {
+                "do": "Call the shared line and tell Operations",
+                "dont": "Ask a neighbour for help"
+              },
+              {
+                "do": "Keep the code to yourself",
+                "dont": "Write it where others see it"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Never posted.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Private, always",
+            "alt": "The access code, the exact address and guests' things",
+            "items": [
+              {
+                "icon": "key",
+                "text": "The access code"
+              },
+              {
+                "icon": "home",
+                "text": "The address"
+              },
+              {
+                "icon": "eye",
+                "text": "Guests' belongings"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
     {
       "prompt": "May you share an access code with a friend who helps you?",
       "options": [
-        "Let the office cat decide",
         "No",
         "Yes",
         "Only by text"
       ],
-      "answer": 1,
-      "explain": "Codes are private.",
-      "joke": 0
+      "answer": 0,
+      "explain": "Codes are private."
     },
     {
       "prompt": "The guests are still in the house at the job time. What do you do?",
       "options": [
-        "Wait for a sign from the stars",
         "Go in anyway",
         "Wait and tell Operations",
         "Leave for the day"
       ],
-      "answer": 2,
-      "explain": "Start only once they have left.",
-      "joke": 0
+      "answer": 1,
+      "explain": "Start only once they have left."
     },
     {
       "prompt": "What do your photos show?",
       "options": [
         "The guests",
-        "Turn the screen upside down",
         "The neighbours",
         "Every room as you leave it"
       ],
-      "answer": 3,
-      "explain": "Photos prove the place is ready.",
-      "joke": 1
+      "answer": 2,
+      "explain": "Photos prove the place is ready."
     },
     {
       "prompt": "The access code does not work. What do you do?",
       "options": [
-        "Close your eyes and click anywhere",
         "Call the shared line and tell Operations",
         "Force the door",
         "Go home"
       ],
-      "answer": 1,
-      "explain": "Operations handles access.",
-      "joke": 0
+      "answer": 0,
+      "explain": "Operations handles access."
     },
     {
       "prompt": "Where may the address be posted?",
       "options": [
         "On social media",
         "Nowhere",
-        "Ask the vending machine",
         "In a group chat"
       ],
       "answer": 1,
-      "explain": "It stays private.",
-      "joke": 2
+      "explain": "It stays private."
     }
   ]
 }

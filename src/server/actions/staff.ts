@@ -138,6 +138,20 @@ export async function turnoverAssign(f: FormData) {
     if (typeof r.email === 'string') await staffNote([{ email: r.email }], `Turnover for you: ${String(r.listing)}`, `You have a turnover at ${String(r.listing)}, to be done by ${new Date(String(r.due_at)).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })}.`, `/staff/turnovers/${String(r.id)}`, `turnover:${String(r.id)}:${r.email}`);
   });
 }
+// Monthly check-in visits for long stays and the owner onboarding board (0055)
+export async function checkinBook(f: FormData) { return run(f, 'staff_do', 'checkin', { op: 'book', id: s(f, 'id'), at: s(f, 'at') }); }
+export async function checkinSkip(f: FormData) { return run(f, 'staff_do', 'checkin', { op: 'skip', id: s(f, 'id'), reason: s(f, 'reason') }); }
+export async function checkinComplete(f: FormData) {
+  const items = f.getAll('item').map(String);
+  const checklist = Object.fromEntries(items.map((i) => [i, f.get(`ok:${i}`) === 'yes']));
+  return run(f, 'staff_do', 'checkin', { op: 'complete', id: s(f, 'id'), checklist, damage_found: f.get('damage') === 'on', notes: s(f, 'notes') });
+}
+export async function checkinSettings(f: FormData) {
+  return run(f, 'admin_do', 'checkin_settings', { enabled: f.get('enabled') === 'on', min_nights: Number(s(f, 'min_nights')), interval_days: Number(s(f, 'interval_days')), lead_days: Number(s(f, 'lead_days')),
+    day_start: Number(s(f, 'day_start')), day_end: Number(s(f, 'day_end')), photo_min: Number(s(f, 'photo_min')), checklist: s(f, 'checklist').split('\n').map((x) => x.trim()).filter(Boolean) });
+}
+export async function ownerNudge(f: FormData) { return run(f, 'staff_do', 'owner_nudge', { listing_id: s(f, 'listing_id') }); }
+export async function ownerStageOverride(f: FormData) { return run(f, 'admin_do', 'owner_stage_override', { listing_id: s(f, 'listing_id'), code: s(f, 'code'), status: s(f, 'status'), note: s(f, 'note') }); }
 export async function turnoverStart(f: FormData) { return run(f, 'staff_do', 'turnover_start', { id: s(f, 'id') }); }
 export async function turnoverCheck(f: FormData) { return run(f, 'staff_do', 'turnover_check', { id: s(f, 'id'), i: Number(s(f, 'i')), done: s(f, 'done') !== 'false', problem: s(f, 'problem') === 'true', note: s(f, 'note') }); }
 export async function turnoverDone(f: FormData) { return run(f, 'staff_do', 'turnover_done', { id: s(f, 'id'), damage: f.get('damage') === 'on', notes: s(f, 'notes') }); }

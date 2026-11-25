@@ -25,6 +25,13 @@ sort: 3
 
 > Watch out: The access code and the address are private. Never share them or post them anywhere.
 
+## Do a monthly check-in {#checkin-visit}
+> blurb: A short visit on a long stay, about once a month.
+
+1. Open **Check-ins** and the visit for today. The address and the time are at the top.
+2. Add at least four photos with **Add photos**, answer every checklist line Yes or No, and press **The visit is done**.
+3. Not needed this month? Write why and press **Skip this visit**.
+
 ## Report a repair {#repair}
 > blurb: Something broken? Send it to Operations from the job.
 

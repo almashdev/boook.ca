@@ -1,0 +1,7 @@
+# 0055 check-ins and owner stages (round 4)
+
+From CarmaCars 4000 to 4002 (monthly check-in visits) and 4510 to 4513 (the owner pipeline), through the kit templates `sql/checkins.sql.tmpl` and `sql/steps.sql.tmpl` (kit 0.1.8).
+
+- Check-ins: a stay of 28 nights or more (confirmed or checked in) gets a visit about every 30 days. The guest picks a time on their stay page (`account_checkin`, `account_checkin_pick`); Operations, guest support or the crew visit with the property checklist and at least four photos (`/staff/checkins`, `/api/staff/checkin-photo`, door `checkin_queue`, `checkin_visit`, `checkin`). A No or damage opens a repair To do. Notices `checkin_visit_due`, `checkin_visit_followup`, `checkin_visit_booked` (type Reminders), a To do and an alert for Operations on the day. Settings in `app.checkin_setting` (Admin, on the Check-ins page). Job `checkins` every 5 minutes.
+- Owner stages: one pipeline per owner's property (details, photos, agreement sent, agreement signed, sent for review, checked and live), `app.step_facts` and `app.step_subjects` answer from the listing, the agreements and the photos. Notices `owner_property_step`, `owner_property_nudge`, `owner_property_live` (type Your property), To dos for Sales and Operations, stall alert `owner_stage_stalled`. Board `/staff/owners/onboarding` (Sales, Operations, guest support; nudge; Admin override), the owner's track on the property page. Job `owner-stages` every 15 minutes.
+- Tests: `db/tests/43_checkins_owner_stages.sql`.

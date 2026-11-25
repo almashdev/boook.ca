@@ -32,6 +32,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open Your stays, type the email address you used and press <b class=\"gd-ui\">Email me a sign-in link</b>. The link works once, for 30 minutes.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open a stay to see the check-in details, the price and payments, your receipts and your signed agreement.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Add the stay to my calendar</b> to keep the dates.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Add <b class=\"gd-ui\">A second contact</b> we may call if we cannot reach you, and press <b class=\"gd-ui\">Save</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">Need to cancel? Press <b class=\"gd-ui\">Ask to cancel</b>. A person on our team confirms it by email.</div></li></ol></div>"
     },
     {
+      "slug": "checkin-visit",
+      "kind": "chapter",
+      "title": "Monthly check-in on a long stay",
+      "blurb": "About once a month, a short visit to check all is well.",
+      "body_md": "1. On a stay of 28 nights or more our team looks in about once a month. It takes about 15 minutes and costs nothing.\n2. We email you a few days before. On your stay page, under Monthly check-in, pick a time and press **Book this time**. To move it, pick another and press **Change the time**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">On a stay of 28 nights or more our team looks in about once a month. It takes about 15 minutes and costs nothing.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">We email you a few days before. On your stay page, under Monthly check-in, pick a time and press <b class=\"gd-ui\">Book this time</b>. To move it, pick another and press <b class=\"gd-ui\">Change the time</b>.</div></li></ol></div>"
+    },
+    {
       "slug": "arrive",
       "kind": "chapter",
       "title": "Arriving and leaving",

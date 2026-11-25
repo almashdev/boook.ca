@@ -28,6 +28,77 @@
           "caption": "The address and access code reach the guest only with a paid, signed stay and a checked ID."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "From request to a paid, signed stay.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A stay request",
+            "alt": "Four steps: a request arrives, send the offer, the guest signs and pays, the ID is checked and details go out",
+            "steps": [
+              {
+                "icon": "chat",
+                "label": "A request arrives"
+              },
+              {
+                "icon": "mail",
+                "label": "Send the offer"
+              },
+              {
+                "icon": "pen",
+                "label": "The guest signs and pays"
+              },
+              {
+                "icon": "key",
+                "label": "Details go out"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Offers, one at a time.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Offers",
+            "alt": "Do keep one offer open; do not confirm a stay that clashes",
+            "pairs": [
+              {
+                "do": "Keep one offer open on a request",
+                "dont": "Send three offers at once"
+              },
+              {
+                "do": "Start a phone booking with New request by phone",
+                "dont": "Book a phone guest from memory"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What the offer link does.",
+          "visual": {
+            "kind": "icons",
+            "heading": "The offer link",
+            "alt": "Read the price, sign the agreement, pay",
+            "items": [
+              {
+                "icon": "money",
+                "text": "Read the price"
+              },
+              {
+                "icon": "pen",
+                "text": "Sign the agreement"
+              },
+              {
+                "icon": "card",
+                "text": "Pay"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -36,72 +107,62 @@
       "options": [
         "Yes, if the guest insists",
         "No",
-        "Only by an Admin",
-        "Blame the printer"
+        "Only by an Admin"
       ],
       "answer": 1,
-      "explain": "Move the dates, remove the block, or decline.",
-      "joke": 3
+      "explain": "Move the dates, remove the block, or decline."
     },
     {
       "prompt": "How many offers can be open on a request?",
       "options": [
         "Two",
         "As many as needed",
-        "Put it in a time capsule for next year",
         "One"
       ],
-      "answer": 3,
-      "explain": "Withdraw the open one before sending another.",
-      "joke": 2
+      "answer": 2,
+      "explain": "Withdraw the open one before sending another."
     },
     {
       "prompt": "What does the guest do on the offer link?",
       "options": [
         "Read the price, sign the agreement and pay",
-        "Do a little dance and hope it fixes itself",
         "Only read the price",
         "Only sign"
       ],
       "answer": 0,
-      "explain": "One page does all three.",
-      "joke": 1
+      "explain": "One page does all three."
     },
     {
       "prompt": "A guest calls to book. Where do you start?",
       "options": [
         "Leads",
         "New request by phone",
-        "Ask the vending machine",
-        "Calendar"
+        "Calendar",
+        "With a carrier pigeon and good intentions"
       ],
       "answer": 1,
       "explain": "Take their details; you send the offer on the next page.",
-      "joke": 2
+      "joke": 3
     },
     {
       "prompt": "When does a guest receive the address and access code?",
       "options": [
         "With the offer",
         "When they ask",
-        "With a paid, signed stay and a checked ID",
-        "Check under the couch cushions"
+        "With a paid, signed stay and a checked ID"
       ],
       "answer": 2,
-      "explain": "They are private until then.",
-      "joke": 3
+      "explain": "They are private until then."
     },
     {
       "prompt": "A guest signed the agreement on paper. What do you press?",
       "options": [
         "Record a paper signature",
         "Send the offer",
-        "Withdraw",
-        "Ask the office plant"
+        "Withdraw"
       ],
       "answer": 0,
-      "explain": "The stay then shows it as signed.",
-      "joke": 3
+      "explain": "The stay then shows it as signed."
     }
   ]
 }

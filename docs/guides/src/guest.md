@@ -32,6 +32,12 @@ sort: 10
 4. Add **A second contact** we may call if we cannot reach you, and press **Save**.
 5. Need to cancel? Press **Ask to cancel**. A person on our team confirms it by email.
 
+## Monthly check-in on a long stay {#checkin-visit}
+> blurb: About once a month, a short visit to check all is well.
+
+1. On a stay of 28 nights or more our team looks in about once a month. It takes about 15 minutes and costs nothing.
+2. We email you a few days before. On your stay page, under Monthly check-in, pick a time and press **Book this time**. To move it, pick another and press **Change the time**.
+
 ## Arriving and leaving {#arrive}
 > blurb: Tell us you are in, and tell us when you go.
 

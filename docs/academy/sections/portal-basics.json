@@ -25,6 +25,77 @@
           "caption": "Now shows arrivals and departures for today and tomorrow, guests in the house, money owed and holds to release."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Your first minute.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Starting the day",
+            "alt": "Three steps: sign in through the hub, open Today, mark Done or Snooze a day",
+            "steps": [
+              {
+                "icon": "lock",
+                "label": "Sign in through the hub"
+              },
+              {
+                "icon": "calendar",
+                "label": "Open Today"
+              },
+              {
+                "icon": "check",
+                "label": "Done or Snooze a day"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Keeping guests answered.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Waiting guests",
+            "alt": "Do open Unanswered, longest wait first; do not leave a broken page unreported",
+            "pairs": [
+              {
+                "do": "Open Unanswered and start at the top",
+                "dont": "Answer only the newest"
+              },
+              {
+                "do": "Report a problem, saying what happened",
+                "dont": "Ignore a broken page"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "The main pages.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Around the portal",
+            "alt": "Today, Now, Unanswered and Report a problem",
+            "items": [
+              {
+                "icon": "check",
+                "text": "Today: what needs an answer"
+              },
+              {
+                "icon": "clock",
+                "text": "Now: arrivals and departures"
+              },
+              {
+                "icon": "chat",
+                "text": "Unanswered: longest wait first"
+              },
+              {
+                "icon": "alert",
+                "text": "Report a problem"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -33,60 +104,54 @@
       "options": [
         "On the guest sign-in page",
         "Through the Almash hub",
-        "Mail a postcard to the moon",
         "With a shared password"
       ],
       "answer": 1,
-      "explain": "Staff sign in once at the hub, with the second step.",
-      "joke": 2
+      "explain": "Staff sign in once at the hub, with the second step."
     },
     {
       "prompt": "Which page lists everyone waiting on us, longest wait first?",
       "options": [
-        "Ask the vending machine",
         "Activity",
         "Visitors",
-        "Unanswered"
+        "Unanswered",
+        "Whichever page has the nicest font"
       ],
-      "answer": 3,
+      "answer": 2,
       "explain": "Work it from the top.",
-      "joke": 0
+      "joke": 3
     },
     {
       "prompt": "A to-do on Today must wait until tomorrow. What do you press?",
       "options": [
-        "Restart the whole internet",
         "Snooze a day",
         "Done",
         "Mark all read"
       ],
-      "answer": 1,
-      "explain": "Done is only for handled work.",
-      "joke": 0
+      "answer": 0,
+      "explain": "Done is only for handled work."
     },
     {
       "prompt": "Where do you see today's arrivals and departures?",
       "options": [
         "Leads",
-        "Check under the couch cushions",
         "Now",
-        "Settings"
+        "Settings",
+        "On the fridge door"
       ],
-      "answer": 2,
+      "answer": 1,
       "explain": "Now also shows money owed and holds to release.",
-      "joke": 1
+      "joke": 3
     },
     {
       "prompt": "Something on a page is broken. What do you do?",
       "options": [
         "Ignore it",
         "Text the owner",
-        "Ask the office plant",
         "Report a problem, saying what happened"
       ],
-      "answer": 3,
-      "explain": "An Admin gets a to-do with your report.",
-      "joke": 2
+      "answer": 2,
+      "explain": "An Admin gets a to-do with your report."
     }
   ]
 }

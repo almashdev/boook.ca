@@ -75,6 +75,12 @@ export async function secondContact(f: FormData) {
   try { await rpc('account_contact_set', { p_session: g.session, p_number: number, p: { name: s(f, 'name'), phone } }); } catch (e) { fail(back, e); }
   redirect(`${back}?ok=1`);
 }
+/** The guest picks a time for their monthly check-in visit (0055). */
+export async function checkinPick(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  try { await rpc('account_checkin_pick', { p_session: g.session, p_number: number, p_visit: s(f, 'visit'), p_at: s(f, 'at') }); } catch (e) { fail(back, e); }
+  redirect(`${back}?ok=1`);
+}
 export async function askCancel(f: FormData) {
   const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
   try {
