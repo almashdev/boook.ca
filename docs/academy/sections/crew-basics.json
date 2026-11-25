@@ -13,68 +13,137 @@
           "caption": "Each job shows the place, when it must be ready, the checklist, the photos and the crew."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A crew member's day.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Your jobs",
+            "alt": "Three steps: sign in through the hub, open Turnovers, follow each job's checklist and photos",
+            "steps": [
+              {
+                "icon": "lock",
+                "label": "Sign in through the hub"
+              },
+              {
+                "icon": "calendar",
+                "label": "Open Turnovers"
+              },
+              {
+                "icon": "check",
+                "label": "Follow the checklist"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Getting help.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "When something is off",
+            "alt": "Do report a problem from the page; do not wait for a job that is not yours yet",
+            "pairs": [
+              {
+                "do": "Press Report a problem and say what happened",
+                "dont": "Keep quiet about a broken page"
+              },
+              {
+                "do": "Wait until a job is given to you",
+                "dont": "Start a job that is not yours"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What each job shows.",
+          "visual": {
+            "kind": "icons",
+            "heading": "A turnover job",
+            "alt": "The place, the ready-by time, the checklist, photos and the crew",
+            "items": [
+              {
+                "icon": "home",
+                "text": "The place"
+              },
+              {
+                "icon": "clock",
+                "text": "Ready by"
+              },
+              {
+                "icon": "check",
+                "text": "The checklist"
+              },
+              {
+                "icon": "camera",
+                "text": "Photos"
+              },
+              {
+                "icon": "users",
+                "text": "The crew"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
     {
       "prompt": "Which pages does a crew member see?",
       "options": [
-        "Mail a postcard to the moon",
         "Everything",
+        "Only the snack cupboard",
         "Money and Leads",
         "Turnovers, Alerts, Guide and Academy"
       ],
       "answer": 3,
       "explain": "Crews reach only their jobs.",
-      "joke": 0
+      "joke": 1
     },
     {
       "prompt": "Where do you sign in?",
       "options": [
         "Through the Almash hub",
         "On the guest page",
-        "With the access code",
-        "Ask the weather app"
+        "With the access code"
       ],
       "answer": 0,
-      "explain": "One staff sign-in for everything.",
-      "joke": 3
+      "explain": "One staff sign-in for everything."
     },
     {
       "prompt": "A job is not in Turnovers. Why?",
       "options": [
         "It was deleted",
         "It is not given to you yet",
-        "Ask the coffee machine for advice",
         "The app is broken"
       ],
       "answer": 1,
-      "explain": "Check your email for new jobs.",
-      "joke": 2
+      "explain": "Check your email for new jobs."
     },
     {
       "prompt": "What does each job show?",
       "options": [
         "The guest's card",
         "The owner's payout",
-        "The place, the ready-by time, the checklist, photos and crew",
-        "Whisper it to a houseplant"
+        "The place, the ready-by time, the checklist, photos and crew"
       ],
       "answer": 2,
-      "explain": "Everything you need on site.",
-      "joke": 3
+      "explain": "Everything you need on site."
     },
     {
       "prompt": "Something on the page is broken. What do you do?",
       "options": [
-        "Close your eyes and click anywhere",
         "Report a problem",
+        "Kick the vacuum gently and hope",
         "Skip the job",
         "Call the guest"
       ],
-      "answer": 1,
+      "answer": 0,
       "explain": "An Admin gets a to-do with your report.",
-      "joke": 0
+      "joke": 1
     }
   ]
 }

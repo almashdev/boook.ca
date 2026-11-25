@@ -24,6 +24,73 @@
           "caption": "Logs show every sign-in and change; rows cannot be changed or removed."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "How a city gets its place pages.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Place pages",
+            "alt": "Three steps: a property type has three real, live properties in a place, the place page appears, its facts carry a named source",
+            "steps": [
+              {
+                "icon": "home",
+                "label": "Three real, live properties"
+              },
+              {
+                "icon": "globe",
+                "label": "The place page appears"
+              },
+              {
+                "icon": "doc",
+                "label": "Facts with a named source"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Listings tell the truth.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Honest listings",
+            "alt": "Do use real photos for a real listing; do not show a sample as a real place",
+            "pairs": [
+              {
+                "do": "Use real photos of the real place",
+                "dont": "Show a sample listing as real"
+              },
+              {
+                "do": "Have an accountant confirm tax rates first",
+                "dont": "Guess a tax rate before the first paid stay"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Admin tools at a glance.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Admin tools",
+            "alt": "Taxes for new offers, logs that cannot change, people in the hub",
+            "items": [
+              {
+                "icon": "tag",
+                "text": "Taxes: new offers only"
+              },
+              {
+                "icon": "doc",
+                "text": "Logs: never changed or removed"
+              },
+              {
+                "icon": "users",
+                "text": "People and roles: the Almash hub"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -32,60 +99,52 @@
       "options": [
         "Yes",
         "Only with a real photo",
-        "Draw it in the sand at the beach",
         "No"
       ],
-      "answer": 3,
-      "explain": "It shows a stock photo and says so.",
-      "joke": 2
+      "answer": 2,
+      "explain": "It shows a stock photo and says so."
     },
     {
       "prompt": "You change a tax rate. Which offers use it?",
       "options": [
         "New offers only",
-        "Leave it to the office ghost",
         "Every offer already sent",
         "None"
       ],
       "answer": 0,
-      "explain": "Resend an offer to use the new rate.",
-      "joke": 1
+      "explain": "Resend an offer to use the new rate."
     },
     {
       "prompt": "When does a city get place pages?",
       "options": [
         "Always",
-        "Ask the coffee machine for advice",
         "When a type has 3 real, live properties there",
         "When an Admin writes one"
       ],
-      "answer": 2,
-      "explain": "No thin pages.",
-      "joke": 1
+      "answer": 1,
+      "explain": "No thin pages."
     },
     {
       "prompt": "Where are people and roles managed?",
       "options": [
         "Settings",
         "Listings",
-        "Close your eyes and click anywhere",
-        "The Almash hub"
+        "The Almash hub",
+        "In the guest book, under \"Notes\""
       ],
-      "answer": 3,
+      "answer": 2,
       "explain": "Ending someone there ends their access here at once.",
-      "joke": 2
+      "joke": 3
     },
     {
       "prompt": "Can a log row be removed?",
       "options": [
         "No",
         "Yes, by an Admin",
-        "After a week",
-        "Do a little dance and hope it fixes itself"
+        "After a week"
       ],
       "answer": 0,
-      "explain": "Logs are a permanent record.",
-      "joke": 3
+      "explain": "Logs are a permanent record."
     }
   ]
 }

@@ -24,6 +24,73 @@
           "caption": "The hold is placed before check-in and never counted as revenue. After the stay, release it, or propose a charge and charge from the hold, or waive it."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "The damage deposit hold after a stay.",
+          "visual": {
+            "kind": "flow",
+            "heading": "The hold",
+            "alt": "Three steps: the hold is placed before check-in, the crew checks out, release it or propose a charge",
+            "steps": [
+              {
+                "icon": "lock",
+                "label": "Hold before check-in"
+              },
+              {
+                "icon": "camera",
+                "label": "Check-out photos"
+              },
+              {
+                "icon": "check",
+                "label": "Release or propose a charge"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Money words.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Holds and refunds",
+            "alt": "Do treat a hold as money not received; do not refund without a reason",
+            "pairs": [
+              {
+                "do": "Remember a hold is not revenue",
+                "dont": "Count a hold as money received"
+              },
+              {
+                "do": "Send a refund with a reason the guest reads",
+                "dont": "Refund with no reason"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Who does what with money.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Money roles",
+            "alt": "Finance and Admin refund, Record payment for money received another way, Money lists holds",
+            "items": [
+              {
+                "icon": "wallet",
+                "text": "Refunds: Finance and Admin"
+              },
+              {
+                "icon": "pen",
+                "text": "Record payment: another way"
+              },
+              {
+                "icon": "chart",
+                "text": "Money: payments, refunds, holds"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -31,73 +98,61 @@
       "prompt": "Is a damage deposit hold money received?",
       "options": [
         "No",
-        "Hide under the desk until it goes away",
         "Yes",
         "Only after check-in"
       ],
       "answer": 0,
-      "explain": "A hold is not revenue.",
-      "joke": 1
+      "explain": "A hold is not revenue."
     },
     {
       "prompt": "Who may send a refund?",
       "options": [
         "Any staff member",
         "Finance and Admin",
-        "Mail a postcard to the moon",
         "The crew"
       ],
       "answer": 1,
-      "explain": "The database refuses everyone else.",
-      "joke": 2
+      "explain": "The database refuses everyone else."
     },
     {
       "prompt": "A guest paid by e-transfer. What do you press on the stay?",
       "options": [
-        "Ask the office plant",
         "Send refund",
         "Release the hold",
         "Record payment"
       ],
-      "answer": 3,
-      "explain": "Choose how it was paid and the amount.",
-      "joke": 0
+      "answer": 2,
+      "explain": "Choose how it was paid and the amount."
     },
     {
       "prompt": "The crew found damage. What comes first?",
       "options": [
         "Propose a charge",
         "Charge the guest's card again",
-        "Ask the coffee machine for advice",
         "Delete the photos"
       ],
       "answer": 0,
-      "explain": "Then charge from the hold, or waive it.",
-      "joke": 2
+      "explain": "Then charge from the hold, or waive it."
     },
     {
       "prompt": "The stay ended with no damage. What do you do with the hold?",
       "options": [
-        "Write a sad poem about it",
         "Keep it",
         "Release the hold",
         "Charge it"
       ],
-      "answer": 2,
-      "explain": "Releasing returns it to the guest.",
-      "joke": 0
+      "answer": 1,
+      "explain": "Releasing returns it to the guest."
     },
     {
       "prompt": "Where do you see what is on hold now?",
       "options": [
-        "Draw it in the sand at the beach",
         "Visitors",
         "Leads",
         "Money"
       ],
-      "answer": 3,
-      "explain": "On hold now is shown apart from revenue.",
-      "joke": 0
+      "answer": 2,
+      "explain": "On hold now is shown apart from revenue."
     }
   ]
 }

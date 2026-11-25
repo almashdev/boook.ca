@@ -38,6 +38,8 @@ sort: 11
 2. If something needs changing you get an email and the request shows on the property page. Make the changes and press **Send for review** again.
 3. When it is published you get an email and the page guests see is linked from your property.
 
+Each property page shows **Your steps to go live**: every step, whose turn it is and the one thing to do now. We email you when it is your turn and when the place is live.
+
 ## Stays and your own nights {#stays}
 > blurb: Every stay, your share, and your own dates.
 

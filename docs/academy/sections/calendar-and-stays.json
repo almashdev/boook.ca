@@ -22,6 +22,77 @@
           ]
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Blocking nights for an owner stay.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A block",
+            "alt": "Three steps: pick the first night and the night it is free again, write the reason, save the block",
+            "steps": [
+              {
+                "icon": "calendar",
+                "label": "Pick the nights"
+              },
+              {
+                "icon": "pen",
+                "label": "Write the reason"
+              },
+              {
+                "icon": "check",
+                "label": "Save the block"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Keeping the calendar right.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Blocks",
+            "alt": "Do write the reason on every block; do not forget that listing-site bookings block nights too",
+            "pairs": [
+              {
+                "do": "Write the reason on every block",
+                "dont": "Leave a block with no reason"
+              },
+              {
+                "do": "Check the top of Calendar for free dates",
+                "dont": "Promise dates from memory"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Why a night is not free.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Busy nights",
+            "alt": "A stay, a listing-site booking, an owner stay, a deep clean or a guest on hold",
+            "items": [
+              {
+                "icon": "users",
+                "text": "A stay"
+              },
+              {
+                "icon": "globe",
+                "text": "A listing-site booking"
+              },
+              {
+                "icon": "home",
+                "text": "An owner stay"
+              },
+              {
+                "icon": "brush",
+                "text": "A deep clean"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -29,61 +100,55 @@
       "prompt": "An owner wants their place for a weekend. What do you do?",
       "options": [
         "Block nights with the reason",
-        "Do a little dance and hope it fixes itself",
         "Tell guests it is full",
         "Nothing"
       ],
       "answer": 0,
-      "explain": "A block keeps the calendar right for everyone.",
-      "joke": 1
+      "explain": "A block keeps the calendar right for everyone."
     },
     {
       "prompt": "How do you free blocked nights?",
       "options": [
-        "Put it in a time capsule for next year",
         "Send the offer",
         "Remove block",
-        "Mark all read"
+        "Mark all read",
+        "Ask the calendar nicely to forget"
       ],
-      "answer": 2,
+      "answer": 1,
       "explain": "The nights become free again.",
-      "joke": 0
+      "joke": 3
     },
     {
       "prompt": "Where do you check which places are free for given dates?",
       "options": [
         "Activity",
+        "In the weather forecast",
         "Settings",
-        "The top of Calendar",
-        "Read the manual for a toaster"
+        "The top of Calendar"
       ],
-      "answer": 2,
+      "answer": 3,
       "explain": "It shows the reason and the next free check-in.",
-      "joke": 3
+      "joke": 1
     },
     {
       "prompt": "A booking came from a listing site. Does it block nights here?",
       "options": [
         "Yes",
         "No",
-        "Only after payment",
-        "Check under the couch cushions"
+        "Only after payment"
       ],
       "answer": 0,
-      "explain": "Imported bookings block the nights so stays never clash.",
-      "joke": 3
+      "explain": "Imported bookings block the nights so stays never clash."
     },
     {
       "prompt": "What must a block always say?",
       "options": [
         "The guest's phone",
         "The reason",
-        "Draw it in the sand at the beach",
         "The price"
       ],
       "answer": 1,
-      "explain": "Everyone can see why the nights are held.",
-      "joke": 2
+      "explain": "Everyone can see why the nights are held."
     }
   ]
 }

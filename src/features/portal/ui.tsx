@@ -13,7 +13,7 @@ import { BugOverPopup } from '@almash/kit/ui/bug-over-popup';
 // reads a token, so the site and the portal change together. A status is always a word, never colour alone.
 const NAV: Array<{ href: string; label: string; roles?: Role[] }> = [
   { href: '/staff', label: 'Today' }, { href: '/staff/now', label: 'Now' }, { href: '/staff/requests', label: 'Requests' }, { href: '/staff/calendar', label: 'Calendar' },
-  { href: '/staff/turnovers', label: 'Turnovers', roles: ['admin', 'operations', 'guest_support', 'crew'] }, { href: '/staff/verify', label: 'Guest ID', roles: ['admin', 'guest_support', 'operations'] },
+  { href: '/staff/turnovers', label: 'Turnovers', roles: ['admin', 'operations', 'guest_support', 'crew'] }, { href: '/staff/checkins', label: 'Check-ins', roles: ['admin', 'operations', 'guest_support', 'crew'] }, { href: '/staff/verify', label: 'Guest ID', roles: ['admin', 'guest_support', 'operations'] },
   { href: '/staff/inbox', label: 'Inbox', roles: ['admin', 'guest_support', 'sales', 'operations'] }, { href: '/staff/issues', label: 'Problems', roles: ['admin', 'guest_support', 'operations'] },
   { href: '/staff/maintenance', label: 'Maintenance', roles: ['admin', 'operations', 'guest_support'] }, { href: '/staff/reviews', label: 'Reviews', roles: ['admin', 'guest_support', 'operations', 'sales'] },
   { href: '/staff/unanswered', label: 'Unanswered' }, { href: '/staff/leads', label: 'Leads' }, { href: '/staff/phone', label: 'Phone' }, { href: '/staff/visitors', label: 'Visitors' },

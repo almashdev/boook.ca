@@ -47,6 +47,85 @@
           "caption": "Referral partners share their own link. A commission is approved by Finance only after the partner signed their agreement."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "From an owner's application to a live property.",
+          "visual": {
+            "kind": "flow",
+            "heading": "An owner, step by step",
+            "alt": "Five steps: the owner applies, Sales call, the property and photos are added, the agreement is signed, Operations publish",
+            "steps": [
+              {
+                "icon": "user",
+                "label": "The owner applies"
+              },
+              {
+                "icon": "phone",
+                "label": "Sales call"
+              },
+              {
+                "icon": "camera",
+                "label": "Property and photos"
+              },
+              {
+                "icon": "pen",
+                "label": "Agreement signed"
+              },
+              {
+                "icon": "check",
+                "label": "Operations publish"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Statements and payouts.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Owner money",
+            "alt": "Do check a statement before sending it; do not approve a commission before the partner signed",
+            "pairs": [
+              {
+                "do": "Check each statement, then send it",
+                "dont": "Send a draft unchecked"
+              },
+              {
+                "do": "Approve a commission after the agreement is signed",
+                "dont": "Approve it early"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What an owner sees.",
+          "visual": {
+            "kind": "icons",
+            "heading": "The owner's view",
+            "alt": "Dates, nights, guests and their share; their own blocks; a request to go offline",
+            "items": [
+              {
+                "icon": "calendar",
+                "text": "Dates and nights"
+              },
+              {
+                "icon": "users",
+                "text": "Guests"
+              },
+              {
+                "icon": "wallet",
+                "text": "Their share"
+              },
+              {
+                "icon": "home",
+                "text": "Blocks and offline requests"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -55,84 +134,70 @@
       "options": [
         "The guest's email and phone",
         "Dates, nights, guests and their share",
-        "The taxes and the cleaning fee",
-        "Whisper it to a houseplant"
+        "The taxes and the cleaning fee"
       ],
       "answer": 1,
-      "explain": "Owner fee privacy: never the guest's contact or guest-side fees.",
-      "joke": 3
+      "explain": "Owner fee privacy: never the guest's contact or guest-side fees."
     },
     {
       "prompt": "Who can publish an owner's property?",
       "options": [
         "Operations or Admin, after review",
-        "Wait until the rubber duck answers",
         "Sales",
         "The owner"
       ],
       "answer": 0,
-      "explain": "Operations check the details and the photos first.",
-      "joke": 1
+      "explain": "Operations check the details and the photos first."
     },
     {
       "prompt": "What must be done before a property can go live?",
       "options": [
         "Nothing",
-        "Send it by carrier pigeon",
         "The management agreement is signed",
         "The first payout is sent"
       ],
-      "answer": 2,
-      "explain": "Publishing is refused until it is signed, with the photos and details in.",
-      "joke": 1
+      "answer": 1,
+      "explain": "Publishing is refused until it is signed, with the photos and details in."
     },
     {
       "prompt": "A statement draft is ready. Who sends it?",
       "options": [
         "The tick, by itself",
-        "Do a little dance and hope it fixes itself",
         "Finance, after checking it",
         "Sales"
       ],
-      "answer": 2,
-      "explain": "Every statement is checked by Finance before it goes to the owner.",
-      "joke": 1
+      "answer": 1,
+      "explain": "Every statement is checked by Finance before it goes to the owner."
     },
     {
       "prompt": "A refund is above the Finance limit. What happens?",
       "options": [
         "It is refused",
         "It waits for an Admin other than the person who asked",
-        "It is sent at once",
-        "Read the manual for a toaster"
+        "It is sent at once"
       ],
       "answer": 1,
-      "explain": "Two people decide large refunds.",
-      "joke": 3
+      "explain": "Two people decide large refunds."
     },
     {
       "prompt": "An owner has no payout account and a payout is due. What do you do?",
       "options": [
         "Wait",
         "Pay by bank transfer and press Record as paid",
-        "Cancel the payout",
-        "Ask the coffee machine for advice"
+        "Cancel the payout"
       ],
       "answer": 1,
-      "explain": "The owner is also asked to set up payouts.",
-      "joke": 3
+      "explain": "The owner is also asked to set up payouts."
     },
     {
       "prompt": "When can Finance approve a partner commission?",
       "options": [
         "After the partner signed their agreement",
         "Any time",
-        "Only at month end",
-        "Ask a fortune cookie"
+        "Only at month end"
       ],
       "answer": 0,
-      "explain": "The database refuses it before the agreement is signed.",
-      "joke": 3
+      "explain": "The database refuses it before the agreement is signed."
     }
   ]
 }

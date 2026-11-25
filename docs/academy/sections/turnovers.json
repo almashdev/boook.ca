@@ -27,6 +27,77 @@
           "caption": "The crew's check-out photos drive the deposit review."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A turnover, start to finish.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A turnover",
+            "alt": "Four steps: the guests leave, start the turnover, follow the checklist and photos, press The place is ready",
+            "steps": [
+              {
+                "icon": "users",
+                "label": "The guests leave"
+              },
+              {
+                "icon": "check",
+                "label": "Start the turnover"
+              },
+              {
+                "icon": "camera",
+                "label": "Checklist and photos"
+              },
+              {
+                "icon": "home",
+                "label": "The place is ready"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Reporting damage.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Damage",
+            "alt": "Do add a damage photo with what and where; do not start while guests are there",
+            "pairs": [
+              {
+                "do": "Add a photo, what and where",
+                "dont": "Write only \"something broke\""
+              },
+              {
+                "do": "Start once the guests have left",
+                "dont": "Start with the guests still inside"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What check-out photos do.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Photos",
+            "alt": "Every room as you leave it, damage with what and where, the deposit review",
+            "items": [
+              {
+                "icon": "camera",
+                "text": "Every room"
+              },
+              {
+                "icon": "alert",
+                "text": "Damage: what and where"
+              },
+              {
+                "icon": "lock",
+                "text": "The deposit review"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -34,61 +105,53 @@
       "prompt": "When do you start a turnover?",
       "options": [
         "Once the guests have left",
-        "Shake the magic 8 ball",
         "Before they leave",
         "The next morning"
       ],
       "answer": 0,
-      "explain": "Starting checks the stay out if nobody has yet.",
-      "joke": 1
+      "explain": "Starting checks the stay out if nobody has yet."
     },
     {
       "prompt": "What must a damage report have?",
       "options": [
         "Only a note",
         "A damage photo and what and where",
-        "Nothing",
-        "Turn the screen upside down"
+        "Nothing"
       ],
       "answer": 1,
-      "explain": "It drives the deposit review.",
-      "joke": 3
+      "explain": "It drives the deposit review."
     },
     {
       "prompt": "What do you press when everything is done?",
       "options": [
         "Send the offer",
-        "Ask the weather app",
         "Release the hold",
         "The place is ready"
       ],
-      "answer": 3,
-      "explain": "The next guests can arrive.",
-      "joke": 1
+      "answer": 2,
+      "explain": "The next guests can arrive."
     },
     {
       "prompt": "How does the crew member learn about a new job?",
       "options": [
-        "Bake a cake and see what happens",
         "An email with the place and the time",
         "A text from their own phone",
-        "They guess"
+        "They guess",
+        "A message in a bottle on the porch"
       ],
-      "answer": 1,
+      "answer": 0,
       "explain": "The job is given in the portal.",
-      "joke": 0
+      "joke": 3
     },
     {
       "prompt": "What do the check-out photos decide?",
       "options": [
-        "Restart the whole internet",
         "The next price",
         "The deposit review",
         "Nothing"
       ],
-      "answer": 2,
-      "explain": "A charge after the stay is taken from the hold only with evidence.",
-      "joke": 0
+      "answer": 1,
+      "explain": "A charge after the stay is taken from the hold only with evidence."
     }
   ]
 }

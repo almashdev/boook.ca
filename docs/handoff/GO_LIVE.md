@@ -76,3 +76,7 @@ Go-live waits for: a green CI run on that pull request, the security audit, then
   exist (no post goes out unapproved either way).
 - Taking arrival photos inside the store app (the site's stay page takes them on a phone; the app opens it).
 - Short social video, marketing photo scenes and ad automation (need the Meta and Google Ads keys).
+
+## Round 4 (2026-11-25)
+
+No new owner step. Check-ins and the owner steps run from the minute job as soon as the build is deployed; an Admin can change the check-in settings on Staff > Check-ins.
