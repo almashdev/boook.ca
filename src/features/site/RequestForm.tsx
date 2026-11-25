@@ -136,7 +136,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1, o
       </label>
       {error && <p role="alert" className="text-sm text-red-600">{error} <span className="text-gray-500">You can also write to {contactEmail}.</span></p>}
       {!error && missing.length > 0 && <p className="text-xs text-gray-500">Still needed: {missing.join(", ")}.</p>}
-      <button type="submit" disabled={status === "loading"} className="py-3 bg-[#0A0A0A] text-white font-medium disabled:opacity-50">
+      <button type="submit" disabled={status === "loading"} title={status === "loading" ? 'One moment: this is still working.' : undefined} className="py-3 bg-[#0A0A0A] text-white font-medium disabled:opacity-50">
         {status === "loading" ? "Sending..." : listing.is_sample ? "Ask about a place like this" : priced?.instant_book ? (how === "instant" ? "Book instantly" : "Request to book") : "Send stay request"}
       </button>
       <p className="text-xs text-gray-500">By sending you agree to our <Link href="/terms" className="underline">Terms of Service</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.</p>

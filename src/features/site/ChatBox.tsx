@@ -63,7 +63,7 @@ export function ChatBox() {
               </div>}
               <label className="text-xs">Your message<textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000} className="block w-full border border-gray-300 p-2 mt-1 text-sm" /></label>
               {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
-              <button disabled={sending} className="bg-[#C9A84C] text-[#0A0A0A] font-bold py-2 text-sm">{sending ? 'Sending' : 'Send'}</button>
+              <button disabled={sending} title={sending ? 'One moment: this is still working.' : undefined} className="bg-[#C9A84C] text-[#0A0A0A] font-bold py-2 text-sm">{sending ? 'Sending' : 'Send'}</button>
             </form></>)}
         </section>)}
     </div>
