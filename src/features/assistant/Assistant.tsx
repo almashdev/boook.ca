@@ -32,7 +32,7 @@ export function Assistant({ route }: { route: string }) {
           <div className="flex items-center justify-between gap-2 mb-2"><h2 className="font-bold">Ask the guide</h2><button type="button" onClick={() => setOpen(false)} className="text-sm underline min-h-11 px-2" aria-label="Close the assistant">Close</button></div>
           <form onSubmit={send} className="grid gap-2">
             <label className="text-sm">Your question<textarea ref={box} name="question" rows={3} maxLength={500} enterKeyHint="send" className="border border-[rgb(0_0_0/0.12)] p-2 text-base bg-[var(--bg)] w-full block mt-1" placeholder="How do I release a deposit hold?" /></label>
-            <button className={btn} disabled={busy} aria-busy={busy}>{busy ? "Looking it up" : "Ask"}</button>
+            <button className={btn} disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} aria-busy={busy}>{busy ? "Looking it up" : "Ask"}</button>
           </form>
           {error && <p role="alert" className="text-sm mt-2">{error}</p>}
           {reply && <div className="mt-3 text-sm" aria-live="polite">

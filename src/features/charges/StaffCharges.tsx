@@ -37,7 +37,7 @@ export async function StaffCharges({ staff, bookingId, status, role, back }: { s
         {c.status === 'proposed' && finance && <div className="flex flex-wrap gap-3 mt-3 items-end">
           <form action={chargeDecide} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="charge_id" value={c.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="decision" value="capture" />
             <label className="text-sm">Amount{held ? ` (the hold of ${dollars(held, true)} pays first, the rest becomes a claim)` : ' (no open hold: all of it becomes a claim)'}<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" defaultValue={c.amount_cents ? (c.amount_cents / 100).toFixed(2) : ''} required className={input} /></label>
-            <button className={btn} disabled={c.missing.length > 0}>Take the charge</button></form>
+            <button className={btn} disabled={c.missing.length > 0} title={c.missing.length > 0 ? 'Add the missing evidence first.' : undefined}>Take the charge</button></form>
           <form action={chargeDecide} className="flex gap-2 items-end"><input type="hidden" name="charge_id" value={c.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="decision" value="waive" />
             <label className="text-sm">Note<input name="note" maxLength={500} className={input} /></label><button className={btn2}>Drop it</button></form></div>}
       </li>)}</ul>
