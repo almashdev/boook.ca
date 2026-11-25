@@ -1,11 +1,10 @@
 import 'server-only';
 import { lookup } from 'node:dns/promises';
 import { cardSetupFromEnv, type CardSetup } from '@almash/kit/payments';
-import { stayCheckout } from '@/lib/payments-local/stripe';
 import { parseIcal } from '@/lib/ical';
 import { rpc } from '@/lib/db/repo';
 import type { Code } from '../../emails/src/templates';
-import { env, isProduction, origin } from './env';
+import { env, isProduction } from './env';
 import { queueMail } from './mail';
 import { queuePush } from './push';
 import { logGuestNotice } from './notices';
@@ -63,21 +62,21 @@ export async function staffNote(notify: Array<{ email: string }> | undefined, ti
 }
 
 // ---------------------------------------------------------------- payments
-/** The kit's card processor seam decides: PAYMENTS_PROVIDER is helcim, stripe, off or fake (unset: Stripe when its key
- *  is set). A processor with a key missing is off, never half configured; the fake is never used in production. Stays
- *  pay on Stripe's hosted page, so Helcim (no hosted page) counts as off here until a card page of our own is built.
- *  Off (null): the offer shows how to pay by Interac e-Transfer, never a guess. */
+/** The kit's card processor seam decides (owner rule 2026-11-24: Helcim only, nothing on Stripe): PAYMENTS_PROVIDER is
+ *  helcim, off or fake, and production defaults to helcim. A processor with a key missing is off, never half configured;
+ *  the fake is never used in production. Helcim counts as off here until BOOOK's own Helcim card page is built (the
+ *  stays, deposits and tips paid in its window). Off (null): the offer shows how to pay by Interac e-Transfer. */
 let setup: CardSetup | null | undefined;
 export function payments(): CardSetup | null {
   if (setup !== undefined) return setup;
   try {
-    const s = cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER') ?? (env('STRIPE_SECRET_KEY') ? 'stripe' : ''), STRIPE_SECRET_KEY: env('STRIPE_SECRET_KEY'), STRIPE_WEBHOOK_SECRET: env('STRIPE_WEBHOOK_SECRET'), ALMASH_ENV: isProduction() ? 'production' : 'development' });
+    const s = cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), HELCIM_API_TOKEN: env('HELCIM_API_TOKEN'), HELCIM_VERIFIER_TOKEN: env('HELCIM_VERIFIER_TOKEN'), ALMASH_ENV: isProduction() ? 'production' : 'development' });
     if (s.provider === 'off') console.error(`card payments are off: ${s.reason}`);
-    setup = s.provider === 'off' ? null : s;
+    setup = s.provider === 'fake' ? s : null;
   } catch (e) { console.error(`payments are off: ${e instanceof Error ? e.message : 'bad setup'}`); setup = null; }
   return setup;
 }
-export const payProvider = (): 'stripe' | 'fake' | null => { const p = payments(); return p ? (p.mode === 'fake' ? 'fake' : 'stripe') : null; };
+export const payProvider = (): 'fake' | null => (payments() ? 'fake' : null);
 export const webhookSecret = (): string | null => payments()?.webhookSecret ?? null;
 
 interface Start extends MailRow { paid: boolean; payment_id?: string; amount_cents?: number; booking_token: string }
@@ -87,12 +86,8 @@ export async function startPayment(offerToken: string): Promise<{ url: string }>
   const provider = payProvider();
   // cards off: the offer shows the Interac e-Transfer steps (the stay waits until Finance records the payment)
   if (!provider) return { url: `/offer/${offerToken}?pay=etransfer` };
-  if (provider === 'fake') { await rpc('payment_ref_set', { p_payment: p.payment_id, p_ref: `fake_${p.payment_id}`, p_provider: 'fake' }); return { url: `/pay/test/${p.payment_id}?offer=${offerToken}` }; }
-  const r = await stayCheckout({ secretKey: env('STRIPE_SECRET_KEY')! }, { paymentId: p.payment_id!, amountCents: p.amount_cents!, name: `Stay ${p.number}: ${p.listing}`, email: p.to, saveCard: true,
-    successUrl: `${origin()}/offer/${offerToken}?paid=1`, cancelUrl: `${origin()}/offer/${offerToken}` });
-  if (!r.ok) { console.error(`checkout could not start (${r.status})`); throw new Error('provider'); }
-  await rpc('payment_ref_set', { p_payment: p.payment_id, p_ref: r.data.id, p_provider: 'stripe' });
-  return { url: r.data.url };
+  await rpc('payment_ref_set', { p_payment: p.payment_id, p_ref: `fake_${p.payment_id}`, p_provider: 'fake' });
+  return { url: `/pay/test/${p.payment_id}?offer=${offerToken}` };
 }
 
 type EventResult = Partial<MailRow> & { seen?: boolean; matched?: boolean; mail?: string; confirmed?: boolean; amount?: string; notify?: Array<{ email: string }>; url?: string };

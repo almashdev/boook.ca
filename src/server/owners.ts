@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
-import { connectOnboarding, connectRefresh, runPayouts, type FakePayments, type PaymentsDb } from '@almash/kit/payments';
+import { connectOnboarding, connectRefresh, queueManualPayouts, runPayouts, type FakePayments, type PaymentsDb } from '@almash/kit/payments';
 import { FakeTextGateway, hubGateway, type TextJob } from '@/integrations/hub-text';
 import { rpc } from '@/lib/db/repo';
 import type { DbFn } from '@/lib/db/types';
@@ -100,10 +100,11 @@ export async function sendStaffMail(): Promise<{ queued: number }> {
   for (const m of due) await staffNote([m], m.title, m.line, m.url, `staffmail:${m.id}`);
   return { queued: due.length };
 }
-/** Payouts whose hold has passed, to the payout accounts at the payment provider (Connect Express through the kit). */
+/** Payouts whose hold has passed. Owner rule 2026-11-24: no Connect (Helcim has none), so each becomes an Admin To do (send
+ *  the e-Transfer, mark it done: kit sql/manual-payout.sql.tmpl); the test provider still pays out by itself. */
 export async function sendPayouts(): Promise<{ sent: number; failed: number }> {
   const pay = payments();
-  if (!pay) return { sent: 0, failed: 0 };
+  if (!pay) { await queueManualPayouts(db); return { sent: 0, failed: 0 }; }
   const r = await runPayouts(pay.adapter, db, { limit: 20 });
   return { sent: r.sent, failed: r.failed };
 }
@@ -112,7 +113,7 @@ export async function sendPayouts(): Promise<{ sent: number; failed: number }> {
  *  production with the stand-in provider the setup completes at once, so the flow can be tried end to end. */
 export async function payoutSetupUrl(who: { party_id: string; email: string; account_id: string | null }, back: string): Promise<string> {
   const pay = payments();
-  if (!pay) throw new Error('Payouts are not switched on yet. Our Finance team pays you by bank transfer until then.');
+  if (!pay) throw new Error('Nothing to set up: our Finance team sends your payouts by Interac e-Transfer to the email on your account.');
   const r = await connectOnboarding(pay.adapter, db, { party: { id: who.party_id, email: who.email, name: who.email }, accountId: who.account_id, country: 'CA', refreshUrl: `${origin()}${back}?setup=again`, returnUrl: `${origin()}${back}?setup=done` });
   if (pay.mode === 'fake') {
     await (pay.adapter as FakePayments).completeOnboarding(r.accountId, { payoutsEnabled: true });
