@@ -16,7 +16,7 @@ function ListingCard({ listing, onInquire }: { listing: Card; onInquire: (l: Car
   return (
     <div className="border border-gray-200 bg-white flex flex-col group transition-transform duration-200 hover:-translate-y-1 hover:shadow-[0_12px_32px_rgba(0,0,0,0.1)]">
       <div className="relative aspect-video overflow-hidden">
-        {listing.images[0] && <Image src={listing.images[0]} alt={listing.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-500" />}
+        {listing.images[0] && <Image src={listing.images[0]} alt={listing.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-300" />}
         <span className="absolute top-3 left-3 bg-[#0A0A0A]/80 text-white text-xs font-medium px-2 py-1 backdrop-blur-sm">{LABELS[listing.category] ?? listing.category}</span>
         {listing.is_sample && <span className="absolute top-3 right-3 bg-[#C9A84C] text-[#0A0A0A] text-xs font-semibold px-2 py-1">Sample listing</span>}
       </div>

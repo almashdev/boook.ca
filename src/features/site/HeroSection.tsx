@@ -195,7 +195,7 @@ export function HeroSection() {
           className="absolute inset-0 flex items-center justify-center px-8 md:px-16 lg:px-24"
           style={{
             opacity: isMobile && showBoook ? 0 : 1,
-            transition: isMobile ? "opacity 0.4s ease" : undefined,
+            transition: isMobile ? "opacity 300ms ease" : undefined,
           }}
         >
           {/* Left: "book" + "with an extra" */}
@@ -244,7 +244,7 @@ export function HeroSection() {
                 transform: isMobile
                   ? `translateY(${(-mobileWordIdx + 1) * SLOT_H}px)`
                   : `translateY(${SLOT_H}px)`,
-                transition: isMobile ? "transform 0.45s cubic-bezier(0.22,1,0.36,1)" : undefined,
+                transition: isMobile ? "transform 300ms cubic-bezier(0.22,1,0.36,1)" : undefined,
                 willChange: "transform",
               }}
             >
@@ -287,7 +287,7 @@ export function HeroSection() {
           style={{
             display: isMobile ? (showBoook ? "flex" : "none") : "none",
             opacity: isMobile && showBoook ? 1 : 0,
-            transition: "opacity 0.4s ease",
+            transition: "opacity 300ms ease",
           }}
         >
           <h1
