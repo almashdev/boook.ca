@@ -22,7 +22,7 @@ export function WhatsAppButton() {
         opacity: visible ? 1 : 0,
         transform: visible ? "scale(1)" : "scale(0.8)",
         pointerEvents: visible ? "auto" : "none",
-        transition: "opacity 0.4s ease, transform 0.4s ease",
+        transition: "opacity 300ms ease, transform 300ms ease",
       }}
     >
       {/* WhatsApp SVG */}
