@@ -17,7 +17,7 @@ export function LiveRefresh() {
       if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
       try {
         const r = await fetch('/api/live', { cache: 'no-store' });
-        if (!r.ok) return;
+        if (!r.ok || document.querySelector('[data-testid="error-panel"]')) return; // a failing page is not sent back to a busy server every turn
         const { state } = (await r.json()) as { state: string };
         if (last.current !== null && last.current !== state) router.refresh();
         last.current = state;
