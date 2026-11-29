@@ -1,5 +1,7 @@
 "use client"
 
+import { Honeypot } from "@/components/honeypot"
+import { HONEYPOT_FIELD, honeypotValue } from "@/lib/honeypot"
 import { useState, useMemo } from "react"
 import Image from "next/image"
 import listingsData from "@/data/listings.json"
@@ -89,12 +91,14 @@ function InquiryModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const form = e.currentTarget as HTMLFormElement
     setStatus("loading")
     try {
       const res = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          [HONEYPOT_FIELD]: honeypotValue(form),
           listingId: listing.id, listingTitle: listing.title,
           dateFrom: localDateFrom, dateTo: localDateTo, guests: localGuests,
           ...form,
@@ -208,7 +212,8 @@ function InquiryModal({
                 Cancel
               </button>
             </div>
-          </form>
+          <Honeypot />
+</form>
         )}
       </div>
     </div>
