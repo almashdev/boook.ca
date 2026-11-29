@@ -1,15 +1,27 @@
 # Owner requirements
 
 ### Port the CarmaCars Nov 28 hotfixes
-- Status: in progress (the one box is ticked; the portal, database and email items are still to be re-checked, see below)
-- Proof: README.md:45 (hotfix rule)
-- Test: GAP (process rule)
+- Status: done on the rebuilt app (re-done Nov 28 on this code; open: the design kit guard waits for CarmaCars)
+- Proof: see the checklist below, each item with its file and line
+- Test: src/lib/portal-hotfixes.test.ts, src/lib/sitemap-guard.test.ts (npm run test:unit, 89 pass); database suite 935 assertions pass
 - Asked: Nov 28 14:01
 - Owner: "Apply every single one of these changes to the Almash builds as well, and make sure you haven't left any changes hanging."
 - Source: carmacars/carmacars, commits on origin/r50-hotfix2 since 2026-11-28T00:00 Toronto and branch origin/hotfix-design (REQ-139 to REQ-164 in its docs/owner/requirements.md). The CarmaCars repo is read-only here. Owner, Nov 28 18:52: "For the Almash builds, just copy the relevant code. Don't build from scratch." So copy each item's CarmaCars code (and its tests) and adapt only what must differ here: names, branding, the business's words and data. No CarmaCars name or car wording stays in anything a user sees.
 - Checklist (each: CarmaCars commit, what, why):
-  - [x] 40f1160f: Process: fixes to the live site ship as hotfixes on the live branch, deployed as soon as the full checks pass; never a new release name or number (CarmaCars REQ-160). Why: the owner does not want a release per fix. Proof: README.md:45. Test: GAP (process rule).
-- Not applicable yet: the portal, database and email items wait for the requirement below; once it is built, each is re-checked here.
+  - [~] 411ae7e7 settings cache: STRUCK. app.setting() reads the table directly (db/migrations/0006_settings.sql:15); no cached settings row, no program_settings columns.
+  - [x] 411ae7e7 mask SQL values in logs. Proof: scripts/mask-sql-errors.sed, scripts/db-reset.sh:5 and scripts/test-db.sh:5 (psql wrapped so its errors pass through the mask). Test: src/lib/portal-hotfixes.test.ts 'sql errors in deploy and CI logs'; the database suite ran through the masked scripts (935 assertions, 0 failed).
+  - [~] ddfd7354 raise_task: STRUCK. No raise_task function in db/migrations (grep); the open-row indexes (offer_one_open, offline_request_one_open) already stop duplicates, no To do race.
+  - [x] ddfd7354 live refresh on an error panel. Proof: src/features/portal/LiveRefresh.tsx:20 (no refresh while [data-testid="error-panel"] is shown), src/app/error.tsx:10 (the panel carries it). Test: GAP (a client effect).
+  - [~] ddfd7354 deploy SES line: STRUCK. Deploy is the Almash server's forced command (.github/workflows/ci.yml); its script lives in the platform repo. Goes to the platform repo list.
+  - [x] ee7f4cfc sitemap fails with a reason. Proof: src/lib/sitemap-guard.ts, src/app/sitemap.xml/route.ts:4,10 (503, Retry-After, x-boook-reason, logged). Test: src/lib/sitemap-guard.test.ts. One sitemap route, no hub queries to trim.
+  - [x] b7ac4b3f phone tiles 3 a row. Proof: src/features/portal/ui.tsx:54 (TILE_GRID, three a row under 640 px), src/app/staff/page.tsx:18. Test: src/lib/portal-hotfixes.test.ts 'Today tiles'. Account menu part STRUCK: the staff bar has a visible Sign out (src/features/portal/ui.tsx:35), no hidden account panel.
+  - [~] 14892176 top bar direct buttons: STRUCK. The staff bar has no Alerts or Account icons hiding pages; every page is an always-visible link in a wrapping nav row (src/features/portal/ui.tsx:37-40).
+  - [ ] 2ed6b22f design kit guard: OPEN, waiting. Only on CarmaCars origin/hotfix-design (git branch -r --contains, Nov 28), not on r50-hotfix2; port when it merges.
+  - [x] 7d669f9e and 088cdae2 usage notices and Cloudflare wording: no usage banners or digests here. Wording check: no Cloudflare Email or Resend-limit text in src, emails, scripts, infra or .github (only src/content/deck-updates.json:89 'no Cloudflare Workers'; the comment at src/lib/native/shell.ts:5 now says 'the server'). Test: GAP (YAGNI).
+  - [x] 34c6e64d pg_temp last. Proof: db/tests/22_definer_search_path.sql:4 (every definer function in app and public, names failures). Test: that assertion, passing in the full database run (935 assertions, 0 failed).
+  - [~] 86471cf3 academy quiz: STRUCK. src/app/staff/academy and src/app/admin/academy have no per-question no-AI note and no 'tries left' text (grep).
+  - [x] 40f1160f process: hotfixes, no new release number. Proof: CLAUDE.md:21 (rule 11). Test: not testable, a written rule.
+- Not applicable here: insurer rentals, referral credits, partner e-sign, car or field-shift items, WhatsApp group names, ads facts, CarmaCars-only branding.
 - Done when: every box above is ticked with a Proof (file and line) and a Test, or struck out with a one-line reason, the change is on the default branch, and CarmaCars items that were still pending (kit guard, usage notices) are re-checked against CarmaCars once they ship.
 
 
