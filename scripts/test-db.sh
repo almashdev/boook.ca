@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # The database suite: a fresh database from the migrations, the kit's test helpers, then every db/tests/*.sql.
 set -euo pipefail
+# psql's own error lines can carry table values (DETAIL, literal): the log shows them hidden (scripts/mask-sql-errors.sed).
+psql() { command psql "$@" 2> >(sed -E -f "$(dirname "${BASH_SOURCE[0]}")/mask-sql-errors.sed" >&2); }
 cd "$(dirname "$0")/.."
 export PGHOST="${PGHOST:-127.0.0.1}" PGPORT="${PGPORT:-55406}" PGUSER="${PGUSER:-postgres}"
 DB="${TEST_DB:-boook_test}"

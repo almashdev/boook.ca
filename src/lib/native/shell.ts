@@ -2,7 +2,7 @@
 // adds a token to the WebView's user agent (apps/boook/capacitor.config.ts, appendUserAgent), so the site can tell
 // the app from a browser on the server (dynamic pages: the alerts card) and before the first paint (the inline script
 // in the root layout sets <html data-shell="app">, which hides the web-only parts). No imports: shared by the server,
-// the client, the Worker and the unit tests.
+// the client, the server and the unit tests.
 
 /** The user agent token, "BoookApp/<shell version> <platform>". Keep in step with apps/boook/capacitor.config.ts. */
 export const APP_UA = 'BoookApp/';

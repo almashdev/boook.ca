@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Badge, btn2, Card, Empty, Flash, Head, when } from '@/features/portal/ui';
+import { Badge, btn2, Card, Empty, Flash, Head, TILE_GRID, when } from '@/features/portal/ui';
 import { alertsRead, todoClose, todoSnooze } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
@@ -15,7 +15,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     <Head title="Today" lead="What needs an answer now, newest first." />
     <Flash sp={await searchParams} />
     {got ? null : <p role="status" className="mb-4 border-l-4 border-[var(--accent)] bg-[var(--bg)] p-3 text-sm">Today did not load this time. The page tries again in a moment.</p>}
-    <div className="grid grid-cols-2 max-[22.5rem]:grid-cols-1 md:grid-cols-5 gap-3 mb-5">{tiles.map(([label, n, href]) => <Link key={label} href={href} className="bg-white border border-gray-200 p-4 hover:border-[#C9A84C]"><span className="block text-3xl font-bold">{n}</span><span className="text-sm text-gray-600">{label}</span></Link>)}</div>
+    <div className={`${TILE_GRID} mb-5`}>{tiles.map(([label, n, href]) => <Link key={label} href={href} className="bg-white border border-gray-200 p-3 sm:p-4 hover:border-[#C9A84C]"><span className="block text-2xl sm:text-3xl font-bold">{n}</span><span className="text-xs sm:text-sm text-gray-600 break-words">{label}</span></Link>)}</div>
     <Card title="To-dos">
       {t.todos.length === 0 ? <Empty>All clear. New requests and enquiries land here.</Empty> : <ul className="divide-y divide-gray-100">{t.todos.map((d) => (
         <li key={d.id} className="py-3 flex flex-wrap items-center justify-between gap-3">

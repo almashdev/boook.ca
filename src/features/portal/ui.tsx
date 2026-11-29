@@ -50,6 +50,8 @@ export function Shell({ role, current, children }: { role: Role; current: string
     </div>
   );
 }
+/** (owner: "you can fit more than 2 buttons side by side on the top dash") a phone shows three Today tiles a row. */
+export const TILE_GRID = 'grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-3 md:grid-cols-5';
 export function Head({ title, lead, children }: { title: string; lead?: string; children?: ReactNode }) {
   return (<div className="flex flex-wrap items-end justify-between gap-3 mb-5"><div><h1 className="text-2xl md:text-3xl font-bold">{title}</h1>{lead && <p className="text-sm text-[var(--text-2)] mt-1">{lead}</p>}</div><div className="flex flex-wrap gap-2">{children}</div></div>);
 }
