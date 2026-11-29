@@ -1,5 +1,7 @@
 "use client"
 
+import { Honeypot } from "@/components/honeypot"
+import { HONEYPOT_FIELD, honeypotValue } from "@/lib/honeypot"
 import { useState } from "react"
 
 const VALUES = [
@@ -22,12 +24,14 @@ export default function ContactPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const form = e.currentTarget as HTMLFormElement
     setStatus("loading")
     try {
       const res = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          [HONEYPOT_FIELD]: honeypotValue(form),
           listingId: "contact-form",
           listingTitle: "Contact Form",
           name: formData.fullName,
@@ -204,7 +208,8 @@ export default function ContactPage() {
                   >
                     {status === "loading" ? "Sending..." : "Send Message"}
                   </button>
-                </form>
+                <Honeypot />
+</form>
               )}
             </div>
           </div>

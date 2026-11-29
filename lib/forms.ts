@@ -2,22 +2,26 @@
 // The booking request (app/book), the concierge form (app/owners) and the
 // contact form (app/contact) all post to /api/inquiries.
 import { z } from "zod"
-import { escapeHtml } from "@/lib/email/templates"
+import { isHoneypotFilled } from "@/lib/honeypot"
 import { saveLead, type ConfirmationWords, type LeadDeps, type LeadResult } from "@/lib/leads"
+import { stripControl } from "@/lib/text"
 
-const optionalText = (max: number) => z.string().trim().max(max).optional().default("")
-const optionalDate = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date")]).optional().default("")
+/** A single-line field: control characters become spaces before validation. */
+const line = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((v) => (typeof v === "string" ? stripControl(v) : v), schema)
+const optionalText = (max: number) => line(z.string().trim().max(max).optional().default(""))
+const optionalDate = line(z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date")]).optional().default(""))
 
 export const inquirySchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(200),
-  email: z.string().trim().toLowerCase().email("Enter a valid email").max(254),
+  name: line(z.string().trim().min(1, "Name is required").max(200)),
+  email: line(z.string().trim().toLowerCase().email("Enter a valid email").max(254)),
   phone: optionalText(40),
   listingId: optionalText(100),
   listingTitle: optionalText(200),
   dateFrom: optionalDate,
   dateTo: optionalDate,
   guests: z.coerce.number().int().min(1).max(100).optional().default(1),
-  message: optionalText(5000),
+  message: z.string().trim().max(5000).optional().default(""),
 })
 
 function formName(listingId: string): "contact" | "concierge" | "booking" {
@@ -27,6 +31,7 @@ function formName(listingId: string): "contact" | "concierge" | "booking" {
 }
 
 export async function submitInquiry(body: unknown, deps: LeadDeps): Promise<LeadResult> {
+  if (isHoneypotFilled(body)) return { ok: true, id: "", emailed: false }
   const parsed = inquirySchema.safeParse(body)
   if (!parsed.success) {
     return { ok: false, status: 400, error: parsed.error.issues[0]?.message ?? "Invalid form" }
@@ -39,17 +44,16 @@ export async function submitInquiry(body: unknown, deps: LeadDeps): Promise<Lead
       : {}
   return saveLead(
     { form, name: f.name, email: f.email, phone: f.phone, message: f.message, form_data: formData },
-    words(form, f.listingTitle, f.dateFrom, f.dateTo),
+    words(form),
     deps
   )
 }
 
-function words(form: "contact" | "concierge" | "booking", listing: string, from: string, to: string): ConfirmationWords {
+function words(form: "contact" | "concierge" | "booking"): ConfirmationWords {
   if (form === "booking") {
-    const dates = from && to ? ` for ${escapeHtml(from)} to ${escapeHtml(to)}` : ""
     return {
       subject: "We received your booking request | BOOOK",
-      intro: `Thanks for your request${listing ? ` for <strong>${escapeHtml(listing)}</strong>` : ""}${dates}. We will confirm availability within 2 hours during business hours.`,
+      intro: "Thanks for your booking request. We will confirm availability within 2 hours during business hours.",
       outro: "If you want to change your dates or guests, reply to this email.",
       cta: "Browse more stays",
     }

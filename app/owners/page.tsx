@@ -1,5 +1,7 @@
 "use client"
 
+import { Honeypot } from "@/components/honeypot"
+import { HONEYPOT_FIELD, honeypotValue } from "@/lib/honeypot"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 
@@ -90,12 +92,14 @@ export default function OwnersPage() {
 
   const handleConciergeSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const form = e.currentTarget as HTMLFormElement
     setFormStatus("loading")
     try {
       const res = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          [HONEYPOT_FIELD]: honeypotValue(form),
           listingId: "concierge-inquiry",
           listingTitle: "Concierge Partnership",
           name: formData.name,
@@ -317,7 +321,8 @@ export default function OwnersPage() {
               >
                 {formStatus === "loading" ? "Submitting..." : "Submit"}
               </button>
-            </form>
+            <Honeypot />
+</form>
           )}
         </div>
       </section>
