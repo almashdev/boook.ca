@@ -33,3 +33,15 @@ To learn more, take a look at the following resources:
 - [v0 Documentation](https://v0.app/docs) - learn about v0 and how to use it.
 
 <a href="https://v0.app/chat/api/kiro/clone/almashdev/boook.ca" alt="Open in Kiro"><img src="https://pdgvvgmkdvyeydso.public.blob.vercel-storage.com/open%20in%20kiro.svg?sanitize=true" /></a>
+
+## Leads, Admin portal and email
+
+- The booking request, concierge and contact forms post to `/api/inquiries`. The server checks the fields (`lib/forms.ts`), saves a row in the Supabase `leads` table, emails a confirmation to the sender and a notice to the business inbox through Amazon SES (`lib/email/send.ts`), and logs both sends in `email_log`.
+- Admin: `/admin` (leads) and `/admin/listings`. Sign in with a Supabase Auth email and password. Only users listed in `admin_users` get in; the database (RLS) shows leads to Admins only and lets them change status and notes only.
+- Database: `supabase/migrations/`. Env vars: `.env.local.example`.
+- Add an Admin: create the user in Supabase (Authentication > Users > Add user), then run in the SQL editor: `insert into admin_users (user_id) select id from auth.users where email = '<their email>';`
+- Checks: `pnpm typecheck`, `pnpm test`, and `PG_URL=postgresql://postgres@127.0.0.1:5432 pnpm test:db` (builds a fresh database from the migrations and runs the RLS tests).
+
+## Fixes
+
+Fixes to the live site ship as hotfixes on the live branch, deployed as soon as the full checks pass. No release name or number for a fix.

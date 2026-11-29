@@ -1,56 +1,18 @@
-import { NextRequest, NextResponse } from "next/server"
-import { readFileSync, writeFileSync, existsSync } from "fs"
-import { join } from "path"
+import { NextResponse } from "next/server"
+import { createServiceClient } from "@/lib/supabase/server"
+import { sendEmail } from "@/lib/email/send"
+import { submitInquiry } from "@/lib/forms"
 
-const DATA_PATH = join(process.cwd(), "data", "inquiries.json")
+export const dynamic = "force-dynamic"
 
-function readInquiries() {
-  if (!existsSync(DATA_PATH)) {
-    writeFileSync(DATA_PATH, "[]", "utf-8")
-    return []
-  }
+export async function POST(request: Request) {
+  let body: unknown
   try {
-    return JSON.parse(readFileSync(DATA_PATH, "utf-8"))
+    body = await request.json()
   } catch {
-    return []
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 })
   }
-}
-
-function writeInquiries(data: unknown[]) {
-  writeFileSync(DATA_PATH, JSON.stringify(data, null, 2), "utf-8")
-}
-
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json()
-    const { name, email, listingId, listingTitle, phone, dateFrom, dateTo, guests, message } = body
-
-    if (!name || !email) {
-      return NextResponse.json({ error: "name and email are required" }, { status: 400 })
-    }
-
-    const inquiries = readInquiries()
-    const newInquiry = {
-      id: Date.now().toString(),
-      submittedAt: new Date().toISOString(),
-      status: "new",
-      listingId,
-      listingTitle,
-      name,
-      email,
-      phone: phone ?? "",
-      dateFrom: dateFrom ?? "",
-      dateTo: dateTo ?? "",
-      guests: guests ?? 1,
-      message: message ?? "",
-    }
-
-    inquiries.push(newInquiry)
-    writeInquiries(inquiries)
-
-    return NextResponse.json({ success: true })
-  } catch (err) {
-    console.error("POST /api/inquiries error:", err)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
-  }
+  const result = await submitInquiry(body, { db: createServiceClient(), send: (m) => sendEmail(m) })
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status })
+  return NextResponse.json({ success: true }, { status: 201 })
 }

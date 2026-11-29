@@ -1,9 +1,11 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+// Moved from the old app/admin/page.tsx (Listings tab). The old password gate
+// and the browser-side admin key are gone: the Admin portal layout and the
+// listings API now require a Supabase sign-in with the Admin role.
 
-const ADMIN_KEY = process.env.NEXT_PUBLIC_ADMIN_KEY ?? ""
-const ADMIN_PASSWORD = process.env.NEXT_PUBLIC_ADMIN_PASSWORD ?? ""
+
+import { useState, useEffect, useCallback } from "react"
 
 type Listing = {
   id: string
@@ -20,24 +22,6 @@ type Listing = {
   featured?: boolean
 }
 
-type Inquiry = {
-  id: string
-  submittedAt: string
-  name: string
-  email: string
-  listingTitle: string
-  dateFrom: string
-  dateTo: string
-  status: string
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  new: "#FFF9C4",
-  contacted: "#E3F2FD",
-  confirmed: "#E8F5E9",
-  declined: "#F5F5F5",
-}
-
 const EMPTY_LISTING: Partial<Listing> = {
   category: "property",
   title: "",
@@ -49,40 +33,6 @@ const EMPTY_LISTING: Partial<Listing> = {
   maxGuests: 2,
   available: true,
   featured: false,
-}
-
-function AuthGate({ onAuth }: { onAuth: () => void }) {
-  const [pw, setPw] = useState("")
-  const [error, setError] = useState(false)
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (pw === ADMIN_PASSWORD) {
-      sessionStorage.setItem("boook_admin", "1")
-      onAuth()
-    } else {
-      setError(true)
-    }
-  }
-
-  return (
-    <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center">
-      <form onSubmit={handleSubmit} className="bg-white p-10 w-full max-w-sm flex flex-col gap-4">
-        <h1 className="text-xl font-bold text-[#0A0A0A]">BOOOK Admin</h1>
-        <input
-          type="password"
-          value={pw}
-          onChange={(e) => { setPw(e.target.value); setError(false) }}
-          placeholder="Password"
-          className="border border-gray-200 p-3 text-sm w-full"
-        />
-        {error && <p className="text-red-500 text-sm">Incorrect password</p>}
-        <button type="submit" className="py-3 bg-[#0A0A0A] text-white font-medium">
-          Enter
-        </button>
-      </form>
-    </div>
-  )
 }
 
 function ListingDrawer({
@@ -229,9 +179,7 @@ function ListingsTab() {
   const [loading, setLoading] = useState(true)
 
   const fetchListings = useCallback(async () => {
-    const res = await fetch("/api/admin/listings", {
-      headers: { "x-admin-key": ADMIN_KEY },
-    })
+    const res = await fetch("/api/admin/listings")
     if (res.ok) setListings(await res.json())
     setLoading(false)
   }, [])
@@ -242,13 +190,13 @@ function ListingsTab() {
     if (data.id) {
       await fetch(`/api/admin/listings/${data.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "x-admin-key": ADMIN_KEY },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       })
     } else {
       await fetch("/api/admin/listings", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-admin-key": ADMIN_KEY },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       })
     }
@@ -258,7 +206,7 @@ function ListingsTab() {
   const handleToggleAvailable = async (listing: Listing) => {
     await fetch(`/api/admin/listings/${listing.id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json", "x-admin-key": ADMIN_KEY },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ available: !listing.available }),
     })
     await fetchListings()
@@ -267,7 +215,6 @@ function ListingsTab() {
   const handleDelete = async (id: string) => {
     await fetch(`/api/admin/listings/${id}`, {
       method: "DELETE",
-      headers: { "x-admin-key": ADMIN_KEY },
     })
     setDeleteId(null)
     await fetchListings()
@@ -355,133 +302,10 @@ function ListingsTab() {
   )
 }
 
-const INQUIRY_STATUSES = ["new", "contacted", "confirmed", "declined"]
-
-function InquiriesTab() {
-  const [inquiries, setInquiries] = useState<Inquiry[]>([])
-  const [loading, setLoading] = useState(true)
-
-  const fetchInquiries = useCallback(async () => {
-    const res = await fetch("/api/admin/inquiries", {
-      headers: { "x-admin-key": ADMIN_KEY },
-    })
-    if (res.ok) setInquiries(await res.json())
-    setLoading(false)
-  }, [])
-
-  useEffect(() => { fetchInquiries() }, [fetchInquiries])
-
-  const handleStatusChange = async (id: string, status: string) => {
-    await fetch(`/api/admin/inquiries/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", "x-admin-key": ADMIN_KEY },
-      body: JSON.stringify({ status }),
-    })
-    setInquiries((prev) => prev.map((i) => i.id === id ? { ...i, status } : i))
-  }
-
-  if (loading) return <div className="py-12 text-center text-gray-400">Loading...</div>
-
+export default function ListingsPage() {
   return (
-    <div>
-      <h2 className="text-lg font-semibold mb-6">Inquiries ({inquiries.length})</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="border-b border-gray-200">
-              <th className="text-left p-3 font-medium text-gray-500">Date</th>
-              <th className="text-left p-3 font-medium text-gray-500">Name</th>
-              <th className="text-left p-3 font-medium text-gray-500">Email</th>
-              <th className="text-left p-3 font-medium text-gray-500">Listing</th>
-              <th className="text-left p-3 font-medium text-gray-500">Dates</th>
-              <th className="text-left p-3 font-medium text-gray-500">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {inquiries.map((inq) => (
-              <tr
-                key={inq.id}
-                style={{ backgroundColor: STATUS_COLORS[inq.status] ?? "#fff" }}
-                className="border-b border-gray-100"
-              >
-                <td className="p-3 text-gray-600 whitespace-nowrap">
-                  {new Date(inq.submittedAt).toLocaleDateString()}
-                </td>
-                <td className="p-3 font-medium text-[#0A0A0A]">{inq.name}</td>
-                <td className="p-3 text-gray-600">{inq.email}</td>
-                <td className="p-3 text-gray-600">{inq.listingTitle}</td>
-                <td className="p-3 text-gray-600 whitespace-nowrap">
-                  {inq.dateFrom ? `${inq.dateFrom} → ${inq.dateTo}` : "—"}
-                </td>
-                <td className="p-3">
-                  <select
-                    value={inq.status}
-                    onChange={(e) => handleStatusChange(inq.id, e.target.value)}
-                    className="border border-gray-200 p-1 text-xs bg-white rounded"
-                  >
-                    {INQUIRY_STATUSES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {inquiries.length === 0 && (
-          <p className="text-center py-8 text-gray-400">No inquiries yet.</p>
-        )}
-      </div>
-    </div>
-  )
-}
-
-export default function AdminPage() {
-  const [authed, setAuthed] = useState(false)
-  const [tab, setTab] = useState<"listings" | "inquiries">("listings")
-
-  useEffect(() => {
-    if (sessionStorage.getItem("boook_admin") === "1") {
-      setAuthed(true)
-    }
-  }, [])
-
-  if (!authed) return <AuthGate onAuth={() => setAuthed(true)} />
-
-  return (
-    <div className="min-h-screen bg-gray-50 pt-16">
-      <div className="container mx-auto px-6 py-10">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-2xl font-bold text-[#0A0A0A]">BOOOK Admin</h1>
-          <button
-            onClick={() => { sessionStorage.removeItem("boook_admin"); setAuthed(false) }}
-            className="text-sm text-gray-500 hover:text-gray-800"
-          >
-            Sign out
-          </button>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-0 border-b border-gray-200 mb-8">
-          {(["listings", "inquiries"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`px-6 py-3 text-sm font-medium capitalize border-b-2 -mb-px transition-colors ${
-                tab === t
-                  ? "border-[#C9A84C] text-[#0A0A0A]"
-                  : "border-transparent text-gray-500 hover:text-[#0A0A0A]"
-              }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-
-        <div className="bg-white p-6 border border-gray-100">
-          {tab === "listings" ? <ListingsTab /> : <InquiriesTab />}
-        </div>
-      </div>
+    <div className="bg-white p-6 border border-gray-200">
+      <ListingsTab />
     </div>
   )
 }
