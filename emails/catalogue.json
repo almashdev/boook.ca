@@ -9,6 +9,7 @@
   {"code": "staff_stay_request_new", "to": "staff", "category": "staff", "when": "A stay request arrives"},
   {"code": "staff_calendar_conflict", "to": "staff", "category": "staff", "when": "A stay request overlaps a block or another stay"},
   {"code": "staff_enquiry_new", "to": "staff", "category": "staff", "when": "An enquiry or prize claim arrives"},
+  {"code": "admin_digest", "to": "staff", "category": "staff", "when": "From 07:00, when staff emails were held for an Admin the day before (the Admin's daily summary)"},
   {"code": "stay_offer_sent", "to": "guest", "category": "transactional", "when": "Staff send an offer, or instant book makes one"},
   {"code": "stay_agreement_signed", "to": "guest", "category": "transactional", "when": "The guest signs the stay agreement"},
   {"code": "stay_confirmed", "to": "guest", "category": "transactional", "when": "The stay is signed and paid"},

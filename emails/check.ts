@@ -17,6 +17,7 @@ const SAMPLE = {
   staff_stay_request_new: { number: 'BK-10001', listing: 'Test Loft', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, url: '/staff/requests/x' },
   staff_calendar_conflict: { number: 'BK-10001', listing: 'Test Loft', url: '/staff/requests/x', clashes: ['Deep clean, Dec 3 to Dec 5'] },
   staff_enquiry_new: { source: 'contact form', url: '/staff/leads/x' },
+  admin_digest: { name: 'Ada <b>Guest</b>', items: [{ line: 'Line <two>', more: 2 }], count: 3, url: '/admin' },
   stay_moved: mail, owner_application_received: { name: 'Olga' }, partner_application_received: { name: 'Paula' }, owner_welcome: { name: 'Olga', url: '/account-link/abc?next=/owner' },
   partner_welcome: { name: 'Paula <b>Guest</b>', portal: '/partners/portal/x/y', link: '/r/paula1234' },
   notice_digest: { name: 'Gina <b>Guest</b>', weekly: true, items: [['Line <two>', 'https://boook.ca/account']] },
