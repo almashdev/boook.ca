@@ -221,7 +221,7 @@ async function main() {
   check('the offer page shows the price, the agreement and one form to sign and pay', offerPage.includes('Sign and pay') && offerPage.includes('Stay agreement and house rules') && offerPage.includes('Municipal accommodation tax') && offerPage.includes('Welcome to the loft'));
   check('the offer page has no address and no access code', !/Hidden Mews|7788#|Side door/.test(offerPage) && /<meta name="robots" content="noindex/.test(offerPage));
   check('a made-up offer link answers 404', await is404(await get(`/offer/${'b'.repeat(64)}`)));
-  sql(`select app.offer_sign('${offer.offer_token}', 'Gina Guest', true, 'smoke')`);
+  sql(`select app.offer_sign('${offer.offer_token}', 'Gina Guest', true, 'smoke', 'data:image/png;base64,' || repeat('A', 300))`);
   const pay = JSON.parse(sql(`select app.payment_start('${offer.offer_token}')`)) as { payment_id: string; amount_cents: number };
   sql(`select app.payment_ref_set('${pay.payment_id}', 'cs_smoke_1', 'fake')`);
   const { signTestWebhook } = await import('../../packages/kit/src/payments/stripe.ts');
@@ -308,7 +308,7 @@ async function main() {
   const ag = door('staff_do', 'agreement_send', { owner_id: own.id, listing_id: prop.id });
   const agPage = await (await asOwner(`/owner/agreements/${ag.token}`)).text();
   check('the owner reads the agreement with their address and fee, and a form to sign', agPage.includes('5 Smoke Owner Lane Unit 2') && agPage.includes('Sign the agreement') && /35% of the nightly revenue/.test(agPage));
-  sql(`select app.owner_agreement_sign('${ownerSession}', '${ag.token}', 'Olga Owner', true, (select document_sha256 from app.party_agreement where token = '${ag.token}'), 'smoke')`);
+  sql(`select app.owner_agreement_sign('${ownerSession}', '${ag.token}', 'Olga Owner', true, (select document_sha256 from app.party_agreement where token = '${ag.token}'), 'smoke', 'data:image/png;base64,' || repeat('A', 300))`);
   door('staff_do', 'listing_review', { id: prop.id, decision: 'publish' });
   check('published: the property page and its photos are public', (await get(`/book/${sql(`select slug from app.listing where id = '${prop.id}'`)}`)).status === 200 && (await get(`/api/photos/${photoId}`)).status === 200);
   await runTick('notices');

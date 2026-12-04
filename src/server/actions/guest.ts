@@ -26,7 +26,7 @@ export async function signAndPay(f: FormData) {
   const back = `/offer/${t}`;
   let url = back;
   try {
-    const r = await rpc<MailRow & { already: boolean }>('offer_sign', { p_token: t, p_name: s(f, 'name'), p_agree: f.get('agree') === 'on', p_ip_key: await ipKey() });
+    const r = await rpc<MailRow & { already: boolean }>('offer_sign', { p_token: t, p_name: s(f, 'name'), p_agree: f.get('agree') === 'on', p_ip_key: await ipKey(), p_drawn: s(f, 'drawn') || null });
     if (!r.already) await stayMail('stay_agreement_signed', r, `signed:${r.booking_id}`);
     url = (await startPayment(t)).url;
   } catch (e) {
