@@ -64,6 +64,22 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Terms updates</b>: choose who it is for, the page with the full text, a title and what changed in plain words, then <b class=\"gd-ui\">Publish</b>. Each person sees it once and confirms with one click; the count shows here.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Charge amounts, the owner split of each kind, the answer days, the hold days, tips and the birthday credit are in <b class=\"gd-ui\">Settings</b> (<span class=\"gd-url\">charge_answer_days</span>, <span class=\"gd-url\">deposit_hold_days</span>, <span class=\"gd-url\">deposit_reauth_days</span>, <span class=\"gd-url\">tips</span>, <span class=\"gd-url\">birthday_credit</span>, <span class=\"gd-url\">turnover_checks</span>, <span class=\"gd-url\">photo_standard</span>).</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Photos: every new listing photo is brought to the standard (4:3, levelled, no location data). On a property, <b class=\"gd-ui\">Use the original</b> keeps the photo as it was taken.</div></li></ol></div>"
     },
     {
+      "slug": "self-healing",
+      "kind": "chapter",
+      "title": "Self-healing",
+      "blurb": "What the site fixed by itself, and what needs you.",
+      "body_md": "**Self-healing** shows what the site fixed by itself and what it could not. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off: switch it on again once the cause is fixed. Money is never fixed automatically: it always comes to you.",
+      "html": "<p class=\"gd-p\"><b class=\"gd-ui\">Self-healing</b> shows what the site fixed by itself and what it could not. <b class=\"gd-ui\">Needs you</b> lists each problem no fix cleared, with what was tried. Fix the cause, then press <b class=\"gd-ui\">Resolve</b> with one line on what fixed it, or <b class=\"gd-ui\">Save as fix</b> to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off: switch it on again once the cause is fixed. Money is never fixed automatically: it always comes to you.</p>"
+    },
+    {
+      "slug": "emails-to-you",
+      "kind": "chapter",
+      "title": "Emails to you",
+      "blurb": "Which staff emails come at once.",
+      "body_md": "Staff emails to an Admin come in one daily email at 07:00, except the kinds you set to come at once (at most 3 an hour). Set each kind under **Settings**, **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.",
+      "html": "<p class=\"gd-p\">Staff emails to an Admin come in one daily email at 07:00, except the kinds you set to come at once (at most 3 an hour). Set each kind under <b class=\"gd-ui\">Settings</b>, <b class=\"gd-ui\">Emails to you</b>: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.</p>"
+    },
+    {
       "slug": "academy",
       "kind": "chapter",
       "title": "The academy and the investor deck",

@@ -1,5 +1,6 @@
 import 'server-only';
 import type { Job } from '@almash/kit/platform';
+import { adminDigest, type DigestLine } from '@almash/kit/email';
 import { rpc } from '@/lib/db/repo';
 import { env, origin } from '../env';
 import { runDriveImport } from '../drive-import';
@@ -17,6 +18,17 @@ async function postLedger(): Promise<void> {
   const r = await rpc<{ posted: number; failed: number; statement: { month: string; to: string[]; revenue_cents: number; expense_cents: number; net_cents: number; owed_cents: number } | null }>('ledger_sweep', { p_limit: 500 });
   const s = r.statement;
   if (s) for (const to of s.to) await queueMail(to, 'staff_note', { title: `The books for ${s.month}`, line: `Revenue ${dollars(s.revenue_cents, true)}, expenses ${dollars(s.expense_cents, true)}, net ${dollars(s.net_cents, true)}. Owed to owners and partners: ${dollars(s.owed_cents, true)}. Check it, then close the month.`, url: '/staff/accounting?view=pl' }, `ledger:${s.month}`);
+}
+
+/** The Admin's daily email (0057, kit sql/admin-email-quiet.sql.tmpl): one per Admin with lines waiting, from 07:00 Toronto. */
+async function sendAdminDigests(): Promise<number> {
+  const due = await rpc<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('admin_digests');
+  for (const d of due) {
+    const m = adminDigest(d.lines, `${origin()}/admin`);
+    await queueMail(d.email, 'admin_digest', { name: d.name, items: m.items, count: d.lines.length, url: '/admin' }, `${d.staff_id}:${Math.max(...m.ids)}`);
+    await rpc('admin_digest_done', { p_staff: d.staff_id, p_ids: m.ids });
+  }
+  return due.length;
 }
 
 // The jobs of the minute tick (POST /api/tick, called every minute by the server's scheduler).
@@ -60,5 +72,8 @@ export const JOBS: readonly Job[] = [
   { name: 'ledger', every: 1, run: () => postLedger() },
   { name: 'checkins', every: 5, run: () => rpc('checkins_tick') },
   { name: 'owner-stages', every: 15, run: () => rpc('owner_stages_tick') },
-  { name: 'housekeeping', every: 15, run: () => rpc('tick_housekeeping') }
+  { name: 'housekeeping', every: 15, run: () => rpc('tick_housekeeping') },
+  // CarmaCars release 50 port (0057): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
+  { name: 'crash_sweep', every: 60, run: () => rpc('crash_todos_sweep') },
+  { name: 'admin_digest', every: 15, run: () => sendAdminDigests() }
 ];

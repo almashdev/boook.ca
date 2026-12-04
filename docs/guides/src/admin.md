@@ -61,6 +61,16 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 2. Charge amounts, the owner split of each kind, the answer days, the hold days, tips and the birthday credit are in **Settings** (`charge_answer_days`, `deposit_hold_days`, `deposit_reauth_days`, `tips`, `birthday_credit`, `turnover_checks`, `photo_standard`).
 3. Photos: every new listing photo is brought to the standard (4:3, levelled, no location data). On a property, **Use the original** keeps the photo as it was taken.
 
+## Self-healing {#self-healing}
+> blurb: What the site fixed by itself, and what needs you.
+
+**Self-healing** shows what the site fixed by itself and what it could not. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off: switch it on again once the cause is fixed. Money is never fixed automatically: it always comes to you.
+
+## Emails to you {#emails-to-you}
+> blurb: Which staff emails come at once.
+
+Staff emails to an Admin come in one daily email at 07:00, except the kinds you set to come at once (at most 3 an hour). Set each kind under **Settings**, **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
+
 ## The academy and the investor deck {#academy}
 > blurb: Training and investors.
 
