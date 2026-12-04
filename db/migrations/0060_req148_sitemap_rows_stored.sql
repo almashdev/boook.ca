@@ -26,7 +26,8 @@ begin
   perform set_config('statement_timeout', '120s', true);
   create temp table if not exists _srs (path text primary key, lastmod timestamptz) on commit drop;
   truncate pg_temp._srs;
-  insert into pg_temp._srs select s.path, s.lastmod from app.sitemap_pages() s on conflict (path) do nothing;
+  -- a path the store would refuse (no leading slash, a space) is left out, so one bad page never stops the refresh
+  insert into pg_temp._srs select s.path, s.lastmod from app.sitemap_pages() s where s.path ~ '^/[^ ]*$' on conflict (path) do nothing;
   delete from app.sitemap_row c where not exists (select 1 from pg_temp._srs x where x.path = c.path);
   insert into app.sitemap_row (path, lastmod) select path, lastmod from pg_temp._srs
     on conflict (path) do update set lastmod = excluded.lastmod where app.sitemap_row.lastmod is distinct from excluded.lastmod;

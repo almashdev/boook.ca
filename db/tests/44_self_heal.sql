@@ -27,3 +27,7 @@ select test.eq('the daily email is queued at once (a locked kind)', (select coun
 select test.eq('its lines are marked sent', app.admin_digest_done(test.id('staff:HealAdm'), (:'heal_ids')::jsonb), 1);
 reset role;
 select test.eq('and it is not held back', (select status from app.notification_outbox where template = 'admin_digest' and to_address = :'heal_admin'), 'queued');
+-- money is never fixed automatically: an incident marked money, or whose key names money, is refused by every action
+insert into app.heal_incident (fingerprint, source, key, title, money) values ('test:money-flag', 'tick', 'calendar_sync', 'Test money flag', true), ('test:money-key', 'tick', 'payout_run', 'Test money key', false);
+select test.throws('a money incident is refused', $$select app.heal_run_action('recheck', '{}', i) from app.heal_incident i where fingerprint = 'test:money-flag'$$, 'Money is never fixed');
+select test.throws('an incident whose key names money is refused', $$select app.heal_run_action('rerun_job', '{}', i) from app.heal_incident i where fingerprint = 'test:money-key'$$, 'Money is never fixed');
