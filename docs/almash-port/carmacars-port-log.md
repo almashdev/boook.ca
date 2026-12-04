@@ -2,7 +2,36 @@
 
 Each time CarmaCars ships, the fixes that belong to the shared platform are ported here and this log says through which CarmaCars commit. Read it first the next time: port only what CarmaCars changed after the commit below.
 
-**Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
+**2026-12-04: selected brand-side commits of origin/r50-hotfix2 `39201742` are ported (round 6 below); the rest of that branch is not yet reviewed.** **Ported through CarmaCars `carmacars/carmacars` origin/r50-int `f363f2ab` and origin/r51-booking `a3aa34c9` (2026-11-24): release 50 (hotfix 3650, 3700 to 3820) and release 51 booking (3900). Not yet: origin/r51-guide (`eb44daf1`, Guide me, 3950).** Before this: `ac859ff3` (hotfix 3420, 3430, release 49), then release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
+
+## 2026-12-04 port, kit 0.2.0, round 5 and round 6
+
+**Kit 0.2.0 vendored from the almash repo main `bcce247` (`packages/kit/VENDORED_FROM`; it replaces kit 0.1.7 and all its local patches, and a diff found nothing that existed only here). Round 5 follows the reference brand's commit `ee0a62f`. Round 6 read CarmaCars origin/r50-hotfix2 `39201742`, brand side only.** Branch `port-dec4`.
+
+| Item | Here |
+|---|---|
+| Kit 0.2.0 re-vendor (Almash REQ-049, REQ-056, REQ-046) | done: `packages/kit` (file modes kept), `package-lock.json`; no brand code broke (types, lint and unit tests pass unchanged) |
+| Site errors: the server's own errors and real browser crashes kept, one crash To do per error signature, closed after 24 quiet hours (4701, 5052) | done: migration `0057_r50_self_heal.sql`, `src/instrumentation.ts`, crash logging on the beacon's `client_error` in `src/app/api/track/route.ts` (BOOOK has no `/api/client-error`), job `crash_sweep` |
+| Self-healing: engine every minute, fix library, escalation once, money never, Admin > Self-healing (4800, 4801) | done: same migration, `src/app/api/tick/route.ts` through kit `tickWithHeal`, `src/app/admin/self-healing/page.tsx`, `src/server/actions/heal.ts`, Admin menu link (`src/features/portal/ui.tsx`), help entry, Admin guide section |
+| The Admin's quiet inbox: at once only when chosen, 3 an hour, the rest in one 07:00 email (5051, 5063) | done: same migration (the outbox now keeps the template code: `app.outbox_queue`, `app.outbox_queue_once`, `src/server/mail.ts`), `admin_digest` email in BOOOK's layout (`emails/src/templates.ts`, `emails/catalogue.json`), job `admin_digest`, Settings **Emails to you** (`src/app/admin/settings/page.tsx`), Admin guide section |
+| tsconfig path for `@almash/kit/heal/ui` | n/a: BOOOK resolves the kit through its package exports; `tsc` passes without a path |
+| Helcim confirm limit keyed on the front door's address | done before: `src/app/api/payments/helcim/confirm/route.ts` already uses `rateIp` and kit `addressKey` |
+| Connector tools site_errors, site_health, heal_status | n/a: no Admin connector in this build |
+| REQ-178 one-tap new terms at sign-in (c5819ba7, 936d6d5b, de5a91bb) | done: **Accept new terms** with what changed and the full text one tap away, for guests and owners (`src/features/account/AccountNotices.tsx`) and staff (`src/features/staff/StaffTerms.tsx`); guest guide, content `0059` |
+| REQ-172, 173, 174 in the same commit (owner exit terms, buyout, leased car, audit copy) | n/a: car rental only |
+| REQ-166 one Not opened alert and one Passed to you per request (b5d47425, 7e075e45, 6f2e163b, 06a04645, 914d9d00) | n/a: BOOOK has no unopened-alert escalation or on-duty hand-off; `app.alert_raise` raises one alert per person, deduped by its key |
+| REQ-148, REQ-167 sitemaps from stored rows (460da11c, 256286a7, 41509923, 82b2e135, ce19dbbe) | done: migration `0060_req148_sitemap_rows_stored.sql` (`app.sitemap_rows_refresh`, `app.sitemap_list_stored`), job `sitemap-rows` every 10 minutes, `src/server/public.ts`; a failing job is a self-healing incident instead of CarmaCars' separate To do |
+| REQ-148 name the failing file (ee7f4cfc, ad1e961e, ddfd7354) | done: `src/lib/sitemap-guard.ts` keeps the file and the reason in the site's errors besides the 503 and `x-boook-reason`; test `src/lib/sitemap-guard.test.ts`. The usage banners, return alerts and ads facts of ad1e961e and ddfd7354: n/a, car rental only |
+| REQ-167 only live pages, skip empty landing pages, unlisted files answer 404 (460da11c, 534dac76, 1e590917, d7eeb4d2, 21dd81f3, ebdc4ceb) | done before: the sitemap lists live real listings and place pages that pass the quality gate (live properties and place facts), so a page with no text never passes; one sitemap file here, so no per-file 404 |
+| REQ-542 read failures on Visitors and the live map kept in site errors (38c60cb3, bdcf94e5, 9d174908) | n/a: BOOOK's Visitors page catches no read (a failure throws and `onRequestError` keeps it, 0057); no live map in this build |
+| REQ-165 refused Google sign-ins kept in site errors (cbb4364d, 9b018e6c, 54b54084) | n/a: no Google sign-in in this build (customers sign in by emailed link) |
+| REQ-667, REQ-612, REQ-680 crawlers never get the Busy 503, off-market pages 410 (d0b957ff, 214e1902, c07fb854, 992a8d46) | n/a: no render gate here (no Busy 503 for any page) and no off-market page classes (places outside the market and old model years are car rental pages) |
+| REQ-186 drawn e-signatures (cf122abc, ab761556, 265bd8d6, a48720ca) | done: migration `0061_req186_drawn_signatures.sql`, `src/features/site/SignaturePad.tsx` on the offer page and the owner agreement page, a typed name alone refused, the drawing on the owner's signed copy; guest and owner guides, content `0062`. Not ported: the ID comparison (no vision integration) and the place from the IP address (only a salted hash is kept). Partner agreements keep the typed name: queued |
+| REQ-118 signed PDFs for every completed agreement | in part: the owner's signed copy prints to PDF with the drawing; a stored PDF per agreement made by a job is queued |
+| REQ-671 signing can always finish (f7ceb063, ba7d1b3f, 234ea490) | done: the name and the drawing go in one form post (nothing saves on leaving a field, no ID check to wait for); the database names the missing step |
+| REQ-037 dispute pack carries the signed agreement (9f385af8) | queued: BOOOK's charge evidence keeps the signing time, not the signed text and drawing |
+| REQ-180, REQ-181, REQ-182, REQ-151, REQ-152, REQ-541, REQ-707, REQ-154 | waits for kit 0.2.x |
+| Checks | text check passed; learn check passed; migration guard passed (62 files, 56 compared with origin/main); eslint clean; `tsc` clean; unit tests 89 passed, 0 failed; email check passed (87 templates); app check passed; DB suite on a fresh database 967 run, 0 failed; generated types current; kit unit tests 311 run, 307 passed, 4 skipped, 0 failed; kit SQL tests passed. Build, smoke and e2e not run here (the smoke run was changed to sign with a drawing) |
 
 ## 2026-11-25 port, round 4 (academy visuals and jokes, calendar invites, calls, townhall slides, check-ins, owner stages)
 
