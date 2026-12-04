@@ -19,7 +19,7 @@ sort: 10
 > blurb: One page: the price, the agreement, the payment.
 
 1. Open the link in your offer email. It shows **The price** and the **Stay agreement and house rules**.
-2. Tick that you have read and agree, and type your full name to sign.
+2. Tick that you have read and agree, type your full name and draw your signature in the box (**Draw again** starts over).
 3. Press **Sign and pay**, then pay on our payment provider's secure page. We never see your card number.
 4. Your stay is confirmed. The address and how to get in arrive by email before check-in, once your ID is checked.
 
