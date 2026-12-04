@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { dollars } from '@/lib/money';
 import { rpc } from '@/lib/db/repo';
 import { payAgain, signAndPay } from '@/server/actions/guest';
+import { SignaturePad } from '@/features/site/SignaturePad';
 import { calendarDay, dayClock } from '@/lib/clock';
 import { eTransferSteps } from '@almash/kit/payments';
 import { payProvider } from '@/server/stays';
@@ -58,8 +59,9 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
             <h2 className="text-xl font-bold">Sign and pay</h2>
             <input type="hidden" name="token" value={token} />
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="agree" required className="mt-1" /><span>I have read and agree to the stay agreement and the house rules above.</span></label>
-            <label className="text-sm font-medium" htmlFor="sig">Type your full name to sign</label>
+            <label className="text-sm font-medium" htmlFor="sig">Your full name</label>
             <input id="sig" name="name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={o.guest_name ?? ''} className="border border-gray-300 p-3" />
+            <SignaturePad />
             <button className="py-3 bg-[#0A0A0A] text-white font-medium">Sign and pay {dollars(o.total_cents, true)}</button>
             <p className="text-xs text-gray-500">You pay on our payment provider&apos;s secure page. We never see your card number.</p>
           </form>)}

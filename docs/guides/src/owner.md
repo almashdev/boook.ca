@@ -29,7 +29,7 @@ sort: 11
 
 1. When our team sends your agreement it shows under **To do** and you get an email. Press **Read and sign**.
 2. Read the whole text: the management fee, your price limits, statements, payouts, expenses and how to end it.
-3. Tick that you agree, type your full name and press **Sign the agreement**. Your signed copy is kept under **Documents**, exactly as you signed it.
+3. Tick that you agree, type your full name, draw your signature in the box (**Draw again** starts over) and press **Sign the agreement**. Your signed copy is kept under **Documents**, exactly as you signed it.
 
 ## Going live {#live}
 > blurb: Our team reviews every property before guests see it.

@@ -1,6 +1,8 @@
 // The email check (CI step): every code in the catalogue has a template and the reverse; every template renders in
-// BOOOK's own theme with no other brand's name; escaping holds; no long dashes; no personal data in staff mail.
+// BOOOK's own theme with no other brand's name and no owner's name (kit seo privateName, REQ-181); escaping holds;
+// no long dashes; no personal data in staff mail.
 import { readFileSync } from 'node:fs';
+import { privateName } from '../packages/kit/src/seo/private-names.ts';
 import { NOTICE_CODES, render, TEMPLATES, type Code } from './src/templates.ts';
 import { THEME } from './src/theme.ts';
 
@@ -17,6 +19,7 @@ const SAMPLE = {
   staff_stay_request_new: { number: 'BK-10001', listing: 'Test Loft', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, url: '/staff/requests/x' },
   staff_calendar_conflict: { number: 'BK-10001', listing: 'Test Loft', url: '/staff/requests/x', clashes: ['Deep clean, Dec 3 to Dec 5'] },
   staff_enquiry_new: { source: 'contact form', url: '/staff/leads/x' },
+  admin_digest: { name: 'Ada <b>Guest</b>', items: [{ line: 'Line <two>', more: 2 }], count: 3, url: '/admin' },
   stay_moved: mail, owner_application_received: { name: 'Olga' }, partner_application_received: { name: 'Paula' }, owner_welcome: { name: 'Olga', url: '/account-link/abc?next=/owner' },
   partner_welcome: { name: 'Paula <b>Guest</b>', portal: '/partners/portal/x/y', link: '/r/paula1234' },
   notice_digest: { name: 'Gina <b>Guest</b>', weekly: true, items: [['Line <two>', 'https://boook.ca/account']] },
@@ -36,6 +39,7 @@ for (const code of codes) {
   if (!m.html.includes(THEME.legal) || !m.text.includes(THEME.legal)) problems.push(`${code}: no legal line`);
   if (OTHER_BRANDS.test(m.html + m.subject + m.text)) problems.push(`${code}: names another brand`);
   if (/[\u2014\u2013]/.test(m.html + m.subject + m.text)) problems.push(`${code}: has a long dash`);
+  const pn = privateName(m.html + ' ' + m.subject + ' ' + m.text); if (pn) problems.push(`${code}: names an owner: "${pn}"`);
   if (/<b>Guest<\/b>|<two>/.test(m.html)) problems.push(`${code}: input is not escaped`);
   if (!m.subject.trim() || m.subject.length > 90) problems.push(`${code}: subject missing or too long`);
   if (row.category === 'staff' && /@example\.test|\+1555/.test(m.html)) problems.push(`${code}: staff mail carries contact details`);
