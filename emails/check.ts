@@ -1,6 +1,8 @@
 // The email check (CI step): every code in the catalogue has a template and the reverse; every template renders in
-// BOOOK's own theme with no other brand's name; escaping holds; no long dashes; no personal data in staff mail.
+// BOOOK's own theme with no other brand's name and no owner's name (kit seo privateName, REQ-181); escaping holds;
+// no long dashes; no personal data in staff mail.
 import { readFileSync } from 'node:fs';
+import { privateName } from '../packages/kit/src/seo/private-names.ts';
 import { NOTICE_CODES, render, TEMPLATES, type Code } from './src/templates.ts';
 import { THEME } from './src/theme.ts';
 
@@ -37,6 +39,7 @@ for (const code of codes) {
   if (!m.html.includes(THEME.legal) || !m.text.includes(THEME.legal)) problems.push(`${code}: no legal line`);
   if (OTHER_BRANDS.test(m.html + m.subject + m.text)) problems.push(`${code}: names another brand`);
   if (/[\u2014\u2013]/.test(m.html + m.subject + m.text)) problems.push(`${code}: has a long dash`);
+  const pn = privateName(m.html + ' ' + m.subject + ' ' + m.text); if (pn) problems.push(`${code}: names an owner: "${pn}"`);
   if (/<b>Guest<\/b>|<two>/.test(m.html)) problems.push(`${code}: input is not escaped`);
   if (!m.subject.trim() || m.subject.length > 90) problems.push(`${code}: subject missing or too long`);
   if (row.category === 'staff' && /@example\.test|\+1555/.test(m.html)) problems.push(`${code}: staff mail carries contact details`);
