@@ -68,6 +68,7 @@ export const JOBS: readonly Job[] = [
   { name: 'feeds', every: 1, run: () => syncFeeds() },
   { name: 'drive-import', every: 1, run: () => runDriveImport() },
   { name: 'indexnow', every: 5, run: indexNow },
+  { name: 'sitemap-rows', every: 10, run: () => rpc('sitemap_rows_refresh') },
   { name: 'line', every: 10, run: () => syncLine() },
   { name: 'ledger', every: 1, run: () => postLedger() },
   { name: 'checkins', every: 5, run: () => rpc('checkins_tick') },
