@@ -1,5 +1,6 @@
 // A sitemap that cannot be made answers 503 with Retry-After, never a 500 (a crawler slows down and
-// comes back; a 500 counts against the crawl rate), says why in x-boook-reason, and logs the reason on the server.
+// comes back; a 500 counts against the crawl rate), says why in x-boook-reason, and logs the file and the reason on the
+// server and in the site's errors.
 
 /** Why a sitemap could not be made, in one word: timeout, database or error. */
 export function busyReason(e: unknown): 'timeout' | 'database' | 'error' {
@@ -12,10 +13,15 @@ export function busyReason(e: unknown): 'timeout' | 'database' | 'error' {
 export function busyXml(retryAfter = 120, reason?: string): Response {
   return new Response('Busy, try again shortly', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': String(retryAfter), ...(reason ? { 'x-boook-reason': reason } : {}) } });
 }
-export async function guarded(make: () => Promise<Response>, path = '/sitemap.xml'): Promise<Response> {
+type Log = (row: { kind: 'server'; path: string; message: string }) => Promise<unknown>;
+const siteErrorLog: Log = async (p) => (await import('@/lib/db/repo')).rpc('site_error_log', { p });
+export async function guarded(make: () => Promise<Response>, path = '/sitemap.xml', log: Log = siteErrorLog): Promise<Response> {
   try { return await make(); } catch (e) {
     const reason = busyReason(e);
-    console.error(`sitemap ${path} failed: ${reason}: ${String((e as Error)?.message ?? e).replace(/\s+/g, ' ').slice(0, 300)}`);
+    const message = `GET sitemap ${path}: ${reason}: ${String((e as Error)?.message ?? e)}`.replace(/\s+/g, ' ').slice(0, 300);
+    console.error(message);
+    // REQ-148: the failing file and its reason are kept in the site's errors (0057), not only in the server log
+    await log({ kind: 'server', path: path.slice(0, 200), message }).catch(() => {});
     return busyXml(120, reason);
   }
 }
