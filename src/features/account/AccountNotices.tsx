@@ -2,7 +2,7 @@ import { rpc } from '@/lib/db/repo';
 import { currentGuest } from '@/server/guest';
 import { accountFix, termsAck } from '@/server/actions/account';
 
-// Above every guest and owner page: the "We've updated our terms" pop-up (one click, logged) and the data checks
+// Above every guest and owner page: the "We've updated our terms" pop-up (one tap, Accept new terms, logged; REQ-178) and the data checks
 // (blocking ones first), each with its fix right here or a link to it.
 type Terms = { id: number; title: string; summary: string; url: string; published_at: string } | null;
 type Check = { code: string; level: 'block' | 'warn'; title: string; body: string; fix?: 'name' | 'phone'; url?: string };
@@ -21,7 +21,7 @@ export async function AccountNotices({ back }: { back: string }) {
         <h2 id="terms-h" className="text-xl font-bold mb-2">We&apos;ve updated our terms</h2>
         <p className="font-semibold">{terms.title}</p><p className="text-sm text-gray-700 mt-1 whitespace-pre-line">{terms.summary}</p>
         <p className="text-sm mt-2"><a href={terms.url} target="_blank" rel="noopener" className="underline">Read the full terms</a></p>
-        <form action={termsAck} className="mt-4"><input type="hidden" name="id" value={terms.id} /><input type="hidden" name="back" value={back} /><button className={gold} autoFocus>I have read it, continue</button></form>
+        <form action={termsAck} className="mt-4"><input type="hidden" name="id" value={terms.id} /><input type="hidden" name="back" value={back} /><p className="text-sm mb-3">By tapping the button you accept the updated {terms.title}.</p><button className={gold} autoFocus>Accept new terms</button></form>
       </section></div>}
     {sorted.length > 0 && <section aria-label="Things to check on your account" className="mb-6 grid gap-2" data-testid="data-checks">{sorted.map((c) => (
       <div key={c.code} className={`bg-white border-l-4 ${c.level === 'block' ? 'border-red-600' : 'border-[#C9A84C]'} p-4 text-sm`}>

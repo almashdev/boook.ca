@@ -20,7 +20,9 @@
   "deckUpdates": "src/content/deck-updates.json",
   "deck": "src/content/deck.ts",
   "ui": [
-    "src"
+    "src",
+    "packages/kit/src/heal",
+    "packages/kit/src/ui"
   ],
   "ignoreLabels": [],
   "sql": {

@@ -63,7 +63,9 @@ select test.ok('the offer shows no address and no access code', app.offer_view(p
 select test.throws('paying before signing is refused', format($$select app.payment_start(%L)$$, pg_temp.tok()), 'Sign the agreement first');
 select test.throws('signing needs the box ticked', format($$select app.offer_sign(%L, 'Greta Guest', false)$$, pg_temp.tok()), 'Tick the box');
 select test.throws('signing needs a name', format($$select app.offer_sign(%L, 'G', true)$$, pg_temp.tok()), 'full name');
-select app.offer_sign(pg_temp.tok(), 'Greta Guest', true, 'ipkey');
+select test.throws('a typed name alone does not sign (REQ-186)', format($$select app.offer_sign(%L, 'Greta Guest', true)$$, pg_temp.tok()), 'Draw your signature');
+select app.offer_sign(pg_temp.tok(), 'Greta Guest', true, 'ipkey', 'data:image/png;base64,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+select test.eq('the drawn signature is kept (REQ-186)', (select method from app.signature s join app.offer o on o.id = s.offer_id where o.token = pg_temp.tok()), 'drawn');
 select test.eq('signed: the stay is accepted', (select status from app.booking where id = pg_temp.bid()), 'accepted');
 select test.eq('the signed text is stored with its hash', (select document_sha256 from app.signature where booking_id = pg_temp.bid()), (select app.token_hash(document) from app.signature where booking_id = pg_temp.bid()));
 select test.throws('a signed agreement cannot be changed', format($$update app.signature set signer_name = 'X' where booking_id = %L$$, pg_temp.bid()), 'cannot be changed');

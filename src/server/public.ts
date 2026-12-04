@@ -38,5 +38,6 @@ export const seoPage = (type: string, length: string | null, place: string): Pro
 export interface Nearby { id: string; kind: 'area' | 'poi'; name: string; poi_kind: string | null; km: number }
 export const nearby = (place: string): Promise<Nearby[]> => cached(`near:${place}`, () => rpc<Nearby[]>('place_nearby', { p_place: place, p_limit: 6 }), { database: true }).catch(() => []);
 export const gatedPages = (): Promise<Array<{ path: string; title: string; lastmod: string }>> => shared('gated', () => rpc<Array<{ path: string; title: string; lastmod: string }>>('seo_gated_list'));
-export const sitemapPages = (): Promise<Array<{ path: string; lastmod: string }>> => shared('sitemap', () => rpc<Array<{ path: string; lastmod: string }>>('sitemap_list'));
+// REQ-148 (0060): the rows the tick stores every 10 minutes, not the live build of every place page on each request
+export const sitemapPages = (): Promise<Array<{ path: string; lastmod: string }>> => shared('sitemap', () => rpc<Array<{ path: string; lastmod: string }>>('sitemap_list_stored'));
 export const myRequest = (token: string) => (/^[a-f0-9]{32,80}$/.test(token) ? rpc<Record<string, unknown> | null>('my_request', { p_token: token }) : Promise.resolve(null));

@@ -75,7 +75,7 @@ export async function agreementSign(f: FormData) {
   const g = await requireGuest(path);
   try {
     const ip = await addressKey(clientIp(await headers()), env('VISITOR_SALT') ?? 'local');
-    await rpc('owner_agreement_sign', { p_session: g.session, p_token: token, p_name: s(f, 'name'), p_agree: f.get('agree') === 'on', p_sha: s(f, 'sha256'), p_ip_key: ip });
+    await rpc('owner_agreement_sign', { p_session: g.session, p_token: token, p_name: s(f, 'name'), p_agree: f.get('agree') === 'on', p_sha: s(f, 'sha256'), p_ip_key: ip, p_drawn: s(f, 'drawn') || null });
   } catch (e) { if (!(e instanceof DbRefusal)) throw e; redirect(`${path}?error=${encodeURIComponent(e.message)}`); }
   redirect(`${path}?signed=1`);
 }
