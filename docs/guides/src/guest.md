@@ -75,7 +75,7 @@ sort: 10
 1. On **Notifications**, choose for each kind of message: email, phone alert, text.
 2. Payments, charges, bookings, agreements and sign-in messages always come, at once.
 3. Choose **One summary a day** or **One summary a week** for the rest, and quiet hours with **From** and **Until**. Press **Save my choices**.
-4. When we update our terms you see a short note once: press **I have read it, continue**.
+4. When we update our terms you see a short note once with what changed: press **Accept new terms**. The full text is one tap away.
 
 ## BOOOK Rewards {#rewards}
 > blurb: Points on every stay and money off the next one.
