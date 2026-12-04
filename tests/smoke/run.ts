@@ -312,7 +312,8 @@ async function main() {
   door('staff_do', 'listing_review', { id: prop.id, decision: 'publish' });
   check('published: the property page and its photos are public', (await get(`/book/${sql(`select slug from app.listing where id = '${prop.id}'`)}`)).status === 200 && (await get(`/api/photos/${photoId}`)).status === 200);
   await runTick('notices');
-  check('owner notices are emailed in the BOOOK theme by the tick', sql(`select count(*) from app.notification_outbox where to_address = 'olga.owner@example.test' and subject in ('Your management agreement is ready to sign', 'Smoke Owner Condo is live on BOOOK') and html like '%#C9A84C%'`) === '2');
+  // two agreements: the one for every property sent at approval (0048) and the one for this property sent above
+  check('owner notices are emailed in the BOOOK theme by the tick', sql(`select count(*) from app.notification_outbox where to_address = 'olga.owner@example.test' and subject in ('Your management agreement is ready to sign', 'Smoke Owner Condo is live on BOOOK') and html like '%#C9A84C%'`) === '3');
   for (const p of ['/owner/stays', '/owner/statements', '/owner/payouts', '/owner/documents', '/owner/updates', '/owner/profile', `/owner/properties/${prop.id}`, '/owner/properties/new']) {
     const r = await asOwner(p); const b = await r.text(); check(`owner ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`);
   }

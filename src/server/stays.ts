@@ -72,7 +72,7 @@ let setup: CardSetup | null | undefined;
 export function payments(): CardSetup | null {
   if (setup !== undefined) return setup;
   try {
-    const s = cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), HELCIM_API_TOKEN: env('HELCIM_API_TOKEN'), HELCIM_VERIFIER_TOKEN: env('HELCIM_VERIFIER_TOKEN'), ALMASH_ENV: isProduction() ? 'production' : 'development' });
+    const s = cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), STRIPE_WEBHOOK_SECRET: env('STRIPE_WEBHOOK_SECRET'), HELCIM_API_TOKEN: env('HELCIM_API_TOKEN'), HELCIM_VERIFIER_TOKEN: env('HELCIM_VERIFIER_TOKEN'), ALMASH_ENV: isProduction() ? 'production' : 'development' });
     if (s.provider === 'off') console.error(`card payments are off: ${s.reason}`);
     setup = s.provider === 'fake' ? s : null;
   } catch (e) { console.error(`payments are off: ${e instanceof Error ? e.message : 'bad setup'}`); setup = null; }

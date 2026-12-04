@@ -1,7 +1,9 @@
 import { clientErrorKind } from '@almash/kit/client-error';
+import { maskPersonal } from '@almash/kit/db';
+import { addressKey } from '@almash/kit/security';
 import { isBot } from '@almash/kit/track';
 import { rpc } from '@/lib/db/repo';
-import { origin } from '@/server/env';
+import { env, origin, rateIp } from '@/server/env';
 import { visitorKey } from '@/server/visitor';
 
 // The first-party beacon: a page view or a form step, keyed by the daily visitor hash. No cookies, no third parties.
@@ -18,10 +20,14 @@ export async function POST(req: Request): Promise<Response> {
   // the cookie notice's answer and errors caught in the browser travel on the same beacon
   if (b.k === 'cookie_choice') { await rpc('cookie_choice', { p_visitor: visitor, p_choice: b.choice === 'all' ? 'all' : 'essential' }).catch(() => undefined); return done; }
   if (b.k === 'client_error') {
-    const path = b.path.split('?')[0], message = typeof b.message === 'string' ? b.message : '';
+    const path = b.path.split(/[?#]/)[0]!, message = typeof b.message === 'string' ? b.message : '';
     await rpc('client_error_add', { p: { visitor, path, message } }).catch(() => undefined);
-    // a real crash of the site's own code (kit clientErrorKind) adds to the open To do of its error (0057)
-    if (clientErrorKind({ message, origin: origin() }) === 'crash') await rpc('site_error_log', { p: { kind: 'crash', path, message: message.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]').slice(0, 300) } }).catch(() => undefined);
+    // a real crash of the site's own code (kit clientErrorKind) adds to the open To do of its error (0057). The kit's cap
+    // (300 an hour) is one for the whole site, server errors included, so each address may add 10 an hour here.
+    if (!/^\/[^\s]{0,299}$/.test(path) || clientErrorKind({ message, origin: origin() }) !== 'crash') return done;
+    const key = await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local');
+    if (!(await rpc<boolean>('rate_check', { p_key: `crash:${key ?? 'none'}`, p_max: 10, p_window: '1 hour' }).catch(() => false))) return done;
+    await rpc('site_error_log', { p: { kind: 'crash', path, message: maskPersonal(message).slice(0, 300) } }).catch(() => undefined);
     return done;
   }
   if (!KINDS.has(b.k)) return done;
