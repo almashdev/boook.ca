@@ -16,6 +16,7 @@ export interface NoticeData { name?: string | null; title: string; body: string;
 export interface PartnerLinks { name?: string | null; portal: string; link: string }
 export interface ChatMail { name?: string | null; body?: string; page?: string | null; lines?: Array<[string, string]> }
 export interface StaffNote { title: string; line: string; url: string }
+export interface AdminDigestData { name?: string | null; items: Array<{ line: string; more: number }>; count: number; url: string }
 export interface DigestData { name?: string | null; weekly: boolean; items: Array<[string, string]> }
 
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
@@ -25,6 +26,7 @@ const stayFacts = (d: StayData): Array<[string, string]> => [['Request', d.numbe
 const WHY_GUEST = 'You are getting this email because you sent a stay request on boook.ca.';
 const WHY_FORM = 'You are getting this email because you sent a form on boook.ca.';
 const WHY_STAFF = 'You are getting this email because your role at BOOOK answers requests.';
+const WHY_ADMIN = 'You are getting this email because you are a BOOOK Admin.';
 
 const WHY_STAY = 'You are getting this email because you have a stay with BOOOK.';
 const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
@@ -196,7 +198,13 @@ export const TEMPLATES = {
     button: { label: 'Open the request', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffData>,
   staff_enquiry_new: ((d, c) => ({ subject: 'New enquiry on boook.ca', category: 'staff', block: {
     heading: 'New enquiry', lines: [`A new lead came in from ${d.source ?? 'the site'}. Open it to take it and reply.`],
-    button: { label: 'Open the lead', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffData>
+    button: { label: 'Open the lead', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffData>,
+  // The Admin's daily email (0057, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one, one
+  // line per kind with how many more like it
+  admin_digest: ((d, c) => ({ subject: `Your BOOOK daily summary: ${d.count} ${d.count === 1 ? 'update' : 'updates'}`, category: 'staff', block: {
+    heading: 'Your daily summary', lines: [`${hi(d.name)} ${d.count} ${d.count === 1 ? 'update' : 'updates'} since the last summary. Nothing here needed you at once.`,
+      ...d.items.map((i) => `${i.line}${i.more > 0 ? ` (and ${i.more} more like it)` : ''}`), 'Choose which emails come at once under Settings, Emails to you.'],
+    button: { label: 'Open the Admin portal', href: `${c.origin}${d.url}` }, why: WHY_ADMIN } })) as Builder<AdminDigestData>
 };
 export type Code = keyof typeof TEMPLATES;
 /** Notices written by the database (app.notice) and emailed by the minute tick, one template shape for all. */
