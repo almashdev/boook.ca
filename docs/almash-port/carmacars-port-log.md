@@ -30,7 +30,9 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 | REQ-118 signed PDFs for every completed agreement | in part: the owner's signed copy prints to PDF with the drawing; a stored PDF per agreement made by a job is queued |
 | REQ-671 signing can always finish (f7ceb063, ba7d1b3f, 234ea490) | done: the name and the drawing go in one form post (nothing saves on leaving a field, no ID check to wait for); the database names the missing step |
 | REQ-037 dispute pack carries the signed agreement (9f385af8) | queued: BOOOK's charge evidence keeps the signing time, not the signed text and drawing |
-| REQ-180, REQ-181, REQ-182, REQ-151, REQ-152, REQ-541, REQ-707, REQ-154 | waits for kit 0.2.x |
+| REQ-180 (test and suppressed addresses never mailed) | not needed: notification_outbox_guard from kit 0.1.2 already covers every outbox insert |
+| REQ-181, REQ-182 (owner names never public) | waits for kit 0.2.1 (almash PR 22) |
+| REQ-151, REQ-152, REQ-541, REQ-707, REQ-154 | waits for kit 0.2.x (port lead thread) |
 | Checks | text check passed; learn check passed; migration guard passed (62 files, 56 compared with origin/main); eslint clean; `tsc` clean; unit tests 89 passed, 0 failed; email check passed (87 templates); app check passed; DB suite on a fresh database 967 run, 0 failed; generated types current; kit unit tests 311 run, 307 passed, 4 skipped, 0 failed; kit SQL tests passed. Build, smoke and e2e not run here (the smoke run was changed to sign with a drawing) |
 
 ## 2026-11-25 port, round 4 (academy visuals and jokes, calendar invites, calls, townhall slides, check-ins, owner stages)
