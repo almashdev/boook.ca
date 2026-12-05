@@ -421,7 +421,10 @@ async function main() {
   check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.pages >= 12);
   sql(`update app.city set active = false where id = 'toronto'`);
   await new Promise((r) => setTimeout(r, 31_000));   // the public read cache holds 30 seconds
-  check('turning a city off removes its pages from the sitemap and answers 404, data kept', !(await (await get('/sitemap.xml')).text()).includes('/rentals/') && await is404(await get('/rentals/loft/toronto')) && Number(sql(`select count(*) from app.listing where city_id = 'toronto'`)) >= 3);
+  // the public read cache serves its last good copy once while it refreshes, so ask until the refreshed copy arrives
+  let sitemapAfter = await (await get('/sitemap.xml')).text();
+  for (let i = 0; i < 8 && sitemapAfter.includes('/rentals/'); i++) { await new Promise((r) => setTimeout(r, 3_000)); sitemapAfter = await (await get('/sitemap.xml')).text(); }
+  check('turning a city off removes its pages from the sitemap and answers 404, data kept', !sitemapAfter.includes('/rentals/') && await is404(await get('/rentals/loft/toronto')) && Number(sql(`select count(*) from app.listing where city_id = 'toronto'`)) >= 3);
 
   // ---------------------------------------------------------------- break-glass with the hub away
   await hubClose?.().catch(() => undefined); hubClose = null;
