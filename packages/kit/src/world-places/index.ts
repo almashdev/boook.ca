@@ -49,7 +49,7 @@ export function parseTsv(text: string): WorldPlace[] {
   for (const line of text.split('\n')) {
     if (!line) continue;
     const c = line.split('\t');
-    out.push({ slug: c[0]!, country: c[1]!, admin1: c[2]!, feature: c[3]! as WorldPlace['feature'], name: c[4]!, lat: num(c[5]!), lng: num(c[6]!), population: num(c[7]!), geonameId: Number(c[8]!) });
+    out.push({ slug: c[0]!, country: c[1]!, admin1: c[2]!, feature: c[3] as WorldPlace['feature'], name: c[4]!, lat: num(c[5]!), lng: num(c[6]!), population: num(c[7]!), geonameId: Number(c[8]) });
   }
   return out;
 }
@@ -90,7 +90,7 @@ export function loadWorldPlaces(dir = path.join(import.meta.dirname, '../../data
   for (const f of files) {
     let buf: Buffer;
     try { buf = readFileSync(path.join(dir, `${f}.tsv.gz`)); } catch { continue; }
-    rows.push(...parseTsv(gunzipSync(buf).toString('utf8')));
+    for (const r of parseTsv(gunzipSync(buf).toString('utf8'))) rows.push(r);   // a loop: a spread of 170k rows overflows the stack
   }
   return createWorldPlaces(rows);
 }
