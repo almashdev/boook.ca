@@ -35,8 +35,9 @@ export async function proxy(req: NextRequest): Promise<Response> {
     return NextResponse.redirect(u, { status: 307, headers: base });
   }
   const nonce = newNonce();
-  // HelcimPay.js (the card window, owner rule 2026-11-24: cards on Helcim only) is allowed only on the card page
-  const csp = cspHeader(nonce, { turnstile: true, helcim: pathname.startsWith('/pay/card/'), upgrade: req.nextUrl.protocol === 'https:' });
+  // the card processor's script and frames (Airwallex's Drop-in by default in production, or HelcimPay.js) are allowed only on the card page, for the processor in use
+  const card = pathname.startsWith('/pay/card/') ? (process.env.PAYMENTS_PROVIDER ?? (process.env.NODE_ENV === 'production' ? 'airwallex' : '')) : '';
+  const csp = cspHeader(nonce, { turnstile: true, helcim: card === 'helcim', airwallex: card === 'airwallex', upgrade: req.nextUrl.protocol === 'https:' });
   const headers = new Headers(req.headers);
   headers.set('x-nonce', nonce);
   headers.set('content-security-policy', csp);
