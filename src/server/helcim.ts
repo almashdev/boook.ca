@@ -43,11 +43,12 @@ export async function helcimFor(h: HelcimAdapter, paymentId: string): Promise<In
   return row ? h.retrieveIntent(row.id) : null;
 }
 
-/** What Helcim says about a payment, as the app.payment_event of Stripe's words (paid or failed); null: nothing yet. */
+/** What Helcim or Airwallex says about a payment (the id tells which), as the app.payment_event of Stripe's words (paid or failed); null: nothing yet. */
 export function helcimEvent(i: Intent, eventId?: string): { event_id: string; type: 'paid' | 'failed'; payment_id: string | null; provider_ref: string; payment_intent: string; customer: string | null } | null {
   const pid = i.metadata?.payment_id;
+  const who = i.id.startsWith('hc_') ? 'helcim' : 'airwallex';
   const base = { payment_id: pid && /^[0-9a-f-]{36}$/.test(pid) ? pid : null, provider_ref: i.id, payment_intent: i.id, customer: i.customerId || null };
-  if (i.status === 'succeeded') return { ...base, event_id: eventId ?? `helcim:${i.id}:paid`, type: 'paid' };
-  if (i.lastError) return { ...base, event_id: eventId ?? `helcim:${i.id}:failed:${Date.now()}`, type: 'failed' };
+  if (i.status === 'succeeded') return { ...base, event_id: eventId ?? `${who}:${i.id}:paid`, type: 'paid' };
+  if (i.lastError) return { ...base, event_id: eventId ?? `${who}:${i.id}:failed:${Date.now()}`, type: 'failed' };
   return null;
 }
