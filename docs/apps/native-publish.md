@@ -1,7 +1,7 @@
 # BOOOK app: publish steps
 
 The app is `apps/boook-native` (Expo, React Native), bundle and package id `ca.boook.app`. It signs people in to the site's mobile API (`/api/m/v1`) and receives phone alerts. CI type-checks it and runs its API client tests on every run (`native` job).
-It replaces the older Capacitor shell in `apps/boook` and its workflow `apps.yml`: do not build those for the stores. Delete them after the first Expo build is approved (owner's yes).
+It replaces the older Capacitor shell in `apps/boook` and its workflow `apps.yml`: do not build those for the stores. Delete them after the first Expo build is approved (owner's yes), but keep `apps/boook/assets`: the app's icons are read from there.
 
 ## What Claude has built
 
@@ -25,7 +25,7 @@ Everything here is under Almash Corp, never another brand's account. Claude neve
 
 ## Build and submit (Claude, once the steps above are done)
 
-1. Replace `apps/boook-native/assets/icon.png`, `icon-foreground.png` and `splash.png` with the final 1024 pixel artwork.
+1. Replace the icon files (`apps/boook/assets/icon-only.png`, `apps/boook/assets/splash.png`, `apps/boook/assets/icon-foreground.png`, `apps/boook/assets/icon-background.png`) with the final artwork if it changed (icon 1024 pixels square, splash 2732).
 2. Run the workflow `apps-native` (Actions, Run workflow, platform `all`). It runs `eas build --profile production`.
 3. Submit: `eas submit` for each store, with the listing from `docs/apps/store-listing.md` and screenshots at 6.7 inch and 5.5 inch iPhone and a 7 inch tablet size for Android. Review notes: give the review team a test account (the owner makes it in Admin).
 4. After approval, check on a real phone: sign in, turn alerts on (the test alert arrives), tap a link from an email (it opens the app), delete the account from Settings.
