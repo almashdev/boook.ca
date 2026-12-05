@@ -22,7 +22,7 @@ select test.eq('a staff note is queued at once', (select status from app.notific
 update app.admin_digest_line set created_at = now() - interval '2 days' where subject = 'New enquiry on boook.ca';
 select jsonb_agg(id)::text as heal_ids from app.admin_digest_line where subject = 'New enquiry on boook.ca' \gset
 set role service_role;
-select test.eq('the daily email is due for that Admin', (select count(*)::int from jsonb_array_elements(app.admin_digests()) d where d ->> 'email' = :'heal_admin'), 1);
+select test.eq('the daily email is due for that Admin', (select count(*)::int from app.admin_digest_due(((now() at time zone 'America/Toronto')::date + time '12:00') at time zone 'America/Toronto') d where d.email = :'heal_admin'), 1);
 select test.eq('the daily email is queued at once (a locked kind)', (select count(*)::int from (select app.outbox_queue(:'heal_admin', 'Your BOOOK daily summary', 'x', 'x', 'staff', null, 'admin_digest')) q), 1);
 select test.eq('its lines are marked sent', app.admin_digest_done(test.id('staff:HealAdm'), (:'heal_ids')::jsonb), 1);
 reset role;
