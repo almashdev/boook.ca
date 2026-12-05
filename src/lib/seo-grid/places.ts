@@ -2,10 +2,8 @@
 // (@almash/kit/world-places, GeoNames CC BY 4.0 and OpenStreetMap ODbL for Canadian neighbourhoods). Read once from the
 // vendored data files and held in memory; a page for a place is built when it is asked for and nothing is stored per page.
 // No database is read here, so a crawler is never answered with a 503 because of a slow query.
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { gunzipSync } from 'node:zlib';
-import { createWorldPlaces, FILES, parseTsv, type WorldPlace } from '@almash/kit/world-places';
+import { loadWorldPlaces, type WorldPlace } from '@almash/kit/world-places';
 
 export type Place = WorldPlace & { regionName: string; countryName: string; parent: string | null };
 export interface PlaceIndex {
@@ -24,10 +22,8 @@ export const creditFor = (p: Place): string => (p.geonameId >= OSM ? 'Place data
 
 export function placeIndex(): PlaceIndex {
   if (cache) return cache;
-  // read file by file: the kit loader spreads every row into one push and fails on 170,000 cities
-  const rows: WorldPlace[] = [];
-  for (const f of FILES) { let buf: Buffer; try { buf = readFileSync(path.join(dir(), `${f}.tsv.gz`)); } catch { continue; } for (const r of parseTsv(gunzipSync(buf).toString('utf8'))) rows.push(r); }
-  const set = createWorldPlaces(rows);
+  const set = loadWorldPlaces(dir());
+  const rows = set.all();
   const countryName = new Map<string, string>(); const countrySlug = new Map<string, string>(); const regionName = new Map<string, string>(); const regionSlug = new Map<string, string>();
   for (const r of rows) {
     if (r.feature === 'country') { countryName.set(r.country, r.name); countrySlug.set(r.country, r.slug); }
