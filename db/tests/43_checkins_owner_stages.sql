@@ -7,7 +7,7 @@ create function pg_temp.door(who text, call text, name text, p jsonb) returns js
 insert into app.customer (id, name, email) values (test.id('cust:r4g'), 'Gale Guest', 'r4-guest@example.test'), (test.id('cust:r4o'), 'Olive Owner', 'r4-owner@example.test');
 insert into app.listing (id, slug, category, property_type, title, location_label, price_cents, price_unit, description) values
   (test.id('listing:r4'), 'r4-long-stay-loft', 'property', 'condo', 'Long stay loft', 'Queen West', 15000, 'night', repeat('A bright loft near the park. ', 4));
-insert into app.booking (id, listing_id, customer_id, status, check_in, check_out) values (test.id('book:r4'), test.id('listing:r4'), test.id('cust:r4g'), 'confirmed', current_date - 25, current_date + 70);
+insert into app.booking (id, listing_id, customer_id, status, check_in, check_out) values (test.id('book:r4'), test.id('listing:r4'), test.id('cust:r4g'), 'confirmed', (now() at time zone 'America/Toronto')::date - 25, (now() at time zone 'America/Toronto')::date + 70);
 select test.eq('the tick sends the first reminder', (app.checkins_tick() ->> 'notices')::int >= 1, true);
 select test.eq('the long stay gets a visit a month', (select count(*)::int from app.checkin_visit where booking_id = test.id('book:r4') and status = 'due'), 3);
 select test.eq('the guest is asked to pick a time, in a reminder notice', (select count(*)::int from app.notice where code = 'checkin_visit_due' and customer_id = test.id('cust:r4g')), 1);
