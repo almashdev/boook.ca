@@ -24,7 +24,8 @@
       },
       "infoPlist": {
         "NSFaceIDUsageDescription": "BOOOK uses Face ID to unlock your account on this phone."
-      }
+      },
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "package": "ca.boook.app",
@@ -57,7 +58,8 @@
             "DEFAULT"
           ]
         }
-      ]
+      ],
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
       "expo-secure-store",

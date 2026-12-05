@@ -46,9 +46,11 @@ jobs:
         run: npm run check:migrations
       - run: npm run test:unit
       # The Expo app's own types (its packages are not part of the site's install)
-      - name: Native app types
+      - name: Native app types and API client tests
         working-directory: apps/boook-native
-        run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit
+        run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
+      - name: Phone app contract (docs/apps/native-publish.md)
+        run: node scripts/check-native-app.mjs
       - name: Emails render in the brand theme
         run: npm run check:emails
       - name: Database suite (every migration, then db/tests)
