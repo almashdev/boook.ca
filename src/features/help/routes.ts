@@ -26,7 +26,7 @@ export const OWNER: Record<string, string> = {
   '': 'account', properties: 'add', 'properties/new': 'add', 'properties/[id]': 'live', 'not-yet': 'live', stays: 'stays', statements: 'money', 'statements/[id]': 'money', payouts: 'money',
   documents: 'agreement', updates: 'updates', profile: 'account', 'agreements/[token]': 'off'
 };
-export const GUEST: Record<string, string> = { '': 'account', 'stays/[number]': 'arrive', updates: 'account', rewards: 'rewards', notifications: 'notifications', 'sign-in': 'off' };
+export const GUEST: Record<string, string> = { '': 'account', 'stays/[number]': 'arrive', updates: 'account', rewards: 'rewards', notifications: 'notifications', profile: 'account', 'sign-in': 'off' };
 
 /** The route pattern of a path inside a map: ids, numbers and tokens become their [name]. */
 function match(map: Record<string, string>, rest: string): string | null {
