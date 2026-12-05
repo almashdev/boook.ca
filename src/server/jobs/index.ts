@@ -3,6 +3,8 @@ import type { Job } from '@almash/kit/platform';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
 import { rpc } from '@/lib/db/repo';
 import { env, origin } from '../env';
+import { gscSync } from '@/integrations/search';
+import { gatedPages, sitemapPages } from '../public';
 import { runDriveImport } from '../drive-import';
 import { syncLine } from '../line';
 import { releaseDeposits, renewDeposits, standardisePhotos } from '../stay-set';
@@ -44,6 +46,25 @@ async function indexNow(): Promise<void> {
   await rpc('indexnow_mark', { p: { ids: due.map((d) => d.id), outcome: String(r.status) } });
 }
 
+/** The SEO grid is too large for the IndexNow queue: once a day a window of its core addresses is sent (src/lib/seo-grid). */
+async function indexNowGrid(): Promise<void> {
+  const key = env('INDEXNOW_KEY');
+  if (!key) return;
+  const { indexNowWindow } = await import('@/lib/seo-grid/engine');
+  const { BOOOK } = await import('@/lib/seo-grid/defs');
+  const host = new URL(origin()).host;
+  await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(20_000),
+    body: JSON.stringify({ host, key, keyLocation: `${origin()}/indexnow.txt`, urlList: indexNowWindow(BOOOK, Math.floor(Date.now() / 86_400_000)).map((p) => origin() + p) }) });
+}
+
+/** Search Console, once a day (the database holds the gate): the pages inspected are this site's own sitemap paths. */
+async function syncSearchConsole(): Promise<void> {
+  const fixed = ['/', '/book', '/owners', '/list-your-property', '/owners/guide', '/partners', '/partners/guide', '/rewards', '/about', '/faq', '/guide', '/contact', '/careers', '/terms', '/privacy'];
+  await gscSync({ begin: async () => { const [pages, gated] = await Promise.all([sitemapPages().catch(() => []), gatedPages().catch(() => [])]);
+      return rpc<{ due: boolean }>('gsc_sync_begin', { p_pages: [...fixed, ...(gated.length ? ['/rentals'] : []), ...pages.map((p) => p.path)].map((path) => ({ path })) }); },
+    finish: (p) => rpc('gsc_sync_finish', { p }) });
+}
+
 export const JOBS: readonly Job[] = [
   { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
@@ -68,6 +89,8 @@ export const JOBS: readonly Job[] = [
   { name: 'feeds', every: 1, run: () => syncFeeds() },
   { name: 'drive-import', every: 1, run: () => runDriveImport() },
   { name: 'indexnow', every: 5, run: indexNow },
+  { name: 'indexnow-grid', every: 1440, run: indexNowGrid },
+  { name: 'gsc', every: 30, run: syncSearchConsole },
   { name: 'sitemap-rows', every: 10, run: () => rpc('sitemap_rows_refresh') },
   { name: 'line', every: 10, run: () => syncLine() },
   { name: 'ledger', every: 1, run: () => postLedger() },

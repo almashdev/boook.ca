@@ -1,1 +1,2 @@
 almash repo main @ 175aec3 (kit 0.4.1), vendored 2026-12-05. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
+Local patch 2026-12-05 (almash REQ-071): world-places/ (src and data/world-places/*.tsv.gz) from almash main @ f53b813 (kit 0.4.6), so the SEO grid can read every country, region, city and neighbourhood. Same files as the master copy; the next re-vendor keeps them.
