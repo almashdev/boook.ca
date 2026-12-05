@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
+import { HeroSky } from "./HeroSky"
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger)
@@ -170,9 +171,9 @@ export function HeroSection() {
 
   const getMobileSlotStyle = (i: number) => {
     const diff = i - mobileWordIdx
-    if (diff === 0) return { opacity: 1, fontSize: "clamp(3rem,8vw,6rem)", filter: "blur(0px)" }
-    if (Math.abs(diff) === 1) return { opacity: 0.3, fontSize: "clamp(2.25rem,6vw,4.5rem)", filter: "blur(1px)" }
-    return { opacity: 0, fontSize: "clamp(2.25rem,6vw,4.5rem)", filter: "blur(1px)" }
+    if (diff === 0) return { opacity: 1, fontSize: "clamp(2.75rem,12vw,4rem)", filter: "blur(0px)" }
+    if (Math.abs(diff) === 1) return { opacity: 0.3, fontSize: "clamp(2rem,9vw,3rem)", filter: "blur(1px)" }
+    return { opacity: 0, fontSize: "clamp(2rem,9vw,3rem)", filter: "blur(1px)" }
   }
 
   return (
@@ -190,9 +191,10 @@ export function HeroSection() {
           top: 0,
         }}
       >
+        <HeroSky />
         {/* ── Single row: "book with an extra" + word wheel ── */}
         <div
-          className="absolute inset-0 flex items-center justify-center px-8 md:px-16 lg:px-24"
+          className={`absolute inset-0 flex px-8 md:px-16 lg:px-24 ${isMobile ? "flex-col items-start justify-center gap-3" : "items-center justify-center"}`}
           style={{
             opacity: isMobile && showBoook ? 0 : 1,
             transition: isMobile ? "opacity 300ms ease" : undefined,
@@ -201,14 +203,14 @@ export function HeroSection() {
           {/* Left: "book" + "with an extra" */}
           <div
             ref={leftColRef}
-            className="flex items-baseline gap-4 whitespace-nowrap flex-shrink-0"
+            className={`flex whitespace-nowrap flex-shrink-0 ${isMobile ? "flex-col items-start gap-1" : "items-baseline gap-4"}`}
           >
             {/* "book": the word that will animate into BOOOK */}
             <span
               ref={bookWordRef}
               className="font-bold text-white leading-none inline-block"
               style={{
-                fontSize: "clamp(2.5rem, 6vw, 9rem)",
+                fontSize: isMobile ? "clamp(2.25rem, 10.5vw, 3.25rem)" : "clamp(2.5rem, 6vw, 9rem)",
                 transformOrigin: "left center",
               }}
             >
@@ -219,7 +221,7 @@ export function HeroSection() {
             <span
               ref={subtextRef}
               className="font-bold text-white leading-none"
-              style={{ fontSize: "clamp(2.5rem, 6vw, 9rem)" }}
+              style={{ fontSize: isMobile ? "clamp(2.25rem, 10.5vw, 3.25rem)" : "clamp(2.5rem, 6vw, 9rem)" }}
             >
               with an extra
             </span>
