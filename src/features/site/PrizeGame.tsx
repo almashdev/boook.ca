@@ -6,6 +6,7 @@ import { track } from "@/features/site/Beacon"
 import { addSeen, GAMES, nextGame, type GameKind } from "@/features/games/rules"
 import type { GameProps, Play } from "@/features/games/types"
 import "@/features/games/games.css"
+import { MuteButton, buzz, confetti, play as sfx } from "@almash/kit/fx"
 
 // The prize games (lead capture). Eleven games shown in turn, never the same one twice in a row. Every play wins: the
 // database draws the prize before the game starts and the game only shows it. Offered once per browser session after a
@@ -82,9 +83,10 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
     <div className="bkg" role="dialog" aria-label={WORDS[game].title} data-game={game}>
       <div className="bkg-head">
         <div><p className="bkg-kicker">BOOOK prize game</p><h2 className="bkg-title">{WORDS[game].title}</h2></div>
-        <button onClick={close} aria-label="Close the prize game" className="bkg-x">&times;</button>
+        <span className="bkg-tools"><MuteButton />
+          <button onClick={close} aria-label="Close the prize game" className="bkg-x">&times;</button></span>
       </div>
-      <div className="bkg-body">
+      <div className="bkg-body" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('[data-testid^="game-"]')) { sfx("tap"); buzz(8) } }}>
         {stage === "offer" && (<>
           <p className="bkg-pitch">{WORDS[game].pitch}</p>
           {error && <p role="alert" className="bkg-err">{error}</p>}
@@ -93,7 +95,7 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
         </>)}
         {stage === "playing" && play && (
           <Suspense fallback={<p className="bkg-live">Getting the game ready...</p>}>
-            <Game prize={play.prize} prizes={play.prizes} reduced={reduced} onReveal={() => setStage("won")} />
+            <Game prize={play.prize} prizes={play.prizes} reduced={reduced} onReveal={() => { sfx("reveal"); buzz(24); confetti({ colors: ["#C9A84C", "#FFFFFF", "#F0DFA0", "#0A0A0A"], count: 80, y: 0.55 }); setStage("won") }} />
           </Suspense>
         )}
         {stage === "won" && play && (
