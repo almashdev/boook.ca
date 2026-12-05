@@ -15,6 +15,7 @@
   {"code": "stay_confirmed", "to": "guest", "category": "transactional", "when": "The stay is signed and paid"},
   {"code": "payment_receipt", "to": "guest", "category": "transactional", "when": "A payment is received"},
   {"code": "payment_failed", "to": "guest", "category": "transactional", "when": "A card payment fails"},
+  {"code": "payment_reminder", "to": "guest", "category": "transactional", "when": "A signed stay is still unpaid after the reminder hours"},
   {"code": "check_in_details", "to": "guest", "category": "transactional", "when": "The check-in window opens for a signed, paid stay"},
   {"code": "check_in_soon", "to": "guest", "category": "transactional", "when": "The day before check-in"},
   {"code": "check_out_due", "to": "guest", "category": "transactional", "when": "The morning of check-out"},
