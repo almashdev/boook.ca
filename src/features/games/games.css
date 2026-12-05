@@ -237,3 +237,7 @@
 .bkg-btn--gold { background: var(--bk-gold); border-color: var(--bk-gold); color: var(--bk-black); }
 .bkg-field input { min-height: 46px; font-size: 16px; border: 1px solid #9ca3af; padding: 0 10px; width: 100%; }
 .bkg-pack__brand b { color: var(--bk-gold); font-weight: 800; }
+
+/* sound switch beside the close button (kit fx) */
+.bkg-tools { display: inline-flex; align-items: center; gap: 4px; }
+.bkg-tools .fx-mute { color: #fff; border-color: rgb(255 255 255 / 0.35); inline-size: 40px; block-size: 40px; }
