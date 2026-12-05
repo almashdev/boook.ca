@@ -9,6 +9,7 @@ select test.eq('sample listings never make a place page', (select count(*) from 
 insert into app.listing (slug, category, title, location_label, city_id, area_id, price_cents, monthly_price_cents, price_unit, property_type, max_guests, bedrooms, amenities)
 values ('t-loft-2', 'property', 'Test Loft Two', 'King West', 'toronto', 'king-west', 26000, 510000, 'night', 'loft', 5, 3, '{wifi,gym}'),
        ('t-loft-3', 'property', 'Test Loft Three', 'King West', 'toronto', 'king-west', 18000, 380000, 'night', 'loft', 2, 1, '{wifi}');
+update app.place set population = null, lat = null, lng = null where slug = 'toronto';   -- migration 0063 loaded the census facts; take them away for the gate test
 select test.eq('enough properties, but the city has no facts from a named source: still not indexable', (app.seo_page('loft', null, 'toronto') ->> 'indexable')::boolean, false);
 select test.eq('and not in the sitemap', (select count(*) from app.sitemap_pages() where path like '/rentals/%'), 0::bigint);
 -- test figures, entered the way an Admin would with a source
