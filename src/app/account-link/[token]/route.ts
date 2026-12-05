@@ -16,5 +16,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
     const res = to(/^\/(account|owner)(\/[A-Za-z0-9/_-]*)?$/.test(next) ? next : '/account');
     res.headers.append('set-cookie', guestCookie(r.session));
     return res;
-  } catch (e) { return to(`/account/sign-in?error=${encodeURIComponent(e instanceof DbRefusal ? e.message : 'That link did not work. Ask for a new one.')}`); }
+  } catch (e) { return to(e instanceof DbRefusal ? '/link-expired' : `/account/sign-in?error=${encodeURIComponent('That link did not work. Ask for a new one.')}`); }
 }
