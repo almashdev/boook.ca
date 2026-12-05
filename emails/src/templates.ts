@@ -76,6 +76,8 @@ export const TEMPLATES = {
     heading: 'We received your payment', lines: [hi(d.name), `Thank you. We received ${d.amount} for your stay at ${d.listing}.`], facts: [...stayRows(d), ['Received', d.amount ?? '']], button: go(d, c, 'See the receipt'), why: WHY_STAY } })) as Builder<StayMail>,
   payment_failed: ((d, c) => ({ subject: `Your payment did not go through: ${d.number}`, category: 'transactional', block: {
     heading: 'Your payment did not go through', lines: [hi(d.name), `Your card was not charged for ${d.listing}. Please try again with the same or another card. Your dates are held while the offer is open.`], facts: stayRows(d), button: go(d, c, 'Try the payment again'), why: WHY_STAY } })) as Builder<StayMail>,
+  payment_reminder: ((d, c) => ({ subject: `Pay to confirm your stay: ${d.number}`, category: 'transactional', block: {
+    heading: 'One step left to confirm your stay', lines: [hi(d.name), `You signed the agreement for ${d.listing}, and the payment is still open. Pay to confirm your stay. Your dates are held while the offer is open.`], facts: stayRows(d), button: go(d, c, 'Pay to confirm the stay'), why: WHY_STAY } })) as Builder<StayMail>,
   check_in_details: ((d, c) => ({ subject: `How to get in: ${d.listing}`, category: 'transactional', block: {
     heading: 'Your check-in details', lines: [hi(d.name), `Here is everything you need to arrive at ${d.listing}. Check-in is from ${d.time ?? 'the time in your offer'}. Please keep these details to the guests on your stay.`],
     facts: [...stayRows(d), ...(d.address ? [['Address', d.address] as [string, string]] : []), ...(d.accessCode ? [['Access code', d.accessCode] as [string, string]] : []), ...(d.accessNotes ? [['Getting in', d.accessNotes] as [string, string]] : [])],
