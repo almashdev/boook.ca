@@ -81,7 +81,7 @@ async function main() {
   check('private pages are noindex', ((await get('/staff')).headers.get('x-robots-tag') ?? '').includes('noindex'));
 
   // ---------------------------------------------------------------- pages, redirects, 404
-  const pages = ['/', '/book', '/owners', '/contact', '/terms', '/privacy', '/about', '/faq', '/guide', '/rewards', '/careers', '/rentals', '/book/smoke-loft-one', '/rentals/loft/toronto', '/rentals/loft/king-west', '/rentals/loft/monthly/toronto', '/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt', '/og?title=Test'];
+  const pages = ['/', '/book', '/owners', '/contact', '/terms', '/privacy', '/about', '/faq', '/how-it-works', '/cancellation-policy', '/guides', '/link-expired', '/guide', '/rewards', '/careers', '/rentals', '/book/smoke-loft-one', '/rentals/loft/toronto', '/rentals/loft/king-west', '/rentals/loft/monthly/toronto', '/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt', '/og?title=Test'];
   const bodies = new Map<string, string>();
   for (const p of pages) { const r = await get(p); bodies.set(p, r.headers.get('content-type')?.startsWith('image') ? '' : await r.text()); check(`GET ${p} answers 200`, r.status === 200, `got ${r.status}`); }
   for (const [from, to] of [['/for-owners', '/owners'], ['/for-vehicles', '/owners'], ['/for-investors', '/owners'], ['/concierge', '/book'], ['/calculator', '/#calculator']] as const) {
@@ -419,6 +419,18 @@ async function main() {
     rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
   check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.pages >= 12);
+  // ---- the SEO grid (REQ-024): built on demand from the tables and the world place files in the standalone build
+  const gBase = await get('/stays/condo/2-bedroom/monthly/parking'); const gBaseHtml = await gBase.text();
+  check('grid: a base page is 200, indexable, with its canonical', gBase.status === 200 && !/noindex/.test(gBaseHtml) && gBaseHtml.includes(`rel="canonical" href="${BASE}/stays/condo/2-bedroom/monthly/parking"`));
+  const gTo = await get('/stays/condo/in/canada-ontario-toronto'); const gToHtml = await gTo.text();
+  check('grid: a base page in Toronto is indexable and names the Greater Toronto Area', gTo.status === 200 && !/noindex/.test(gToHtml) && gToHtml.includes('Greater Toronto Area'));
+  const gFar = await get('/stays/house/for/family/in/canada-ontario-ottawa'); const gFarHtml = await gFar.text();
+  check('grid: a use case in a place not yet served is 200, noindex, coming soon', gFar.status === 200 && /noindex, follow/.test(gFarHtml) && gFarHtml.includes('coming soon'));
+  check('grid: an unknown combination is 404', (await get('/stays/condo/nope')).status === 404 && (await get('/stays/condo/in/nowhere-land')).status === 404);
+  const gIdx = await (await get('/sitemap-grid.xml')).text();
+  check('grid: the sitemap index lists its hubs and 50,000-address files', gIdx.includes('/sitemaps/hubs.xml') && gIdx.includes('/sitemaps/core-1.xml') && gIdx.includes('/sitemaps/core-130.xml'));
+  check('grid: a sitemap file holds 50,000 addresses', ((await (await get('/sitemaps/core-1.xml')).text()).match(/<loc>/g) ?? []).length === 50_000);
+  check('grid: a file past the end is 404 and robots lists the grid sitemap', (await get('/sitemaps/core-99999.xml')).status === 404 && (await (await get('/robots.txt')).text()).includes('sitemap-grid.xml'));
   sql(`update app.city set active = false where id = 'toronto'`);
   await new Promise((r) => setTimeout(r, 31_000));   // the public read cache holds 30 seconds
   // the public read cache serves its last good copy once while it refreshes, so ask until the refreshed copy arrives
