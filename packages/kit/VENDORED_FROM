@@ -1,1 +1,2 @@
 almash repo main @ 175aec3 (kit 0.4.1), vendored 2026-12-05. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
+Local patch 2026-12-05 (almash REQ-071): world-places/ (src and data/world-places/*.tsv.gz) from almash main @ 26e44f8 (kit 0.4.8, 5,772 Canadian neighbourhoods, 1,475 with a 2021 census population). Same files as the master copy; the next re-vendor keeps them.
