@@ -48,7 +48,7 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
     saveNotifications: (b: { types: Record<string, { email: boolean; push: boolean; text: boolean }>; frequency: string; quiet_on: boolean; quiet_from: string; quiet_until: string }) => call<Record<string, never>>('POST', '/notifications', b),
     termsAck: (id: number) => call<Record<string, never>>('POST', '/terms/ack', { id }),
     answerCharge: (charge: string, agree: boolean, answer: string) => call<Record<string, never>>('POST', '/charges/answer', { charge, agree, answer }),
-    pushRegister: (token: string, platform: 'ios' | 'android') => call<Record<string, never>>('POST', '/push', { token, platform }),
+    pushRegister: (token: string, platform: 'ios' | 'android', device?: string) => call<Record<string, never>>('POST', '/push', { token, platform, device }),
     pushRemove: (token: string | null) => call<Record<string, never>>('POST', '/push/remove', { token })
   };
 }
