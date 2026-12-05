@@ -1,0 +1,10 @@
+select test.suite('airwallex provider');
+insert into app.listing (slug, category, title, location_label, city_id, price_cents, price_unit, property_type, max_guests) values ('awx-flat', 'property', 'Airwallex Flat', 'Downtown', 'toronto', 10000, 'night', 'condo', 2);
+create temp table aw1 as select (app.capture(jsonb_build_object('form', 'stay_request', 'listing', 'awx-flat', 'check_in', current_date + 710, 'check_out', current_date + 712, 'guests', 1, 'name', 'Awx Guest', 'email', 'awx.guest@example.test')) ->> 'booking_id')::uuid as id;
+insert into app.payment (booking_id, kind, method, amount_cents, status, provider) select id, 'stay', 'card', 20000, 'pending', 'stripe' from aw1;
+select app.payment_ref_set((select id from app.payment where booking_id = (select id from aw1)), 'int_test_1', 'airwallex');
+select test.eq('an Airwallex payment keeps its provider and ref', (select provider || ':' || provider_ref from app.payment where booking_id = (select id from aw1)), 'airwallex:int_test_1');
+select test.eq('payment_ref_get returns the Airwallex ref', app.payment_ref_get((select id from app.payment where booking_id = (select id from aw1))), 'int_test_1');
+select test.eq('payment_ref_get returns nothing for another provider', app.payment_ref_get('00000000-0000-0000-0000-00000000dead'), null::text);
+select test.throws('an unknown provider is refused', $$update app.payment set provider = 'nope'$$);
+select test.eq('payment_ref_get is not callable by a browser role', (select count(*) from pg_proc p where p.proname = 'payment_ref_get' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);

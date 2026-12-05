@@ -33,7 +33,7 @@ export async function purgeIds(): Promise<{ purged: number }> {
  *  email the guest. The database has already recorded it; a provider refusal alerts Finance and sends no email. */
 export async function captureCharge(r: MailRow & { provider: string; payment_intent: string | null; capture_cents: number; amount: string; reason: string; charge_id: string }): Promise<void> {
   const adapter = adapterFor(r.provider);
-  if ((r.provider === 'stripe' || r.provider === 'helcim') && adapter && r.payment_intent) {
+  if ((r.provider === 'stripe' || r.provider === 'helcim' || r.provider === 'airwallex') && adapter && r.payment_intent) {
     // r44 port (kit 0.1.4 captureChecked): a refused capture asks the provider first; one already captured is never a failure
     try { await captureChecked(adapter, r.payment_intent, `capture:${r.charge_id}`, r.capture_cents); }
     catch {
