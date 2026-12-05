@@ -1,0 +1,112 @@
+# Boook: notification registry (generated Dec 5 2026)
+
+Source: this repo's email catalogue plus the kit investor emails. Reference: the CarmaCars alert matrix. Email goes through the notification outbox (Amazon SES).
+
+- Portals: public site, guest account, owner portal, partners, staff, admin, investor, native app
+- Push: FCM (src/server/push.ts)
+- SMS: text_outbox through the hub gateway (src/integrations/hub-text; app.notice_add)
+- In-app: account notifications page; no rule table
+
+## Emails
+
+| Code | Goes to | Category | Moment | Wired in code |
+| --- | --- | --- | --- | --- |
+| `stay_request_received` | guest | transactional | A stay request is sent on a listing page | yes |
+| `stay_request_needs_info` | guest | transactional | Staff ask the guest for more information | yes |
+| `stay_request_confirmed` | guest | transactional | Staff confirm the dates | yes |
+| `stay_request_declined` | guest | transactional | Staff decline the request | yes |
+| `stay_request_cancelled` | guest | transactional | A request or stay is cancelled | yes |
+| `enquiry_received` | customer | transactional | The contact form, a concierge partner form or a request on a sample listing is sent | yes |
+| `prize_code` | customer | transactional | A prize is claimed in the game | yes |
+| `staff_stay_request_new` | staff | staff | A stay request arrives | yes |
+| `staff_calendar_conflict` | staff | staff | A stay request overlaps a block or another stay | yes |
+| `staff_enquiry_new` | staff | staff | An enquiry or prize claim arrives | yes |
+| `admin_digest` | staff | staff | From 07:00, when staff emails were held for an Admin the day before (the Admin's daily summary) | yes |
+| `stay_offer_sent` | guest | transactional | Staff send an offer, or instant book makes one | yes |
+| `stay_agreement_signed` | guest | transactional | The guest signs the stay agreement | yes |
+| `stay_confirmed` | guest | transactional | The stay is signed and paid | yes |
+| `payment_receipt` | guest | transactional | A payment is received | yes |
+| `payment_failed` | guest | transactional | A card payment fails | yes |
+| `check_in_details` | guest | transactional | The check-in window opens for a signed, paid stay | yes |
+| `check_in_soon` | guest | transactional | The day before check-in | yes |
+| `check_out_due` | guest | transactional | The morning of check-out | yes |
+| `stay_cancelled_by_us` | guest | transactional | Staff cancel a stay for our own reasons | yes |
+| `stay_cancelled_paid` | guest | transactional | A stay with money on it is cancelled at the guest's request | yes |
+| `refund_issued` | guest | transactional | Finance sends a refund | yes |
+| `deposit_declined` | guest | transactional | The card refuses the damage deposit hold | yes |
+| `deposit_released` | guest | transactional | Finance releases the damage deposit hold | yes |
+| `account_sign_in` | guest | transactional | A guest asks for a sign-in link | yes |
+| `staff_note` | staff | staff | Calendar feed failing, payment failed, card dispute, guest asked to cancel | yes |
+| `deposit_charge` | guest | transactional | Finance takes a charge after the stay from the damage deposit hold | yes |
+| `late_check_out_notice` | guest | transactional | The check-out time and the grace minutes have passed and the stay is not checked out | yes |
+| `late_check_out_fee` | guest | transactional | The late check-out fee is added to the stay | yes |
+| `guest_id_needed` | guest | transactional | Check-in is near and the guest has not sent their photo ID | yes |
+| `guest_id_refused` | guest | transactional | Staff cannot accept the guest's photo ID | yes |
+| `stay_moved` | guest | transactional | Staff move a stay to another place (an owner took theirs offline, or a problem at the place) | yes |
+| `owner_application_received` | customer | transactional | Someone applies on the list your property page | yes |
+| `partner_application_received` | customer | transactional | Someone applies on the referral partners page | yes |
+| `owner_welcome` | owner | transactional | Sales approve an owner: the owner account is made, with a first sign-in link | yes |
+| `owner_agreement_ready` | owner | transactional | Staff send the management agreement to sign | yes |
+| `owner_property_step` | owner | transactional | It is the owner's turn at a step of the property's onboarding | yes |
+| `owner_property_nudge` | owner | transactional | Sales nudge an owner about the step waiting on them (once a day at most) | yes |
+| `checkin_visit_due` | guest | transactional | A long stay's monthly check-in is five days away: pick a time | yes |
+| `checkin_visit_followup` | guest | transactional | The check-in is due and no time was picked (once) | yes |
+| `checkin_visit_booked` | guest | transactional | A time is booked for the monthly check-in | yes |
+| `owner_agreement_signed` | owner | transactional | The owner signs the management agreement | yes |
+| `owner_property_submitted` | owner | transactional | The owner sends a property for review | yes |
+| `owner_property_changes` | owner | transactional | Operations ask for changes before a property goes live | yes |
+| `owner_property_live` | owner | transactional | Operations publish the property | yes |
+| `owner_stay_new` | owner | transactional | A stay at the owner's property is confirmed (texted too when it starts within the short notice days) | yes |
+| `owner_stay_changed` | owner | transactional | A stay at the owner's property is cancelled or moved away | yes |
+| `owner_stay_completed` | owner | transactional | The guests check out: the stay and the owner's share | yes |
+| `owner_weekly_summary` | owner | transactional | Monday morning, for owners with a live property | yes |
+| `owner_statement_ready` | owner | transactional | Finance sends the monthly statement | yes |
+| `owner_expense_added` | owner | transactional | An expense is charged to the owner | yes |
+| `owner_payout_sent` | owner | transactional | A payout is sent, through the payout account or by bank transfer | yes |
+| `owner_payout_setup` | owner | transactional | Money is due and the owner has no payout account yet (once) | yes |
+| `owner_payout_failed` | owner | transactional | A payout failed after its tries (urgent: texted too) | yes |
+| `owner_offline_decided` | owner | transactional | An Admin answers the owner's request to take a property offline | yes |
+| `partner_welcome` | partner | transactional | Sales add a referral partner: the partner page link and the referral link | yes |
+| `partner_commission_earned` | partner | transactional | A referred guest finishes a stay, or a referred owner's first property goes live | yes |
+| `partner_commission_approved` | partner | transactional | Finance approves a commission | yes |
+| `partner_payout_sent` | partner | transactional | A partner payout is sent | yes |
+| `partner_payout_setup` | partner | transactional | Money is due and the partner has no payout account yet (once) | yes |
+| `partner_payout_failed` | partner | transactional | A partner payout failed (urgent: texted too) | yes |
+| `stay_checked_in` | guest | transactional | The guest presses I have arrived on their stay page | yes |
+| `stay_checked_out` | guest | transactional | The guest presses I have left, or staff check the stay out | yes |
+| `stay_issue_received` | guest | transactional | The guest reports a problem during the stay | yes |
+| `stay_issue_update` | guest | transactional | Staff answer a reported problem or mark it fixed (the first answer to an urgent one is texted too) | yes |
+| `damage_claim` | guest | transactional | Finance sends a damage claim beyond the deposit hold | yes |
+| `damage_claim_settled` | guest | transactional | Finance marks a damage claim paid, withdrawn or closed | yes |
+| `review_request` | guest | transactional | The day after check-out, and one reminder a few days later | yes |
+| `review_replied` | guest | transactional | Staff reply to the guest's review | yes |
+| `chat_reply` | guest | transactional | Staff reply in the guest's stay messages (at most one email per gap) | yes |
+| `owner_issue_reported` | owner | transactional | A guest reports a problem with the place (access, appliance, water, heating, damage, safety) | yes |
+| `owner_maintenance` | owner | transactional | A repair is added at the owner's property, and when it is done | yes |
+| `owner_review` | owner | transactional | A guest reviews the owner's property | yes |
+| `chat_reply_visitor` | customer | transactional | Staff reply in the site chat to a visitor who left an email and is not on the page | yes |
+| `chat_transcript` | customer | transactional | A site chat closes and the visitor left an email | yes |
+| `rewards_earned` | guest | transactional | Points arrive: a completed stay, the birthday, or points an Admin added | yes |
+| `rewards_tier_up` | guest | transactional | The guest reaches a higher BOOOK Rewards tier | yes |
+| `rewards_code` | guest | transactional | The guest turns points into a code, or a Black member's yearly credit is made | yes |
+| `rewards_expiring` | guest | transactional | Points end in a month (12 months after the last stay or code) | yes |
+| `stay_charge_proposed` | guest | transactional | A charge after the stay is proposed (smoking, damage, extra cleaning, keys, overstay, extra guests, a party), with the evidence and the days | yes |
+| `stay_charge_decided` | guest | transactional | Finance takes a charge (from the deposit hold first) or drops it | yes |
+| `tip_invite` | guest | transactional | The turnover after the stay is done: the guest may thank the cleaner (once a stay) | yes |
+| `tip_receipt` | guest | transactional | A tip is paid | yes |
+| `birthday_credit` | guest | transactional | On the guest's birthday: a stay credit code (once a year, the birthday on file a month ahead) | yes |
+| `text_failed` | guest | transactional | A text to the guest failed for good: the email went instead (once a week at most) | yes |
+| `push_stopped` | guest | transactional | The guest's phone stopped taking alerts: turn them on again | yes |
+| `notice_digest` | guest | transactional | The daily or weekly summary for people who chose one (locked notices still come at once) | yes |
+| `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
+| `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
+| `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
+
+## Gaps against the CarmaCars standard
+
+- Candidate: account_security_notice, balance_overdue and password reset (accounts exist, no such code)
+- Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
+- Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
+- Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
+- Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
+- Verified: No check fails a build when an event has no registry entry (REQ-030 not started).
