@@ -16,6 +16,6 @@ One row per divergence found by walking each CarmaCars flow next to the Boook fl
 | Visitor map and pulse | visitors list only | kit module | kit |
 | Gift cards, wallet stamp card, what's new, portal sounds | none | kit modules | kit |
 | Deposit reviews desk | Deposit holds only on each stay page | `/staff/deposits` (read-only list with a ready flag; release stays on the stay page, money out) | done |
-| Review a stay page (`/review`) | review form inside the stay page | link from the check-out email | open |
+| Review a stay page (`/review`) | review form inside the stay page (`/account/stays/<number>#review`) | the review_request notice already links there (db/migrations/0032_r3_guest_ops.sql:765); no extra page | done |
 | Two-step page | staff sign in at the hub, guests use emailed links | none | n/a (no passwords here) |
 | Hiring desk | careers synced from the hub | none | n/a (central by rule) |
