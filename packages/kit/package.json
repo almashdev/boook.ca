@@ -27,6 +27,7 @@
     "./track": "./src/track/index.ts",
     "./track/emit": "./src/track/emit.ts",
     "./places": "./src/places/index.ts",
+    "./world-places": "./src/world-places/index.ts",
     "./live": "./src/live/index.ts",
     "./alerts": "./src/alerts/index.ts",
     "./sort": "./src/sort/index.ts",
