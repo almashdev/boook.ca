@@ -423,8 +423,12 @@ async function main() {
   await new Promise((r) => setTimeout(r, 31_000));   // the public read cache holds 30 seconds
   // the public read cache serves its last good copy once while it refreshes, so ask until the refreshed copy arrives
   let sitemapAfter = await (await get('/sitemap.xml')).text();
-  for (let i = 0; i < 8 && sitemapAfter.includes('/rentals/'); i++) { await new Promise((r) => setTimeout(r, 3_000)); sitemapAfter = await (await get('/sitemap.xml')).text(); }
-  check('turning a city off removes its pages from the sitemap and answers 404, data kept', !sitemapAfter.includes('/rentals/') && await is404(await get('/rentals/loft/toronto')) && Number(sql(`select count(*) from app.listing where city_id = 'toronto'`)) >= 3);
+  let cityGone = await is404(await get('/rentals/loft/toronto'));
+  for (let i = 0; i < 10 && (sitemapAfter.includes('/rentals/') || !cityGone); i++) {
+    await new Promise((r) => setTimeout(r, 3_000));
+    sitemapAfter = await (await get('/sitemap.xml')).text(); cityGone = await is404(await get('/rentals/loft/toronto'));
+  }
+  check('turning a city off removes its pages from the sitemap and answers 404, data kept', !sitemapAfter.includes('/rentals/') && cityGone && Number(sql(`select count(*) from app.listing where city_id = 'toronto'`)) >= 3);
 
   // ---------------------------------------------------------------- break-glass with the hub away
   await hubClose?.().catch(() => undefined); hubClose = null;
