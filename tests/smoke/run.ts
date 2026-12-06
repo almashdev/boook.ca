@@ -431,6 +431,13 @@ async function main() {
   check('grid: the sitemap index lists its hubs and 50,000-address files', gIdx.includes('/sitemaps/hubs.xml') && gIdx.includes('/sitemaps/core-1.xml') && gIdx.includes('/sitemaps/core-130.xml'));
   check('grid: a sitemap file holds 50,000 addresses', ((await (await get('/sitemaps/core-1.xml')).text()).match(/<loc>/g) ?? []).length === 50_000);
   check('grid: a file past the end is 404 and robots lists the grid sitemap', (await get('/sitemaps/core-99999.xml')).status === 404 && (await (await get('/robots.txt')).text()).includes('sitemap-grid.xml'));
+  // ---- the cross-sell QR (REQ-026): the listing carries the code, a scan and a click are counted against the property
+  check('qr: the listing page carries its code', (await (await get('/book/smoke-loft-one')).text()).includes('data-testid="listing-qr"'));
+  const qrPage = await get('/q/smoke-loft-one'); const qrHtml = await qrPage.text();
+  check('qr: a scan opens the four choices, noindex', qrPage.status === 200 && /noindex/.test(qrHtml) && ['Car rentals', 'Boat and jet ski rentals', 'Tickets', 'Chauffeur service'].every((t) => qrHtml.includes(t)));
+  const qrGo = await get('/go/boats?p=smoke-loft-one');
+  check('qr: a click is a 307 and counted', qrGo.status === 307 && sql(`select count(*) from app.referral_event where kind = 'click' and service = 'boats'`) === '1' && sql(`select count(*) from app.referral_event where kind = 'scan'`) === '1');
+  check('qr: an unknown service is 404 and an unknown property goes to the services page', (await get('/go/drugs')).status === 404 && (await get('/q/no-such-place')).status === 307 && (await get('/services')).status === 200);
   sql(`update app.city set active = false where id = 'toronto'`);
   await new Promise((r) => setTimeout(r, 31_000));   // the public read cache holds 30 seconds
   // the public read cache serves its last good copy once while it refreshes, so ask until the refreshed copy arrives
