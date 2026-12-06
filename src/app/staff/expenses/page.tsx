@@ -25,7 +25,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
         <fieldset className="text-sm sm:col-span-3 grid gap-1"><legend className="font-medium">Whose money?</legend>
           <label className="flex items-center gap-2"><input type="radio" name="paid_with" value="own" required /> My own money (pay me back)</label>
           <label className="flex items-center gap-2"><input type="radio" name="paid_with" value="company" required /> Company card or cash</label></fieldset>
-        <label className="text-sm flex items-center gap-2"><input type="checkbox" name="charge_owner" defaultChecked /> Charge to the owner</label><div><button className={btn}>Add the expense</button></div></form>
+        <label className="text-sm flex items-center gap-2"><input type="checkbox" role="switch" className="switch" name="charge_owner" defaultChecked /> Charge to the owner</label><div><button className={btn}>Add the expense</button></div></form>
     </Card>
     {d.owed.length > 0 && <Card title={finance ? 'Reimbursements owed' : 'Owed to you'}>
       <ul className="grid gap-3" data-testid="reimbursements-owed">{d.owed.map((e) => (

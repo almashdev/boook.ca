@@ -17,7 +17,7 @@ export interface StayMore {
 type Sp = { reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string };
 const box = 'bg-white border border-gray-200 p-5 mb-6';
 const field = 'block w-full border border-gray-300 p-2 mt-1';
-const btn = 'px-4 py-2 border border-[#0A0A0A] text-sm font-medium';
+const btn = 'btn btn--ghost rounded-none! px-4 py-2 border border-[#0A0A0A] text-sm font-medium';
 const gold = 'px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold';
 const ISSUE = [['access', 'I cannot get in'], ['heating_cooling', 'Heating or cooling'], ['plumbing', 'Water or plumbing'], ['safety', 'Safety'], ['appliance', 'An appliance is not working'], ['wifi', 'Wifi'],
   ['cleanliness', 'Not clean'], ['damage', 'Something is damaged'], ['noise', 'Noise or neighbours'], ['other', 'Something else']] as const;

@@ -6,7 +6,7 @@ import { accountFix, termsAck } from '@/server/actions/account';
 // (blocking ones first), each with its fix right here or a link to it.
 type Terms = { id: number; title: string; summary: string; url: string; published_at: string } | null;
 type Check = { code: string; level: 'block' | 'warn'; title: string; body: string; fix?: 'name' | 'phone'; url?: string };
-const btn = 'px-4 py-2 border border-[#0A0A0A] text-sm font-medium min-h-11 touch-manipulation transition-transform duration-150 ease-in-out active:scale-[0.98]';
+const btn = 'btn btn--ghost rounded-none! px-4 py-2 border border-[#0A0A0A] text-sm font-medium min-h-11 touch-manipulation transition-transform duration-150 ease-in-out active:scale-[0.98]';
 const gold = 'px-5 py-2.5 bg-[#C9A84C] text-[#0A0A0A] font-bold min-h-11 touch-manipulation transition-transform duration-150 ease-in-out active:scale-[0.98]';
 
 export async function AccountNotices({ back }: { back: string }) {

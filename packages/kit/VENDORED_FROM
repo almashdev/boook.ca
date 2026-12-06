@@ -1,3 +1,4 @@
 almash repo branch claude/kit-airwallex-csp @ 3a27d16 (kit 0.4.10, PR 95), vendored 2026-12-05. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
 Local patch 2026-12-05 (almash REQ-071): world-places/ is the same files as the master copy (kit 0.4.8 and later); nothing to keep.
 Dec 6: crawl-watch files of kit 0.4.11 added (almash main @ cf853ff): README.md, bin/test-sql.sh, src/heal/*, src/sql/crawl-watch.sql.tmpl, src/sql/tests/20_crawl_watch.sql; the rest of the kit stays as vendored above.
+Dec 6: button-motion files and switch (REQ-075, kit 0.4.12, almash b215201) added to src/ui and the package export; the rest stays as vendored above.

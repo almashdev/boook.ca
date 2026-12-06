@@ -19,7 +19,7 @@ export default async function TaxesPage({ searchParams }: { searchParams: Promis
         <label className="text-sm">Rate %<input name="rate" type="number" inputMode="decimal" min="0" max="50" step="0.01" defaultValue={String(r.rate_bps / 100)} required className={input} /></label>
         <label className="text-sm">Charged on<select name="base" defaultValue={r.base} className={input}><option value="nights">Nights only</option><option value="all">Nights and fees</option></select></label>
         <label className="text-sm">Up to nights<input name="max_nights" type="number" inputMode="decimal" min="1" defaultValue={r.max_nights ?? ''} placeholder="Any" className={input} /></label>
-        <label className="text-sm flex items-center gap-2"><input type="checkbox" name="active" defaultChecked={r.active} /> On</label>
+        <label className="text-sm flex items-center gap-2"><input type="checkbox" role="switch" className="switch" name="active" defaultChecked={r.active} /> On</label>
         <div className="col-span-2 md:col-span-6"><button className={btn2}>Save</button></div></form></Card>)}
     <Card title="Add a tax"><form action={taxSave} className="grid grid-cols-2 md:grid-cols-6 gap-2 items-end"><input type="hidden" name="back" value="/admin/taxes" />
       <label className="text-sm">City<select name="city_id" className={input}><option value="">Every city</option>{d.cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>

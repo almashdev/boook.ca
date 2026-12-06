@@ -12,7 +12,7 @@ type Data = { on: boolean; balance: number; points_12m: number; tier: Tier; next
 const n = (v: number) => v.toLocaleString('en-CA');
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'America/Toronto' });
 const CODE: Record<string, string> = { open: 'Ready to use', used: 'Used on a stay', ended: 'Ended, points given back', cancelled: 'Given back' };
-const btn = 'px-4 py-2 border border-[#0A0A0A] text-sm font-medium bg-white';
+const btn = 'btn btn--ghost rounded-none! px-4 py-2 border border-[#0A0A0A] text-sm font-medium bg-white';
 
 // The guest's BOOOK Rewards: balance, tier and what is next, codes, the birthday, and every point in and out.
 export default async function MyRewards({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; code?: string }> }) {

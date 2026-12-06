@@ -31,8 +31,8 @@ export const Box = ({ title, children, id }: { title?: string; children: ReactNo
 export const money = (c: number) => (c < 0 ? `-${dollars(-c, true)}` : dollars(c, true));
 export const day = (iso: string | null | undefined) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '');
 export const month = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', timeZone: 'UTC' });
-export const btn = 'px-4 py-2 bg-[#0A0A0A] text-white text-sm font-medium';
-export const btnGold = 'px-4 py-2 bg-[#C9A84C] text-[#0A0A0A] text-sm font-bold';
+export const btn = 'btn btn--primary rounded-none! px-4 py-2 bg-[#0A0A0A] text-white text-sm font-medium';
+export const btnGold = 'btn btn--primary rounded-none! px-4 py-2 bg-[#C9A84C] text-[#0A0A0A] text-sm font-bold';
 export const btnLine = 'px-4 py-2 border border-[#0A0A0A] bg-white text-sm font-medium';
 export const field = 'block w-full border border-gray-300 p-2 mt-1 bg-white';
 export const STATUS: Record<string, string> = { draft: 'Draft', live: 'Live on BOOOK', hidden: 'Offline', submitted: 'With our team for review', changes: 'Changes asked', approved: 'Approved',

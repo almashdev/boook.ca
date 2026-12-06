@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRef, useState } from "react"
 
-const btn = "px-4 py-2 bg-[var(--black)] text-[var(--white)] text-sm font-medium touch-manipulation transition-transform duration-150 ease-in-out active:scale-[0.97] disabled:opacity-60"
+const btn = "btn btn--primary rounded-none! px-4 py-2 bg-[var(--black)] text-[var(--white)] text-sm font-medium touch-manipulation transition-transform duration-150 ease-in-out active:scale-[0.97] disabled:opacity-60"
 type Reply = { id: number; text: string; provider: string; sources: Array<{ slug: string; title: string }> }
 // The floating staff assistant: one question at a time, answered from the staff guide, with the sections it used.
 export function Assistant({ route }: { route: string }) {

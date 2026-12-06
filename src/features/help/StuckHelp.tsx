@@ -19,7 +19,7 @@ const store = {
   set(k: string, v: string, s?: Storage) { try { (s ?? localStorage).setItem(k, v); } catch { /* storage blocked: the prompt still works for this page */ } }
 };
 const tabOf = () => { const q = new URLSearchParams(window.location.search); return q.get('tab') ?? q.get('view') ?? null; };
-const btn = 'px-3 py-2 text-sm font-medium';
+const btn = 'btn btn--ghost rounded-none! px-3 py-2 text-sm font-medium';
 
 export function StuckHelp({ role }: { role?: string | null }) {
   const pathname = usePathname();

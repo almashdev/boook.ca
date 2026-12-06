@@ -4,6 +4,7 @@
 /* the Almash kit's tokens and shared portal look; BOOOK's own values follow in :root below and win */
 @import '@almash/kit/ui/tokens.css';
 @import '@almash/kit/ui/ui-kit.css';
+@import '@almash/kit/ui/button-motion.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -182,3 +183,6 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
   html:not([data-motion="reduced"]) .bk-sky__glow { animation: bk-glow 8s ease-in-out infinite; }
   @keyframes bk-glow { 50% { opacity: 0.6; } }
 }
+
+/* Button motion (REQ-075, kit button-motion.css): the ledge and glows in BOOOK's black and gold. */
+:root { --bm-ledge: rgb(0 0 0 / 0.35); --bm-glow: rgb(255 255 255 / 0.22); --bm-glow-ghost: rgb(201 168 76 / 0.2); --bm-switch-on: #0A0A0A; --bm-switch-off: rgb(0 0 0 / 0.25); --bm-focus: #C9A84C; }

@@ -31,7 +31,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         <section className="bg-white border border-gray-200 p-5"><h2 className="text-xl font-bold mb-3">When</h2>
           <fieldset className="grid gap-2 text-sm"><legend className="font-medium mb-1">How often (for the kinds that are not locked)</legend>
             {[['instant', 'At once'], ['daily', 'One summary a day'], ['weekly', 'One summary a week, on Monday']].map(([v, l]) => <label key={v} className="flex items-center gap-2"><input type="radio" name="frequency" value={v} defaultChecked={p.frequency === v} /> {l}</label>)}</fieldset>
-          <label className="flex items-center gap-2 text-sm mt-4"><input type="checkbox" name="quiet_on" defaultChecked={p.quiet_on} /> Quiet hours: hold emails and alerts, and send no texts</label>
+          <label className="flex items-center gap-2 text-sm mt-4"><input type="checkbox" role="switch" className="switch" name="quiet_on" defaultChecked={p.quiet_on} /> Quiet hours: hold emails and alerts, and send no texts</label>
           <div className="flex flex-wrap gap-4 mt-2 text-sm"><label>From<input type="time" name="quiet_from" defaultValue={p.quiet_from} className="block border border-gray-300 p-2 mt-1 text-base" /></label>
             <label>Until<input type="time" name="quiet_until" defaultValue={p.quiet_until} className="block border border-gray-300 p-2 mt-1 text-base" /></label></div></section>
         <div><button className={gold}>Save my choices</button></div>
