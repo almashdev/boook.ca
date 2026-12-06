@@ -14,7 +14,7 @@ export interface PlaceIndex {
   children(p: Place, n?: number): Place[];
 }
 
-const dir = () => path.join(process.cwd(), 'packages', 'kit', 'data', 'world-places');
+const dir = () => path.join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
 let cache: PlaceIndex | null = null;
 const OSM = 9_000_000_000;
 /** The credit line a page owes for the place data it shows. */

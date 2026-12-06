@@ -1,5 +1,5 @@
 -- 0057: site errors, self-healing and the Admin's quiet inbox (kit site-errors, self-heal and admin-email-quiet, wired for
--- BOOOK). The kit's own tests (packages/kit/src/sql/tests/16 to 18) cover each rule; this checks the wiring here.
+-- BOOOK). The kit's own tests (node_modules/@almash/kit/src/sql/tests/16 to 18) cover each rule; this checks the wiring here.
 select test.suite('r50 self heal');
 select test.mk_staff('HealAdm', 'admin'), test.mk_staff('HealSales', 'sales');
 select email as heal_admin from app.staff where id = test.id('staff:HealAdm') \gset

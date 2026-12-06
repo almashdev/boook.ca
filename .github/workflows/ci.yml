@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - name: Text check (dashes, focused tests, secrets)
-        run: bash packages/kit/bin/check-text.sh
+        run: bash node_modules/@almash/kit/bin/check-text.sh
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
       - uses: actions/setup-node@v4
@@ -50,7 +50,7 @@ jobs:
         working-directory: apps/boook-native
         run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
       - name: Phone app contract (docs/apps/native-publish.md)
-        run: node scripts/check-native-app.mjs
+        run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - name: Emails render in the brand theme
         run: npm run check:emails
       - name: Database suite (every migration, then db/tests)

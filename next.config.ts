@@ -6,7 +6,7 @@ const PRIVATE = ['/admin', '/staff', '/break-glass', '/offer', '/pay', '/account
 const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
 
 // The SEO grid reads the world place files at run time (src/lib/seo-grid/places.ts), so the standalone build must carry them.
-const PLACES = ['./packages/kit/data/world-places/*'];
+const PLACES = ['./node_modules/@almash/kit/data/world-places/*'];
 const GRID = ['/stays', '/stays/[...slug]', '/manage', '/manage/[...slug]', '/compare', '/compare/[...slug]', '/for', '/for/[...slug]', '/in', '/in/[...slug]', '/sitemap-grid.xml', '/sitemaps/[file]'];
 
 const config: NextConfig = {
