@@ -4,6 +4,7 @@
 /* the Almash kit's tokens and shared portal look; BOOOK's own values follow in :root below and win */
 @import '@almash/kit/ui/tokens.css';
 @import '@almash/kit/ui/ui-kit.css';
+@import '@almash/kit/site-menu/site-menu.css';
 @import '@almash/kit/ui/button-motion.css';
 @import '@almash/kit/seo-viz/viz.css';
 
