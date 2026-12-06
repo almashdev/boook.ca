@@ -24,7 +24,7 @@ test('11: only the front door\'s address headers are believed, never X-Forwarded
   assert.equal(clientIpFrom(h({ 'cf-connecting-ip': '<script>', 'x-real-ip': '2001:db8::1' })), '2001:db8::1');
   for (const f of CODE) assert.doesNotMatch(read(f), /x-forwarded-for/i, f);
   const caddy = read('infra/site.caddy');
-  assert.match(caddy, /request_header @not_cloudflare -CF-Connecting-IP/);
+  assert.match(caddy, /request_header @client_not_cf -CF-Connecting-IP/);
   assert.match(caddy, /request_header X-Real-IP \{remote_host\}/);
   assert.equal(caddy.match(/import bk_client_ip/g)?.length, 2);   // the site and the slim Supabase set
 });
