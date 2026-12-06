@@ -33,7 +33,13 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - name: Text check (dashes, focused tests, secrets)
+<<<<<<< HEAD
         run: bash node_modules/@almash/kit/bin/check-text.sh
+=======
+        run: bash node_modules/@almash/kit/bin/check-text.sh
+      - name: Check-in wording (pickup is the check-in, return is the check-out)
+        run: node node_modules/@almash/kit/bin/check-checkin-wording.mjs
+>>>>>>> origin/main
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
       - uses: actions/setup-node@v4
