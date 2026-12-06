@@ -37,6 +37,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium   # the SEO overflow check (REQ-081) drives a real browser
       - name: Text check (dashes, focused tests, secrets)
         run: bash node_modules/@almash/kit/bin/check-text.sh
       - name: Check-in wording (pickup is the check-in, return is the check-out)
