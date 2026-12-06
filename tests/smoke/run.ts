@@ -427,11 +427,11 @@ async function main() {
   const gFar = await get('/stays/house/for/family/in/canada-ontario-ottawa'); const gFarHtml = await gFar.text();
   check('grid: a use case in a place not yet served is 200, noindex, coming soon', gFar.status === 200 && /noindex, follow/.test(gFarHtml) && gFarHtml.includes('coming soon'));
   check('grid: an unknown combination is 404', (await get('/stays/condo/nope')).status === 404 && (await get('/stays/condo/in/nowhere-land')).status === 404);
-  for (const path of ['/boats/jet-ski/up-to-6/half-day/life-jackets/in/canada-ontario-toronto', '/cars/suv/weekly/winter-tires/in/canada-ontario-toronto', '/car-models/toyota-rav4/in/canada-ontario-toronto', '/chauffeur/airport-transfer/suv/in/canada-ontario-toronto', '/tickets/concerts/pair/in/canada-ontario-toronto', '/boats', '/cars', '/car-models', '/chauffeur', '/tickets']) {
+  for (const path of ['/boats/jet-ski/up-to-6/half-day/life-jackets/in/canada-ontario-toronto', '/cars/suv/weekly/winter-tires/in/canada-ontario-toronto', '/car-models/toyota-rav4/in/canada-ontario-toronto', '/chauffeur/airport-transfer/suv/in/canada-ontario-toronto', '/tickets/concerts/pair/in/canada-ontario-toronto', '/host/pontoon/insurance/in/canada-ontario-toronto', '/host', '/boats', '/cars', '/car-models', '/chauffeur', '/tickets']) {
     const r = await get(path); check(`grid family: ${path} is 200`, r.status === 200);
   }
   const gIdx = await (await get('/sitemap-grid.xml')).text();
-  check('grid: the sitemap index lists its hubs and 50,000-address files', gIdx.includes('/sitemaps/hubs.xml') && gIdx.includes('/sitemaps/core-1.xml') && gIdx.includes('/sitemaps/core-179.xml'));
+  check('grid: the sitemap index lists its hubs and 50,000-address files', gIdx.includes('/sitemaps/hubs.xml') && gIdx.includes('/sitemaps/core-1.xml') && gIdx.includes('/sitemaps/core-208.xml'));
   check('grid: a sitemap file holds 50,000 addresses', ((await (await get('/sitemaps/core-1.xml')).text()).match(/<loc>/g) ?? []).length === 50_000);
   check('grid: a file past the end is 404 and robots lists the grid sitemap', (await get('/sitemaps/core-99999.xml')).status === 404 && (await (await get('/robots.txt')).text()).includes('sitemap-grid.xml'));
   // ---- the cross-sell QR (REQ-026): the listing carries the code, a scan and a click are counted against the property

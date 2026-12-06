@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { breadcrumbs, faq } from '@almash/kit/seo';
+import { VizBoard, VizFaq, type VizSection } from '@almash/kit/seo-viz';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
 import { dollars } from '@/lib/money';
@@ -42,6 +43,12 @@ export async function PlacePage({ type, length, place }: { type: string; length:
   const related = all.filter((g) => g.path !== p.path && (g.path.endsWith(`/${p.place.id}`) || g.path.endsWith(`/${p.place.city_id}`) || g.path.startsWith(`/rentals/${p.type.id}/`))).slice(0, 6);
   const qa = questions(p);
   const h = heading(p);
+  const keyFacts = new Set(['From, per night', 'Typical night', 'From, per month', 'Typical month', 'Open for the next 30 days', 'Largest place sleeps']);
+  const sections: VizSection[] = [
+    { id: 'glance', heading: 'Prices and availability', icon: 'chart', paras: [], stats: p.facts.map(([k, v]) => ({ value: v, label: k, icon: /night|month|From/i.test(k) ? 'dollar' : /sleeps/i.test(k) ? 'users' : /open/i.test(k) ? 'calendar' : 'home', key: keyFacts.has(k) })) },
+    ...(pois.length || hoods.length ? [{ id: 'around', heading: `Around ${p.place.name}`, icon: 'pin', paras: [], chart: { caption: `Distance from the centre of ${p.place.name}`, bars: [...pois, ...hoods].map((n) => ({ label: n.name, value: Math.max(n.km, 0.1), text: about(n.km) })) } } satisfies VizSection] : []),
+  ];
+  const relatedBoard: VizSection[] = related.length ? [{ id: 'related', heading: 'Nearby and similar', icon: 'arrow', paras: [], links: related.map((g) => ({ href: g.path, label: g.title })) }] : [];
   return (
     <div className="min-h-dvh bg-white pt-24 pb-16">
       <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Rentals', '/rentals'], [h]], p.path), qa.length >= 3 ? faq(qa) : null]} />
@@ -49,8 +56,7 @@ export async function PlacePage({ type, length, place }: { type: string; length:
         <nav aria-label="Breadcrumb" className="text-sm text-gray-500 mb-6"><Link href="/" className="hover:text-[#0A0A0A]">Home</Link> / <Link href="/rentals" className="hover:text-[#0A0A0A]">Rentals</Link> / <span className="text-[#0A0A0A]">{h}</span></nav>
         <h1 className="text-4xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{h}</h1>
         <p className="text-lg text-gray-700 mb-8 max-w-3xl">BOOOK has {p.count} {p.type.plural.toLowerCase()} in {p.place.name}{p.place.kind === 'area' ? `, ${p.place.city}` : ''}, {p.place.region}{p.length === 'monthly' ? ' that take monthly stays' : ''}. Every figure on this page comes from these listings and their calendars.</p>
-        <h2 className="text-2xl font-bold text-[#0A0A0A] mb-4">At a glance</h2>
-        <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">{p.facts.map(([k, v]) => <div key={k} className="border border-gray-200 p-4"><dt className="text-xs text-gray-500 mb-1">{k}</dt><dd className="font-semibold text-[#0A0A0A]">{v}</dd></div>)}</dl>
+        <div className="mb-10"><VizBoard sections={sections} /></div>
         <h2 className="text-2xl font-bold text-[#0A0A0A] mb-4">The places</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
           {p.properties.map((l) => (
@@ -64,11 +70,8 @@ export async function PlacePage({ type, length, place }: { type: string; length:
             </article>
           ))}
         </div>
-        {qa.length > 0 && (<><h2 className="text-2xl font-bold text-[#0A0A0A] mb-4">Questions</h2>
-          <div className="mb-12 max-w-3xl">{qa.map((x) => <div key={x.question} className="border-b border-gray-200 py-4"><h3 className="font-semibold text-[#0A0A0A] mb-1">{x.question}</h3><p className="text-gray-700">{x.answer}</p></div>)}</div></>)}
-        {(pois.length > 0 || hoods.length > 0) && (<><h2 className="text-2xl font-bold text-[#0A0A0A] mb-4">Around {p.place.name}</h2>
-          <ul className="grid md:grid-cols-2 gap-2 mb-12 text-gray-700">{[...pois, ...hoods].map((n) => <li key={n.id}>{n.name}: {about(n.km)} from the centre of {p.place.name}</li>)}</ul></>)}
-        {related.length > 0 && (<><h2 className="text-2xl font-bold text-[#0A0A0A] mb-4">Nearby and similar</h2><ul className="grid md:grid-cols-2 gap-2 mb-12">{related.map((g) => <li key={g.path}><Link href={g.path} className="underline hover:text-[#C9A84C]">{g.title}</Link></li>)}</ul></>)}
+        <div className="mb-10"><VizFaq items={qa} /></div>
+        <div className="mb-10"><VizBoard sections={relatedBoard} idPrefix="vzr" /></div>
         <p><Link href="/book" className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">Browse every stay and experience</Link></p>
       </div>
     </div>

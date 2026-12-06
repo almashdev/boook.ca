@@ -197,6 +197,30 @@ const TICKETS: Family = {
   phrase: (s) => [s[0]!.text, s[1]?.text, s[2]?.text].filter(Boolean).join(' '), cta: { label: 'Ask for tickets', href: '/go/tickets' }
 };
 
+
+// ---- the supply side: owners who list a property, a boat, a car or an entertainment business (REQ-082, shown openly beside the guest side) ----
+const hostAsset = (it: Item, who: string, text: string, tip: string): Item => item(it.slug, who, text, it.blurb, [['Who lists it', 'Owners and operators']], [tip]);
+const OWNER = (it: Item) => `${it.text.replace(/ rentals$/, '').replace(/s$/, '')} owners`;
+export const HOST_ASSETS: Item[] = [
+  ...TYPES.map((t) => hostAsset(t, `${t.name.replace(/s$/, '')} owners`, OWNER(t), 'Write down the house rules before the first guest arrives.')),
+  ...BOAT_TYPES.map((t) => hostAsset(t, `${t.name.replace(/s$/, '')} owners`, OWNER(t), 'Keep the safety equipment list current and show it in the listing.')),
+  ...CAR_CLASSES.map((t) => hostAsset(t, `${t.name.replace(/s$/, '')} owners`, OWNER(t), 'Keep the service and insurance papers ready to show.')),
+  ...TK_TYPE.map((t) => hostAsset(t, `${t.name.replace(/ (tickets|passes|entry)$/i, '')} businesses`, `${t.name.replace(/ (tickets|passes|entry)$/i, '').toLowerCase()} businesses`, 'List the capacity, hours and accessibility plainly.'))
+];
+export const HOST_ANGLES: Item[] = [
+  S('earnings', 'Earnings', 'earnings', 'Earnings come from the rate, the days booked and the costs the owner carries, such as cleaning, fees and upkeep.', ['What decides it', 'The rate, the days booked and the costs'], 'Ask for a statement that shows every deduction.', ['income']),
+  S('how-to-list', 'How to list', 'how to list', 'Listing means photographs, a plain description, the rules and the calendar, put in front of guests.', ['What you need', 'Photos, a description, rules and a calendar'], 'Start with clear photos in daylight.', ['listing']),
+  S('rules', 'Rules and licences', 'rules and licences', 'Rules and licences are the local bylaws, permits and building rules that apply to renting this out.', ['Where to check', 'The city and the building'], 'Read the city page on short-term rules before you list.', ['licences', 'bylaws']),
+  S('insurance', 'Insurance', 'insurance', 'Insurance for hosting means cover that names the rental use, not only the ordinary owner policy.', ['What to ask', 'Whether the policy covers paying guests'], 'Ask your insurer in writing.', ['cover']),
+  S('pricing', 'Pricing', 'pricing', 'Pricing means a rate that follows the season, the day of the week and local events, inside limits the owner sets.', ['Who sets it', 'The owner sets the limits'], 'Set a lowest rate you will accept.', ['rates']),
+  S('management', 'Management', 'management', 'Management means a team handles guests, cleaning and upkeep, so the owner does not have to be on site.', ['Who does what', 'The team handles guests and turnovers'], 'Ask what you still decide.', ['managed-rental'])
+];
+const HOST: Family = {
+  slug: 'host', name: 'List with us', dims: [{ id: 'asset', label: 'What you own', items: HOST_ASSETS }, { id: 'angle', label: 'Topic', items: HOST_ANGLES }] as Dim[],
+  phrase: (s) => `${s[1] ? `${s[1].text} for ` : ''}${s[0]!.text}`, noOccasions: true, related: [{ href: '/stays', label: 'Stays to book' }, { href: '/boats', label: 'Boats and jet skis to rent' }, { href: '/cars', label: 'Cars to rent' }, { href: '/tickets', label: 'Tickets' }, { href: '/chauffeur', label: 'Chauffeur service' }],
+  scope: (p) => p.country === 'CA' || p.feature === 'region' || p.feature === 'country', cta: { label: 'List with BOOOK', href: '/list-your-property' }
+};
+
 // ---- occasions: every family is multiplied by these ----
 const UC = (slug: string, name: string, audience: string, blurb: string, tips: string[]): UseCase => ({ slug, name, audience, blurb, tips });
 export const USE_CASES: UseCase[] = [
@@ -233,4 +257,4 @@ export const serve = (p: Place): { served: boolean; line: string } => {
   const home = p.country === 'CA' && p.admin1 === ON ? 'Ontario' : p.feature === 'country' ? p.name : p.countryName;
   return { served, line: `BOOOK works across Toronto and the Greater Toronto Area today. ${p.name} is coming soon, and a stay request for ${home} is read by a person.` };
 };
-export const BOOOK: Brand = { name: 'BOOOK', families: [STAYS, BOATS, CARS, MODELS, CHAUFFEUR, TICKETS, MANAGE], useCases: USE_CASES, compare: COMPARE, serve, about: 'BOOOK rents and manages short-term and monthly stays in Toronto and the GTA, arranges boat, jet ski and car rentals, tickets and chauffeur service, and lets property owners have their homes listed and managed.', cta: { label: 'Browse stays', href: '/book' } };
+export const BOOOK: Brand = { name: 'BOOOK', families: [STAYS, BOATS, CARS, MODELS, CHAUFFEUR, TICKETS, HOST, MANAGE], useCases: USE_CASES, compare: COMPARE, serve, about: 'BOOOK rents and manages short-term and monthly stays in Toronto and the GTA, arranges boat, jet ski and car rentals, tickets and chauffeur service, and lets property owners have their homes listed and managed.', cta: { label: 'Browse stays', href: '/book' } };
