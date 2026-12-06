@@ -27,7 +27,7 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
       </Card>))}
     {staff.role === 'admin' && <Card title="Settings (Admin)">
       <form action={checkinSettings} className="grid gap-2 sm:grid-cols-3"><input type="hidden" name="back" value="/staff/checkins" />
-        <label className="text-sm flex items-center gap-2 sm:col-span-3"><input type="checkbox" name="enabled" defaultChecked={q.settings.enabled} /> Check-in visits are on</label>
+        <label className="text-sm flex items-center gap-2 sm:col-span-3"><input type="checkbox" role="switch" className="switch" name="enabled" defaultChecked={q.settings.enabled} /> Check-in visits are on</label>
         <label className="text-sm">Nights a stay needs<input name="min_nights" type="number" inputMode="numeric" min={7} max={365} defaultValue={q.settings.min_nights} className={input} /></label>
         <label className="text-sm">Days between visits<input name="interval_days" type="number" inputMode="numeric" min={7} max={120} defaultValue={q.settings.interval_days} className={input} /></label>
         <label className="text-sm">Reminder days ahead<input name="lead_days" type="number" inputMode="numeric" min={1} max={30} defaultValue={q.settings.lead_days} className={input} /></label>

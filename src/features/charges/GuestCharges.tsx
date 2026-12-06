@@ -7,7 +7,7 @@ import { EVIDENCE, isPhoto, type Charge } from './types';
 // uploads and the dispute kit. Also the arrival photos (how they found the place) and the tip for the cleaning team.
 const box = 'bg-white border border-gray-200 p-5 mb-6';
 const field = 'block w-full border border-gray-300 p-2 mt-1 text-base';
-const btn = 'px-4 py-2 border border-[#0A0A0A] text-sm font-medium min-h-11 touch-manipulation active:scale-[0.98] transition-transform duration-150 ease-in-out';
+const btn = 'btn btn--ghost rounded-none! px-4 py-2 border border-[#0A0A0A] text-sm font-medium min-h-11 touch-manipulation active:scale-[0.98] transition-transform duration-150 ease-in-out';
 const gold = 'px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold min-h-11 touch-manipulation active:scale-[0.98] transition-transform duration-150 ease-in-out';
 export interface Tip { open: boolean; paid_cents: number | null; choices: number[]; base_cents: number; cleaner: string | null }
 type Sp = { answered?: string; photos?: string; tipped?: string };

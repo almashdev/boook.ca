@@ -23,7 +23,7 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
   const feeds = isNew ? null : await door<{ ical_token: string; feeds: Array<{ id: string; name: string; url: string; last_ok_at: string | null; last_error: string | null; fails_in_row: number; events: number }> } | null>(staff, 'staff_read', 'feeds', { id });
   const sel = (name: string, label: string, opts: Array<[string, string]>, blank?: string) => (
     <label className="text-sm block">{label}<select name={name} defaultValue={v(l, name)} className={input}>{blank !== undefined && <option value="">{blank}</option>}{opts.map(([val, text]) => <option key={val} value={val}>{text}</option>)}</select></label>);
-  const check = (name: string, label: string, dflt = false) => <label className="text-sm flex items-center gap-2"><input type="checkbox" name={name} defaultChecked={l ? l[name] === true : dflt} />{label}</label>;
+  const check = (name: string, label: string, dflt = false) => <label className="text-sm flex items-center gap-2"><input type="checkbox" role="switch" className="switch" name={name} defaultChecked={l ? l[name] === true : dflt} />{label}</label>;
   return (<>
     <Head title={isNew ? 'Add a listing' : l!.title} lead="Only the fields on this form are saved." />
     <Flash sp={await searchParams} />

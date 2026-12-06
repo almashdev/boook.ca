@@ -71,8 +71,8 @@ export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, '
 export const Empty = ({ children }: { children: ReactNode }) => <p className="border border-dashed border-[var(--grey-300)] bg-[var(--bg)] p-6 text-center text-[var(--text-2)]">{children}</p>;
 // the same words on the server and in the browser (the reference platform's Release 46)
 export const when = (iso: string | null | undefined) => (iso ? dayClock(iso) : '');
-export const btn = 'px-4 py-2 bg-[var(--black)] text-[var(--white)] text-sm font-medium';
-export const btn2 = 'px-4 py-2 border border-[var(--black)] text-sm font-medium bg-[var(--bg)]';
+export const btn = 'btn btn--primary rounded-none! px-4 py-2 bg-[var(--black)] text-[var(--white)] text-sm font-medium';
+export const btn2 = 'btn btn--ghost rounded-none! px-4 py-2 border border-[var(--black)] text-sm font-medium bg-[var(--bg)]';
 export const input = 'border border-[var(--grey-300)] p-2 text-sm bg-[var(--bg)] w-full';
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (<div className="overflow-x-auto bg-[var(--bg)] border border-[var(--line)]"><table className="w-full text-sm"><thead><tr className="text-left border-b border-[var(--line)] bg-[var(--grey-50)]">{head.map((h) => <th key={h} scope="col" className="p-3 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>);

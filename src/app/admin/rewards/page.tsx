@@ -25,7 +25,7 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
       <div><button className={btn2}>Save the tier</button></div></form>)}</Card>
     <Card title="Ways to earn">{d.actions.map((a) => <form key={a.code} action={rewardsAction} className="flex flex-wrap gap-2 items-end py-2"><input type="hidden" name="back" value={back} /><input type="hidden" name="code" value={a.code} />
       <span className="text-sm w-60">{a.label}</span><label className="text-xs">Points<input name="points" type="number" inputMode="numeric" min={0} max={100000} defaultValue={a.points} className={input} /></label>
-      <label className="text-xs flex items-center gap-1"><input type="checkbox" name="on" defaultChecked={a.on_off} /> On</label><button className={btn2}>Save</button></form>)}</Card>
+      <label className="text-xs flex items-center gap-1"><input type="checkbox" role="switch" className="switch" name="on" defaultChecked={a.on_off} /> On</label><button className={btn2}>Save</button></form>)}</Card>
     <Card title="Add or take points">
       <form action={rewardsAdjust} className="grid sm:grid-cols-4 gap-2 items-end"><input type="hidden" name="back" value={back} />
         <label className="text-sm">Guest email<input name="email" type="email" required className={input} /></label>

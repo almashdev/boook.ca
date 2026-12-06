@@ -37,7 +37,7 @@ export function AppUnlockCard({ className = 'mt-6 bg-white border border-gray-20
     <section className={`${className} app-only`} aria-labelledby="au-title" data-testid="app-unlock-card">
       <h2 className="font-medium mb-2" id="au-title">App lock</h2>
       <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" role="switch" checked={on} disabled={busy} onChange={(e) => void toggle(e.target.checked)} data-testid="app-unlock-switch" className="mt-1" />
+        <input type="checkbox" role="switch" checked={on} disabled={busy} onChange={(e) => void toggle(e.target.checked)} data-testid="app-unlock-switch" className="switch mt-1" />
         <span><span className="font-medium block">Unlock with {bio.label}</span><span className="text-gray-600">Asked when the app opens and after 5 minutes away. On this phone only.</span></span>
       </label>
       {msg && <p className="text-sm text-gray-600 mt-2" role="status">{msg}</p>}
