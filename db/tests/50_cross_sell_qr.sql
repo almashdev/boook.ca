@@ -1,0 +1,17 @@
+select test.suite('cross sell qr');
+select test.mk_staff('Quinn', 'sales');
+insert into app.listing (slug, category, title, location_label, city_id, price_cents, price_unit, property_type, max_guests) values ('qr-flat', 'property', 'QR Flat', 'Downtown', 'toronto', 10000, 'night', 'condo', 2);
+select test.eq('a scan of a live property counts', (app.referral_scan('qr-flat', 'v1') ->> 'ok')::boolean, true);
+select app.referral_scan('qr-flat', 'v1');
+select test.eq('the same visitor counts once an hour', (select count(*) from app.referral_event where kind = 'scan'), 1::bigint);
+select test.eq('a bad slug is refused quietly', (app.referral_scan('nope-nope', 'v1') ->> 'ok')::boolean, false);
+select test.throws('an unknown service is refused', $$select app.referral_click('qr-flat', 'drugs', 'v1')$$, 'not available');
+select test.ok('no partner address gives a null url', (app.referral_click('qr-flat', 'cars', 'v1') -> 'url') = 'null'::jsonb);
+update app.setting set value = '"https://partner.example.test/cars"' where key = 'partner_cars_url';
+select test.eq('the Admin setting is returned', app.referral_click('qr-flat', 'cars', 'v2') ->> 'url', 'https://partner.example.test/cars');
+update app.setting set value = '"http://insecure.example.test"' where key = 'partner_boats_url';
+select test.ok('a non-https address is dropped', (app.referral_click('qr-flat', 'boats', 'v3') -> 'url') = 'null'::jsonb);
+select test.eq('clicks are counted per service', (select count(*) from app.referral_event where kind = 'click' and service = 'cars'), 2::bigint);
+select test.ok('the staff desk shows the property with its counts', app.door(test.id('staff:Quinn'), 'aal2', 'staff_read', 'referrals') @> '[{"slug":"qr-flat","scans":1,"cars":2}]'::jsonb);
+select test.eq('the hub can open the desk', (select count(*) from app.hub_door_allow where call = 'staff_read' and name = 'referrals'), 1::bigint);
+select test.throws('a stranger cannot read the desk', $$select app.door('00000000-0000-0000-0000-00000000dead', 'aal2', 'staff_read', 'referrals')$$);

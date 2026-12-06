@@ -286,3 +286,23 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "How is it that few when I've told you that I want it for every single neighborhood? It doesn't make sense that it's that little. It should be like in the billions, if not trillions of pages." and "follow that same structure for a jar and for the other businesses as well."
 - Rule: every page family multiplied by every neighbourhood and city (Canada and world states, coming soon where not served), by the property dimensions and by use case; rendered on demand, sitemap index by family at 50,000 URLs a file, IndexNow, the long-tail gate (a position and a population). Real data only, no invented facts. No paid AI.
 - Done when: the grid is on the default branch, the audit and tests pass, and the count of addressable and sitemap pages is in docs/seo/grid.md.
+
+### REQ-025 SEO grid: every property, boat and car for rent in the GTA, far above 30 billion pages
+- Status: paused by the owner until he approves the multipliers (Dec 6 00:57 Toronto)
+- Proof: src/lib/seo-grid (defs.ts families stays, boats, cars, chauffeur, tickets, manage), docs/seo/grid.md count
+- Test: src/lib/seo-grid/grid.test.ts
+- Asked: Dec 6 00:48 Toronto
+- Owner: "book should have a lot more than 30.3 billion. It should have every variation of a property, a boat, and a car for rent in the Greater Toronto Area."
+- Rule: every variation of a property, a boat (jet skis included) and a car for rent, each multiplied by every GTA neighbourhood and city and the other places, by occasion and by use case. Real data only, no prices or availability on grid pages, places outside the GTA say coming soon. Grid conventions are the shared ones (REQ-024).
+- Owner, Dec 6 00:57 Toronto: "Before you build all of the SEO pages, give me a layout of the different multipliers for each of them ... I will approve or deny the multipliers so that this doesn't go out of hand, because I think going into the tens of trillions would be problematic. Trillions is kind of questionable, but billions and hundreds of billions should be fine."
+- Draft: the full expansion is a patch in the project files (boook-grid/grid-expansion-DRAFT.patch), not merged.
+- Done when: the new families are on the default branch, the audit and tests pass, and the new count is in docs/seo/grid.md.
+
+### REQ-026 Cross-sell QR code on every property
+- Status: in progress
+- Proof: /q/[slug] landing, /go/[service] redirect, QR on /book/[slug], printable sign /owner/properties/[id]/sign, scan and click counts in the owner page and /staff/referrals
+- Test: db/tests (referrals), unit test for the QR and links, smoke check
+- Asked: Dec 6 00:48 Toronto
+- Owner: "there should be a system in place where when you have a property for rent, then there is a QR code to scan on the screen that refers you to rental cars through us, and also boat and jet ski rentals through us, as well as purchasing tickets through us and ordering chauffeur services through us."
+- Rule: each property has its own QR code, on its listing page and on a printable sign. A scan opens a page with four choices (car rentals, boat and jet ski rentals, tickets, chauffeur). Every scan and click is recorded against the property, so staff and the owner see which property sent each customer, and a customer who then asks for a service keeps that property as their source. Destinations are Admin settings.
+- Done when: the QR, landing page, sign, tracking and staff report are on the default branch with tests green and deployed.

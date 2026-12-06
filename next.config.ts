@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 
 // Hosting (docs/hosting/README.md): the self-contained Node server (.next/standalone) in this business's container on
 // the Almash server, behind Caddy. Cloudflare is DNS and proxy only. No Vercel, no Workers.
-const PRIVATE = ['/admin', '/staff', '/break-glass', '/offer', '/pay', '/account-link', '/account', '/sso', '/api', '/internal', '/my-request', '/unsubscribe', '/owner', '/partners/portal', '/r'];
+const PRIVATE = ['/admin', '/staff', '/break-glass', '/offer', '/pay', '/account-link', '/account', '/sso', '/api', '/internal', '/my-request', '/unsubscribe', '/owner', '/partners/portal', '/r', '/q', '/go'];
 const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
 
 // The SEO grid reads the world place files at run time (src/lib/seo-grid/places.ts), so the standalone build must carry them.

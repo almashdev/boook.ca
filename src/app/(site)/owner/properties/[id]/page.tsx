@@ -5,6 +5,8 @@ import { DbRefusal, rpc } from '@/lib/db/repo';
 import { Box, btn, btnGold, btnLine, day, field, money, Note, OwnerPage, STATUS } from '@/features/owner/ui';
 import { offlineAsk, ownStay, ownStayCancel, photoChange, propertySave, propertySubmit } from '@/server/actions/owner';
 import { requireOwner } from '@/server/owners';
+import { ownerReferrals } from '@/server/referrals';
+import { SERVICES } from '@/lib/cross-sell';
 import type { Track } from '@almash/kit/steps';
 import { OwnerSteps } from '@/features/steps/OwnerSteps';
 
@@ -21,6 +23,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
   const sp = await searchParams;
   const p = await rpc<Property>('owner_property', { p_session: guest.session, p: { id } }).catch((e) => { if (e instanceof DbRefusal) notFound(); throw e; });
   const steps = await rpc<Track>('owner_stages', { p_session: guest.session, p_listing: id }).catch(() => null);
+  const refs = p.status === 'live' ? await ownerReferrals(guest.session, id).catch(() => null) : null;
   const editable = p.review === 'draft' || p.review === 'changes';
   const today = new Date().toISOString().slice(0, 10);
   return (
@@ -35,6 +38,13 @@ export default async function PropertyPage({ params, searchParams }: { params: P
           {p.agreement?.status === 'sent' && <p className="mt-3"><Link className={btnLine} href={`/owner/agreements/${p.agreement.token}`}>Read and sign the agreement</Link></p>}
         </Box>)}
       {p.status === 'live' && <p className="mb-4"><Link className="underline" href={`/book/${p.slug}`}>See the page guests see</Link></p>}
+
+      {p.status === 'live' && (
+        <Box title="Guest QR code">
+          <p className="text-gray-700">Every guest can scan your property&apos;s code to add a car, a boat or jet ski, tickets or a chauffeur to their stay. It is on your listing page. Print the sign for the property or show it on a screen.</p>
+          <p className="mt-3"><Link className={btn} href={`/owner/properties/${p.id}/sign`}>Open the printable sign</Link></p>
+          {refs && <p className="mt-3 text-sm text-gray-700">Scans: {refs.scans30} in the last 30 days, {refs.scans} in all. Choices opened: {SERVICES.map((x) => `${x.title.toLowerCase()} ${refs.clicks[x.id] ?? 0}`).join(', ')}.</p>}
+        </Box>)}
 
       <Box title="Details">
         <form action={propertySave} className="grid gap-3">

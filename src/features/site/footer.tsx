@@ -26,6 +26,7 @@ const footerLinks = {
     { href: "/owners#vehicle-owners", label: "Vehicle Management" },
     { href: "/owners#investors", label: "Investors" },
     { href: "/owners#concierge-partner", label: "Concierge" },
+    { href: "/services", label: "Cars, boats and more with your stay" },
     { href: "/account/sign-in?next=/owner", label: "Owner sign in" },
   ],
   connect: [
