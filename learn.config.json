@@ -23,7 +23,8 @@
     "src",
     "node_modules/@almash/kit/src/native",
     "node_modules/@almash/kit/src/heal",
-    "node_modules/@almash/kit/src/ui"
+    "node_modules/@almash/kit/src/ui",
+    "node_modules/@almash/kit/src/games"
   ],
   "ignoreLabels": [],
   "sql": {
