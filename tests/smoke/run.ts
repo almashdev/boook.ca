@@ -424,6 +424,7 @@ async function main() {
   check('grid: a base page is 200, indexable, with its canonical', gBase.status === 200 && !/noindex/.test(gBaseHtml) && gBaseHtml.includes(`rel="canonical" href="${BASE}/stays/condo/2-bedroom/monthly/parking"`));
   const gTo = await get('/stays/condo/in/canada-ontario-toronto'); const gToHtml = await gTo.text();
   check('grid: a base page in Toronto is indexable and names the Greater Toronto Area', gTo.status === 200 && !/noindex/.test(gToHtml) && gToHtml.includes('Greater Toronto Area'));
+  check('grid: a place page carries the sourced data cards', gToHtml.includes('Daylight through the year') && gToHtml.includes('Sources:'));
   const gFar = await get('/stays/house/for/family/in/canada-ontario-ottawa'); const gFarHtml = await gFar.text();
   check('grid: a use case in a place not yet served is 200, noindex, coming soon', gFar.status === 200 && /noindex, follow/.test(gFarHtml) && gFarHtml.includes('coming soon'));
   check('grid: an unknown combination is 404', (await get('/stays/condo/nope')).status === 404 && (await get('/stays/condo/in/nowhere-land')).status === 404);

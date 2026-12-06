@@ -17,3 +17,6 @@ Code: `src/lib/seo-grid` (`engine.ts` is the same file in every Almash brand, `d
 - Count: `addressable()` is arithmetic over the tables (bases x synonyms x use cases x places). Today (REQ-025, owner-approved multipliers): about 380 billion addresses, 36,474 base pages, 8,915,368 in the sitemap core (family pages with up to two choices, comparisons and occasion hubs, in every place with facts), 179 files. Longer combinations are served and linked, not listed.
 - Text: templates over the tables, no AI call per page. Where model-written depth is wanted later, it runs on the server's own model through the queue, never in the render path.
 - To add a dimension item: one line in `defs.ts`. Tests: `npm run test:unit`.
+
+## Neighbourhood data cards (REQ-081, REQ-082)
+Every grid page for a place shows the shared kit cards (`@almash/kit/place-data`, ids in `src/lib/seo-grid/blocks.ts`): people, age, homes, own or rent, income, languages, commute, weather, daylight, places around. Each card prints its source; a card with no real data for the place is left out. Daylight and places around are computed now; the census and climate cards appear when the server loads the datasets into the kit's `data/place-data` (ingestion runs where the network exists).

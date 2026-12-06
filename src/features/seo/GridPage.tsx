@@ -3,6 +3,7 @@ import { breadcrumbs, faq } from '@almash/kit/seo';
 import { VizBoard, VizFaq, type VizSection, type VizStat } from '@almash/kit/seo-viz';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { SITE } from '@/lib/site-seo';
+import { PlaceBoard } from '@/features/seo/PlaceBoard';
 import type { GridPage as Page } from '@/lib/seo-grid/engine';
 
 
@@ -42,6 +43,7 @@ export function GridView({ page }: { page: Page }) {
         <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{page.h1}</h1>
         <p className="text-lg text-gray-700 mb-8 max-w-3xl">{page.lead}</p>
         <p className="mb-10"><Link href={page.cta.href} className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">{page.cta.label}</Link></p>
+        <PlaceBoard path={page.path} />
         <div className="mb-10"><VizBoard sections={boardSections(page)} /></div>
         <div className="mb-10"><VizFaq items={page.faqs} /></div>
         {page.links.length > 0 && <div className="mb-10"><VizBoard sections={page.links.map((g, i) => ({ id: `links-${i}`, heading: g.title, icon: 'arrow', paras: [], links: g.links }))} idPrefix="vzl" glanceTitle="" /></div>}
