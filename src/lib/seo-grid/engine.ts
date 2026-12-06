@@ -118,7 +118,8 @@ function build(ctx: Ctx): GridPage {
     if (near.length) links.push({ title: `${h1Core} near ${place.name}`, links: near.map((n) => ({ href: `${basePath}${ucPart}/in/${n.place.slug}`, label: `${h1Core} in ${n.place.name}` })) });
     links.push({ title: `More in ${place.name}`, links: [{ href: `/in/${place.slug}`, label: `${brand.name} in ${place.name}` }, ...(place.parent ? [{ href: `${basePath}${ucPart}/in/${place.parent}`, label: `${h1Core} in ${placeBySlug(place.parent)?.name ?? ''}` }] : [])] });
   }
-  const description = clip(`${h1}. ${sel.map((i) => i.blurb).filter(Boolean).join(' ')} ${pb ? pb.sentence : ''}`.replace(/\s+/g, ' '), 160);
+  const rawDesc = `${h1}. ${sel.map((i) => i.blurb).filter(Boolean).join(' ')} ${pb ? pb.sentence : ''}`.replace(/\s+/g, ' ').trim();
+  const description = clip(rawDesc.length < 70 ? `${rawDesc} ${brand.about}` : rawDesc, 160);
   const trail: GridPage['trail'] = [['Home', '/'], [kind === 'family' ? fam!.name : 'Compare', kind === 'family' ? root : '/compare'], ...(sel.length > 1 && kind === 'family' ? sel.slice(0, -1).map((s, i) => [cap(s.name), `${root}/${sel.slice(0, i + 1).map((x) => x.slug).join('/')}`] as [string, string]) : []), [kind === 'compare' ? `${sel[0]!.name} vs ${sel[1]!.name}` : cap(sel[sel.length - 1]!.name)]];
   return { path, canonical: path, title: titleOf(titleCore, place ?? undefined), description, h1, lead, trail, sections, table, faqs: faqs.slice(0, 8), links, cta: kind === 'family' ? fam!.cta : brand.cta, facts, credit: place ? creditFor(place) : null };
 }
@@ -207,25 +208,35 @@ export function basePaths(brand: Brand): string[] {
   for (const u of brand.useCases) out.push(`/for/${u.slug}`);
   return out;
 }
+/** The sitemap core: a family page with up to two choices, every comparison and every occasion hub. Longer combinations are served, linked and not listed. */
+const coreBaseCache = new WeakMap<Brand, string[]>();
+export const coreBases = (brand: Brand): string[] => coreBaseCache.get(brand) ?? (coreBaseCache.set(brand, basePaths(brand).filter((b) => b.split('/').filter(Boolean).length <= 3)), coreBaseCache.get(brand)!);
 const baseCache = new WeakMap<Brand, string[]>();
 export const bases = (brand: Brand): string[] => baseCache.get(brand) ?? (baseCache.set(brand, basePaths(brand)), baseCache.get(brand)!);
 export const CORE_FILE = 50_000;
 export const corePlaces = (): Place[] => placeIndex().core;
-export const coreCount = (brand: Brand): number => bases(brand).length * corePlaces().length;
+export const coreCount = (brand: Brand): number => coreBases(brand).length * corePlaces().length;
 export const coreFiles = (brand: Brand): number => Math.ceil(coreCount(brand) / CORE_FILE);
 /** The i-th indexed address of the core: every base page in every core place (place-major). */
-export const coreUrl = (brand: Brand, i: number): string => { const b = bases(brand), c = corePlaces(); return `${b[i % b.length]}/in/${c[Math.floor(i / b.length)]!.slug}`; };
+export const coreUrl = (brand: Brand, i: number): string => { const b = coreBases(brand), c = corePlaces(); return `${b[i % b.length]}/in/${c[Math.floor(i / b.length)]!.slug}`; };
 /** How many addresses the grammar can serve: bases x synonyms x use cases x (no place + every place), plus hubs and area pairs. Arithmetic, nothing is stored. */
 export function addressable(brand: Brand): { bases: number; places: number; total: number; core: number } {
-  const places = placeIndex().all.length; const al = aliasesOf(brand); const aliasCount = new Map<string, number>();
-  for (const { item } of al.values()) aliasCount.set(item.slug, (aliasCount.get(item.slug) ?? 0) + 1);
-  let total = 0;
-  for (const b of bases(brand)) {
-    const segs = b.split('/').filter(Boolean); const hub = segs[0] === 'for';
-    const variants = segs.slice(1).reduce((n, s) => n * (1 + (aliasCount.get(s) ?? 0)), 1);
-    total += variants * (hub ? 1 : 1 + brand.useCases.length) * (1 + places);
+  const places = placeIndex().all.length; const mult = 1 + brand.useCases.length;
+  const variants = (it: Item): number => 1 + (it.aliases ?? []).filter((a) => aliasesOf(brand).get(slugify(a))?.item === it).length;
+  let total = 0; let baseCount = 0;
+  for (const f of brand.families) {
+    const walk = (prefix: Item[], weight: number, depth: number): void => {
+      if (depth > f.dims.length) return;
+      for (const it of f.dims[depth - 1]!.items) {
+        const sel = [...prefix, it]; if (f.valid && !f.valid(sel)) continue;
+        const w = weight * variants(it); total += w * mult * (1 + places); baseCount += 1; walk(sel, w, depth + 1);
+      }
+    };
+    walk([], 1, 1);
   }
-  return { bases: bases(brand).length, places, total: total + places + places * 8, core: coreCount(brand) };
+  for (const g of brand.compare) for (const a of g.items) for (const b of g.items) if (a.slug < b.slug) { total += variants(a) * variants(b) * mult * (1 + places); baseCount += 1; }
+  total += brand.useCases.length * (1 + places); baseCount += brand.useCases.length;
+  return { bases: baseCount, places, total: total + places + places * 8, core: coreCount(brand) };
 }
 
 /** IndexNow: the grid is too large to queue, so each day a window of the core addresses is sent (2,000 a day), the window moving with the date. */

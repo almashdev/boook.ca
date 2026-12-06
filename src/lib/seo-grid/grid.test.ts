@@ -31,7 +31,7 @@ test('comparisons and area pairs', () => {
   assert.ok(get(`/compare/areas/${t.slug}/vs/${n.slug}`)); assert.equal(get(`/compare/areas/${t.slug}/vs/canada-ontario-sudbury`), null);
 });
 test('counts: arithmetic, file split, and the i-th address resolves', () => {
-  const a = addressable(BOOOK); assert.ok(a.total > 1_000_000_000, `total ${a.total}`);
+  const a = addressable(BOOOK); assert.ok(a.total > 100_000_000_000 && a.total < 490_000_000_000, `total ${a.total}`);
   assert.equal(coreFiles(BOOOK), Math.ceil(coreCount(BOOOK) / CORE_FILE));
   for (const i of [0, 1, coreCount(BOOOK) - 1, 123_456]) { const r = get(coreUrl(BOOOK, i)); assert.ok(r, coreUrl(BOOOK, i)); assert.equal(r.index, true, coreUrl(BOOOK, i)); }
   console.log('addressable', a, 'files', coreFiles(BOOOK));
