@@ -288,7 +288,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: the grid is on the default branch, the audit and tests pass, and the count of addressable and sitemap pages is in docs/seo/grid.md.
 
 ### REQ-025 SEO grid: every property, boat and car for rent in the GTA, far above 30 billion pages
-- Status: paused by the owner until he approves the multipliers (Dec 6 00:57 Toronto)
+- Status: done when merged. Owner approved Dec 6 01:42 Toronto: "book should be at less than 490 billion pages. That's a bit much." Built at about 380 billion with the six existing occasions, sitemap capped to 8.9M
 - Proof: src/lib/seo-grid (defs.ts families stays, boats, cars, chauffeur, tickets, manage), docs/seo/grid.md count
 - Test: src/lib/seo-grid/grid.test.ts
 - Asked: Dec 6 00:48 Toronto
