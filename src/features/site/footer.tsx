@@ -33,6 +33,7 @@ const footerLinks = {
     { href: "/car-models", label: "Cars by make and model" },
     { href: "/chauffeur", label: "Chauffeur service" },
     { href: "/tickets", label: "Tickets" },
+    { href: "/host", label: "List your property, boat or car" },
     { href: "/compare", label: "Compare" },
     { href: "/for", label: "By occasion" },
     { href: "/in", label: "By place" },
