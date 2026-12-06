@@ -249,7 +249,7 @@ export const COMPARE: CompareGroup[] = [
   { slug: 'event-types', name: 'Event types', subject: 'event type', items: TK_TYPE }
 ];
 
-const GTA = new Set(['toronto', 'brampton', 'mississauga', 'caledon', 'ajax', 'pickering', 'oshawa', 'whitby', 'clarington', 'scugog', 'uxbridge', 'brock', 'burlington', 'halton hills', 'milton', 'oakville', 'aurora', 'east gwillimbury', 'georgina', 'king', 'markham', 'newmarket', 'richmond hill', 'vaughan', 'whitchurch-stouffville', 'stouffville']);
+export const GTA = new Set(['toronto', 'brampton', 'mississauga', 'caledon', 'ajax', 'pickering', 'oshawa', 'whitby', 'clarington', 'scugog', 'uxbridge', 'brock', 'burlington', 'halton hills', 'milton', 'oakville', 'aurora', 'east gwillimbury', 'georgina', 'king', 'markham', 'newmarket', 'richmond hill', 'vaughan', 'whitchurch-stouffville', 'stouffville']);
 const ON = '08';
 export const serve = (p: Place): { served: boolean; line: string } => {
   const served = p.country === 'CA' && p.admin1 === ON && p.feature === 'city' && GTA.has(p.name.toLowerCase());

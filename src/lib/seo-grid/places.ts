@@ -3,9 +3,12 @@
 // vendored data files and held in memory; a page for a place is built when it is asked for and nothing is stored per page.
 // No database is read here, so a crawler is never answered with a 503 because of a slow query.
 import path from 'node:path';
+import { GTA } from './defs.ts';
 import { loadWorldPlaces, type WorldPlace } from '@almash/kit/world-places';
 
 export type Place = WorldPlace & { regionName: string; countryName: string; parent: string | null };
+/** How many places the grid serves: Canada, its provinces and the cities that matter most. */
+export const GRID_PLACES = 400;
 export interface PlaceIndex {
   all: Place[]; bySlug: Map<string, Place>;
   /** the indexed core: Canada, its provinces and territories, and every Canadian city and neighbourhood with a position and a population */
@@ -23,8 +26,12 @@ export const creditFor = (p: Place): string => (p.geonameId >= OSM ? 'Place data
 export function placeIndex(): PlaceIndex {
   if (cache) return cache;
   const set = loadWorldPlaces(dir());
-  // REQ-028 (Abbas Dec 6: no brand above about 50 billion pages): countries, regions and Canadian cities and neighbourhoods only
-  const rows = set.all().filter((r) => r.feature === 'country' || r.feature === 'region' || r.country === 'CA');
+  // REQ-028 (Abbas Dec 6: "there's no point in having more than 1 billion pages per business", then "do it strategically"): Canada, its
+  // provinces, every city we serve (the GTA) and the largest Canadian cities by population, 400 places in all. 1.43M pages a place = 0.57B.
+  const ca = set.all().filter((r) => r.country === 'CA');
+  const served = (r: WorldPlace) => r.feature === 'city' && r.admin1 === '08' && GTA.has(r.name.toLowerCase());
+  const cities = ca.filter((r) => r.feature === 'city').sort((a, b) => Number(served(b)) - Number(served(a)) || (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1));
+  const rows = [...ca.filter((r) => r.feature === 'country' || r.feature === 'region'), ...cities.slice(0, GRID_PLACES - ca.filter((r) => r.feature === 'country' || r.feature === 'region').length)];
   const countryName = new Map<string, string>(); const countrySlug = new Map<string, string>(); const regionName = new Map<string, string>(); const regionSlug = new Map<string, string>();
   for (const r of rows) {
     if (r.feature === 'country') { countryName.set(r.country, r.name); countrySlug.set(r.country, r.slug); }
