@@ -1,5 +1,5 @@
 import 'server-only';
-import { parseFcmAccount, sendFcm, type FcmDue } from '@/lib/push/fcm';
+import { parseFcmAccount, sendFcm, type FcmDue } from '@almash/kit/push';
 import { rpc } from '@/lib/db/repo';
 import { env } from './env';
 
@@ -15,7 +15,7 @@ export async function sendPush(): Promise<{ due: number; sent: number }> {
   if (!acc) return { due: 0, sent: 0 };
   const due = await rpc<Array<FcmDue & { id: number }>>('push_due', { p_limit: 100 });
   const out: Array<{ id: number; outcome: string }> = [];
-  for (const d of due) out.push({ id: d.id, outcome: (await sendFcm(d, acc)).outcome });
+  for (const d of due) out.push({ id: d.id, outcome: (await sendFcm(d, acc, { name: 'BOOOK', color: '#C9A84C' })).outcome });
   if (out.length) await rpc('push_result', { p: out });
   return { due: due.length, sent: out.filter((o) => o.outcome === 'sent').length };
 }

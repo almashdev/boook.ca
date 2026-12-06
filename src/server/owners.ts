@@ -100,7 +100,7 @@ export async function sendStaffMail(): Promise<{ queued: number }> {
   for (const m of due) await staffNote([m], m.title, m.line, m.url, `staffmail:${m.id}`);
   return { queued: due.length };
 }
-/** Payouts whose hold has passed. Owner rule 2026-11-24: no Connect (Helcim has none), so each becomes an Admin To do (send
+/** Payouts whose hold has passed. Owner rule 2026-11-24: no Connect payouts, so each becomes an Admin To do (send
  *  the e-Transfer, mark it done: kit sql/manual-payout.sql.tmpl); the test provider still pays out by itself. */
 export async function sendPayouts(): Promise<{ sent: number; failed: number }> {
   const pay = payments();

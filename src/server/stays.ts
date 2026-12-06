@@ -8,7 +8,6 @@ import { env, isProduction } from './env';
 import { queueMail } from './mail';
 import { queuePush } from './push';
 import { logGuestNotice } from './notices';
-import { helcimOnly, startHelcim } from './helcim';
 import { airwallexOnly, startAirwallex } from './airwallex';
 
 // Stays after the request: offers, payments, deposit holds, reminders and calendar feeds. The database decides every
@@ -64,24 +63,24 @@ export async function staffNote(notify: Array<{ email: string }> | undefined, ti
 }
 
 // ---------------------------------------------------------------- payments
-/** The kit's card processor seam decides (owner rule 2026-11-24: Helcim only, nothing on Stripe): PAYMENTS_PROVIDER is
- *  helcim, off or fake, and production defaults to helcim. A processor with a key missing is off, never half configured;
- *  the fake is never used in production. This is the test processor only (payouts, holds and the test page); Helcim's
- *  card window is src/server/helcim.ts (stays and tips; holds on the card kept from the stay). Neither: the offer shows
+/** The kit's card processor seam decides (REQ-064: Airwallex only, nothing on Stripe or Helcim): PAYMENTS_PROVIDER is
+ *  airwallex, off or fake, and production defaults to airwallex. A processor with a key missing is off, never half
+ *  configured; the fake is never used in production. This is the test processor only (payouts, holds and the test page);
+ *  Airwallex's card form is src/server/airwallex.ts (stays and tips; holds on the card kept from the stay). Neither: the offer shows
  *  how to pay by Interac e-Transfer. */
 let setup: CardSetup | null | undefined;
 export function payments(): CardSetup | null {
   if (setup !== undefined) return setup;
   try {
-    const s = cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), STRIPE_WEBHOOK_SECRET: env('STRIPE_WEBHOOK_SECRET'), HELCIM_API_TOKEN: env('HELCIM_API_TOKEN'), HELCIM_VERIFIER_TOKEN: env('HELCIM_VERIFIER_TOKEN'), ALMASH_ENV: isProduction() ? 'production' : 'development' });
-    if (s.provider === 'off' && !/Airwallex|Helcim/.test(s.reason ?? '')) console.error(`card payments are off: ${s.reason}`);
+    const s = cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), STRIPE_WEBHOOK_SECRET: env('STRIPE_WEBHOOK_SECRET'), ALMASH_ENV: isProduction() ? 'production' : 'development' });
+    if (s.provider === 'off' && !/Airwallex/.test(s.reason ?? '')) console.error(`card payments are off: ${s.reason}`);
     setup = s.provider === 'fake' ? s : null;
   } catch (e) { console.error(`payments are off: ${e instanceof Error ? e.message : 'bad setup'}`); setup = null; }
   return setup;
 }
-export const payProvider = (): 'fake' | 'helcim' | 'airwallex' | null => (payments() ? 'fake' : helcimOnly() ? 'helcim' : airwallexOnly() ? 'airwallex' : null);
+export const payProvider = (): 'fake' | 'airwallex' | null => (payments() ? 'fake' : airwallexOnly() ? 'airwallex' : null);
 /** The processor that took a payment, to refund, capture or release it there (null: none, or the test one). */
-export const adapterFor = (provider: string) => { if (provider === 'helcim') return helcimOnly(); if (provider === 'airwallex') return airwallexOnly(); const p = payments(); return p && p.mode !== 'fake' ? p.adapter : null; };
+export const adapterFor = (provider: string) => { if (provider === 'airwallex') return airwallexOnly(); const p = payments(); return p && p.mode !== 'fake' ? p.adapter : null; };
 export const webhookSecret = (): string | null => payments()?.webhookSecret ?? null;
 
 interface Start extends MailRow { paid: boolean; payment_id?: string; amount_cents?: number; booking_token: string }
@@ -91,12 +90,6 @@ export async function startPayment(offerToken: string): Promise<{ url: string }>
   const provider = payProvider();
   // cards off: the offer shows the Interac e-Transfer steps (the stay waits until Finance records the payment)
   if (!provider) return { url: `/offer/${offerToken}?pay=etransfer` };
-  const h = provider === 'helcim' ? helcimOnly() : null;
-  if (h && p.payment_id && p.amount_cents) {
-    try { await startHelcim(h, { payment_id: p.payment_id, amount_cents: p.amount_cents, to: p.to, name: p.name, party: p.customer_id ?? p.booking_id, what: `BOOOK stay ${p.number}` }); }
-    catch { throw new Error('provider'); }
-    return { url: `/pay/card/${p.payment_id}?offer=${offerToken}` };
-  }
   const aw = provider === 'airwallex' ? airwallexOnly() : null;
   if (aw && p.payment_id && p.amount_cents) {
     try { await startAirwallex(aw, { payment_id: p.payment_id, amount_cents: p.amount_cents, to: p.to, name: p.name, party: p.customer_id ?? p.booking_id, what: `BOOOK stay ${p.number}` }); }
@@ -137,7 +130,7 @@ export async function sendRefund(r: MailRow & { refund_id: string; provider: str
 }
 export async function releaseHold(r: MailRow & { provider: string; payment_intent: string | null; amount: string }): Promise<void> {
   const adapter = adapterFor(r.provider);
-  if ((r.provider === 'stripe' || r.provider === 'helcim' || r.provider === 'airwallex') && adapter && r.payment_intent) {
+  if ((r.provider === 'stripe' || r.provider === 'airwallex') && adapter && r.payment_intent) {
     try { await adapter.cancelIntent(r.payment_intent, `release:${r.payment_intent}`); } catch { console.error('a hold could not be released at the provider; it lapses there by itself'); }
   }
   await stayMail('deposit_released', r, `released:${r.booking_id}`, { amount: r.amount });

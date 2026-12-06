@@ -27,5 +27,4 @@ npm run check                   # text, migrations, lint, types, unit, emails, d
 - `src/app/(site)` public pages, `src/app/staff` and `src/app/admin` the portal, `src/app/internal/v1` the hub contract.
 - `src/features/` UI by area, `src/server/` server-only code, `src/lib/db/repo.ts` the one module that talks to the database.
 - `emails/` the catalogue, the brand theme and the templates.
-- `packages/kit` the shared Almash kit, vendored (see `packages/kit/VENDORED_FROM`).
 - `docs/hosting/README.md` where it runs. `docs/handoff/OWNER_STEPS.md` what only the owner can do.

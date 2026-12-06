@@ -3,8 +3,8 @@ import { airwallexAdapter, airwallexApi, cardSetupFromEnv, type AirwallexAdapter
 import { rpc } from '@/lib/db/repo';
 import { env, isProduction } from './env';
 
-// Card payments on Airwallex (REQ-064, owner: cards run on Airwallex, one joint Almash account; Helcim stays only as an
-// option). Airwallex is on only with AIRWALLEX_CLIENT_ID and AIRWALLEX_API_KEY (AIRWALLEX_WEBHOOK_SECRET for the webhook);
+// Card payments on Airwallex (REQ-064, owner: cards run on Airwallex, one joint Almash account).
+// Airwallex is on only with AIRWALLEX_CLIENT_ID and AIRWALLEX_API_KEY (AIRWALLEX_WEBHOOK_SECRET for the webhook);
 // with one missing cards are off and the offer shows the Interac e-Transfer steps. Each pending app.payment (a stay or a
 // tip) has one Airwallex payment (request key pay:<payment id>); its id is the payment's provider_ref (payment_ref_get).
 // Airwallex's answer runs through app.payment_event as Stripe's did. Payouts stay manual: this module never pays anyone out.
@@ -16,7 +16,7 @@ export function airwallexOnly(): AirwallexAdapter | null {
     try {
       const s = cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), AIRWALLEX_CLIENT_ID: env('AIRWALLEX_CLIENT_ID'), AIRWALLEX_API_KEY: env('AIRWALLEX_API_KEY'),
         AIRWALLEX_WEBHOOK_SECRET: env('AIRWALLEX_WEBHOOK_SECRET'), AIRWALLEX_ENV: env('AIRWALLEX_ENV'), ALMASH_ENV: isProduction() ? 'production' : 'development' },
-      undefined, undefined, (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'BOOOK', brand: 'BOOOK', customerPrefix: 'BK' }));
+      (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'BOOOK', brand: 'BOOOK', customerPrefix: 'BK' }));
       g.__boookAirwallex = s.provider === 'airwallex' ? s : null;
     } catch { g.__boookAirwallex = null; }
   }
@@ -38,4 +38,13 @@ export async function startAirwallex(a: AirwallexAdapter, p: { payment_id: strin
 export async function airwallexFor(a: AirwallexAdapter, paymentId: string): Promise<Intent | null> {
   const ref = await rpc<string | null>('payment_ref_get', { p_payment: paymentId });
   return ref ? a.retrieveIntent(ref) : null;
+}
+
+/** What Airwallex says about a payment, as the app.payment_event of Stripe's words (paid or failed); null: nothing yet. */
+export function paymentEventOf(i: Intent, eventId?: string): { event_id: string; type: 'paid' | 'failed'; payment_id: string | null; provider_ref: string; payment_intent: string; customer: string | null } | null {
+  const pid = i.metadata?.payment_id;
+  const base = { payment_id: pid && /^[0-9a-f-]{36}$/.test(pid) ? pid : null, provider_ref: i.id, payment_intent: i.id, customer: i.customerId || null };
+  if (i.status === 'succeeded') return { ...base, event_id: eventId ?? `airwallex:${i.id}:paid`, type: 'paid' };
+  if (i.lastError) return { ...base, event_id: eventId ?? `airwallex:${i.id}:failed:${Date.now()}`, type: 'failed' };
+  return null;
 }

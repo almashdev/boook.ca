@@ -32,15 +32,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - name: Text check (dashes, focused tests, secrets)
-        run: bash packages/kit/bin/check-text.sh
-      - name: Check-in wording (pickup is the check-in, return is the check-out)
-        run: node packages/kit/bin/check-checkin-wording.mjs
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund
+      - name: Text check (dashes, focused tests, secrets)
+        run: bash node_modules/@almash/kit/bin/check-text.sh
+      - name: Check-in wording (pickup is the check-in, return is the check-out)
+        run: node node_modules/@almash/kit/bin/check-checkin-wording.mjs
       - run: npm run lint
       - run: npm run typecheck
       - name: Migration guard
@@ -51,7 +51,7 @@ jobs:
         working-directory: apps/boook-native
         run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
       - name: Phone app contract (docs/apps/native-publish.md)
-        run: node scripts/check-native-app.mjs
+        run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - name: Emails render in the brand theme
         run: npm run check:emails
       - name: Database suite (every migration, then db/tests)

@@ -4,12 +4,12 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createServer, type Server } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { FakeHub } from '../../packages/kit/src/sso/fake-hub.ts';
-import { runConformance } from '../../packages/kit/src/internal/conformance.ts';
-import { signRequest } from '../../packages/kit/src/internal/sign.ts';
-import { runAudit } from '../../packages/kit/src/seo/audit.ts';
-import { lintCopy, visibleText } from '../../packages/kit/src/lint/copy-rules.ts';
-import { negativeHits } from '../../packages/kit/src/seo/copy-lint.ts';
+import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
+import { runConformance } from '@almash/kit/src/internal/conformance.ts';
+import { signRequest } from '@almash/kit/src/internal/sign.ts';
+import { runAudit } from '@almash/kit/src/seo/audit.ts';
+import { lintCopy, visibleText } from '@almash/kit/src/lint/copy-rules.ts';
+import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 
 const PORT = Number(process.env.SMOKE_PORT ?? 3106), BASE = `http://localhost:${PORT}`;
 const PG = { PGHOST: process.env.PGHOST ?? '127.0.0.1', PGPORT: process.env.PGPORT ?? '55406', PGUSER: process.env.PGUSER ?? 'postgres' };
@@ -224,7 +224,7 @@ async function main() {
   sql(`select app.offer_sign('${offer.offer_token}', 'Gina Guest', true, 'smoke', 'data:image/png;base64,' || repeat('A', 300))`);
   const pay = JSON.parse(sql(`select app.payment_start('${offer.offer_token}')`)) as { payment_id: string; amount_cents: number };
   sql(`select app.payment_ref_set('${pay.payment_id}', 'cs_smoke_1', 'fake')`);
-  const { signTestWebhook } = await import('../../packages/kit/src/payments/stripe.ts');
+  const { signTestWebhook } = await import('@almash/kit/src/payments/stripe.ts');
   const evt = JSON.stringify({ id: 'evt_smoke_1', type: 'checkout.session.completed', data: { object: { id: 'cs_smoke_1', payment_status: 'paid', client_reference_id: pay.payment_id, payment_intent: 'pi_smoke_1', customer: 'cus_smoke_1', metadata: { payment_id: pay.payment_id } } } });
   const hook = (body: string, sig: string) => fetch(`${BASE}/api/webhooks/stripe`, { method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': sig }, body });
   check('an unsigned payment event is refused', (await hook(evt, 't=1,v1=bad')).status === 400 && sql(`select status from app.booking where id = '${bookingId}'`) === 'accepted');
@@ -444,7 +444,7 @@ async function main() {
 
   // ---------------------------------------------------------------- break-glass with the hub away
   await hubClose?.().catch(() => undefined); hubClose = null;
-  const { scryptSync } = await import('node:crypto'); const { codeAt } = await import('../../packages/kit/src/auth/totp.ts');
+  const { scryptSync } = await import('node:crypto'); const { codeAt } = await import('@almash/kit/src/auth/totp.ts');
   const salt = Buffer.from('smoke-salt-16-by'), secret = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
   sql(`select app.local_admin_set('scrypt$32768$${salt.toString('base64url')}$${scryptSync('smoke-pass-phrase', salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('base64url')}', '${secret}', true)`);
   const bgPost = (password: string, code: string) => fetch(`${BASE}/break-glass/sign-in`, { method: 'POST', redirect: 'manual', headers: { origin: BASE, 'content-type': 'application/x-www-form-urlencoded', 'x-real-ip': '203.0.113.21' }, body: `password=${password}&code=${code}` });

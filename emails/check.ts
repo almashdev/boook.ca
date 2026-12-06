@@ -2,7 +2,7 @@
 // BOOOK's own theme with no other brand's name and no owner's name (kit seo privateName, REQ-181); escaping holds;
 // no long dashes; no personal data in staff mail.
 import { readFileSync } from 'node:fs';
-import { privateName } from '../packages/kit/src/seo/private-names.ts';
+import { privateName } from '@almash/kit/src/seo/private-names.ts';
 import { NOTICE_CODES, render, TEMPLATES, type Code } from './src/templates.ts';
 import { THEME } from './src/theme.ts';
 

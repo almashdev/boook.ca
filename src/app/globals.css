@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import '../../packages/kit/src/fx/motion.css';
+@import '@almash/kit/src/fx/motion.css';
 @import 'tw-animate-css';
 /* the Almash kit's tokens and shared portal look; BOOOK's own values follow in :root below and win */
 @import '@almash/kit/ui/tokens.css';

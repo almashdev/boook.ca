@@ -1,4 +1,4 @@
-import { dayClockTo, torontoAt } from '../../packages/kit/src/time/clock.ts';
+import { dayClockTo, torontoAt } from '@almash/kit/src/time/clock.ts';
 
 // Dates and times written the same way by the server and by every browser (Toronto time, Intl's numbers, our words),
 // so a page never fails to hydrate on a date (ported from the reference platform's Release 46). No Intl words: their
