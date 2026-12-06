@@ -1,7 +1,7 @@
 # Build state of every R3 row (see r1-status.txt for the words). Unlisted rows are OPEN.
 DONE|Field jobs (20)|a turnover per check-out, due before the next check-in (0024)
 DONE|Field (crew) portal|crew role sees only their turnovers, at 375 px
-DONE|Handover (check-out/check-in)|turnover photos and checklist; guest self check-in and check-out (0032)
+DONE|Handover (check-in/check-out)|turnover photos and checklist; guest self check-in and check-out (0032)
 DONE|Self check-in / checkout|I have arrived and I have left on the stay page; leaving starts the deposit review and the turnover
 PART|Condition reports (20)|crew check-out photos and guest arrival reports with photos; no room-by-room report form
 DONE|Returns and overdue|late check-out notice, alert and fee (0024)
