@@ -99,7 +99,7 @@ async function main() {
   const dash = [...bodies.entries()].filter(([p, b]) => !p.includes('.') && lintCopy(visibleText(b)).length > 0).map(([p, b]) => `${p}: ${lintCopy(visibleText(b))[0]!.excerpt}`);
   check('no long dashes in page copy', dash.length === 0, dash.slice(0, 3).join(' | '));
   // no SEO page text runs off the side of the screen (kit seo-overflow, REQ-081): the kit's check over the built site's sitemaps
-  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('npx', ['almash-seo-overflow', '--scope', '.seo-body', '--max-files', '0', '--urls', SEO_URLS + ',/rentals/loft/toronto,/rentals/loft/monthly/toronto'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('npx', ['almash-seo-overflow', '--scope', '.seo-body', '--urls', SEO_URLS + ',/rentals/loft/toronto,/rentals/loft/monthly/toronto'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
     check('no SEO page text runs off the screen', o.code === 0, o.out.slice(0, 2500)); }
   const neg = ['/book', '/rentals', '/rentals/loft/toronto', '/book/smoke-loft-one'].flatMap((p) => negativeHits(visibleText(bodies.get(p)!).replace(/<[^>]+>/g, ' ')).map((x) => `${p}: ${x.phrase}`));
   check('search pages use positive wording', neg.length === 0, neg.slice(0, 3).join(' | '));
