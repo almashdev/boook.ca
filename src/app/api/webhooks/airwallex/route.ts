@@ -1,6 +1,5 @@
 import { airwallexWebhook } from '@almash/kit/payments';
-import { helcimEvent } from '@/server/helcim';
-import { airwallexOnly, airwallexSecret } from '@/server/airwallex';
+import { airwallexOnly, airwallexSecret, paymentEventOf } from '@/server/airwallex';
 import { paymentEvent } from '@/server/stays';
 
 // Airwallex's webhook. The kit checks the signature on the raw body (fails closed) and reads the payment from Airwallex;
@@ -19,7 +18,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     const i = await a.retrieveIntent(String(w.event.data.object.id));
     if (i.metadata?.kind === 'deposit_hold' || !i.metadata?.payment_id) return Response.json({ received: true });
-    const e = helcimEvent(i, w.eventId);
+    const e = paymentEventOf(i, w.eventId);
     if (e) await paymentEvent(e);
   } catch { return Response.json({ error: 'processing failed' }, { status: 500 }); }
   return Response.json({ received: true });
