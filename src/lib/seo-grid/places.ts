@@ -8,7 +8,7 @@ import { loadWorldPlaces, type WorldPlace } from '@almash/kit/world-places';
 
 export type Place = WorldPlace & { regionName: string; countryName: string; parent: string | null };
 /** How many places the grid serves: Canada, its provinces and the cities that matter most. */
-export const GRID_PLACES = 3150;
+export const GRID_PLACES = 2600;
 export interface PlaceIndex {
   all: Place[]; bySlug: Map<string, Place>;
   /** the indexed core: Canada, its provinces and territories, and every Canadian city and neighbourhood with a position and a population */
@@ -27,7 +27,7 @@ export function placeIndex(): PlaceIndex {
   if (cache) return cache;
   const set = loadWorldPlaces(dir());
   // REQ-028 (Abbas Dec 6: "there's no point in having more than 1 billion pages per business", then "do it strategically"): Canada, its
-  // provinces, every city we serve (the GTA) and the largest Canadian cities by population, 3,150 places in all (Abbas Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"). 1.43M pages a place = 4.5B.
+  // provinces, every city we serve (the GTA) and the largest Canadian cities by population, 2,600 places in all (Abbas Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"). 1.43M pages a place = 3.7B (Ajar stays above Boook).
   const ca = set.all().filter((r) => r.country === 'CA');
   const served = (r: WorldPlace) => r.feature === 'city' && r.admin1 === '08' && GTA.has(r.name.toLowerCase());
   const cities = ca.filter((r) => r.feature === 'city').sort((a, b) => Number(served(b)) - Number(served(a)) || (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1));
