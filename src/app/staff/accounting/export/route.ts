@@ -1,4 +1,4 @@
-import { ledgerPdf } from '@almash/ledger/pdf';
+import { ledgerPdf } from '@almash/kit/ledger/pdf';
 import { DbRefusal } from '@/lib/db/repo';
 import { VIEWS, isDay, isView, ledgerCsv, ledgerTables } from '@/features/staff/ledger';
 import { currentStaff, door } from '@/server/session';
