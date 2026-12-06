@@ -37,14 +37,14 @@ jobs:
         run: bash node_modules/@almash/kit/bin/check-text.sh
 =======
         run: bash node_modules/@almash/kit/bin/check-text.sh
-      - name: Check-in wording (pickup is the check-in, return is the check-out)
-        run: node node_modules/@almash/kit/bin/check-checkin-wording.mjs
 >>>>>>> origin/main
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund
+      - name: Check-in wording (pickup is the check-in, return is the check-out)
+        run: node node_modules/@almash/kit/bin/check-checkin-wording.mjs
       - run: npm run lint
       - run: npm run typecheck
       - name: Migration guard
