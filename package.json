@@ -16,6 +16,7 @@
     "test:ledger": "bash packages/ledger/bin/test-db.sh",
     "test:db": "bash scripts/test-db.sh",
     "test:smoke": "node --experimental-strip-types --no-warnings tests/smoke/run.ts",
+    "check:checkin-wording": "node packages/kit/bin/check-checkin-wording.mjs",
     "check:text": "bash scripts/check-text.sh",
     "learn:build": "node --experimental-strip-types --no-warnings packages/kit/bin/learn.mjs build",
     "learn:migration": "node --experimental-strip-types --no-warnings packages/kit/bin/learn.mjs migration",
@@ -26,7 +27,7 @@
     "db:reset": "bash scripts/db-reset.sh boook_dev",
     "db:types": "node scripts/gen-types.mjs",
     "check:types": "node scripts/gen-types.mjs --check",
-    "check": "npm run -s check:text && npm run -s learn:check && npm run -s check:migrations && npm run -s lint && npm run -s typecheck && npm run -s test:unit && npm run -s check:emails && npm run -s check:app && npm run -s test:db && npm run -s check:types && npm run -s build && npm run -s test:smoke"
+    "check": "npm run -s check:text && npm run -s check:checkin-wording && npm run -s learn:check && npm run -s check:migrations && npm run -s lint && npm run -s typecheck && npm run -s test:unit && npm run -s check:emails && npm run -s check:app && npm run -s test:db && npm run -s check:types && npm run -s build && npm run -s test:smoke"
   },
   "dependencies": {
     "@almash/kit": "file:./packages/kit",
