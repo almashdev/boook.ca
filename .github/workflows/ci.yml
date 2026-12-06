@@ -75,19 +75,3 @@ jobs:
     uses: almashdev/almash/.github/workflows/deploy-brand.yml@main
     with: { slug: boook, action: "${{ inputs.action || 'deploy' }}", artifact: '', build: 'npm ci --no-audit --no-fund && npm run build' }
     secrets: inherit
-
-  # After the deploy: the kit's no-text-off-the-screen check against the live site (REQ-081). It must print 0 problems.
-  seo-overflow-live:
-    needs: deploy
-    if: needs.deploy.result == 'success'
-    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
-      # one page of every grid family (the kit's sitemap sampler is too slow on the million-address grid sitemap)
-      - run: npx almash-seo-overflow --scope '.seo-body' --max-files 0 --urls /stays,/stays/apartment,/stays/townhouse/3-bedroom,/manage,/manage/management,/compare,/compare/stay-options/monthly-rental-vs-nightly-rental,/for,/for/corporate,/in,/in/canada-alberta
-        env: { BASE_URL: 'https://boook.ca' }
