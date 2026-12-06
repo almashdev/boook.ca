@@ -23,7 +23,8 @@ export const creditFor = (p: Place): string => (p.geonameId >= OSM ? 'Place data
 export function placeIndex(): PlaceIndex {
   if (cache) return cache;
   const set = loadWorldPlaces(dir());
-  const rows = set.all();
+  // REQ-028 (Abbas Dec 6: no brand above about 50 billion pages): countries, regions and Canadian cities and neighbourhoods only
+  const rows = set.all().filter((r) => r.feature === 'country' || r.feature === 'region' || r.country === 'CA');
   const countryName = new Map<string, string>(); const countrySlug = new Map<string, string>(); const regionName = new Map<string, string>(); const regionSlug = new Map<string, string>();
   for (const r of rows) {
     if (r.feature === 'country') { countryName.set(r.country, r.name); countrySlug.set(r.country, r.slug); }
