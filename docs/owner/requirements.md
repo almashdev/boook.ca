@@ -306,3 +306,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "there should be a system in place where when you have a property for rent, then there is a QR code to scan on the screen that refers you to rental cars through us, and also boat and jet ski rentals through us, as well as purchasing tickets through us and ordering chauffeur services through us."
 - Rule: each property has its own QR code, on its listing page and on a printable sign. A scan opens a page with four choices (car rentals, boat and jet ski rentals, tickets, chauffeur). Every scan and click is recorded against the property, so staff and the owner see which property sent each customer, and a customer who then asks for a service keeps that property as their source. Destinations are Admin settings.
 - Done when: the QR, landing page, sign, tracking and staff report are on the default branch with tests green and deployed.
+
+### REQ-027 Supply-side pages: owners of properties, boats, cars and entertainment businesses (platform REQ-082)
+- Status: in progress
+- Proof: `/host/<asset>/<topic>[/in/<place>]` in src/lib/seo-grid (defs.ts HOST), sitemap core
+- Test: src/lib/seo-grid/grid.test.ts (host family test), smoke
+- Asked: Dec 6 01:53 Toronto (supply families), approved Dec 6 01:57 Toronto
+- Owner: approved the supply-side family for Boook with open links to both sides.
+- Rule: 58 asset types (17 property, 15 boat, 14 vehicle, 12 entertainment) x 6 topics (earnings, how to list, rules, insurance, pricing, management) x Canada to neighbourhoods plus states, provinces and countries worldwide. Real data only. Both sides link to each other openly.
+- Done when: merged, deployed, and the real count is in docs/seo/grid.md. Note: 58 x 6 x 12,022 is about 4.9 million addresses, not 4 billion as first estimated.

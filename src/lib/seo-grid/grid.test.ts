@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { negativeHits } from '@almash/kit/seo';
 import { addressable, basePaths, coreCount, coreFiles, coreUrl, resolve, CORE_FILE } from './engine.ts';
-import { BOOOK } from './defs.ts';
+import { BOOOK, HOST_ASSETS } from './defs.ts';
 import { placeBySlug, placeIndex } from './places.ts';
 
 const get = (p: string) => resolve(BOOOK, p);
@@ -40,7 +40,7 @@ test('sampled pages are within the SEO rules and say nothing negative', () => {
   const bases = basePaths(BOOOK); const places = ['', '/in/canada-ontario-toronto', '/in/canada', '/for/family/in/canada-ontario-mississauga'];
   const titles = new Set<string>();
   for (let i = 0; i < bases.length; i += 17) for (const pl of places) {
-    const path = pl.startsWith('/for') ? bases[i]!.startsWith('/for/') ? bases[i]! : `${bases[i]}${pl}` : `${bases[i]}${pl}`;
+    const path = pl.startsWith('/for') ? bases[i]!.startsWith('/for/') || bases[i]!.startsWith('/host') ? bases[i]! : `${bases[i]}${pl}` : `${bases[i]}${pl}`;
     const r = get(path); assert.ok(r, path); const g = r.page;
     assert.ok(g.title.length >= 20 && g.title.length <= 52, `${path}: title ${g.title.length} ${g.title}`);
     assert.ok(g.description.length >= 70 && g.description.length <= 160, `${path}: description ${g.description.length}`);
@@ -48,4 +48,14 @@ test('sampled pages are within the SEO rules and say nothing negative', () => {
     assert.ok(!new RegExp(String.fromCharCode(91, 0x2014, 0x2013, 93)).test(JSON.stringify(g)), `${path}: dash`);
     titles.add(`${g.title}|${path}`);
   }
+});
+
+test('the host family: owners of every asset, no occasions, only Canada and regions, no clash of slugs', () => {
+  const slugs = HOST_ASSETS.map((a) => a.slug); assert.equal(new Set(slugs).size, slugs.length); assert.equal(slugs.length, 58);
+  assert.ok(get('/host/condo/earnings/in/canada-ontario-toronto')?.index);
+  assert.equal(get('/host/condo/earnings/for/family'), null);
+  const city = placeIndex().all.find((p) => p.feature === 'city' && p.country === 'FR'); assert.ok(city);
+  assert.equal(get(`/host/condo/earnings/in/${city.slug}`), null);
+  const region = placeIndex().all.find((p) => p.feature === 'region' && p.country === 'FR'); assert.ok(region);
+  assert.ok(get(`/host/pontoon/insurance/in/${region.slug}`));
 });

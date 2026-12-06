@@ -1,21 +1,25 @@
 "use client"
 
-import { lazy, Suspense, useEffect, useState, type ComponentType } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { sendForm } from "@/features/site/SiteContext"
 import { track } from "@/features/site/Beacon"
 import { addSeen, GAMES, nextGame, type GameKind } from "@/features/games/rules"
-import type { GameProps, Play } from "@/features/games/types"
+import type { Play } from "@/features/games/types"
+import { GAME_LOADERS, gameComponent } from "@almash/kit/games/GameStage"
+import { GameTheme, type GameThemeValue } from "@almash/kit/games/theme"
 import "@/features/games/games.css"
 import { MuteButton, buzz, confetti, play as sfx } from "@almash/kit/fx"
 
 // The prize games (lead capture). Eleven games shown in turn, never the same one twice in a row. Every play wins: the
 // database draws the prize before the game starts and the game only shows it. Offered once per browser session after a
-// few seconds on the site; closing it keeps it away. The games' code loads only when one opens.
-const LOAD: Record<GameKind, () => Promise<{ default: ComponentType<GameProps> }>> = {
-  wheel: () => import("@/features/games/games/Wheel"), scratch: () => import("@/features/games/games/Scratch"), blackjack: () => import("@/features/games/games/Blackjack"),
-  cups: () => import("@/features/games/games/Cups"), plinko: () => import("@/features/games/games/Plinko"), pack: () => import("@/features/games/games/Pack"),
-  coin: () => import("@/features/games/games/Coin"), dice: () => import("@/features/games/games/Dice"), slots: () => import("@/features/games/games/Slots"),
-  drop: () => import("@/features/games/games/Drop"), mystery: () => import("@/features/games/games/Mystery"),
+// few seconds on the site; closing it keeps it away. The games' code loads only when one opens. The games are the
+// kit's (REQ-078); Boook sets only its look and words.
+const THEME: GameThemeValue = {
+  p: "bkg", primary: "bkg-btn", ghost: "bkg-btn bkg-btn--ghost", mark: "B",
+  pack: { brand: <>BOO<b>O</b>K</>, sub: "Discount pack", art: ["City loft", "Lake house", "Weekend away", "Rooftop evening", "Harbour morning", "Family week", "Long stay", "Downtown"] },
+  wheel: { slices: ["#000000", "#C9A84C", "#FFFFFF"], text: ["#fff", "#fff", "#000"], ring: "#000", hub: "#fff" },
+  plinko: { board: "#000", slot: "#2a2a2a", mid: "#C9A84C", hitText: "#C9A84C", disc: "#C9A84C" },
+  words: { prize: "discount", off: "off your stay" },
 }
 const WORDS: Record<GameKind, { title: string; pitch: string }> = {
   wheel: { title: "Spin to win", pitch: "Every spin wins a saving on your first stay." },
@@ -30,7 +34,7 @@ const WORDS: Record<GameKind, { title: string; pitch: string }> = {
   drop: { title: "Prize drop", pitch: "Turn the handle. Every capsule holds a saving." },
   mystery: { title: "Pick a box", pitch: "Three boxes. Every box holds a saving." },
 }
-const COMPONENTS = Object.fromEntries(GAMES.map((g) => [g, lazy(LOAD[g])])) as unknown as Record<GameKind, ComponentType<GameProps>>
+const COMPONENTS = Object.fromEntries(GAMES.map((g) => [g, gameComponent(g)])) as Record<GameKind, ReturnType<typeof gameComponent>>
 const MEMORY = "bk-games"
 function memory(): { seen?: GameKind[]; last?: GameKind } { try { return JSON.parse(window.localStorage.getItem(MEMORY) ?? "{}") as { seen?: GameKind[]; last?: GameKind } } catch { return {} } }
 
@@ -52,7 +56,7 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
     const pick = forced && on.includes(forced) ? forced : nextGame({ seen: m.seen, last: m.last, on, r: Math.random }) ?? on[0]!
     const t = window.setTimeout(() => {
       setGame(pick); setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches); setStage("offer")
-      void LOAD[pick]().catch(() => undefined)
+      void GAME_LOADERS[pick]().catch(() => undefined)
     }, forced ? 0 : afterSeconds * 1000)
     return () => window.clearTimeout(t)
   }, [afterSeconds, kinds])
@@ -94,9 +98,9 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
           <p className="bkg-fine">One play a visit. Every play wins; the chances of each prize differ.</p>
         </>)}
         {stage === "playing" && play && (
-          <Suspense fallback={<p className="bkg-live">Getting the game ready...</p>}>
+          <GameTheme value={THEME}><Suspense fallback={<p className="bkg-live">Getting the game ready...</p>}>
             <Game prize={play.prize} prizes={play.prizes} reduced={reduced} onReveal={() => { sfx("reveal"); buzz(24); confetti({ colors: ["#C9A84C", "#FFFFFF", "#F0DFA0", "#0A0A0A"], count: 80, y: 0.55 }); setStage("won") }} />
-          </Suspense>
+          </Suspense></GameTheme>
         )}
         {stage === "won" && play && (
           <form onSubmit={claim} className="bkg-form" noValidate>

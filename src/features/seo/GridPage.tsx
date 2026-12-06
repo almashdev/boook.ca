@@ -1,8 +1,36 @@
 import Link from 'next/link';
 import { breadcrumbs, faq } from '@almash/kit/seo';
+import { VizBoard, VizFaq, type VizSection, type VizStat } from '@almash/kit/seo-viz';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { SITE } from '@/lib/site-seo';
+import { PlaceBoard } from '@/features/seo/PlaceBoard';
 import type { GridPage as Page } from '@/lib/seo-grid/engine';
+
+
+const iconFor = (h: string): string => /coming soon| in |^About /i.test(h) ? 'pin' : /Planning this for/i.test(h) ? 'users' : 'check';
+const POP = /^Population: ([\d,]+) people \(GeoNames\)\.$/;
+const NEAR = /^(.+) is about (under 1 km|\d+ km) away\.$/;
+
+/** One page's sections, table and figures as board cards. Every sentence stays as text; the figures it states are also drawn. */
+export function boardSections(page: Page): VizSection[] {
+  const out: VizSection[] = [];
+  if (page.table) out.push({ id: 'table', heading: page.table.caption, icon: 'chart', paras: [], table: { head: page.table.head, rows: page.table.rows } });
+  page.sections.forEach((s, i) => {
+    const paras = [...(s.p ?? []), ...(s.ul ?? [])];
+    const sec: VizSection = { id: `s${i}`, heading: s.h, icon: iconFor(s.h), paras };
+    const stats: VizStat[] = [];
+    const bars: Array<{ label: string; value: number; text: string }> = [];
+    for (const t of s.ul ?? []) {
+      const pop = POP.exec(t), near = NEAR.exec(t);
+      if (pop) stats.push({ value: pop[1]!, label: 'people (GeoNames)', icon: 'users', key: true });
+      else if (near) bars.push({ label: near[1]!, value: near[2] === 'under 1 km' ? 0.5 : Number.parseInt(near[2]!, 10), text: near[2]! });
+    }
+    if (stats.length) sec.stats = stats;
+    if (bars.length) sec.chart = { caption: 'Distance away', bars };
+    out.push(sec);
+  });
+  return out;
+}
 
 // One page of the SEO grid (REQ-071). Every sentence comes from the dimension tables and the place data; see src/lib/seo-grid.
 export function GridView({ page }: { page: Page }) {
@@ -15,23 +43,10 @@ export function GridView({ page }: { page: Page }) {
         <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{page.h1}</h1>
         <p className="text-lg text-gray-700 mb-8 max-w-3xl">{page.lead}</p>
         <p className="mb-10"><Link href={page.cta.href} className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">{page.cta.label}</Link></p>
-        {page.table && (
-          <div className="mb-12 overflow-x-auto"><table className="w-full text-left border border-gray-200"><caption className="text-left font-semibold text-[#0A0A0A] mb-2">{page.table.caption}</caption>
-            <thead><tr>{page.table.head.map((h, i) => <th key={`${h}${i}`} className="border-b border-gray-200 p-3 text-sm text-gray-500">{h}</th>)}</tr></thead>
-            <tbody>{page.table.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={`border-b border-gray-100 p-3 ${j === 0 ? 'font-medium text-[#0A0A0A]' : 'text-gray-700'}`}>{c}</td>)}</tr>)}</tbody></table></div>
-        )}
-        {page.sections.map((s) => (
-          <section key={s.h} className="mb-10 max-w-3xl"><h2 className="text-2xl font-bold text-[#0A0A0A] mb-3">{s.h}</h2>
-            {s.p?.map((t) => <p key={t} className="text-gray-700 mb-3">{t}</p>)}
-            {s.ul && <ul className="list-disc pl-6 text-gray-700 space-y-1">{s.ul.map((t) => <li key={t}>{t}</li>)}</ul>}
-          </section>
-        ))}
-        {page.faqs.length > 0 && (<section className="mb-12 max-w-3xl"><h2 className="text-2xl font-bold text-[#0A0A0A] mb-4">Questions</h2>
-          {page.faqs.map((x) => <div key={x.question} className="border-b border-gray-200 py-4"><h3 className="font-semibold text-[#0A0A0A] mb-1">{x.question}</h3><p className="text-gray-700">{x.answer}</p></div>)}</section>)}
-        {page.links.map((g) => (
-          <section key={g.title} className="mb-8"><h2 className="text-xl font-bold text-[#0A0A0A] mb-3">{g.title}</h2>
-            <ul className="grid md:grid-cols-2 gap-2">{g.links.map((l) => <li key={l.href}><Link href={l.href} className="underline hover:text-[#C9A84C]">{l.label}</Link></li>)}</ul></section>
-        ))}
+        <PlaceBoard path={page.path} />
+        <div className="mb-10"><VizBoard sections={boardSections(page)} /></div>
+        <div className="mb-10"><VizFaq items={page.faqs} /></div>
+        {page.links.length > 0 && <div className="mb-10"><VizBoard sections={page.links.map((g, i) => ({ id: `links-${i}`, heading: g.title, icon: 'arrow', paras: [], links: g.links }))} idPrefix="vzl" glanceTitle="" /></div>}
         {page.credit && <p className="text-xs text-gray-500 mt-10">{page.credit}</p>}
       </div>
     </div>

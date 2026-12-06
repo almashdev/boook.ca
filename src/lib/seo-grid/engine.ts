@@ -15,7 +15,7 @@ import { placeBySlug, placeIndex, placeLabel, creditFor, type Place } from './pl
 export interface Item { slug: string; name: string; /** how it reads inside a phrase */ text: string; blurb: string; facts: Array<[string, string]>; tips: string[]; aliases?: string[] }
 export interface Dim { id: string; label: string; items: Item[] }
 export interface UseCase { slug: string; name: string; audience: string; blurb: string; tips: string[] }
-export interface Family { slug: string; name: string; dims: Dim[]; /** "2-bedroom condos with parking for monthly stays" */ phrase(sel: Item[]): string; valid?(sel: Item[]): boolean; cta: { label: string; href: string } }
+export interface Family { slug: string; name: string; dims: Dim[]; /** "2-bedroom condos with parking for monthly stays" */ phrase(sel: Item[]): string; valid?(sel: Item[]): boolean; /** only these places have pages for this family (others answer 404) */ scope?: (p: Place) => boolean; /** no occasion pages for this family */ noOccasions?: boolean; /** links to the other side of the business, shown openly */ related?: Array<{ href: string; label: string }>; cta: { label: string; href: string } }
 export interface CompareGroup { slug: string; name: string; items: Item[]; /** "monthly rental" read in "<a> vs <b>" */ subject: string }
 export interface Serve { served: boolean; line: string }
 export interface Brand { name: string; families: Family[]; useCases: UseCase[]; compare: CompareGroup[]; serve(p: Place): Serve; about: string; cta: { label: string; href: string } }
@@ -111,9 +111,10 @@ function build(ctx: Ctx): GridPage {
   } else {
     links.push({ title: 'More comparisons', links: group!.items.filter((i) => i.slug !== sel[0]!.slug && i.slug !== sel[1]!.slug).slice(0, 6).map((i) => ({ href: `/compare/${group!.slug}/${sel[0]!.slug}-vs-${i.slug}${tail}`, label: `${sel[0]!.name} vs ${i.name}` })) });
   }
-  if (!uc) links.push({ title: 'By use case', links: brand.useCases.map((u) => ({ href: `${basePath}/for/${u.slug}${tail}`, label: `${h1Core} for ${u.audience}` })) });
+  if (fam?.related) links.push({ title: 'For guests', links: fam.related });
+  if (!uc && !(fam?.noOccasions)) links.push({ title: 'By use case', links: brand.useCases.map((u) => ({ href: `${basePath}/for/${u.slug}${tail}`, label: `${h1Core} for ${u.audience}` })) });
   if (place) {
-    const idx = placeIndex(); const near = idx.nearby(place, 8);
+    const idx = placeIndex(); const near = idx.nearby(place, 8).filter((n) => (fam?.scope ? fam.scope(n.place) : true));
     const ucPart = uc ? `/for/${uc.slug}` : '';
     if (near.length) links.push({ title: `${h1Core} near ${place.name}`, links: near.map((n) => ({ href: `${basePath}${ucPart}/in/${n.place.slug}`, label: `${h1Core} in ${n.place.name}` })) });
     links.push({ title: `More in ${place.name}`, links: [{ href: `/in/${place.slug}`, label: `${brand.name} in ${place.name}` }, ...(place.parent ? [{ href: `${basePath}${ucPart}/in/${place.parent}`, label: `${h1Core} in ${placeBySlug(place.parent)?.name ?? ''}` }] : [])] });
@@ -126,7 +127,7 @@ function build(ctx: Ctx): GridPage {
 
 function hubPage(brand: Brand, place: Place): GridPage {
   const idx = placeIndex(); const sv = brand.serve(place); const kids = idx.children(place, 24); const near = idx.nearby(place, 12); const pb = placeBlock({ brand, kind: 'family', sel: [], basePath: '' }, place);
-  const top = brand.families.flatMap((f) => f.dims[0]!.items.slice(0, 4).map((it) => ({ href: `/${f.slug}/${it.slug}/in/${place.slug}`, label: `${cap(f.phrase([it]))} in ${place.name}` })));
+  const top = brand.families.filter((f) => !f.scope || f.scope(place)).flatMap((f) => f.dims[0]!.items.slice(0, 4).map((it) => ({ href: `/${f.slug}/${it.slug}/in/${place.slug}`, label: `${cap(f.phrase([it]))} in ${place.name}` })));
   return {
     path: `/in/${place.slug}`, canonical: `/in/${place.slug}`, title: titleOf(`${brand.name}: Pages for ${place.name}`), h1: `${brand.name} in ${placeLabel(place)}`,
     description: clip(`${brand.name} in ${placeLabel(place)}: ${sv.line}`, 160), lead: `${sv.line} ${brand.about}`, trail: [['Home', '/'], ['Places', '/in'], [place.name]],
@@ -143,7 +144,7 @@ function ucHub(brand: Brand, u: UseCase, place?: Place): GridPage {
     path: `/for/${u.slug}${tail}`, canonical: `/for/${u.slug}${tail}`, title: titleOf(`${brand.name} for ${cap(u.audience)}`, place ?? undefined), h1, description: clip(`${h1}. ${u.blurb} ${pb?.sentence ?? ''}`, 160),
     lead: clip(`${u.blurb} ${pb ? pb.sentence : brand.about}`, 700), trail: [['Home', '/'], ['Use cases', '/for'], [cap(u.audience)]],
     sections: [{ h: `Planning this for ${u.audience}`, p: [u.blurb], ul: u.tips }, ...(pb?.sections ?? [])], faqs: [{ question: `Is ${brand.name} a good fit for ${u.audience}?`, answer: `${u.blurb} ${u.tips[0] ?? ''}`.trim() }, ...(pb ? [pb.faq] : [])],
-    links: [{ title: `${cap(u.audience)}: choices`, links: brand.families.flatMap((f) => f.dims[0]!.items.map((it) => ({ href: `/${f.slug}/${it.slug}/for/${u.slug}${tail}`, label: `${cap(f.phrase([it]))} for ${u.audience}` }))) }, { title: 'Other use cases', links: brand.useCases.filter((o) => o.slug !== u.slug).map((o) => ({ href: `/for/${o.slug}${tail}`, label: `${brand.name} for ${o.audience}` })) }],
+    links: [{ title: `${cap(u.audience)}: choices`, links: brand.families.filter((f) => !f.noOccasions).flatMap((f) => f.dims[0]!.items.map((it) => ({ href: `/${f.slug}/${it.slug}/for/${u.slug}${tail}`, label: `${cap(f.phrase([it]))} for ${u.audience}` }))) }, { title: 'Other use cases', links: brand.useCases.filter((o) => o.slug !== u.slug).map((o) => ({ href: `/for/${o.slug}${tail}`, label: `${brand.name} for ${o.audience}` })) }],
     cta: brand.cta, facts: 4 + u.tips.length + (pb?.facts ?? 0), credit: place ? creditFor(place) : null
   };
 }
@@ -189,6 +190,7 @@ export function resolve(brand: Brand, path: string): Resolved | null {
   const sel: Item[] = [];
   for (let i = 1; i < canon.length; i++) { const it = fam.dims[i - 1]!.items.find((x) => x.slug === canon[i]); if (!it) return null; sel.push(it); }
   if (fam.valid && !fam.valid(sel)) return null;
+  if ((fam.noOccasions && uc) || (place && fam.scope && !fam.scope(place))) return null;
   const page = build({ brand, kind: 'family', fam, sel, uc: uc ?? undefined, place: place ?? undefined, basePath: fullBase(), alias });
   return { page, index: !alias && !uc && (!place || idx.coreSet.has(place.slug)) && page.facts >= 8 };
 }
@@ -221,20 +223,21 @@ export const coreFiles = (brand: Brand): number => Math.ceil(coreCount(brand) / 
 export const coreUrl = (brand: Brand, i: number): string => { const b = coreBases(brand), c = corePlaces(); return `${b[i % b.length]}/in/${c[Math.floor(i / b.length)]!.slug}`; };
 /** How many addresses the grammar can serve: bases x synonyms x use cases x (no place + every place), plus hubs and area pairs. Arithmetic, nothing is stored. */
 export function addressable(brand: Brand): { bases: number; places: number; total: number; core: number } {
-  const places = placeIndex().all.length; const mult = 1 + brand.useCases.length;
+  const places = placeIndex().all.length; const occ = 1 + brand.useCases.length;
   const variants = (it: Item): number => 1 + (it.aliases ?? []).filter((a) => aliasesOf(brand).get(slugify(a))?.item === it).length;
   let total = 0; let baseCount = 0;
   for (const f of brand.families) {
+    const fp = f.scope ? placeIndex().all.filter(f.scope).length : places;
     const walk = (prefix: Item[], weight: number, depth: number): void => {
       if (depth > f.dims.length) return;
       for (const it of f.dims[depth - 1]!.items) {
         const sel = [...prefix, it]; if (f.valid && !f.valid(sel)) continue;
-        const w = weight * variants(it); total += w * mult * (1 + places); baseCount += 1; walk(sel, w, depth + 1);
+        const w = weight * variants(it); total += w * (f.noOccasions ? 1 : occ) * (1 + fp); baseCount += 1; walk(sel, w, depth + 1);
       }
     };
     walk([], 1, 1);
   }
-  for (const g of brand.compare) for (const a of g.items) for (const b of g.items) if (a.slug < b.slug) { total += variants(a) * variants(b) * mult * (1 + places); baseCount += 1; }
+  for (const g of brand.compare) for (const a of g.items) for (const b of g.items) if (a.slug < b.slug) { total += variants(a) * variants(b) * occ * (1 + places); baseCount += 1; }
   total += brand.useCases.length * (1 + places); baseCount += brand.useCases.length;
   return { bases: baseCount, places, total: total + places + places * 8, core: coreCount(brand) };
 }
