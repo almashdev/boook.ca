@@ -191,3 +191,6 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
 
 /* REQ-081: the SEO data board takes the brand's readable gold */
 .vz, .vz-faq { --vz-accent: var(--accent-text); --font-display: var(--font-sans); --font-text: var(--font-sans); }
+
+/* REQ-081: a long word or web address in SEO text wraps, never runs off the screen */
+.seo-body { overflow-wrap: anywhere; }

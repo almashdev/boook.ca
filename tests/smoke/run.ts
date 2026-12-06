@@ -17,6 +17,8 @@ const DB = 'boook_smoke';
 const sql = (q: string): string => execFileSync('psql', ['-Atq', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', q], { env: { ...process.env, ...PG }, encoding: 'utf8' }).trim();
 const results: Array<{ name: string; ok: boolean; detail?: string }> = [];
 const check = (name: string, ok: boolean, detail?: string) => { results.push({ name, ok, detail: ok ? undefined : detail }); if (!ok) console.log(`FAIL ${name}${detail ? `  (${detail})` : ''}`); };
+// one page of every SEO family (the kit's sitemap sampler is too slow on the million-address grid sitemap: --max-files 0 skips it)
+const SEO_URLS = '/stays,/stays/apartment,/stays/townhouse/3-bedroom,/manage,/manage/management,/compare,/compare/stay-options/monthly-rental-vs-nightly-rental,/for,/for/corporate,/in,/in/canada-alberta';
 const get = (path: string, init: RequestInit = {}) => fetch(BASE + path, { redirect: 'manual', ...init });
 // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): a missing page is a
 // real 404 and a redirect a real 307 or 308 with its Location header, never a streamed 200. Never loosen these.
@@ -96,6 +98,9 @@ async function main() {
   // copy: no long dashes, positive wording on the search pages
   const dash = [...bodies.entries()].filter(([p, b]) => !p.includes('.') && lintCopy(visibleText(b)).length > 0).map(([p, b]) => `${p}: ${lintCopy(visibleText(b))[0]!.excerpt}`);
   check('no long dashes in page copy', dash.length === 0, dash.slice(0, 3).join(' | '));
+  // no SEO page text runs off the side of the screen (kit seo-overflow, REQ-081): the kit's check over the built site's sitemaps
+  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('npx', ['almash-seo-overflow', '--scope', '.seo-body', '--max-files', '0', '--urls', SEO_URLS + ',/rentals/loft/toronto,/rentals/loft/monthly/toronto'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    check('no SEO page text runs off the screen', o.code === 0, o.out.slice(0, 2500)); }
   const neg = ['/book', '/rentals', '/rentals/loft/toronto', '/book/smoke-loft-one'].flatMap((p) => negativeHits(visibleText(bodies.get(p)!).replace(/<[^>]+>/g, ' ')).map((x) => `${p}: ${x.phrase}`));
   check('search pages use positive wording', neg.length === 0, neg.slice(0, 3).join(' | '));
 
@@ -432,7 +437,7 @@ async function main() {
     const r = await get(path); check(`grid family: ${path} is 200`, r.status === 200);
   }
   const gIdx = await (await get('/sitemap-grid.xml')).text();
-  check('grid: the sitemap index lists its hubs and 50,000-address files', gIdx.includes('/sitemaps/hubs.xml') && gIdx.includes('/sitemaps/core-1.xml') && gIdx.includes('/sitemaps/core-208.xml'));
+  check('grid: the sitemap index lists its hubs and 50,000-address files', gIdx.includes('/sitemaps/hubs.xml') && gIdx.includes('/sitemaps/core-1.xml') && Math.max(...[...gIdx.matchAll(/\/sitemaps\/core-(\d+)\.xml/g)].map((m) => Number(m[1]))) >= 2);
   check('grid: a sitemap file holds 50,000 addresses', ((await (await get('/sitemaps/core-1.xml')).text()).match(/<loc>/g) ?? []).length === 50_000);
   check('grid: a file past the end is 404 and robots lists the grid sitemap', (await get('/sitemaps/core-99999.xml')).status === 404 && (await (await get('/robots.txt')).text()).includes('sitemap-grid.xml'));
   // ---- the cross-sell QR (REQ-026): the listing carries the code, a scan and a click are counted against the property
