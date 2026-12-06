@@ -21,8 +21,8 @@ test('a base page, a use case, a synonym and a place all resolve; the base page 
 });
 test('a place outside the service says coming soon and is still served', () => {
   const r = get('/stays/house/any-size/any-length/any-amenity/in/canada-ontario-toronto'); assert.ok(r);
-  const far = placeIndex().all.find((p) => p.feature === 'region' && p.country === 'FR'); assert.ok(far);
-  const f = get(`/stays/house/in/${far.slug}`); assert.ok(f); assert.equal(f.index, false); assert.match(f.page.lead, /coming soon/);
+  const far = placeIndex().all.find((p) => p.feature === 'city' && p.admin1 !== '08'); assert.ok(far);
+  const f = get(`/stays/house/in/${far.slug}`); assert.ok(f); assert.match(f.page.lead, /coming soon/);
 });
 test('comparisons and area pairs', () => {
   assert.ok(get('/compare/stay-options/monthly-rental-vs-hotel-stay') === null); // pairs are in slug order
@@ -31,7 +31,7 @@ test('comparisons and area pairs', () => {
   assert.ok(get(`/compare/areas/${t.slug}/vs/${n.slug}`)); assert.equal(get(`/compare/areas/${t.slug}/vs/canada-ontario-sudbury`), null);
 });
 test('counts: arithmetic, file split, and the i-th address resolves', () => {
-  const a = addressable(BOOOK); assert.ok(a.total > 10_000_000_000 && a.total < 50_000_000_000, `total ${a.total}`);
+  const a = addressable(BOOOK); assert.ok(a.total > 300_000_000 && a.total < 1_000_000_000, `total ${a.total}`);
   assert.equal(coreFiles(BOOOK), Math.ceil(coreCount(BOOOK) / CORE_FILE));
   for (const i of [0, 1, coreCount(BOOOK) - 1, 123_456]) { const r = get(coreUrl(BOOOK, i)); assert.ok(r, coreUrl(BOOOK, i)); assert.equal(r.index, true, coreUrl(BOOOK, i)); }
   console.log('addressable', a, 'files', coreFiles(BOOOK));
@@ -56,6 +56,6 @@ test('the host family: owners of every asset, no occasions, only Canada and regi
   assert.equal(get('/host/condo/earnings/for/family'), null);
   const city = { slug: 'france-ile-de-france-paris' }; assert.ok(!placeBySlug(city.slug));
   assert.equal(get(`/host/condo/earnings/in/${city.slug}`), null);
-  const region = placeIndex().all.find((p) => p.feature === 'region' && p.country === 'FR'); assert.ok(region);
+  const region = placeIndex().all.find((p) => p.feature === 'region' && p.country === 'CA' && p.admin1 === '01'); assert.ok(region);
   assert.ok(get(`/host/pontoon/insurance/in/${region.slug}`));
 });

@@ -316,11 +316,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Rule: 58 asset types (17 property, 15 boat, 14 vehicle, 12 entertainment) x 6 topics (earnings, how to list, rules, insurance, pricing, management) x Canada to neighbourhoods plus states, provinces and countries worldwide. Real data only. Both sides link to each other openly.
 - Done when: merged, deployed, and the real count is in docs/seo/grid.md. Note: 58 x 6 x 12,022 is about 4.9 million addresses, not 4 billion as first estimated.
 
-### REQ-028 No brand has more than about 50 billion SEO pages (platform REQ-084)
+### REQ-028 No business has more than 1 billion SEO pages (platform REQ-084)
 - Status: done in code, deploy follows
-- Proof: src/lib/seo-grid/places.ts (place set filter), count in src/lib/seo-grid/grid.test.ts
-- Test: grid.test.ts asserts the addressable count is between 10B and 50B
-- Asked: Dec 6 07:48 Toronto
-- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back."
-- Rule: places are countries, regions and Canadian cities and neighbourhoods only (12,022 places; was 265,613). All families, occasions and synonyms stay. 380B becomes 17.2B. The core sitemap is unchanged (10.38M, Canada only). Foreign city and neighbourhood pages answer 404; none was ever in a sitemap.
-- Done when: the count is measured under 50B, the suite passes, and it is deployed.
+- Proof: src/lib/seo-grid/places.ts (GRID_PLACES, place selection), count in src/lib/seo-grid/grid.test.ts
+- Test: grid.test.ts asserts the addressable count is under 1 billion
+- Asked: Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically)
+- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back." Then: "there's no point in having more than 1 billion pages per business". Then: "when you're doing these cuts, do it strategically."
+- Rule: every family, dimension, occasion and synonym stays (they are the searches). Places become 400: Canada, its 13 provinces, every GTA city we serve, then the largest Canadian cities by population. 1.43M pages a place x 401 = 0.57B (was 380B). Other places, neighbourhoods and foreign places answer not found. The core sitemap drops from 10.4M to 1.15M (Canadian neighbourhood pages with facts leave it; the site is not deployed yet, so no live URL is lost).
+- Done when: the count is measured under 1B, the suite passes, and it is deployed.
