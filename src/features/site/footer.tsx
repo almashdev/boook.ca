@@ -137,6 +137,7 @@ export function Footer() {
           <div className="flex gap-6">
             <Link href="/privacy" className="text-sm text-white/40 hover:text-white/60 transition-colors">Privacy</Link>
             <Link href="/terms" className="text-sm text-white/40 hover:text-white/60 transition-colors">Terms</Link>
+            <Link href="/notes" className="text-sm text-white/40 hover:text-white/60 transition-colors">Notes</Link>
           </div>
         </div>
       </div>

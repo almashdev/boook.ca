@@ -13,6 +13,7 @@ import { dollars } from '@/lib/money';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
+import { runNotes } from '../notes';
 import { placeDeposits, stayMoments, syncFeeds } from '../stays';
 
 /** The books: every new money event posted once; on the 1st, last month's statement for Finance. */
@@ -89,6 +90,7 @@ export const JOBS: readonly Job[] = [
   { name: 'feeds', every: 1, run: () => syncFeeds() },
   { name: 'drive-import', every: 1, run: () => runDriveImport() },
   { name: 'indexnow', every: 5, run: indexNow },
+  { name: 'notes', every: 60, run: () => runNotes() },
   { name: 'indexnow-grid', every: 1440, run: indexNowGrid },
   { name: 'gsc', every: 30, run: syncSearchConsole },
   { name: 'sitemap-rows', every: 10, run: () => rpc('sitemap_rows_refresh') },
