@@ -13,8 +13,13 @@ export const hubGroups = (root: string): Group[] => {
 };
 export const HUBS: Record<string, { h1: string; intro: string; name: string }> = {
   stays: { h1: 'Stays by type, size, length and amenity', name: 'Stays', intro: 'Pick a property type, then a size, a stay length and an amenity. Each page explains the choice and shows it for any place in Canada, with the places BOOOK works in marked clearly.' },
+  boats: { h1: 'Boats and jet skis by type, group size and trip', name: 'Boats and jet skis', intro: 'Pick a boat or jet ski type, then a group size, a trip length and an extra. Each page explains the choice and shows it for any place in Canada, with the places BOOOK works in marked clearly.' },
+  cars: { h1: 'Car rentals by type, length and extra', name: 'Cars', intro: 'Pick a car type, then a rental length and an extra such as winter tires or delivery. Each page explains the choice and shows it for any place in Canada.' },
+  'car-models': { h1: 'Car rentals by make and model', name: 'Car models', intro: 'Pick a make and model, then a rental length and an extra. Each page describes the car and shows it for any place in Canada.' },
+  chauffeur: { h1: 'Chauffeur service by trip, vehicle and extra', name: 'Chauffeur service', intro: 'Pick a service such as an airport transfer or a wedding car, then a vehicle, a booking length and an extra. Each page shows it for any place in Canada.' },
+  tickets: { h1: 'Tickets by event, group and date', name: 'Tickets', intro: 'Pick an event type, then a group size and a date. Each page explains the choice and shows it for any place in Canada.' },
   manage: { h1: 'For property owners', name: 'For owners', intro: 'What property management and listing help mean for each kind of home, and where BOOOK works for owners.' },
-  compare: { h1: 'Comparisons', name: 'Compare', intro: 'Side-by-side pages for the choices guests and owners weigh: stay options, furnished or not, and each property type.' },
-  for: { h1: 'BOOOK by use case', name: 'Use cases', intro: 'Corporate stays, relocation, insurance stays, families, film crews and renovation: what to plan for each.' },
+  compare: { h1: 'Comparisons', name: 'Compare', intro: 'Side-by-side pages for the choices guests and owners weigh: stay options, furnished or not, property types, boat types, car types, car models and event types.' },
+  for: { h1: 'BOOOK by use case', name: 'Use cases', intro: 'Corporate stays, relocation, insurance stays, weddings, birthdays, group getaways, game days and more: what to plan for each occasion, for stays, boats, cars, chauffeur service and tickets.' },
   in: { h1: 'BOOOK by place', name: 'Places', intro: 'BOOOK works across Toronto and the Greater Toronto Area today. Every Canadian city and neighbourhood has a page, and places we do not serve yet are marked coming soon.' }
 };
