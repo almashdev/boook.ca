@@ -17,7 +17,7 @@ const DB = 'boook_smoke';
 const sql = (q: string): string => execFileSync('psql', ['-Atq', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', q], { env: { ...process.env, ...PG }, encoding: 'utf8' }).trim();
 const results: Array<{ name: string; ok: boolean; detail?: string }> = [];
 const check = (name: string, ok: boolean, detail?: string) => { results.push({ name, ok, detail: ok ? undefined : detail }); if (!ok) console.log(`FAIL ${name}${detail ? `  (${detail})` : ''}`); };
-// one page of every SEO family (the kit's sitemap sampler is too slow on the million-address grid sitemap: --max-files 0 skips it)
+// one page of every SEO family, added to the kit's sitemap sample (the rentals pages are not in the sample)
 const SEO_URLS = '/stays,/stays/apartment,/stays/townhouse/3-bedroom,/manage,/manage/management,/compare,/compare/stay-options/monthly-rental-vs-nightly-rental,/for,/for/corporate,/in,/in/canada-alberta';
 const get = (path: string, init: RequestInit = {}) => fetch(BASE + path, { redirect: 'manual', ...init });
 // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): a missing page is a
@@ -99,7 +99,7 @@ async function main() {
   const dash = [...bodies.entries()].filter(([p, b]) => !p.includes('.') && lintCopy(visibleText(b)).length > 0).map(([p, b]) => `${p}: ${lintCopy(visibleText(b))[0]!.excerpt}`);
   check('no long dashes in page copy', dash.length === 0, dash.slice(0, 3).join(' | '));
   // no SEO page text runs off the side of the screen (kit seo-overflow, REQ-081): the kit's check over the built site's sitemaps
-  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('npx', ['almash-seo-overflow', '--scope', '.seo-body', '--max-files', '0', '--urls', SEO_URLS + ',/rentals/loft/toronto,/rentals/loft/monthly/toronto'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('npx', ['almash-seo-overflow', '--scope', '.seo-body', '--urls', SEO_URLS + ',/rentals/loft/toronto,/rentals/loft/monthly/toronto'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
     check('no SEO page text runs off the screen', o.code === 0, o.out.slice(0, 2500)); }
   const neg = ['/book', '/rentals', '/rentals/loft/toronto', '/book/smoke-loft-one'].flatMap((p) => negativeHits(visibleText(bodies.get(p)!).replace(/<[^>]+>/g, ' ')).map((x) => `${p}: ${x.phrase}`));
   check('search pages use positive wording', neg.length === 0, neg.slice(0, 3).join(' | '));

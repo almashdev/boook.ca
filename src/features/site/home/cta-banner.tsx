@@ -9,8 +9,8 @@ export function CTABanner() {
       <div className="flex flex-col md:flex-row">
         {/* Left */}
         <motion.div
-          initial={{ opacity: 0, x: -40 }}
-          whileInView={{ opacity: 1, x: 0 }}
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.6 }}
           className="flex-1 py-20 px-12 flex flex-col justify-center border-b md:border-b-0 md:border-r border-white/10"
@@ -31,8 +31,8 @@ export function CTABanner() {
 
         {/* Right */}
         <motion.div
-          initial={{ opacity: 0, x: 40 }}
-          whileInView={{ opacity: 1, x: 0 }}
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.6 }}
           className="flex-1 py-20 px-12 flex flex-col justify-center"
