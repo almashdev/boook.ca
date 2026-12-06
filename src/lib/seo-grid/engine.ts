@@ -69,6 +69,7 @@ function placeBlock(ctx: Ctx, p: Place): { sections: Section[]; sentence: string
   if (p.population !== null) rows.push(`Population: ${p.population.toLocaleString('en-CA')} people (GeoNames).`);
   if (p.lat !== null && p.lng !== null) rows.push(`Position: ${p.lat.toFixed(3)}, ${p.lng.toFixed(3)}.`);
   for (const n of near.slice(0, 5)) rows.push(`${n.place.name} is about ${n.km < 1 ? 'under 1 km' : `${Math.round(n.km)} km`} away.`);
+  const ar = idx.around(p, 12).filter((a) => a.km <= 40); if (ar.length) rows.push(`Other areas close by: ${ar.map((a) => `${a.name} (${a.km < 1 ? 'under 1 km' : `${Math.round(a.km)} km`})`).join(', ')}.`);
   const sections: Section[] = [{ h: `About ${p.name}`, ul: rows }, { h: sv.served ? `${brand.name} in ${p.name}` : `${brand.name} and ${p.name}: coming soon`, p: [sv.line] }];
   return { sections, sentence: sv.line, faq: { question: sv.served ? `Does ${brand.name} work in ${p.name}?` : `Is ${brand.name} available in ${p.name}?`, answer: sv.line }, facts: rows.length + 1 };
 }
