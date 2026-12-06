@@ -38,7 +38,7 @@ export function GridView({ page }: { page: Page }) {
   return (
     <div className="min-h-dvh bg-white pt-24 pb-16">
       <JsonLd nodes={[breadcrumbs(SITE, crumbs, page.path), page.faqs.length >= 3 ? faq(page.faqs) : null]} />
-      <div className="container mx-auto px-6 max-w-5xl">
+      <div className="container mx-auto px-6 max-w-5xl seo-body">
         <nav aria-label="Breadcrumb" className="text-sm text-gray-500 mb-6">{page.trail.map(([name, href], i) => <span key={`${name}${i}`}>{i > 0 && ' / '}{href ? <Link href={href} className="hover:text-[#0A0A0A]">{name}</Link> : <span className="text-[#0A0A0A]">{name}</span>}</span>)}</nav>
         <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{page.h1}</h1>
         <p className="text-lg text-gray-700 mb-8 max-w-3xl">{page.lead}</p>

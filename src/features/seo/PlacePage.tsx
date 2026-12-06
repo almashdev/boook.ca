@@ -52,7 +52,7 @@ export async function PlacePage({ type, length, place }: { type: string; length:
   return (
     <div className="min-h-dvh bg-white pt-24 pb-16">
       <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Rentals', '/rentals'], [h]], p.path), qa.length >= 3 ? faq(qa) : null]} />
-      <div className="container mx-auto px-6 max-w-6xl">
+      <div className="container mx-auto px-6 max-w-6xl seo-body">
         <nav aria-label="Breadcrumb" className="text-sm text-gray-500 mb-6"><Link href="/" className="hover:text-[#0A0A0A]">Home</Link> / <Link href="/rentals" className="hover:text-[#0A0A0A]">Rentals</Link> / <span className="text-[#0A0A0A]">{h}</span></nav>
         <h1 className="text-4xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{h}</h1>
         <p className="text-lg text-gray-700 mb-8 max-w-3xl">BOOOK has {p.count} {p.type.plural.toLowerCase()} in {p.place.name}{p.place.kind === 'area' ? `, ${p.place.city}` : ''}, {p.place.region}{p.length === 'monthly' ? ' that take monthly stays' : ''}. Every figure on this page comes from these listings and their calendars.</p>
