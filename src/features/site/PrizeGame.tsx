@@ -84,7 +84,7 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
   const Game = COMPONENTS[game]
 
   return (
-    <div className="bkg" role="dialog" aria-label={WORDS[game].title} data-game={game}>
+    <div className="bkg" data-ak-card="" role="dialog" aria-label={WORDS[game].title} data-game={game}>
       <div className="bkg-head">
         <div><p className="bkg-kicker">BOOOK prize game</p><h2 className="bkg-title">{WORDS[game].title}</h2></div>
         <span className="bkg-tools"><MuteButton />
