@@ -5,12 +5,18 @@
 // app opens the emailed sign-in link. It travels as a bearer token; cookies are never read on these routes, so a
 // cross-site page cannot ride a browser session into them. There is no JWT, so no algorithm to confuse.
 
+import { ROUTES as CONTENT } from './routes/content';
+import { ROUTES as FLOWS } from './routes/flows';
+import { ROUTES as ACCOUNT } from './routes/account';
+import { ROUTES as STAFF } from './routes/staff';
+import { ROUTES as ADMIN } from './routes/admin';
+
 export const MOBILE_API_VERSION = 1;
 /** The oldest app build this server still serves; an older app shows "Update BOOOK". */
 export const MOBILE_MIN_BUILD = 1;
 
 export type Method = 'GET' | 'POST';
-export interface MobileRoute { method: Method; path: string; auth: 'guest' | 'public'; perMinute: number; what: string }
+export interface MobileRoute { method: Method; path: string; auth: 'guest' | 'public' | 'staff'; perMinute: number; what: string }
 
 export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/meta', auth: 'public', perMinute: 60, what: 'API version, oldest supported build, links' },
@@ -29,8 +35,9 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/terms/ack', auth: 'guest', perMinute: 20, what: 'One-click "I have read the updated terms"' },
   { method: 'POST', path: '/charges/answer', auth: 'guest', perMinute: 10, what: 'Answer a charge after a stay' },
   { method: 'POST', path: '/push', auth: 'guest', perMinute: 20, what: 'Register this phone for alerts' },
-  { method: 'POST', path: '/push/remove', auth: 'guest', perMinute: 20, what: 'Stop alerts on this phone' }
-] as const;
+  { method: 'POST', path: '/push/remove', auth: 'guest', perMinute: 20, what: 'Stop alerts on this phone' },
+  ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN
+];
 
 const ID = /^[A-Za-z0-9-]{1,120}$/;
 /** The route for a method and a path under /api/m/v1, and the :id it carried. */
