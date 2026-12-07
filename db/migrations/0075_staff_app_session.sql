@@ -66,3 +66,5 @@ create function app.staff_app_end(p_token_hash text) returns void language sql s
   delete from app.staff_app_session where token_hash = p_token_hash
 $$;
 revoke all on function app.staff_app_mint(jsonb), app.staff_app_redeem(jsonb), app.staff_app_open(text), app.staff_app_touch(jsonb), app.staff_app_end(text) from public, anon, authenticated;
+create index staff_app_code_staff on app.staff_app_code (staff_id);
+update app.schema_marker set version = 75, applied_at = now();
