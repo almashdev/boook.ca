@@ -115,7 +115,9 @@ function payoutsApi(): AirwallexPayoutsApi | null {
  *  sql/manual-payout.sql.tmpl). The test provider still pays out by itself. */
 export async function sendPayouts(): Promise<{ sent: number; failed: number }> {
   const awx = payoutsApi();
-  if (awx) await runAirwallexPayouts(awx, db, { decrypt: (stored) => decryptField(stored, fieldKeysFromEnv(process.env)) });
+  // no key: the switch goes off (0073), so approved payouts get their hand To do; an Airwallex error never stops the rest
+  if (!awx) await db.rpc('payout_awx_no_key');
+  else try { await runAirwallexPayouts(awx, db, { decrypt: (stored) => decryptField(stored, fieldKeysFromEnv(process.env)) }); } catch (e) { console.error('airwallex payouts', e instanceof Error ? e.message : e); }
   const pay = payments();
   if (!pay) { await queueManualPayouts(db); return { sent: 0, failed: 0 }; }
   const r = await runPayouts(pay.adapter, db, { limit: 20 });
