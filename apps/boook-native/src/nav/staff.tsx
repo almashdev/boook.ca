@@ -1,3 +1,4 @@
+import { adminPortal } from './admin';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
@@ -69,5 +70,5 @@ export function StaffEntry({ onExit, initialPath }: { onExit?: () => void; initi
       { id: 'more', label: 'More', render: () => <More menu={menu} onSignOut={signOut} onAuth={lost} onStepUp={stepUp} /> }
     ]
   };
-  return <PortalShell portals={[portal]} roles={[menu.role]} />;
+  return <PortalShell portals={menu.role === 'admin' ? [adminPortal, portal] : [portal]} roles={[menu.role]} />;
 }
