@@ -1,7 +1,8 @@
 import 'server-only';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
-import { connectOnboarding, connectRefresh, queueManualPayouts, runPayouts, type FakePayments, type PaymentsDb } from '@almash/kit/payments';
+import { airwallexPayoutsApi, connectOnboarding, connectRefresh, queueManualPayouts, runAirwallexPayouts, runPayouts, type AirwallexPayoutsApi, type FakePayments, type PaymentsDb } from '@almash/kit/payments';
+import { decryptField, fieldKeysFromEnv } from '@almash/kit/security';
 import { FakeTextGateway, hubGateway, type TextJob } from '@/integrations/hub-text';
 import { rpc } from '@/lib/db/repo';
 import type { DbFn } from '@/lib/db/types';
@@ -100,12 +101,25 @@ export async function sendStaffMail(): Promise<{ queued: number }> {
   for (const m of due) await staffNote([m], m.title, m.line, m.url, `staffmail:${m.id}`);
   return { queued: due.length };
 }
-/** Payouts whose hold has passed. Owner rule 2026-11-24: no Connect payouts, so each becomes an Admin To do (send
- *  the e-Transfer, mark it done: kit sql/manual-payout.sql.tmpl); the test provider still pays out by itself. */
+/** Airwallex for payouts, only with its keys (REQ-088); without them payouts stay manual. */
+let awxPayouts: AirwallexPayoutsApi | null | undefined;
+function payoutsApi(): AirwallexPayoutsApi | null {
+  if (awxPayouts === undefined) {
+    const clientId = env('AIRWALLEX_CLIENT_ID'), apiKey = env('AIRWALLEX_API_KEY');
+    awxPayouts = clientId && apiKey ? airwallexPayoutsApi({ clientId, apiKey, env: env('AIRWALLEX_ENV') === 'demo' ? 'demo' : 'prod' }) : null;
+  }
+  return awxPayouts;
+}
+/** Payouts whose hold has passed. An owner with a verified bank account and an Admin approval is paid through Airwallex
+ *  (kit sql/airwallex-payout.sql.tmpl); every other payout becomes an Admin To do (send the e-Transfer, mark it done: kit
+ *  sql/manual-payout.sql.tmpl). The test provider still pays out by itself. */
 export async function sendPayouts(): Promise<{ sent: number; failed: number }> {
+  const awx = payoutsApi();
+  if (awx) await runAirwallexPayouts(awx, db, { decrypt: (stored) => decryptField(stored, fieldKeysFromEnv(process.env)) });
   const pay = payments();
   if (!pay) { await queueManualPayouts(db); return { sent: 0, failed: 0 }; }
   const r = await runPayouts(pay.adapter, db, { limit: 20 });
+  if (awx) await queueManualPayouts(db);
   return { sent: r.sent, failed: r.failed };
 }
 

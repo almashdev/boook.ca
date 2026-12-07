@@ -27,6 +27,13 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 2. Press **Add a tax** to add one; change a rate and press **Save**.
 3. Changes apply to new offers only. Have your accountant confirm these rates before the first paid stay.
 
+## Owner payouts {#payouts}
+> blurb: Verify a bank account, approve a payout.
+
+1. Open **Payouts**. Under **Bank accounts to verify**, check the account with the owner, then press **Verified with the owner**.
+2. Under **Payouts to approve**, press **Approve** on each payout you have checked. Nothing is sent without it.
+3. Airwallex sends an approved payout when its hold has passed. An owner with no verified account is paid by hand from the To do list. **Turn off** stops all sending.
+
 ## Search pages {#seo}
 > blurb: Place pages and the facts behind them.
 

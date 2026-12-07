@@ -131,6 +131,9 @@ export async function feedRemove(f: FormData) { return run(f, 'staff_do', 'feed_
 export async function taxSave(f: FormData) {
   return run(f, 'admin_do', 'tax_save', { id: s(f, 'id'), city_id: s(f, 'city_id'), code: s(f, 'code'), label: s(f, 'label'), rate: s(f, 'rate'), base: s(f, 'base'), max_nights: s(f, 'max_nights'), active: f.get('active') === 'on' });
 }
+export async function payoutBankVerify(f: FormData) { return run(f, 'admin_do', 'payout_bank_verify', { id: s(f, 'id') }); }
+export async function payoutApprove(f: FormData) { return run(f, 'admin_do', 'payout_approve', { id: s(f, 'id') }); }
+export async function payoutSwitch(f: FormData) { return run(f, 'admin_do', 'payout_switch', { on: s(f, 'on') === 'true' }); }
 export async function placeFacts(f: FormData) { return run(f, 'admin_do', 'place_facts', { slug: s(f, 'slug'), population: s(f, 'population'), lat: s(f, 'lat'), lng: s(f, 'lng'), source: s(f, 'source') }); }
 
 // ---------------------------------------------------------------- R3: turnovers, charges after the stay, guest ID

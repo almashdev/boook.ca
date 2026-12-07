@@ -32,6 +32,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Taxes</b>. Each tax has the name on the offer, the rate, what it is charged on and the cities it applies to.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Add a tax</b> to add one; change a rate and press <b class=\"gd-ui\">Save</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Changes apply to new offers only. Have your accountant confirm these rates before the first paid stay.</div></li></ol></div>"
     },
     {
+      "slug": "payouts",
+      "kind": "chapter",
+      "title": "Owner payouts",
+      "blurb": "Verify a bank account, approve a payout.",
+      "body_md": "1. Open **Payouts**. Under **Bank accounts to verify**, check the account with the owner, then press **Verified with the owner**.\n2. Under **Payouts to approve**, press **Approve** on each payout you have checked. Nothing is sent without it.\n3. Airwallex sends an approved payout when its hold has passed. An owner with no verified account is paid by hand from the To do list. **Turn off** stops all sending.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Payouts</b>. Under <b class=\"gd-ui\">Bank accounts to verify</b>, check the account with the owner, then press <b class=\"gd-ui\">Verified with the owner</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under <b class=\"gd-ui\">Payouts to approve</b>, press <b class=\"gd-ui\">Approve</b> on each payout you have checked. Nothing is sent without it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Airwallex sends an approved payout when its hold has passed. An owner with no verified account is paid by hand from the To do list. <b class=\"gd-ui\">Turn off</b> stops all sending.</div></li></ol></div>"
+    },
+    {
       "slug": "seo",
       "kind": "chapter",
       "title": "Search pages",
