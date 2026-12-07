@@ -21,6 +21,18 @@ export async function GET(req: Request): Promise<Response> {
     return new Response(null, { status: 302, headers: { location: `/sso/start?next=${encodeURIComponent(next)}`, 'cache-control': 'no-store' } });
   }
   if (staff.aal !== 'aal2') return refuse('Turn on two-step sign-in at the hub, then sign in again.', 403);
+  // A signed-in person must confirm: a link alone never mints a code (an attacker's challenge could otherwise be bound).
+  const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in to the BOOOK app</title><body style="font:16px system-ui;max-width:28rem;margin:3rem auto;padding:0 1rem"><h1 style="font-size:1.4rem">Sign in the BOOOK app?</h1><p>You are signed in on this browser. Only continue if you just asked the app to sign in.</p><form method="post"><input type="hidden" name="c" value="${esc(challenge)}"><input type="hidden" name="state" value="${esc(state)}"><button style="min-height:44px;padding:0 1.25rem;font-size:1rem">Sign in the app</button></form></body>`;
+  return new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" } });
+}
+
+export async function POST(req: Request): Promise<Response> {
+  const form = await req.formData().catch(() => null);
+  const challenge = form?.get('c'), state = String(form?.get('state') ?? '');
+  if (!isChallenge(challenge) || !/^[A-Za-z0-9_-]{16,128}$/.test(state)) return refuse('This sign-in link is not valid. Start again in the app.');
+  const staff = await currentStaff();
+  if (!staff || staff.aal !== 'aal2') return refuse('Sign in again, then retry from the app.', 403);
   const code = await mintCode(staff, challenge);
-  return new Response(null, { status: 302, headers: { location: `${SCHEME}?code=${code}&state=${state}`, 'cache-control': 'no-store, no-referrer', 'referrer-policy': 'no-referrer' } });
+  return new Response(null, { status: 303, headers: { location: `${SCHEME}?code=${code}&state=${state}`, 'cache-control': 'no-store, no-referrer', 'referrer-policy': 'no-referrer' } });
 }

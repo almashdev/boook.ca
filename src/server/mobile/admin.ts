@@ -11,7 +11,8 @@ import { learn } from '@/features/learn/server';
 import { investorDeps } from '../investor';
 import { cacheStats } from '../page-cache';
 import { door, type Staff } from '../session';
-import { clientIp, env } from '../env';
+import { env, rateIp } from '../env';
+import { staffFrom } from './staff/auth';
 import { breakGlassSignIn, hubReachable } from '../break-glass';
 import type { Handler } from './kit';
 import { makeAdminHandlers, type AdminDeps } from './admin/core';
@@ -25,11 +26,15 @@ const BG_MINUTES = 30;
  * Swap point: when the staff slice's native session lands, only this function changes.
  */
 export async function requireMobileAdmin(req: Request): Promise<Staff | null> {
+  // The normal app sign-in: the staff slice's bearer session, with the hub re-check, grace and step-up rules.
+  const app = await staffFrom(req).catch(() => null);
+  if (app) return app;
+  // Break-glass only: a short sealed token (30 minutes at most) that this file's own sign-in route minted.
   const secret = env('SESSION_SECRET');
   const m = /^Bearer ([A-Za-z0-9._~+/=-]{20,4096})$/.exec(req.headers.get('authorization') ?? '');
   if (!secret || !m) return null;
   const sess = await open(m[1], secret).catch(() => null);
-  if (!sess) return null;
+  if (!sess || sess.exp - Math.floor(Date.now() / 1000) > BG_MINUTES * 60) return null;
   const live = await rpc<boolean>('session_ok', { p_sid: sess.sid, p_staff: sess.staff_id }).catch(() => false);
   if (!live) return null;
   return { id: sess.staff_id, role: sess.role as Staff['role'], aal: sess.aal === 'aal2' ? 'aal2' : 'aal1', sid: sess.sid, session: sess };
@@ -55,7 +60,7 @@ const deps: AdminDeps = {
   breakGlass: async (req, password, code) => {
     const secret = env('SESSION_SECRET');
     if (!secret) return { ok: false, error: 'Sign-in is not set up yet.', status: 503 };
-    const key = await addressKey(clientIp(req.headers), env('VISITOR_SALT') ?? 'local');
+    const key = await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local');
     if (!(await rpc<boolean>('rate_check', { p_key: `breakglass:${key ?? 'none'}`, p_max: 10, p_window: '1 hour' }).catch(() => false))) return { ok: false, error: 'Too many tries. Wait an hour.', status: 429 };
     const r = await breakGlassSignIn(password, code);
     if (!r.ok) return { ok: false, error: r.message, status: 403 };
