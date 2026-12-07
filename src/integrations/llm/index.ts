@@ -1,5 +1,6 @@
-// The language model behind the staff assistant: one adapter, a real one (Anthropic Messages API over fetch, no SDK)
-// and a fake. Without ANTHROPIC_API_KEY the fake answers from the guide sections alone, so the assistant works and is
+import { aiAvailable, aiChat } from '@almash/kit/ai';
+// The language model behind the staff assistant: one adapter, a real one (the kit's AI adapter, REQ-086)
+// and a fake. Without an AI key the fake answers from the guide sections alone, so the assistant works and is
 // tested before any key exists. The model never sees customer data: only the question and published guide text.
 export interface Source { slug: string; title: string; blurb?: string | null; text: string }
 export interface Answer { text: string; provider: 'guides' | 'llm' }
@@ -18,25 +19,18 @@ export const fakeLlm: Llm = {
 
 export const SYSTEM = 'You help the staff of a short-term stays company use their staff portal. Answer in at most 4 short, plain sentences, only from the guide sections given. If they do not cover the question, say so and suggest asking the team. Never invent prices, rules or numbers.';
 
-/** The real adapter. Any failure falls back to the fake, so staff always get an answer. */
-export function anthropicLlm(key: string, model = 'claude-haiku-4-5', post: typeof fetch = fetch): Llm {
+/** The real adapter (REQ-086): the kit's AI adapter, the paid API first (AI_API_KEY with CLOUDFLARE_ACCOUNT_ID, or AI_API_BASE). Any failure falls back to the fake, so staff always get an answer. */
+export function aiLlm(env: (k: string) => string | undefined, call: typeof aiChat = aiChat): Llm {
   return {
     async answer(question, sources) {
       if (!sources.length) return fakeLlm.answer(question, sources);
       const context = sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text.slice(0, 1500)}`).join('\n\n');
-      try {
-        const r = await post('https://api.anthropic.com/v1/messages', {
-          method: 'POST', signal: AbortSignal.timeout(15_000),
-          headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-          body: JSON.stringify({ model, max_tokens: 300, system: SYSTEM, messages: [{ role: 'user', content: `Guide sections:\n${context}\n\nQuestion: ${question.slice(0, 500)}` }] })
-        });
-        if (!r.ok) return fakeLlm.answer(question, sources);
-        const d = (await r.json()) as { content?: Array<{ type: string; text?: string }> };
-        const text = (d.content ?? []).filter((c) => c.type === 'text').map((c) => c.text ?? '').join(' ').trim();
-        return text ? { provider: 'llm', text: text.slice(0, 1200) } : fakeLlm.answer(question, sources);
-      } catch { return fakeLlm.answer(question, sources); }
+      const r = await call(env, { system: SYSTEM, user: `Guide sections:\n${context}\n\nQuestion: ${question.slice(0, 500)}`, format: 'json', maxTokens: 300, temperature: 0.2 }, { timeoutMs: 15_000 }).catch(() => null);
+      if (!r?.ok) return fakeLlm.answer(question, sources);
+      const text = r.content.trim();
+      return text ? { provider: 'llm', text: text.slice(0, 1200) } : fakeLlm.answer(question, sources);
     }
   };
 }
 
-export const llm = (env: (k: string) => string | undefined): Llm => { const k = env('ANTHROPIC_API_KEY'); return k ? anthropicLlm(k, env('ASSISTANT_MODEL')) : fakeLlm; };
+export const llm = (env: (k: string) => string | undefined): Llm => (aiAvailable(env) ? aiLlm(env) : fakeLlm);
