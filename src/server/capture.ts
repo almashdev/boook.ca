@@ -30,8 +30,9 @@ export function cleanInput(raw: unknown): CaptureInput {
     purpose: str(b.purpose, 200), how: b.how === 'request' ? 'request' : b.how === 'instant' ? 'instant' : undefined, consent_marketing: b.consent_marketing === true, path: str(b.path, 500), detail, origin, turnstile: str(b.turnstile, 2048) };
 }
 
-export async function capture(input: CaptureInput, who: { ip: string | null; visitor: string | null }) {
-  const human = await verifyTurnstile({ secret: env('TURNSTILE_SECRET'), token: input.turnstile, ip: who.ip, allowMissingSecret: !isProduction() });
+/** `via.app`: the native app's server path (src/server/mobile/flows.ts) has no web page to show the bot check on, so it skips only that check; its caller adds its own address limit. The site never sets it. */
+export async function capture(input: CaptureInput, who: { ip: string | null; visitor: string | null }, via?: { app: true }) {
+  const human = via?.app ? true : await verifyTurnstile({ secret: env('TURNSTILE_SECRET'), token: input.turnstile, ip: who.ip, allowMissingSecret: !isProduction() });
   if (!human) throw new FormProblem('We could not confirm you are a person. Reload the page and try again.');
   let phone: string | null = null;
   if (input.phone) { phone = normalisePhone(input.phone); if (!phone) throw new FormProblem('That phone number does not look right. Please check it.'); }

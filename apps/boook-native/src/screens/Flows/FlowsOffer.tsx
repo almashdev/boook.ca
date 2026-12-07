@@ -1,0 +1,89 @@
+import { useState } from 'react';
+import { Linking } from 'react-native';
+import { Button, Card, Field, H1, H2, P, Screen, success } from '../../ui';
+import type { PayStep, Stroke } from '../../api-flows';
+import { flows, useGo } from './flowsApi';
+import { Callout, Fact, Loaded, Section, SignaturePad, Tick, useLoad } from './parts';
+import { dollars, offerAction, offerLead, offerTitle, signed } from './logic';
+
+// /offer/[token]: the price line by line, the stay agreement with the house rules, and one form to sign and pay.
+export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string; pay?: string }) {
+  const go = useGo();
+  const s = useLoad(() => flows.offer(token, pay === 'etransfer' ? 'etransfer' : undefined), [token, pay]);
+  const [agree, setAgree] = useState(false); const [name, setName] = useState<string | null>(null); const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const next = (step: PayStep) => {
+    if (step.kind === 'card') go(`/pay/card/${step.payment_id}?offer=${token}`);
+    else if (step.kind === 'test') go(`/pay/test/${step.payment_id}?offer=${token}`);
+    else s.load();
+  };
+  async function signAndPay(typed: string) {
+    setBusy(true); setError('');
+    const r = await flows.sign(token, { name: typed, agree, strokes });
+    setBusy(false);
+    if (r.ok) { success(); next(r.data.pay); } else { setError(r.error); if (r.code === 'refused') s.load(); }
+  }
+  async function payAgain() {
+    setBusy(true); setError('');
+    const r = await flows.pay(token);
+    setBusy(false);
+    if (r.ok) next(r.data.pay); else setError(r.error);
+  }
+  return (
+    <Loaded s={s} lines={8}>{(o) => {
+      const typed = name ?? o.guest_name ?? '';
+      const done = o.paid && o.signed, action = offerAction(o);
+      return (
+        <Screen>
+          <P quiet>{`Stay ${o.number}`}</P>
+          <H1>{offerTitle(o)}</H1>
+          <P>{offerLead(o)}</P>
+          {error ? <Callout kind="bad">{error}</Callout> : null}
+          {paid && !o.paid ? <Callout>Your payment is being confirmed. This page updates in a moment: pull down to reload it, and we will email your receipt.</Callout> : null}
+          {done ? (
+            <Callout title="Signed and paid. Thank you.">
+              <P>The address and how to get in arrive by email before check-in.</P>
+              <Button kind="quiet" title="Sign in to see your stay" onPress={() => go('/account/sign-in')} />
+              <Button kind="quiet" title="Add it to your calendar" onPress={() => { Linking.openURL(o.ics_url).catch(() => {}); }} />
+            </Callout>) : null}
+          {o.expired && !o.signed ? (
+            <Callout kind="bad" title="This offer has ended.">
+              <P>Reply to the offer email and we will send a new one, or ask again for these dates.</P>
+              <Button kind="quiet" title="Ask again for these dates" onPress={() => go(`/book/${o.listing.slug}`)} />
+            </Callout>) : null}
+          <Section title="The price">
+            {o.message ? <Callout>{o.message}</Callout> : null}
+            <Card>
+              {o.quote.lines.map((l) => <Fact key={l.code + l.label} k={l.label} v={signed(l.amount_cents)} />)}
+              <Fact k="Total" v={dollars(o.total_cents, true)} strong />
+            </Card>
+            {o.deposit_cents > 0 ? <P quiet>{`Damage deposit: a hold of ${dollars(o.deposit_cents, true)} is placed on your card before check-in. It is not a charge and is released after check-out.`}</P> : null}
+            {!o.signed && !o.expired ? <P quiet>{`This offer is open until ${o.expires_label}.`}</P> : null}
+          </Section>
+          <Section title="Stay agreement and house rules"><Card><P>{o.agreement}</P></Card></Section>
+          {action === 'sign' ? (
+            <Card>
+              <H2>Sign and pay</H2>
+              <Tick on={agree} onChange={setAgree}>I have read and agree to the stay agreement and the house rules above.</Tick>
+              <Field label="Your full name" value={typed} onChangeText={setName} autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={120} />
+              <SignaturePad value={strokes} onChange={setStrokes} />
+              <Button busy={busy} title={`Sign and pay ${dollars(o.total_cents, true)}`} onPress={() => signAndPay(typed)} />
+              <P quiet>You pay on our payment provider&apos;s secure sheet. We never see your card number.</P>
+            </Card>) : null}
+          {action === 'etransfer' && o.etransfer ? (
+            <Card>
+              <H2>Pay by Interac e-Transfer</H2>
+              <P>Card payments are paused for a short while. Your agreement is signed and the dates are held for you while the payment arrives.</P>
+              {o.etransfer.steps ? o.etransfer.steps.map((x, i) => <P key={x}>{`${i + 1}. ${x}`}</P>)
+                : <P>{`Write to ${o.etransfer.help} with ${o.number} and we will send you a way to pay. Nothing has been charged.`}</P>}
+            </Card>) : null}
+          {action === 'pay' ? (
+            <Card>
+              <H2>Pay to confirm</H2>
+              <P>Your agreement is signed. Pay the total to confirm the stay.</P>
+              <Button busy={busy} title={`Pay ${dollars(o.total_cents, true)}`} onPress={payAgain} />
+            </Card>) : null}
+        </Screen>);
+    }}</Loaded>
+  );
+}

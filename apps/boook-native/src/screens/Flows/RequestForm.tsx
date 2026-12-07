@@ -1,0 +1,108 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
+import { Button, Card, Field, H2, Note, P, success, useTheme } from '../../ui';
+import { space, type } from '../../theme';
+import type { Quote, Sent } from '../../api-flows';
+import { flows, useGo } from './flowsApi';
+import { Callout, DateField, Fact, Pills, Tick } from './parts';
+import { HEARD, dollars, estimateCents, nightsBetween, nightsOverlap, requestMissing, signed, stillNeeded, unitLabel } from './logic';
+import type { Card as PlaceCard, PriceUnit } from '../../api-flows';
+
+export type RequestListing = Pick<PlaceCard, 'slug' | 'title' | 'price_cents' | 'max_guests' | 'is_sample'> & { price_unit: PriceUnit; taken?: Array<[string, string]> };
+
+// The stay request form, the same fields and words as the site's: dates, guests, name, email, phone, message. It lists what is
+// missing beside the send button, keeps what was typed when sending fails, and shows the real price for the dates.
+export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, replyPromise, contactEmail, onDone }: { listing: RequestListing; dateFrom?: string; dateTo?: string; guests?: number; replyPromise: string | null; contactEmail: string; onDone?: () => void }) {
+  const { c } = useTheme();
+  const go = useGo();
+  const [f, setF] = useState({ name: '', email: '', phone: '', message: '', check_in: dateFrom, check_out: dateTo, guests, consent: false, heard: '' });
+  const [how, setHow] = useState<'instant' | 'request'>('instant');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState<Sent | null>(null);
+  const [quote, setQuote] = useState<{ key: string; q: Quote } | null>(null);
+  const [quoteNote, setQuoteNote] = useState('');
+  const today = new Date().toISOString().slice(0, 10);
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const nights = nightsBetween(f.check_in, f.check_out);
+  const total = estimateCents(listing.price_cents, listing.price_unit, nights, f.guests);
+  const clash = !!f.check_in && !!f.check_out && (listing.taken ?? []).some(([a, b]) => nightsOverlap(f.check_in, f.check_out, a, b));
+  // the real price for these dates (nights, cleaning fee, each tax), from the same function the offer uses
+  const key = `${listing.slug}|${f.check_in}|${f.check_out}|${f.guests}`;
+  useEffect(() => {
+    if (listing.is_sample || !f.check_in || !f.check_out || f.check_out <= f.check_in) return;
+    let live = true;
+    const t = setTimeout(() => { flows.quote(listing.slug, f.check_in, f.check_out, f.guests).then((r) => { if (!live) return; if (r.ok) { setQuote({ key, q: r.data }); setQuoteNote(''); } else { setQuote(null); setQuoteNote(r.code === 'offline' ? '' : r.error); } }); }, 300);
+    return () => { live = false; clearTimeout(t); };
+  }, [key, listing.slug, listing.is_sample, f.check_in, f.check_out, f.guests]);
+  const priced = quote && quote.key === key && !listing.is_sample && f.check_in && f.check_out > f.check_in ? quote.q : null;
+  const missing = useMemo(() => requestMissing(f, listing.max_guests), [f, listing.max_guests]);
+
+  async function submit() {
+    if (missing.length) { setError(`Still needed: ${missing.join(', ')}.`); return; }
+    setBusy(true); setError('');
+    const r = await flows.send('stay_request', { listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message,
+      consent_marketing: f.consent, ...(priced?.instant_book ? { how } : {}), detail: f.heard ? { heard: f.heard } : {}, path: `/book/${listing.slug}` });
+    setBusy(false);
+    if (r.ok) { setSent(r.data); success(); } else setError(r.code === 'offline' ? 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.' : r.error);
+  }
+
+  if (sent) return (
+    <View accessibilityLiveRegion="polite" style={{ gap: space.m, alignItems: 'center', padding: space.l }}>
+      <Text style={{ fontSize: 44, color: c.accent }} accessibilityElementsHidden>✓</Text>
+      <H2>{sent.number ? `Request ${sent.number} sent.` : 'Message sent.'}</H2>
+      <P quiet>{`${listing.is_sample ? 'This is a sample listing, so we will match you with a real place like it.' : 'We are checking the calendar. Nothing is charged at this step.'} ${replyPromise ? `${replyPromise}.` : ''} A copy is on its way to your email.`}</P>
+      {sent.offer_token ? <Button kind="accent" title="These dates are free: sign and pay now" onPress={() => go(`/offer/${sent.offer_token}`)} /> : null}
+      {sent.token ? <Button title="See my request" onPress={() => go(`/my-request/${sent.token}`)} /> : null}
+      {onDone ? <Button kind="quiet" title="Close" onPress={onDone} /> : null}
+    </View>
+  );
+
+  return (
+    <View style={{ gap: space.m }}>
+      <View style={{ flexDirection: 'row', gap: space.m }}>
+        <DateField label="Check In" value={f.check_in} min={today} taken={listing.taken} onChange={(d) => setF((x) => ({ ...x, check_in: d, check_out: x.check_out <= d ? '' : x.check_out }))} />
+        <DateField label="Check Out" value={f.check_out} min={f.check_in || today} onChange={(d) => set('check_out', d)} />
+      </View>
+      <Field label={`Guests (up to ${listing.max_guests})`} value={String(f.guests)} keyboardType="number-pad" inputMode="numeric" onChangeText={(t) => set('guests', Math.max(1, Number(t.replace(/\D/g, '')) || 1))} />
+      {clash ? <Callout>Some of these nights are already taken. Send the request anyway and we will suggest the closest free dates.</Callout> : null}
+      {quoteNote ? <Note kind="bad">{quoteNote}</Note> : null}
+      {priced ? (
+        <Card>
+          {priced.lines.map((l) => <Fact key={l.code + l.label} k={l.label} v={signed(l.amount_cents)} />)}
+          <Fact k="Total" v={dollars(priced.total_cents, true)} strong />
+          {priced.deposit_cents > 0 ? <P quiet>{`Plus a damage deposit hold of ${dollars(priced.deposit_cents, true)} before check-in. It is a hold, not a charge.`}</P> : null}
+          {priced.instant_book ? (
+            <View style={{ gap: space.s, marginTop: space.s }}>
+              <Pills label="How do you want to book?" value={how} onChange={(v) => setHow(v as 'instant' | 'request')} options={[{ value: 'instant', label: 'Book instantly' }, { value: 'request', label: 'Request to book' }]} />
+              <P quiet>{how === 'instant' ? (priced.free ? 'Book instantly: these dates are free, so you sign and pay right after sending.' : 'Book instantly: some nights are taken, so it goes as a request and we suggest the closest free dates.') : 'Request to book: we answer first with an offer, nothing is charged.'}</P>
+            </View>) : null}
+        </Card>
+      ) : (
+        <Card>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.m }}>
+            <Text style={{ flex: 1, color: c.text2, fontSize: 15 }}>
+              {listing.price_unit === 'night' || listing.price_unit === 'day' ? `${dollars(listing.price_cents)} × ${Math.max(nights, 1)} ${unitLabel(listing.price_unit)}${Math.max(nights, 1) > 1 ? 's' : ''}`
+                : listing.price_unit === 'person' ? `${dollars(listing.price_cents)} × ${f.guests} guest${f.guests > 1 ? 's' : ''}` : `${dollars(listing.price_cents)} per ${unitLabel(listing.price_unit)}`}
+              {'\n'}Estimate before taxes and fees
+            </Text>
+            <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>{dollars(total)}</Text>
+          </View>
+        </Card>)}
+      <Field label="Full Name *" value={f.name} onChangeText={(t) => set('name', t)} autoComplete="name" textContentType="name" autoCapitalize="words" />
+      <Field label="Email *" value={f.email} onChangeText={(t) => set('email', t)} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" />
+      <Field label="Phone" value={f.phone} onChangeText={(t) => set('phone', t)} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+      <Field label="Message (optional)" value={f.message} onChangeText={(t) => set('message', t)} multiline numberOfLines={3} placeholder="Purpose of the stay, arrival time, a prize code..." style={{ minHeight: 80, textAlignVertical: 'top' }} />
+      <Pills label="How did you hear about us? (optional)" value={f.heard} onChange={(v) => set('heard', f.heard === v ? '' : v)} options={HEARD.map((x) => ({ value: x, label: x }))} />
+      <Tick on={f.consent} onChange={(v) => set('consent', v)}>Email me BOOOK offers and new places. Optional. Unsubscribe with one click at any time.</Tick>
+      {error ? <Note kind="bad">{`${error} You can also write to ${contactEmail}.`}</Note> : missing.length > 0 ? <P quiet>{stillNeeded(missing)}</P> : null}
+      <Button busy={busy} title={listing.is_sample ? 'Ask about a place like this' : priced?.instant_book ? (how === 'instant' ? 'Book instantly' : 'Request to book') : 'Send stay request'} onPress={submit} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignItems: 'center' }}>
+        <Text style={{ color: c.text2, fontSize: type.small }}>By sending you agree to our</Text>
+        <Text accessibilityRole="link" onPress={() => go('/terms')} style={{ color: c.text, textDecorationLine: 'underline', fontSize: type.small }}>Terms of Service</Text>
+        <Text style={{ color: c.text2, fontSize: type.small }}>and</Text>
+        <Text accessibilityRole="link" onPress={() => go('/privacy')} style={{ color: c.text, textDecorationLine: 'underline', fontSize: type.small }}>Privacy Policy</Text>
+      </View>
+    </View>
+  );
+}

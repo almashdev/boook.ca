@@ -1,1 +1,17 @@
-{}
+{
+  "/account/sign-in": "FlowsSignIn",
+  "/book": "FlowsBookList",
+  "/book/[slug]": "FlowsBookDetail",
+  "/careers": "FlowsCareers",
+  "/contact": "FlowsContact",
+  "/list-your-property": "FlowsList",
+  "/manage": "FlowsManage",
+  "/manage/[...slug]": "FlowsManage",
+  "/my-request/[token]": "FlowsMyRequest",
+  "/offer/[token]": "FlowsOffer",
+  "/owner/agreements/[token]": "FlowsAgreement",
+  "/pay/card/[id]": "FlowsPayCard",
+  "/pay/test/[id]": "FlowsPayTest",
+  "/rewards": "FlowsRewards",
+  "/unsubscribe": "FlowsUnsubscribe"
+}
