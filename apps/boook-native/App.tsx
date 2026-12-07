@@ -6,7 +6,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
-import { ThemeProvider, useTheme, Screen, H1, Button, Skeleton } from './src/ui';
+import { ThemeProvider } from '@almash/kit/native-app/theme';
+import { useTheme, Screen, H1, Button, Skeleton } from './src/ui';
 import { api, getToken, setToken, unlock } from './src/session';
 import { refreshAlerts } from './src/push';
 import { SignIn } from './src/screens/SignIn';
@@ -16,7 +17,7 @@ import { Stays } from './src/screens/Stays';
 import { Stay } from './src/screens/Stay';
 import { Updates } from './src/screens/Updates';
 import { Settings } from './src/screens/Settings';
-import { SITE } from './src/theme';
+import { BRAND, SITE } from './src/theme';
 
 type TabList = { Places: undefined; Stays: undefined; Updates: undefined; Settings: undefined };
 type Stack = { Tabs: NavigatorScreenParams<TabList> | undefined; Place: { slug: string }; Stay: { number: string } };
@@ -27,7 +28,7 @@ const linking: LinkingOptions<Stack> = { prefixes: [SITE, 'boook://', Linking.cr
 
 function Main({ signedOut }: { signedOut: () => void }) {
   const { c } = useTheme();
-  const base = c.bg === '#0F0F0E' ? DarkTheme : DefaultTheme;
+  const base = c.bg === BRAND.dark.bg ? DarkTheme : DefaultTheme;
   return (
     <NavigationContainer linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <S.Navigator>
@@ -78,5 +79,5 @@ function Root() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider><StatusBar style="auto" /><Root /></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider theme={BRAND}><StatusBar style="auto" /><Root /></ThemeProvider></SafeAreaProvider>;
 }
