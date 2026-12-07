@@ -1,0 +1,34 @@
+import { useEffect, useState } from 'react';
+import { api, setToken } from '../../session';
+import { Button, Field, P } from '../../ui';
+import { account } from './store';
+import { shareText } from './media';
+import { Page, Section, useAction, useMsg, useNav } from './common';
+import { checkDelete, checkName, checkPhone } from './logic';
+
+// "Your profile": the name on your ID (stay agreements use it) and the phone we text about check-in; also export and delete.
+export function AccountProfile() {
+  const { go, ext } = useNav();
+  const [email, setEmail] = useState(''); const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [word, setWord] = useState('');
+  const [, setM1, n1] = useMsg(); const [, setM2, n2] = useMsg(); const [, setM3, n3] = useMsg(); const [, setM4, n4] = useMsg();
+  const a1 = useAction(setM1), a2 = useAction(setM2), a3 = useAction(setM3), a4 = useAction(setM4);
+  useEffect(() => { api.me().then((r) => { if (r.ok) { setEmail(r.data.email); setName(r.data.name ?? ''); setPhone(r.data.phone ?? ''); } }); }, []);
+  return (
+    <Page title="Your profile" lead={`Use your first and last name as they are on your photo ID. Your email, ${email}, is how you sign in. To change it, email us from the new address.`}>
+      <Section><Field label="Your name" value={name} onChangeText={setName} autoComplete="name" />{n1}
+        <Button title="Save name" busy={a1.busy} onPress={() => { const v = checkName(name); return v.ok ? a1.run(() => account.fix('name', name.trim()), 'Saved.') : setM1({ kind: 'bad', text: v.error }); }} /></Section>
+      <Section><Field label="Mobile phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
+        <P quiet>We text about check-in, the way in and payment problems. Never marketing unless you choose it.</P>{n2}
+        <Button title="Save phone" busy={a2.busy} onPress={() => { const v = checkPhone(phone); return v.ok ? a2.run(() => account.fix('phone', phone.trim()), 'Saved.') : setM2({ kind: 'bad', text: v.error }); }} /></Section>
+      <Section title="Also">
+        <Button kind="quiet" title="How we keep you posted" onPress={() => go({ portal: 'guest', screen: 'notifications' })} />
+        <Button kind="quiet" title="Your rewards" onPress={() => go({ portal: 'guest', screen: 'rewards' })} /></Section>
+      <Section title="Your data"><P quiet>Everything BOOOK holds about you in one file: your details, stays, updates and rewards.</P>{n3}
+        <Button kind="quiet" title="Export my data" busy={a3.busy} onPress={() => a3.run(async () => { const r = await account.exportAccount(); if (r.ok) await shareText('My BOOOK data', JSON.stringify(r.data, null, 2)); return r; }, 'Your data is ready to save or send.')} /></Section>
+      <Section title="Delete my account">
+        <P quiet>This removes your name, email and phone from BOOOK. Signed agreements and payment records are kept as the law requires, without your contact details. It cannot be undone, and it is refused while a stay is in progress.</P>
+        <Field label="Type the word delete to confirm" value={word} onChangeText={setWord} autoCapitalize="none" autoCorrect={false} />{n4}
+        <Button title="Delete my account" busy={a4.busy} onPress={() => { const v = checkDelete(word); if (!v.ok) return setM4({ kind: 'bad', text: v.error }); return a4.run(() => account.deleteAccount(word), 'Your account is deleted.', async () => { await setToken(null); ext.signOut(); }); }} /></Section>
+    </Page>
+  );
+}

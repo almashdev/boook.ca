@@ -1,0 +1,85 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { adjustOk, auditLine, dollars, feedUrlOk, filterListings, healCounts, healSections, healthFacts, kpiShow, kpiTarget, listingBody, listingForm, listingLead, matches, optionsOk, passPctOk, payTermLine, scenesText, settingJsonError, slideLines, taxBody, taxCodeOk, termsOk, weekBefore, when, words, crawlerVerdict } from './logic.ts';
+import { ADMIN_LINKS, ADMIN_PAGES, adminTabs } from './pages.ts';
+import { createAdminApi } from '../../api-admin.ts';
+
+test('dates are Toronto time in the site\'s words', () => {
+  assert.equal(when('2026-11-08T20:05:00Z'), 'Nov 8, 2026, 3:05 p.m.');
+  assert.equal(when('2026-07-01T04:00:00Z'), 'Jul 1, 2026, 12:00 a.m.');
+  assert.equal(when(null), '');
+  assert.equal(words('payout_approve'), 'payout approve');
+});
+test('money reads like the site: whole dollars lose cents unless exact', () => {
+  assert.equal(dollars(12000), '$120'); assert.equal(dollars(12050), '$120.50'); assert.equal(dollars(12000, true), '$120.00');
+});
+test('listings filter by search and state, and the lead counts real and sample', () => {
+  const rows = [
+    { title: 'Loft', category: 'property', city: 'Toronto', status: 'live', is_sample: false },
+    { title: 'Boat', category: 'boat', city: null, status: 'draft', is_sample: true },
+    { title: 'Villa', category: 'property', city: 'Oakville', status: 'hidden', is_sample: false }];
+  assert.equal(filterListings(rows, '', 'all').length, 3);
+  assert.deepEqual(filterListings(rows, '', 'live').map((r) => r.title), ['Loft']);
+  assert.deepEqual(filterListings(rows, '', 'sample').map((r) => r.title), ['Boat']);
+  assert.deepEqual(filterListings(rows, 'oak', 'real').map((r) => r.title), ['Villa']);
+  assert.match(listingLead(rows), /^2 real, 1 sample\./);
+  assert.ok(matches('', 'x') && matches('LO', 'Loft') && !matches('zz', 'Loft', null));
+});
+test('the listing form fills as the site does and posts the same fields', () => {
+  const f = listingForm({ id: 'a', title: 'Loft', price_cents: 12050, monthly_price_cents: 0, weekend_price_cents: 0, deposit_cents: null, images: ['https://a/1.jpg', 'https://a/2.jpg'], amenities: ['Wifi', 'Gym'], available: true, instant_book: false });
+  assert.equal(f.price, '120.5'); assert.equal(f.monthly_price, ''); assert.equal(f.weekend_price, '0'); assert.equal(f.deposit, '');
+  assert.equal(f.images, 'https://a/1.jpg\nhttps://a/2.jpg'); assert.equal(f.amenities, 'Wifi, Gym'); assert.equal(f.available, true); assert.equal(f.featured, false);
+  const n = listingForm(null);
+  assert.equal(n.available, true); assert.equal(n.status, 'draft'); assert.equal(n.category, 'property');
+  assert.equal(listingBody('new', n).id, ''); assert.equal(listingBody('abc', n).id, 'abc');
+});
+test('feed addresses must be https', () => { assert.ok(feedUrlOk('https://x.test/a.ics')); assert.ok(!feedUrlOk('http://x.test/a.ics')); assert.ok(!feedUrlOk('')); });
+test('a setting must be JSON, with the site\'s own message', () => {
+  assert.equal(settingJsonError('fee', '{"a":1}'), null); assert.equal(settingJsonError('fee', '12'), null);
+  assert.equal(settingJsonError('fee', 'abc'), 'fee: the value must be valid JSON (text goes in "quotes").');
+});
+test('audit lines and health facts use the site\'s words', () => {
+  assert.deepEqual(auditLine({ action: 'setting_set', subject: 'setting', target: '1234567890', via: 'portal', actor: 'Gina', at: '2026-11-08T20:05:00Z' }), { title: 'Gina: setting set', detail: 'setting, 12345678, portal, Nov 8, 2026, 3:05 p.m.' });
+  const facts = healthFacts({ schema: 57, outbox: { queued: 2, stale: 1, failed_today: 0, sent_today: 9 }, cache: { rows: 5, hits: 7 }, gazetteer: 0, line_set: true, local_admin: { enabled: false, last_used_at: null } }, { memory: 1, database: 2, built: 3, lastGood: 4 });
+  assert.equal(facts[0]![1], '0057'); assert.equal(facts[1]![2], false); assert.equal(facts[2]![1], '9 sent, 0 failed'); assert.equal(facts[5]![2], false); assert.match(facts[6]![1], /Not set up/);
+});
+test('KPIs: no cases, targets, and the week before', () => {
+  assert.equal(kpiShow(null, 'pct'), 'No cases yet'); assert.equal(kpiShow(80, 'pct'), '80%'); assert.equal(kpiShow(3, 'nights'), '3 nights'); assert.equal(kpiShow(5, 'min'), '5 min');
+  assert.equal(kpiTarget({ key: 'a', label: 'a', value: 1, target: null, unit: 'count', met: null }), 'For the record');
+  assert.equal(weekBefore('2026-11-30'), '2026-11-23');
+});
+test('pay terms line and tax forms', () => {
+  assert.equal(payTermLine({ name: 'Gina', role: 'sales', salary_cents: 500000, hourly_cents: null, commission_bps: 250, note: null }), 'Gina, sales: $5,000.00 a month, 2.5% commission');
+  assert.equal(payTermLine({ name: 'Al', role: 'guest_support', salary_cents: null, hourly_cents: null, commission_bps: null, note: 'new' }), 'Al, guest support: no pay terms yet (new)');
+  assert.ok(taxCodeOk('mat') && !taxCodeOk('M') && !taxCodeOk('1a') && !taxCodeOk('a'.repeat(31)));
+  assert.deepEqual(taxBody({ label: 'MAT', rate: '4', base: 'nights', max_nights: '', active: true }, '', 'c1', 'mat'), { id: '', city_id: 'c1', code: 'mat', label: 'MAT', rate: '4', base: 'nights', max_nights: '', active: true });
+});
+test('terms, points and academy forms check what the database checks', () => {
+  assert.ok(termsOk({ title: 'Terms changed', summary: 'We changed the cancellation rules.', url: '/terms' }));
+  assert.ok(!termsOk({ title: 'Hi', summary: 'We changed the cancellation rules.', url: '/terms' })); assert.ok(!termsOk({ title: 'Terms changed', summary: 'Short', url: '/terms' })); assert.ok(!termsOk({ title: 'Terms changed', summary: 'We changed the cancellation rules.', url: 'https://x' }));
+  assert.ok(adjustOk({ email: 'g@x.test', points: '-20', reason: 'Goodwill' })); assert.ok(!adjustOk({ email: 'g@x.test', points: '0', reason: 'Goodwill' })); assert.ok(!adjustOk({ email: 'g@x.test', points: '1.5', reason: 'Goodwill' })); assert.ok(!adjustOk({ email: 'g@x.test', points: '5', reason: 'no' }));
+  assert.ok(passPctOk('80') && !passPctOk('49') && !passPctOk('abc'));
+  assert.ok(optionsOk('a\nb', '2') && !optionsOk('a', '1') && !optionsOk('a\nb', '3'));
+  assert.equal(scenesText([{ caption: 'Open the page', points: ['Tap Start'], say: 'Hello' }, { caption: 'Done' }]), 'Open the page\n- Tap Start\nSay: Hello\n\nDone');
+});
+test('deck slides give their lines and figures name their source', () => {
+  assert.deepEqual(slideLines({ kind: 'figures', figures: [{ label: 'Cities', value: '3', source: 'db' }] }), ['Cities: 3', 'Source: db']);
+  assert.deepEqual(slideLines({ kind: 'points', points: ['a', 'b'] }), ['a', 'b']); assert.deepEqual(slideLines({ kind: 'updates' }), []);
+});
+test('self-healing sections, counts and crawler verdicts', () => {
+  const s = healSections([{ status: 'escalated' }, { status: 'open' }, { status: 'healing' }, { status: 'healed' }]);
+  assert.deepEqual([s.needs.length, s.fixing.length, s.fixed.length], [1, 2, 1]);
+  assert.equal(healCounts({ open: 2, escalated: 1, healed_7d: 5, healed_by_playbook_7d: 3, attempts_7d: 9 }), '1 need you, 2 being fixed, 5 fixed this week (3 by a fix), 9 fixes run this week.');
+  assert.equal(crawlerVerdict([]), 'No crawler visit reached the server in the last 24 hours.');
+  assert.equal(crawlerVerdict([{ hits: 10, e5xx: 0, slow: 0 }]), '10 crawler visits in the last 24 hours, no server error, none slow.');
+  assert.equal(crawlerVerdict([{ hits: 10, e5xx: 1, slow: 2 }]), '10 crawler visits in the last 24 hours: 1 server error, 2 slow answers (5 seconds or more).');
+});
+test('every site admin page is reachable from a tab, and the API client uses the contract paths', async () => {
+  const keys = new Set(adminTabs.flatMap((t) => t.keys));
+  assert.deepEqual([...keys].sort(), Object.keys(ADMIN_PAGES).sort());
+  for (const k of Object.values(ADMIN_LINKS)) assert.ok(k === 'listing' || keys.has(k));
+  const seen: string[] = [];
+  const api = createAdminApi({ get: async (p) => { seen.push(`GET ${p}`); return { ok: true, data: {} as never }; }, post: async (p, b) => { seen.push(`POST ${p} ${JSON.stringify(b)}`); return { ok: true, data: {} as never }; } });
+  await api.kpis('2026-11-23'); await api.kpis(''); await api.listing('new'); await api.payoutApprove('p1'); await api.archiveDocument('i1', true);
+  assert.deepEqual(seen, ['GET /admin/kpis?week=2026-11-23', 'GET /admin/kpis', 'GET /admin/listings/new', 'POST /admin/payouts/approve {"id":"p1"}', 'POST /admin/investors/archive {"item":"i1","archived":"true"}']);
+});

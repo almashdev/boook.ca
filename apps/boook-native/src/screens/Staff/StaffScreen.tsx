@@ -1,0 +1,86 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Linking, View } from 'react-native';
+import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import type { Act, Block, Doc } from '../../../../../src/server/mobile/staff/doc.ts';
+import { staffApi } from '../../api-staff';
+import { Badge, Button, Empty, Enter, Field, H1, Note, P, Sheet, Skeleton, Screen } from '../../ui';
+import { space } from '../../theme';
+import { BlockView, type Run } from './StaffBlocks';
+import { bodyFor, matches, type Values } from './logic';
+
+type Props = { path: string; open: (path: string) => void; onAuth: () => void; onStepUp: () => Promise<boolean> };
+const filterBlocks = (bs: Block[], q: string): Block[] => bs.map((b) => (b.t === 'list' ? { ...b, items: b.items.filter((i) => matches(i, q)) } : b.t === 'card' ? { ...b, body: filterBlocks(b.body, q) } : b));
+
+/** One staff screen: the site page for `path`, drawn natively with the same data, filters, words and buttons. */
+export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
+  const [doc, setDoc] = useState<Doc | null>(null);
+  const [err, setErr] = useState<{ text: string; code: string } | null>(null);
+  const [q, setQ] = useState(''); const [searching, setSearching] = useState(false);
+  const [stepUp, setStepUp] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const live = useRef(true);
+
+  const load = useCallback(async () => {
+    const r = await staffApi.screen(path);
+    if (!live.current) return;
+    if (r.ok) { setDoc(r.data); setErr(null); }
+    else if (r.code === 'auth') onAuth();
+    else setErr({ text: r.error, code: r.code });
+  }, [path, onAuth]);
+  useEffect(() => { live.current = true; setDoc(null); setErr(null); Promise.resolve().then(load); return () => { live.current = false; }; }, [load]);
+  // pages that update by themselves on the site (Inbox, Today, Now) refresh while the app is open
+  useEffect(() => {
+    if (!doc?.refresh_s) return;
+    const t = setInterval(() => { if (AppState.currentState === 'active') load(); }, doc.refresh_s * 1000);
+    return () => clearInterval(t);
+  }, [doc?.refresh_s, load]);
+
+  const run: Run = useMemo(() => ({
+    open,
+    refresh: () => { load(); },
+    act: async (a: Act, v: Values) => {
+      const b = bodyFor(a, v);
+      const r = await staffApi.act(b.do, b.p);
+      if (r.ok) {
+        if (r.data.call_url) { setNotice('The call opens on the shared line.'); Linking.openURL(r.data.call_url).catch(() => {}); }
+        if (r.data.go) open(r.data.go); else load();
+        return null;
+      }
+      if (r.code === 'auth') { onAuth(); return r.error; }
+      if (r.step_up) { setStepUp(true); return r.error; }
+      return r.error;
+    }
+  }), [open, load, onAuth]);
+
+  if (!doc) return <Screen>{err ? <><Note kind="bad">{err.text}</Note><Button title="Try again" onPress={load} /></> : <Skeleton lines={6} />}</Screen>;
+  const blocks = q ? filterBlocks(doc.blocks, q) : doc.blocks;
+  const pull = (doc.pull ?? []).map((p) => ({ id: p.id, label: p.label }));
+  return (
+    <>
+      <PullActionsList
+        data={blocks} keyExtractor={(_b, i) => String(i)} contentContainerStyle={{ padding: space.l, gap: space.m }}
+        actions={pull} hasSearch={!!doc.search} onSearch={() => setSearching((s) => !s)} onRefresh={load}
+        onAction={(id) => { const p = doc.pull?.find((x) => x.id === id); if (p?.go) open(p.go); else if (p?.act) run.act(p.act, {}); }}
+        header={(
+          <View style={{ gap: space.m }}>
+            <Enter><H1>{doc.title}</H1></Enter>
+            {doc.badges?.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{doc.badges.map((b, i) => <Badge key={i} kind={b.tone === 'warn' ? 'warn' : b.tone === 'dark' ? 'ok' : 'accent'}>{b.t}</Badge>)}</View> : null}
+            {doc.lead ? <P quiet>{doc.lead}</P> : null}
+            {err ? <Note kind="warn">{err.code === 'offline' ? 'No connection. Showing what loaded last. Pull down to try again.' : err.text}</Note> : null}
+            {notice ? <Note kind="ok">{notice}</Note> : null}
+            {doc.search && (searching || q) ? <Field label="Search this list" value={q} onChangeText={setQ} autoCapitalize="none" /> : null}
+          </View>
+        )}
+        ListEmptyComponent={<Empty title="Nothing here" />}
+        renderItem={({ item, index }) => <Enter i={Math.min(index, 8)}><BlockView b={item} run={run} /></Enter>}
+      />
+      <Sheet open={stepUp} onClose={() => setStepUp(false)} title="Confirm your second step">
+        <View style={{ gap: space.m }}>
+          <P>Money actions need your second step within the last 15 minutes, as on the website. Sign in again to continue.</P>
+          <Button title="Sign in again" onPress={async () => { const ok = await onStepUp(); setStepUp(false); if (ok) load(); }} />
+          <Button title="Not now" kind="quiet" onPress={() => setStepUp(false)} />
+        </View>
+      </Sheet>
+    </>
+  );
+}

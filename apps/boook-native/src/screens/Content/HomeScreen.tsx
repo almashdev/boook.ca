@@ -1,0 +1,58 @@
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Text, View } from 'react-native';
+import { ScrollView } from 'react-native';
+import { RefreshControl } from 'react-native';
+import { Button, Empty, Note, Reveal, Skeleton, useTheme } from '../../ui';
+import { motion, radius, space, type } from '../../theme';
+import { PageBlocks } from './PageBlocks';
+import { usePage } from './PageScreen';
+
+// The site's home, section for section: the "book with an extra ..." word wheel (night, stay, guest, day, km, smile, O,
+// then BOOOK), then every section of the home page as native blocks. Under reduced motion the wheel shows the end state.
+const WORDS = ['night', 'stay', 'guest', 'day', 'km', 'smile', 'O'];
+const SLOT = 64;
+
+function Wheel() {
+  const { c, reduce } = useTheme();
+  const [step, setStep] = useState(reduce ? WORDS.length : 0);
+  const y = useRef(new Animated.Value(reduce ? WORDS.length : 0)).current;
+  const reveal = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduce) return;
+    const id = setInterval(() => setStep((s) => Math.min(s + 1, WORDS.length)), 1200);
+    return () => clearInterval(id);
+  }, [reduce]);
+  useEffect(() => {
+    const ease = Easing.bezier(0.4, 0, 0.2, 1);
+    Animated.timing(y, { toValue: step, duration: motion.t3 * 2, easing: ease, useNativeDriver: true }).start();
+    if (step >= WORDS.length) Animated.timing(reveal, { toValue: 1, duration: 600, easing: ease, useNativeDriver: true }).start();
+  }, [step, y, reveal]);
+  const done = step >= WORDS.length;
+  return (
+    <View accessible accessibilityLabel="Book with an extra night, stay, guest, day, km, smile, BOOOK" style={{ backgroundColor: c.ink, borderRadius: radius.outer, paddingVertical: space.xl, paddingHorizontal: space.l, gap: space.s, overflow: 'hidden' }}>
+      <Text style={{ fontSize: type.display, fontWeight: '800', color: c.onInk }}>book</Text>
+      <Animated.Text style={{ fontSize: type.small, letterSpacing: 2, textTransform: 'uppercase', color: c.onInk, opacity: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] }) }}>with an extra</Animated.Text>
+      <View style={{ height: SLOT, overflow: 'hidden' }}>
+        <Animated.View style={{ transform: [{ translateY: y.interpolate({ inputRange: [0, WORDS.length], outputRange: [0, -SLOT * WORDS.length] }) }], opacity: reveal.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
+          {WORDS.map((w) => <Text key={w} style={{ height: SLOT, fontSize: 52, lineHeight: SLOT, fontWeight: '800', color: c.accent }}>{w}</Text>)}
+        </Animated.View>
+        <Animated.Text style={{ position: 'absolute', fontSize: 52, lineHeight: SLOT, fontWeight: '800', color: c.accent, opacity: reveal }}>BOOOK</Animated.Text>
+      </View>
+      {done ? null : <Text style={{ fontSize: type.small, color: c.onInk, opacity: 0.4 }}>BOOOK</Text>}
+    </View>
+  );
+}
+
+export function HomeScreen({ go }: { go: (href: string) => void }) {
+  const { c } = useTheme();
+  const { doc, err, busy, load } = usePage('/');
+  return (
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.xl, paddingBottom: space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
+      <Reveal><Wheel /></Reveal>
+      {err && doc ? <Note kind="warn">{err.offline ? 'No connection. Showing the copy saved on this phone.' : err.text}</Note> : null}
+      {!doc && !err ? <Skeleton lines={5} /> : null}
+      {!doc && err ? <View style={{ gap: space.m }}><Empty title={err.offline ? 'No connection' : 'The home page could not load'} body={err.text} /><Button title="Try again" onPress={load} busy={busy} /></View> : null}
+      {doc ? <PageBlocks blocks={doc.blocks} go={go} /> : null}
+    </ScrollView>
+  );
+}
