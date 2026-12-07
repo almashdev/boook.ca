@@ -53,8 +53,8 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 
 1. Early each month our Finance team checks and sends your statement for the month before: the stays that ended, the fee, damage guests paid for, expenses and the amount for you.
 2. Open **Statements** to read it. Press **Print or save as PDF** to keep a copy.
-3. Open **Payouts** and press **Set up payouts** once. You type your bank details on our payment provider's secure page; BOOOK never sees your account number.
-4. Each statement is paid to your payout account a few days after it is sent. Until your account is ready our Finance team pays you by bank transfer.
+3. Open **Payouts** and press **Save bank account** once. Type the name on the account and its institution, transit and account numbers. We keep the number encrypted and show only the last four digits.
+4. Our Finance team verifies the account with you, then approves each payout. A statement is paid to your account a few days after it is sent. Until the account is verified our Finance team pays you by bank transfer.
 
 > Watch out: When expenses in a month are more than your share, the difference carries to your next statement.
 
@@ -81,5 +81,5 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 | "Before sending it" with a list | Add what is listed, then press **Send for review** again |
 | "Set the nightly price between your lowest and highest price" | Change the price or your limits |
 | "The agreement changed while it was open" | Reload the page and read the newest text |
-| A payout did not go through | Open **Payouts** and press **Finish setting up payouts** |
+| A payout did not go through | Open **Payouts** and check the bank account is the right one, then press **Replace bank account** |
 | No sign-in link arrives | Check spam; the link goes only to an address with an account |

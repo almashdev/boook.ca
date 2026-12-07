@@ -19,7 +19,7 @@ export const STAFF: Record<string, string> = {
 };
 export const CREW: Record<string, string> = { turnovers: 'turnover', 'turnovers/[id]': 'turnover', checkins: 'checkin-visit', 'checkins/[id]': 'checkin-visit', alerts: 'getting-started', bug: 'trouble', guide: 'getting-started', academy: 'getting-started', 'academy/[slug]': 'getting-started', pay: 'getting-started' };
 export const ADMIN: Record<string, string> = {
-  '': 'getting-started', listings: 'listings', 'listings/[id]': 'listings', taxes: 'taxes', seo: 'seo', settings: 'settings', staff: 'settings', health: 'trouble', 'self-healing': 'self-healing', logs: 'trouble', email: 'trouble',
+  '': 'getting-started', listings: 'listings', 'listings/[id]': 'listings', taxes: 'taxes', payouts: 'payouts', seo: 'seo', settings: 'settings', staff: 'settings', health: 'trouble', 'self-healing': 'self-healing', logs: 'trouble', email: 'trouble',
   academy: 'academy', deck: 'getting-started', investors: 'academy', kpis: 'settings', rewards: 'settings', terms: 'terms'
 };
 export const OWNER: Record<string, string> = {

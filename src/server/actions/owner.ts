@@ -3,6 +3,7 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { addressKey } from '@almash/kit/security';
+import { encryptField, fieldKeysFromEnv, last4 } from '@almash/kit/security';
 import { normalisePhone } from '@almash/kit/track';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import type { DbFn } from '@/lib/db/types';
@@ -94,4 +95,14 @@ export async function payoutCheck() {
   const who = await rpc<{ party_id: string; account_id: string | null } | null>('payout_who', { p_session: g.session });
   if (who) await payoutRefresh(who);
   redirect('/owner/payouts');
+}
+
+/** The owner's bank account for payouts. The number is encrypted here before it reaches the database; only the last four digits are ever shown again. */
+export async function bankSave(f: FormData) {
+  const digits = s(f, 'account_no').replace(/\D/g, '');
+  let enc = '';
+  if (digits.length >= 7 && digits.length <= 12) {
+    try { enc = await encryptField(digits, fieldKeysFromEnv(process.env)); } catch { redirect(back('/owner/payouts', `error=${encodeURIComponent('Bank details cannot be saved right now. Please try again later.')}`)); }
+  }
+  return run('/owner/payouts', 'owner_bank_save', { account_holder: s(f, 'holder'), institution_no: s(f, 'institution_no'), transit_no: s(f, 'transit_no'), account_no: enc, account_last4: enc ? last4(digits) : '' });
 }

@@ -15,7 +15,7 @@ export default async function OwnerHome({ searchParams }: { searchParams: Promis
           <ul className="grid gap-3">
             {h.to_sign.map((a) => <li key={a.token} className="flex flex-wrap items-center justify-between gap-2"><span>Sign the {a.title.toLowerCase()}{a.listing ? ` for ${a.listing}` : ''}</span><Link className={btnGold} href={`/owner/agreements/${a.token}`}>Read and sign</Link></li>)}
             {h.properties.length === 0 && <li className="flex flex-wrap items-center justify-between gap-2"><span>Add your first property. Start with its address.</span><Link className={btnGold} href="/owner/properties/new">Add a property</Link></li>}
-            {!h.payouts_ready && <li className="flex flex-wrap items-center justify-between gap-2"><span>Set up your payout account so statements are paid to you.</span><Link className={btnLine} href="/owner/payouts">Set up payouts</Link></li>}
+            {!h.payouts_ready && <li className="flex flex-wrap items-center justify-between gap-2"><span>Add your bank account so statements are paid to you.</span><Link className={btnLine} href="/owner/payouts">Set up payouts</Link></li>}
           </ul>
         </Box>)}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
