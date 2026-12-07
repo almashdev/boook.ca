@@ -23,7 +23,9 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "NSFaceIDUsageDescription": "BOOOK uses Face ID to unlock your account on this phone."
+        "NSFaceIDUsageDescription": "BOOOK uses Face ID to unlock your account on this phone.",
+        "NSCameraUsageDescription": "BOOOK uses the camera to take photos for your stay, property or turnover.",
+        "NSPhotoLibraryUsageDescription": "BOOOK reads photos you choose to attach to a stay, property or issue."
       },
       "googleServicesFile": "./GoogleService-Info.plist"
     },
@@ -36,12 +38,12 @@
       },
       "permissions": [
         "USE_BIOMETRIC",
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "CAMERA"
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.CAMERA"
+        "android.permission.READ_EXTERNAL_STORAGE"
       ],
       "intentFilters": [
         {
@@ -84,7 +86,8 @@
         {
           "faceIDPermission": "BOOOK uses Face ID to unlock your account on this phone."
         }
-      ]
+      ],
+      "expo-image-picker"
     ],
     "extra": {
       "apiBase": "https://boook.ca/api/m/v1",
