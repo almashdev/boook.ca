@@ -1,0 +1,5 @@
+Boook is a property rental service in Ontario, Canada. Guests find a place, request dates, get an offer, sign and pay on the site. The stay is a real-world service, so in-app purchase does not apply.
+
+Native features to try: Places and a place's page, Stays (check-in details show only for a signed, paid stay inside the check-in window; the demo stay is set up that way), Updates, phone alerts (Settings, Turn alerts on, Send a test alert), face or fingerprint unlock and account deletion (Settings).
+
+A demo account for the review goes in the stores' sign-in fields at submission. Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).
