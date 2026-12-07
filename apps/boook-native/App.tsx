@@ -71,7 +71,7 @@ function Root() {
     const s = AppState.addEventListener('change', (a) => { if (a === 'active') unlock().then((ok) => { if (!ok) setState('locked'); }); });
     return () => s.remove();
   }, [state]);
-  if (state === 'loading') return <Screen><Skeleton rows={4} /></Screen>;
+  if (state === 'loading') return <Screen><Skeleton lines={4} /></Screen>;
   if (state === 'update') return <Screen><H1>Update BOOOK</H1><Button title="Open the store" onPress={() => Linking.openURL(`${SITE}/app`)} /></Screen>;
   if (state === 'out') return <SignIn onDone={check} link={link} />;
   if (state === 'locked') return <Screen><H1>BOOOK is locked</H1><Button title="Unlock" onPress={check} /></Screen>;

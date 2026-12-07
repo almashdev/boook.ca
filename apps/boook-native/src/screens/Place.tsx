@@ -12,7 +12,7 @@ export function Place({ slug }: { slug: string }) {
   const [p, setP] = useState<Detail | null>(null); const [err, setErr] = useState<string | null>(null);
   useEffect(() => { api.place(slug).then((r) => (r.ok ? setP(r.data as Detail) : setErr(r.error))); }, [slug]);
   if (err) return <Screen><Note kind="bad">{err}</Note></Screen>;
-  if (!p) return <Screen><Skeleton rows={1} height={260} /><Skeleton rows={3} height={24} /></Screen>;
+  if (!p) return <Screen><Skeleton lines={1} /><Skeleton lines={3} /></Screen>;
   return (
     <ScrollView><Screen>
       {p.images?.[0] ? <Image source={{ uri: p.images[0].startsWith('http') ? p.images[0] : `${SITE}${p.images[0]}` }} accessibilityIgnoresInvertColors accessibilityLabel={`Photo of ${p.title}`} alt={`Photo of ${p.title}`} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 8 }} /> : null}

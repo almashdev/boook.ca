@@ -14,7 +14,7 @@ export function Stay({ number }: { number: string }) {
   const load = useCallback(async () => { const r = await api.stay(number); if (r.ok) setS(r.data); else setErr(r.error); }, [number]);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
   if (err) return <Screen><Note kind="bad">{err}</Note></Screen>;
-  if (!s) return <Screen><Skeleton rows={4} height={64} /></Screen>;
+  if (!s) return <Screen><Skeleton lines={4} /></Screen>;
   const open = s.ops?.charges.filter((c) => c.status === 'proposed' && !c.answered_at) ?? [];
   async function send(charge: string, agree: boolean) {
     if (!agree && answer.trim().length < 20) { setMsg({ kind: 'bad', text: 'Say in a few sentences why the charge is not right (at least 20 characters).' }); return; }

@@ -39,7 +39,7 @@ export function Settings({ signedOut }: { signedOut: () => void }) {
         </Card>
         <Card>
           <P>What we send you</P>
-          {p === null ? <Skeleton rows={3} height={40} /> : p.types.map((t) => (
+          {p === null ? <Skeleton lines={3} /> : p.types.map((t) => (
             <View key={t.code} style={{ gap: space.xs }}>
               <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{t.label}{t.locked ? ' (always on)' : ''}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.l }}>

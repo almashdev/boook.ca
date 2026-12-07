@@ -13,11 +13,11 @@ export function Updates() {
   return (
     <Screen>
       {err ? <Note kind="bad">{err}</Note> : null}
-      {rows === null ? <Skeleton rows={5} height={64} /> : (
+      {rows === null ? <Skeleton lines={5} /> : (
         <FlatList data={rows} keyExtractor={(r) => String(r.id)} contentContainerStyle={{ gap: space.m }} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
           ListEmptyComponent={<Empty title="All caught up" body="Offers, bookings, check-in details and payouts show here as they happen." />}
           renderItem={({ item, index }) => (
-            <Enter index={index}>
+            <Enter i={index}>
               <Pressable accessibilityRole={item.url ? 'link' : undefined} style={{ minHeight: HIT }} onPress={() => item.url && Linking.openURL(item.url.startsWith('http') ? item.url : `${SITE}${item.url}`)}>
                 <Card><Text numberOfLines={3} style={{ fontSize: 16, fontWeight: item.read ? '500' : '700', color: c.text }}>{item.title}</Text>{item.body ? <P quiet>{item.body}</P> : null}</Card>
               </Pressable>

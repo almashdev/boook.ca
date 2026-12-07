@@ -14,11 +14,11 @@ export function Stays({ open }: { open: (number: string) => void }) {
   return (
     <Screen>
       {err ? <Note kind="bad">{err}</Note> : null}
-      {rows === null ? <Skeleton rows={4} height={80} /> : (
+      {rows === null ? <Skeleton lines={4} /> : (
         <FlatList data={rows} keyExtractor={(r) => r.number} contentContainerStyle={{ gap: space.m }} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
           ListEmptyComponent={<Empty title="No stays yet" body="When you ask for dates, your request and then your stay show here." />}
           renderItem={({ item, index }) => (
-            <Enter index={index}>
+            <Enter i={index}>
               <Pressable accessibilityRole="button" style={{ minHeight: HIT }} onPress={() => open(item.number)}>
                 <Card>
                   <Text numberOfLines={2} style={{ fontSize: 17, fontWeight: '700', color: c.text }}>{item.listing}</Text>
