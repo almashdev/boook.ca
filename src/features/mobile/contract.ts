@@ -5,11 +5,11 @@
 // app opens the emailed sign-in link. It travels as a bearer token; cookies are never read on these routes, so a
 // cross-site page cannot ride a browser session into them. There is no JWT, so no algorithm to confuse.
 
-import { ROUTES as CONTENT } from './routes/content';
-import { ROUTES as FLOWS } from './routes/flows';
-import { ROUTES as ACCOUNT } from './routes/account';
-import { ROUTES as STAFF } from './routes/staff';
-import { ROUTES as ADMIN } from './routes/admin';
+import { ROUTES as CONTENT } from './routes/content.ts';
+import { ROUTES as FLOWS } from './routes/flows.ts';
+import { ROUTES as ACCOUNT } from './routes/account.ts';
+import { ROUTES as STAFF } from './routes/staff.ts';
+import { ROUTES as ADMIN } from './routes/admin.ts';
 
 export const MOBILE_API_VERSION = 1;
 /** The oldest app build this server still serves; an older app shows "Update BOOOK". */
