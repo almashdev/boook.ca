@@ -6,7 +6,7 @@ goes. Nothing here goes into the code: keys and files go into GitHub's secrets o
 
 | What | Cost | Time |
 | --- | --- | --- |
-| D-U-N-S number for Almash Corp | Free | Up to 5 business days (sometimes 14) |
+| D-U-N-S number for Almash Inc. | Free | Up to 5 business days (sometimes 14) |
 | Apple Developer Program, as an organization | US$99 a year | 1 to 3 days after the D-U-N-S number |
 | Google Play Console, as an organization | US$25 once | A few days (identity check) |
 | Firebase project (push alerts) | Free | 15 minutes |
@@ -14,12 +14,12 @@ goes. Nothing here goes into the code: keys and files go into GitHub's secrets o
 | Apple review, Google review | Free | Apple 1 to 3 days; Google's first review up to 7 days |
 
 One thing to know first: Apple shows the legal name of the company that enrolls as the app's seller, so the App Store
-will show **Almash Corp** under the app (Apple does not accept a trade name there). Google Play shows the
+will show **Almash Inc.** under the app (Apple does not accept a trade name there). Google Play shows the
 developer name you type, so it can say **Boook**.
 
 ## 1. D-U-N-S number
 
-1. Open Apple's lookup: https://developer.apple.com/enroll/duns-lookup/ and search for Almash Corp at the
+1. Open Apple's lookup: https://developer.apple.com/enroll/duns-lookup/ and search for Almash Inc. at the
    company's mailing address.
 2. Found: note the 9-digit number. Not found: submit the form on the same page; Dun & Bradstreet emails the number.
 3. Use the same legal name and address everywhere below, exactly as D&B has them.
@@ -80,7 +80,7 @@ developer name you type, so it can say **Boook**.
 On your Mac (Java's `keytool` comes with Android Studio, or `brew install openjdk`):
 
 ```
-keytool -genkeypair -v -keystore boook-upload.jks -alias boook-upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Boook, O=Almash Corp, L=Toronto, ST=Ontario, C=CA"
+keytool -genkeypair -v -keystore boook-upload.jks -alias boook-upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Boook, O=Almash Inc., L=Toronto, ST=Ontario, C=CA"
 ```
 
 It asks for a password twice: use a long one and save it, with the `.jks` file, in your password manager. Google signs
