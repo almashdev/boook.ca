@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cleanPath, htmlToDoc, resolveHref, resolveImage } from './blocks.ts';
+
+const O = 'https://boook.ca';
+const doc = (h: string, p = '/about') => htmlToDoc(h, p, O);
+
+test('cleanPath allows content paths only and refuses tricks', () => {
+  assert.equal(cleanPath('/about/'), '/about');
+  assert.equal(cleanPath('/'), '/');
+  assert.equal(cleanPath('/in/toronto?x=1#y'), '/in/toronto');
+  for (const bad of ['//evil.com', 'https://evil.com/about', '/admin', '/api/m/v1/me', '/account', '/about/../admin', '/about\\x', '/%2e%2e/admin', '/partners/portal/1/2', 'about', 5, null, '/a'.repeat(120)]) assert.equal(cleanPath(bad), null, String(bad));
+});
+test('scripts, styles, forms, header, footer and hidden parts are dropped', () => {
+  const d = doc('<html><body><header><p>MENU</p></header><main><script>alert(1)</script><style>p{}</style><p>Hi <b>there</b></p><form><p>FORM</p></form><div aria-hidden="true"><p>HID</p></div></main><footer><p>FOOT</p></footer></body></html>');
+  assert.deepEqual(d.blocks, [{ type: 'paragraph', runs: [{ t: 'Hi there' }] }]);
+});
+test('headings, lists, links and entities', () => {
+  const d = doc('<main><h1>About BOOOK</h1><p>Lead text.</p><h2>For &amp; guests</h2><p>See <a href="/faq">the FAQ</a> or <a href="https://boook.ca/guide/">guide</a> or <a href="javascript:x()">bad</a>.</p><ul><li>One</li><li>Two <a href="mailto:a@example.test">mail</a></li></ul><ol><li>First</li></ol></main>');
+  assert.equal(d.blocks[0]!.type, 'hero');
+  assert.deepEqual(d.blocks[0], { type: 'hero', title: 'About BOOOK', sub: 'Lead text.' });
+  assert.deepEqual(d.blocks[1], { type: 'heading', level: 2, text: 'For & guests' });
+  const p = d.blocks[2] as { runs: Array<{ t: string; href?: string }> };
+  assert.deepEqual(p.runs.filter((r) => r.href).map((r) => r.href), ['/faq', '/guide']);
+  assert.equal(p.runs.map((r) => r.t).join(''), 'See the FAQ or guide or bad.');
+  assert.equal((d.blocks[3] as { items: unknown[] }).items.length, 2);
+  assert.equal((d.blocks[4] as { ordered: boolean }).ordered, true);
+});
+test('tables, faq (details) and images', () => {
+  const d = doc('<main><img src="/_next/image?url=%2Fimg%2Fa.jpg&w=640&q=75" alt="A car"><table><thead><tr><th>Plan</th><th>Fee</th></tr></thead><tbody><tr><td>One</td><td>10%</td></tr></tbody></table><details><summary>Can I cancel?</summary><p>Yes, see <a href="/cancellation-policy">policy</a>.</p></details><details><summary>Deposit?</summary><p>Held.</p></details><img src="data:image/gif;base64,AAA"><img src="/x.svg"></main>');
+  assert.deepEqual(d.blocks[0], { type: 'image', src: 'https://boook.ca/img/a.jpg', alt: 'A car' });
+  assert.deepEqual(d.blocks[1], { type: 'table', head: ['Plan', 'Fee'], rows: [['One', '10%']] });
+  const f = d.blocks[2] as { type: string; items: Array<{ q: string }> };
+  assert.equal(f.type, 'faq'); assert.deepEqual(f.items.map((i) => i.q), ['Can I cancel?', 'Deposit?']);
+  assert.equal(d.blocks.length, 3);
+});
+test('link cards, breadcrumb and call to action', () => {
+  const d = doc('<main><nav aria-label="Breadcrumb"><a href="/">Home</a> / <span aria-current="page">About</span></nav><a href="/cars"><img src="/c.jpg" alt=""><h3>Cars</h3><p>Rent a car</p></a><a href="/boats"><h3>Boats</h3></a><h2>Start Earning</h2><p>For owners</p><p><a href="/owners">For Owners</a></p></main>');
+  assert.deepEqual(d.blocks[0], { type: 'breadcrumb', items: [{ label: 'Home', href: '/' }, { label: 'About' }] });
+  const c = d.blocks[1] as { type: string; cards: Array<{ title: string; href: string; image?: string }> };
+  assert.equal(c.type, 'link-cards'); assert.equal(c.cards.length, 2); assert.equal(c.cards[0]!.image, 'https://boook.ca/c.jpg');
+  assert.deepEqual(d.blocks[2], { type: 'cta', title: 'Start Earning', text: 'For owners', label: 'For Owners', href: '/owners' });
+});
+test('title, description and size caps', () => {
+  const d = doc('<html><head><title>About | BOOOK</title><meta name="description" content="Words &amp; more"></head><main><p>x</p></main></html>');
+  assert.equal(d.title, 'About'); assert.equal(d.description, 'Words & more');
+  const big = doc(`<main>${'<p>row</p>'.repeat(1000)}</main>`);
+  assert.equal(big.blocks.length, 400); assert.equal(big.truncated, true);
+  assert.doesNotThrow(() => doc('<main><p>unclosed <a href="/x"><div><<>'.repeat(50)));
+});
+test('hrefs and images resolve against the own origin only', () => {
+  assert.equal(resolveHref('../faq', '/in/toronto', O), '/faq');
+  assert.equal(resolveHref('https://evil.example/x', '/', O), 'https://evil.example/x');
+  assert.equal(resolveHref('http://evil.example/x', '/', O), null);
+  assert.equal(resolveHref('#top', '/', O), null);
+  assert.equal(resolveImage('/a.png', O), 'https://boook.ca/a.png');
+  assert.equal(resolveImage('javascript:1', O), null);
+});
