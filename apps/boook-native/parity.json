@@ -1,1 +1,21 @@
-{}
+{
+  "/admin": "AdminListings",
+  "/admin/academy": "AdminAcademy",
+  "/admin/deck": "AdminDeck",
+  "/admin/email": "AdminEmailLog",
+  "/admin/health": "AdminHealth",
+  "/admin/investors": "AdminInvestors",
+  "/admin/kpis": "AdminKpis",
+  "/admin/listings": "AdminListings",
+  "/admin/listings/[id]": "AdminListingEdit",
+  "/admin/logs": "AdminLogs",
+  "/admin/payouts": "AdminPayouts",
+  "/admin/rewards": "AdminRewards",
+  "/admin/self-healing": "AdminSelfHealing",
+  "/admin/seo": "AdminSeo",
+  "/admin/settings": "AdminSettings",
+  "/admin/staff": "AdminStaff",
+  "/admin/taxes": "AdminTaxes",
+  "/admin/terms": "AdminTerms",
+  "/break-glass": "AdminBreakGlass"
+}
