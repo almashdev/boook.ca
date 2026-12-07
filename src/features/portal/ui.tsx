@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { CREW_PAGES, ROLE_LABEL, type Role } from '@/server/session';
 import { StaffGuide } from '@/features/guide-me/Help';
+import { WhatsNew } from '@/features/whats-new/WhatsNew';
 import { LiveRefresh } from './LiveRefresh';
 import { StuckHelp } from '@/features/help/StuckHelp';
 import { Assistant } from '@/features/assistant/Assistant';
@@ -32,7 +33,7 @@ export function Shell({ role, current, children }: { role: Role; current: string
       <header className="bg-[var(--black)] text-[var(--white)]">
         <div className="mx-auto max-w-7xl px-4 py-3 flex items-center justify-between gap-4">
           <Link href={role === 'crew' ? '/staff/turnovers' : '/staff'} className="font-bold tracking-[0.3em]">BOO<span className="text-[var(--accent)]">O</span>K <span className="font-normal tracking-normal text-white/60 text-sm">{ROLE_LABEL[role]}</span></Link>
-          <span className="flex items-center gap-4"><StaffGuide role={role} /><form action="/sso/logout" method="post"><button className="text-sm text-white/80 underline">Sign out</button></form></span>
+          <span className="flex items-center gap-4"><WhatsNew /><StaffGuide role={role} /><form action="/sso/logout" method="post"><button className="text-sm text-white/80 underline">Sign out</button></form></span>
         </div>
         <nav aria-label="Portal" className="portal-nav mx-auto max-w-7xl px-4 flex flex-wrap gap-1">
           {NAV.filter((n) => (role === 'crew' ? CREW_PAGES.includes(n.href) : !n.roles || n.roles.includes(role))).map((n) => {
