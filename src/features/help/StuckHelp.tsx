@@ -134,8 +134,8 @@ export function StuckHelp({ role }: { role?: string | null }) {
   if (!help) return null;
   return (<>
     {shown && !panel && (
-      <section role="region" aria-label="Help with this page" data-stuck-ui data-testid="stuck-prompt"
-        className="fixed z-50 bottom-4 left-4 right-4 sm:left-auto sm:w-96 bg-[var(--black)] text-[var(--white)] p-4 shadow-lg">
+      <section role="region" aria-label="Help with this page" data-stuck-ui data-testid="stuck-prompt" data-ak-card=""
+        className="z-50 sm:w-96 bg-[var(--black)] text-[var(--white)] p-4 shadow-lg">
         <p className="font-semibold mb-2">Need a hand with {shown.name}?</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={`${btn} bg-[var(--accent)] text-[var(--black)]`} onClick={openGuide} data-testid="stuck-guide">Open the guide section</button>
@@ -144,7 +144,7 @@ export function StuckHelp({ role }: { role?: string | null }) {
         </div>
       </section>)}
     {panel && (
-      <aside role="dialog" aria-modal="false" aria-labelledby="stk-title" data-stuck-ui data-testid="stuck-panel"
+      <aside role="dialog" aria-modal="false" aria-labelledby="stk-title" data-ak-panel="" data-stuck-ui data-testid="stuck-panel"
         className="fixed z-50 bg-[var(--bg)] text-[var(--text)] border-l border-[var(--line)] shadow-xl inset-x-0 bottom-0 max-h-[70vh] sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[28rem] sm:max-h-none flex flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-[var(--line)]">
           <button type="button" ref={closeBtn} className={`${btn} bg-[var(--black)] text-[var(--white)]`} onClick={close} data-testid="stuck-back">Back to what I was doing</button>
