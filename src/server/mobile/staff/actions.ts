@@ -1,0 +1,123 @@
+import type { Role } from './doc.ts';
+
+// Every write the staff screens can make. Each one maps to ONE door call (staff_do or admin_do) with the same name and
+// the same parameters as the site's server action in src/server/actions/staff.ts. The body is cut down to the listed
+// keys (nothing else reaches the database), the role is checked here and again by the database door, and a "money"
+// action also needs a fresh second step (kit moneyAllowed) before the call is made.
+type T = 's' | 'b' | 'n' | 'l' | 'o';
+export type Spec = { call: 'staff_do' | 'admin_do'; name: string; roles?: readonly Role[]; money?: boolean; keys: Record<string, T>; fixed?: Record<string, unknown>; after?: string };
+const keys = (s: string): Record<string, T> => Object.fromEntries(s.split(',').filter(Boolean).map((x) => x.trim().split(':') as [string, T]));
+const ADMIN: readonly Role[] = ['admin'];
+const FIN: readonly Role[] = ['admin', 'finance'];
+const NOCREW: readonly Role[] = ['admin', 'sales', 'guest_support', 'operations', 'finance'];
+const S = (name: string, k: string, o: Partial<Spec> = {}): Spec => ({ call: 'staff_do', name, keys: keys(k), ...o });
+const D = (name: string, k: string, o: Partial<Spec> = {}): Spec => ({ call: 'admin_do', name, roles: ADMIN, keys: keys(k), ...o });
+const LEDGER = Array.from({ length: 8 }, (_, i) => `account_${i + 1}:s,debit_${i + 1}:s,credit_${i + 1}:s`).join(',');
+
+export const ACTIONS: Record<string, Spec> = {
+  booking_status: S('booking_status', 'id:s,status:s,reply:s', { roles: NOCREW, after: 'booking_status' }),
+  booking_note: S('booking_note', 'id:s,text:s', { roles: NOCREW }),
+  booking_create: S('booking_create', 'listing_id:s,name:s,email:s,phone:s,check_in:s,check_out:s,guests:s,message:s', { roles: NOCREW }),
+  block_add: S('block_add', 'listing_id:s,from:s,to:s,reason:s', { roles: NOCREW }),
+  block_remove: S('block_remove', 'id:s', { roles: NOCREW }),
+  lead_assign: S('lead_assign', 'id:s,staff_id:s', { roles: NOCREW }),
+  lead_note: S('lead_note', 'id:s,text:s', { roles: NOCREW }),
+  lead_status: S('lead_status', 'id:s,status:s,next_step:s', { roles: NOCREW }),
+  lead_merge: S('lead_merge', 'keep:s,other:s', { roles: NOCREW }),
+  todo_close: S('todo_close', 'id:s,note:s', { roles: NOCREW }),
+  todo_snooze: S('todo_snooze', 'id:s', { roles: NOCREW }),
+  alerts_read: S('alerts_read', 'id:s'),
+  bug_report: S('bug_report', 'page:s,body:s'),
+  bug_close: D('bug_close', 'id:s,status:s'),
+  offer_send: S('offer_send', 'id:s,discount:s,discount_label:s,code:s,message:s,hours:s', { roles: NOCREW, after: 'offer_send' }),
+  offer_withdraw: S('offer_withdraw', 'id:s', { roles: NOCREW }),
+  sign_paper: S('sign_paper', 'id:s,name:s', { roles: NOCREW, after: 'sign_paper' }),
+  payment_manual: S('payment_manual', 'id:s,amount:s,method:s,note:s,kind:s', { roles: FIN, money: true, after: 'payment_manual' }),
+  refund: S('refund', 'id:s,amount:s,note:s', { roles: FIN, money: true, after: 'refund' }),
+  stay_cancel: S('stay_cancel', 'id:s,reason:s,by_us:b', { roles: NOCREW, after: 'stay_cancel' }),
+  stay_move: S('stay_move', 'id:s,listing_id:s,reason:s', { roles: ['admin', 'operations', 'guest_support'], after: 'stay_move' }),
+  deposit_release: S('deposit_release', 'payment_id:s', { roles: FIN, money: true, after: 'deposit_release' }),
+  check_in: S('check_in', 'id:s', { roles: NOCREW }),
+  check_out: S('check_out', 'id:s', { roles: NOCREW }),
+  id_review: S('id_review', 'id:s,approve:b,reason:s', { roles: ['admin', 'guest_support', 'operations'], after: 'id_review' }),
+  turnover_assign: S('turnover_assign', 'id:s,staff_id:s', { roles: ['admin', 'operations', 'guest_support'], after: 'turnover_assign' }),
+  turnover_start: S('turnover_start', 'id:s', { roles: ['admin', 'operations', 'guest_support', 'crew'] }),
+  turnover_check: S('turnover_check', 'id:s,i:n,done:b,problem:b,note:s', { roles: ['admin', 'operations', 'guest_support', 'crew'] }),
+  turnover_done: S('turnover_done', 'id:s,damage:b,notes:s', { roles: ['admin', 'operations', 'guest_support', 'crew'] }),
+  checkin_book: S('checkin', 'id:s,at:s', { roles: ['admin', 'operations', 'guest_support', 'crew'], fixed: { op: 'book' } }),
+  checkin_skip: S('checkin', 'id:s,reason:s', { roles: ['admin', 'operations', 'guest_support', 'crew'], fixed: { op: 'skip' } }),
+  checkin_complete: S('checkin', 'id:s,checklist:o,damage_found:b,notes:s', { roles: ['admin', 'operations', 'guest_support', 'crew'], fixed: { op: 'complete' } }),
+  checkin_settings: D('checkin_settings', 'enabled:b,min_nights:n,interval_days:n,lead_days:n,day_start:n,day_end:n,photo_min:n,checklist:l'),
+  charge_add: S('charge_add', 'id:s,kind:s,units:s,amount:s,reason:s', { roles: ['admin', 'guest_support', 'operations', 'finance'] }),
+  charge_evidence: S('charge_evidence', 'charge_id:s,label:s', { roles: ['admin', 'guest_support', 'operations', 'finance'], fixed: { kind: 'note' } }),
+  charge_decide: S('charge_decide', 'charge_id:s,decision:s,amount:s,note:s', { roles: FIN, money: true, after: 'charge_decide' }),
+  tip_share_paid: S('tip_share_paid', 'id:s,ref:s', { roles: FIN, money: true }),
+  claim_add: S('claim_add', 'booking_id:s,amount:s,reason:s,outside_ref:s', { roles: FIN }),
+  claim_send: S('claim_send', 'id:s', { roles: FIN }),
+  claim_settle: S('claim_settle', 'id:s,outcome:s,amount:s,reference:s,note:s', { roles: FIN, money: true }),
+  issue_update: S('issue_update', 'id:s,status:s,reply:s', { roles: ['admin', 'guest_support', 'operations'] }),
+  maint_add: S('maint_add', 'listing_id:s,turnover_id:s,issue_id:s,title:s,detail:s,kind:s,priority:s,due_on:s,every_days:s', { roles: ['admin', 'operations', 'guest_support'] }),
+  maint_update: S('maint_update', 'id:s,status:s,due_on:s,priority:s', { roles: ['admin', 'operations'] }),
+  maint_done: S('maint_done', 'id:s,note:s,cost:s,charge_owner:b', { roles: ['admin', 'operations'] }),
+  review_reply: S('review_reply', 'id:s,reply:s', { roles: ['admin', 'guest_support'] }),
+  review_add: S('review_add', 'listing_id:s,source:s,rating:s,author:s,body:s,url:s,stayed_on:s', { roles: ['admin', 'guest_support'] }),
+  review_hide: D('review_hide', 'id:s,hide:b,reason:s'),
+  chat_reply: S('chat_reply', 'id:s,body:s', { roles: ['admin', 'guest_support', 'sales', 'operations'], after: 'chat_reply' }),
+  chat_close: S('chat_close', 'id:s', { roles: ['admin', 'guest_support', 'sales', 'operations'], after: 'chat_close' }),
+  owner_approve: S('owner_approve', 'lead_id:s,name:s,email:s,phone:s,company:s', { roles: ['admin', 'sales'], after: 'owner_approve' }),
+  owner_update: D('owner_update', 'id:s,fee_pct:s,fee_reason:s,status:s,company:s,notes:s'),
+  owner_nudge: S('owner_nudge', 'listing_id:s', { roles: ['admin', 'sales', 'guest_support'] }),
+  owner_stage_override: D('owner_stage_override', 'listing_id:s,code:s,status:s,note:s'),
+  agreement_remind: S('agreement_remind', 'owner_id:s', { roles: ['admin', 'sales', 'guest_support'] }),
+  agreement_send: S('agreement_send', 'owner_id:s,listing_id:s,fee_pct:s,reason:s', { roles: ['admin', 'sales'] }),
+  listing_review: S('listing_review', 'id:s,decision:s,note:s', { roles: ['admin', 'operations'] }),
+  photo_change: S('photo_change', 'listing_id:s,photo_id:s,action:s', { roles: ['admin', 'operations'], after: 'photo_change' }),
+  drive_import: S('drive_import', 'listing_id:s,link:s', { roles: ['admin', 'operations'] }),
+  statement_build: S('statement_build', 'owner_id:s,period:s', { roles: FIN }),
+  statement_send: S('statement_send', 'id:s,note:s', { roles: FIN, money: true }),
+  statement_void: S('statement_void', 'id:s,reason:s', { roles: FIN }),
+  expense_add: S('expense_add', 'listing_id:s,amount:s,category:s,note:s,spent_on:s,charge_owner:b,paid_with:s', { roles: ['admin', 'finance', 'operations'] }),
+  expense_void: S('expense_void', 'id:s', { roles: FIN }),
+  reimbursement_decide: S('reimbursement_decide', 'id:s,decision:s,reason:s', { roles: FIN, money: true }),
+  payout_hold: S('payout_hold', 'id:s,hold:b,reason:s', { roles: FIN }),
+  payout_manual: S('payout_manual', 'id:s,reference:s', { roles: FIN, money: true }),
+  partner_add: S('partner_add', 'lead_id:s,name:s,email:s,phone:s,kind:s,business:s', { roles: ['admin', 'sales'], after: 'partner' }),
+  partner_newkey: S('partner_newkey', 'id:s', { roles: ['admin', 'sales'], after: 'partner' }),
+  partner_update: D('partner_update', 'id:s,status:s,guest_pct:s,owner_bounty:s'),
+  commission_decide: S('commission_decide', 'id:s,decision:s,reason:s', { roles: FIN, money: true }),
+  commission_approve: D('commission_approve', 'month:s,staff_id:s', { money: true }),
+  commission_pay: S('commission_pay', 'ids:l,method:s,reference:s', { roles: FIN, money: true }),
+  offline_decide: D('offline_decide', 'id:s,approve:b,note:s'),
+  refund_decide: D('refund_decide', 'id:s,approve:b,reason:s', { money: true, after: 'refund_decide' }),
+  credit_set: D('credit_set', 'id:s,staff_id:s,reason:s'),
+  payroll: S('payroll', 'step:s,id:s,start:s,end:s,line_id:s,hours:s,adjust:s,adjust_note:s,method:s,reference:s', { roles: FIN, money: true }),
+  company: S('company', 'step:s,month:s,note:s', { roles: FIN }),
+  ledger_entry: S('ledger_entry', `action:s,id:s,posted_on:s,memo:s,ref:s,${LEDGER}`, { roles: FIN, money: true }),
+  ledger_period: S('ledger_period', 'action:s,month:s', { roles: FIN }),
+  social: S('social', 'do:s,id:s,month:s,caption:s,url:s', { roles: ['admin', 'sales'] }),
+  terms_ack: S('terms_ack', 'id:n')
+};
+
+const UUID = /^[0-9a-f-]{36}$/;
+/** Cuts a client body down to the listed keys and types. Returns the parameters, or the words to show when one is wrong. */
+export function readParams(spec: Spec, body: unknown): { ok: true; p: Record<string, unknown> } | { ok: false; error: string } {
+  const b = (body && typeof body === 'object' && !Array.isArray(body) ? body : {}) as Record<string, unknown>;
+  const p: Record<string, unknown> = {};
+  for (const [k, t] of Object.entries(spec.keys)) {
+    const v = b[k];
+    if (t === 's') p[k] = typeof v === 'string' ? v.trim().slice(0, 4000) : typeof v === 'number' ? String(v) : '';
+    else if (t === 'b') p[k] = v === true || v === 'true' || v === 'on';
+    else if (t === 'n') { const n = typeof v === 'number' ? v : Number(typeof v === 'string' ? v : ''); p[k] = Number.isFinite(n) ? n : 0; }
+    else if (t === 'l') {
+      const arr = Array.isArray(v) ? v : typeof v === 'string' ? v.split('\n') : [];
+      p[k] = arr.filter((x): x is string => typeof x === 'string').map((x) => x.trim()).filter(Boolean).slice(0, 200);
+      if (k === 'ids' && (p[k] as string[]).some((x) => !UUID.test(x))) return { ok: false, error: 'Pick the lines to pay and try again.' };
+    } else {
+      const o = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+      p[k] = Object.fromEntries(Object.entries(o).slice(0, 60).filter(([x, y]) => typeof y === 'boolean' && x.length <= 300));
+    }
+  }
+  return { ok: true, p: { ...p, ...(spec.fixed ?? {}) } };
+}
+export const roleOk = (spec: Spec, role: Role): boolean => !spec.roles || spec.roles.includes(role);
+export const MONEY_ACTIONS = Object.entries(ACTIONS).filter(([, s]) => s.money).map(([k]) => k);

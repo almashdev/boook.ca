@@ -1,0 +1,55 @@
+// The screen document the staff handlers send and the app draws (apps/boook-native/src/screens/Staff). Pure data and
+// pure helpers: no server or database import, so node --test runs it and the app imports its types.
+export type Tone = 'plain' | 'gold' | 'dark' | 'warn';
+export type Opt = { value: string; label: string };
+export type Val = string | number | boolean | string[];
+export type FieldKind = 'text' | 'long' | 'number' | 'date' | 'datetime' | 'email' | 'phone' | 'url' | 'select' | 'switch' | 'checks';
+export type Field = { name: string; label: string; kind: FieldKind; options?: Opt[]; value?: Val; required?: boolean; min?: number; max?: number; hint?: string };
+/** A button. `do` names a write in actions.ts; `p` is what it sends; `fields` open a sheet to fill first; `confirm` asks first. */
+export type Act = { do: string; label: string; p?: Record<string, Val>; fields?: Field[]; confirm?: string; tone?: 'primary' | 'quiet'; money?: boolean };
+export type Badge = { t: string; tone?: Tone };
+export type Item = { key: string; title: string; sub?: string; meta?: string; badges?: Badge[]; go?: string; acts?: Act[] };
+export type Block =
+  | { t: 'card'; title?: string; warn?: boolean; body: Block[] }
+  | { t: 'text'; text: string; quiet?: boolean }
+  | { t: 'kv'; rows: Array<[string, string]> }
+  | { t: 'stats'; items: Array<{ k: string; v: string; go?: string }> }
+  | { t: 'list'; empty: string; items: Item[] }
+  | { t: 'chips'; items: Array<{ label: string; go: string; on?: boolean }> }
+  | { t: 'form'; title?: string; fields: Field[]; act: Act }
+  | { t: 'acts'; items: Act[] }
+  | { t: 'files'; ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' }
+  | { t: 'chat'; items: Array<{ key: string; mine: boolean; who: string; body: string; at: string }> }
+  | { t: 'nights'; days: string[]; rows: Array<{ key: string; title: string; cells: Array<'' | 'stay' | 'confirmed' | 'block' | 'clash'>; note?: string }> }
+  | { t: 'link'; label: string; go: string };
+export type PullAct = { id: string; label: string; go?: string; act?: Act };
+export type Doc = { path: string; title: string; lead?: string; badges?: Badge[]; blocks: Block[]; pull?: PullAct[]; search?: boolean; refresh_s?: number };
+
+export type Role = 'admin' | 'sales' | 'guest_support' | 'operations' | 'finance' | 'crew';
+export const ROLES: readonly Role[] = ['admin', 'sales', 'guest_support', 'operations', 'finance', 'crew'];
+export const isRole = (v: unknown): v is Role => typeof v === 'string' && (ROLES as readonly string[]).includes(v);
+
+// ---- helpers the page builders share
+export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ');
+export const dollars = (cents: number | null | undefined, exact = true): string => { const c = cents ?? 0; const d = exact || c % 100 !== 0 ? 2 : 0; return `$${(c / 100).toLocaleString('en-CA', { maximumFractionDigits: d, minimumFractionDigits: d })}`; };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Dec 7, 14:05" in Toronto time, the same words as the site (dayClock). */
+export function when(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return '';
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t).map((x) => [x.type, x.value]));
+  return `${MON[Number(p.month) - 1]} ${Number(p.day)}, ${p.hour}:${p.minute}`;
+}
+export const statusTone = (s: string): Tone => (['confirmed', 'won', 'completed', 'done', 'checked_in'].includes(s) ? 'dark' : ['requested', 'new', 'offered', 'needs_info', 'quoted'].includes(s) ? 'gold' : ['declined', 'cancelled', 'lost', 'spam', 'failed'].includes(s) ? 'warn' : 'plain');
+export const badge = (t: string, tone: Tone = 'plain'): Badge => ({ t, tone });
+export const card = (title: string | undefined, ...body: Array<Block | null | false | undefined>): Block => ({ t: 'card', ...(title ? { title } : {}), body: body.filter(Boolean) as Block[] });
+export const warnCard = (title: string | undefined, ...body: Array<Block | null | false | undefined>): Block => ({ ...(card(title, ...body) as Extract<Block, { t: 'card' }>), warn: true });
+export const text = (s: string, quiet = false): Block => ({ t: 'text', text: s, ...(quiet ? { quiet } : {}) });
+export const kv = (rows: Array<[string, string | number | null | undefined]>): Block => ({ t: 'kv', rows: rows.filter(([, v]) => v !== null && v !== undefined && String(v) !== '').map(([k, v]) => [k, String(v)] as [string, string]) });
+export const list = (empty: string, items: Item[]): Block => ({ t: 'list', empty, items });
+export const form = (fields: Field[], act: Act, title?: string): Block => ({ t: 'form', ...(title ? { title } : {}), fields, act });
+export const acts = (...items: Array<Act | null | false | undefined>): Block => ({ t: 'acts', items: items.filter(Boolean) as Act[] });
+export const f = (name: string, label: string, kind: FieldKind = 'text', o: Partial<Field> = {}): Field => ({ name, label, kind, ...o });
+export const opts = (...pairs: Array<string | [string, string]>): Opt[] => pairs.map((x) => (typeof x === 'string' ? { value: x, label: words(x) } : { value: x[0], label: x[1] }));
+export const ok = (path: string) => `/staff/${path}`.replace(/\/+$/, '');
