@@ -3,7 +3,7 @@ import { Animated, Easing, Pressable, Text, TextInput, View } from 'react-native
 import { Pressy, useTheme } from '../../ui';
 import { HIT, motion, radius, space, type } from '../../theme';
 import type { CalculatorData } from '../../api-content';
-import { clampNum, DEFAULT_TIERS, feePct, money, property, vehicle, type Tier } from './calc';
+import { DEFAULT_TIERS, feePct, money, property, vehicle, type Tier } from './calc';
 import { Slider } from './Slider';
 
 // "What could you be earning?" of the site's home page, native: the same two tabs, inputs, fee bands and result rows,

@@ -165,7 +165,6 @@ export function SignaturePad({ value, onChange, label = 'Draw your signature' }:
   useEffect(() => { live.current = value; box.current = size; }, [value, size]);
   const pt = (x: number, y: number): [number, number] => [Math.min(1, Math.max(0, x / box.current.w)), Math.min(1, Math.max(0, y / box.current.h))];
   // The responder is made once; its handlers read the latest strokes and size through refs, only when a finger moves.
-  // eslint-disable-next-line react-hooks/refs
   const [pan] = useState(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false,
     onPanResponderGrant: (e) => { if (live.current.length < 40) onChange([...live.current, [pt(e.nativeEvent.locationX, e.nativeEvent.locationY)]]); },
