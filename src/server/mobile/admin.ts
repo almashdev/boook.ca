@@ -1,7 +1,8 @@
 import 'server-only';
 import { open, seal, newSession } from '@almash/kit/sso';
 import { addressKey } from '@almash/kit/security';
-import { adminRead, adminSaveInvestor, adminSendLink, adminSaveDocument, adminArchive } from '@almash/kit/investor';
+import { signFileUrl } from '@almash/kit/storage';
+import { adminRead, validLink, adminSaveInvestor, adminSendLink, adminSaveDocument, adminArchive } from '@almash/kit/investor';
 import { parseAdminChange, learnError } from '@almash/kit/learn';
 import type { DeckUpdate } from '@almash/kit/learn';
 import { rpc } from '@/lib/db/repo';
@@ -11,11 +12,12 @@ import { learn } from '@/features/learn/server';
 import { investorDeps } from '../investor';
 import { cacheStats } from '../page-cache';
 import { door, type Staff } from '../session';
-import { env, rateIp } from '../env';
+import { env, origin, rateIp } from '../env';
 import { staffFrom } from './staff/auth';
 import { breakGlassSignIn, hubReachable } from '../break-glass';
 import type { Handler } from './kit';
 import { makeAdminHandlers, type AdminDeps } from './admin/core';
+import { gscNativeStart } from './admin/gsc-server';
 
 const BG_MINUTES = 30;
 /**
@@ -54,6 +56,15 @@ const deps: AdminDeps = {
   },
   investorRead: (staff) => adminRead(investorDeps(), staff),
   investorDo: (op, staff, f) => ({ saveInvestor: adminSaveInvestor, sendLink: adminSendLink, saveDocument: adminSaveDocument, archive: adminArchive })[op](investorDeps(), staff, f),
+  // The state names this app session (its token hash, or the break-glass session id) so the callback can find it without a cookie.
+  gscStart: (st) => { const s = st as Staff & { token_hash?: string }; return gscNativeStart({ staff: s.id, sid: s.sid, th: s.token_hash ?? '' }); },
+  // As the site's /admin/investors/version/[id]: the database asks for an Admin, a PDF gets a 5-minute signed link.
+  investorVersion: async (staff, version) => {
+    const v = await investorDeps().call<{ version_id: string; file_kind: string; link_url: string | null } | null>('admin_version', { staff, version }).catch(() => null);
+    if (!v) return null;
+    if (v.file_kind === 'link') return v.link_url && validLink(v.link_url) ? { kind: 'link', url: v.link_url } : null;
+    return { kind: 'pdf', url: `${origin()}${await signFileUrl(investorDeps().fileSecret, 'GET', v.version_id, { ttlSeconds: 300, base: '/investor/file' })}` };
+  },
   hubUp: hubReachable,
   // The same checks as src/app/break-glass/sign-in/route.ts: ten tries an hour per address, the hub must be down, the
   // account's own lock, password and six-digit code; a 30 minute second-step session.

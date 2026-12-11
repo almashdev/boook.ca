@@ -16,6 +16,8 @@ function setup(staff: StaffLike | null) {
     learnSave: async (_s, f) => { forms.push({ op: 'learn', f }); return { ok: true }; },
     investorRead: async () => ({ library: { kinds: [] }, investors: [] }),
     investorDo: async (op, _s, f) => { forms.push({ op, f }); return { ok: true, message: 'Saved.' }; },
+    gscStart: () => 'https://accounts.google.com/o/oauth2/v2/auth?state=n1.x',
+    investorVersion: async (_s, v) => (v === '11111111-1111-1111-1111-111111111111' ? { kind: 'pdf', url: 'https://x.test/investor/file/v?exp=1&sig=s' } : null),
     hubUp: async () => false,
     breakGlass: async (_r, password) => (password === 'good' ? { ok: true, token: 't'.repeat(40), minutes: 30 } : { ok: false, error: 'The password or the code is not right.', status: 403 })
   };
@@ -145,4 +147,42 @@ test('break-glass is public, needs both fields, and passes a refusal through', a
   assert.equal((await h['POST /admin/break-glass/sign-in']!(post('x', { password: 'bad', code: '123456' }))).status, 403);
   const ok = await h['POST /admin/break-glass/sign-in']!(post('x', { password: 'good', code: '123456' }));
   assert.equal(((await ok.json()) as { data: { expires_in_minutes: number } }).data.expires_in_minutes, 30);
+});
+test('Search Console connect returns only the consent address, to an Admin', async () => {
+  const { h } = setup({ id: 'a1', role: 'admin' });
+  const r = await h['POST /admin/seo/connect']!(post('/admin/seo/connect', {}));
+  assert.equal(r.status, 200);
+  assert.match(((await r.json()) as { data: { url: string } }).data.url, /^https:\/\/accounts\.google\.com\//);
+});
+function upload(parts: Record<string, string | Blob>, headers: Record<string, string> = {}) {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(parts)) f.set(k, v);
+  const req = new Request('https://x.test/api/m/v1/admin/investors/upload', { method: 'POST', body: f, headers });
+  return { req, url: new URL(req.url), id: null };
+}
+test('a PDF upload reaches the same save function with only the known fields and the file; the person comes from the session', async () => {
+  const { h, forms } = setup({ id: 'a1', role: 'admin' });
+  const pdf = new Blob(['%PDF-1.7 test'], { type: 'application/pdf' });
+  const r = await h['POST /admin/investors/upload']!(upload({ title: 'Plan', kind: 'business_plan', staff: 'evil', link_url: 'https://a.test', file: pdf }));
+  assert.equal(r.status, 200);
+  const f = forms[0]!;
+  assert.equal(f.op, 'saveDocument');
+  assert.deepEqual([...f.f.keys()].sort(), ['file', 'kind', 'title']);
+  assert.equal(await (f.f.get('file') as Blob).text(), '%PDF-1.7 test');
+});
+test('an upload with no file, no multipart body or a body over the cap is refused before the save', async () => {
+  const { h, forms } = setup({ id: 'a1', role: 'admin' });
+  assert.equal((await h['POST /admin/investors/upload']!(upload({ title: 'Plan' }))).status, 400);
+  await assert.rejects(h['POST /admin/investors/upload']!(post('/admin/investors/upload', { title: 'x' })), SyntaxError); // the dispatcher answers 400
+  const big = new Blob([new Uint8Array(21 * 1024 * 1024)]);
+  const r = await h['POST /admin/investors/upload']!(upload({ title: 'Plan', file: big }));
+  assert.equal(r.status, 413);
+  assert.equal(forms.length, 0);
+});
+test('a version opens through a short signed link; an unknown or malformed id is 404', async () => {
+  const { h } = setup({ id: 'a1', role: 'admin' });
+  const ok = await h['GET /admin/investors/version/:id']!(get('/admin/investors/version/x', '11111111-1111-1111-1111-111111111111'));
+  assert.deepEqual(((await ok.json()) as { data: unknown }).data, { kind: 'pdf', url: 'https://x.test/investor/file/v?exp=1&sig=s' });
+  assert.equal((await h['GET /admin/investors/version/:id']!(get('/admin/investors/version/x', '22222222-2222-2222-2222-222222222222'))).status, 404);
+  assert.equal((await h['GET /admin/investors/version/:id']!(get('/admin/investors/version/x', 'nope'))).status, 404);
 });
