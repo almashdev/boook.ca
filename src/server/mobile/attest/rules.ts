@@ -17,7 +17,8 @@ export function readProof(v: unknown): Proof | null {
 }
 
 /** Setting `app_attest`: "on", "off" or "auto" (on on the live site, off elsewhere). An unreadable setting counts as "auto". */
-export const attestRequired = (setting: unknown, production: boolean): boolean => (setting === 'on' ? true : setting === 'off' ? false : production);
+/** `live` is true unless APP_ENV is explicitly dev, test or staging: a missing or misspelled value counts as live, so the check fails closed. */
+export const attestRequired = (setting: unknown, live: boolean): boolean => (setting === 'on' ? true : live);
 
 export const REFUSED = 'We could not confirm this is the BOOOK app on your phone. Update BOOOK from the store, then try again.';
 export const UNAVAILABLE = 'This check is not ready yet. Please try again later or write to us by email.';

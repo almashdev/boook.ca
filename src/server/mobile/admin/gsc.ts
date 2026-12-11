@@ -7,7 +7,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 export const GSC_STATE_PREFIX = 'n1.';
 export const GSC_STATE_MINUTES = 10;
 export const GSC_DEEP_LINK = 'boook://admin-seo-connected';
-export type GscBind = { staff: string; sid: string; th: string };
+export type GscBind = { staff: string; sid: string };
 export type GscState = GscBind & { nonce: string; exp: number };
 export type GscResult = 'ok' | 'failed' | 'scope' | 'vault';
 
@@ -27,7 +27,7 @@ export function readGscState(secret: string, state: unknown, now = Date.now()): 
   if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
   try {
     const s = JSON.parse(Buffer.from(body, 'base64url').toString()) as Partial<GscState>;
-    if (typeof s.staff !== 'string' || typeof s.sid !== 'string' || typeof s.th !== 'string' || typeof s.nonce !== 'string' || typeof s.exp !== 'number') return null;
+    if (typeof s.staff !== 'string' || typeof s.sid !== 'string' || typeof s.nonce !== 'string' || typeof s.exp !== 'number') return null;
     return s.exp >= Math.floor(now / 1000) ? (s as GscState) : null;
   } catch { return null; }
 }

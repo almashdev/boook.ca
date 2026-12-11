@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gscDeepLink, mintGscState, readGscState } from './gsc.ts';
 
-const SECRET = 's'.repeat(40), BIND = { staff: 'staff-1', sid: 'sid-1', th: 'a'.repeat(64) };
+const SECRET = 's'.repeat(40), BIND = { staff: 'staff-1', sid: 'sid-1' };
 test('a minted state reads back with the session it was bound to', () => {
   const m = mintGscState(SECRET, BIND, 1_000_000);
   const r = readGscState(SECRET, m.state, 1_000_000);
-  assert.equal(r?.staff, 'staff-1'); assert.equal(r?.th, BIND.th); assert.equal(r?.nonce, m.nonce);
+  assert.equal(r?.staff, 'staff-1'); assert.equal(r?.sid, BIND.sid); assert.equal(r?.nonce, m.nonce);
 });
 test('two states never share a nonce', () => assert.notEqual(mintGscState(SECRET, BIND).nonce, mintGscState(SECRET, BIND).nonce));
 test('a changed, foreign, expired or wrongly signed state is refused', () => {

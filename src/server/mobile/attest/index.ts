@@ -8,12 +8,12 @@ import { attestRequired, type Proof } from './rules';
 
 // App attestation for the native app's public forms: the phone proves it is the real app, bound to a one-use nonce.
 // Real checks need the env vars in docs/apps/attestation.md; outside production ATTEST_FAKE=1 swaps in the fake.
-const fake = () => env('ATTEST_FAKE') === '1' && !isProduction();
+const fake = () => env('ATTEST_FAKE') === '1' && ['dev', 'development', 'test'].includes(env('APP_ENV') ?? '');
 const OK = 'fake-ok';
 
 export async function required(): Promise<boolean> {
   const s = await rpc<unknown>('setting', { p_key: 'app_attest' }).catch(() => null);
-  return attestRequired(s, isProduction());
+  return attestRequired(s, !['dev', 'development', 'test', 'staging'].includes(env('APP_ENV') ?? ''));
 }
 
 export async function issueNonce(): Promise<{ nonce: string; expires_in: number; play_project: string | null }> {

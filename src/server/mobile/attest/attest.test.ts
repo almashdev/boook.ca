@@ -52,7 +52,7 @@ test('a form proof is read by shape and the setting decides when it is needed', 
   assert.ok(readProof({ platform: 'ios', nonce: NONCE, key_id: 'abcd+/=', assertion: 'QUJD' }));
   assert.ok(readProof({ platform: 'android', nonce: NONCE, token: 'a.b-c_d' }));
   for (const bad of [null, 'x', [], { platform: 'ios', nonce: 'short', key_id: 'a', assertion: 'b' }, { platform: 'web', nonce: NONCE }, { platform: 'android', nonce: NONCE, token: '' }]) assert.equal(readProof(bad), null);
-  assert.deepEqual([attestRequired('on', false), attestRequired('off', true), attestRequired('auto', true), attestRequired('auto', false), attestRequired(null, true)], [true, false, true, false, true]);
+  assert.deepEqual([attestRequired('on', false), attestRequired('off', true), attestRequired('auto', true), attestRequired('auto', false), attestRequired(null, true)], [true, true, true, false, true]);
 });
 test('the nonce route is public and limited, and the register route too', () => {
   for (const p of ['/attest/nonce', '/attest/register']) { const r = MOBILE_ROUTES.find((x) => x.path === p); assert.ok(r && r.auth === 'public' && r.perMinute > 0); }

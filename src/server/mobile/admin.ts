@@ -56,8 +56,8 @@ const deps: AdminDeps = {
   },
   investorRead: (staff) => adminRead(investorDeps(), staff),
   investorDo: (op, staff, f) => ({ saveInvestor: adminSaveInvestor, sendLink: adminSendLink, saveDocument: adminSaveDocument, archive: adminArchive })[op](investorDeps(), staff, f),
-  // The state names this app session (its token hash, or the break-glass session id) so the callback can find it without a cookie.
-  gscStart: (st) => { const s = st as Staff & { token_hash?: string }; return gscNativeStart({ staff: s.id, sid: s.sid, th: s.token_hash ?? '' }); },
+  // The state names this session's id (never its token) so the callback can check it is still open without a cookie.
+  gscStart: (st) => gscNativeStart({ staff: st.id, sid: (st as Staff).sid }),
   // As the site's /admin/investors/version/[id]: the database asks for an Admin, a PDF gets a 5-minute signed link.
   investorVersion: async (staff, version) => {
     const v = await investorDeps().call<{ version_id: string; file_kind: string; link_url: string | null } | null>('admin_version', { staff, version }).catch(() => null);

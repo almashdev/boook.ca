@@ -6,7 +6,7 @@ import { env } from '../../env';
 import { mintGscState, readGscState, type GscResult } from './gsc';
 
 /** The consent URL for an Admin who is signed in in the app. Null when Google is not set up or the secret is missing. */
-export function gscNativeStart(bind: { staff: string; sid: string; th: string }): string | null {
+export function gscNativeStart(bind: { staff: string; sid: string }): string | null {
   const secret = env('SESSION_SECRET');
   return secret ? gscConsentUrl(gscConfig(), mintGscState(secret, bind).state) : null;
 }
@@ -22,9 +22,8 @@ export async function gscNativeFinish(state: string, code: string | null): Promi
   if (!s || !code) return 'failed';
   const fresh = await rpc<boolean>('rate_check', { p_key: `gsc-native:${s.nonce}`, p_max: 1, p_window: '10 minutes' }).catch(() => false);
   if (!fresh) return 'failed';
-  const live = s.th
-    ? await rpc<{ staff_id: string; role: string } | null>('staff_app_open', { p_token_hash: s.th }).then((r) => !!r && r.staff_id === s.staff && r.role === 'admin').catch(() => false)
-    : await rpc<boolean>('session_ok', { p_sid: s.sid, p_staff: s.staff }).catch(() => false);
+  // the state names only the (non-secret) session id; the Admin check is in app.gsc_connect
+  const live = await rpc<boolean>('session_ok', { p_sid: s.sid, p_staff: s.staff }).catch(() => false);
   if (!live) return 'failed';
   try {
     const got = await gscExchange(gscConfig(), code);
