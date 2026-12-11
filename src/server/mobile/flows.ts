@@ -14,9 +14,8 @@ import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings
 import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from '../stays';
 import { settleCard } from '../actions/pay';
 import type { Ctx, Handler } from './kit';
-import { body, fail, json, S } from './kit';
-import { proofOk, required as attestOn } from './attest/index';
-import { readProof, REFUSED } from './attest/rules';
+import { body, fail, json, parseBody, S } from './kit';
+import { attestOn, proofOk, REFUSED } from './attest';
 import { agreementTokenOk, bodyUpTo, dayOk, formOk, gridPath, offerTokenOk, paymentIdOk, payStep, readSign, slugOk, tipBackOk, type PayStep } from './flows/rules';
 
 // Native API handlers for the flows slice, keyed 'METHOD /path' like the routes in src/features/mobile/routes/flows.ts.
@@ -92,8 +91,11 @@ export const HANDLERS: Record<string, Handler> = {
   'POST /forms/:id': async (c) => {
     if (!formOk(c.id)) return fail('not_found', 'Not found.', 404);
     if (!(await within(`m:form:${await addr(c.req)}`, 10, '1 hour'))) return fail('rate', 'Too many tries. Wait a while.', 429);
-    const b = await body(c.req);
-    if (await attestOn()) { const proof = readProof(b.attest); if (!proof || !(await proofOk(proof))) return fail('refused', REFUSED, 403); }
+    // the exact body string is kept: the proof is bound to its hash
+    const raw = await c.req.text();
+    if (raw.length > 16 * 1024) return fail('bad_request', 'That request could not be read.', 400);
+    if (await attestOn() && !(await proofOk(c.req, raw))) return fail('refused', REFUSED, 403);
+    const b = parseBody(raw);
     const input = cleanInput({ ...b, form: c.id, path: typeof b.path === 'string' ? b.path : undefined, origin: { utm_source: 'boook_app', landing: typeof b.path === 'string' ? b.path.slice(0, 120) : 'app' } });
     try { return json({ ok: true, data: await capture(input, { ip: c.ip, visitor: null }, { app: true }) }); }
     catch (e) { if (e instanceof FormProblem) return fail('bad_request', e.message, 400); throw e; }
