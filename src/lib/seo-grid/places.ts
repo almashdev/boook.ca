@@ -19,7 +19,7 @@ export interface PlaceIndex {
   around(p: Place, n?: number): Array<{ name: string; km: number }>;
 }
 
-const dir = () => path.join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
+export const dir = () => path.join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
 let cache: PlaceIndex | null = null;
 const OSM = 9_000_000_000;
 /** The credit line a page owes for the place data it shows. */
