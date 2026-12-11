@@ -17,7 +17,7 @@ export function PhotoPicker({ files, setFiles, many = true, label = 'Add photos'
   async function add(camera: boolean) { const r = await pickPhotos({ camera, many }); if (!r.ok) return setErr(r.error); setErr(null); setFiles(many ? [...files, ...r.files].slice(0, 20) : r.files.slice(0, 1)); }
   return (
     <View style={{ gap: space.s }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{files.map((f, i) => <Image key={i} source={{ uri: f.uri }} accessibilityLabel={`Photo ${i + 1}`} style={{ width: 72, height: 72, borderRadius: 8 }} />)}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{files.map((f, i) => <Image key={i} source={{ uri: f.uri }} accessibilityLabel={`Photo ${i + 1}`} alt={`Photo ${i + 1}`} style={{ width: 72, height: 72, borderRadius: 8 }} />)}</View>
       {err ? <P>{err}</P> : null}
       <Button kind="quiet" title={`${label}: take a photo`} onPress={() => add(true)} /><Button kind="quiet" title={`${label}: choose from my library`} onPress={() => add(false)} />
       {files.length ? <Button kind="quiet" title="Clear" onPress={() => setFiles([])} /> : null}
@@ -27,7 +27,7 @@ export function PhotoPicker({ files, setFiles, many = true, label = 'Add photos'
 const form = (kv: Record<string, string>, files: Array<[string, Picked]>) => { const f = new FormData(); for (const [k, v] of Object.entries(kv)) f.append(k, v); for (const [k, p] of files) addFile(f, k, p); return f; };
 
 export function CheckinDetails({ s }: { s: StayFull }) {
-  const [m, setM, note] = useMsg();
+  const [m, , note] = useMsg();
   const rows: Array<[string, string | null | undefined]> = s.checkin ? [['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', s.checkin.check_in_time], ['Check-out by', s.checkin.check_out_time]] : [];
   return (
     <Section title="Check-in details">

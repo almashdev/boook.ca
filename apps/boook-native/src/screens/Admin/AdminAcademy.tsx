@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import type { AdminProps } from './kit';
 import { Badge, Button, Flag, Line, ListPage, M, N, P, Say, Section, T, sure, useAct, useForm } from './kit';
 import type { Academy } from '../../api-admin';
-import { matches, optionsOk, passPctOk, scenesText, when } from './logic';
+import { matches, optionsOk, passPctOk, scenesText } from './logic';
 import { space } from '../../theme';
 
 export function AcademySetup({ api }: AdminProps) {

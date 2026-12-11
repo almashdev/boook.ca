@@ -11,7 +11,7 @@ export type Terms = { id: number; title: string; summary: string; url: string };
 export type DataCheck = { code: string; level: 'block' | 'warn'; title: string; body: string; fix?: 'name' | 'phone'; url?: string };
 
 export function TermsSheet({ terms, done }: { terms: Terms | null; done: () => void }) {
-  const [msg, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg); const { ext } = useNav();
+  const [, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg); const { ext } = useNav();
   if (!terms) return null;
   return (
     <Sheet open onClose={() => {}} title="We've updated our terms">
@@ -25,7 +25,7 @@ export function TermsSheet({ terms, done }: { terms: Terms | null; done: () => v
 }
 
 function CheckCard({ c, done }: { c: DataCheck; done: () => void }) {
-  const [value, setValue] = useState(''); const [msg, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg);
+  const [value, setValue] = useState(''); const [, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg);
   async function save() {
     const v = c.fix === 'phone' ? checkPhone(value) : checkName(value);
     if (!v.ok) return setMsg({ kind: 'bad', text: v.error });

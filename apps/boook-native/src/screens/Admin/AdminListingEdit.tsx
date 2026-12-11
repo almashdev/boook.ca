@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import type { ListingPage } from '../../api-admin';
 import type { AdminProps } from './kit';
 import { Button, Choice, Flag, H1, Line, M, N, Note, P, Say, Section, Skeleton, T, useAct, useForm, useLoad, Screen, sure } from './kit';
-import { dollars, feedUrlOk, listingBody, listingForm, when } from './logic';
+import { feedUrlOk, listingBody, listingForm, when } from './logic';
 import { space } from '../../theme';
 
 const CATS: Array<[string, string]> = [['property', 'Property'], ['vehicle', 'Vehicle'], ['boat', 'Boat'], ['club', 'Club & Lounge'], ['event', 'Event']];
