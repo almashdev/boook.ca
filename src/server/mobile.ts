@@ -12,9 +12,10 @@ import { HANDLERS as FLOWS } from './mobile/flows';
 import { HANDLERS as ACCOUNT } from './mobile/account';
 import { HANDLERS as STAFF } from './mobile/staff';
 import { HANDLERS as ADMIN } from './mobile/admin';
+import { HANDLERS as ATTEST } from './mobile/attest';
 import { json, fail, body, S, type Ctx, type Handler, type Me } from './mobile/kit';
 const HANDLERS: Record<string, Handler> = {
-  ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN,
+  ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST,
   'GET /meta': async () => json({ ok: true, data: { version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: origin(), help: `${origin()}/faq`, privacy: `${origin()}/privacy`, terms: `${origin()}/terms`, delete_account: `${origin()}/account` } }),
   'POST /auth/start': async ({ req }) => {
     const email = foldEmail((await body(req)).email);

@@ -27,7 +27,10 @@
         "NSCameraUsageDescription": "BOOOK uses the camera to take photos for your stay, property or turnover.",
         "NSPhotoLibraryUsageDescription": "BOOOK reads photos you choose to attach to a stay, property or issue."
       },
-      "googleServicesFile": "./GoogleService-Info.plist"
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "entitlements": {
+        "com.apple.developer.devicecheck.appattest-environment": "production"
+      }
     },
     "android": {
       "package": "ca.boook.app",

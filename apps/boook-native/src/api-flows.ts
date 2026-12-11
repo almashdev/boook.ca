@@ -32,13 +32,18 @@ export type Stroke = Array<[number, number]>;
 export type Signing = { name: string; agree: boolean; strokes: Stroke[] };
 export type FormId = 'stay_request' | 'contact' | 'owner_application';
 
-export function createFlowsApi(c: Client) {
+/** `prove` gives the app attestation for a public form (src/attest.ts); without it forms go without a proof. */
+export function createFlowsApi(c: Client, prove?: () => Promise<{ ok: true; proof: unknown } | { ok: false; error: string }>) {
   return {
     site: () => c.get<SiteFacts>('/flows/site'),
     book: () => c.get<BookList>('/book'),
     listing: (slug: string) => c.get<Listing>(`/book/${seg(slug)}`),
     quote: (slug: string, checkIn: string, checkOut: string, guests: number) => c.get<Quote>(`/book/${seg(slug)}/quote${query({ check_in: checkIn, check_out: checkOut, guests })}`),
-    send: (form: FormId, body: Record<string, unknown>) => c.post<Sent>(`/forms/${form}`, body),
+    send: async (form: FormId, body: Record<string, unknown>): Promise<Answer<Sent>> => {
+      const a = prove ? await prove() : null;
+      if (a && !a.ok) return { ok: false, error: a.error, code: 'refused' };
+      return c.post<Sent>(`/forms/${form}`, a && a.proof ? { ...body, attest: a.proof } : body);
+    },
     request: (token: string) => c.get<RequestView>(`/requests/${seg(token)}`),
     offer: (token: string, pay?: 'etransfer') => c.get<Offer>(`/offers/${seg(token)}${query({ pay })}`),
     sign: (token: string, s: Signing) => c.post<{ signed: true; pay: PayStep }>(`/offers/${seg(token)}/sign`, s),
