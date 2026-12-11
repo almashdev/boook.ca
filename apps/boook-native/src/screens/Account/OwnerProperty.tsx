@@ -14,7 +14,7 @@ function PropertyPhoto({ id, alt }: { id: string; alt: string }) {
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => { account.photo(id).then((r) => { if (r.ok) setUri(`data:${r.data.content_type ?? 'image/jpeg'};base64,${r.data.b64}`); }); }, [id]);
   const { c } = useTheme();
-  return <View style={{ aspectRatio: 4 / 3, backgroundColor: c.surface, borderRadius: 10, overflow: 'hidden' }}>{uri ? <Image source={{ uri }} accessibilityLabel={alt} style={{ flex: 1 }} resizeMode="cover" /> : null}</View>;
+  return <View style={{ aspectRatio: 4 / 3, backgroundColor: c.surface, borderRadius: 10, overflow: 'hidden' }}>{uri ? <Image source={{ uri }} accessibilityLabel={alt} alt={alt} style={{ flex: 1 }} resizeMode="cover" /> : null}</View>;
 }
 function Steps({ t }: { t: Track }) {
   const cur = t.stages.find((s) => s.state === 'current'); const action = actionWords(cur, 'owner');
@@ -66,7 +66,7 @@ export function OwnerProperty({ id }: { id: string }) {
         </Section>) : null}
       {p.status === 'live' ? (
         <Section title="Guest QR code">
-          <P quiet>Every guest can scan your property's code to add a car, a boat or jet ski, tickets or a chauffeur to their stay. It is on your listing page. Print the sign for the property or show it on a screen.</P>
+          <P quiet>Every guest can scan your property&apos;s code to add a car, a boat or jet ski, tickets or a chauffeur to their stay. It is on your listing page. Print the sign for the property or show it on a screen.</P>
           <Button kind="quiet" title="Open the printable sign" onPress={() => go({ portal: 'owner', screen: 'sign', id })} />
           {v.referrals ? <P quiet>{`Scans: ${v.referrals.scans30} in the last 30 days, ${v.referrals.scans} in all. Choices opened: ${['cars:Car rentals', 'boats:Boat and jet ski rentals', 'tickets:Tickets', 'chauffeur:Chauffeur service'].map((x) => { const [k, t] = x.split(':'); return `${t!.toLowerCase()} ${v.referrals!.clicks[k!] ?? 0}`; }).join(', ')}.`}</P> : null}
         </Section>) : null}

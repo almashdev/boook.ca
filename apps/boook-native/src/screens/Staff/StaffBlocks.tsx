@@ -4,7 +4,7 @@ import type { Act, Badge as B, Block, Field, Item } from '../../../../../src/ser
 import { staffApi } from '../../api-staff';
 import { Badge, Button, Card, Field as Input, H2, Note, P, Row, Sheet, Pressy, useTheme } from '../../ui';
 import { HIT, space } from '../../theme';
-import { CELL, bodyFor, firstError, goTarget, initialValues, isUpload, type Values } from './logic';
+import { CELL, firstError, goTarget, initialValues, isUpload, type Values } from './logic';
 import { pickPhotos, photosAvailable } from './photos';
 
 export type Run = { open: (path: string) => void; act: (a: Act, v: Values) => Promise<string | null>; refresh: () => void };
@@ -114,7 +114,7 @@ function ItemRow({ it, run }: { it: Item; run: Run }) {
 function Files({ ids, alt, base }: { ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' }) {
   const [src, setSrc] = useState<Record<string, { uri: string; headers?: Record<string, string> }>>({});
   useEffect(() => { let live = true; Promise.all(ids.map(async (id) => [id, await staffApi.fileSource(id, base)] as const)).then((e) => { if (live) setSrc(Object.fromEntries(e)); }); return () => { live = false; }; }, [ids, base]);
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{ids.map((id, i) => src[id] ? <Image key={id} source={src[id]} accessibilityLabel={`${alt} ${i + 1}`} style={{ width: 160, height: 160, borderRadius: 6 }} /> : <View key={id} style={{ width: 160, height: 160 }} />)}</ScrollView>;
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{ids.map((id, i) => src[id] ? <Image key={id} source={src[id]} accessibilityLabel={`${alt} ${i + 1}`} alt={`${alt} ${i + 1}`} style={{ width: 160, height: 160, borderRadius: 6 }} /> : <View key={id} style={{ width: 160, height: 160 }} />)}</ScrollView>;
 }
 
 export function BlockView({ b, run }: { b: Block; run: Run }) {

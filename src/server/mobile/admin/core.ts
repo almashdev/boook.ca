@@ -21,6 +21,10 @@ export interface AdminDeps {
   learnSave: (staff: string, f: FormData) => Promise<{ ok: true } | { ok: false; error: string }>;
   investorRead: (staff: string) => Promise<unknown>;
   investorDo: (op: 'saveInvestor' | 'sendLink' | 'saveDocument' | 'archive', staff: string, f: FormData) => Promise<{ ok: boolean; message: string }>;
+  /** The Google consent address for this Admin session, with a one-time state bound to it. Null when Google is not set up. */
+  gscStart: (staff: StaffLike) => string | null;
+  /** A short signed link to one library version (PDF) or its deck link, after the database checks the Admin. Null when unknown. */
+  investorVersion: (staff: string, version: string) => Promise<{ kind: 'pdf' | 'link'; url: string } | null>;
   hubUp: () => Promise<boolean>;
   breakGlass: (req: Request, password: string, code: string) => Promise<{ ok: true; token: string; minutes: number } | { ok: false; error: string; status: number }>;
 }
@@ -49,6 +53,17 @@ function formOf(b: Obj, keys: string[]): FormData {
 
 export const LISTING_KEYS = ['weekend_price', 'cleaning_fee', 'weekly_discount_pct', 'monthly_discount_pct', 'min_nights', 'deposit', 'access_code', 'access_notes', 'id', 'category', 'title', 'description', 'search_copy', 'location_label', 'market', 'city_id', 'area_id', 'price', 'price_unit', 'monthly_price', 'max_guests', 'images', 'property_type', 'bedrooms', 'beds', 'baths', 'amenities', 'house_rules', 'check_in_time', 'check_out_time', 'exact_address', 'status'];
 const UUID = /^[0-9a-f-]{36}$/;
+/** A PDF is at most 20 MB (the kit and the database check it again); the rest is room for the form's own fields. */
+export const UPLOAD_MAX_BYTES = 20 * 1024 * 1024 + 64 * 1024;
+/** The multipart body, read through a counter so a body without a length or a lying one is cut off at the cap. */
+async function readUpload(req: Request): Promise<FormData | null> {
+  const ct = req.headers.get('content-type') ?? '';
+  if (!/^multipart\/form-data;/i.test(ct) || !req.body) throw new SyntaxError('not multipart');
+  if (Number(req.headers.get('content-length') ?? '0') > UPLOAD_MAX_BYTES) return null;
+  let n = 0;
+  const cap = new TransformStream<Uint8Array, Uint8Array>({ transform(chunk, ctl) { n += chunk.byteLength; if (n > UPLOAD_MAX_BYTES) ctl.error(new RangeError('too big')); else ctl.enqueue(chunk); } });
+  try { return await new Response(req.body.pipeThrough(cap), { headers: { 'content-type': ct } }).formData(); } catch (e) { if (e instanceof RangeError) return null; throw new SyntaxError('bad multipart'); }
+}
 
 /** One write: the door call, its fields read from the JSON body exactly as the site's action reads its form. */
 type Write = { call: 'admin_do' | 'staff_do'; name: string; params: (b: Obj) => Obj | string };
@@ -136,6 +151,29 @@ export function makeAdminHandlers(d: AdminDeps): Record<string, AdminHandler> {
       const b = await readBody(c.req);
       await d.rpc('admin_email_rule_set', { p_by: st.id, p: { template: s(b, 'template'), mode: s(b, 'mode') || null } });
       return ok({});
+    }),
+    // The consent screen is opened by the app in the system's own auth session; the callback stores the token server side.
+    'POST /admin/seo/connect': admin(async (_c, st) => {
+      const url = d.gscStart(st);
+      return url ? ok({ url }) : refuse('refused', 'Google is not set up for this site yet.', 422);
+    }),
+    // A PDF from the phone's document picker: the same server function as the site's form (kit adminSaveDocument), which
+    // caps the size, reads the type from the bytes and lets the database build the storage key. The file name is never read.
+    'POST /admin/investors/upload': admin(async (c, st) => {
+      const f = await readUpload(c.req);
+      if (!f) return refuse('bad_request', 'The PDF must be under 20 MB.', 413);
+      const file = f.get('file');
+      if (!file || typeof file !== 'object' || !('arrayBuffer' in file)) return refuse('bad_request', 'Choose a PDF.', 400);
+      const form = new FormData();
+      for (const k of ['item', 'title', 'kind', 'kind_label', 'note']) { const v = f.get(k); if (typeof v === 'string') form.set(k, v); }
+      form.set('file', file as Blob);
+      const r = await d.investorDo('saveDocument', st.id, form);
+      return r.ok ? ok({ message: r.message }) : refuse('refused', r.message, 422);
+    }),
+    'GET /admin/investors/version/:id': admin(async (c, st) => {
+      if (!UUID.test(c.id ?? '')) return refuse('not_found', 'This version does not exist.', 404);
+      const v = await d.investorVersion(st.id, c.id!);
+      return v ? ok(v) : refuse('not_found', 'This version does not exist.', 404);
     }),
     'POST /admin/academy/save': admin(async (c, st) => {
       const r = await d.learnSave(st.id, formOf(await readBody(c.req), ACADEMY_KEYS));

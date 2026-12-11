@@ -13,7 +13,7 @@ test('cleanPath allows content paths only and refuses tricks', () => {
 });
 test('scripts, styles, forms, header, footer and hidden parts are dropped', () => {
   const d = doc('<html><body><header><p>MENU</p></header><main><script>alert(1)</script><style>p{}</style><p>Hi <b>there</b></p><form><p>FORM</p></form><div aria-hidden="true"><p>HID</p></div></main><footer><p>FOOT</p></footer></body></html>');
-  assert.deepEqual(d.blocks, [{ type: 'paragraph', runs: [{ t: 'Hi there' }] }]);
+  assert.deepEqual(d.blocks, [{ type: 'paragraph', runs: [{ t: 'Hi ' }, { t: 'there', b: 1 }] }]);
 });
 test('headings, lists, links and entities', () => {
   const d = doc('<main><h1>About BOOOK</h1><p>Lead text.</p><h2>For &amp; guests</h2><p>See <a href="/faq">the FAQ</a> or <a href="https://boook.ca/guide/">guide</a> or <a href="javascript:x()">bad</a>.</p><ul><li>One</li><li>Two <a href="mailto:a@example.test">mail</a></li></ul><ol><li>First</li></ol></main>');

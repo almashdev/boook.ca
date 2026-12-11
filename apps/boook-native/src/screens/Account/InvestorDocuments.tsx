@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Linking, Text } from 'react-native';
 import { Button, Card, P, useTheme } from '../../ui';
 import type { InvestorItem } from '../../api-account';

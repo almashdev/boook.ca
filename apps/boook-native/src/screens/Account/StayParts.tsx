@@ -17,7 +17,7 @@ export function PhotoPicker({ files, setFiles, many = true, label = 'Add photos'
   async function add(camera: boolean) { const r = await pickPhotos({ camera, many }); if (!r.ok) return setErr(r.error); setErr(null); setFiles(many ? [...files, ...r.files].slice(0, 20) : r.files.slice(0, 1)); }
   return (
     <View style={{ gap: space.s }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{files.map((f, i) => <Image key={i} source={{ uri: f.uri }} accessibilityLabel={`Photo ${i + 1}`} style={{ width: 72, height: 72, borderRadius: 8 }} />)}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{files.map((f, i) => <Image key={i} source={{ uri: f.uri }} accessibilityLabel={`Photo ${i + 1}`} alt={`Photo ${i + 1}`} style={{ width: 72, height: 72, borderRadius: 8 }} />)}</View>
       {err ? <P>{err}</P> : null}
       <Button kind="quiet" title={`${label}: take a photo`} onPress={() => add(true)} /><Button kind="quiet" title={`${label}: choose from my library`} onPress={() => add(false)} />
       {files.length ? <Button kind="quiet" title="Clear" onPress={() => setFiles([])} /> : null}
@@ -27,7 +27,7 @@ export function PhotoPicker({ files, setFiles, many = true, label = 'Add photos'
 const form = (kv: Record<string, string>, files: Array<[string, Picked]>) => { const f = new FormData(); for (const [k, v] of Object.entries(kv)) f.append(k, v); for (const [k, p] of files) addFile(f, k, p); return f; };
 
 export function CheckinDetails({ s }: { s: StayFull }) {
-  const [m, setM, note] = useMsg();
+  const [m, , note] = useMsg();
   const rows: Array<[string, string | null | undefined]> = s.checkin ? [['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', s.checkin.check_in_time], ['Check-out by', s.checkin.check_out_time]] : [];
   return (
     <Section title="Check-in details">
@@ -64,7 +64,7 @@ export function PhotoId({ s, reload }: { s: StayFull; reload: Reload }) {
   if (ops.id_status === 'submitted') return <Section title="Your photo ID"><P>We have your ID and check it shortly. The address and how to get in open here once it is approved.</P></Section>;
   return (
     <Section title="Your photo ID">
-      <P quiet>Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver's licence, passport or other government ID. We delete it after your stay.</P>
+      <P quiet>Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</P>
       {ops.id_status === 'rejected' && ops.id_reason ? <P>{`We could not accept the last one: ${ops.id_reason}`}</P> : null}
       <H2>Front</H2><PhotoPicker files={front} setFiles={setFront} many={false} label="Front" /><H2>Back (if it has one)</H2><PhotoPicker files={back} setFiles={setBack} many={false} label="Back" />
       {msg ? note : null}
@@ -234,7 +234,7 @@ export function Review({ s, more, reload }: { s: StayFull; more: StayMore; reloa
       <Stars label="Cleanliness (optional)" value={r.cleanliness} onChange={(n) => setR({ ...r, cleanliness: n })} /><Stars label="As described (optional)" value={r.accuracy} onChange={(n) => setR({ ...r, accuracy: n })} />
       <Stars label="Our team (optional)" value={r.communication} onChange={(n) => setR({ ...r, communication: n })} /><Stars label="Location (optional)" value={r.location} onChange={(n) => setR({ ...r, location: n })} />
       <Field label="A few words (optional)" value={body} onChangeText={setBody} multiline maxLength={2000} />
-      <P quiet>Your review shows on the place's page with your first name and the first letter of your last name.</P>{msg ? note : null}
+      <P quiet>Your review shows on the place&apos;s page with your first name and the first letter of your last name.</P>{msg ? note : null}
       <Button kind="accent" title="Post my review" busy={busy} onPress={async () => { const v = checkReview(r.rating); if (!v.ok) return setMsg({ kind: 'bad', text: v.error });
         const x = await run(() => account.review(s.number, { rating: r.rating, ...(r.cleanliness ? { cleanliness: r.cleanliness } : {}), ...(r.accuracy ? { accuracy: r.accuracy } : {}), ...(r.communication ? { communication: r.communication } : {}), ...(r.location ? { location: r.location } : {}), body }), 'Thank you for your review.', reload); if (x.ok && x.data.google) setGoogle(true); }} />
     </Section>

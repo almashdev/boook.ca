@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
+import { StickyCta } from './Sticky';
 import { Button, Empty, Note, Skeleton, useTheme } from '../../ui';
 import { space } from '../../theme';
 import type { PageDoc } from '../../api-content';
@@ -28,8 +29,10 @@ export function usePage(path: string) {
 export function PageScreen({ path, go }: { path: string; go: (href: string) => void }) {
   const { c } = useTheme();
   const { doc, err, busy, load } = usePage(path);
+  const [away, setAway] = useState(false);
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.l, paddingBottom: space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <ScrollView scrollEventThrottle={64} onScroll={(e) => { const a = e.nativeEvent.contentOffset.y > 240; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.l, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
       {err && doc ? <Note kind="warn">{err.offline ? 'No connection. Showing the copy saved on this phone.' : err.text}</Note> : null}
       {!doc && !err ? <View style={{ gap: space.xl }}><Skeleton lines={2} /><Skeleton lines={4} /><Skeleton lines={3} /></View> : null}
       {!doc && err ? (
@@ -41,5 +44,7 @@ export function PageScreen({ path, go }: { path: string; go: (href: string) => v
       {doc && doc.blocks.length === 0 ? <Empty title={doc.title || 'Nothing here yet'} body="This page has no content to show yet." /> : null}
       {doc ? <PageBlocks blocks={doc.blocks} go={go} /> : null}
     </ScrollView>
+    {doc?.sticky ? <StickyCta cta={doc.sticky} shown={away} go={go} /> : null}
+    </View>
   );
 }

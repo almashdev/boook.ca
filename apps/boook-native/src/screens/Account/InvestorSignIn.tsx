@@ -7,7 +7,7 @@ import { useAction, useMsg } from './common';
 // The investor portal's sign-in: a one-time link emailed to the address on the invitation. No password. On this phone the
 // link opens the app and is traded for a 14-day session kept in the Keychain or Keystore.
 export function InvestorSignIn({ link, done }: { link?: string | null; done: () => void }) {
-  const [email, setEmail] = useState(''); const [m, setM, note] = useMsg(); const { busy, run } = useAction(setM);
+  const [email, setEmail] = useState(''); const [, setM, note] = useMsg(); const { busy, run } = useAction(setM);
   useEffect(() => {
     if (!link) return;
     run(async () => { const r = await account.investorLink(link); if (r.ok) await setInvestorToken(r.data.token); return r; }, 'Signed in.', done);

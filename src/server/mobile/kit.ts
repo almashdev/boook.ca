@@ -11,6 +11,10 @@ export async function body(req: Request): Promise<Record<string, unknown>> {
   if (len > MAX_BODY) throw new RangeError('too big');
   const t = await req.text();
   if (t.length > MAX_BODY) throw new RangeError('too big');
+  return parseBody(t);
+}
+/** A JSON object from a body string already read (the attested forms keep the exact string). */
+export function parseBody(t: string): Record<string, unknown> {
   const v: unknown = t ? JSON.parse(t) : {};
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 }
