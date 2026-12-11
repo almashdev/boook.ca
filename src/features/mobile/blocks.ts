@@ -77,7 +77,7 @@ export function decode(s: string): string {
 function parse(html: string): El {
   const root: El = { tag: '#root', attrs: {}, kids: [] };
   const stack: El[] = [root];
-  const re = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>|<![^>]*>/g;
+  const re = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>|<![^>]*>/g;
   let last = 0, nodes = 0, m: RegExpExecArray | null;
   const text = (s: string) => { if (s) stack[stack.length - 1]!.kids.push(s); };
   while ((m = re.exec(html))) {

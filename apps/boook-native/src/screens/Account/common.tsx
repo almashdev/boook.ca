@@ -19,6 +19,8 @@ export type Loaded<T> = { data: T | null; err: string | null; loading: boolean; 
 export function useLoad<T>(fn: () => Promise<Answer<T>>, deps: unknown[] = []): Loaded<T> {
   const [data, set] = useState<T | null>(null); const [err, setErr] = useState<string | null>(null); const [loading, setLoading] = useState(true); const [offline, setOffline] = useState(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // deps come from the caller (a screen's own inputs), so the list cannot be an array literal here
+  // eslint-disable-next-line react-hooks/use-memo, react-hooks/exhaustive-deps
   const reload = useCallback(async () => { const r = await fn(); if (r.ok) { set(r.data); setErr(null); setOffline(false); } else { setErr(r.error); setOffline(r.code === 'offline'); } setLoading(false); }, deps);
   useEffect(() => { Promise.resolve().then(reload); }, [reload]);
   return { data, err, loading, offline, reload, set };

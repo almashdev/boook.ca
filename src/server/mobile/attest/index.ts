@@ -21,13 +21,13 @@ export async function issueNonce(): Promise<{ nonce: string; expires_in: number;
   await rpc('attest_nonce_issue', { p_nonce: nonce });
   return { nonce, expires_in: 300, play_project: env('ATTEST_PLAY_PROJECT') ?? null };
 }
-const useNonce = (n: string) => rpc<boolean>('attest_nonce_use', { p_nonce: n }).catch(() => false);
+const consumeNonce = (n: string) => rpc<boolean>('attest_nonce_use', { p_nonce: n }).catch(() => false);
 
 const appleConfig = () => { const appId = env('ATTEST_APPLE_APP_ID'), rootPem = env('ATTEST_APPLE_ROOT_PEM'); return appId && rootPem ? { appId, rootPem: rootPem.replace(/\\n/g, '\n'), development: env('ATTEST_APPLE_ENV') === 'development' } : null; };
 
 /** An iPhone key is attested once (the nonce is the challenge). Returns false when anything is wrong. */
 export async function registerKey(a: { key_id: string; attestation: string; nonce: string }): Promise<boolean> {
-  if (!(await useNonce(a.nonce))) return false;
+  if (!(await consumeNonce(a.nonce))) return false;
   if (fake()) { if (a.attestation !== OK) return false; await rpc('attest_key_save', { p: { key_id: a.key_id, public_key: OK } }); return true; }
   const cfg = appleConfig();
   if (!cfg) return false;
@@ -40,7 +40,7 @@ export async function registerKey(a: { key_id: string; attestation: string; nonc
 
 /** The proof on a form. True only when the nonce is fresh and unused and the platform's check says yes. */
 export async function proofOk(p: Proof): Promise<boolean> {
-  if (!(await useNonce(p.nonce))) return false;
+  if (!(await consumeNonce(p.nonce))) return false;
   if (p.platform === 'ios') {
     const k = await rpc<{ public_key: string; counter: number } | null>('attest_key_get', { p_key_id: p.key_id }).catch(() => null);
     if (!k) return false;

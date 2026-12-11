@@ -15,7 +15,7 @@ function useCountUp(target: number): number {
   const [shown, setShown] = useState(target);
   const from = useRef(target);
   useEffect(() => {
-    if (reduce) { setShown(target); from.current = target; return; }
+    if (reduce) { from.current = target; Promise.resolve().then(() => setShown(target)); return; }
     const v = new Animated.Value(0); const start = from.current;
     const id = v.addListener(({ value }) => setShown(start + (target - start) * value));
     Animated.timing(v, { toValue: 1, duration: 400, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: false }).start(({ finished }) => { if (finished) from.current = target; });
