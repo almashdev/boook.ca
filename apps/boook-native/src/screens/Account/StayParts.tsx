@@ -64,7 +64,7 @@ export function PhotoId({ s, reload }: { s: StayFull; reload: Reload }) {
   if (ops.id_status === 'submitted') return <Section title="Your photo ID"><P>We have your ID and check it shortly. The address and how to get in open here once it is approved.</P></Section>;
   return (
     <Section title="Your photo ID">
-      <P quiet>Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver's licence, passport or other government ID. We delete it after your stay.</P>
+      <P quiet>Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</P>
       {ops.id_status === 'rejected' && ops.id_reason ? <P>{`We could not accept the last one: ${ops.id_reason}`}</P> : null}
       <H2>Front</H2><PhotoPicker files={front} setFiles={setFront} many={false} label="Front" /><H2>Back (if it has one)</H2><PhotoPicker files={back} setFiles={setBack} many={false} label="Back" />
       {msg ? note : null}
@@ -234,7 +234,7 @@ export function Review({ s, more, reload }: { s: StayFull; more: StayMore; reloa
       <Stars label="Cleanliness (optional)" value={r.cleanliness} onChange={(n) => setR({ ...r, cleanliness: n })} /><Stars label="As described (optional)" value={r.accuracy} onChange={(n) => setR({ ...r, accuracy: n })} />
       <Stars label="Our team (optional)" value={r.communication} onChange={(n) => setR({ ...r, communication: n })} /><Stars label="Location (optional)" value={r.location} onChange={(n) => setR({ ...r, location: n })} />
       <Field label="A few words (optional)" value={body} onChangeText={setBody} multiline maxLength={2000} />
-      <P quiet>Your review shows on the place's page with your first name and the first letter of your last name.</P>{msg ? note : null}
+      <P quiet>Your review shows on the place&apos;s page with your first name and the first letter of your last name.</P>{msg ? note : null}
       <Button kind="accent" title="Post my review" busy={busy} onPress={async () => { const v = checkReview(r.rating); if (!v.ok) return setMsg({ kind: 'bad', text: v.error });
         const x = await run(() => account.review(s.number, { rating: r.rating, ...(r.cleanliness ? { cleanliness: r.cleanliness } : {}), ...(r.accuracy ? { accuracy: r.accuracy } : {}), ...(r.communication ? { communication: r.communication } : {}), ...(r.location ? { location: r.location } : {}), body }), 'Thank you for your review.', reload); if (x.ok && x.data.google) setGoogle(true); }} />
     </Section>

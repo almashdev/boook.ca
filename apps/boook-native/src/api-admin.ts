@@ -50,7 +50,10 @@ export interface Heal { enabled: boolean; counts: { open: number; escalated: num
   server: { reported_at: string | null; web_tag: string | null; web_health: string | null; disk_pct: number | null; cert_days: number | null };
   crawlers?: { day: Array<{ engine: 'google' | 'bing'; hits: number; e5xx: number; slow: number; avg_ms: number }>; days: Array<{ day: string; hits: number; e5xx: number }>; failing: Array<{ path: string; status: number; count: number; last: string }> }; note: string }
 
-export function createAdminApi(c: Client) {
+export type Upload = <T>(path: string, form: FormData) => Promise<Answer<T>>;
+export type VersionLink = { kind: 'pdf' | 'link'; url: string };
+
+export function createAdminApi(c: Client, up?: Upload) {
   const A = '/admin';
   return {
     listings: () => c.get<ListingRow[]>(`${A}/listings`),
@@ -76,6 +79,7 @@ export function createAdminApi(c: Client) {
     seo: () => c.get<SeoPage>(`${A}/seo`),
     setCity: (id: string, active: boolean) => c.post<Msg>(`${A}/seo/city`, { id, active }),
     saveFacts: (b: { slug: string; population: string; lat: string; lng: string; source: string }) => c.post<Msg>(`${A}/seo/facts`, b),
+    gscConnect: () => c.post<{ url: string }>(`${A}/seo/connect`, {}),
     gscDisconnect: () => c.post<Msg>(`${A}/seo/disconnect`, {}),
     settings: () => c.get<SettingsPage>(`${A}/settings`),
     setSetting: (key: string, value: string) => c.post<Msg>(`${A}/settings/set`, { key, value }),
@@ -93,6 +97,9 @@ export function createAdminApi(c: Client) {
     saveInvestor: (b: Record<string, string>) => c.post<{ message: string }>(`${A}/investors/save-investor`, b),
     sendInvestorLink: (id: string, name: string) => c.post<{ message: string }>(`${A}/investors/send-link`, { id, name }),
     saveDocument: (b: Record<string, string>) => c.post<{ message: string }>(`${A}/investors/save-document`, b),
+    /** A PDF from the document picker, sent as multipart (the server caps it at 20 MB and reads its type from the bytes). */
+    uploadDocument: (form: FormData) => (up ? up<{ message: string }>(`${A}/investors/upload`, form) : Promise.resolve<Answer<{ message: string }>>({ ok: false, code: 'refused', error: 'Uploads are not available in this build of the app.' })),
+    investorVersion: (id: string) => c.get<VersionLink>(`${A}/investors/version/${seg(id)}`),
     archiveDocument: (item: string, archived: boolean) => c.post<{ message: string }>(`${A}/investors/archive`, { item, archived: String(archived) }),
     heal: () => c.get<Heal>(`${A}/self-healing`),
     healResolve: (incident: string, note: string) => c.post<{ message: string }>(`${A}/self-healing/resolve`, { incident, note }),

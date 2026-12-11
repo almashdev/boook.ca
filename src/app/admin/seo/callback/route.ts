@@ -3,6 +3,8 @@ import { constantTimeEqual } from '@almash/kit/sso';
 import { gscConfig } from '@/integrations/search';
 import { rpc } from '@/lib/db/repo';
 import { currentStaff } from '@/server/session';
+import { GSC_STATE_PREFIX, gscDeepLink } from '@/server/mobile/admin/gsc';
+import { gscNativeFinish } from '@/server/mobile/admin/gsc-server';
 
 export const dynamic = 'force-dynamic';
 const STATE = 'boook_gsc_state';
@@ -12,6 +14,10 @@ const back = (why: string) => new Response(null, { status: 303, headers: { locat
 // (app.gsc_connect checks the person is an Admin); it is never logged and never reaches the browser.
 export async function GET(req: Request) {
   const url = new URL(req.url);
+  // The app's flow (src/server/mobile/admin/gsc-server.ts): the state is signed and names the app session, no cookie is read,
+  // and the answer is a deep link back into the app with a result word only.
+  const sent = url.searchParams.get('state') ?? '';
+  if (sent.startsWith(GSC_STATE_PREFIX)) return new Response(null, { status: 303, headers: { location: gscDeepLink(await gscNativeFinish(sent, url.searchParams.get('code'))), 'cache-control': 'no-store' } });
   const cookie = (name: string) => (req.headers.get('cookie') ?? '').split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
   const me = await currentStaff();
   const state = cookie(STATE), code = url.searchParams.get('code');

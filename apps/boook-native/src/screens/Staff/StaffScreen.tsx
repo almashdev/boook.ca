@@ -27,7 +27,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
     else if (r.code === 'auth') onAuth();
     else setErr({ text: r.error, code: r.code });
   }, [path, onAuth]);
-  useEffect(() => { live.current = true; setDoc(null); setErr(null); Promise.resolve().then(load); return () => { live.current = false; }; }, [load]);
+  useEffect(() => { live.current = true; Promise.resolve().then(() => { setDoc(null); setErr(null); load(); }); return () => { live.current = false; }; }, [load]);
   // pages that update by themselves on the site (Inbox, Today, Now) refresh while the app is open
   useEffect(() => {
     if (!doc?.refresh_s) return;

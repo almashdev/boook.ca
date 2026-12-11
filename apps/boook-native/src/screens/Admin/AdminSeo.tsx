@@ -3,6 +3,7 @@ import type { AdminProps } from './kit';
 import { Badge, Button, H2, Line, ListPage, N, Note, P, Say, Section, T, sure, useAct, useForm } from './kit';
 import type { Gsc } from '../../api-admin';
 import { coverageLine, matches, pct1, pos1, when } from './logic';
+import { connectGoogle } from './media';
 import { space } from '../../theme';
 
 export function Seo({ api }: AdminProps) {
@@ -12,8 +13,8 @@ export function Seo({ api }: AdminProps) {
       build={(d, q, reload) => [
         { key: 'h-cities', node: <H2>Cities</H2> },
         ...d.seo.cities.filter((c) => matches(q, c.name, c.region)).map((c) => ({ key: `c${c.id}`, node: <City api={api} c={c} reload={reload} /> })),
-        { key: 'cn', node: <P quiet>Off removes the city's place pages from the sitemap and answers 404 for them. Listings and data stay.</P> },
-        { key: 'h-facts', node: <Section title="City facts">{d.seo.facts.length === 0 ? <P quiet>Cities appear here once they have a real listing. The 444 Ontario municipalities come from the province's official list.</P> : <P quiet>Enter only figures from a source you can name. Nothing here is estimated by the site.</P>}</Section> },
+        { key: 'cn', node: <P quiet>Off removes the city&apos;s place pages from the sitemap and answers 404 for them. Listings and data stay.</P> },
+        { key: 'h-facts', node: <Section title="City facts">{d.seo.facts.length === 0 ? <P quiet>Cities appear here once they have a real listing. The 444 Ontario municipalities come from the province&apos;s official list.</P> : <P quiet>Enter only figures from a source you can name. Nothing here is estimated by the site.</P>}</Section> },
         ...d.seo.facts.filter((f) => matches(q, f.name, f.slug)).map((f) => ({ key: `f${f.slug}`, node: <Facts api={api} f={f} reload={reload} /> })),
         { key: 'h-pages', node: <Section title={`Indexed place pages (${d.seo.pages.length})`}>{d.seo.pages.length === 0 ? <P quiet>None yet. A page appears when a type has 3 real, live properties in a place.</P> : d.seo.pages.filter((p) => matches(q, p.title, p.path)).map((p) => <Line key={p.path} k={p.path} v={p.title} />)}</Section> },
         { key: 'indexnow', node: <Section title="IndexNow log">{d.seo.indexnow.length === 0 ? <P quiet>Nothing queued. A change to a real listing queues its pages.</P> : d.seo.indexnow.map((x) => <Line key={x.path + x.queued_at} k={x.path} v={`Queued ${when(x.queued_at)}. ${x.sent_at ? `Sent ${when(x.sent_at)}` : 'Waiting'}. ${x.outcome ?? ''}`} />)}</Section> }
@@ -51,7 +52,15 @@ function Gsc({ api, g, reload }: { api: AdminProps['api']; g: Gsc; reload: () =>
         </>) : (<>
           <P>{g.link.status === 'error' ? 'Google no longer accepts the connection. Connect again.' : 'Not connected yet. Once connected, the site reads clicks, searches and index coverage once a day and sends the sitemap.'}</P>
           {g.link.last_error ? <Note kind="bad">{g.link.last_error}</Note> : null}
-          <P quiet>Connecting to Google needs Google's own consent screen, which only the website can open. Connect it once on the site; the figures then show here.</P>
+          <Button title="Connect Google" busy={a.busy} onPress={() => a.run(async () => {
+            const r = await api.gscConnect();
+            if (!r.ok) return r;
+            const w = await connectGoogle(r.data.url, 'boook://admin-seo-connected');
+            if (w === 'ok') return { ok: true as const, data: {} };
+            const why: Record<string, string> = { scope: 'Google did not give the access the site needs. Connect again and tick every box.', vault: 'The site could not store the connection yet. Ask for the vault to be set up.', cancelled: 'Connecting was cancelled.', unavailable: 'Connecting is not available in this build of the app. Update BOOOK and try again.' };
+            return { ok: false as const, code: 'refused', error: why[w] ?? 'Google could not be connected. Try again.' };
+          }, 'Connected to Google.')} /><Say m={a.msg} />
+          <P quiet>Google opens in your phone&apos;s browser and brings you back here. The site keeps the connection; the app never sees it.</P>
         </>)}
       </Section>
       {connected ? (<>

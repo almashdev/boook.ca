@@ -4,6 +4,7 @@ import type { AdminProps } from './kit';
 import { Badge, Button, Choice, ListPage, P, Say, Section, T, sure, useAct, useForm } from './kit';
 import type { LibItem } from '../../api-admin';
 import { httpsOk, longDate, matches, versionLine } from './logic';
+import { openSigned, pdfForm, pickPdf, type PickedPdf } from './media';
 import { space } from '../../theme';
 
 export function Investors({ api }: AdminProps) {
@@ -27,6 +28,8 @@ export function Investors({ api }: AdminProps) {
 function Doc({ api, i, reload }: { api: AdminProps['api']; i: LibItem; reload: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const { v, set, reset } = useForm({ link_url: '', note: '' }); const a = useAct(reload);
+  const [pdf, setPdf] = useState<PickedPdf | null>(null); const [pickErr, setPickErr] = useState<string | null>(null);
+  const choose = async () => { const r = await pickPdf(); if (!r.ok) { setPickErr(r.error); return; } setPickErr(null); if (r.file) setPdf(r.file); };
   return (
     <View style={{ gap: space.s }}>
       <Text style={{ fontWeight: '700', fontSize: 16 }}>{i.title}</Text>{i.archived ? <Badge>Hidden</Badge> : null}
@@ -34,10 +37,16 @@ function Doc({ api, i, reload }: { api: AdminProps['api']; i: LibItem; reload: (
       <Button kind="quiet" title={i.archived ? 'Show to investors' : 'Hide from investors'} busy={a.busy} onPress={() => a.run(() => api.archiveDocument(i.id, !i.archived), i.archived ? 'Shown to investors again.' : 'Hidden from investors.')} />
       <Button kind="quiet" title="Replace or see versions" onPress={() => setOpen(!open)} />
       {open ? (<>
+        <Button kind="quiet" title={pdf ? 'Choose another PDF' : 'Choose a PDF (under 20 MB)'} onPress={choose} />
+        {pdf ? <P quiet>PDF chosen.</P> : null}{pickErr ? <P quiet>{pickErr}</P> : null}
         <T label="Or a link to the deck (https)" placeholder="https://" value={v.link_url} onChangeText={set('link_url')} keyboardType="url" maxLength={500} />
         <T label="What changed (optional)" value={v.note} onChangeText={set('note')} autoCapitalize="sentences" maxLength={500} />
-        <Button title={`Add version ${i.version + 1}`} busy={a.busy} disabled={!httpsOk(v.link_url)} onPress={async () => { if (await a.run(() => api.saveDocument({ item: i.id, ...v }), 'Saved.')) reset(); }} />
-        {(i.history ?? []).map((h) => <P key={h.id} quiet>{`Version ${h.version}, ${longDate(h.created_at)}${h.uploaded_by ? `, ${h.uploaded_by}` : ''}${h.note ? `: ${h.note}` : ''}${h.file_kind === 'link' && h.link_url ? ` (${h.link_url})` : ' (PDF)'}`}</P>)}
+        <Button title={`Add version ${i.version + 1}`} busy={a.busy} disabled={!pdf && !httpsOk(v.link_url)}
+          onPress={async () => { if (await a.run(() => (pdf ? api.uploadDocument(pdfForm({ item: i.id, note: v.note }, pdf)) : api.saveDocument({ item: i.id, ...v })), 'Saved.')) { reset(); setPdf(null); } }} />
+        {(i.history ?? []).map((h) => (<View key={h.id} style={{ gap: space.xs }}>
+          <P quiet>{`Version ${h.version}, ${longDate(h.created_at)}${h.uploaded_by ? `, ${h.uploaded_by}` : ''}${h.note ? `: ${h.note}` : ''}${h.file_kind === 'link' && h.link_url ? ` (${h.link_url})` : ' (PDF)'}`}</P>
+          <Button kind="quiet" title="Open" onPress={async () => { const r = await api.investorVersion(h.id); const bad = r.ok ? ((await openSigned(r.data.url)) ? null : 'This phone could not open the file.') : r.error; a.say(bad ? { kind: 'bad', text: bad } : null); }} />
+        </View>))}
       </>) : null}
       <Say m={a.msg} />
     </View>
@@ -46,15 +55,18 @@ function Doc({ api, i, reload }: { api: AdminProps['api']; i: LibItem; reload: (
 
 function AddDocument({ api, kinds, reload }: { api: AdminProps['api']; kinds: Array<{ key: string; label: string }>; reload: () => Promise<void> }) {
   const { v, set, reset } = useForm({ kind: kinds[0]?.key ?? '_new', kind_label: '', title: '', link_url: '' }); const a = useAct(reload);
-  const ready = v.title.trim().length >= 3 && httpsOk(v.link_url) && (v.kind !== '_new' || v.kind_label.trim().length >= 2);
+  const [pdf, setPdf] = useState<PickedPdf | null>(null); const [pickErr, setPickErr] = useState<string | null>(null);
+  const choose = async () => { const r = await pickPdf(); if (!r.ok) { setPickErr(r.error); return; } setPickErr(null); if (r.file) setPdf(r.file); };
+  const ready = v.title.trim().length >= 3 && (!!pdf || httpsOk(v.link_url)) && (v.kind !== '_new' || v.kind_label.trim().length >= 2);
   return (
     <Section title="Add a document">
       <Choice label="Section" value={v.kind} options={[...kinds.map((k): [string, string] => [k.key, k.label]), ['_new', 'A new section']]} onChange={set('kind')} />
       {v.kind === '_new' ? <T label="New section name (only for a new section)" value={v.kind_label} onChangeText={set('kind_label')} autoCapitalize="sentences" maxLength={60} /> : null}
       <T label="Title" value={v.title} onChangeText={set('title')} autoCapitalize="sentences" maxLength={120} />
       <T label="Link to the deck (https)" placeholder="https://" value={v.link_url} onChangeText={set('link_url')} keyboardType="url" maxLength={500} />
-      <P quiet>A PDF under 20 MB is added from the website; the app adds documents by link.</P>
-      <Button title="Add the document" busy={a.busy} disabled={!ready} onPress={async () => { if (await a.run(() => api.saveDocument(v), 'Saved.')) reset(); }} /><Say m={a.msg} />
+      <Button kind="quiet" title={pdf ? 'Choose another PDF' : 'Choose a PDF (under 20 MB)'} onPress={choose} />
+      {pdf ? <P quiet>PDF chosen.</P> : null}{pickErr ? <P quiet>{pickErr}</P> : null}
+      <Button title="Add the document" busy={a.busy} disabled={!ready} onPress={async () => { if (await a.run(() => (pdf ? api.uploadDocument(pdfForm({ kind: v.kind, kind_label: v.kind_label, title: v.title }, pdf)) : api.saveDocument(v)), 'Saved.')) { reset(); setPdf(null); } }} /><Say m={a.msg} />
     </Section>
   );
 }

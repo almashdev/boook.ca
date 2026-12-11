@@ -1,0 +1,16 @@
+select test.suite('app attest');
+select test.eq('a challenge id works once', app.attest_seen('c-one'), true);
+select test.eq('the same challenge id is refused the second time', app.attest_seen('c-one'), false);
+select app.attest_seen('c-old');
+update app.attest_seen set expires_at = now() - interval '1 minute' where id = 'c-old';
+select test.eq('an old id can be used again after it expires', app.attest_seen('c-old'), true);
+select app.attest_key_put('{"key_id":"k1","public_key":"pem-1"}'::jsonb);
+select app.attest_key_put('{"key_id":"k1","public_key":"pem-2"}'::jsonb);
+select test.eq('a saved key is never replaced', app.attest_key_get('k1') ->> 'public_key', 'pem-1');
+select test.eq('a new key starts at counter 0', (app.attest_key_get('k1') ->> 'counter')::bigint, 0::bigint);
+select test.eq('a higher counter is accepted', app.attest_key_bump('{"key_id":"k1","counter":5}'::jsonb), true);
+select test.eq('the same counter is a replay', app.attest_key_bump('{"key_id":"k1","counter":5}'::jsonb), false);
+select test.eq('a lower counter is a replay', app.attest_key_bump('{"key_id":"k1","counter":4}'::jsonb), false);
+select test.eq('an unknown key gives nothing', app.attest_key_get('nope'), null::jsonb);
+select test.eq('browser roles cannot read attestation tables', (select count(*) from information_schema.role_table_grants where table_schema = 'app' and table_name in ('attest_seen', 'attest_key') and grantee in ('anon', 'authenticated', 'PUBLIC')), 0::bigint);
+select test.eq('attestation is a setting, auto by default', app.setting('app_attest'), '"auto"'::jsonb);

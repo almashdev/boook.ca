@@ -1,6 +1,7 @@
 import 'server-only';
 import { origin } from '../env';
-import { cleanPath, htmlToDoc, MAX_HTML, type PageDoc } from '@/features/mobile/blocks';
+import { cleanPath, htmlToDoc, MAX_HTML, tierLabel, type PageDoc } from '@/features/mobile/blocks';
+import { settings } from '../public';
 import { fail, json, type Handler } from './kit';
 
 // Native API handlers for the content slice, keyed 'METHOD /path' like the routes in src/features/mobile/routes/content.ts.
@@ -56,6 +57,12 @@ export const HANDLERS: Record<string, Handler> = {
     if (r === 'missing') return fail('not_found', 'This page is not available.', 404);
     if (r === 'failed') return fail('refused', 'This page could not load. Try again.', 502);
     const doc = htmlToDoc(r.html, r.path, origin());
+    // The calculator section is interactive on the site: the app draws it natively, with the fee bands and slider defaults from settings.
+    if (doc.blocks.some((b) => b.type === 'widget')) {
+      const s = await settings();
+      const tiers = (s.fee_tiers.length ? s.fee_tiers : [{ from: 1, to: 1, pct: 35 }, { from: 2, to: 3, pct: 28 }, { from: 4, to: 6, pct: 22 }, { from: 7, to: 10, pct: 18 }, { from: 11, to: null, pct: 15 }]).map((t) => ({ label: tierLabel(t), pct: t.pct / 100 }));
+      for (const b of doc.blocks) if (b.type === 'widget') b.data = { tiers, property: s.calculator.property, vehicle: s.calculator.vehicle };
+    }
     if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value!);
     cache.set(path, { at: Date.now(), doc });
     return json({ ok: true, data: doc });
