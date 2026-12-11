@@ -133,6 +133,10 @@ async function main() {
   // beacon, tick, unsubscribe
   await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify({ k: 'page_view', path: '/book', ref: 'https://www.google.com/search?q=x' }) });
   const beacon = (body: unknown) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify(body) });
+  // Behind Caddy the app sees the container's address; the site's host arrives as X-Forwarded-Host (REQ-894: every browser POST was refused live).
+  const behind = (origin: string) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin, 'x-forwarded-host': 'boook.example', 'x-real-ip': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify({ k: 'page_view', path: '/book' }) });
+  check('proxy: a browser POST from the site itself (Origin = the forwarded host) is accepted', (await behind('https://boook.example')).status !== 403);
+  check('proxy: a POST from another website is refused', (await behind('https://other.example')).status === 403);
   await beacon({ k: 'cookie_choice', path: '/', choice: 'essential' }); await beacon({ k: 'client_error', path: '/book', message: 'x is not a function' });
   check('the cookie notice choice is recorded without a name', sql(`select choice from app.cookie_consent`) === 'essential');
   check('a browser error reaches site health', sql(`select count(*) from app.client_error where path = '/book'`) === '1');
