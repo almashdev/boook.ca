@@ -334,3 +334,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: (link only, no words)
 - Rule: one pill at the top of the screen, never a stack; built once in the kit, the brand only imports its CSS.
 - Done when: confirmations and app alerts show in the pill at 375 and 1440 on the live site and in the app.
+
+### REQ-030 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
+- Status: in progress
+- Proof: src/lib/seo-grid/retired.ts, src/lib/seo-grid/routes.ts (pageFor redirects before notFound, so every grid family: stays, boats, cars, car-models, chauffeur, tickets, host, manage, compare, for, in); kit 0.32.1 removed-pages
+- Test: src/lib/seo-grid/retired.test.ts (a Canadian neighbourhood outside the grid goes to a served place, a foreign town to Canada, served and unknown slugs untouched, no chains)
+- Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
+- Owner: "Make sure that's done every single time from now on"
+- Rule: a place the 5B cap cut (REQ-028: everything outside Canada, its provinces and the 2,600 grid places) answers a permanent redirect (Next.js sends 308) to the same page on its nearest served place; a place with no served parent goes to Canada; redirected addresses are never in a sitemap (sitemaps list grid places only); no chains. Any later cut ships with its redirect.
+- Done when: merged, deployed, and a cut place URL on live answers a permanent redirect.
