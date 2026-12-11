@@ -24,7 +24,11 @@ async function hubCheck(sid: string): Promise<CheckReply | null> {
 export async function proxy(req: NextRequest): Promise<Response> {
   const { pathname } = req.nextUrl;
   if (unusedFrameworkPath(pathname)) return new Response('Not found', { status: 404, headers: base });
-  if (crossSiteWriteRefused(req.method, req.url, req.headers.get('origin'), req.headers.get('sec-fetch-site'))) return crossSiteRefusal(base);
+  // Behind Caddy the request's own address is the container's (boook-web:3000), never the site's: the host the visitor used is
+  // X-Forwarded-Host (set by Caddy from the host it answered for). Comparing the Origin with the container's address refused
+  // every browser POST on the live site (game, forms, chat, tracking).
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
+  if (crossSiteWriteRefused(req.method, `${req.nextUrl.protocol}//${host}${pathname}`, req.headers.get('origin'), req.headers.get('sec-fetch-site'))) return crossSiteRefusal(base);
   const s = shield(req.method, req.url, req.headers.get('user-agent'));
   if (s.kind !== 'pass') return shieldResponse(s, base);
 
