@@ -1,7 +1,7 @@
 import 'server-only';
 import { addressKey } from '@almash/kit/security';
 import { DbRefusal, rpc } from '@/lib/db/repo';
-import { bearerToken, foldEmail, linkToken, matchRoute, MOBILE_API_VERSION, MOBILE_MIN_BUILD, readNotify, type MobileAnswer, type MobileRoute } from '@/features/mobile/contract';
+import { foldEmail, linkToken, MOBILE_API_VERSION, MOBILE_MIN_BUILD, readNotify } from '@/features/mobile/contract';
 import { clientIp, env, origin, rateIp } from './env';
 import { queueMail } from './mail';
 
@@ -12,6 +12,8 @@ import { HANDLERS as FLOWS } from './mobile/flows';
 import { HANDLERS as ACCOUNT } from './mobile/account';
 import { HANDLERS as STAFF } from './mobile/staff';
 import { HANDLERS as ADMIN } from './mobile/admin';
+import { makeDispatch } from './mobile/dispatch';
+import { requireMobileAdmin } from './mobile/admin';
 import { json, fail, body, S, type Ctx, type Handler, type Me } from './mobile/kit';
 const HANDLERS: Record<string, Handler> = {
   ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN,
@@ -66,25 +68,18 @@ const HANDLERS: Record<string, Handler> = {
   },
   'POST /push/remove': async (c) => { const b = await body(c.req); if (typeof b.token === 'string') await rpc('push_forget', { p_token: b.token.slice(0, 4096), p_session: c.session }); return json({ ok: true, data: {} }); }
 };
-const key = (r: MobileRoute) => `${r.method} ${r.path}`;
-
-export async function handleMobile(req: Request, segments: string[]): Promise<Response> {
-  const url = new URL(req.url);
-  const m = matchRoute(req.method, `/${segments.join('/')}`);
-  if (!m || !Object.hasOwn(HANDLERS, key(m.route))) return fail('not_found', 'Not found.', 404);
-  const build = Number(req.headers.get('x-boook-build') ?? '0');
-  if (build && build < MOBILE_MIN_BUILD) return fail('update_app', 'Update BOOOK to keep going.', 426);
-  const session = bearerToken(req.headers.get('authorization'));
-  const me = session ? await rpc<Me | null>('account_me', { p_session: session }).catch(() => null) : null;
-  if (m.route.auth === 'guest' && !me) return fail('auth', 'Sign in again to continue.', 401);
-  const ip = clientIp(req.headers);
-  // one limit per operation (not per request), per person when signed in, else per address
-  const who = me?.id ?? (await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local')) ?? 'unknown';
-  if (!(await rpc<boolean>('rate_check', { p_key: `m:${key(m.route)}:${who}`, p_max: m.route.perMinute, p_window: '1 minute' }).catch(() => false))) return fail('rate', 'Too many requests. Wait a moment.', 429);
-  try { return await HANDLERS[key(m.route)]!({ req, url, id: m.id, me, session: me ? session : null, ip }); }
-  catch (e) {
+// Every route marked auth 'staff' is checked in makeDispatch (src/server/mobile/dispatch.ts) before its handler runs: the app's
+// staff bearer session (staffFrom) or the break-glass sealed token, both read in requireMobileAdmin. The handlers still check roles.
+export const handleMobile = makeDispatch({
+  handlers: HANDLERS as never,
+  me: (session) => rpc<Me | null>('account_me', { p_session: session }),
+  staff: requireMobileAdmin,
+  who: async (req) => (await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local')) ?? 'unknown',
+  rateOk: (key, perMinute) => rpc<boolean>('rate_check', { p_key: key, p_max: perMinute, p_window: '1 minute' }).catch(() => false),
+  ip: (req) => clientIp(req.headers),
+  onError: (e) => {
     if (e instanceof SyntaxError || e instanceof RangeError) return fail('bad_request', 'That request could not be read.', 400);
     if (e instanceof DbRefusal) return fail('refused', e.message, 422);
-    throw e;
+    return null;
   }
-}
+});
