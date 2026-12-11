@@ -35,16 +35,19 @@ export function HeroSection() {
     return () => window.removeEventListener("resize", check)
   }, [])
 
-  // Mobile auto-play
+  // Mobile: the words follow the scroll, like the desktop (REQ-894): no timer. The hero is sticky inside a tall box and the
+  // scroll position through the box picks the word, so scrolling back goes back through the words.
   useEffect(() => {
     if (!isMobile) return
-    let step = 0
-    const id = setInterval(() => {
-      step++
-      setMobileStep(step)
-      if (step >= WORDS.length) clearInterval(id)
-    }, 1200)
-    return () => clearInterval(id)
+    const container = containerRef.current
+    if (!container) return
+    const st = ScrollTrigger.create({
+      trigger: container,
+      start: "top top",
+      end: "bottom bottom",
+      onUpdate: (self) => setMobileStep(Math.min(WORDS.length, Math.floor(self.progress * (WORDS.length + 1)))),
+    })
+    return () => { st.kill() }
   }, [isMobile])
 
   // Desktop GSAP ScrollTrigger
@@ -179,7 +182,7 @@ export function HeroSection() {
   return (
     <div
       ref={containerRef}
-      style={{ height: isMobile ? "100dvh" : `${(WORDS.length + 2) * 100}dvh` }}
+      style={{ height: `${(WORDS.length + 2) * 100}dvh` }}
     >
       <div
         ref={stickyRef}
@@ -187,7 +190,7 @@ export function HeroSection() {
         style={{
           height: "100dvh",
           backgroundColor: "#0A0A0A",
-          position: isMobile ? "relative" : "sticky",
+          position: "sticky",
           top: 0,
         }}
       >
@@ -308,7 +311,7 @@ export function HeroSection() {
         </div>
 
         {/* ── Scroll indicator ─────────────────────────── */}
-        {!isMobile && (
+        {(!isMobile || mobileStep === 0) && (
           <div
             ref={scrollIndicatorRef}
             className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
