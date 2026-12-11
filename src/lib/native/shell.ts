@@ -3,5 +3,5 @@
 import { nativeShell } from '@almash/kit/native/shell';
 export type { AppPlatform, AppShell } from '@almash/kit/native/shell';
 
-const shell = nativeShell({ uaName: 'BoookApp', appId: 'ca.boook.app', hosts: ['boook.ca', 'www.boook.ca'] });
+const shell = nativeShell({ uaName: 'BoookApp', appId: 'ca.boook.app', hosts: ['boook.ca', 'www.boook.ca'], excludePaths: ['/staff/app-handoff'] });
 export const { APP_UA, APP_ID, appShellOf, isAppShell, SHELL_MARK_SCRIPT, appPathOf, appleAppSiteAssociation, androidAssetLinks } = shell;

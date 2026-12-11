@@ -1,0 +1,45 @@
+import { useCallback, useEffect, useState } from 'react';
+import { RefreshControl, ScrollView, View } from 'react-native';
+import { Button, Empty, Note, Skeleton, useTheme } from '../../ui';
+import { space } from '../../theme';
+import type { PageDoc } from '../../api-content';
+import { contentApi } from './contentApi';
+import { PageBlocks } from './PageBlocks';
+
+// Every public content page of the site (about, FAQ, guides, notes, cities, rentals, cars, boats, legal...) in one
+// native screen: it asks the server for the page's blocks and draws them. Links go through `go` (the in-app router).
+const saved = new Map<string, PageDoc>();
+
+export function usePage(path: string) {
+  const [doc, setDoc] = useState<PageDoc | null>(saved.get(path) ?? null);
+  const [err, setErr] = useState<{ text: string; offline: boolean; missing: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    setBusy(true);
+    const r = await contentApi.page(path);
+    if (r.ok) { saved.set(path, r.data); setDoc(r.data); setErr(null); }
+    else setErr({ text: r.error, offline: r.code === 'offline', missing: r.code === 'not_found' });
+    setBusy(false);
+  }, [path]);
+  useEffect(() => { Promise.resolve().then(load); }, [load]);
+  return { doc, err, busy, load };
+}
+
+export function PageScreen({ path, go }: { path: string; go: (href: string) => void }) {
+  const { c } = useTheme();
+  const { doc, err, busy, load } = usePage(path);
+  return (
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.l, paddingBottom: space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
+      {err && doc ? <Note kind="warn">{err.offline ? 'No connection. Showing the copy saved on this phone.' : err.text}</Note> : null}
+      {!doc && !err ? <View style={{ gap: space.xl }}><Skeleton lines={2} /><Skeleton lines={4} /><Skeleton lines={3} /></View> : null}
+      {!doc && err ? (
+        <View style={{ gap: space.m }}>
+          <Empty title={err.missing ? 'This page is not available' : err.offline ? 'No connection' : 'This page could not load'} body={err.text} />
+          {err.missing ? null : <Button title="Try again" onPress={load} busy={busy} />}
+        </View>
+      ) : null}
+      {doc && doc.blocks.length === 0 ? <Empty title={doc.title || 'Nothing here yet'} body="This page has no content to show yet." /> : null}
+      {doc ? <PageBlocks blocks={doc.blocks} go={go} /> : null}
+    </ScrollView>
+  );
+}

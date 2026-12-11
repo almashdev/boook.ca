@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, type LinkingOptions, type NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -6,41 +6,50 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
-import { ThemeProvider, useTheme, Screen, H1, Button, Skeleton } from './src/ui';
+import { ThemeProvider } from '@almash/kit/native-app/theme';
+import { useTheme, Screen, H1, Button, Skeleton } from './src/ui';
 import { api, getToken, setToken, unlock } from './src/session';
 import { refreshAlerts } from './src/push';
 import { SignIn } from './src/screens/SignIn';
-import { Places } from './src/screens/Places';
-import { Place } from './src/screens/Place';
-import { Stays } from './src/screens/Stays';
-import { Stay } from './src/screens/Stay';
-import { Updates } from './src/screens/Updates';
-import { Settings } from './src/screens/Settings';
-import { SITE } from './src/theme';
+import { ContentHome, ContentPage } from './src/nav/content';
+import { FLOW_SCREENS, FLOW_LINKS } from './src/nav/flows';
+import { AccountShell, AccountStay } from './src/nav/account';
+import { StaffEntry } from './src/nav/staff';
+import { goto } from './src/nav/router';
+import { FlowsBookList } from './src/screens/Flows/FlowsBookList';
+import { BRAND, SITE, STORE_URL } from './src/theme';
 
-type TabList = { Places: undefined; Stays: undefined; Updates: undefined; Settings: undefined };
-type Stack = { Tabs: NavigatorScreenParams<TabList> | undefined; Place: { slug: string }; Stay: { number: string } };
+type TabList = { Home: undefined; Places: undefined; Stays: undefined; Staff: undefined };
+type Stack = { Tabs: NavigatorScreenParams<TabList> | undefined; Page: { path: string }; Stay: { number: string }; Place: { slug: string } } & Record<string, object | undefined>;
 const S = createNativeStackNavigator<Stack>();
 const T = createBottomTabNavigator<TabList>();
-// Links from emails and texts (universal links and app links on boook.ca) open the matching screen.
-const linking: LinkingOptions<Stack> = { prefixes: [SITE, 'boook://', Linking.createURL('/')], config: { screens: { Place: 'book/:slug', Stay: 'account/stays/:number', Tabs: { screens: { Places: 'book', Stays: 'account', Updates: 'account/updates', Settings: 'account/notifications' } } } } };
+// Links from emails and texts (universal links and app links on boook.ca) open the matching native screen.
+const flowScreens = Object.fromEntries(Object.keys(FLOW_LINKS).map((k) => [k, FLOW_LINKS[k]!]));
+const linking: LinkingOptions<Stack> = { prefixes: [SITE, 'boook://', Linking.createURL('/')], config: { screens: { ...flowScreens, Stay: 'account/stays/:number', Tabs: { screens: { Home: '', Places: 'book-list', Stays: 'account' } } } } as never };
 
-function Main({ signedOut }: { signedOut: () => void }) {
+function AccountTab({ signedOut, navigation }: { signedOut: () => void; navigation: { navigate: (n: string, p?: object) => void } }) {
+  const ext = useMemo(() => ({ offer: (token: string) => navigation.navigate('FlowsOffer', { token }), open: (path: string) => goto(navigation, path), find: () => navigation.navigate('Tabs', { screen: 'Places' }) }), [navigation]);
+  return <AccountShell ext={ext} signedOut={signedOut} links={false} />;
+}
+
+function Main({ signedIn, signedOut, refresh, link }: { signedIn: boolean; signedOut: () => void; refresh: () => void; link: string | null }) {
   const { c } = useTheme();
-  const base = c.bg === '#0F0F0E' ? DarkTheme : DefaultTheme;
+  const base = c.bg === BRAND.dark.bg ? DarkTheme : DefaultTheme;
   return (
     <NavigationContainer linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <S.Navigator>
         <S.Screen name="Tabs" options={{ headerShown: false }}>{({ navigation }) => (
           <T.Navigator screenOptions={{ tabBarActiveTintColor: c.ink, tabBarLabelStyle: { fontSize: 12 } }}>
-            <T.Screen name="Places" options={{ title: 'Places' }}>{() => <Places open={(slug) => navigation.navigate('Place', { slug })} />}</T.Screen>
-            <T.Screen name="Stays" options={{ title: 'My stays' }}>{() => <Stays open={(number) => navigation.navigate('Stay', { number })} />}</T.Screen>
-            <T.Screen name="Updates" options={{ title: 'Updates' }} component={Updates} />
-            <T.Screen name="Settings" options={{ title: 'Settings' }}>{() => <Settings signedOut={signedOut} />}</T.Screen>
+            <T.Screen name="Home" options={{ title: 'Home', headerShown: false }}>{() => <ContentHome navigation={navigation} />}</T.Screen>
+            <T.Screen name="Places" options={{ title: 'Book' }} component={FlowsBookList} />
+            <T.Screen name="Stays" options={{ title: 'Account', headerShown: false }}>{() => signedIn ? <AccountTab navigation={navigation} signedOut={signedOut} /> : <SignIn onDone={refresh} link={link} />}</T.Screen>
+            <T.Screen name="Staff" options={{ title: 'Staff' }}>{() => <StaffEntry />}</T.Screen>
           </T.Navigator>
         )}</S.Screen>
-        <S.Screen name="Place" options={{ title: '' }}>{({ route }) => <Place slug={route.params.slug} />}</S.Screen>
-        <S.Screen name="Stay" options={{ title: 'Your stay' }}>{({ route }) => <Stay number={route.params.number} />}</S.Screen>
+        <S.Screen name="Page" options={{ title: '' }}>{(p) => <ContentPage route={p.route} navigation={p.navigation} />}</S.Screen>
+        <S.Screen name="Stay" options={{ title: 'Your stay' }}>{({ route }) => <AccountStay number={route.params.number} />}</S.Screen>
+        {FLOW_SCREENS.map((f) => <S.Screen key={f.name} name={f.name as never} options={{ title: f.title }} component={f.component as never} />)}
+        <S.Screen name="Place" options={{ title: '' }}>{({ route, navigation }) => { navigation.replace('FlowsPlace' as never, { slug: route.params.slug } as never); return null; }}</S.Screen>
       </S.Navigator>
     </NavigationContainer>
   );
@@ -70,13 +79,12 @@ function Root() {
     const s = AppState.addEventListener('change', (a) => { if (a === 'active') unlock().then((ok) => { if (!ok) setState('locked'); }); });
     return () => s.remove();
   }, [state]);
-  if (state === 'loading') return <Screen><Skeleton rows={4} /></Screen>;
-  if (state === 'update') return <Screen><H1>Update BOOOK</H1><Button title="Open the store" onPress={() => Linking.openURL(`${SITE}/app`)} /></Screen>;
-  if (state === 'out') return <SignIn onDone={check} link={link} />;
+  if (state === 'loading') return <Screen><Skeleton lines={4} /></Screen>;
+  if (state === 'update') return <Screen><H1>Update BOOOK</H1><Button title="Open the store" onPress={() => Linking.openURL(STORE_URL)} /></Screen>;
   if (state === 'locked') return <Screen><H1>BOOOK is locked</H1><Button title="Unlock" onPress={check} /></Screen>;
-  return <Main signedOut={() => setState('out')} />;
+  return <Main signedIn={state === 'in'} signedOut={() => setState('out')} refresh={check} link={link} />;
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider><StatusBar style="auto" /><Root /></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider theme={BRAND}><StatusBar style="auto" /><Root /></ThemeProvider></SafeAreaProvider>;
 }

@@ -1,0 +1,46 @@
+import type { Act, Field, Item, Val } from '../../../../../src/server/mobile/staff/doc.ts';
+
+// Screen logic with no React Native import, so node --test runs it.
+export type Values = Record<string, Val>;
+export const initialValues = (fields: Field[]): Values => Object.fromEntries(fields.map((f) => [f.name, f.value ?? (f.kind === 'switch' ? false : f.kind === 'checks' ? [] : f.kind === 'select' && f.required && f.options?.[0] ? '' : '')]));
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** The words to show under a field that is wrong, or null. The server and the database check everything again. */
+export function fieldError(f: Field, v: Val | undefined): string | null {
+  const empty = v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
+  if (f.required && f.kind !== 'switch' && empty) return `${f.label.replace(/\s*\(.*$/, '')}: this is needed.`;
+  if (empty || typeof v !== 'string') return null;
+  if (f.kind === 'date' && !DAY.test(v)) return 'Use the date as year-month-day, for example 2026-02-01.';
+  if (f.kind === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v)) return 'That email address does not look right.';
+  if (f.kind === 'number') { const n = Number(v); if (!Number.isFinite(n)) return 'Type a number.'; if (f.min !== undefined && n < f.min) return `Use ${f.min} or more.`; if (f.max !== undefined && n > f.max) return `Use ${f.max} or less.`; }
+  if (f.kind !== 'number') { if (f.min !== undefined && v.length < f.min) return `Write at least ${f.min} characters.`; if (f.max !== undefined && v.length > f.max) return `Write at most ${f.max} characters.`; }
+  return null;
+}
+export const firstError = (fields: Field[], values: Values): string | null => { for (const f of fields) { const e = fieldError(f, values[f.name]); if (e) return e; } return null; };
+/** What the button sends: its fixed values, then what was typed. */
+export const bodyFor = (act: Act, values: Values): { do: string; p: Record<string, Val> } => ({ do: act.do, p: { ...(act.p ?? {}), ...values } });
+/** A `go:/path` button opens another screen with the typed values in the address, like a GET form on the site. */
+export function goTarget(act: Act, values: Values): string | null {
+  if (!act.do.startsWith('go:')) return null;
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries({ ...(act.p ?? {}), ...values })) if (v !== '' && v !== false && !Array.isArray(v)) q.set(k, String(v));
+  const s = q.toString();
+  return `${act.do.slice(3)}${s ? `?${s}` : ''}`;
+}
+export const isUpload = (act: Act): 'turnover' | 'checkin' | 'listing' | null => (act.do === 'upload:turnover' ? 'turnover' : act.do === 'upload:checkin' ? 'checkin' : act.do === 'upload:listing' ? 'listing' : null);
+export const matches = (i: Item, q: string): boolean => { const t = q.trim().toLowerCase(); return !t || [i.title, i.sub, i.meta, ...(i.badges ?? []).map((b) => b.t)].some((x) => (x ?? '').toLowerCase().includes(t)); };
+/** The code and state in the link the site opens after sign-in, if it is for this sign-in. */
+export function callback(url: string, state: string): { code: string } | null {
+  const m = /^boook:\/\/staff-signin\?(.*)$/.exec(url);
+  if (!m) return null;
+  const p = new URLSearchParams(m[1]);
+  const code = p.get('code') ?? '';
+  return p.get('state') === state && /^[a-f0-9]{64}$/.test(code) ? { code } : null;
+}
+/** A site path from a universal link (https://boook.ca/staff/...) to open inside the app, or null. */
+export function staffPathFrom(url: string): string | null {
+  const m = /^https:\/\/(?:www\.)?boook\.ca(\/staff(?:\/[A-Za-z0-9\-/]*)?(?:\?[^#]*)?)/.exec(url);
+  return m && !m[1]!.startsWith('/staff/app-handoff') ? m[1]! : null;
+}
+export const CELL: Record<string, string> = { '': 'free', stay: 'open request', confirmed: 'confirmed stay', block: 'block', clash: 'clash' };
+export const isStepUp = (r: { ok: false; error: string } & { step_up?: boolean }): boolean => r.step_up === true;

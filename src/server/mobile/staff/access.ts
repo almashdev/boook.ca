@@ -1,0 +1,50 @@
+import type { Role } from './doc.ts';
+
+// Who may open which page and which tabs each role sees. The same lists as the site (src/features/portal/ui.tsx NAV,
+// the redirects in src/app/staff/**/page.tsx and CREW_PAGES in src/server/session.ts). The database door checks
+// the role again on every read and write: this layer only keeps a role away from screens it cannot use.
+type Rule = { pattern: string; roles?: readonly Role[]; label: string };
+const A: readonly Role[] = ['admin'];
+const AF: readonly Role[] = ['admin', 'finance'];
+const NOCREW: readonly Role[] = ['admin', 'sales', 'guest_support', 'operations', 'finance'];
+const OPS: readonly Role[] = ['admin', 'operations', 'guest_support'];
+export const PAGES: readonly Rule[] = [
+  { pattern: '/staff', label: 'Today', roles: NOCREW }, { pattern: '/staff/now', label: 'Now', roles: NOCREW }, { pattern: '/staff/requests', label: 'Requests', roles: NOCREW },
+  { pattern: '/staff/requests/new', label: 'New request by phone', roles: NOCREW }, { pattern: '/staff/requests/[id]', label: 'Stay request', roles: NOCREW }, { pattern: '/staff/calendar', label: 'Calendar', roles: NOCREW },
+  { pattern: '/staff/turnovers', label: 'Turnovers', roles: [...OPS, 'crew'] }, { pattern: '/staff/turnovers/[id]', label: 'Turnover', roles: [...OPS, 'crew'] },
+  { pattern: '/staff/checkins', label: 'Check-ins', roles: [...OPS, 'crew'] }, { pattern: '/staff/checkins/[id]', label: 'Check-in visit', roles: [...OPS, 'crew'] },
+  { pattern: '/staff/verify', label: 'Guest ID', roles: ['admin', 'guest_support', 'operations'] },
+  { pattern: '/staff/inbox', label: 'Inbox', roles: ['admin', 'guest_support', 'sales', 'operations'] }, { pattern: '/staff/inbox/[id]', label: 'Conversation', roles: ['admin', 'guest_support', 'sales', 'operations'] },
+  { pattern: '/staff/issues', label: 'Problems', roles: ['admin', 'guest_support', 'operations'] }, { pattern: '/staff/issues/[id]', label: 'Problem', roles: ['admin', 'guest_support', 'operations'] },
+  { pattern: '/staff/maintenance', label: 'Maintenance', roles: OPS }, { pattern: '/staff/reviews', label: 'Reviews', roles: ['admin', 'guest_support', 'operations', 'sales'] },
+  { pattern: '/staff/unanswered', label: 'Unanswered', roles: NOCREW }, { pattern: '/staff/tasks', label: 'Tasks', roles: NOCREW },
+  { pattern: '/staff/leads', label: 'Leads', roles: NOCREW }, { pattern: '/staff/leads/[id]', label: 'Lead', roles: NOCREW }, { pattern: '/staff/phone', label: 'Phone', roles: NOCREW }, { pattern: '/staff/visitors', label: 'Visitors', roles: NOCREW },
+  { pattern: '/staff/money', label: 'Money', roles: AF }, { pattern: '/staff/deposits', label: 'Deposits', roles: ['admin', 'finance', 'operations', 'guest_support'] },
+  { pattern: '/staff/owners', label: 'Owners', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] }, { pattern: '/staff/owners/[id]', label: 'Owner', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] },
+  { pattern: '/staff/owners/onboarding', label: 'Owner onboarding', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] }, { pattern: '/staff/owners/listing/[id]', label: 'Property review', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] },
+  { pattern: '/staff/statements', label: 'Statements', roles: AF }, { pattern: '/staff/statements/[id]', label: 'Statement', roles: AF }, { pattern: '/staff/payouts', label: 'Payouts', roles: AF },
+  { pattern: '/staff/expenses', label: 'Expenses', roles: ['admin', 'finance', 'operations'] }, { pattern: '/staff/partners', label: 'Partners', roles: ['admin', 'sales', 'finance'] },
+  { pattern: '/staff/referrals', label: 'QR referrals', roles: ['admin', 'sales', 'operations'] }, { pattern: '/staff/approvals', label: 'Approvals', roles: A },
+  { pattern: '/staff/alerts', label: 'Alerts' }, { pattern: '/staff/activity', label: 'Activity', roles: NOCREW }, { pattern: '/staff/commissions', label: 'Commissions', roles: AF }, { pattern: '/staff/payroll', label: 'Payroll', roles: AF },
+  { pattern: '/staff/company', label: 'Company statement', roles: AF }, { pattern: '/staff/pay', label: 'My pay' }, { pattern: '/staff/guide', label: 'Guide' }, { pattern: '/staff/academy', label: 'Academy' }, { pattern: '/staff/academy/[slug]', label: 'Academy section' },
+  { pattern: '/staff/social', label: 'Social plan', roles: ['admin', 'sales'] }, { pattern: '/staff/tips', label: 'Tips', roles: AF }, { pattern: '/staff/accounting', label: 'Accounting', roles: AF }, { pattern: '/staff/bug', label: 'Report a problem' }
+];
+const toRe = (p: string) => new RegExp(`^${p.replace(/\[[a-z]+\]/g, '([A-Za-z0-9-]{1,120})')}$`);
+export type Match = { rule: Rule; id: string | null };
+/** The page rule a path (no query) opens, and its id. Null when it is not a staff page. */
+export function matchPage(path: string): Match | null {
+  const clean = path.split('?')[0]!.replace(/\/+$/, '') || '/';
+  for (const rule of PAGES) { const m = toRe(rule.pattern).exec(clean); if (m) return { rule, id: m[1] ?? null }; }
+  return null;
+}
+export const allowed = (rule: Rule, role: Role): boolean => !rule.roles || rule.roles.includes(role);
+/** Every role may see these paths in "More". The site's menu, for this role. */
+export const menuFor = (role: Role): Array<{ label: string; path: string }> => PAGES.filter((r) => !r.pattern.includes('[') && r.pattern !== '/staff/requests/new' && r.pattern !== '/staff/bug' && allowed(r, role)).map((r) => ({ label: r.label, path: r.pattern }));
+export const TABS: Record<Role, Array<{ id: string; label: string; path: string }>> = {
+  admin: [{ id: 'today', label: 'Today', path: '/staff' }, { id: 'requests', label: 'Requests', path: '/staff/requests' }, { id: 'inbox', label: 'Inbox', path: '/staff/inbox' }, { id: 'calendar', label: 'Calendar', path: '/staff/calendar' }],
+  sales: [{ id: 'today', label: 'Today', path: '/staff' }, { id: 'leads', label: 'Leads', path: '/staff/leads' }, { id: 'requests', label: 'Requests', path: '/staff/requests' }, { id: 'inbox', label: 'Inbox', path: '/staff/inbox' }],
+  guest_support: [{ id: 'today', label: 'Today', path: '/staff' }, { id: 'requests', label: 'Requests', path: '/staff/requests' }, { id: 'inbox', label: 'Inbox', path: '/staff/inbox' }, { id: 'issues', label: 'Problems', path: '/staff/issues' }],
+  operations: [{ id: 'now', label: 'Now', path: '/staff/now' }, { id: 'turnovers', label: 'Turnovers', path: '/staff/turnovers' }, { id: 'checkins', label: 'Check-ins', path: '/staff/checkins' }, { id: 'issues', label: 'Problems', path: '/staff/issues' }],
+  finance: [{ id: 'today', label: 'Today', path: '/staff' }, { id: 'money', label: 'Money', path: '/staff/money' }, { id: 'statements', label: 'Statements', path: '/staff/statements' }, { id: 'payouts', label: 'Payouts', path: '/staff/payouts' }],
+  crew: [{ id: 'turnovers', label: 'Turnovers', path: '/staff/turnovers' }, { id: 'checkins', label: 'Check-ins', path: '/staff/checkins' }, { id: 'alerts', label: 'Alerts', path: '/staff/alerts' }]
+};

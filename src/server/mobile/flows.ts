@@ -1,0 +1,180 @@
+import 'server-only';
+import { addressKey } from '@almash/kit/security';
+import { eTransferSteps, readDropInToken } from '@almash/kit/payments';
+import { DbRefusal, rpc } from '@/lib/db/repo';
+import { dayClock } from '@/lib/clock';
+import { resolveFor } from '@/lib/seo-grid/routes';
+import { HUBS, hubGroups } from '@/lib/seo-grid/hubs';
+import { airwallexFor, airwallexOnly } from '../airwallex';
+import { capture, cleanInput, FormProblem } from '../capture';
+import { openRoles, CENTRAL } from '../careers';
+import { clientIp, env, isProduction, origin, rateIp } from '../env';
+import { unsubscribeValid } from '../mail';
+import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
+import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from '../stays';
+import { settleCard } from '../actions/pay';
+import type { Ctx, Handler } from './kit';
+import { body, fail, json, S } from './kit';
+import { agreementTokenOk, bodyUpTo, dayOk, formOk, gridPath, offerTokenOk, paymentIdOk, payStep, readSign, slugOk, tipBackOk, type PayStep } from './flows/rules';
+
+// Native API handlers for the flows slice, keyed 'METHOD /path' like the routes in src/features/mobile/routes/flows.ts.
+// Every rule is the site's: the same database functions and server helpers the pages and actions call. The guest flows
+// are by private link token (as on the site); the owner agreement needs the owner's bearer session.
+const SIGN_BODY = 90_000;
+const abs = (p: string): string => (p.startsWith('http') ? p : `${origin()}${p}`);
+const addr = async (req: Request) => (await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local')) ?? 'none';
+const ipKey = async (req: Request) => addressKey(clientIp(req.headers), env('VISITOR_SALT') ?? 'local');
+const within = async (key: string, max: number, window: string) => rpc<boolean>('rate_check', { p_key: key, p_max: max, p_window: window }).catch(() => false);
+const NOT_FOUND = 'This link is not valid any more.';
+
+/** The payment of an offer, started the way the site does (startPayment), as the step the app shows next. */
+async function payFor(token: string): Promise<{ step: PayStep } | { error: string }> {
+  try {
+    const step = payStep((await startPayment(token)).url);
+    return step ? { step } : { error: 'The payment page could not open. Please try again in a moment.' };
+  } catch (e) {
+    if (e instanceof Error && e.message === 'not-open') return { error: 'Card payment is not open yet. Your agreement is signed and we will email you how to pay.' };
+    if (e instanceof Error && e.message === 'provider') return { error: 'The payment page could not open. Your agreement is signed. Please try the payment again.' };
+    throw e;
+  }
+}
+
+interface Offer { offer_token: string; status: string; expired: boolean; expires_at: string; quote: { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number }; total_cents: number; deposit_cents: number;
+  message: string | null; number: string; booking_status: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; paid: boolean; booking_token: string; agreement: string; agreement_reviewed: boolean;
+  listing: { title: string; location: string; slug: string }; payments_enabled: boolean }
+
+async function cardView(c: Ctx) {
+  const id = c.id!, offer = c.url.searchParams.get('offer'), back = c.url.searchParams.get('back');
+  const tip = tipBackOk(back) ? back : null, forOffer = offerTokenOk(offer) ? offer : null;
+  const aw = airwallexOnly();
+  if (!aw || !paymentIdOk(id) || (!forOffer && !tip)) return null;
+  const i = await airwallexFor(aw, id).catch(() => null);
+  if (!i || i.metadata?.payment_id !== id) return null;
+  const sheet = i.clientSecret ? readDropInToken(i.clientSecret) : null;
+  return { amount_cents: i.amountCents, currency: i.currency, kind: tip ? 'tip' : 'stay', done: !i.clientSecret, sheet: sheet ? { env: sheet.env, intent: sheet.intent, secret: sheet.secret, currency: sheet.currency, customer: sheet.customer, save: sheet.save, mode: sheet.mode } : null, offer: forOffer, back: tip };
+}
+
+export const HANDLERS: Record<string, Handler> = {
+  'GET /flows/site': async () => {
+    const s = await settings();
+    return json({ ok: true, data: { contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name } });
+  },
+  // /book: the same list the page gives the marketplace (one photo a card)
+  'GET /book': async () => {
+    const [listings, s] = await Promise.all([catalogue().catch(() => null), settings()]);
+    if (!listings) return fail('refused', 'The places could not be loaded. Pull down to try again.', 503);
+    const cards = listings.map((l) => ({ slug: l.slug, category: l.category, title: l.title, location: l.location, market: l.market, description: l.description, price_cents: l.price_cents, price_unit: l.price_unit,
+      max_guests: l.max_guests, images: l.images.slice(0, 1).map(abs), available: l.available, is_sample: l.is_sample }));
+    return json({ ok: true, data: { listings: cards, categories: s.categories, has_samples: cards.some((x) => x.is_sample) } });
+  },
+  'GET /book/:id': async ({ id }) => {
+    if (!slugOk(id)) return fail('not_found', 'This place is not available.', 404);
+    const l = await listingPage(id).catch(() => null);
+    if (!l) return fail('not_found', 'This place is not available.', 404);
+    const [gated, reviews, s] = await Promise.all([l.is_sample || !l.property_type ? [] : gatedPages().catch(() => []), l.is_sample ? null : listingReviews(l.slug).catch(() => null), settings()]);
+    const place_links = gated.filter((g) => [l.city_id, l.area_id].some((p) => p && g.path === `/rentals/${l.property_type}/${p}`)).map((g) => ({ path: g.path, title: g.title }));
+    return json({ ok: true, data: { ...l, images: l.images.map(abs), reviews, place_links, reply_promise: s.reply_promise, contact_email: s.contact_email, phone: s.phone_e164, add_ons: l.category === 'property' && !l.is_sample } });
+  },
+  'GET /book/:id/quote': async (c) => {
+    const q = c.url.searchParams, a = q.get('check_in') ?? '', b = q.get('check_out') ?? '', guests = Number(q.get('guests') ?? '1');
+    if (!slugOk(c.id) || !dayOk(a) || !dayOk(b)) return fail('bad_request', 'Pick your dates.', 400);
+    if (!(await within(`quote:${await addr(c.req)}`, 120, '1 hour'))) return fail('rate', 'Please wait a moment and try again.', 429);
+    try {
+      const r = await rpc<Record<string, unknown> | null>('quote_public', { p_slug: c.id, p_in: a, p_out: b, p_guests: Number.isInteger(guests) && guests > 0 ? guests : 1 });
+      return r ? json({ ok: true, data: r }) : fail('not_found', 'This place is not available.', 404);
+    } catch (e) { return fail('bad_request', e instanceof DbRefusal ? e.message : 'The price could not be worked out. Please try again.', 400); }
+  },
+  // the three public forms. The site checks a Turnstile token; the app has no web page to show one on, so this path skips only
+  // that check and adds a limit of 10 forms an hour per address (the database's own limit still applies on top).
+  'POST /forms/:id': async (c) => {
+    if (!formOk(c.id)) return fail('not_found', 'Not found.', 404);
+    if (!(await within(`m:form:${await addr(c.req)}`, 10, '1 hour'))) return fail('rate', 'Too many tries. Wait a while.', 429);
+    const b = await body(c.req);
+    const input = cleanInput({ ...b, form: c.id, path: typeof b.path === 'string' ? b.path : undefined, origin: { utm_source: 'boook_app', landing: typeof b.path === 'string' ? b.path.slice(0, 120) : 'app' } });
+    try { return json({ ok: true, data: await capture(input, { ip: c.ip, visitor: null }, { app: true }) }); }
+    catch (e) { if (e instanceof FormProblem) return fail('bad_request', e.message, 400); throw e; }
+  },
+  'GET /requests/:id': async ({ id }) => {
+    if (!offerTokenOk(id)) return fail('not_found', NOT_FOUND, 404);
+    const [r, s] = await Promise.all([myRequest(id).catch(() => null), settings()]);
+    return r ? json({ ok: true, data: { ...r, reply_promise: s.reply_promise, contact_email: s.contact_email } }) : fail('not_found', NOT_FOUND, 404);
+  },
+  'GET /offers/:id': async (c) => {
+    if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
+    const o = await rpc<Offer | null>('offer_view', { p_token: c.id });
+    if (!o) return fail('not_found', NOT_FOUND, 404);
+    // cards off (or sent here to pay by e-Transfer): the steps instead of the card button
+    const cfg = !o.paid && (c.url.searchParams.get('pay') === 'etransfer' || !payProvider()) ? await settings() : null;
+    const etransfer = cfg ? { steps: eTransferSteps({ email: cfg.etransfer_email, reference: o.number, amountCents: o.total_cents })?.steps ?? null, help: cfg.contact_email } : null;
+    return json({ ok: true, data: { ...o, expires_label: dayClock(o.expires_at), etransfer, ics_url: `${origin()}/api/booking-ics/${o.booking_token}` } });
+  },
+  'POST /offers/:id/sign': async (c) => {
+    if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
+    const b = await bodyUpTo(c.req, SIGN_BODY), s = readSign(b);
+    if (!s.ok) return fail('bad_request', s.error, 400);
+    const r = await rpc<MailRow & { already: boolean }>('offer_sign', { p_token: c.id, p_name: s.name, p_agree: s.agree, p_ip_key: await ipKey(c.req), p_drawn: s.drawn });
+    if (!r.already) await stayMail('stay_agreement_signed', r, `signed:${r.booking_id}`);
+    const p = await payFor(c.id);
+    return 'error' in p ? fail('refused', p.error, 422) : json({ ok: true, data: { signed: true, pay: p.step } });
+  },
+  'POST /offers/:id/pay': async (c) => {
+    if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
+    const p = await payFor(c.id);
+    return 'error' in p ? fail('refused', p.error, 422) : json({ ok: true, data: { pay: p.step } });
+  },
+  'GET /pay/card/:id': async (c) => { const v = await cardView(c); return v ? json({ ok: true, data: v }) : fail('not_found', 'This payment was not found. Start again from your offer.', 404); },
+  'POST /pay/card/:id': async (c) => {
+    if (!paymentIdOk(c.id)) return fail('not_found', 'This payment was not found. Start again from your offer.', 404);
+    const r = await settleCard(c.id);
+    return r.ok ? json({ ok: true, data: {} }) : fail('refused', r.message ?? 'The payment could not be confirmed.', 422);
+  },
+  'GET /pay/test/:id': async (c) => {
+    const offer = c.url.searchParams.get('offer'), back = c.url.searchParams.get('back');
+    if (isProduction() || payProvider() !== 'fake' || !paymentIdOk(c.id) || (!offerTokenOk(offer) && !tipBackOk(back))) return fail('not_found', 'Not found.', 404);
+    return json({ ok: true, data: { offer: offerTokenOk(offer) ? offer : null, back: tipBackOk(back) ? back : null } });
+  },
+  // the stand-in payment page outside production: marks the pending payment paid or failed exactly as the provider's event would
+  'POST /pay/test/:id': async (c) => {
+    if (isProduction() || payProvider() !== 'fake') return fail('not_found', 'Not found.', 404);
+    const b = await body(c.req), t = offerTokenOk(b.offer) ? b.offer : null, back = tipBackOk(b.back) ? b.back : null;
+    if (!paymentIdOk(c.id) || (!t && !back)) return fail('bad_request', 'Not found.', 400);
+    const failed = b.outcome === 'fail';
+    await paymentEvent({ event_id: `fake_evt_${c.id}_${failed ? 'fail' : 'paid'}`, type: failed ? 'failed' : 'paid', payment_id: c.id, payment_intent: `fake_pi_${c.id}`, customer: 'fake_cus' });
+    return json({ ok: true, data: { paid: !failed } });
+  },
+  'POST /unsubscribe': async (c) => {
+    const b = await body(c.req), e = typeof b.e === 'string' ? b.e.slice(0, 254) : '', t = typeof b.t === 'string' ? b.t.slice(0, 200) : '';
+    if (!e || !t || !unsubscribeValid(e, t)) return fail('bad_request', 'This link has expired. Use the unsubscribe link in the latest BOOOK email, or write to us and we remove you by hand.', 400);
+    await rpc('unsubscribe', { p_email: e });
+    return json({ ok: true, data: {} });
+  },
+  'GET /careers': async () => { const { roles, live } = await openRoles(); return json({ ok: true, data: { roles, live, central: CENTRAL } }); },
+  'GET /grid': async (c) => {
+    const parts = gridPath(c.url.searchParams.get('path'));
+    if (!parts) return fail('not_found', 'This page does not exist.', 404);
+    if (parts.length === 0) {
+      const h = HUBS['manage']!;
+      return json({ ok: true, data: { path: '/manage', h1: h.h1, lead: h.intro, trail: [['Home', '/'], [h.name]], sections: [], faqs: [], links: hubGroups('manage'), cta: { label: 'Browse stays', href: '/book' }, credit: null } });
+    }
+    const r = resolveFor('manage', parts);
+    if (!r) return fail('not_found', 'This page does not exist.', 404);
+    const p = r.page;
+    return json({ ok: true, data: { path: p.path, h1: p.h1, lead: p.lead, trail: p.trail, sections: p.sections, table: p.table ?? null, faqs: p.faqs, links: p.links, cta: p.cta, credit: p.credit } });
+  },
+  'GET /rewards': async () => json({ ok: true, data: await rpc('rewards_public', {}).catch(() => null) }),
+  'GET /agreements/:id': async (c) => {
+    if (!agreementTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
+    if (!(await rpc<unknown>('owner_home', S(c)).catch(() => null))) return fail('refused', 'This account has no properties with BOOOK.', 403);
+    const a = await rpc<Record<string, unknown> | null>('owner_agreement', { ...S(c), p_token: c.id });
+    return a ? json({ ok: true, data: a }) : fail('not_found', NOT_FOUND, 404);
+  },
+  'POST /agreements/:id/sign': async (c) => {
+    if (!agreementTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
+    if (!(await rpc<unknown>('owner_home', S(c)).catch(() => null))) return fail('refused', 'This account has no properties with BOOOK.', 403);
+    const b = await bodyUpTo(c.req, SIGN_BODY), s = readSign(b);
+    if (!s.ok) return fail('bad_request', s.error, 400);
+    const sha = typeof b.sha256 === 'string' && /^[a-f0-9]{64}$/.test(b.sha256) ? b.sha256 : '';
+    await rpc('owner_agreement_sign', { ...S(c), p_token: c.id, p_name: s.name, p_agree: s.agree, p_sha: sha, p_ip_key: await ipKey(c.req), p_drawn: s.drawn });
+    return json({ ok: true, data: { signed: true } });
+  }
+};
