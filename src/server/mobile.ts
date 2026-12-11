@@ -15,7 +15,7 @@ import { HANDLERS as ADMIN } from './mobile/admin';
 import { HANDLERS as ATTEST } from './mobile/attest';
 import { makeDispatch } from './mobile/dispatch';
 import { requireMobileAdmin } from './mobile/admin';
-import { json, fail, body, S, type Ctx, type Handler, type Me } from './mobile/kit';
+import { json, fail, body, S, type Handler, type Me } from './mobile/kit';
 const HANDLERS: Record<string, Handler> = {
   ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST,
   'GET /meta': async () => json({ ok: true, data: { version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: origin(), help: `${origin()}/faq`, privacy: `${origin()}/privacy`, terms: `${origin()}/terms`, delete_account: `${origin()}/account` } }),

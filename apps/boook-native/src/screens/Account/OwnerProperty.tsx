@@ -14,7 +14,7 @@ function PropertyPhoto({ id, alt }: { id: string; alt: string }) {
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => { account.photo(id).then((r) => { if (r.ok) setUri(`data:${r.data.content_type ?? 'image/jpeg'};base64,${r.data.b64}`); }); }, [id]);
   const { c } = useTheme();
-  return <View style={{ aspectRatio: 4 / 3, backgroundColor: c.surface, borderRadius: 10, overflow: 'hidden' }}>{uri ? <Image source={{ uri }} accessibilityLabel={alt} style={{ flex: 1 }} resizeMode="cover" /> : null}</View>;
+  return <View style={{ aspectRatio: 4 / 3, backgroundColor: c.surface, borderRadius: 10, overflow: 'hidden' }}>{uri ? <Image source={{ uri }} accessibilityLabel={alt} alt={alt} style={{ flex: 1 }} resizeMode="cover" /> : null}</View>;
 }
 function Steps({ t }: { t: Track }) {
   const cur = t.stages.find((s) => s.state === 'current'); const action = actionWords(cur, 'owner');

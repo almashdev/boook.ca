@@ -77,7 +77,8 @@ function InvestorSwitch({ screen, link, onIn }: { screen: 'home' | 'documents' |
 function Host({ root, ext, ctx, onClose }: { root: AccountTarget; ext: Ext; ctx: Omit<Screens, 'target'>; onClose?: () => void }) {
   const [stack, setStack] = useState<AccountTarget[]>([root]);
   const top = stack[stack.length - 1]!;
-  const back = stack.length > 1 ? () => setStack((s) => s.slice(0, -1)) : onClose ?? null;
+  const hasBack = stack.length > 1;
+  const back = useMemo(() => (hasBack ? () => setStack((s) => s.slice(0, -1)) : onClose ?? null), [hasBack, onClose]);
   const value = useMemo(() => ({ go: (t: AccountTarget) => setStack((s) => [...s, t]), back, ext }), [back, ext]);
   return <NavCtx.Provider value={value}>{render({ ...ctx, target: top })}</NavCtx.Provider>;
 }
