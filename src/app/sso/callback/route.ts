@@ -18,8 +18,8 @@ export async function GET(req: Request): Promise<Response> {
   if (!flow) return refuse('This sign-in link has expired. Start again from the staff page.');
   const assertion = await exchangeCode(hubPost, u.searchParams.get('code') ?? '');
   if (!assertion) return refuse(HUB_UNAVAILABLE_MESSAGE, 503);
-  const v = await verifyAssertion(assertion, { slug: SLUG, nonce: flow.nonce, roles: HUB_ROLES, jti: jtiStore, keys: hubKeys(), issuer: env('HUB_ISSUER') });
-  if (!v.ok) return refuse(v.reason === 'no_second_factor' ? 'Turn on two-step sign-in at the hub, then sign in again.' : 'This sign-in could not be confirmed. Start again from the staff page.');
+  const v = await verifyAssertion(assertion, { slug: SLUG, nonce: flow.nonce, roles: HUB_ROLES, jti: jtiStore, keys: hubKeys(), issuer: env('HUB_ISSUER'), minSfa: flow.minSfa });
+  if (!v.ok) return refuse(v.reason === 'no_second_factor' ? 'Turn on two-step sign-in at the hub, then sign in again.' : v.reason === 'stale_second_factor' ? 'Confirm with your second step again, then retry.' : 'This sign-in could not be confirmed. Start again from the staff page.');
   const role = ROLE_MAP[v.claims.role];
   if (!role) return refuse('Your hub role has no access to this business.');
   try {

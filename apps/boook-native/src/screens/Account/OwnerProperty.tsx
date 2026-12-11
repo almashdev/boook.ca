@@ -66,7 +66,7 @@ export function OwnerProperty({ id }: { id: string }) {
         </Section>) : null}
       {p.status === 'live' ? (
         <Section title="Guest QR code">
-          <P quiet>Every guest can scan your property's code to add a car, a boat or jet ski, tickets or a chauffeur to their stay. It is on your listing page. Print the sign for the property or show it on a screen.</P>
+          <P quiet>Every guest can scan your property&apos;s code to add a car, a boat or jet ski, tickets or a chauffeur to their stay. It is on your listing page. Print the sign for the property or show it on a screen.</P>
           <Button kind="quiet" title="Open the printable sign" onPress={() => go({ portal: 'owner', screen: 'sign', id })} />
           {v.referrals ? <P quiet>{`Scans: ${v.referrals.scans30} in the last 30 days, ${v.referrals.scans} in all. Choices opened: ${['cars:Car rentals', 'boats:Boat and jet ski rentals', 'tickets:Tickets', 'chauffeur:Chauffeur service'].map((x) => { const [k, t] = x.split(':'); return `${t!.toLowerCase()} ${v.referrals!.clicks[k!] ?? 0}`; }).join(', ')}.`}</P> : null}
         </Section>) : null}

@@ -85,7 +85,7 @@ function OwnerCard({ api, id, owners, current }: { api: AdminProps['api']; id: s
     <Section title="Owner and photos">
       <Choice label="Owner" value={o} options={[['', "BOOOK's own place"], ...owners.map((w): [string, string] => [w.id, w.name])]} onChange={setO} />
       <Button kind="quiet" title="Save the owner" busy={a.busy} onPress={() => a.run(() => api.setOwner(id, o), 'Saved.')} /><Say m={a.msg} />
-      <P quiet>Photos, review and the owner's price limits are on the owner's listing page in the staff portal.</P>
+      <P quiet>Photos, review and the owner&apos;s price limits are on the owner&apos;s listing page in the staff portal.</P>
     </Section>
   );
 }
@@ -94,7 +94,7 @@ function Feeds({ api, id, token, feeds, reload }: { api: AdminProps['api']; id: 
   const { v, set, reset } = useForm({ name: '', url: '' }); const a = useAct(reload);
   return (
     <Section title="Calendars with listing sites">
-      <P>Give this address to Airbnb, VRBO or any site that imports a calendar. It shows this listing's confirmed stays and blocks as busy days, with no names.</P>
+      <P>Give this address to Airbnb, VRBO or any site that imports a calendar. It shows this listing&apos;s confirmed stays and blocks as busy days, with no names.</P>
       <Text selectable accessibilityLabel="Calendar address to give a listing site" style={{ fontFamily: 'Courier', fontSize: 13 }}>{`https://boook.ca/api/ical/${token}.ics`}</Text>
       {feeds.map((f) => (
         <View key={f.id} style={{ gap: space.xs }}>

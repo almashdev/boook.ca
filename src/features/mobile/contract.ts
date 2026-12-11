@@ -10,6 +10,7 @@ import { ROUTES as FLOWS } from './routes/flows.ts';
 import { ROUTES as ACCOUNT } from './routes/account.ts';
 import { ROUTES as STAFF } from './routes/staff.ts';
 import { ROUTES as ADMIN } from './routes/admin.ts';
+import { ROUTES as ATTEST } from './routes/attest.ts';
 
 export const MOBILE_API_VERSION = 1;
 /** The oldest app build this server still serves; an older app shows "Update BOOOK". */
@@ -36,7 +37,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/charges/answer', auth: 'guest', perMinute: 10, what: 'Answer a charge after a stay' },
   { method: 'POST', path: '/push', auth: 'guest', perMinute: 20, what: 'Register this phone for alerts' },
   { method: 'POST', path: '/push/remove', auth: 'guest', perMinute: 20, what: 'Stop alerts on this phone' },
-  ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN
+  ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST
 ];
 
 const ID = /^[A-Za-z0-9-]{1,120}$/;

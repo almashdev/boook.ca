@@ -15,6 +15,8 @@ import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from 
 import { settleCard } from '../actions/pay';
 import type { Ctx, Handler } from './kit';
 import { body, fail, json, S } from './kit';
+import { proofOk, required as attestOn } from './attest/index';
+import { readProof, REFUSED } from './attest/rules';
 import { agreementTokenOk, bodyUpTo, dayOk, formOk, gridPath, offerTokenOk, paymentIdOk, payStep, readSign, slugOk, tipBackOk, type PayStep } from './flows/rules';
 
 // Native API handlers for the flows slice, keyed 'METHOD /path' like the routes in src/features/mobile/routes/flows.ts.
@@ -86,10 +88,12 @@ export const HANDLERS: Record<string, Handler> = {
   },
   // the three public forms. The site checks a Turnstile token; the app has no web page to show one on, so this path skips only
   // that check and adds a limit of 10 forms an hour per address (the database's own limit still applies on top).
+  // Where app attestation is on (setting app_attest, on by default on the live site) the phone must send a valid proof of the real app bound to a one-use nonce first.
   'POST /forms/:id': async (c) => {
     if (!formOk(c.id)) return fail('not_found', 'Not found.', 404);
     if (!(await within(`m:form:${await addr(c.req)}`, 10, '1 hour'))) return fail('rate', 'Too many tries. Wait a while.', 429);
     const b = await body(c.req);
+    if (await attestOn()) { const proof = readProof(b.attest); if (!proof || !(await proofOk(proof))) return fail('refused', REFUSED, 403); }
     const input = cleanInput({ ...b, form: c.id, path: typeof b.path === 'string' ? b.path : undefined, origin: { utm_source: 'boook_app', landing: typeof b.path === 'string' ? b.path.slice(0, 120) : 'app' } });
     try { return json({ ok: true, data: await capture(input, { ip: c.ip, visitor: null }, { app: true }) }); }
     catch (e) { if (e instanceof FormProblem) return fail('bad_request', e.message, 400); throw e; }
