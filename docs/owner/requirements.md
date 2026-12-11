@@ -325,3 +325,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Folded (08:14 "merge data"): a place page lists the other neighbourhoods close by that have no page of their own (no census population), with their distances, instead of dropping that data.
 - Rule: every family, dimension, occasion and synonym stays (they are the searches). Places become 2,600: Canada, its 13 provinces, every Canadian city (GTA first), then the Canadian neighbourhoods that have a census population, largest first. 1.43M pages a place = 3.7B (was 380B, cut to 0.57B, now 3.7B under the 5B cap, below Ajar). Other places, neighbourhoods and foreign places answer not found. The core sitemap drops from 10.4M to 1.15M (Canadian neighbourhood pages with facts leave it; the site is not deployed yet, so no live URL is lost).
 - Done when: the count is measured under 1B, the suite passes, and it is deployed.
+
+### REQ-029 One notification pill replaces every toast (platform REQ-095, CarmaCars REQ-842)
+- Status: done in code
+- Proof: package.json pins @almash/kit kit-v0.18.0; the root layout imports @almash/kit/ui/pill.css; the old .as-toast styles are removed. App alerts show in the pill. (eslint shows 2 unused-var warnings in src/server/mobile.ts that exist on main.)
+- Test: GAP (layout and motion only; the kit's pill.test.ts covers the logic, checked by screenshots at 375 and 1440)
+- Asked: Dec 7 02:55 Toronto, an Instagram reel link from the owner (a Dynamic Island style toast demo)
+- Owner: (link only, no words)
+- Rule: one pill at the top of the screen, never a stack; built once in the kit, the brand only imports its CSS.
+- Done when: confirmations and app alerts show in the pill at 375 and 1440 on the live site and in the app.
