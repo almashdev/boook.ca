@@ -195,3 +195,6 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
 
 /* REQ-081: a long word or web address in SEO text wraps, never runs off the screen */
 .seo-body { overflow-wrap: anywhere; }
+
+/* the kit cookie bar (REQ-096) takes the brand colours */
+:root { --ck-bg: #0A0A0A; --ck-fg: #FFFFFF; --ck-accent: #C9A84C; --ck-accent-fg: #0A0A0A; }
