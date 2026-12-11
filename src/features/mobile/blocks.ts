@@ -2,20 +2,43 @@
 // public path and turns it into typed blocks here; the app draws the blocks natively. Pure code: no server or React import,
 // so it runs under node --test. Only an allow-list of tags is read; scripts, styles, forms and hidden parts are dropped.
 
-export type Run = { t: string; href?: string };
-export type Block =
+export type Run = { t: string; href?: string; b?: 1; i?: 1; code?: 1 };
+export type Tone = 'dark' | 'paper';
+export interface Stat { value: string; unit?: string; label: string; icon?: string; meter?: number }
+export interface Bar { label: string; value: string; share: number }
+export interface Board {
+  title: string; icon?: string; wide?: boolean; paras: string[]; stats?: Stat[]; gauge?: { value: number; max: number; label: string };
+  chart?: { caption: string; columns: boolean; bars: Bar[] }; specs?: Array<[string, string]>; chips?: Array<{ label: string; href: string }>;
+  timeline?: Array<{ when?: string; title: string; sub?: string; href?: string }>; swatches?: Array<{ name: string; code?: string; colour?: string }>;
+  table?: { head: string[]; rows: string[][] };
+}
+/** The calculator's numbers, read from the site's settings by the server (fee by number of listings and slider defaults). */
+export interface CalculatorData { tiers: Array<{ label: string; pct: number }>; property: Record<string, number>; vehicle: Record<string, number> }
+export type BlockBody =
   | { type: 'breadcrumb'; items: Array<{ label: string; href?: string }> }
-  | { type: 'hero'; title: string; sub?: string; image?: string }
+  | { type: 'hero'; title: string; sub?: string; image?: string; eyebrow?: string }
+  | { type: 'eyebrow'; text: string }
   | { type: 'heading'; level: 2 | 3 | 4; text: string }
   | { type: 'paragraph'; runs: Run[] }
   | { type: 'list'; ordered: boolean; items: Run[][] }
-  | { type: 'image'; src: string; alt: string }
+  | { type: 'image'; src: string; alt: string; ratio?: number }
   | { type: 'table'; head: string[]; rows: string[][] }
   | { type: 'faq'; items: Array<{ q: string; a: Run[] }> }
   | { type: 'link-cards'; cards: Array<{ title: string; text?: string; href: string; image?: string }> }
-  | { type: 'cta'; title: string; text?: string; label: string; href: string };
-export interface PageDoc { path: string; title: string; description: string | null; blocks: Block[]; truncated: boolean }
+  | { type: 'features'; variant: 'plain' | 'card'; cols: number; items: Array<{ icon?: string; title: string; text?: string; href?: string }> }
+  | { type: 'steps'; items: Array<{ n: string; title: string; text?: string }> }
+  | { type: 'stats'; title?: string; items: Stat[] }
+  | { type: 'board'; board: Board }
+  | { type: 'ticker'; items: string[] }
+  | { type: 'dots' }
+  | { type: 'button'; label: string; href: string; style: 'solid' | 'outline' }
+  | { type: 'cta'; title: string; text?: string; label: string; href: string; style?: 'solid' | 'outline' }
+  | { type: 'widget'; kind: 'calculator'; data?: CalculatorData };
+export type Block = BlockBody & { tone?: Tone };
+export interface PageDoc { path: string; title: string; description: string | null; blocks: Block[]; truncated: boolean; sticky?: { label: string; href: string } }
 
+/** The fee band's label as the site writes it: "1", "2 to 3", "11+". */
+export const tierLabel = (t: { from: number; to: number | null }): string => (t.to === null ? `${t.from}+` : t.to === t.from ? String(t.from) : `${t.from} to ${t.to}`);
 export const MAX_HTML = 1_500_000;
 export const MAX_BLOCKS = 400;
 const MAX_TEXT = 4000;
@@ -119,6 +142,33 @@ export function resolveImage(raw: string | undefined, origin: string): string | 
   } catch { return null; }
 }
 
+const tokens = (e: El): string[] => (e.attrs.class ?? '').split(/\s+/).filter(Boolean);
+const has = (e: El, c: string) => tokens(e).includes(c);
+const all = (e: El, f: (x: El) => boolean, out: El[] = []): El[] => { for (const k of e.kids) if (typeof k !== 'string') { if (f(k)) out.push(k); all(k, f, out); } return out; };
+const byClass = (e: El, c: string) => all(e, (x) => has(x, c));
+const one = (e: El, c: string): El | null => byClass(e, c)[0] ?? null;
+const kidsEl = (e: El): El[] => e.kids.filter((x): x is El => typeof x !== 'string' && !SKIP.has(x.tag) && !hidden(x));
+const share = (e: El | null, name: string): number | null => { const m = e ? new RegExp(`${name}\\s*:\\s*([\\d.]+)%`).exec(e.attrs.style ?? '') : null; return m ? Math.min(1, Number(m[1]) / 100) : null; };
+/** The lucide icon a site section draws ("house", "key"): the name sits in the SVG's class. */
+const lucide = (e: El): string | undefined => {
+  const sv = find(e, 'svg'); if (!sv) return undefined;
+  for (const m of (sv.attrs.class ?? '').matchAll(/(?:^|\s)lucide-([a-z0-9-]+)/g)) if (m[1] !== 'icon') return m[1]!.replace(/-icon$/, '');
+  return undefined;
+};
+const baseTokens = (e: El) => tokens(e).filter((t) => !t.includes(':'));
+const isCapsLine = (e: El) => has(e, 'uppercase') && /(^|\s)tracking-/.test(e.attrs.class ?? '');
+/** Dark, paper or plain background of a site section; null resets to plain, undefined says nothing. */
+function toneOf(e: El): Tone | null | undefined {
+  const c = baseTokens(e).join(' ') + ' ' + (e.attrs.style ?? '');
+  if (/bg-\[#0A0A0A\]|bg-black|bg-\[#000\]|bg-\[#000000\]/i.test(c)) return 'dark';
+  if (/bg-\[#F8F7F5\]|bg-gray-50|#F8F7F5/i.test(c)) return 'paper';
+  if (/(^|\s)bg-(white|background)(\s|$)/.test(c)) return null;
+  return undefined;
+}
+const cols = (e: El): number => { const c = e.attrs.class ?? ''; const m = /(?:lg|xl):grid-cols-(\d)/.exec(c) ?? /md:grid-cols-(\d)/.exec(c) ?? /(?:^|\s)grid-cols-(\d)/.exec(c); return m ? Number(m[1]) : 1; };
+const flags = (tag: string): Partial<Run> => (tag === 'strong' || tag === 'b' ? { b: 1 } : tag === 'em' || tag === 'i' ? { i: 1 } : tag === 'code' || tag === 'kbd' ? { code: 1 } : {});
+const sameRun = (a: Run, b: Run) => a.href === b.href && a.b === b.b && a.i === b.i && a.code === b.code;
+
 /** The HTML of one public page as a PageDoc. `origin` is the site's own origin; `path` the cleaned request path. */
 export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
   const tree = parse(html.slice(0, MAX_HTML));
@@ -130,32 +180,36 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
 
   const out: Block[] = [];
   let truncated = false;
-  const push = (b: Block) => { if (out.length >= MAX_BLOCKS) { truncated = true; return; } out.push(b); };
+  let tone: Tone | undefined;
+  const push = (b: BlockBody) => { if (out.length >= MAX_BLOCKS) { truncated = true; return; } out.push(tone ? { ...b, tone } : b); };
   const href = (r: string | undefined) => resolveHref(r, path, origin);
 
-  const runs = (e: El, acc: Run[] = [], link?: string): Run[] => {
+  const runs = (e: El, acc: Run[] = [], link?: string, fl: Partial<Run> = {}): Run[] => {
     for (const k of e.kids) {
-      if (typeof k === 'string') { const t = decode(k).replace(/\s+/g, ' '); if (t) acc.push({ t, ...(link ? { href: link } : {}) }); continue; }
+      if (typeof k === 'string') { const t = decode(k).replace(/\s+/g, ' '); if (t) acc.push({ t, ...(link ? { href: link } : {}), ...fl } as Run); continue; }
       if (SKIP.has(k.tag) || hidden(k)) continue;
       if (k.tag === 'br') { acc.push({ t: ' ' }); continue; }
       if (k.tag === 'img') continue;
-      runs(k, acc, k.tag === 'a' ? href(k.attrs.href) ?? link : link);
+      runs(k, acc, k.tag === 'a' ? href(k.attrs.href) ?? link : link, { ...fl, ...flags(k.tag) });
     }
     return acc;
   };
   const tidy = (rs: Run[]): Run[] => {
     const o: Run[] = [];
-    for (const r of rs) { const last = o[o.length - 1]; if (last && last.href === r.href) last.t += r.t; else o.push({ ...r }); }
+    for (const r of rs) { const last = o[o.length - 1]; if (last && sameRun(last, r)) last.t += r.t; else o.push({ ...r }); }
     const joined = o.map((r) => ({ ...r, t: r.t.replace(/\s+/g, ' ') })).filter((r) => r.t !== '');
     if (joined.length) { joined[0]!.t = joined[0]!.t.trimStart(); joined[joined.length - 1]!.t = joined[joined.length - 1]!.t.trimEnd(); }
     let len = 0;
     return joined.filter((r) => r.t.trim() !== '' || r.href === undefined).map((r) => { const t = r.t.slice(0, Math.max(0, MAX_TEXT - len)); len += t.length; return { ...r, t }; }).filter((r) => r.t !== '');
   };
   const para = (e: El) => { const r = tidy(runs(e)); if (r.some((x) => x.t.trim())) push({ type: 'paragraph', runs: r }); };
-  const img = (e: El) => {
+  const imgBlock = (e: El): BlockBody | null => {
     const src = resolveImage(e.attrs.src ?? (e.attrs.srcset ?? '').split(/\s+/)[0], origin);
-    if (src) push({ type: 'image', src, alt: clean(e.attrs.alt ?? '').slice(0, 300) });
+    if (!src) return null;
+    const w = Number(e.attrs.width), h = Number(e.attrs.height);
+    return { type: 'image', src, alt: clean(e.attrs.alt ?? '').slice(0, 300), ...(w > 0 && h > 0 ? { ratio: Math.round((w / h) * 100) / 100 } : {}) };
   };
+  const img = (e: El) => { const b = imgBlock(e); if (b) push(b); };
 
   const card = (a: El, link: string) => {
     const h = ['h2', 'h3', 'h4', 'h5'].map((t) => find(a, t)).find(Boolean);
@@ -167,84 +221,178 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
     const image = im ? resolveImage(im.attrs.src, origin) ?? undefined : undefined;
     const last = out[out.length - 1];
     const c = { title, ...(text && text !== title ? { text } : {}), href: link, ...(image ? { image } : {}) };
-    if (last?.type === 'link-cards') last.cards.push(c); else push({ type: 'link-cards', cards: [c] });
+    if (last?.type === 'link-cards' && last.tone === tone) last.cards.push(c); else push({ type: 'link-cards', cards: [c] });
   };
 
-  const walk = (e: El) => {
-    let buf: El = { tag: 'span', attrs: {}, kids: [] };
-    const flush = () => { if (buf.kids.length) { para(buf); buf = { tag: 'span', attrs: {}, kids: [] }; } };
-    for (const k of e.kids) {
-      if (typeof k === 'string') { buf.kids.push(k); continue; }
-      if (SKIP.has(k.tag) || hidden(k)) continue;
-      const t = k.tag;
+  /** A link drawn as a button on the site (padding plus a fill or a border). */
+  const buttonOf = (a: El): { label: string; href: string; style: 'solid' | 'outline' } | null => {
+    if (a.tag !== 'a' || hasBlock(a)) return null;
+    const link = href(a.attrs.href); const label = plain(a).slice(0, 80);
+    const b = baseTokens(a);
+    if (!link || !label || !b.some((t) => /^px-\d/.test(t)) || !b.some((t) => t.startsWith('bg-') || t === 'border' || t.startsWith('border-'))) return null;
+    return { label, href: link, style: !b.some((t) => t.startsWith('bg-')) ? 'outline' : 'solid' };
+  };
+  const soleButton = (e: El) => {
+    const parts = e.kids.filter((x) => typeof x !== 'string' || x.trim() !== '');
+    const only = parts[0];
+    return parts.length === 1 && only && typeof only !== 'string' ? buttonOf(only) : null;
+  };
+
+  const tableOf = (k: El): { head: string[]; rows: string[][] } | null => {
+    const trs: El[] = []; (function g(x: El) { for (const c of x.kids) if (typeof c !== 'string') { if (c.tag === 'tr') trs.push(c); else if (!SKIP.has(c.tag)) g(c); } })(k);
+    const cells = trs.map((tr) => tr.kids.filter((c): c is El => typeof c !== 'string' && (c.tag === 'td' || c.tag === 'th')));
+    const rows = cells.map((r) => r.map(plain));
+    const head = cells[0]?.length && cells[0].every((c) => c.tag === 'th') && cells.length > 1 ? rows.shift()! : [];
+    return rows.length || head.length ? { head, rows: rows.slice(0, 200) } : null;
+  };
+
+  // The kit's SEO board (REQ-081): stat tiles, score dial, bars and columns, spec tiles, dated rows, swatches, chips.
+  const statsOf = (ul: El): Stat[] => byClass(ul, 'vz-stat').map((li) => {
+    const v = one(li, 'vz-stat__v'); const b = v ? find(v, 'b') : null; const sm = v ? find(v, 'small') : null; const l = one(li, 'vz-stat__l');
+    const m = one(li, 'vz-meter'); const fill = m ? find(m, 'span') : null;
+    const meter = share(fill, '--w');
+    return { value: b ? plain(b) : '', ...(sm ? { unit: plain(sm) } : {}), label: l ? plain(l) : '', ...(meter !== null ? { meter } : {}) };
+  }).filter((x) => x.value && x.label);
+  const gaugeOf = (g: El) => {
+    const n = one(g, 'vz-gauge__n'); const b = n ? find(n, 'b') : null; const sm = n ? find(n, 'small') : null; const cap = find(g, 'figcaption');
+    const value = b ? Number(plain(b)) : NaN; const max = Number(/of\s+(\d+)/.exec(sm ? plain(sm) : '')?.[1] ?? 100);
+    return Number.isFinite(value) ? { value, max, label: cap ? plain(cap) : '' } : undefined;
+  };
+  const boardOf = (c: El): Board => {
+    const h = find(c, 'h2'); const title = h ? plain(h) : '';
+    const stats = byClass(c, 'vz-stats')[0]; const gauge = byClass(c, 'vz-gauge')[0]; const bars = byClass(c, 'vz-bars')[0]; const colsEl = byClass(c, 'vz-cols')[0];
+    const specs = byClass(c, 'vz-specs')[0]; const chips = byClass(c, 'vz-chips'); const time = byClass(c, 'vz-time')[0]; const sw = byClass(c, 'vz-swatches')[0]; const tb = byClass(c, 'vz-table')[0];
+    const paras: string[] = [];
+    const lead = one(c, 'vz-card__lead'); if (lead) paras.push(plain(lead));
+    const more = one(c, 'vz-more__body'); if (more) for (const p of all(more, (x) => x.tag === 'p')) paras.push(plain(p));
+    const chart = bars
+      ? { caption: plain(find(bars, 'figcaption') ?? bars), columns: false, bars: all(bars, (x) => x.tag === 'li').map((li) => ({ label: plain(one(li, 'vz-bars__label') ?? li), value: plain(one(li, 'vz-bars__value') ?? li), share: share(one(li, 'vz-bars__fill'), '--w') ?? 0.5 })) }
+      : colsEl ? { caption: plain(find(colsEl, 'figcaption') ?? colsEl), columns: true, bars: all(colsEl, (x) => x.tag === 'li').map((li) => ({ label: plain(one(li, 'vz-cols__x') ?? li), value: plain(one(li, 'vz-cols__v') ?? li), share: share(one(li, 'vz-cols__bar'), '--h') ?? 0.5 })) } : undefined;
+    const t = tb ? tableOf(tb) : null;
+    const chipLinks = chips.flatMap((u) => all(u, (x) => x.tag === 'a')).map((a) => ({ label: plain(a), href: href(a.attrs.href) ?? '' })).filter((x) => x.label && x.href);
+    return {
+      title, icon: t || chart ? 'chart' : chipLinks.length ? 'arrow' : /coming soon| in |^About /i.test(title) ? 'pin' : /Planning this for/i.test(title) ? 'users' : 'check',
+      ...(has(c, 'vz-card--wide') ? { wide: true } : {}), paras,
+      ...(stats ? { stats: statsOf(stats) } : {}), ...(gauge ? { gauge: gaugeOf(gauge) } : {}), ...(chart ? { chart } : {}),
+      ...(specs ? { specs: all(specs, (x) => x.tag === 'div').map((d): [string, string] => [plain(find(d, 'dt') ?? d), plain(find(d, 'dd') ?? d)]) } : {}),
+      ...(chipLinks.length ? { chips: chipLinks } : {}),
+      ...(time ? { timeline: all(time, (x) => x.tag === 'li').map((li) => { const a = find(li, 'a'); const w = one(li, 'vz-time__when'); const sub = one(li, 'vz-time__sub'); const b = find(li, 'b');
+        return { ...(w ? { when: plain(w) } : {}), title: plain(b ?? li), ...(sub ? { sub: plain(sub) } : {}), ...(a && href(a.attrs.href) ? { href: href(a.attrs.href)! } : {}) }; }) } : {}),
+      ...(sw ? { swatches: all(sw, (x) => x.tag === 'li').map((li) => { const chip = one(li, 'vz-swatch'); const code = find(li, 'small'); const col = /--c\s*:\s*(#[0-9a-f]{3,8})/i.exec(chip?.attrs.style ?? '')?.[1];
+        return { name: plain(find(li, 'b') ?? li), ...(code ? { code: plain(code) } : {}), ...(col ? { colour: col } : {}) }; }) } : {}),
+      ...(t ? { table: t } : {})
+    };
+  };
+
+  /** A grid of sections each with a heading: steps when every one starts with a number, otherwise feature cards. */
+  const grid = (k: El): boolean => {
+    if (!/(^|\s)grid(\s|$)/.test(k.attrs.class ?? '')) return false;
+    const items = kidsEl(k);
+    if (items.length < 2 || !items.every((i) => ['h2', 'h3', 'h4', 'h5'].some((t) => find(i, t))) || items.some((i) => find(i, 'img'))) return false;
+    const head = (i: El) => plain(['h2', 'h3', 'h4', 'h5'].map((t) => find(i, t)).find(Boolean)!).slice(0, 200);
+    const body = (i: El) => { const p = find(i, 'p'); const t = p ? plain(p).slice(0, 400) : ''; return t ? { text: t } : {}; };
+    const nums = items.map((i) => { const sp = all(i, (x) => x.tag === 'span').find((x) => /^\d{1,2}$/.test(plain(x))); return sp ? plain(sp) : null; });
+    if (nums.every(Boolean)) push({ type: 'steps', items: items.map((i, n) => ({ n: nums[n]!, title: head(i), ...body(i) })) });
+    else push({ type: 'features', variant: items.every((i) => has(i, 'border') || baseTokens(i).some((t) => t.startsWith('border'))) ? 'card' : 'plain', cols: cols(k),
+      items: items.map((i) => { const a = i.tag === 'a' ? i : find(i, 'a'); const link = a ? href(a.attrs.href) : null; const ic = lucide(i); return { ...(ic ? { icon: ic } : {}), title: head(i), ...body(i), ...(link ? { href: link } : {}) }; }) });
+    return true;
+  };
+
+  const visit = (k: El, buf: { el: El }, flush: () => void) => {
+    const saved = tone;
+    const t0 = toneOf(k); if (t0 !== undefined) tone = t0 ?? undefined;
+    const t = k.tag;
+    try {
+      if (k.attrs.id === 'calculator') { flush(); push({ type: 'widget', kind: 'calculator' }); return; }
+      if (has(k, 'vz-glance')) { flush(); const h = find(k, 'h2'); const g = byClass(k, 'vz-gauge')[0]; const st = statsOf(k);
+        if (g) { const gv = gaugeOf(g); if (gv) push({ type: 'board', board: { title: h ? plain(h) : '', icon: 'gauge', paras: [], gauge: gv } }); }
+        if (st.length) push({ type: 'stats', ...(h ? { title: plain(h) } : {}), items: st }); return; }
+      if (has(k, 'vz-card')) { flush(); const b = boardOf(k); if (b.title) push({ type: 'board', board: b }); return; }
       if (t === 'a') {
         const link = href(k.attrs.href);
-        if (hasBlock(k) || find(k, 'img') && find(k, 'h3')) { flush(); if (link) card(k, link); else walk(k); } else buf.kids.push(k);
-      } else if (!BLOCKISH.has(t)) buf.kids.push(k);
-      else {
-        flush();
-        if (t === 'h1') push({ type: 'hero', title: plain(k).slice(0, 300) });
-        else if (/^h[2-6]$/.test(t)) { const x = plain(k).slice(0, 300); if (x) push({ type: 'heading', level: Math.min(4, Number(t[1])) as 2 | 3 | 4, text: x }); }
-        else if (t === 'p' || t === 'blockquote' || t === 'pre' || t === 'dt' || t === 'dd' || t === 'address') para(k);
-        else if (t === 'img') img(k);
-        else if (t === 'picture' || t === 'figure') { const i = find(k, 'img'); if (i) img(i); const c = find(k, 'figcaption'); if (c) para(c); }
-        else if (t === 'ul' || t === 'ol') {
-          const items = k.kids.filter((x): x is El => typeof x !== 'string' && x.tag === 'li' && !hidden(x));
-          const cards = items.every((li) => { const a = find(li, 'a'); return a && hasBlock(a) && href(a.attrs.href); });
-          if (cards && items.length) items.forEach((li) => { const a = find(li, 'a')!; card(a, href(a.attrs.href)!); });
-          else {
-            const rows = items.map((li) => tidy(runs(li))).filter((r) => r.length);
-            if (rows.length) push({ type: 'list', ordered: t === 'ol', items: rows.slice(0, 200) });
-          }
-        } else if (t === 'table') {
-          const trs: El[] = []; (function g(x: El) { for (const c of x.kids) if (typeof c !== 'string') { if (c.tag === 'tr') trs.push(c); else if (!SKIP.has(c.tag)) g(c); } })(k);
-          const cells = trs.map((tr) => tr.kids.filter((c): c is El => typeof c !== 'string' && (c.tag === 'td' || c.tag === 'th')));
-          const rows = cells.map((r) => r.map(plain));
-          const head = cells[0]?.length && cells[0].every((c) => c.tag === 'th') ? rows.shift()! : [];
-          if (rows.length || head.length) push({ type: 'table', head, rows: rows.slice(0, 200) });
-        } else if (t === 'details') {
-          const s = find(k, 'summary');
-          const body: El = { tag: 'div', attrs: {}, kids: k.kids.filter((x) => x !== s) };
-          const q = s ? plain(s) : '';
-          const a = tidy(runs(body));
-          if (q) { const last = out[out.length - 1]; const it = { q, a }; if (last?.type === 'faq') last.items.push(it); else push({ type: 'faq', items: [it] }); }
-        } else if (t === 'nav') {
-          if (/breadcrumb/i.test(k.attrs['aria-label'] ?? '')) {
-            const items: Array<{ label: string; href?: string }> = [];
-            (function g(x: El) { for (const c of x.kids) if (typeof c !== 'string') { if (c.tag === 'a') items.push({ label: plain(c), href: href(c.attrs.href) ?? undefined }); else if (c.attrs['aria-current'] === 'page') items.push({ label: plain(c) }); else g(c); } })(k);
-            const crumbs = items.filter((i) => i.label).slice(0, 8);
-            if (crumbs.length) push({ type: 'breadcrumb', items: crumbs });
-          }
-        } else if (t === 'hr') { /* spacing only */ }
-        else walk(k);
+        const btn = buttonOf(k);
+        if (btn) { flush(); push({ type: 'button', ...btn }); }
+        else if (hasBlock(k) || (find(k, 'img') && find(k, 'h3'))) { flush(); if (link) card(k, link); else walk(k); }
+        else buf.el.kids.push(k);
+        return;
       }
+      if (!BLOCKISH.has(t)) { buf.el.kids.push(k); return; }
+      flush();
+      if (t === 'h1') push({ type: 'hero', title: plain(k).slice(0, 300) });
+      else if (/^h[2-6]$/.test(t)) { const x = plain(k).slice(0, 300); if (x) push({ type: 'heading', level: Math.min(4, Number(t[1])) as 2 | 3 | 4, text: x }); }
+      else if (t === 'p' && isCapsLine(k)) { const x = plain(k).slice(0, 120); if (x) push({ type: 'eyebrow', text: x }); }
+      else if (t === 'p' || t === 'blockquote' || t === 'pre' || t === 'dt' || t === 'dd' || t === 'address') { const b = t === 'p' ? soleButton(k) : null; if (b) push({ type: 'button', ...b }); else para(k); }
+      else if (t === 'img') img(k);
+      else if (t === 'picture' || t === 'figure') { const i = find(k, 'img'); if (i) img(i); const c = find(k, 'figcaption'); if (c) para(c); }
+      else if (t === 'ul' || t === 'ol') {
+        const items = k.kids.filter((x): x is El => typeof x !== 'string' && x.tag === 'li' && !hidden(x));
+        const cards = items.every((li) => { const a = find(li, 'a'); return a && hasBlock(a) && href(a.attrs.href); });
+        if (isCapsLine(k)) { const xs = items.map((li) => plain(li)).filter(Boolean); if (xs.length) push({ type: 'ticker', items: xs.slice(0, 12) }); }
+        else if (cards && items.length) items.forEach((li) => { const a = find(li, 'a')!; card(a, href(a.attrs.href)!); });
+        else {
+          const rows = items.map((li) => tidy(runs(li))).filter((r) => r.length);
+          if (rows.length) push({ type: 'list', ordered: t === 'ol', items: rows.slice(0, 200) });
+        }
+      } else if (t === 'table') { const tb = tableOf(k); if (tb) push({ type: 'table', ...tb }); }
+      else if (t === 'details') {
+        const s = find(k, 'summary');
+        const body: El = { tag: 'div', attrs: {}, kids: k.kids.filter((x) => x !== s) };
+        const q = s ? plain(s) : '';
+        const a = tidy(runs(body));
+        if (q) { const last = out[out.length - 1]; const it = { q, a }; if (last?.type === 'faq' && last.tone === tone) last.items.push(it); else push({ type: 'faq', items: [it] }); }
+      } else if (t === 'nav') {
+        if (/breadcrumb/i.test(k.attrs['aria-label'] ?? '')) {
+          const items: Array<{ label: string; href?: string }> = [];
+          (function g(x: El) { for (const c of x.kids) if (typeof c !== 'string') { if (c.tag === 'a') items.push({ label: plain(c), href: href(c.attrs.href) ?? undefined }); else if (c.attrs['aria-current'] === 'page') items.push({ label: plain(c) }); else g(c); } })(k);
+          const crumbs = items.filter((i) => i.label).slice(0, 8);
+          if (crumbs.length) push({ type: 'breadcrumb', items: crumbs });
+        }
+      } else if (t === 'hr') { /* spacing only */ }
+      else if (t === 'div' && kidsEl(k).length >= 2 && kidsEl(k).every((x) => has(x, 'rounded-full')) && !plain(k)) push({ type: 'dots' });
+      else if (!grid(k)) walk(k);
+    } finally { tone = saved; }
+  };
+
+  function walk(e: El) {
+    const buf = { el: { tag: 'span', attrs: {}, kids: [] } as El };
+    const flush = () => { if (buf.el.kids.length) { para(buf.el); buf.el = { tag: 'span', attrs: {}, kids: [] }; } };
+    for (const k of e.kids) {
+      if (typeof k === 'string') { buf.el.kids.push(k); continue; }
+      if (SKIP.has(k.tag) || hidden(k)) continue;
+      visit(k, buf, flush);
     }
     flush();
-  };
+  }
   walk(root);
-  return { path, title: docTitle, description, blocks: shape(out), truncated };
+  const blocks = shape(out);
+  const lead = blocks.find((b): b is Extract<Block, { type: 'button' }> => b.type === 'button' && b.style === 'solid') ?? blocks.find((b): b is Extract<Block, { type: 'cta' }> => b.type === 'cta');
+  return { path, title: docTitle, description, blocks, truncated, ...(lead ? { sticky: { label: lead.label, href: lead.href } } : {}) };
 }
 
-/** Folds an image and a lead into the hero, joins a heading, a line and a lone link into a call to action, drops duplicates. */
+/** Folds an eyebrow, an image and a lead into the hero, joins a heading, a line and a lone link or button into a call to action, drops duplicates. */
 export function shape(blocks: Block[]): Block[] {
   const o: Block[] = [];
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i]!;
     if (b.type === 'hero') {
-      const prev = o[o.length - 1];
+      let prev = o[o.length - 1];
       const hero: Block = { ...b };
-      if (prev?.type === 'image') { hero.image = prev.src; o.pop(); }
+      if (prev?.type === 'image') { hero.image = prev.src; o.pop(); prev = o[o.length - 1]; }
+      if (prev?.type === 'eyebrow') { hero.eyebrow = prev.text; o.pop(); prev = o[o.length - 1]; if (!hero.image && prev?.type === 'image') { hero.image = prev.src; o.pop(); } }
       const next = blocks[i + 1];
       if (next?.type === 'paragraph') { const t = next.runs.map((r) => r.t).join(''); if (t.length <= 400) { hero.sub = t; i++; } }
       o.push(hero); continue;
     }
     if (b.type === 'heading' && b.level <= 3) {
       const n1 = blocks[i + 1], n2 = blocks[i + 2];
-      const lone = (x: Block | undefined) => (x?.type === 'paragraph' && x.runs.length === 1 && x.runs[0]!.href && x.runs[0]!.t.length <= 40 ? x.runs[0]! : null);
+      const lone = (x: Block | undefined): { label: string; href: string; style?: 'solid' | 'outline' } | null => {
+        if (x?.type === 'button') return { label: x.label, href: x.href, style: x.style };
+        return x?.type === 'paragraph' && x.runs.length === 1 && x.runs[0]!.href && x.runs[0]!.t.length <= 40 ? { label: x.runs[0]!.t, href: x.runs[0]!.href! } : null;
+      };
       const l1 = lone(n1);
-      if (l1) { o.push({ type: 'cta', title: b.text, label: l1.t, href: l1.href! }); i += 1; continue; }
+      if (l1) { o.push({ type: 'cta', title: b.text, ...l1, ...(b.tone ? { tone: b.tone } : {}) }); i += 1; continue; }
       const l2 = lone(n2);
-      if (n1?.type === 'paragraph' && l2) { o.push({ type: 'cta', title: b.text, text: n1.runs.map((r) => r.t).join(''), label: l2.t, href: l2.href! }); i += 2; continue; }
+      if (n1?.type === 'paragraph' && l2) { o.push({ type: 'cta', title: b.text, text: n1.runs.map((r) => r.t).join(''), ...l2, ...(b.tone ? { tone: b.tone } : {}) }); i += 2; continue; }
     }
     o.push(b);
   }
