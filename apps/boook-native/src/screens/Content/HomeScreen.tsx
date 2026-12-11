@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
-import { ScrollView } from 'react-native';
-import { RefreshControl } from 'react-native';
+import { Animated, Easing, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { StickyCta } from './Sticky';
 import { Button, Empty, Note, Reveal, Skeleton, useTheme } from '../../ui';
 import { motion, radius, space, type } from '../../theme';
 import { PageBlocks } from './PageBlocks';
@@ -46,13 +45,19 @@ function Wheel() {
 export function HomeScreen({ go }: { go: (href: string) => void }) {
   const { c } = useTheme();
   const { doc, err, busy, load } = usePage('/');
+  const [away, setAway] = useState(false);
+  // the word wheel above is the page's hero; the page's own h1 block would repeat it
+  const blocks = doc?.blocks.filter((b) => b.type !== 'hero') ?? [];
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.xl, paddingBottom: space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <ScrollView scrollEventThrottle={64} onScroll={(e) => { const a = e.nativeEvent.contentOffset.y > 360; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.xl, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
       <Reveal><Wheel /></Reveal>
       {err && doc ? <Note kind="warn">{err.offline ? 'No connection. Showing the copy saved on this phone.' : err.text}</Note> : null}
       {!doc && !err ? <Skeleton lines={5} /> : null}
       {!doc && err ? <View style={{ gap: space.m }}><Empty title={err.offline ? 'No connection' : 'The home page could not load'} body={err.text} /><Button title="Try again" onPress={load} busy={busy} /></View> : null}
-      {doc ? <PageBlocks blocks={doc.blocks} go={go} /> : null}
+      {doc ? <PageBlocks blocks={blocks} go={go} /> : null}
     </ScrollView>
+    {doc?.sticky ? <StickyCta cta={doc.sticky} shown={away} go={go} /> : null}
+    </View>
   );
 }
