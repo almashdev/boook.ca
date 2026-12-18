@@ -8,7 +8,7 @@ import { NOTES_PATH } from '@/features/notes/config';
 export const dynamic = 'force-dynamic';
 // Only indexable, canonical pages: the fixed pages, real listings and place pages that pass the quality gate. Sample
 // listings, private pages and pages below the gate are never listed. lastmod only where the page has its own date.
-const FIXED = ['/', '/book', '/owners', '/list-your-property', '/owners/guide', '/partners', '/partners/guide', '/rewards', '/about', '/faq', '/how-it-works', '/cancellation-policy', '/guides', '/guide', '/contact', '/careers', '/terms', '/privacy'];
+const FIXED = ['/', '/book', '/cars-for-rent', '/owners', '/list-your-property', '/owners/guide', '/partners', '/partners/guide', '/rewards', '/about', '/faq', '/how-it-works', '/cancellation-policy', '/guides', '/guide', '/contact', '/careers', '/terms', '/privacy'];
 export const GET = (): Promise<Response> => guarded(async () => {
   const [pages, gated, notes] = await Promise.all([sitemapPages().catch(() => []), gatedPages().catch(() => []), publishedNotes()]);
   const noteUrls: SitemapUrl[] = notes.length ? [{ path: NOTES_PATH, lastmod: notes[0]!.updatedAt }, ...notes.map((n) => ({ path: `${NOTES_PATH}/${n.slug}`, lastmod: n.updatedAt }))] : [];
