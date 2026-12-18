@@ -22,3 +22,9 @@ test('the real adapter falls back to the guides on an error', async () => {
   assert.equal((await aiLlm(() => undefined, call).answer('how?', src)).provider, 'guides');
 });
 test('no AI key means the guides answer', () => assert.equal(llm(() => undefined), fakeLlm));
+test('the real adapter hands the spend guard and its purpose to the kit call', async () => {
+  let seen: { purpose?: string; hasSpend: boolean } | null = null;
+  const call = (async (_e: unknown, _c: unknown, o: { purpose?: string; spend?: unknown }) => { seen = { purpose: o.purpose, hasSpend: !!o.spend }; return { ok: true, content: 'Answer.', promptTokens: 1, outputTokens: 1, model: 'm' }; }) as unknown as Parameters<typeof aiLlm>[1];
+  await aiLlm(() => undefined, call, { stopped: async () => false, record: () => undefined }).answer('how?', [{ slug: 's', title: 'T', text: 'Body text.' }]);
+  assert.deepEqual(seen, { purpose: 'staff_assistant', hasSpend: true });
+});
