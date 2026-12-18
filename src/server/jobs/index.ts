@@ -60,7 +60,7 @@ async function indexNowGrid(): Promise<void> {
 
 /** Search Console, once a day (the database holds the gate): the pages inspected are this site's own sitemap paths. */
 async function syncSearchConsole(): Promise<void> {
-  const fixed = ['/', '/book', '/owners', '/list-your-property', '/owners/guide', '/partners', '/partners/guide', '/rewards', '/about', '/faq', '/guide', '/contact', '/careers', '/terms', '/privacy'];
+  const fixed = ['/', '/book', '/cars-for-rent', '/owners', '/list-your-property', '/owners/guide', '/partners', '/partners/guide', '/rewards', '/about', '/faq', '/guide', '/contact', '/careers', '/terms', '/privacy'];
   await gscSync({ begin: async () => { const [pages, gated] = await Promise.all([sitemapPages().catch(() => []), gatedPages().catch(() => [])]);
       return rpc<{ due: boolean }>('gsc_sync_begin', { p_pages: [...fixed, ...(gated.length ? ['/rentals'] : []), ...pages.map((p) => p.path)].map((path) => ({ path })) }); },
     finish: (p) => rpc('gsc_sync_finish', { p }) });

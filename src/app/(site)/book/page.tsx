@@ -18,7 +18,7 @@ export default async function BookPage() {
       <div className="bg-[#0A0A0A] pt-32 pb-16 px-6">
         <div className="container mx-auto text-center">
           <h1 className="text-4xl md:text-6xl font-bold text-white mb-4">Book an Experience</h1>
-          <p className="text-white/60 text-lg">Properties, vehicles, boats, clubs, and events across the GTA.</p>
+          <p className="text-white/60 text-lg">Properties, vehicles, boats, clubs, and events across the GTA. <a className="underline" href="/cars-for-rent">Cars for rent</a>, booked through CarmaCars.ca.</p>
           {cards.some((c) => c.is_sample) && <p className="text-white/60 text-sm mt-3">Listings marked Sample show the kind of place we arrange. Ask about one and we match you with a real one.</p>}
         </div>
       </div>
