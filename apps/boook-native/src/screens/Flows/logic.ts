@@ -146,3 +146,6 @@ export function unsubscribeParts(url: string): { e: string; t: string } | null {
   try { return m && t ? { e: decodeURIComponent(m[1]!), t: decodeURIComponent(t[1]!) } : null; } catch { return null; }
 }
 export const DONE_UNSUB = { yes: ['You are unsubscribed', 'BOOOK will send you no more offers. Emails about a stay you have requested still reach you.'], no: ['This link has expired', 'Use the unsubscribe link in the latest BOOOK email, or write to us and we remove you by hand.'] } as const;
+
+/** The date n nights after a YYYY-MM-DD day (the weekly stay tip's Add nights button). */
+export const addNightsTo = (d: string, n: number): string => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

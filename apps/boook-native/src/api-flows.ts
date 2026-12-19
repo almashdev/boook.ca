@@ -13,7 +13,7 @@ export interface Listing extends Card {
   search_copy: string | null; city: string | null; property_type: string | null; property_type_label: string | null; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[];
   house_rules: string | null; check_in_time: string | null; check_out_time: string | null; monthly_price_cents: number | null; taken?: Array<[string, string]>; instant_book?: boolean; min_nights?: number; category: string;
   reviews: { count: number; average: number | null; items: Review[] } | null; place_links: Array<{ path: string; title: string }>; reply_promise: string | null; contact_email: string; phone: string | null; add_ons: boolean }
-export interface Quote { lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; deposit_cents: number; instant_book: boolean; free: boolean }
+export interface Quote { nudge?: { text: string; button: string; addNights: number } | null; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; deposit_cents: number; instant_book: boolean; free: boolean }
 export interface Sent { ok: true; number: string | null; token: string | null; is_sample: boolean; offer_token: string | null; estimate_cents: number | null }
 export type RequestView = { number: string; status: string; check_in: string; check_out: string; guests: number; estimate_cents: number; staff_reply: string | null; offer_token: string | null;
   listing: { title: string; slug: string; location: string }; reply_promise: string | null; contact_email: string };

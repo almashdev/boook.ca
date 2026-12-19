@@ -15,6 +15,8 @@ sort: 10
 
 > Tip: Some of your nights already taken? Send the request anyway and we suggest the closest free dates.
 
+> Tip: When 1 to 3 more nights reach the weekly stay price, the price shows a tip with an **Add nights** button. An Apple Hide My Email address may not get our messages: use your real email.
+
 ## Sign and pay {#offer}
 > blurb: One page: the price, the agreement, the payment.
 

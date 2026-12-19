@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 
 // The site chat. A person on our team answers from the staff Inbox; the box asks every few seconds while it is open.
 // Leave an email and the answer comes by email too when you have left the page.
@@ -59,8 +60,9 @@ export function ChatBox() {
             <form onSubmit={send} className="border-t border-gray-200 p-3 grid gap-2">
               {first && <div className="grid grid-cols-2 gap-2">
                 <label className="text-xs">Your name (optional)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="name" className="block w-full border border-gray-300 p-2 mt-1 text-sm" /></label>
-                <label className="text-xs">Email for the answer (optional)<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} autoComplete="email" className="block w-full border border-gray-300 p-2 mt-1 text-sm" /></label>
+                <label className="text-xs">Email for the answer (optional)<input id="chat-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} autoComplete="email" className="block w-full border border-gray-300 p-2 mt-1 text-sm" /></label>
               </div>}
+              {first && <AppleRelayNote inputId="chat-email" className="text-xs text-gray-600" />}
               <label className="text-xs">Your message<textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000} className="block w-full border border-gray-300 p-2 mt-1 text-sm" /></label>
               {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
               <button disabled={sending} title={sending ? 'One moment: this is still working.' : undefined} className="bg-[#C9A84C] text-[#0A0A0A] font-bold py-2 text-sm">{sending ? 'Sending' : 'Send'}</button>

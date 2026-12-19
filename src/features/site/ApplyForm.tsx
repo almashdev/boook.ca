@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { sendForm } from "@/features/site/SiteContext"
 
 // The owner and partner applications. They post to the one capture endpoint; what was typed stays when it cannot send.
@@ -32,7 +33,8 @@ export function ApplyForm({ kind }: { kind: "owner" | "partner" }) {
     <form onSubmit={submit} className="bg-white p-6 md:p-8 border border-gray-200 grid gap-4" noValidate>
       <div className="grid sm:grid-cols-2 gap-4">
         <label className="text-sm font-medium text-[#0A0A0A]">Full name<input className={`${input} mt-1`} required autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-        <label className="text-sm font-medium text-[#0A0A0A]">Email<input className={`${input} mt-1`} type="email" required autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        <label className="text-sm font-medium text-[#0A0A0A]">Email<input id="ap-email" className={`${input} mt-1`} type="email" required autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        <AppleRelayNote inputId="ap-email" className="text-xs text-gray-600" />
         <label className="text-sm font-medium text-[#0A0A0A]">Phone (optional)<input className={`${input} mt-1`} type="tel" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
         {extra.map(([k, label, ac]) => <label key={k} className="text-sm font-medium text-[#0A0A0A]">{label}<input className={`${input} mt-1`} autoComplete={ac} maxLength={200} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}
       </div>
