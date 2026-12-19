@@ -7,7 +7,7 @@ import { LiveRefresh } from './LiveRefresh';
 import { StuckHelp } from '@/features/help/StuckHelp';
 import { Assistant } from '@/features/assistant/Assistant';
 import { dayClock } from '@/lib/clock';
-import { BugOverPopup } from '@almash/kit/ui/bug-over-popup';
+import { BugReport } from './BugReport';
 
 // The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
 // BOOOK's brand values set in globals.css: black, gold and sand, square corners. No colour is typed here: every part
@@ -22,7 +22,7 @@ const NAV: Array<{ href: string; label: string; roles?: Role[] }> = [
   { href: '/staff/statements', label: 'Statements', roles: ['admin', 'finance'] }, { href: '/staff/payouts', label: 'Payouts', roles: ['admin', 'finance'] }, { href: '/staff/expenses', label: 'Expenses', roles: ['admin', 'finance', 'operations'] },
   { href: '/staff/partners', label: 'Partners', roles: ['admin', 'sales', 'finance'] }, { href: '/staff/referrals', label: 'QR referrals', roles: ['admin', 'sales', 'operations'] }, { href: '/staff/approvals', label: 'Approvals', roles: ['admin'] }, { href: '/staff/alerts', label: 'Alerts' }, { href: '/staff/activity', label: 'Activity' },
   { href: '/staff/commissions', label: 'Commissions', roles: ['admin', 'finance'] }, { href: '/staff/payroll', label: 'Payroll', roles: ['admin', 'finance'] }, { href: '/staff/company', label: 'Company statement', roles: ['admin', 'finance'] },
-  { href: '/staff/pay', label: 'My pay' }, { href: '/staff/guide', label: 'Guide' }, { href: '/staff/academy', label: 'Academy' }, { href: '/admin/kpis', label: 'Team KPIs', roles: ['admin'] }, { href: '/admin/rewards', label: 'Rewards', roles: ['admin'] },
+  { href: '/staff/pay', label: 'My pay' }, { href: '/staff/bug-reports', label: 'Bug reports' }, { href: '/staff/guide', label: 'Guide' }, { href: '/staff/academy', label: 'Academy' }, { href: '/admin/kpis', label: 'Team KPIs', roles: ['admin'] }, { href: '/admin/rewards', label: 'Rewards', roles: ['admin'] },
   { href: '/admin/listings', label: 'Listings', roles: ['admin'] }, { href: '/admin/taxes', label: 'Taxes', roles: ['admin'] }, { href: '/admin/payouts', label: 'Payouts', roles: ['admin'] }, { href: '/admin/seo', label: 'SEO', roles: ['admin'] },
   { href: '/admin/email', label: 'Email log', roles: ['admin'] }, { href: '/admin/settings', label: 'Settings', roles: ['admin'] }, { href: '/admin/staff', label: 'Staff', roles: ['admin'] }, { href: '/admin/health', label: 'Site health', roles: ['admin'] }, { href: '/admin/self-healing', label: 'Self-healing', roles: ['admin'] }, { href: '/admin/reply-channels', label: 'Reply channels', roles: ['admin'] }, { href: '/admin/logs', label: 'Logs', roles: ['admin'] },
   { href: '/admin/academy', label: 'Academy setup', roles: ['admin'] }, { href: '/admin/terms', label: 'Terms updates', roles: ['admin'] }, { href: '/staff/social', label: 'Social plan', roles: ['admin', 'sales'] }, { href: '/staff/tips', label: 'Tips', roles: ['admin', 'finance'] }, { href: '/staff/accounting', label: 'Accounting', roles: ['admin', 'finance'] }, { href: '/admin/deck', label: 'Investor deck', roles: ['admin'] }, { href: '/admin/investors', label: 'Investors', roles: ['admin'] }
@@ -33,7 +33,7 @@ export function Shell({ role, current, children }: { role: Role; current: string
       <header className="bg-[var(--black)] text-[var(--white)]">
         <div className="mx-auto max-w-7xl px-4 py-3 flex items-center justify-between gap-4">
           <Link href={role === 'crew' ? '/staff/turnovers' : '/staff'} className="font-bold tracking-[0.3em]">BOO<span className="text-[var(--accent)]">O</span>K <span className="font-normal tracking-normal text-white/60 text-sm">{ROLE_LABEL[role]}</span></Link>
-          <span className="flex items-center gap-4"><WhatsNew /><StaffGuide role={role} /><form action="/sso/logout" method="post"><button className="text-sm text-white/80 underline">Sign out</button></form></span>
+          <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2"><WhatsNew /><BugReport /><StaffGuide role={role} /><form action="/sso/logout" method="post"><button className="text-sm text-white/80 underline">Sign out</button></form></span>
         </div>
         <nav aria-label="Portal" className="portal-nav mx-auto max-w-7xl px-4 flex flex-wrap gap-1">
           {NAV.filter((n) => (role === 'crew' ? CREW_PAGES.includes(n.href) : !n.roles || n.roles.includes(role))).map((n) => {
@@ -43,8 +43,6 @@ export function Shell({ role, current, children }: { role: Role; current: string
         </nav>
       </header>
       <main className="portal-main mx-auto max-w-7xl px-4 py-6">{children}</main>
-      <footer className="mx-auto max-w-7xl px-4 pb-8 text-sm text-[var(--text-2)]"><Link href={`/staff/bug?page=${encodeURIComponent(current)}`} className="underline" data-bug-report-link>Report a problem with this page</Link></footer>
-      <BugOverPopup href="/staff/bug" trigger="[data-bug-report-link]" label="Report a problem" />
       <LiveRefresh />
       <StuckHelp role={role} />
       {role !== 'crew' && <Assistant route={current} />}

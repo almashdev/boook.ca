@@ -100,6 +100,7 @@
   "/staff/alerts": "StaffScreen",
   "/staff/approvals": "StaffScreen",
   "/staff/bug": "StaffScreen",
+  "/staff/bug-reports": "StaffScreen",
   "/staff/calendar": "StaffScreen",
   "/staff/checkins": "StaffScreen",
   "/staff/checkins/[id]": "StaffScreen",

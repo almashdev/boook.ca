@@ -10,6 +10,7 @@ import { signRequest } from '@almash/kit/src/internal/sign.ts';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
 import { lintCopy, visibleText } from '@almash/kit/src/lint/copy-rules.ts';
 import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
+import { newSession, seal } from '@almash/kit/src/sso/session.ts';
 
 const PORT = Number(process.env.SMOKE_PORT ?? 3106), BASE = `http://localhost:${PORT}`;
 const PG = { PGHOST: process.env.PGHOST ?? '127.0.0.1', PGPORT: process.env.PGPORT ?? '55406', PGUSER: process.env.PGUSER ?? 'postgres' };
@@ -60,8 +61,9 @@ async function main() {
   }).listen(FEED_PORT, '127.0.0.1');
   const key = { id: 'hub-to-boook-test', secret: randomBytes(32).toString('hex') }, other = { id: 'hub-to-other-test', secret: randomBytes(32).toString('hex') };
   const tick = randomBytes(24).toString('hex'), link = randomBytes(24).toString('hex'), stripeSecret = `whsec_${randomBytes(16).toString('hex')}`;
+  const sessionSecret = randomBytes(32).toString('hex');
   server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
-    DATABASE_URL: `postgres://boook_app:local-only@${PG.PGHOST}:${PG.PGPORT}/${DB}`, HUB_PUBLIC_URL: hubSrv.url, HUB_INTERNAL_URL: hubSrv.url, SESSION_SECRET: randomBytes(32).toString('hex'), SSO_AUDIENCE: 'boook',
+    DATABASE_URL: `postgres://boook_app:local-only@${PG.PGHOST}:${PG.PGPORT}/${DB}`, HUB_PUBLIC_URL: hubSrv.url, HUB_INTERNAL_URL: hubSrv.url, SESSION_SECRET: sessionSecret, SSO_AUDIENCE: 'boook',
     INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}` } });
   for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
 
@@ -162,7 +164,7 @@ async function main() {
   // the crawl as a signed-in admin: every portal page
   for (const p of ['/staff', '/staff/requests', `/staff/requests/${bookingId}`, '/staff/calendar', '/staff/leads', `/staff/leads/${leadId}`, '/staff/phone', '/staff/visitors', '/staff/alerts', '/staff/activity', '/admin/listings', `/admin/listings/${listingId}`, '/admin/listings/new', '/admin/settings', '/admin/seo', '/admin/email', '/admin/staff']) {
     const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`); }
-  for (const p of ['/admin/health', '/staff/bug', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck']) { const r = await as(p); check(`portal ${p} answers 200`, r.status === 200 && (await r.text()).includes('<h1'), `got ${r.status}`); }
+  for (const p of ['/admin/health', '/staff/bug', '/staff/bug-reports', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck']) { const r = await as(p); check(`portal ${p} answers 200`, r.status === 200 && (await r.text()).includes('<h1'), `got ${r.status}`); }
   check('the live stamp is for staff only', (await get('/api/live')).status === 404 && (await as('/api/live')).status === 200);
   check('the portal reads the kit tokens (no colour typed in the shell)', /var\(--surface\)/.test(await (await as('/staff')).text()));
   // careers: the fixed feed contract; only almash.ca (or the feed host) apply links are used
@@ -424,6 +426,23 @@ async function main() {
   const pushPost = (headers: Record<string, string>) => fetch(`${BASE}/api/app/push`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, ...headers }, body: JSON.stringify({ token: 'smoke-device-token-0123456789', platform: 'ios' }) });
   check('a phone alert token is kept only from the app with someone signed in', (await pushPost({ 'user-agent': 'Mozilla/5.0 Chrome/141', cookie: guestCookie })).status === 204 && (await pushPost({ 'user-agent': APP_UA })).status === 401
     && (await pushPost({ 'user-agent': APP_UA, cookie: guestCookie })).status === 200 && sql(`select count(*) from app.push_device where customer_id is not null`) === '1');
+  // What's new and Report a bug fit a phone for every staff role (kit portal-widgets-width, REQ-055): the kit script opens a portal page at 360 and 1440
+  // with that role's session, opens both dialogs and fails when the page or a dialog reaches past the window. A crew member starts on Turnovers.
+  for (const role of ['admin', 'sales', 'guest_support', 'operations', 'finance', 'crew']) {
+    const sid = randomUUID(), uid = randomUUID(), now = Math.floor(Date.now() / 1000);
+    sql(`insert into app.staff (id, email, name, role) values ('${uid}', '${role}.widgets@example.test', 'Widget ${role}', '${role}')`);
+    const cookie = `__Host-boook_staff=${await seal(newSession({ sid, sub: uid, role, functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
+    const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/portal-widgets-width.mjs', '--page', role === 'crew' ? '/staff/turnovers' : '/staff'], { env: { ...process.env, BASE_URL: BASE, PORTAL_COOKIE: cookie, NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    check(`${role}: What's new and Report a bug fit at 360 and 1440 (almash-portal-widgets-width, REQ-055)`, o.code === 0, o.out.slice(0, 2500));
+  }
+  // a report sent from the dialog: the kit route stores it through the door and lists it for its reporter
+  { const uid = sql(`select id from app.staff where email = 'sales.widgets@example.test'`), now = Math.floor(Date.now() / 1000);
+    const ck = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'sales', functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
+    const fd = new FormData(); fd.set('report', JSON.stringify({ happened: 'The requests list stays empty after I pick a date range', severity: 'annoying', page: '/staff/requests?x=1', portal: 'staff', logs: [], context: {} }));
+    const r = await fetch(`${BASE}/api/bug-report`, { method: 'POST', headers: { cookie: ck, origin: BASE }, body: fd }); const j = await r.json().catch(() => ({})) as { ok?: boolean };
+    check('Report a bug: a report is stored and shown on Bug reports', r.status === 200 && j.ok === true && sql(`select count(*) from app.bug_report where page_path = '/staff/requests' and portal = 'staff'`) === '1'
+      && (await get('/staff/bug-reports', { headers: { cookie: ck } })).status === 200, `${r.status}`);
+    check('Report a bug: a visitor with no session is refused', (await fetch(`${BASE}/api/bug-report`, { method: 'POST', headers: { origin: BASE }, body: fd })).status === 401); }
   // revoke
   await signed('POST', '/internal/v1/staff/revoke', { sid });
   check('a session the hub revoked is refused at once', (await as('/staff')).status === 307);

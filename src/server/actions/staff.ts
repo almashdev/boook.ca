@@ -79,6 +79,7 @@ export async function settingSet(f: FormData) {
 export async function gscDisconnect(f: FormData) { return run(f, 'admin_do', 'gsc_disconnect', {}); }
 export async function citySet(f: FormData) { return run(f, 'admin_do', 'city_set', { id: s(f, 'id'), active: s(f, 'active') === 'true' }); }
 export async function bugReport(f: FormData) { return run(f, 'staff_do', 'bug_report', { page: s(f, 'page'), body: s(f, 'body') }); }
+export async function bugReportSet(f: FormData) { return run(f, 'admin_do', 'bug_report_set', { id: s(f, 'id'), status: s(f, 'status'), note: s(f, 'note'), fixed_in: s(f, 'fixed_in') }); }
 export async function bugClose(f: FormData) { return run(f, 'admin_do', 'bug_close', { id: s(f, 'id'), status: s(f, 'status') }); }
 export async function ownerStep(f: FormData) { return run(f, 'admin_do', 'owner_step', { code: s(f, 'code'), done: s(f, 'done') === 'true' }); }
 
