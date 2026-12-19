@@ -73,6 +73,11 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 
 **Self-healing** shows what the site fixed by itself and what it could not. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off: switch it on again once the cause is fixed. Money is never fixed automatically: it always comes to you.
 
+## Reply channels {#reply-channels}
+> blurb: Each way customers write to us, and who waits too long.
+
+**Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the guest, and the row is good again.
+
 ## Emails to you {#emails-to-you}
 > blurb: Which staff emails come at once.
 

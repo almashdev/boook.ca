@@ -11,6 +11,7 @@
   "/admin/logs": "AdminLogs",
   "/admin/payouts": "AdminPayouts",
   "/admin/rewards": "AdminRewards",
+  "/admin/reply-channels": "AdminReplyChannels",
   "/admin/self-healing": "AdminSelfHealing",
   "/admin/seo": "AdminSeo",
   "/admin/settings": "AdminSettings",

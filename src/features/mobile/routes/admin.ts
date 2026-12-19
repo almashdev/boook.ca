@@ -50,6 +50,7 @@ export const ROUTES: readonly MobileRoute[] = [
   get('/admin/investors/version/:id', 'Admin: a short signed link to open one version (PDF) or its deck link'),
   post('/admin/investors/archive', 'Admin: hide or show a document'),
   get('/admin/self-healing', 'Admin: self-healing status and fix library'),
+  get('/admin/reply-channels', 'Admin: each reply channel and the messages waiting too long (REQ-108)'),
   post('/admin/self-healing/resolve', 'Admin: resolve an incident'),
   post('/admin/self-healing/save-fix', 'Admin: save an incident as a fix'),
   post('/admin/self-healing/toggle', 'Admin: switch a fix on or off'),

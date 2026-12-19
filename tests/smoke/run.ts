@@ -465,7 +465,8 @@ async function main() {
     await new Promise((r) => setTimeout(r, 3_000));
     sitemapAfter = await (await get('/sitemap.xml')).text(); cityGone = await is404(await get('/rentals/loft/toronto'));
   }
-  check('turning a city off removes its pages from the sitemap and answers 404, data kept', !sitemapAfter.includes('/rentals/') && cityGone && Number(sql(`select count(*) from app.listing where city_id = 'toronto'`)) >= 3);
+  check('turning a city off removes its pages from the sitemap and answers 404, data kept', !sitemapAfter.includes('/rentals/') && cityGone && Number(sql(`select count(*) from app.listing where city_id = 'toronto'`)) >= 3,
+    `sitemap rentals: ${(sitemapAfter.match(/<loc>[^<]*\/rentals\/[^<]*<\/loc>/g) ?? []).slice(0, 3).join(' ')}; city 404: ${cityGone}; listings: ${sql(`select count(*) from app.listing where city_id = 'toronto'`)}`);
 
   // ---------------------------------------------------------------- break-glass with the hub away
   await hubClose?.().catch(() => undefined); hubClose = null;
