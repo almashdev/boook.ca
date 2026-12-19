@@ -13,3 +13,6 @@ select test.ok('over an hour old is stale', not app.sitemap_rows_fresh());
 select test.eq('stale rows are read live', app.sitemap_list_stored(), app.sitemap_list());
 select test.ok('no sample listing is listed', not exists (select 1 from jsonb_array_elements(app.sitemap_list_stored()) x join app.listing l on '/book/' || l.slug = x ->> 'path' where l.is_sample or l.status <> 'live'));
 select test.eq('the browser roles cannot refresh', has_function_privilege('anon', 'app.sitemap_rows_refresh()', 'execute') or has_function_privilege('authenticated', 'app.sitemap_rows_refresh()', 'execute'), false);
+select app.sitemap_rows_refresh();
+update app.city set active = active where id = (select id from app.city limit 1);
+select test.ok('a city switched on or off makes the stored rows stale, so the sitemap reads live at once', not app.sitemap_rows_fresh());
