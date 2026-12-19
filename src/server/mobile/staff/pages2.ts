@@ -200,6 +200,21 @@ export const PAGE_B: Record<string, Page> = {
     build: (c) => doc('/staff/bug', 'Report a problem', { lead: 'Say what you did, what you expected and what happened. An Admin gets a to-do with your report.' },
       card(undefined, form([f('page', 'Page', 'text', { max: 300, value: c.q.page?.startsWith('/') ? c.q.page.slice(0, 300) : '/staff' }), f('body', 'What went wrong', 'long', { required: true, min: 5, max: 4000, value: c.q.popup ? `\n\nOpen when it happened: ${c.q.popup.slice(0, 400)}` : '' })], A('bug_report', 'Send the report', {}))))
   },
+  '/staff/bug-reports': {
+    reads: (c) => [{ key: 'r', name: 'bug_reports', p: UUID.test(c.q.id ?? '') ? { id: c.q.id } : {} }],
+    build: (c, d) => {
+      const SEV: Record<string, string> = { blocks_work: 'Blocks my work', annoying: 'Annoying', cosmetic: 'Cosmetic' };
+      const ST: Record<string, string> = { new: 'New', triaged: 'Triaged', fixed: 'Fixed', wont_fix: "Won't fix" };
+      if (UUID.test(c.q.id ?? '')) {
+        const b = d.r as J;
+        return doc('/staff/bug-reports', b.number, { lead: `${SEV[b.severity] ?? b.severity}, from ${b.reporter?.name ?? 'staff'}, ${when(b.created_at)}, on ${b.page_path}` },
+          card('What happened', text(b.happened), ...(b.expected ? [kv([['Expected', b.expected]])] : []), ...(b.steps ? [kv([['Steps', b.steps]])] : []), kv([['Status', ST[b.status] ?? b.status], ['Fixed in', b.fixed_in], ['Notes', b.admin_notes]])),
+          chips([{ label: 'All bug reports', go: '/staff/bug-reports' }]));
+      }
+      return doc('/staff/bug-reports', 'Bug reports', { lead: c.role === 'admin' ? 'Everything staff sent with Report a bug, newest first. Set the status on the website.' : 'The bugs you reported, newest first, and where each one stands.' },
+        list('No bug reports yet.', (d.r.reports as J[]).map((b) => ({ key: b.id, title: `${b.number}: ${b.happened}`, sub: `${SEV[b.severity] ?? b.severity}, ${when(b.created_at)}`, badges: [badge(ST[b.status] ?? b.status, b.status === 'new' ? 'gold' : b.status === 'triaged' ? 'dark' : 'plain')], go: `/staff/bug-reports?id=${b.id}` }))));
+    }
+  },
   '/staff/deposits': {
     reads: () => [{ key: 'd', name: 'deposits' }],
     build: (_c, d) => doc('/staff/deposits', 'Deposits', { lead: "Holds still on a guest's card. A hold is not money received. Ready ones can be released: open the stay and release it.", search: true },

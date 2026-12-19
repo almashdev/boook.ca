@@ -81,7 +81,7 @@ sort: 1
 1. **Visitors** shows the last 24 hours from the site's own beacon: no cookies, no names.
 2. **Alerts** lists yours, newest first. Press **Mark all read** when you have seen them.
 3. **Activity** shows what happened, newest first, with ids and never contact details.
-4. See something wrong? Open **Report a problem**, say what you did, what you expected and what happened, and press **Send the report**.
+4. See something wrong? Press **Report a bug** in the top bar. A picture of the page is taken, then say what happened, how bad it is and send it. Your reports and their status are under **Bug reports**.
 
 ## Property owners {#owners}
 > blurb: Applications, accounts, agreements and reviews.
@@ -195,4 +195,4 @@ sort: 1
 | My pay shows no commission | Only completed stays paid in full count; check the stay is credited to you |
 | A pay run will not send | Set pay terms on **Staff** first, or add the reason for an adjustment |
 | "Need a hand with this page?" shows | Press **Open the guide section**: the guide opens beside the page and what you typed stays. **Not now** quiets it for a day |
-| A page shows an error after an update | It reloads once by itself; if it stays, use **Report a problem** |
+| A page shows an error after an update | It reloads once by itself; if it stays, press **Report a bug** in the top bar |
