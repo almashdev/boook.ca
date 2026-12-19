@@ -1,4 +1,4 @@
-# Change record: Lens (REQ-103 in almash, CarmaCars REQ-1096 and REQ-1097, 2026-12-19)
+# Change record: Lens (REQ-103 in almash, reference platform REQ-1096 and REQ-1097, 2026-12-19)
 
 | Migration | What | Source |
 |---|---|---|

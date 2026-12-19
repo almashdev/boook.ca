@@ -1,4 +1,4 @@
--- 0083 REQ-103 (CarmaCars REQ-1096, REQ-1097): Lens from the kit (sql/lens.sql.tmpl, kit 0.41.0). Clicks, rage and dead clicks, scroll depth,
+-- 0083 REQ-103 (reference platform REQ-1096, REQ-1097): Lens from the kit (sql/lens.sql.tmpl, kit 0.41.0). Clicks, rage and dead clicks, scroll depth,
 -- masked page copies with a replay, heat maps, the channel of each visit (AI answer engines named) and a Watch page on a live
 -- visitor, for Admin and Sales. Only visitors who accept analytics, public pages only, nothing typed; a guest signed in keeps clicks only.
 -- Lens (Almash REQ-103, ported from the reference platform's Lens: REQ-1096 and REQ-1097). The site's own page analytics:
