@@ -1,6 +1,6 @@
 // The Admin portal's pages: their names, the site's own lead words for the menu, the tab each sits in, and the site
 // paths that open them (deep links, and the parity map). Pure data, shared by the portal and the tests.
-export type PageKey = 'listings' | 'listing' | 'payouts' | 'taxes' | 'rewards' | 'health' | 'seo' | 'email' | 'logs' | 'self-healing' | 'settings' | 'terms' | 'staff' | 'kpis' | 'academy' | 'investors' | 'deck';
+export type PageKey = 'listings' | 'listing' | 'payouts' | 'taxes' | 'rewards' | 'health' | 'seo' | 'email' | 'logs' | 'self-healing' | 'reply-channels' | 'settings' | 'terms' | 'staff' | 'kpis' | 'academy' | 'investors' | 'deck';
 type Menu = Exclude<PageKey, 'listing'>;
 export const ADMIN_PAGES: Record<Menu, { title: string; lead: string; group: string }> = {
   listings: { title: 'Listings', lead: 'Every listing: add one, change prices, photos, owner and calendars.', group: 'Listings' },
@@ -12,6 +12,7 @@ export const ADMIN_PAGES: Record<Menu, { title: string; lead: string; group: str
   email: { title: 'Email log', lead: 'Every email queued and sent, without addresses or bodies.', group: 'Site' },
   logs: { title: 'Logs', lead: 'Every sign-in and every change, newest first.', group: 'Site' },
   'self-healing': { title: 'Self-healing', lead: 'What the site fixed by itself, what it could not, and the fix library.', group: 'Site' },
+  'reply-channels': { title: 'Reply channels', lead: 'Each way customers write to us, and any message waiting too long for a reply.', group: 'Site' },
   settings: { title: 'Settings', lead: 'Prices, fees, limits and wording, and how staff emails reach you.', group: 'Site' },
   terms: { title: 'Terms updates', lead: 'Tell people the terms changed. Each person confirms with one click.', group: 'Site' },
   staff: { title: 'Staff', lead: 'People, roles and pay terms.', group: 'Team' },
@@ -23,13 +24,13 @@ export const ADMIN_PAGES: Record<Menu, { title: string; lead: string; group: str
 export const adminTabs: Array<{ id: string; label: string; keys: Menu[] }> = [
   { id: 'listings', label: 'Listings', keys: ['listings'] },
   { id: 'money', label: 'Money', keys: ['payouts', 'taxes', 'rewards'] },
-  { id: 'site', label: 'Site', keys: ['health', 'seo', 'email', 'logs', 'self-healing', 'settings', 'terms'] },
+  { id: 'site', label: 'Site', keys: ['health', 'seo', 'email', 'logs', 'self-healing', 'reply-channels', 'settings', 'terms'] },
   { id: 'team', label: 'Team', keys: ['staff', 'kpis', 'academy'] },
   { id: 'investors', label: 'Investors', keys: ['investors', 'deck'] }
 ];
 /** Site path (as in src/app) to the page it opens in the app. A listing id opens the editor. */
 export const ADMIN_LINKS: Record<string, PageKey> = {
   '/admin': 'listings', '/admin/listings': 'listings', '/admin/listings/[id]': 'listing', '/admin/payouts': 'payouts', '/admin/taxes': 'taxes', '/admin/rewards': 'rewards', '/admin/health': 'health', '/admin/seo': 'seo',
-  '/admin/email': 'email', '/admin/logs': 'logs', '/admin/self-healing': 'self-healing', '/admin/settings': 'settings', '/admin/terms': 'terms', '/admin/staff': 'staff', '/admin/kpis': 'kpis',
+  '/admin/email': 'email', '/admin/logs': 'logs', '/admin/self-healing': 'self-healing', '/admin/reply-channels': 'reply-channels', '/admin/settings': 'settings', '/admin/terms': 'terms', '/admin/staff': 'staff', '/admin/kpis': 'kpis',
   '/admin/academy': 'academy', '/admin/investors': 'investors', '/admin/deck': 'deck'
 };

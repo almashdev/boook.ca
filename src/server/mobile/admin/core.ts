@@ -139,6 +139,7 @@ export function makeAdminHandlers(d: AdminDeps): Record<string, AdminHandler> {
     'GET /admin/deck': admin(async () => ok(d.deck())),
     'GET /admin/investors': admin(async (_c, st) => ok(await d.investorRead(st.id))),
     'GET /admin/self-healing': admin(async (_c, st) => ok(await d.rpc('heal_status', { p_by: st.id }))),
+    'GET /admin/reply-channels': admin(async () => ok(await d.rpc('reply_channel_matrix', {}))),
     'GET /admin/break-glass': async () => ok({ hub_up: await d.hubUp() }),
     'POST /admin/break-glass/sign-in': async (c) => {
       const b = await readBody(c.req);

@@ -1,6 +1,7 @@
 // Typed calls for the admin slice on the kit client (server: src/server/mobile/admin.ts). Pure TypeScript, no React
 // Native import. Shapes are the ones the site's /admin pages read through the database door.
 import { query, seg, type Answer } from '@almash/kit/native-app/api-core';
+import type { ReplyChannelRow } from '@almash/kit/reply-watch/model';
 
 export type Client = { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: string, body?: unknown) => Promise<Answer<T>> };
 export type Msg = { message?: string };
@@ -102,6 +103,7 @@ export function createAdminApi(c: Client, up?: Upload) {
     investorVersion: (id: string) => c.get<VersionLink>(`${A}/investors/version/${seg(id)}`),
     archiveDocument: (item: string, archived: boolean) => c.post<{ message: string }>(`${A}/investors/archive`, { item, archived: String(archived) }),
     heal: () => c.get<Heal>(`${A}/self-healing`),
+    replyChannels: () => c.get<ReplyChannelRow[]>(`${A}/reply-channels`),
     healResolve: (incident: string, note: string) => c.post<{ message: string }>(`${A}/self-healing/resolve`, { incident, note }),
     healSaveFix: (incident: string, action: string) => c.post<{ message: string }>(`${A}/self-healing/save-fix`, { incident, action }),
     healToggle: (id: string, enabled: boolean) => c.post<{ message: string }>(`${A}/self-healing/toggle`, { id, enabled }),
