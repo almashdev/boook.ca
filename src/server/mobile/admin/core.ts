@@ -3,7 +3,7 @@
 // through the same door names as the site's /admin pages and actions (src/server/actions/staff.ts and heal.ts).
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
 
-export type StaffLike = { id: string; role: string };
+export type StaffLike = { id: string; role: string; aal?: string };
 type Code = 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app';
 export type AdminCtx = { req: Request; url: URL; id: string | null };
 export type AdminHandler = (c: AdminCtx) => Promise<Response>;
@@ -140,6 +140,7 @@ export function makeAdminHandlers(d: AdminDeps): Record<string, AdminHandler> {
     'GET /admin/investors': admin(async (_c, st) => ok(await d.investorRead(st.id))),
     'GET /admin/self-healing': admin(async (_c, st) => ok(await d.rpc('heal_status', { p_by: st.id }))),
     'GET /admin/reply-channels': admin(async () => ok(await d.rpc('reply_channel_matrix', {}))),
+    'GET /admin/lens': admin(async (_c, st) => ok(await d.rpc('lens_read', { p_by: st.id, p_aal: st.aal, p_name: 'lens_overview', p: { days: 7 } }))),
     'GET /admin/break-glass': async () => ok({ hub_up: await d.hubUp() }),
     'POST /admin/break-glass/sign-in': async (c) => {
       const b = await readBody(c.req);

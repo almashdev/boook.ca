@@ -12,6 +12,7 @@
   "/admin/payouts": "AdminPayouts",
   "/admin/rewards": "AdminRewards",
   "/admin/reply-channels": "AdminReplyChannels",
+  "/admin/lens": "AdminLens",
   "/admin/self-healing": "AdminSelfHealing",
   "/admin/seo": "AdminSeo",
   "/admin/settings": "AdminSettings",

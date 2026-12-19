@@ -79,6 +79,7 @@ sort: 1
 > blurb: Who is on the site, what is new, what broke.
 
 1. **Visitors** shows the last 24 hours from the site's own beacon: no cookies, no names.
+   Sales and Admins also see **Lens** there: where people get stuck, replays, heat maps and **Live**, where **Watch page** shows the page a visitor has open now (only visitors who accept all cookies, never what they type).
 2. **Alerts** lists yours, newest first. Press **Mark all read** when you have seen them.
 3. **Activity** shows what happened, newest first, with ids and never contact details.
 4. See something wrong? Press **Report a bug** in the top bar. A picture of the page is taken, then say what happened, how bad it is and send it. Your reports and their status are under **Bug reports**.
