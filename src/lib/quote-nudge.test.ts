@@ -18,6 +18,10 @@ test('REQ-103: no nudge without a length discount on the 7 night quote, or when 
   assert.equal(nudgeFor('2027-03-01', '2027-03-06', five, null), null);
   assert.equal(nudgeFor('2027-03-01', '2027-03-09', { lines: [line('nights', 80000)] }, seven), null);
 });
+test('REQ-103: no nudge when the longer stay\'s dates are not free', () => {
+  assert.equal(nudgeFor('2027-03-01', '2027-03-06', five, { ...seven, free: false }), null);
+  assert.ok(nudgeFor('2027-03-01', '2027-03-06', five, { ...seven, free: true }));
+});
 test('REQ-103: the second quote is only asked for 4 to 6 nights', () => {
   assert.equal(nightsOf('2027-03-01', '2027-03-06'), 5);
   assert.equal(weekEnd('2027-03-01', '2027-03-06'), '2027-03-08');

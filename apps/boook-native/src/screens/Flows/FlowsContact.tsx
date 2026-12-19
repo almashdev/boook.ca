@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { Button, Card, Field, H1, H2, Note, P, Screen, success, useTheme } from '../../ui';
 import { space } from '../../theme';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { flows } from './flowsApi';
 import { LineButtons, Pills, useLoad } from './parts';
 import { CONTACT_ROLES, applyMissing, stillNeededAnd } from './logic';
@@ -48,6 +49,7 @@ export function FlowsContact() {
         <View style={{ gap: space.m }}>
           <Field label="Full Name" value={f.fullName} onChangeText={set('fullName')} placeholder="Jane Smith" autoComplete="name" textContentType="name" autoCapitalize="words" error={tried && !f.fullName.trim() ? 'Type your full name.' : undefined} />
           <Field label="Email" value={f.email} onChangeText={set('email')} placeholder="jane@example.com" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" error={tried && missing.includes('an email address') ? 'Type an email address we can reply to.' : undefined} />
+          {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
           <Field label="Phone" value={f.phone} onChangeText={set('phone')} placeholder="+1 (416) 555-0100" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
           <Pills label="I am a" value={f.userType} onChange={(v) => set('userType')(f.userType === v ? '' : v)} options={CONTACT_ROLES.map(([label]) => ({ value: label, label }))} />
           <Field label="City / Market" value={f.city} onChangeText={set('city')} placeholder="e.g., Toronto, GTA, Miami" />

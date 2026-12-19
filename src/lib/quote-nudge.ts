@@ -3,7 +3,7 @@
 // price and the lead-time rule are the database's, never worked out here. Pure: the second quote is passed in.
 import { upsell, upsellText } from '@almash/kit/upsell';
 
-export interface QuoteLines { lines: Array<{ code: string; label: string; amount_cents: number }> }
+export interface QuoteLines { lines: Array<{ code: string; label: string; amount_cents: number }>; free?: boolean }
 export interface Nudge { text: string; button: string; addNights: number }
 const NIGHTS = { one: 'night', many: 'nights' };
 const STAY = new Set(['nights', 'weekend_nights', 'length_discount', 'lead_time', 'price']);
@@ -17,7 +17,7 @@ export const weekEnd = (a: string, b: string): string | null => { const n = nigh
 
 export function nudgeFor(a: string, b: string, first: QuoteLines, week: QuoteLines | null): Nudge | null {
   const n = nightsOf(a, b);
-  if (!week || !week.lines.some((l) => l.code === 'length_discount')) return null;
+  if (!week || week.free === false || !week.lines.some((l) => l.code === 'length_discount')) return null;
   const u = upsell({ units: n, totalCents: stayCents(first), steps: [{ at: 7, priceCents: stayCents(week), name: 'weekly stay price', maxAdd: 3 }] });
   return u ? { ...upsellText(u, NIGHTS), addNights: u.addUnits } : null;
 }
