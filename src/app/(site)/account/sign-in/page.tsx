@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { signInLink } from '@/server/actions/guest';
 import { currentGuest } from '@/server/guest';
 
@@ -18,6 +19,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <input type="hidden" name="next" value={sp.next ?? ''} />
           <label className="text-sm font-medium" htmlFor="email">Email</label>
           <input id="email" name="email" type="email" required autoComplete="email" className="border border-gray-300 p-3" />
+          <AppleRelayNote inputId="email" className="text-sm text-gray-600" />
           <button className="py-3 bg-[#0A0A0A] text-white font-medium">Email me a sign-in link</button>
         </form>)}
     </div></div>

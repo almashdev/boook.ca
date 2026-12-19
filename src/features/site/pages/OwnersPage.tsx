@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { WhatsApp, sendForm, tierLabel, useSite } from "@/features/site/SiteContext"
 import Link from "next/link"
 
@@ -273,12 +274,14 @@ export default function OwnersPage() {
               <div>
                 <label className="block text-sm font-medium text-[#0A0A0A] mb-1">Email</label>
                 <input
+                  id="ow-email"
                   type="email"
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   className="w-full border border-gray-200 p-3 text-sm"
                 />
+                <AppleRelayNote inputId="ow-email" className="text-xs text-gray-600" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-[#0A0A0A] mb-1">Property or Business Name</label>

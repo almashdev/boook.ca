@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useState } from "react"
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { sendForm } from "@/features/site/SiteContext"
 import { track } from "@/features/site/Beacon"
 import { addSeen, GAMES, nextGame, type GameKind } from "@/features/games/rules"
@@ -107,7 +108,8 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
             <p className="bkg-prize">You won <strong>{play.prize.label}</strong></p>
             <p className="bkg-fine">Tell us where to send your code.</p>
             <label className="bkg-field">First name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="given-name" /></label>
-            <label className="bkg-field">Email<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" /></label>
+            <label className="bkg-field">Email<input id="pg-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" /></label>
+            <AppleRelayNote inputId="pg-email" className="bkg-note" />
             <label className="bkg-check"><input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} /> Send me BOOOK offers by email. Unsubscribe any time.</label>
             {error && <p role="alert" className="bkg-err">{error}</p>}
             <button disabled={busy} title={busy ? 'One moment: this is still working.' : undefined} className="bkg-btn bkg-play">{busy ? "Sending..." : "Email my code"}</button>
