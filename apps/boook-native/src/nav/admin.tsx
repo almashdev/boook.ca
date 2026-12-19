@@ -15,6 +15,7 @@ import { Seo } from '../screens/Admin/AdminSeo';
 import { Settings } from '../screens/Admin/AdminSettings';
 import { SelfHealing } from '../screens/Admin/AdminSelfHealing';
 import { ReplyChannels } from '../screens/Admin/AdminReplyChannels';
+import { Lens } from '../screens/Admin/AdminLens';
 import { Staff } from '../screens/Admin/AdminStaff';
 import { Kpis } from '../screens/Admin/AdminKpis';
 import { AcademySetup } from '../screens/Admin/AdminAcademy';
@@ -28,7 +29,7 @@ import { HIT, space } from '../theme';
 // The Admin portal for PortalShell (role 'admin'): every /admin page of the site, grouped into five tabs. Opening a page
 // from a tab pushes it with a Back button; a listing opens the editor. App.tsx adds `adminPortal` to its portals.
 const SCREENS: Record<Exclude<PageKey, 'listing'>, ComponentType<AdminProps>> = {
-  listings: Listings, payouts: Payouts, taxes: Taxes, rewards: Rewards, health: Health, seo: Seo, email: EmailLog, logs: Logs, 'self-healing': SelfHealing, 'reply-channels': ReplyChannels,
+  listings: Listings, payouts: Payouts, taxes: Taxes, rewards: Rewards, health: Health, seo: Seo, email: EmailLog, logs: Logs, 'self-healing': SelfHealing, 'reply-channels': ReplyChannels, lens: Lens,
   settings: Settings, terms: Terms, staff: Staff, kpis: Kpis, academy: AcademySetup, investors: Investors, deck: DeckScreen
 };
 type Frame = { page: PageKey; arg?: string };

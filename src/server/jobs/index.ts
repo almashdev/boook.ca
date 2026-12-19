@@ -102,5 +102,7 @@ export const JOBS: readonly Job[] = [
   // CarmaCars release 50 port (0057): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
   { name: 'crash_sweep', every: 60, run: () => rpc('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
-  { name: 'reply-watch', every: 1, run: () => rpc('reply_watch') }
+  { name: 'reply-watch', every: 1, run: () => rpc('reply_watch') },
+  // Lens (0083): recordings, clicks and frames past the keep days go once an hour
+  { name: 'lens', every: 60, run: () => rpc('lens_housekeeping') }
 ];

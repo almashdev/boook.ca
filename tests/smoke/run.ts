@@ -144,6 +144,15 @@ async function main() {
   check('the cookie notice choice is recorded without a name', sql(`select choice from app.cookie_consent`) === 'essential');
   check('a browser error reaches site health', sql(`select count(*) from app.client_error where path = '/book'`) === '1');
   check('first-party beacon stores a page view', sql(`select count(*) from app.visitor_signal where path = '/book' and referrer = 'www.google.com'`) === '1');
+  // Lens (REQ-103): a public page view with a click and its AI channel is stored; a booking page is refused; staff reads need a staff session
+  const lens = (body: unknown, h: Record<string, string> = {}) => fetch(`${BASE}/api/lens`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.8', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36', ...h }, body: JSON.stringify(body) });
+  const lensSid = randomUUID(), lensPv = randomUUID();
+  const lensStart = await lens({ sid: lensSid, pv: lensPv, path: '/stays', vw: 1280, vh: 800, dh: 3000, start: true, ref: 'chatgpt.com' });
+  await lens({ sid: lensSid, pv: lensPv, path: '/stays', vw: 1280, vh: 800, dh: 3000, depth: 60, fin: true, clicks: [{ k: 'c', x: 500, y: 400, sel: 'a.cta', t: 10 }] });
+  check(`Lens stores a public page view with its click and the AI channel (got ${lensStart.status})`, lensStart.status === 200
+    && sql(`select count(*) from app.lens_view v join app.lens_session s on s.id = v.session_id where v.path = '/stays' and s.channel = 'chatgpt' and v.clicks = 1`) === '1');
+  check('Lens refuses a booking page', (await lens({ sid: randomUUID(), pv: randomUUID(), path: '/book/x', start: true })).status === 400);
+  check('Lens staff reads need a staff session', (await get('/api/staff/lens?what=lens_overview')).status === 401);
   check('tick is closed without the secret', (await fetch(`${BASE}/api/tick`, { method: 'POST' })).status === 404);
   const t = await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } });
   check('tick runs the jobs with the secret', t.status === 200 && ((await t.json()) as { ran: Array<{ ok: boolean }> }).ran.every((j) => j.ok));
