@@ -1,4 +1,4 @@
-# Change record: upsell tip and Hide My Email note (REQ-103, CarmaCars REQ-1065 and REQ-1142, 2026-12-19)
+# Change record: upsell tip and Hide My Email note (REQ-103, 2026-12-19)
 
 | Migration | What | Source |
 |---|---|---|

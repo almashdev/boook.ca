@@ -1,4 +1,4 @@
-// REQ-103 (kit upsell, CarmaCars REQ-1065): "Add 2 more nights and the weekly stay price applies". Built from two real quotes
+// REQ-103 (kit upsell): "Add 2 more nights and the weekly stay price applies". Built from two real quotes
 // of the same function (the dates asked for and the dates that reach 7 nights), so the length-of-stay discount, the weekend
 // price and the lead-time rule are the database's, never worked out here. Pure: the second quote is passed in.
 import { upsell, upsellText } from '@almash/kit/upsell';
