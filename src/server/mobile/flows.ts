@@ -3,6 +3,7 @@ import { addressKey } from '@almash/kit/security';
 import { eTransferSteps, readDropInToken } from '@almash/kit/payments';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { dayClock } from '@/lib/clock';
+import { nudgeFor, weekEnd, type QuoteLines } from '@/lib/quote-nudge';
 import { resolveFor } from '@/lib/seo-grid/routes';
 import { HUBS, hubGroups } from '@/lib/seo-grid/hubs';
 import { airwallexFor, airwallexOnly } from '../airwallex';
@@ -81,7 +82,12 @@ export const HANDLERS: Record<string, Handler> = {
     if (!slugOk(c.id) || !dayOk(a) || !dayOk(b)) return fail('bad_request', 'Pick your dates.', 400);
     if (!(await within(`quote:${await addr(c.req)}`, 120, '1 hour'))) return fail('rate', 'Please wait a moment and try again.', 429);
     try {
-      const r = await rpc<Record<string, unknown> | null>('quote_public', { p_slug: c.id, p_in: a, p_out: b, p_guests: Number.isInteger(guests) && guests > 0 ? guests : 1 });
+      const g = Number.isInteger(guests) && guests > 0 ? guests : 1;
+      const r = await rpc<Record<string, unknown> | null>('quote_public', { p_slug: c.id, p_in: a, p_out: b, p_guests: g });
+      // REQ-103: the same weekly stay nudge as the site's /api/quote
+      const w = r && weekEnd(a, b);
+      const week = w ? await rpc<QuoteLines | null>('quote_public', { p_slug: c.id, p_in: a, p_out: w, p_guests: g }).catch(() => null) : null;
+      if (r) r.nudge = nudgeFor(a, b, r as unknown as QuoteLines, week);
       return r ? json({ ok: true, data: r }) : fail('not_found', 'This place is not available.', 404);
     } catch (e) { return fail('bad_request', e instanceof DbRefusal ? e.message : 'The price could not be worked out. Please try again.', 400); }
   },

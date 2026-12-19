@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { LineButtons, WhatsApp, sendForm, useSite } from "@/features/site/SiteContext"
 
 const VALUES = [
@@ -135,6 +136,7 @@ export default function ContactPage() {
                   <div>
                     <label className="block text-sm font-medium text-[#0A0A0A] mb-1">Email</label>
                     <input
+                      id="ct-email"
                       type="email"
                       required
                       value={formData.email}
@@ -142,6 +144,7 @@ export default function ContactPage() {
                       className="w-full border border-gray-200 p-3 text-sm"
                       placeholder="jane@example.com"
                     />
+                    <AppleRelayNote inputId="ct-email" className="text-xs text-gray-600" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-[#0A0A0A] mb-1">Phone</label>

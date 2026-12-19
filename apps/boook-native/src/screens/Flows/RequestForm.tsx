@@ -5,7 +5,8 @@ import { space, type } from '../../theme';
 import type { Quote, Sent } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
 import { Callout, DateField, Fact, Pills, Tick } from './parts';
-import { HEARD, dollars, estimateCents, nightsBetween, nightsOverlap, requestMissing, signed, stillNeeded, unitLabel } from './logic';
+import { HEARD, addNightsTo, dollars, estimateCents, nightsBetween, nightsOverlap, requestMissing, signed, stillNeeded, unitLabel } from './logic';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import type { Card as PlaceCard, PriceUnit } from '../../api-flows';
 
 export type RequestListing = Pick<PlaceCard, 'slug' | 'title' | 'price_cents' | 'max_guests' | 'is_sample'> & { price_unit: PriceUnit; taken?: Array<[string, string]> };
@@ -71,6 +72,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
         <Card>
           {priced.lines.map((l) => <Fact key={l.code + l.label} k={l.label} v={signed(l.amount_cents)} />)}
           <Fact k="Total" v={dollars(priced.total_cents, true)} strong />
+          {priced.nudge ? <View style={{ gap: space.s, marginVertical: space.s }} accessibilityRole="summary" testID="estimate-upsell"><P>{priced.nudge.text}</P><Button title={priced.nudge.button} kind="quiet" onPress={() => set('check_out', addNightsTo(f.check_in, nights + priced.nudge!.addNights))} /></View> : null}
           {priced.deposit_cents > 0 ? <P quiet>{`Plus a damage deposit hold of ${dollars(priced.deposit_cents, true)} before check-in. It is a hold, not a charge.`}</P> : null}
           {priced.instant_book ? (
             <View style={{ gap: space.s, marginTop: space.s }}>
@@ -91,6 +93,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
         </Card>)}
       <Field label="Full Name *" value={f.name} onChangeText={(t) => set('name', t)} autoComplete="name" textContentType="name" autoCapitalize="words" />
       <Field label="Email *" value={f.email} onChangeText={(t) => set('email', t)} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" />
+      {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
       <Field label="Phone" value={f.phone} onChangeText={(t) => set('phone', t)} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       <Field label="Message (optional)" value={f.message} onChangeText={(t) => set('message', t)} multiline numberOfLines={3} placeholder="Purpose of the stay, arrival time, a prize code..." style={{ minHeight: 80, textAlignVertical: 'top' }} />
       <Pills label="How did you hear about us? (optional)" value={f.heard} onChange={(v) => set('heard', f.heard === v ? '' : v)} options={HEARD.map((x) => ({ value: x, label: x }))} />
