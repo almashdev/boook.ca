@@ -19,6 +19,7 @@ select test.eq('a fixed report closes its To do', (select count(*) from app.todo
 create temp table br2 as select app.door(test.id('staff:Rhea'), 'aal2', 'staff_do', 'bug_report', '{"page":"/staff/leads","body":"The list did not load"}') as j;
 select test.eq('the old short form still files a kit report', (select severity || ':' || status from app.bug_report where id = (select (j ->> 'id')::uuid from br2)), 'annoying:new');
 select app.door(test.id('staff:Ada2'), 'aal2', 'admin_do', 'bug_close', jsonb_build_object('id', (select j ->> 'id' from br2), 'status', 'closed'));
+select test.throws('the old close refuses a report that is not open', format($$select app.door(%L, 'aal2', 'admin_do', 'bug_close', '{"id":"%s","status":"closed"}')$$, test.id('staff:Ada2'), (select j ->> 'id' from br2)), 'not open');
 select test.eq('the old close sets won''t fix', (select status from app.bug_report where id = (select (j ->> 'id')::uuid from br2)), 'wont_fix');
 select test.eq('site health lists them with the words open, fixed and closed', (select string_agg(b ->> 'status', ',' order by b ->> 'status') from jsonb_array_elements(app.s_health('{}') -> 'bugs') b
   where b ->> 'id' in ((select j ->> 'id' from br), (select j ->> 'id' from br2))), 'closed,fixed');

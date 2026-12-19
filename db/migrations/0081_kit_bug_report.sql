@@ -185,6 +185,9 @@ begin
 end $$;
 create or replace function app.d_bug_close(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 begin
+  if not exists (select 1 from app.bug_report b where b.id = (p ->> 'id')::uuid and b.status in ('new', 'triaged')) then
+    raise exception 'That report is not open.' using errcode = '22023';
+  end if;
   perform app.bug_report_update(app.me(), jsonb_build_object('id', p ->> 'id', 'status', case when p ->> 'status' = 'fixed' then 'fixed' else 'wont_fix' end));
   return jsonb_build_object('id', p ->> 'id');
 end $$;

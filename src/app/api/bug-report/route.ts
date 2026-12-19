@@ -1,5 +1,5 @@
 import { bugShotKey, readBugReport } from '@almash/kit/bug-report';
-import { DbRefusal } from '@/lib/db/repo';
+import { DbRefusal, rpc } from '@/lib/db/repo';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 import { fileStore } from '@/server/files';
 import { currentStaff, door } from '@/server/session';
@@ -16,6 +16,9 @@ const said = (e: unknown, d: string) => (e instanceof DbRefusal ? e.message : d)
 export async function POST(req: Request): Promise<Response> {
   const staff = await currentStaff();
   if (!staff) return Response.json({ ok: false, message: 'Sign in again.' }, { status: 401, headers: H });
+  // 5 sends a minute per person, checked before the body (and its pictures) is read
+  if (!(await rpc<boolean>('rate_check', { p_key: `bug-report:${staff.id}`, p_max: 5, p_window: '1 minute' }).catch(() => false)))
+    return Response.json({ ok: false, message: 'Too many reports at once. Wait a minute.' }, { status: 429, headers: H });
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? 'boook.ca';
   const r = await readBugReport(await req.formData().catch(() => null), { origin: `https://${host}`, portals: ['staff'], schema: SCHEMA_MARKER, userAgent: req.headers.get('user-agent') });
   if (!r.ok) return Response.json({ ok: false, message: r.message }, { status: r.status, headers: H });
