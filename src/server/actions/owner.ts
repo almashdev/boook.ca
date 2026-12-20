@@ -106,3 +106,7 @@ export async function bankSave(f: FormData) {
   }
   return run('/owner/payouts', 'owner_bank_save', { account_holder: s(f, 'holder'), institution_no: s(f, 'institution_no'), transit_no: s(f, 'transit_no'), account_no: enc, account_last4: enc ? last4(digits) : '' });
 }
+
+// Data checks (REQ-029): the owner closes a warning for now from the pop-up in their account.
+const ownerBack = (v: string) => (/^\/owner(\/[a-z0-9/_-]*)?$/.test(v) ? v : '/owner');
+export async function dataCheckLater(f: FormData) { return run(ownerBack(s(f, 'back')), 'owner_data_check_later', { key: s(f, 'key') }); }

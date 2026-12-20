@@ -98,6 +98,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `text_failed` | guest | transactional | A text to the guest failed for good: the email went instead (once a week at most) | yes |
 | `push_stopped` | guest | transactional | The guest's phone stopped taking alerts: turn them on again | yes |
 | `notice_digest` | guest | transactional | The daily or weekly summary for people who chose one (locked notices still come at once) | yes |
+| `payment_reminder` | guest | transactional | A signed stay is still unpaid after the reminder hours | yes |
+| `owner_fix_details` | owner | transactional | Staff send the owner the details to fix on their account (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
+| `guest_fix_details` | guest | transactional | Staff send the guest the details to fix before their stay (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
@@ -110,4 +113,4 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
 - Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
-- Verified: No check fails a build when an event has no registry entry (REQ-030 not started).
+- Done (Dec 20): `npx almash-check-notification-registry` (kit 0.42.0) fails the build when a catalogue email has no row here (REQ-030), and `db/tests/56_notification_matrix.sql` fails when a catalogued email has no recipient or channel (REQ-035).

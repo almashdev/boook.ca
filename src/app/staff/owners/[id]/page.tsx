@@ -3,10 +3,11 @@ import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { agreementRemind, agreementSend, ownerUpdate, statementBuild } from '@/server/actions/staff';
+import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { door, requireStaff } from '@/server/session';
 
 type Split = { base_cents: number; fee_pct: number; fee_cents: number; owner_cents: number; damage_cents: number };
-type Owner = { id: string; name: string; email: string; phone: string | null; company: string | null; status: string; fee_pct: number | null; fee_reason: string | null; notes: string | null; fee_now: number; created_at: string; lead_id: string | null;
+type Owner = { data_checks?: unknown; id: string; name: string; email: string; phone: string | null; company: string | null; status: string; fee_pct: number | null; fee_reason: string | null; notes: string | null; fee_now: number; created_at: string; lead_id: string | null;
   payout_account: { enabled: boolean; due: string[] } | null;
   listings: Array<{ id: string; title: string; status: string; review: string; slug: string; blockers: string[]; min: number | null; max: number | null; price: number }>;
   agreements: Array<{ id: string; status: string; listing: string | null; fee_pct: number; sent_at: string; signed_at: string | null; signer: string | null; sha: string }>;
@@ -24,6 +25,7 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
   return (<>
     <Head title={o.name} lead={`${o.email}${o.phone ? `, ${o.phone}` : ''}${o.company ? `, ${o.company}` : ''}. Owner since ${when(o.created_at)}. Fee now ${o.fee_now}%.`}><Link href="/staff/owners" className={btn2}>All owners</Link></Head>
     <Flash sp={sp} />
+    <StaffDataChecks issues={o.data_checks} who={o.name ?? 'the owner'} subject="owner" subjectId={o.id} back={back} />
     <Card title="Properties">
       {o.listings.length === 0 ? <Empty>No properties yet. The owner adds them in their account, starting with the address.</Empty> : (
         <Table head={['Property', 'Status', 'Price', 'Owner limits', 'Missing']}>{o.listings.map((l) => (

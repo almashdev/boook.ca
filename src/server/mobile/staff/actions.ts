@@ -55,6 +55,8 @@ export const ACTIONS: Record<string, Spec> = {
   claim_add: S('claim_add', 'booking_id:s,amount:s,reason:s,outside_ref:s', { roles: FIN }),
   claim_send: S('claim_send', 'id:s', { roles: FIN }),
   claim_settle: S('claim_settle', 'id:s,outcome:s,amount:s,reference:s,note:s', { roles: FIN, money: true }),
+  data_check_answer: S('data_check_answer', 'key:s,subject_id:s,answer:s,reason:s', { roles: NOCREW }),
+  data_check_remind: S('data_check_remind', 'subject:s,subject_id:s', { roles: NOCREW }),
   issue_update: S('issue_update', 'id:s,status:s,reply:s', { roles: ['admin', 'guest_support', 'operations'] }),
   maint_add: S('maint_add', 'listing_id:s,turnover_id:s,issue_id:s,title:s,detail:s,kind:s,priority:s,due_on:s,every_days:s', { roles: ['admin', 'operations', 'guest_support'] }),
   maint_update: S('maint_update', 'id:s,status:s,due_on:s,priority:s', { roles: ['admin', 'operations'] }),

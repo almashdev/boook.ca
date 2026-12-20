@@ -86,5 +86,7 @@
   {"code": "birthday_credit", "to": "guest", "category": "transactional", "when": "On the guest's birthday: a stay credit code (once a year, the birthday on file a month ahead)"},
   {"code": "text_failed", "to": "guest", "category": "transactional", "when": "A text to the guest failed for good: the email went instead (once a week at most)"},
   {"code": "push_stopped", "to": "guest", "category": "transactional", "when": "The guest's phone stopped taking alerts: turn them on again"},
-  {"code": "notice_digest", "to": "guest", "category": "transactional", "when": "The daily or weekly summary for people who chose one (locked notices still come at once)"}
+  {"code": "notice_digest", "to": "guest", "category": "transactional", "when": "The daily or weekly summary for people who chose one (locked notices still come at once)"},
+  {"code": "owner_fix_details", "to": "owner", "category": "transactional", "when": "Staff send the owner the details to fix on their account (data checks, once a day at most)"},
+  {"code": "guest_fix_details", "to": "guest", "category": "transactional", "when": "Staff send the guest the details to fix before their stay (data checks, once a day at most)"}
 ]

@@ -4,14 +4,15 @@ import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { bookingNote, bookingStatus, creditSet, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
+import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { door, requireStaff } from '@/server/session';
 import { StaffCharges } from '@/features/charges/StaffCharges';
 
 type Line = { code: string; label: string; amount_cents: number };
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Deposit hold' };
 const amount = (c: number) => (c < 0 ? `-${dollars(-c, true)}` : dollars(c, true));
-type Detail = { book_choice?: 'instant' | 'request' | null; book_choice_note?: string | null; id: string; number: string; status: string; check_in: string; check_out: string; guests: number; purpose: string | null; message: string | null; placed_at: string; answered_at: string | null; estimate_cents: number; staff_reply: string | null;
-  listing: { id: string; slug: string; title: string; max_guests: number }; customer: { name: string | null; email: string | null; phone: string | null; kind: string }; lead_id: string | null;
+type Detail = { data_checks?: unknown; book_choice?: 'instant' | 'request' | null; book_choice_note?: string | null; id: string; number: string; status: string; check_in: string; check_out: string; guests: number; purpose: string | null; message: string | null; placed_at: string; answered_at: string | null; estimate_cents: number; staff_reply: string | null;
+  listing: { id: string; slug: string; title: string; max_guests: number }; customer: { id: string; name: string | null; email: string | null; phone: string | null; kind: string }; lead_id: string | null;
   conflicts: Array<{ kind: string; label: string; from: string; to: string; status?: string; id: string }>;
   source: string; total_cents: number | null; signed_at: string | null; paid_at: string | null; paid_cents: number; cancel_reason: string | null; secondary_contact: { name: string; phone: string | null } | null; role: string;
   quote: { lines: Line[]; total_cents: number; deposit_cents: number } | null; cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number }; checkin_open: boolean;
@@ -40,6 +41,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     <Head title={`Stay request ${r.number}`} lead={`${r.listing.title}, asked ${when(r.placed_at)}`}><Badge tone={statusTone(r.status)}>{words(r.status)}</Badge>{r.book_choice_note ? <Badge tone="gold">Asked to book instantly</Badge> : r.book_choice === 'request' ? <Badge>Chose Request to book</Badge> : null}</Head>
     {r.book_choice_note && <p className="text-sm mb-3" data-testid="asked-instant">{r.book_choice_note}</p>}
     <Flash sp={await searchParams} />
+    <StaffDataChecks issues={r.data_checks} who={r.customer.name ?? 'the guest'} subject="guest" subjectId={r.customer.id} back={back} />
     {r.conflicts.length > 0 && <Card title="These dates clash" warn>
       <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {c.from} to {c.to}</li>)}</ul>
       <p className="text-sm mt-2">Move the dates with the guest, remove the block on the <Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">calendar</Link>, or decline. A clashing stay cannot be confirmed.</p></Card>}

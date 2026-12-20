@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { acts, badge, card, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block, type Item } from './doc.ts';
-import { A, auto, chips, doc, link, money, signed, type Page } from './pages.ts';
+import { A, auto, chips, dataChecks, doc, link, money, signed, type Page } from './pages.ts';
 
 type J = any;
 const month = (q: Record<string, string>, k = 'month') => (q[k] && /^\d{4}-\d{2}(-\d{2})?$/.test(q[k]!) ? `${q[k]!.slice(0, 7)}-01` : '');
@@ -86,10 +86,19 @@ export const PAGE_C: Record<string, Page> = {
         card(`Owners (${o.owners.length})`, list('No owners yet.', o.owners.map((w: J) => ({ key: w.id, title: `${w.name}${w.company ? `, ${w.company}` : ''}`, sub: `Live ${w.live}, drafts ${w.drafts}, ${w.signed ? 'Signed' : 'Not signed'}, fee ${w.fee_pct}%, since ${when(w.created_at)}`, badges: [badge(w.status)], go: `/staff/owners/${w.id}` })))));
     }
   },
+  '/staff/data-checks': {
+    reads: () => [{ key: 'd', name: 'data_checks', p: {} }],
+    build: (_c, d) => doc('/staff/data-checks', 'Data checks', { lead: 'Records with something wrong: a missing agreement or payout account, a phone or name to fix, an address outside Ontario. Fix it, put a warning off, or email the person what to fix.' },
+      ...(d.d.owners as J[]).map((o: J) => dataChecks(o.issues, 'owner', o.id, `Owner: ${o.name}`)),
+      (d.d.owners as J[]).length ? link('Open the owners', '/staff/owners') : card('Owners (0)', text('Every owner record is in order.')),
+      ...(d.d.guests as J[]).map((g: J) => dataChecks(g.issues, 'guest', g.id, `Guest: ${g.name}, stay ${g.number} from ${g.check_in}`)),
+      (d.d.guests as J[]).length ? null : card('Guests with a stay coming (0)', text('Every guest with a stay coming has a phone and a full name.')))
+  },
   '/staff/owners/[id]': {
     reads: (c) => [{ key: 'o', name: 'owner', p: { id: c.id } }],
     build: (c, d) => { const o = d.o; const id = o.id; const last = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
       return doc(`/staff/owners/${id}`, o.name, { lead: `${o.email}${o.phone ? `, ${o.phone}` : ''}${o.company ? `, ${o.company}` : ''}. Owner since ${when(o.created_at)}. Fee now ${o.fee_now}%.` },
+        dataChecks(o.data_checks, 'owner', id),
         card('Properties', list('No properties yet. The owner adds them in their account, starting with the address.', o.listings.map((l: J) => ({ key: l.id, title: l.title, sub: `${l.price ? money(l.price) : 'not set'}. Owner limits ${l.min !== null ? money(l.min) : 'none'} to ${l.max !== null ? money(l.max) : 'none'}. ${l.blockers.length ? `Missing: ${l.blockers.join('; ')}` : ''}`.trim(), badges: [badge(l.status === 'live' ? 'live' : words(l.review))], go: `/staff/owners/listing/${l.id}` })))),
         card('Agreements', o.agreements.some((a: J) => a.status === 'sent') ? text("Waiting for the owner's signature. No property of theirs goes live until it is signed.") : null,
           o.agreements.some((a: J) => a.status === 'sent') && ['sales', 'guest_support', 'admin'].includes(c.role) ? acts(A('agreement_remind', 'Send reminder', { owner_id: id }, { tone: 'quiet' })) : null,

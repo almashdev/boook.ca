@@ -149,6 +149,8 @@ export const TEMPLATES = {
   owner_payout_setup: notice('Set up my payouts', WHY_OWNER, '/owner/payouts'),
   owner_payout_failed: notice('Check my payout account', WHY_OWNER, '/owner/payouts'),
   owner_offline_decided: notice('See my property', WHY_OWNER),
+  owner_fix_details: notice('Update my details', WHY_OWNER, '/owner/profile'),
+  guest_fix_details: notice('Update my details', WHY_STAY, '/account'),
   partner_welcome: ((d, c) => ({ subject: 'Welcome to the BOOOK referral programme', category: 'transactional', block: {
     heading: 'You are a BOOOK referral partner', lines: [hi(d.name), 'Your partner page shows your link, the people you referred and what you have earned. First, read and sign the short partner agreement there.',
       `Share your own link: ${c.origin}${d.link}`, 'Keep the partner page link to yourself: anyone with it can see your page. If it gets out, ask us for a new one.'],
@@ -212,7 +214,7 @@ export type Code = keyof typeof TEMPLATES;
 /** Notices written by the database (app.notice) and emailed by the minute tick, one template shape for all. */
 export const NOTICE_CODES = ['owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_property_live', 'owner_property_step', 'owner_property_nudge',
   'checkin_visit_due', 'checkin_visit_followup', 'checkin_visit_booked', 'owner_stay_new', 'owner_stay_changed',
-  'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided',
+  'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided', 'owner_fix_details', 'guest_fix_details',
   'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',
   'stay_checked_in', 'stay_checked_out', 'stay_issue_received', 'stay_issue_update', 'damage_claim', 'damage_claim_settled', 'review_request', 'review_replied', 'chat_reply',
   'owner_issue_reported', 'owner_maintenance', 'owner_review', 'rewards_earned', 'rewards_tier_up', 'rewards_code', 'rewards_expiring',

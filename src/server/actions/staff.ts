@@ -286,3 +286,9 @@ export async function companyStep(f: FormData) { return run(f, 'staff_do', 'comp
 export async function rewardsAdjust(f: FormData) { return run(f, 'admin_do', 'rewards_adjust', { email: s(f, 'email'), points: Number(s(f, 'points')) || 0, reason: s(f, 'reason') }); }
 export async function rewardsTier(f: FormData) { return run(f, 'admin_do', 'rewards_tier', { code: s(f, 'code'), name: s(f, 'name'), min_points: Number(s(f, 'min_points')) || 0, occasion_pct: s(f, 'occasion_pct'), perks: s(f, 'perks') }); }
 export async function rewardsAction(f: FormData) { return run(f, 'admin_do', 'rewards_action', { code: s(f, 'code'), points: Number(s(f, 'points')) || 0, on: f.get('on') === 'on' }); }
+
+// Data checks (REQ-029): answer a warning (later, or correct with the reason) and email the person what to fix.
+export async function dataCheckAnswer(f: FormData) {
+  return run(f, 'staff_do', 'data_check_answer', { key: s(f, 'key'), subject_id: s(f, 'subject_id'), answer: s(f, 'answer'), reason: s(f, 'reason') });
+}
+export async function dataCheckRemind(f: FormData) { return run(f, 'staff_do', 'data_check_remind', { subject: s(f, 'subject'), subject_id: s(f, 'subject_id') }); }
