@@ -22,6 +22,18 @@ export const money = (c: number | null | undefined) => dollars(c ?? 0, true);
 export const signed = (c: number) => (c < 0 ? `-${money(-c)}` : money(c));
 export const flat = (o: Record<string, any>) => Object.entries(o).filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean').map(([k, v]) => [words(k), String(v)] as [string, string]);
 
+/** Data checks (REQ-029): the pop-up of a record as a warning card, with Remind me later, It is correct (with the reason) and the email to the person. */
+export function dataChecks(issues: J, subject: 'owner' | 'guest', id: string, title?: string): Block | null {
+  const list_ = Array.isArray(issues) ? (issues as J[]) : [];
+  if (!list_.length) return null;
+  const blocking = list_.some((i) => i.severity === 'blocking');
+  return warnCard(title ?? (blocking ? 'Fix before going on' : 'Please check'),
+    list('', list_.map((i: J): Item => ({ key: i.key, title: `${i.severity === 'blocking' ? 'Must fix: ' : ''}${i.message}`, sub: i.fix, badges: [badge(i.severity === 'blocking' ? 'must fix' : 'check', i.severity === 'blocking' ? 'warn' : 'gold')],
+      acts: i.severity === 'blocking' ? undefined : [A('data_check_answer', 'Remind me later', { key: i.key, subject_id: id, answer: 'later' }, { tone: 'quiet' }),
+        A('data_check_answer', 'It is correct', { key: i.key, subject_id: id, answer: 'correct' }, { tone: 'quiet', fields: [f('reason', 'Why it is correct', 'text', { required: true, min: 5, max: 300 })] })] }))),
+    acts(A('data_check_remind', `Email the ${subject} what to fix`, { subject, subject_id: id }, { tone: 'quiet' })));
+}
+
 /** A readable view of any door answer, for pages whose shape is plain rows. */
 export function auto(v: J, depth = 0): Block[] {
   if (Array.isArray(v)) {
@@ -89,6 +101,7 @@ export const PAGE: Record<string, Page> = {
       const ops = r.ops;
       return doc(`/staff/requests/${id}`, `Stay request ${r.number}`, { lead: `${r.listing.title}, asked ${when(r.placed_at)}`, badges: [badge(words(r.status), statusTone(r.status)), ...(r.book_choice_note ? [badge('Asked to book instantly', 'gold')] : r.book_choice === 'request' ? [badge('Chose Request to book')] : [])] },
         r.book_choice_note ? text(r.book_choice_note) : null,
+        dataChecks(r.data_checks, 'guest', r.customer.id),
         r.conflicts.length ? warnCard('These dates clash', list('', r.conflicts.map((x: J) => ({ key: x.id, title: `${x.kind === 'block' ? 'Calendar block' : 'Stay'} ${x.label}${x.status ? ` (${words(x.status)})` : ''}`, sub: `${x.from} to ${x.to}` }))),
           text('Move the dates with the guest, remove the block on the calendar, or decline. A clashing stay cannot be confirmed.'), link('Open the calendar for this place', `/staff/calendar?listing=${r.listing.id}`)) : null,
         card('The request', kv([['Place', r.listing.title], ['Check-in', r.check_in], ['Check-out', r.check_out], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents, true)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'],

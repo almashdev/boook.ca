@@ -53,6 +53,8 @@ jobs:
       - run: npm run typecheck
       - name: Migration guard
         run: npm run check:migrations
+      - name: Notification registry (REQ-030)
+        run: npm run check:registry
       - run: npm run test:unit
       # The Expo app's own types (its packages are not part of the site's install)
       - name: Native app types and API client tests

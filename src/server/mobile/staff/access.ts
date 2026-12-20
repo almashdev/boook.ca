@@ -21,6 +21,7 @@ export const PAGES: readonly Rule[] = [
   { pattern: '/staff/leads', label: 'Leads', roles: NOCREW }, { pattern: '/staff/leads/[id]', label: 'Lead', roles: NOCREW }, { pattern: '/staff/phone', label: 'Phone', roles: NOCREW }, { pattern: '/staff/visitors', label: 'Visitors', roles: NOCREW },
   { pattern: '/staff/money', label: 'Money', roles: AF }, { pattern: '/staff/deposits', label: 'Deposits', roles: ['admin', 'finance', 'operations', 'guest_support'] },
   { pattern: '/staff/owners', label: 'Owners', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] }, { pattern: '/staff/owners/[id]', label: 'Owner', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] },
+  { pattern: '/staff/data-checks', label: 'Data checks', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] },
   { pattern: '/staff/owners/onboarding', label: 'Owner onboarding', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] }, { pattern: '/staff/owners/listing/[id]', label: 'Property review', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] },
   { pattern: '/staff/statements', label: 'Statements', roles: AF }, { pattern: '/staff/statements/[id]', label: 'Statement', roles: AF }, { pattern: '/staff/payouts', label: 'Payouts', roles: AF },
   { pattern: '/staff/expenses', label: 'Expenses', roles: ['admin', 'finance', 'operations'] }, { pattern: '/staff/partners', label: 'Partners', roles: ['admin', 'sales', 'finance'] },
