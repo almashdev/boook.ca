@@ -77,12 +77,22 @@ select test.eq('once a year', app.birthday_credits(), 0);
 select test.throws('finance does not run the social plan', $$select pg_temp.door('Finn', 'staff_read', 'social', '{}')$$, 'role');
 create temp table sg as select pg_temp.door('Sue', 'staff_do', 'social', jsonb_build_object('do', 'generate', 'month', (date_trunc('month', now()) + interval '2 months')::date)) as j;
 select test.ok('a month of drafts for each channel', (select (j ->> 'created')::integer = 36 from sg));
-create function pg_temp.post() returns uuid language sql as $$ select id from app.social_post where status = 'draft' order by day, channel limit 1 $$;
+create function pg_temp.post() returns uuid language sql as $$ select id from app.social_plan_post where status = 'draft' order by day, channel limit 1 $$;
 select test.throws('nothing is posted unapproved', format($$select pg_temp.door('Sue', 'staff_do', 'social', '{"do":"posted","id":"%s"}')$$, pg_temp.post()), 'Approve this post');
 create temp table p1 as select pg_temp.post() as id;
 select pg_temp.door('Sue', 'staff_do', 'social', jsonb_build_object('do', 'approve', 'id', (select id from p1)));
 select pg_temp.door('Sue', 'staff_do', 'social', jsonb_build_object('do', 'save', 'id', (select id from p1), 'caption', 'An edited caption for the post.'));
-select test.eq('an edit sends it back to draft', (select status from app.social_post where id = (select id from p1)), 'draft');
+select test.eq('an edit sends it back to draft', (select status from app.social_plan_post where id = (select id from p1)), 'draft');
+-- 0089: the kit's rules through the same door name
+select test.ok('TikTok posts are videos, Instagram captions carry the hashtags', (select bool_and(format = 'video') from app.social_plan_post where channel = 'tiktok')
+  and (select bool_and(caption like '%#staycation%') from app.social_plan_post where channel = 'instagram'));
+select caption as c0 from app.social_plan_post where id = (select id from p1) \gset
+select pg_temp.door('Sue', 'staff_do', 'social', jsonb_build_object('do', 'regenerate', 'id', (select id from p1)));
+select test.ok('writing again changes the words', (select caption <> :'c0' and status = 'draft' from app.social_plan_post where id = (select id from p1)));
+select test.throws('not even straight in the table', format($$update app.social_plan_post set status = 'posted' where id = %L$$, (select id from p1)), 'Approve');
+select pg_temp.door('Sue', 'staff_do', 'social', jsonb_build_object('do', 'approve_all', 'id', (select id from p1)));
+select test.ok('approve all closes the To do', not exists (select 1 from app.todo where ref like 'social:%' and done_at is null));
+select test.ok('the reader names who decided', (pg_temp.door('Sue', 'staff_read', 'social', jsonb_build_object('month', (select month from app.social_plan_post where id = (select id from p1)))) -> 'rows' -> 0 ->> 'by') is not null);
 
 -- ---------------------------------------------------------------- leads
 select app.capture('{"form":"contact","name":"Lia Lead","email":"lia.lead@example.test","message":"First","origin":{"utm_source":"instagram","utm_campaign":"fall","evil":"x"}}');
