@@ -173,7 +173,7 @@ sort: 1
 > blurb: Tips from guests, the monthly social plan, the books.
 
 1. **Tips** lists every tip a guest left after a stay: half to the salesperson, half to the cleaner (all to the cleaner when there is no salesperson). Tips join the next pay run; Finance can **Record paid** for anyone paid another way.
-2. **Social plan** is written by itself for next month on the 20th. Edit a caption with **Save the edit**, then **Approve** (or **Approve every draft**). After posting it by hand, **Mark posted** with the link. Nothing is posted that was not approved.
+2. **Social plan** is written by itself for next month on the 20th, with a format and a time for each post. Edit a caption and save it, write a post again, then **Approve** it (or approve all the drafts at once). After posting it by hand, mark it as posted with the link. Nothing is posted that was not approved.
 3. **Accounting** (Finance and Admin) shows the books: every payment, charge, refund, tip, commission and payout is posted by itself within a minute. **Download CSV** or **Download PDF** for the accountant; **Post the entry** for a bank fee or a bill; **Close the month** once the statements match.
 4. On **Leads**, possible duplicates (the same email or phone) are listed first: **Merge into the first** keeps the notes and where each came from.
 5. **Ask** (bottom right on every page) answers from this guide. Press **Yes** or **No** under the answer so the guide gets better.

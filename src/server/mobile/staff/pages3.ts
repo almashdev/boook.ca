@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { acts, badge, card, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block, type Item } from './doc.ts';
+import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 import { A, auto, chips, dataChecks, doc, link, money, signed, type Page } from './pages.ts';
 
 type J = any;
@@ -207,16 +208,19 @@ export const PAGE_C: Record<string, Page> = {
     }
   },
   '/staff/social': {
+    // the kit's words and rules (almash REQ-008, REQ-078: @almash/kit/social/model), as the site's page
     reads: (c) => [{ key: 's', name: 'social', p: { month: /^\d{4}-\d{2}-\d{2}$/.test(c.q.month ?? '') ? c.q.month : '' } }],
-    build: (_c, d) => { const x = d.s; const next = shift(x.month, 1); const label = new Date(`${x.month}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-      return doc('/staff/social', 'Social plan', { lead: `${label}: ${x.counts.draft ?? 0} to approve, ${x.counts.approved ?? 0} approved, ${x.counts.posted ?? 0} posted`, pull: [{ id: 'gen', label: "Write next month's plan", act: A('social', "Write next month's plan", { do: 'generate', month: next }) }] },
-        acts(A('social', "Write next month's plan", { do: 'generate', month: next }, { tone: 'quiet' })), x.months.length > 1 ? chips(x.months.map((m: string) => ({ label: m.slice(0, 7), go: `/staff/social?month=${m}`, on: m === x.month }))) : null,
-        x.rows.length === 0 ? text('No plan for this month yet. It is written by itself from the 20th of the month before, or press the button above.', true) : null,
-        (x.counts.draft ?? 0) > 0 ? acts(A('social', 'Approve every draft', { do: 'approve_all', id: x.rows.find((r: J) => r.status === 'draft')?.id ?? '' })) : null,
-        ...x.rows.map((r: J): Block => card(`${r.day} ${words(r.channel)}: ${r.theme}`, text(`${words(r.status)}${r.by ? ` by ${r.by}` : ''}${r.path ? `. Links to ${r.path}` : ''}`, true),
-          r.status !== 'posted' ? form([f('caption', 'Caption', 'long', { max: 2200, value: r.caption })], A('social', 'Save the edit', { do: 'save', id: r.id }, { tone: 'quiet' })) : text(r.caption),
-          r.status !== 'posted' && r.status !== 'approved' ? acts(A('social', 'Approve', { do: 'approve', id: r.id })) : null, r.status !== 'posted' && r.status !== 'rejected' ? acts(A('social', 'Reject', { do: 'reject', id: r.id }, { tone: 'quiet' })) : null,
-          r.status === 'approved' ? form([f('url', 'Link to the post (optional)', 'url')], A('social', 'Mark posted', { do: 'posted', id: r.id }, { tone: 'quiet' })) : null, r.posted_url ? text(`Posted: ${r.posted_url}`, true) : null)));
+    build: (_c, d) => { const x = d.s as SocialPlan; const next = shift(x.month, 1); const drafts = x.rows.filter((r) => r.status === 'draft');
+      return doc('/staff/social', 'Social plan', { lead: `${monthName(x.month)}: ${planSummary(x)}`, pull: [{ id: 'gen', label: "Write next month's plan", act: A('social', "Write next month's plan", { do: 'generate', month: next }) }] },
+        text(SOCIAL_INTRO, true),
+        acts(A('social', "Write next month's plan", { do: 'generate', month: next }, { tone: 'quiet' })), x.months.length > 1 ? chips(x.months.map((m: string) => ({ label: monthName(m), go: `/staff/social?month=${m}`, on: m === x.month }))) : null,
+        x.rows.length === 0 ? text(SOCIAL_EMPTY, true) : null,
+        drafts.length > 1 ? acts(A('social', `Approve all ${drafts.length} drafts`, { do: 'approve_all', id: drafts[0]!.id })) : null,
+        ...x.rows.map((r): Block => { const can = postActions(r.status);
+          return card(`${dayName(r.day)} at ${r.time}, ${channelName(r.channel)}: ${r.pillar}`, text(`${STATE_WORDS[r.status] ?? r.status}, ${formatName(r.format).toLowerCase()}${r.by ? ` by ${r.by}` : ''}${r.path ? `. Links to ${r.path}` : ''}`, true),
+            can.includes('save') ? form([f('caption', 'Caption', 'long', { max: 2200, value: r.caption })], A('social', ACTION_WORDS.save, { do: 'save', id: r.id }, { tone: 'quiet' })) : text(r.caption),
+            can.some((a) => a === 'approve' || a === 'regenerate' || a === 'reject') ? acts(...can.filter((a) => a === 'approve' || a === 'regenerate' || a === 'reject').map((a) => A('social', ACTION_WORDS[a], { do: a, id: r.id }, a === 'approve' ? {} : { tone: 'quiet' }))) : null,
+            can.includes('posted') ? form([f('url', 'Link to the post (optional)', 'url')], A('social', ACTION_WORDS.posted, { do: 'posted', id: r.id }, { tone: 'quiet' })) : null, r.posted_url ? text(`Posted: ${r.posted_url}`, true) : null); }));
     }
   },
   '/staff/statements': {
