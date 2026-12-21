@@ -4,9 +4,9 @@
 
 export { type PrizeWord, wheelSlices, wheelStop, plinkoSlots, plinkoPath, handValue, settle, cupSwaps, packCards, slotStrip, slotStops } from '@almash/kit/games/play';
 // the games' show helpers live in the kit (REQ-078); this file keeps the brand's triggers and memory
-export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery';
+export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | 'pack' | 'coin' | 'dice' | 'slots' | 'drop' | 'mystery' | 'jar';
 /** The games, in the database's order (setting game_kinds lists the ones that are on). */
-export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery'];
+export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'jar'];
 
 /** The games this browser has shown in the current round, with one more: once every game on was shown, a new round
  *  starts with the one just shown (so the next is never the same twice in a row). */
