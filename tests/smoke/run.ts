@@ -129,7 +129,7 @@ async function main() {
   // prize game
   const g = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', 'x-real-ip': '203.0.113.9', 'user-agent': 'smoke' }, body: JSON.stringify({ game: 'scratch' }) }); const gj = await g.json() as { play_id?: string; game?: string; games?: string[]; prize?: { label: string; short: string }; prizes?: unknown[] };
   check('prize game: the server draws a prize for the game asked for', g.status === 200 && !!gj.play_id && gj.game === 'scratch' && /off/.test(gj.prize?.label ?? '') && gj.prizes?.length === 3, JSON.stringify(gj).slice(0, 200));
-  check('prize game: eleven games are on', gj.games?.length === 11);
+  check('prize game: twelve games are on', gj.games?.length === 12);
   const claim = await post({ form: 'game_claim', name: 'Wynn', email: 'wynn@example.test', detail: { play_id: gj.play_id } }, { 'x-real-ip': '203.0.113.9', 'user-agent': 'smoke' });
   check('prize claim returns a code and queues the branded email', claim.status === 200 && /^BOOOK-/.test(((await claim.json()) as { code: string }).code) && sql(`select count(*) from app.notification_outbox where to_address = 'wynn@example.test' and subject like 'Your BOOOK prize%'`) === '1');
   // beacon, tick, unsubscribe

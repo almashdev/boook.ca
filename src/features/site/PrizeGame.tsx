@@ -11,7 +11,7 @@ import { GameTheme, type GameThemeValue } from "@almash/kit/games/theme"
 import "@/features/games/games.css"
 import { MuteButton, buzz, confetti, play as sfx } from "@almash/kit/fx"
 
-// The prize games (lead capture). Eleven games shown in turn, never the same one twice in a row. Every play wins: the
+// The prize games (lead capture). Twelve games shown in turn, never the same one twice in a row. Every play wins: the
 // database draws the prize before the game starts and the game only shows it. Offered once per browser session after a
 // few seconds on the site; closing it keeps it away. The games' code loads only when one opens. The games are the
 // kit's (REQ-078); Boook sets only its look and words.
@@ -34,6 +34,7 @@ const WORDS: Record<GameKind, { title: string; pitch: string }> = {
   slots: { title: "Pull to win", pitch: "Pull the lever. Every pull lines up a saving." },
   drop: { title: "Prize drop", pitch: "Turn the handle. Every capsule holds a saving." },
   mystery: { title: "Pick a box", pitch: "Three boxes. Every box holds a saving." },
+  jar: { title: "Guess the cookies", pitch: "Guess how many cookies are in the jar. Every guess wins a saving." },
 }
 const COMPONENTS = Object.fromEntries(GAMES.map((g) => [g, gameComponent(g)])) as Record<GameKind, ReturnType<typeof gameComponent>>
 const MEMORY = "bk-games"

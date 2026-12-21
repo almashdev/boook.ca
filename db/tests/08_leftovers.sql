@@ -4,13 +4,14 @@ create temp table g2 as select app.game_draw('visitor-kind-0001', 'plinko') as j
 select test.eq('the draw names the game played', (select j ->> 'game' from g2), 'plinko');
 select test.eq('the play row keeps the game', (select game from app.game_play where id = (select (j ->> 'play_id')::uuid from g2)), 'plinko');
 select test.ok('the draw lists every prize with short words', (select jsonb_array_length(j -> 'prizes') = 3 and (j -> 'prize' ->> 'short') ~ '^[0-9]+%$' from g2));
-select test.eq('eleven games are on by default', (select jsonb_array_length(j -> 'games') from g2), 11);
+select test.eq('twelve games are on by default', (select jsonb_array_length(j -> 'games') from g2), 12);
 select test.eq('an unknown game kind falls back', (select app.game_draw('visitor-kind-0002', 'roulette') ->> 'game'), 'wheel');
 update app.setting set value = '["coin"]' where key = 'game_kinds';
 select test.eq('a game that is switched off is not played', (select app.game_draw('visitor-kind-0003', 'plinko') ->> 'game'), 'coin');
 update app.setting set value = '[]' where key = 'game_kinds';
 select test.eq('with no game on there is no play', app.game_draw('visitor-kind-0004'), null::jsonb);
-update app.setting set value = '["wheel","scratch","blackjack","cups","plinko","pack","coin","dice","slots","drop","mystery"]' where key = 'game_kinds';
+update app.setting set value = '["wheel","scratch","blackjack","cups","plinko","pack","coin","dice","slots","drop","mystery","jar"]' where key = 'game_kinds';
+select test.eq('the cookie jar can be played', (select app.game_draw('visitor-kind-0005', 'jar') ->> 'game'), 'jar');
 
 -- the shared phone line: only the hub sets it
 select test.mk_staff('Hana', 'admin');

@@ -8,7 +8,7 @@ const seq = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]!; };
 
 test('rotation: never the same game twice in a row, a new round after every game was shown', () => {
   assert.deepEqual(unseen(['wheel'], GAMES, 'wheel').includes('wheel'), false);
-  assert.deepEqual(addSeen(GAMES.slice(0, -1), 'mystery'), ['mystery']);
+  assert.deepEqual(addSeen(GAMES.slice(0, -1), 'jar'), ['jar']);
   assert.equal(nextGame({ seen: ['wheel'], last: 'wheel', on: ['wheel', 'coin'], r: () => 0 }), 'coin');
   assert.equal(nextGame({ on: [], r: () => 0 }), null);
   assert.equal(nextGame({ seen: ['coin'], last: 'coin', on: ['coin'], r: () => 0 }), 'coin');
