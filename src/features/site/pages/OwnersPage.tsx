@@ -52,7 +52,7 @@ const NAV_SECTIONS = [
   { id: "concierge-partner", label: "Concierge Partnership" },
 ]
 
-function WhatsAppButton({ label = "WhatsApp Us" }: { label?: string }) {
+function WhatsAppLink({ label = "WhatsApp Us" }: { label?: string }) {
   return (
     <WhatsApp
       target="_blank"
@@ -164,7 +164,7 @@ export default function OwnersPage() {
             <Link href="/list-your-property#apply" className="px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold hover:bg-[#C9A84C]/90 transition-colors">
               Apply to List Your Property
             </Link>
-            <WhatsAppButton />
+            <WhatsAppLink />
           </div>
         </div>
       </section>
@@ -193,7 +193,7 @@ export default function OwnersPage() {
             <Link href="/#calculator" className="px-6 py-3 bg-[#0A0A0A] text-white font-medium hover:bg-[#0A0A0A]/90 transition-colors">
               Estimate My Vehicle Income
             </Link>
-            <WhatsAppButton />
+            <WhatsAppLink />
           </div>
         </div>
       </section>
