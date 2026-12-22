@@ -1,6 +1,6 @@
 import 'server-only';
 import { addressKey, verifyTurnstile } from '@almash/kit/security';
-import { normalisePhone } from '@almash/kit/track';
+import { normalisePhone, pageField } from '@almash/kit/track';
 import { rpc } from '@/lib/db/repo';
 import { rateAddress } from '@/lib/identity';
 import { foldEmail } from '@/features/mobile/contract';
@@ -23,11 +23,11 @@ export function cleanInput(raw: unknown): CaptureInput {
   const b = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const form = FORMS.includes(b.form as Form) ? (b.form as Form) : 'contact';
   const guests = Number(b.guests);
-  const origin = b.origin && typeof b.origin === 'object' && !Array.isArray(b.origin) ? Object.fromEntries(Object.entries(b.origin as Record<string, unknown>).filter(([k, v]) => /^[a-z_]{1,20}$/.test(k) && typeof v === 'string').slice(0, 10).map(([k, v]) => [k, String(v).slice(0, 120)])) : {};
+  const origin = b.origin && typeof b.origin === 'object' && !Array.isArray(b.origin) ? Object.fromEntries(Object.entries(b.origin as Record<string, unknown>).filter(([k, v]) => /^[a-z_]{1,20}$/.test(k) && typeof v === 'string').slice(0, 10).map(([k, v]) => [k, k === 'landing' || k === 'referrer' ? pageField(v, 120)! : String(v).slice(0, 120)])) : {};
   const detail = b.detail && typeof b.detail === 'object' && !Array.isArray(b.detail) ? Object.fromEntries(Object.entries(b.detail as Record<string, unknown>).filter(([k, v]) => /^[a-z_]{1,30}$/.test(k) && typeof v === 'string' && v.length <= 200).slice(0, 10)) : {};
   return { form, name: str(b.name, 120), email: b.email === undefined || b.email === '' ? undefined : foldEmail(b.email) || str(b.email, 254), phone: str(b.phone, 40), message: str(b.message, 4000), role: str(b.role, 30), market: str(b.market, 120),
     listing: str(b.listing, 100), check_in: str(b.check_in, 10), check_out: str(b.check_out, 10), guests: Number.isInteger(guests) && guests > 0 ? guests : undefined,
-    purpose: str(b.purpose, 200), how: b.how === 'request' ? 'request' : b.how === 'instant' ? 'instant' : undefined, consent_marketing: b.consent_marketing === true, path: str(b.path, 500), detail, origin, turnstile: str(b.turnstile, 2048) };
+    purpose: str(b.purpose, 200), how: b.how === 'request' ? 'request' : b.how === 'instant' ? 'instant' : undefined, consent_marketing: b.consent_marketing === true, path: pageField(b.path, 500), detail, origin, turnstile: str(b.turnstile, 2048) };
 }
 
 /** `via.app`: the native app's server path (src/server/mobile/flows.ts) has no web page to show the bot check on, so it skips only that check; its caller adds its own address limit. The site never sets it. */

@@ -1,3 +1,4 @@
+import { pageField } from '@almash/kit/track';
 import 'server-only';
 import { addressKey } from '@almash/kit/security';
 import { eTransferSteps, readDropInToken } from '@almash/kit/payments';
@@ -102,7 +103,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (raw.length > 16 * 1024) return fail('bad_request', 'That request could not be read.', 400);
     if (await attestOn() && !(await proofOk(c.req, raw))) return fail('refused', REFUSED, 403);
     const b = parseBody(raw);
-    const input = cleanInput({ ...b, form: c.id, path: typeof b.path === 'string' ? b.path : undefined, origin: { utm_source: 'boook_app', landing: typeof b.path === 'string' ? b.path.slice(0, 120) : 'app' } });
+    const input = cleanInput({ ...b, form: c.id, path: pageField(b.path), origin: { utm_source: 'boook_app', landing: pageField(b.path, 120) ?? 'app' } });
     try { return json({ ok: true, data: await capture(input, { ip: c.ip, visitor: null }, { app: true }) }); }
     catch (e) { if (e instanceof FormProblem) return fail('bad_request', e.message, 400); throw e; }
   },
