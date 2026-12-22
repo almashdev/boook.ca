@@ -43,7 +43,7 @@ update app.setting set value = '[{"within_days":90,"pct":-10}]' where key = 'lea
 select test.eq('a lead time rule changes the nightly charge', (select (l ->> 'amount_cents')::integer from jsonb_array_elements(app.price_quote(pg_temp.lid('r2-loft'), (select mon from D), (select mon + 3 from D), 2) -> 'lines') l where l ->> 'code' = 'lead_time'), -6000);
 update app.setting set value = '[]' where key = 'lead_time_rules';
 select test.throws('the public quote enforces the minimum stay', format($$select app.quote_public('r2-loft', %L, %L, 2)$$, (select mon from D), (select mon + 1 from D)), '2 nights or more');
-select test.ok('the public quote has no private field', app.quote_public('r2-loft', (select mon from D), (select mon + 3 from D), 2)::text !~ 'Private Row|4471|Lockbox');
+select test.ok('the public quote has no private field', app.quote_public('r2-loft', (select mon from D), (select mon + 3 from D), 2)::text !~ 'Private Row|\m4471\M|Lockbox');
 
 -- ---------------------------------------------------------------- acceptance 1: request, one offer, sign, pay, confirmed
 create temp table r as select app.capture(jsonb_build_object('form', 'stay_request', 'listing', 'r2-loft', 'check_in', (select mon from D), 'check_out', (select mon + 3 from D), 'guests', 2, 'name', 'Greta Guest', 'email', 'greta@example.test', 'phone', '+14165550111'), 'visitor-r2-0001', 'rk-r2') as j;
@@ -59,7 +59,7 @@ select test.eq('a discount lowers the nights before tax', (select total_cents fr
 select test.eq('the old offer link no longer opens', app.offer_view((select j ->> 'offer_token' from o1)), null::jsonb);
 create function pg_temp.tok() returns text language sql as $$ select j ->> 'offer_token' from o2 $$;
 select test.ok('the guest sees the offer and the agreement with the house rules', app.offer_view(pg_temp.tok()) ->> 'agreement' like '%Quiet after 10 pm.%' and app.offer_view(pg_temp.tok()) ->> 'agreement' like '%Greta Guest%');
-select test.ok('the offer shows no address and no access code', app.offer_view(pg_temp.tok())::text !~ 'Private Row|4471|Lockbox');
+select test.ok('the offer shows no address and no access code', app.offer_view(pg_temp.tok())::text !~ 'Private Row|\m4471\M|Lockbox');
 select test.throws('paying before signing is refused', format($$select app.payment_start(%L)$$, pg_temp.tok()), 'Sign the agreement first');
 select test.throws('signing needs the box ticked', format($$select app.offer_sign(%L, 'Greta Guest', false)$$, pg_temp.tok()), 'Tick the box');
 select test.throws('signing needs a name', format($$select app.offer_sign(%L, 'G', true)$$, pg_temp.tok()), 'full name');

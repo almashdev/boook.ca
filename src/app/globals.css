@@ -199,3 +199,9 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
 
 /* the kit cookie bar (REQ-096) takes the brand colours */
 :root { --ck-bg: #0A0A0A; --ck-fg: #FFFFFF; --ck-accent: #C9A84C; --ck-accent-fg: #0A0A0A; }
+
+/* The kit alerts list and leads dashboard in this brand's colours (REQ-112). */
+:root {
+  --akal-ink: #0A0A0A; --akal-line: #E5E5E5; --akal-muted: #5C5C5C; --akal-surface: #FFFFFF; --akal-accent: #7A5F14; --akal-urgent: #B91C1C; --akal-radius: 0;
+  --akld-ink: #0A0A0A; --akld-line: #E5E5E5; --akld-muted: #5C5C5C; --akld-surface: #FFFFFF; --akld-accent: #7A5F14; --akld-second: #1D4ED8; --akld-third: #15803D; --akld-radius: 0;
+}
