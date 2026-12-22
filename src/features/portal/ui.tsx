@@ -7,6 +7,7 @@ import { LiveRefresh } from './LiveRefresh';
 import { StuckHelp } from '@/features/help/StuckHelp';
 import { Assistant } from '@/features/assistant/Assistant';
 import { dayClock } from '@/lib/clock';
+import { VoiceEnhancer } from '@almash/kit/dictation/enhancer';
 import { BugReport } from './BugReport';
 
 // The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
@@ -43,6 +44,7 @@ export function Shell({ role, current, children }: { role: Role; current: string
         </nav>
       </header>
       <main className="portal-main mx-auto max-w-7xl px-4 py-6">{children}</main>
+      <VoiceEnhancer buttonClass="min-h-9 rounded border border-[var(--border)] px-3 text-sm font-semibold" />
       <LiveRefresh />
       <StuckHelp role={role} />
       {role !== 'crew' && <Assistant route={current} />}

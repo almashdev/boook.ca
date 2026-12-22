@@ -1,3 +1,4 @@
+import { pageField } from '@almash/kit/track';
 import { createHash, randomBytes } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { DbRefusal, rpc } from '@/lib/db/repo';
@@ -26,7 +27,7 @@ export async function POST(req: Request): Promise<Response> {
   }
   const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
   try {
-    return json(await rpc('visitor_chat_send', { p_key: keyOf(raw), p_rate_key: (await visitorKey(await headers())) ?? keyOf(raw), p: { body: str(b.body, 2000), name: str(b.name, 120), email: str(b.email, 200), page: str(b.page, 300) } }));
+    return json(await rpc('visitor_chat_send', { p_key: keyOf(raw), p_rate_key: (await visitorKey(await headers())) ?? keyOf(raw), p: { body: str(b.body, 2000), name: str(b.name, 120), email: str(b.email, 200), page: pageField(b.page) ?? '' } }));
   } catch (e) {
     if (e instanceof DbRefusal) return json({ error: e.message }, 422);
     throw e;

@@ -1,7 +1,7 @@
 import { clientErrorKind } from '@almash/kit/client-error';
 import { maskPersonal } from '@almash/kit/db';
 import { addressKey } from '@almash/kit/security';
-import { isBot } from '@almash/kit/track';
+import { isBot, pageField } from '@almash/kit/track';
 import { rpc } from '@/lib/db/repo';
 import { env, origin, rateIp } from '@/server/env';
 import { visitorKey } from '@/server/visitor';
@@ -20,7 +20,7 @@ export async function POST(req: Request): Promise<Response> {
   // the cookie notice's answer and errors caught in the browser travel on the same beacon
   if (b.k === 'cookie_choice') { await rpc('cookie_choice', { p_visitor: visitor, p_choice: b.choice === 'all' ? 'all' : 'essential' }).catch(() => undefined); return done; }
   if (b.k === 'client_error') {
-    const path = b.path.split(/[?#]/)[0]!, message = typeof b.message === 'string' ? b.message : '';
+    const path = pageField(b.path) ?? '/', message = typeof b.message === 'string' ? b.message : '';
     await rpc('client_error_add', { p: { visitor, path, message } }).catch(() => undefined);
     // a real crash of the site's own code (kit clientErrorKind) adds to the open To do of its error (0057). The kit's cap
     // (300 an hour) is one for the whole site, server errors included, so each address may add 10 an hour here.
@@ -37,6 +37,6 @@ export async function POST(req: Request): Promise<Response> {
   // the visitor's place as the proxy in front reports it (country, region, city): never the address
   const h = req.headers, place = (k: string) => { const v = h.get(k); return v && /^[\p{L}\p{N} .,'-]{1,60}$/u.test(v) ? v : undefined; };
   const detail = h.get('cf-ipcountry') ? { country: place('cf-ipcountry'), region: place('cf-region'), city: place('cf-ipcity') } : {};
-  await rpc('track', { p: { visitor, kind: b.k, path: b.path.split('?')[0], referrer: ref, utm, detail } }).catch(() => undefined);
+  await rpc('track', { p: { visitor, kind: b.k, path: pageField(b.path), referrer: ref, utm, detail } }).catch(() => undefined);
   return done;
 }
