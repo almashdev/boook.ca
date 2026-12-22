@@ -10,7 +10,7 @@
     "dev": "next dev --port 3106",
     "build": "next build",
     "start": "node scripts/serve.mjs",
-    "lint": "eslint --max-warnings=0 .",
+    "lint": "eslint --max-warnings=0 . && almash-component-rules",
     "typecheck": "tsc --noEmit",
     "test:unit": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'emails/**/*.test.ts' 'scripts/**/*.test.mjs' 'apps/boook-native/src/*.test.ts' 'apps/boook-native/src/nav/*.test.ts' 'apps/boook-native/src/screens/*/*.test.ts' 'tests/lint/*.test.mjs'",
     "test:ledger": "bash node_modules/@almash/kit/bin/ledger-test-db.sh",
@@ -32,7 +32,7 @@
     "check": "npm run -s check:text && npm run -s check:checkin-wording && npm run -s learn:check && npm run -s check:old-features && npm run -s check:migrations && npm run -s check:registry && npm run -s lint && npm run -s typecheck && npm run -s test:unit && npm run -s check:emails && npm run -s check:app && npm run -s test:db && npm run -s check:types && npm run -s build && npm run -s test:smoke"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.47.1",
+    "@almash/kit": "github:almashdev/almash#kit-v0.48.0",
     "@tailwindcss/postcss": "^4.2.0",
     "framer-motion": "^11.0.0",
     "gsap": "^3.14.2",
