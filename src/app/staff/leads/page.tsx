@@ -1,19 +1,27 @@
 import Link from 'next/link';
 import { Badge, Empty, Head, statusTone, Table, when, words } from '@/features/portal/ui';
 import { door, requireStaff } from '@/server/session';
+import { LeadDashboard } from '@almash/kit/lead-dashboard/view';
+import { rangeOf, type LeadDashboardData } from '@almash/kit/lead-dashboard';
+import '@almash/kit/lead-dashboard/lead-dashboard.css';
 import { LeadDuplicates } from '@/features/staff/LeadDuplicates';
 
 type Row = { id: string; created_at: string; status: string; source: string; name: string | null; has_email: boolean; phone_masked: string | null; owner: string | null; role_hint: string | null; market: string | null; booking_id: string | null; held_by: string | null };
 const FILTERS = ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
-export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string }> }) {
   const staff = await requireStaff('/staff/leads');
-  const status = FILTERS.includes((await searchParams).status ?? '') ? (await searchParams).status! : null;
+  const q = await searchParams, mayDash = ['admin', 'sales', 'finance'].includes(staff.role), dash = mayDash && q.view === 'dashboard';
+  const status = FILTERS.includes(q.status ?? '') ? q.status! : null;
+  const chips = <p className="flex flex-wrap gap-2 mb-4">{[{ href: '/staff/leads', label: 'All', on: !dash && !status }, ...FILTERS.map((f) => ({ href: `/staff/leads?status=${f}`, label: f, on: !dash && status === f })), ...(mayDash ? [{ href: '/staff/leads?view=dashboard', label: 'Dashboard', on: dash }] : [])].map((x) => <Link key={x.href} href={x.href} aria-current={x.on ? 'page' : undefined} className={`px-3 py-1.5 text-sm border capitalize ${x.on ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]' : 'bg-white border-gray-300'}`}>{x.label}</Link>)}</p>;
+  if (dash) {
+    const d = await door<LeadDashboardData>(staff, 'staff_read', 'lead_dashboard', { range: rangeOf(q.range) });
+    return (<><Head title="Leads" lead="Every way people reach us, and what became of them." />{chips}<LeadDashboard d={d} base="/staff/leads?view=dashboard" words={{ request: 'Booking requests', win: 'Paid bookings' }} /></>);
+  }
   const rows = await door<Row[]>(staff, 'staff_read', 'leads', status ? { status } : {});
   return (<>
     <Head title="Leads" lead="Every form, prize claim and missed call, newest first. Phone numbers are masked in lists." />
     <LeadDuplicates staff={staff} />
-    <p className="flex flex-wrap gap-2 mb-4"><Link href="/staff/leads" aria-current={!status ? 'page' : undefined} className={`px-3 py-1.5 text-sm border ${!status ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]' : 'bg-white border-gray-300'}`}>All</Link>
-      {FILTERS.map((f) => <Link key={f} href={`/staff/leads?status=${f}`} aria-current={status === f ? 'page' : undefined} className={`px-3 py-1.5 text-sm border capitalize ${status === f ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]' : 'bg-white border-gray-300'}`}>{f}</Link>)}</p>
+    {chips}
     {rows.length === 0 ? <Empty>No leads here yet. They arrive from the site forms, the prize wheel and missed calls.</Empty> : (
       <Table head={['Name', 'From', 'They are', 'Contact', 'Owner', 'Status', 'Arrived']}>{rows.map((r) => (
         <tr key={r.id} className="border-b border-gray-100">

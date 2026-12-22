@@ -74,6 +74,7 @@ sort: 1
 3. Press **Call on the shared line**. The call opens in the Almash hub from the shared number. Greet with your own name, never a business name.
 4. Write what was agreed under **Add a note (calls, what was agreed)** and press **Save note**. Set the status and the next step and press **Save**.
 5. **Phone** shows who takes what on the shared line, the situations and quick answers.
+6. Press **Dashboard** on Leads (Sales, Finance and Admins) to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 ## Visitors, alerts and problems {#visitors}
 > blurb: Who is on the site, what is new, what broke.
