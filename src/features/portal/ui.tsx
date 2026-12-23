@@ -9,6 +9,7 @@ import { Assistant } from '@/features/assistant/Assistant';
 import { dayClock } from '@/lib/clock';
 import { VoiceEnhancer } from '@almash/kit/dictation/enhancer';
 import { BugReport } from './BugReport';
+import { SaidOnce } from '@almash/kit/ui/said';
 
 // The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
 // BOOOK's brand values set in globals.css: black, gold and sand, square corners. No colour is typed here: every part
@@ -58,7 +59,7 @@ export function Head({ title, lead, children }: { title: string; lead?: string; 
 }
 export function Flash({ sp }: { sp: { error?: string; ok?: string } }) {
   if (sp.error) return <p role="alert" className="mb-4 border-l-4 border-[var(--destructive)] bg-[var(--bg)] p-3 text-sm"><strong>Not done.</strong> {sp.error}</p>;
-  if (sp.ok) return <p role="status" className="mb-4 border-l-4 border-[var(--accent)] bg-[var(--bg)] p-3 text-sm">Saved.</p>;
+  if (sp.ok) return <SaidOnce text="Saved." params={['ok']} />;
   return null;
 }
 export const Card = ({ title, children, warn }: { title?: string; children: ReactNode; warn?: boolean }) => (

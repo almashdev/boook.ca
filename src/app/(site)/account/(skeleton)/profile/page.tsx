@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { accountFix } from '@/server/actions/account';
 import { requireGuest } from '@/server/guest';
+import { SaidOnce } from '@almash/kit/ui/said';
 
 export const metadata = { title: 'Your profile', robots: { index: false, follow: false } };
 const gold = 'px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold min-h-11 touch-manipulation transition-transform duration-150 ease-in-out active:scale-[0.98]';
@@ -15,7 +16,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <p className="text-sm mb-2"><Link href="/account" className="underline">Your account</Link> / Profile</p>
       <h1 className="text-3xl font-bold mb-2">Your profile</h1>
       <p className="text-gray-700 mb-6">Use your first and last name as they are on your photo ID. Your email, {g.email}, is how you sign in. To change it, email us from the new address.</p>
-      {sp.ok && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Saved.</p>}
+      {sp.ok && <SaidOnce text="Saved." params={['ok']} />}
       {sp.error && <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm">{sp.error}</p>}
       <div className="grid gap-6">
         <form action={accountFix} className="bg-white border border-gray-200 p-5 grid gap-3 max-w-md">

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { dollars } from '@/lib/money';
+import { SaidOnce } from '@almash/kit/ui/said';
 
 // The owner account's look: the site's sand page, white cards, black buttons and the gold accent (the guest account's
 // pattern). A status is always a word.
@@ -22,7 +23,7 @@ export function OwnerPage({ title, lead, current, unread = 0, children }: { titl
 }
 export function Note({ sp }: { sp: { error?: string; ok?: string } }) {
   if (sp.error) return <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm"><strong>Not done.</strong> {sp.error}</p>;
-  if (sp.ok) return <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Saved.</p>;
+  if (sp.ok) return <SaidOnce text="Saved." params={['ok']} />;
   return null;
 }
 export const Box = ({ title, children, id }: { title?: string; children: ReactNode; id?: string }) => (

@@ -7,6 +7,7 @@ import { requireGuest } from '@/server/guest';
 import { STATUS_WORDS } from '@/features/site/stay-words';
 import { dayClock } from '@/lib/clock';
 import { StayExtras, type StayMore, type StayOps } from '@/features/site/StayExtras';
+import { SaidOnce } from '@almash/kit/ui/said';
 
 export const metadata = { title: 'Your stay', robots: { index: false, follow: false } };
 interface Stay { number: string; status: string; check_in: string; check_out: string; guests: number; token: string; total_cents: number; paid_cents: number; signed_at: string | null; paid_at: string | null; staff_reply: string | null;
@@ -38,7 +39,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
       <p className="text-gray-700 mb-1">{s.listing.location}. {s.check_in} to {s.check_out}, {s.guests} guest{s.guests === 1 ? '' : 's'}.</p>
       <p className="font-semibold mb-6">{STATUS_WORDS[s.status] ?? s.status}</p>
       {sp.error && <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm">{sp.error}</p>}
-      {sp.ok && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Saved.</p>}
+      {sp.ok && <SaidOnce text="Saved." params={['ok']} />}
       {s.offer && ['offered', 'accepted'].includes(s.status) && <p className="mb-6"><Link href={`/offer/${s.offer.token}`} className="inline-block px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">{s.status === 'offered' ? 'See the offer, sign and pay' : 'Pay to confirm'}</Link></p>}
 
       {['confirmed', 'checked_in'].includes(s.status) && (
