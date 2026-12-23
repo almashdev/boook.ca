@@ -6,6 +6,7 @@
   "/staff/activity": "StaffScreen",
   "/staff/alerts": "StaffScreen",
   "/staff/approvals": "StaffScreen",
+  "/staff/data-checks": "StaffScreen",
   "/staff/bug": "StaffScreen",
   "/staff/bug-reports": "StaffScreen",
   "/staff/calendar": "StaffScreen",
