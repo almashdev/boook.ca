@@ -1,4 +1,5 @@
 {
+  "/cars-for-rent": "PageScreen",
   "/": "HomeScreen",
   "/about": "PageScreen",
   "/faq": "PageScreen",

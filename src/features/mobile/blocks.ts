@@ -45,7 +45,7 @@ const MAX_TEXT = 4000;
 const MAX_NODES = 40_000;
 
 /** Public content sections the app may read (the first path segment). Everything else is refused. */
-export const CONTENT_ROOTS = ['about', 'faq', 'guide', 'guides', 'notes', 'privacy', 'terms', 'cancellation-policy', 'how-it-works', 'services', 'partners', 'owners', 'host', 'for', 'in', 'rentals', 'stays', 'cars', 'boats', 'car-models', 'chauffeur', 'tickets', 'compare', 'q', 'link-expired'] as const;
+export const CONTENT_ROOTS = ['about', 'faq', 'guide', 'guides', 'notes', 'privacy', 'terms', 'cancellation-policy', 'how-it-works', 'services', 'partners', 'owners', 'host', 'for', 'in', 'rentals', 'stays', 'cars', 'cars-for-rent', 'boats', 'car-models', 'chauffeur', 'tickets', 'compare', 'q', 'link-expired'] as const;
 
 /** A safe own-origin path for a request ("/about"), or null. No scheme, host, dot segments, query, or hash. */
 export function cleanPath(raw: unknown): string | null {

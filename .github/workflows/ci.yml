@@ -45,6 +45,8 @@ jobs:
         run: bash node_modules/@almash/kit/bin/check-text.sh
       - name: Check-in wording (pickup is the check-in, return is the check-out)
         run: node node_modules/@almash/kit/bin/check-checkin-wording.mjs
+      - name: "Native parity (REQ-094), every site page has a native screen and no web view"
+        run: node node_modules/@almash/kit/bin/native-parity-check.mjs boook
       - name: Guides, academy and investor deck match the screens (REQ-054)
         run: npm run learn:check
       - name: Old features still in place (REQ-053)
