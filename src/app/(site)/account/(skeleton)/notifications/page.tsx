@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { rpc } from '@/lib/db/repo';
 import { requireGuest } from '@/server/guest';
 import { notifySave } from '@/server/actions/account';
+import { SaidOnce } from '@almash/kit/ui/said';
 
 export const metadata = { title: 'Notifications', robots: { index: false, follow: false } };
 type Prefs = { frequency: string; quiet_on: boolean; quiet_from: string; quiet_until: string; has_phone: boolean; has_app: boolean;
@@ -19,7 +20,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       <p className="text-sm mb-2"><Link href="/account" className="underline">Your account</Link> / Notifications</p>
       <h1 className="text-3xl font-bold mb-2">How we keep you posted</h1>
       <p className="text-gray-700 mb-6">Choose how each kind of message reaches you. Locked kinds always come, at once, so you never miss a payment, a booking or a sign-in.</p>
-      {sp.ok && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Saved.</p>}
+      {sp.ok && <SaidOnce text="Saved." params={['ok']} />}
       {sp.error && <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm">{sp.error}</p>}
       <form action={notifySave} className="grid gap-6">
         <section className="bg-white border border-gray-200 p-5 overflow-x-auto"><h2 className="text-xl font-bold mb-3">What and where</h2>
