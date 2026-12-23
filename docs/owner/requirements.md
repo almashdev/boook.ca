@@ -354,8 +354,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: merged, deployed, and the staff SEO list shows a stale note with the reason "Still clicked, content not changed for 180 days".
 
 ### A cookie jar guessing game (platform REQ-111, CarmaCars REQ-1250)
-- Status: in progress
-- Proof: db/migrations/0092_cookie_jar_game.sql (game_play check, game_kinds setting), src/features/games/rules.ts and PrizeGame.tsx; kit 0.45.1 games/Jar
+- Status: done
+- Proof: db/migrations/0092_cookie_jar_game.sql (game_play check, game_kinds setting), src/features/games/rules.ts and PrizeGame.tsx; kit 0.45.1 games/Jar. Live since Dec 21 2026: production deploy and live overflow check passed
 - Test: db/tests/08_leftovers.sql, tests/smoke/run.ts
 - Asked: Dec 16 2026 (owner, relayed Dec 21)
 - Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
