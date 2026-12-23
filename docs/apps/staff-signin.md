@@ -25,7 +25,7 @@ An app that copies the `boook://` link cannot use the code: it has no verifier. 
 
 Money writes (refunds, payments, deposit release, charge capture, commissions, payroll, payouts, statements, ledger) need the second step within 15 minutes (`moneyAllowed`) and are refused while the hub is silent. The site's pages do not check this (they only need `aal2`). When refused, the app shows "Confirm your second step" and sends the person through the hub again (`fresh=1`). If you want the app to match the site exactly, remove `money: true` from the list in actions.ts.
 
-## Decisions for Abbas
+## Decisions for the owner
 
 1. Hub: does the hub ask for the second step again on `fresh=1`? The assertion's `sfa` is the time of the last second step. If the hub keeps its own session warm and reuses `sfa`, step-up cannot succeed and money actions in the app fail after 15 minutes. A hub option (max age on `/sso/authorize`, as OIDC `max_age`) fixes it. Until then, either accept that, or drop `money: true`.
 2. Apple review: reviewers cannot pass hub SSO and a second step. Options: a demo staff account on the hub with a fixed, documented second-step device for Apple only (review notes carry the steps); or hide staff sign-in from the store build and tell review it is for staff only (guideline 5.1.1 allows staff-only sign-in when it is stated in the notes). A demo account that is real staff is a risk: give it a role with test data only. This needs a person on the hub side; the app cannot decide it.
