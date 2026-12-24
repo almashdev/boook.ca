@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
+import { useFresh } from '../../nav/fresh';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import type { AdminApi } from '../../api-admin';
-import { Badge as KitBadge, Button, Card, Empty, Field, H1, H2, Note, P, Screen, Skeleton, success, useTheme } from '../../ui';
+import { Badge as KitBadge, Button, Card, Choose, Empty, Field, H1, H2, Note, P, Screen, Skeleton, success, useTheme, useWide, PullActionsList } from '../../ui';
 import { HIT, space } from '../../theme';
+import { nice } from '../../words';
+import { rowsOf } from './logic';
 
 export { Button, Card, Empty, Field, H1, H2, Note, P, Screen, Skeleton, success, useTheme, KitBadge as Badge };
 
@@ -17,7 +18,7 @@ export function useLoad<T>(fn: () => Promise<Answer<T>>) {
   const [data, setData] = useState<T | null>(null); const [err, setErr] = useState<{ error: string; code: string } | null>(null);
   const ref = useRef(fn); ref.current = fn;
   const reload = useCallback(async () => { const r = await ref.current(); if (r.ok) { setData(r.data); setErr(null); } else setErr({ error: r.error, code: r.code }); }, []);
-  useEffect(() => { Promise.resolve().then(reload); }, [reload]);
+  useFresh(reload);
   return { data, err, reload, loading: data === null && err === null };
 }
 
@@ -46,7 +47,7 @@ export function Line({ k, v, badge, tone }: { k?: string; v: string; badge?: str
   return (
     <View style={{ gap: 2, paddingVertical: space.xs }}>
       {k ? <Text style={{ fontSize: 13, color: c.text2 }}>{k}</Text> : null}
-      <Text style={{ fontSize: 16, color: c.text }}>{v}</Text>
+      <Text style={{ fontSize: 16, color: c.text }}>{nice(v)}</Text>
       {badge ? <View style={{ alignSelf: 'flex-start' }}><KitBadge kind={tone ?? 'accent'}>{badge}</KitBadge></View> : null}
     </View>
   );
@@ -56,19 +57,17 @@ export function Flag({ label, value, onChange }: { label: string; value: boolean
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: HIT }}>
       <Text style={{ flex: 1, fontSize: 16, color: c.text }}>{label}</Text>
-      <Switch value={value} onValueChange={onChange} accessibilityLabel={label} />
+      <Switch trackColor={{ true: '#A8893A' }} thumbColor="#FFFFFF" value={value} onValueChange={onChange} accessibilityLabel={label} />
     </View>
   );
 }
-/** One choice out of a few, as a row of buttons (the site's select). */
+/** The site's select: chips for a few choices, a sheet with a find box for many. */
 export function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: Array<[T, string]>; onChange: (v: T) => void }) {
   const { c } = useTheme();
   return (
     <View style={{ gap: space.xs }}>
       <Text style={{ fontSize: 13, color: c.text2 }}>{label}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-        {options.map(([v, l]) => <View key={v} style={{ minWidth: 96 }}><Button kind={v === value ? 'primary' : 'quiet'} title={l} onPress={() => onChange(v)} /></View>)}
-      </View>
+      <Choose label={label} value={value} options={options} onChange={onChange} />
     </View>
   );
 }
@@ -82,35 +81,34 @@ export function useForm<T extends Record<string, string | boolean>>(initial: T) 
 
 export type Block = { key: string; node: ReactNode };
 /**
- * One list screen: loading, error and offline states in the site's words, pull to refresh, and the pull tray with
- * search and the page's own actions (PullActionsList). `build` turns the data and the search text into the blocks shown.
+ * One list screen: loading, error and offline states in the site's words, pull to refresh and search, in two columns on a tablet. `build` turns the data and the search text into the blocks shown.
  */
-export function ListPage<D>({ title, lead, load, build, header, actions = [], onAction, searchable = false, emptyTitle = 'Nothing here', emptyBody, controls }: {
+export function ListPage<D>({ title, lead, load, build, header, searchable = false, emptyTitle = 'Nothing here', emptyBody, controls }: {
   title: string; lead?: string; load: () => Promise<Answer<D>>; build: (d: D, q: string, reload: () => Promise<void>) => Block[]; header?: (d: D, reload: () => Promise<void>) => ReactNode;
-  actions?: PullAction[]; onAction?: (id: string, d: D | null) => void; searchable?: boolean; emptyTitle?: string; emptyBody?: string; controls?: ReactNode;
+  searchable?: boolean; emptyTitle?: string; emptyBody?: string; controls?: ReactNode;
 }) {
   const { c } = useTheme();
-  const { data, err, reload, loading } = useLoad(load);
+  const { data, err, reload, loading } = useLoad(load); const { columns } = useWide();
   const [q, setQ] = useState(''); const [showSearch, setShowSearch] = useState(false);
   const blocks = data ? build(data, q, reload) : [];
   const head = (
-    <View style={{ gap: space.m, padding: space.l, paddingBottom: space.s }}>
+    <View style={{ gap: space.m }}>
       <H1>{title}</H1>
       {lead ? <P quiet>{lead}</P> : null}
       {err ? <View style={{ gap: space.s }}><Note kind="bad">{err.error}</Note><Button kind="quiet" title="Try again" onPress={reload} /></View> : null}
       {showSearch || q ? <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} returnKeyType="search" /> : null}
       {controls}
-      {data && header ? header(data, reload) : null}
+      {data && header && !q ? header(data, reload) : null}
     </View>
   );
   if (loading) return <View style={{ flex: 1, backgroundColor: c.bg }}><View style={{ padding: space.l, gap: space.m }}><H1>{title}</H1><Skeleton lines={5} /></View></View>;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <PullActionsList<Block>
-        data={blocks} keyExtractor={(b) => b.key} renderItem={({ item }) => <View style={{ paddingHorizontal: space.l, paddingBottom: space.m }}>{item.node}</View>}
-        header={head} actions={actions} onAction={(id) => onAction?.(id, data)} onRefresh={reload} hasSearch={searchable} onSearch={() => setShowSearch(true)}
-        ListEmptyComponent={data && !err ? <View style={{ padding: space.l }}><Empty title={q ? 'Nothing matches' : emptyTitle} body={q ? 'Try other words.' : emptyBody} /></View> : null}
-        keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.xl }} />
+      <PullActionsList<Block[]>
+        roomy data={rowsOf(blocks, columns)} keyExtractor={(r) => r[0]!.key} renderItem={({ item }) => <View style={{ flexDirection: 'row', gap: space.m }}>{item.map((b) => <View key={b.key} style={{ flex: 1 }}>{b.node}</View>)}{columns > 1 && item.length === 1 && !item[0]!.key.startsWith('h-') ? <View style={{ flex: 1 }} /> : null}</View>}
+        header={head} onRefresh={reload} hasSearch={searchable} onSearch={() => setShowSearch(true)}
+        ListEmptyComponent={data && !err ? <View><Empty title={q ? 'Nothing matches' : emptyTitle} body={q ? 'Try other words.' : emptyBody} /></View> : null}
+        keyboardShouldPersistTaps="handled" />
     </View>
   );
 }

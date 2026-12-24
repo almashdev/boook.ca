@@ -190,14 +190,18 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
       if (SKIP.has(k.tag) || hidden(k)) continue;
       if (k.tag === 'br') { acc.push({ t: ' ' }); continue; }
       if (k.tag === 'img') continue;
+      // two parts of a row drawn as blocks (a car's name, its facts, its price) go on their own lines, not run together
+      const apart = BLOCKISH.has(k.tag) || baseTokens(k).some((t) => t === 'block' || t === 'flex' || t === 'grid');
+      if (apart && acc.length) acc.push({ t: '\n' });
       runs(k, acc, k.tag === 'a' ? href(k.attrs.href) ?? link : link, { ...fl, ...flags(k.tag) });
+      if (apart) acc.push({ t: '\n' });
     }
     return acc;
   };
   const tidy = (rs: Run[]): Run[] => {
     const o: Run[] = [];
     for (const r of rs) { const last = o[o.length - 1]; if (last && sameRun(last, r)) last.t += r.t; else o.push({ ...r }); }
-    const joined = o.map((r) => ({ ...r, t: r.t.replace(/\s+/g, ' ') })).filter((r) => r.t !== '');
+    const joined = o.map((r) => ({ ...r, t: r.t.replace(/\s*\n\s*/g, '\n').replace(/[^\S\n]+/g, ' ') })).filter((r) => r.t !== '');
     if (joined.length) { joined[0]!.t = joined[0]!.t.trimStart(); joined[joined.length - 1]!.t = joined[joined.length - 1]!.t.trimEnd(); }
     let len = 0;
     return joined.filter((r) => r.t.trim() !== '' || r.href === undefined).map((r) => { const t = r.t.slice(0, Math.max(0, MAX_TEXT - len)); len += t.length; return { ...r, t }; }).filter((r) => r.t !== '');
@@ -231,6 +235,13 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
     const b = baseTokens(a);
     if (!link || !label || !b.some((t) => /^px-\d/.test(t)) || !b.some((t) => t.startsWith('bg-') || t === 'border' || t.startsWith('border-'))) return null;
     return { label, href: link, style: !b.some((t) => t.startsWith('bg-')) ? 'outline' : 'solid' };
+  };
+  /** A paragraph that is only buttons: one or a row of them. */
+  const rowOfButtons = (e: El) => {
+    const one = soleButton(e); if (one) return [one];
+    const kids = e.kids.filter((x) => typeof x !== 'string' || x.trim());
+    const all = kids.map((x) => (typeof x === 'string' ? null : buttonOf(x)));
+    return all.length > 1 && all.every((x) => !!x) ? (all as Array<NonNullable<(typeof all)[number]>>) : null;
   };
   const soleButton = (e: El) => {
     const parts = e.kids.filter((x) => typeof x !== 'string' || x.trim() !== '');
@@ -321,7 +332,7 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
       if (t === 'h1') push({ type: 'hero', title: plain(k).slice(0, 300) });
       else if (/^h[2-6]$/.test(t)) { const x = plain(k).slice(0, 300); if (x) push({ type: 'heading', level: Math.min(4, Number(t[1])) as 2 | 3 | 4, text: x }); }
       else if (t === 'p' && isCapsLine(k)) { const x = plain(k).slice(0, 120); if (x) push({ type: 'eyebrow', text: x }); }
-      else if (t === 'p' || t === 'blockquote' || t === 'pre' || t === 'dt' || t === 'dd' || t === 'address') { const b = t === 'p' ? soleButton(k) : null; if (b) push({ type: 'button', ...b }); else para(k); }
+      else if (t === 'p' || t === 'blockquote' || t === 'pre' || t === 'dt' || t === 'dd' || t === 'address') { const b = t === 'p' ? rowOfButtons(k) : null; if (b) b.forEach((x) => push({ type: 'button', ...x })); else para(k); }
       else if (t === 'img') img(k);
       else if (t === 'picture' || t === 'figure') { const i = find(k, 'img'); if (i) img(i); const c = find(k, 'figcaption'); if (c) para(c); }
       else if (t === 'ul' || t === 'ol') {
@@ -369,8 +380,22 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
   return { path, title: docTitle, description, blocks, truncated, ...(lead ? { sticky: { label: lead.label, href: lead.href } } : {}) };
 }
 
+/** Three or more short lines in a row with no full stop are a list the site draws as tiles (what the service covers). */
+function lines(blocks: Block[]): Block[] {
+  const o: Block[] = [];
+  const short = (b: Block | undefined): b is Extract<Block, { type: 'paragraph' }> => { const t = b?.type === 'paragraph' ? b.runs.map((r) => r.t).join('').trim() : ''; return b?.type === 'paragraph' && t.length > 0 && t.length <= 60 && !/[.?!:]$/.test(t) && !b.runs.some((r) => r.href); };
+  for (let i = 0; i < blocks.length; i++) {
+    let n = i; while (short(blocks[n])) n++;
+    if (n - i < 3) { o.push(blocks[i]!); continue; }
+    const run = blocks.slice(i, n).filter(short), tone = run[0]!.tone;
+    o.push({ type: 'list', ordered: false, items: run.map((b) => b.runs), ...(tone ? { tone } : {}) }); i = n - 1;
+  }
+  return o;
+}
+
 /** Folds an eyebrow, an image and a lead into the hero, joins a heading, a line and a lone link or button into a call to action, drops duplicates. */
-export function shape(blocks: Block[]): Block[] {
+export function shape(input: Block[]): Block[] {
+  const blocks = lines(input);
   const o: Block[] = [];
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i]!;

@@ -11,7 +11,7 @@ export function DeckScreen({ api }: AdminProps) {
           <Section title={s.title}><P quiet>{`${d.deck.business} | ${i + 1} of ${d.deck.slides.length}`}</P>
             {s.kind === 'updates' ? (d.updates.length ? d.updates.slice(0, s.count ?? 3).map((u) => <P key={u.id}>{`${u.title}${u.date ? ` (${u.date})` : ''}: ${u.summary}`}</P>) : <P quiet>No release notes yet.</P>) : slideLines(s).map((l, n) => <P key={n}>{l}</P>)}
             {s.note ? <P quiet>{`Notes: ${s.note}`}</P> : null}</Section>) })),
-        { key: 'h-updates', node: <Section title="Investor updates" lead="Written from the release notes in docs/releases, newest first.">{d.updates.length === 0 ? <P quiet>No release notes yet.</P> : null}</Section> },
+        { key: 'h-updates', node: <Section title="Investor updates" lead="What each release added, newest first.">{d.updates.length === 0 ? <P quiet>No release notes yet.</P> : null}</Section> },
         ...d.updates.filter((u) => matches(q, u.title, u.summary)).map((u) => ({ key: `u${u.id}`, node: <Section title={`${u.title}${u.date ? ` ${u.date}` : ''}`}>{u.summary ? <P>{u.summary}</P> : null}{u.points.map((p, n) => <P key={n}>{`- ${p}`}</P>)}</Section> }))
       ]} />
   );

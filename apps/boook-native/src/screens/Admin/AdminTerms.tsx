@@ -5,7 +5,7 @@ import { AUDIENCES, matches, termsOk, when, words } from './logic';
 
 export function Terms({ api }: AdminProps) {
   return (
-    <ListPage title="Terms updates" lead="Tell people the terms changed. Each person sees it once and confirms with one click." searchable load={api.terms} emptyTitle="No terms updates yet." actions={[{ id: 'new', label: 'Publish' }]}
+    <ListPage title="Terms updates" lead="Tell people the terms changed. Each person sees it once and confirms with one click." searchable load={api.terms} emptyTitle="No terms updates yet."
       header={(_r, reload) => <PublishTerms api={api} reload={reload} />}
       build={(rows, q) => rows.filter((r) => matches(q, r.title, r.summary, r.audience)).map((r) => ({ key: String(r.id), node: (
         <Section title="Published"><Text style={{ fontWeight: '700' }}>{r.title}</Text><P>{`For ${words(r.audience)}, ${when(r.published_at)}${r.by ? ` by ${r.by}` : ''}: ${r.acks} confirmed`}</P><P quiet>{r.summary}</P></Section>) }))} />

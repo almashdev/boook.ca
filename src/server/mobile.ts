@@ -1,7 +1,8 @@
 import 'server-only';
+import { maskPersonal } from '@almash/kit/db';
 import { addressKey } from '@almash/kit/security';
 import { DbRefusal, rpc } from '@/lib/db/repo';
-import { foldEmail, linkToken, MOBILE_API_VERSION, MOBILE_MIN_BUILD, readNotify } from '@/features/mobile/contract';
+import { appFault, foldEmail, linkToken, MOBILE_API_VERSION, MOBILE_MIN_BUILD, readNotify } from '@/features/mobile/contract';
 import { clientIp, env, origin, rateIp } from './env';
 import { queueMail } from './mail';
 
@@ -20,6 +21,12 @@ import { ownerTodo, type OwnerTodoIn } from '@/lib/owner-todo';
 const HANDLERS: Record<string, Handler> = {
   ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST,
   'GET /meta': async () => json({ ok: true, data: { version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: origin(), help: `${origin()}/faq`, privacy: `${origin()}/privacy`, terms: `${origin()}/terms`, delete_account: `${origin()}/account` } }),
+  // a fault in the app joins the site's own error list (Site health, self-healing), one To do per error
+  'POST /client-error': async ({ req }) => {
+    const b = await body(req), row = appFault(b.where, b.message);
+    if (row) await rpc('site_error_log', { p: { ...row, message: maskPersonal(row.message) } }).catch(() => undefined);
+    return json({ ok: true, data: {} });
+  },
   'POST /auth/start': async ({ req }) => {
     const email = foldEmail((await body(req)).email);
     if (!email) return fail('bad_request', 'Type the email address you used for your stay.', 400);

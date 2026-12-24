@@ -31,14 +31,14 @@ export const PAGE_B: Record<string, Page> = {
           return ((stay && block) || stay?.clash || stays.length > 1 ? 'clash' : stay ? (['confirmed', 'checked_in', 'checked_out', 'completed'].includes(stay.status) ? 'confirmed' : 'stay') : block ? 'block' : '') as '' | 'stay' | 'confirmed' | 'block' | 'clash'; }) }] },
           list('', [...l.stays.map((s: J) => ({ key: s.id, title: `${s.number} ${words(s.status)}, ${s.from} to ${s.to}${s.clash ? ' (clash)' : ''}`, go: `/staff/requests/${s.id}` })),
             ...l.blocks.map((b: J) => ({ key: b.id, title: `Block: ${b.reason}, ${b.from} to ${b.to}`, acts: [A('block_remove', 'Remove block', { id: b.id }, { tone: 'quiet', confirm: 'Remove this block?' })] }))]),
-          form([f('from', 'First night', 'date', { required: true }), f('to', 'Free again on', 'date', { required: true }), f('reason', 'Reason', 'text', { max: 200, hint: 'Owner stay, deep clean, held for a guest' })], A('block_add', 'Block nights', { listing_id: l.id })))));
+          acts(A('block_add', 'Block nights', { listing_id: l.id }, { tone: 'quiet', fields: [f('from', 'First night', 'date', { required: true }), f('to', 'Free again on', 'date', { required: true }), f('reason', 'Reason', 'text', { max: 200, hint: 'Owner stay, deep clean, held for a guest' })] })))));
     }
   },
   '/staff/leads': {
     reads: (c) => [{ key: 'l', name: 'leads', p: LEAD_FILTERS.includes(c.q.status ?? '') ? { status: c.q.status } : {} }],
     build: (c, d) => doc('/staff/leads', 'Leads', { lead: 'Every form, prize claim and missed call, the hottest first with the reason. Phone numbers are masked in lists.', search: true },
       chips([{ label: 'All', go: '/staff/leads', on: !c.q.status }, ...LEAD_FILTERS.map((s) => ({ label: s, go: `/staff/leads?status=${s}`, on: c.q.status === s }))]),
-      list('No leads here yet. They arrive from the site forms, the prize wheel and missed calls.', (d.l as J[]).map((r) => ({ key: r.id, title: r.name ?? 'Caller', sub: `From ${words(r.source)}. ${[words(r.role_hint), r.market].filter(Boolean).join(', ')}. ${[r.has_email ? 'Email' : '', r.phone_masked ?? ''].filter(Boolean).join(', ')}. Arrived ${when(r.created_at)}${r.heat?.why?.length ? `. Heat ${r.heat.score}: ${r.heat.why.slice(0, 3).join(', ')}` : ''}`,
+      list('No leads here yet. They arrive from the site forms, the prize wheel and missed calls.', (d.l as J[]).map((r) => ({ key: r.id, title: r.name ?? 'Caller', sub: `${[`From ${words(r.source)}`, [words(r.role_hint), r.market].filter(Boolean).join(', '), [r.has_email ? 'Email' : '', r.phone_masked ?? ''].filter(Boolean).join(', ')].filter(Boolean).join('. ')}. Arrived ${when(r.created_at)}${r.heat?.why?.length ? `. Heat ${r.heat.score}: ${r.heat.why.slice(0, 3).join(', ')}` : ''}`,
         badges: [badge(r.status, statusTone(r.status)), ...(r.owner ? [] : [badge('No owner', 'warn')]), ...(r.held_by ? [badge(`Open with ${r.held_by}`)] : [])], meta: r.owner ?? undefined, go: `/staff/leads/${r.id}` }))))
   },
   '/staff/leads/[id]': {
@@ -109,8 +109,10 @@ export const PAGE_B: Record<string, Page> = {
         card('Getting in', kv([['Address', t.address], ['Access code', t.access_code], ['How to get in', t.access_notes], ['Crew', t.assignee ?? 'Nobody yet']]), t.role !== 'crew' ? link(`Open the stay ${t.number}`, `/staff/requests/${t.booking_id}`) : null),
         t.crew && t.status !== 'done' ? card('Give the job', form([f('staff_id', 'Crew', 'select', { options: [{ value: '', label: 'Nobody' }, ...t.crew.map((x: J) => ({ value: x.id, label: x.name }))], value: t.assignee_staff_id ?? '' })], A('turnover_assign', 'Save', { id }, { tone: 'quiet' })), text('The crew member gets an email with the place and the time.', true)) : null,
         t.status === 'open' ? card('Start', acts(A('turnover_start', 'Start the turnover', { id })), text('Start once the guests have left. It checks the stay out if nobody has yet.', true)) : null,
-        t.status !== 'open' ? card(`Checklist (${ticked} of ${t.checklist.length})`, list('', t.checklist.map((x: J, i: number) => ({ key: String(i), title: x.item, sub: x.problem ? `Problem: ${x.note ?? ''}` : undefined, badges: x.done ? [badge('done', 'dark')] : x.problem ? [badge('problem', 'warn')] : [],
-          acts: t.status === 'started' ? [A('turnover_check', x.done ? 'Undo' : 'Done', { id, i, done: !x.done }, { tone: x.done ? 'quiet' : 'primary' }), A('turnover_check', 'Problem', { id, i, done: false, problem: true }, { tone: 'quiet', fields: [f('note', 'What is wrong', 'text', { required: true, max: 300 })] })] : undefined })))) : null,
+        t.status !== 'open' ? card(`Checklist (${ticked} of ${t.checklist.length})`, list('', t.checklist.map((x: J, i: number) => ({ key: String(i), title: x.item, sub: x.problem ? `Problem: ${x.note ?? ''}` : undefined, badges: x.problem ? [badge('problem', 'warn')] : x.done ? [badge('done', 'dark')] : [],
+          acts: t.status === 'started' ? [A('turnover_check', x.done ? 'Undo' : 'Done', { id, i, done: !x.done }, { tone: x.done ? 'quiet' : 'primary' }),
+            // the site offers this only on lines that can end in a charge
+            ...(x.charge && !x.problem ? [A('turnover_check', 'Problem', { id, i, done: false, problem: true }, { tone: 'quiet', fields: [f('note', 'What you found (the guest reads it)', 'text', { required: true, min: 5, max: 300 })] })] : [])] : undefined })))) : null,
         t.status !== 'open' ? card(`Photos (${t.photos.length}; at least ${t.min_photos} at check-out)`, imgFor(t.photos.map((p: J) => p.id), 'Turnover photo'),
           t.status === 'started' ? { t: 'form', fields: [{ name: 'photos', label: 'Photos of every room as you leave it', kind: 'checks', options: [] }], act: { do: 'upload:turnover', label: 'Add photos', p: { id } } } : null,
           t.status === 'started' && checkouts < t.min_photos ? text(`${t.min_photos - checkouts} more photo${t.min_photos - checkouts === 1 ? '' : 's'} needed.`, true) : null) : null,
@@ -176,7 +178,6 @@ export const PAGE_B: Record<string, Page> = {
   '/staff/alerts': {
     reads: () => [{ key: 'a', name: 'alerts' }],
     build: (_c, d) => doc('/staff/alerts', 'Alerts', { lead: 'Yours, newest first.', pull: [{ id: 'read', label: 'Mark all read', act: A('alerts_read', 'Mark all read', {}) }] },
-      acts(A('alerts_read', 'Mark all read', {}, { tone: 'quiet' })),
       list('No alerts yet.', (d.a as J[]).map((a) => ({ key: a.id, title: a.title, sub: `${a.body ?? ''} Raised ${when(a.created_at)}`.trim(), badges: [a.read_at ? badge('Read') : badge(a.tier === 'urgent' ? 'Urgent, unread' : 'Unread', a.tier === 'urgent' ? 'warn' : 'gold')], go: a.url }))))
   },
   '/staff/activity': {
@@ -205,8 +206,9 @@ export const PAGE_B: Record<string, Page> = {
       card(undefined, form([f('page', 'Page', 'text', { max: 300, value: c.q.page?.startsWith('/') ? c.q.page.slice(0, 300) : '/staff' }), f('body', 'What went wrong', 'long', { required: true, min: 5, max: 4000, value: c.q.popup ? `\n\nOpen when it happened: ${c.q.popup.slice(0, 400)}` : '' })], A('bug_report', 'Send the report', {}))))
   },
   '/staff/bug-reports': {
-    reads: (c) => [{ key: 'r', name: 'bug_reports', p: UUID.test(c.q.id ?? '') ? { id: c.q.id } : {} }],
+    reads: (c) => [{ key: 'r', name: 'bug_reports', p: UUID.test(c.q.id ?? '') ? { id: c.q.id } : {}, ...(UUID.test(c.q.id ?? '') ? { soft: null } : {}) }],
     build: (c, d) => {
+      if (!d.r) return doc('/staff/bug-reports', 'Bug report', {}, text('Only the person who sent this report and an Admin can open it.'), chips([{ label: 'My bug reports', go: '/staff/bug-reports' }]));
       const SEV: Record<string, string> = { blocks_work: 'Blocks my work', annoying: 'Annoying', cosmetic: 'Cosmetic' };
       const ST: Record<string, string> = { new: 'New', triaged: 'Triaged', fixed: 'Fixed', wont_fix: "Won't fix" };
       if (UUID.test(c.q.id ?? '')) {

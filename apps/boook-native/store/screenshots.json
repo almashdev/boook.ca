@@ -1,35 +1,13 @@
 {
-  "devices": {
-    "iphone-6.9": [
-      1320,
-      2868
-    ],
-    "android-phone": [
-      1080,
-      1920
-    ]
-  },
-  "how": "Install the TestFlight or internal-test build, open each screen as the demo account and capture it on the device. Name files 01.png, 02.png and so on in store/screenshots/<device>/.",
+  "devices": { "iphone-6.9": [1290, 2796], "ipad-13": [2064, 2752], "android-phone": [1080, 2400] },
+  "how": "Made by `npm run preview:shots -- --hold <smoke hold file>` (scripts/preview/README.md) from the app with local test data. Take them again on a phone from the first test build, with a real place and its real photos, before the listing goes public.",
   "shots": [
-    {
-      "screen": "Places",
-      "caption": "Find a place to stay."
-    },
-    {
-      "screen": "Place",
-      "caption": "See the full price before you ask."
-    },
-    {
-      "screen": "Stays",
-      "caption": "Your stays, offers and check-in details."
-    },
-    {
-      "screen": "Stay",
-      "caption": "Check-in details when your stay is ready."
-    },
-    {
-      "screen": "Updates",
-      "caption": "Alerts for every step of your stay."
-    }
+    { "screen": "Places", "who": "visitor", "path": "/book", "caption": "Find a place by city, dates and guests." },
+    { "screen": "Place", "who": "visitor", "path": "/book/{slug}", "caption": "The details, the rules and the nights already taken." },
+    { "screen": "Offer", "who": "visitor", "path": "/offer/{offer}", "caption": "The full price, line by line, with each tax." },
+    { "screen": "Stay", "who": "guest", "path": "/account/stays/{stay}", "caption": "Your stay in one place: check-in, photo ID and help." },
+    { "screen": "Owner home", "who": "owner", "path": "/owner", "caption": "Owners: your properties, stays and next steps." },
+    { "screen": "Owner statement", "who": "owner", "path": "/owner/statements/{statement}", "caption": "Owners: a clear statement each month." },
+    { "screen": "Alerts", "who": "guest", "path": "/account/notifications", "caption": "Choose which alerts you get, and when." }
   ]
 }

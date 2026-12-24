@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bearerToken, foldEmail, linkToken, matchRoute, MOBILE_ROUTES, readNotify } from './contract.ts';
+import { appFault, bearerToken, foldEmail, linkToken, matchRoute, MOBILE_ROUTES, readNotify } from './contract.ts';
 
 test('every route is unique and matches itself', () => {
   const keys = MOBILE_ROUTES.map((r) => `${r.method} ${r.path}`);
@@ -9,6 +9,7 @@ test('every route is unique and matches itself', () => {
 });
 test('ids are letters, digits and dashes only; unknown paths are null', () => {
   assert.equal(matchRoute('GET', '/stays/BK-10001')?.id, 'BK-10001');
+  for (const f of ['stay_request', 'contact', 'owner_application']) assert.equal(matchRoute('POST', `/forms/${f}`)?.id, f); // form ids have an underscore
   assert.equal(matchRoute('GET', '/stays/..%2F'), null);
   assert.equal(matchRoute('GET', '/nope'), null);
   assert.equal(matchRoute('DELETE', '/me'), null);
@@ -36,4 +37,10 @@ test('notification choices: unknown and prototype keys are dropped', () => {
   assert.deepEqual(Object.keys(n.types), ['reviews']);
   assert.equal(n.frequency, 'weekly'); assert.equal(n.quiet_from, '22:00'); assert.equal(n.quiet_until, '');
   assert.equal(({} as Record<string, unknown>).email, undefined);
+});
+test('a fault from the app: the screen without ids, the message cut, junk dropped', () => {
+  assert.deepEqual(appFault('/staff/requests/24018d9c-322c-4e1d-b249-42545a341f27?x=a@b.ca', 'TypeError: x'), { kind: 'crash', path: '/app/staff/requests/id', message: 'In the phone app: TypeError: x' });
+  assert.equal(appFault('portal stay', 'E')!.path, '/app/portal-stay');
+  assert.equal(appFault('app', ''), null); assert.equal(appFault(5, 'x'), null);
+  assert.ok(appFault('a', 'y'.repeat(900))!.message.length < 310);
 });

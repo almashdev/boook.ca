@@ -1,5 +1,7 @@
 import type { BrandTheme } from '@almash/kit/native-app/theme';
-export { HIT, motion, radius, space, type } from '@almash/kit/native-app/theme';
+export { HIT, motion, space, type } from '@almash/kit/native-app/theme';
+/** The site has square corners, so the app does too. */
+export const radius = { outer: 0, inner: 0 } as const;
 
 // BOOOK's design tokens for the app, the same values as the site (black, gold, warm paper). The kit owns motion,
 // spacing, type, dark mode and reduced motion; this file only passes colours.

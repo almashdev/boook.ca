@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accountRoles, checkBank, checkChargeAnswer, checkDelete, checkDates, checkIssue, checkOffline, checkPhone, checkPrices, checkRedeem, checkReview, day, matches, money, monthDays, nextNights, shiftMonth, parseAccountLink, propertyEditable, propertyForm, propertyPayload, qrRuns, redeemRange, staySections, month } from './logic.ts';
+import { accountPath, checkBank, checkChargeAnswer, checkDelete, checkDates, checkIssue, checkOffline, checkPhone, checkPrices, checkRedeem, checkReview, day, matches, money, monthDays, nextNights, shiftMonth, parseAccountLink, propertyEditable, propertyForm, propertyPayload, qrRuns, redeemRange, staySections, month } from './logic.ts';
 import type { Property } from '../../api-account.ts';
 
 const P = (o: Partial<Property> = {}): Property => ({ id: 'i', title: 'Loft', status: 'draft', review: 'draft', review_note: null, slug: 'loft', address: '1 King', description: null, bedrooms: 2, beds: 3, baths: 1.5, max_guests: 4, amenities: ['Wifi', 'Pool'], house_rules: null,
@@ -66,9 +66,10 @@ test('links open the right screen', () => {
   assert.deepEqual(parseAccountLink(`https://boook.ca/partners/portal/${id}/${key}`), { portal: 'partner', id, key });
   assert.equal(parseAccountLink('https://boook.ca/account/stays/nope'), null); assert.equal(parseAccountLink('https://boook.ca/book/x'), null);
 });
-test('roles for the portal shell', () => {
-  assert.deepEqual(accountRoles({ signedIn: true, owner: true, investor: false, partner: true }), ['guest', 'owner', 'partner']);
-  assert.deepEqual(accountRoles({ signedIn: false, owner: false, investor: true, partner: false }), ['investor']);
+test('a screen and its address are each other', () => {
+  const id = '11111111-2222-4333-8444-555555555555';
+  for (const t of [{ portal: 'guest', screen: 'stays' }, { portal: 'guest', screen: 'stay', number: 'BK-10001' }, { portal: 'guest', screen: 'rewards' }, { portal: 'owner', screen: 'home' }, { portal: 'owner', screen: 'statement', id }, { portal: 'owner', screen: 'property', id },
+    { portal: 'owner', screen: 'sign', id }, { portal: 'owner', screen: 'new' }, { portal: 'owner', screen: 'payouts' }, { portal: 'investor', screen: 'documents' }, { portal: 'partner', id, key: 'c'.repeat(64) }] as const) assert.deepEqual(parseAccountLink(accountPath(t)), t);
 });
 import { answerWords, stayIcs, tipAmount } from './logic.ts';
 test('the calendar file has dates only', () => {

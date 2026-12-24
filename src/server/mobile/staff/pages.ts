@@ -36,22 +36,14 @@ export function dataChecks(issues: J, subject: 'owner' | 'guest' | 'stay', id: s
     subject === 'stay' ? null : acts(A('data_check_remind', `Email the ${subject} what to fix`, { subject, subject_id: id }, { tone: 'quiet' })));
 }
 
-/** A readable view of any door answer, for pages whose shape is plain rows. */
-export function auto(v: J, depth = 0): Block[] {
-  if (Array.isArray(v)) {
-    const rows = v.filter((x) => x && typeof x === 'object');
-    if (!rows.length) return [text('Nothing here yet.', true)];
-    return [list('Nothing here yet.', rows.slice(0, 200).map((r, i): Item => {
-      const t = r.title ?? r.name ?? r.label ?? r.number ?? r.listing ?? r.owner ?? r.id ?? `#${i + 1}`;
-      return { key: nv(r.id ?? i), title: nv(t), sub: flat(r).filter(([k]) => !/^(id|title|name|label)$/i.test(k)).slice(0, 6).map(([k, x]) => `${k}: ${x}`).join(', '), badges: r.status ? [badge(words(nv(r.status)), statusTone(nv(r.status)))] : undefined, go: typeof r.url === 'string' && r.url.startsWith('/staff') ? r.url : undefined };
-    }))];
-  }
-  if (v && typeof v === 'object') {
-    const out: Block[] = [kv(flat(v) as Array<[string, string]>)];
-    if (depth < 2) for (const [k, x] of Object.entries(v)) if (x && typeof x === 'object') out.push(card(words(k), ...auto(x, depth + 1)));
-    return out;
-  }
-  return [text(nv(v))];
+/** A report table on a phone: each row is a line with its name, its other words under it, and its amounts on the right. */
+export function rowsOf(t: { head: string[]; rows: string[][] }): Item[] {
+  const amount = (x: string) => /^(-?\$|\$-)[\d,.]+$/.test(x); const sides = t.head.includes('Debit');
+  return t.rows.map((r, i) => {
+    const wordsAt = r.map((x, j) => [t.head[j] ?? '', x] as const).filter(([, x]) => x && !amount(x)), money = r.map((x, j) => [t.head[j] ?? '', x] as const).filter(([, x]) => amount(x));
+    const name = wordsAt.find(([, x]) => /[A-Za-z]{2}/.test(x)) ?? wordsAt[0] ?? ['', 'Total'];
+    return { key: String(i), title: name[1], sub: wordsAt.filter((x) => x !== name).map(([h, x]) => (h ? `${h} ${x}` : x)).join(', ') || undefined, meta: money.map(([h, x]) => (sides || money.length > 1 ? `${h} ${x.replace('$-', '-$')}` : x.replace('$-', '-$'))).join('\n') || (sides ? '$0.00' : undefined) };
+  });
 }
 
 const STATUS_FILTERS = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed', 'declined', 'cancelled'];
@@ -204,7 +196,7 @@ function charges(c: Ctx, ch: J, r: J, id: string): Block | null {
     ch.charges.length === 0 ? text('No charges on this stay.', true) : list('', ch.charges.map((x: J) => ({ key: x.id, title: `${x.number} ${x.kind_label}: ${x.reason}`,
       sub: [x.amount_cents ? money(x.amount_cents) : 'amount to set', x.status === 'proposed' ? (x.answered_at ? `The guest answered ${when(x.answered_at)}: ${x.guest_agrees ? 'they agree' : 'they do not agree'}.` : `The guest can answer until ${when(x.answer_by)}.`) : `Decided ${when(x.decided_at)}`, x.guest_answer, x.missing?.length ? `Missing: ${x.missing.join(', ')}` : `Evidence ${x.evidence.length}`].filter(Boolean).join('. '),
       badges: [badge(x.status === 'captured' ? 'charged' : words(x.status), x.status === 'proposed' ? 'gold' : x.status === 'captured' ? 'dark' : 'plain')],
-      acts: x.status === 'proposed' ? [A('charge_evidence', 'Add a note', { charge_id: x.id }, { tone: 'quiet', fields: [f('label', 'Or a note', 'text', { required: true, min: 10, max: 200 })] }),
+      acts: x.status === 'proposed' && c.role !== 'sales' ? [A('charge_evidence', 'Add a note', { charge_id: x.id }, { tone: 'quiet', fields: [f('label', 'Or a note', 'text', { required: true, min: 10, max: 200 })] }),
         ...(fi ? [A('charge_decide', 'Take the charge', { charge_id: x.id, decision: 'capture' }, { money: true, confirm: `Take this charge${held ? ` (the hold of ${money(held)} pays first, the rest becomes a claim)` : ' (no open hold: all of it becomes a claim)'}?`, fields: [f('amount', 'Amount', 'number', { required: true, min: 0.01, value: x.amount_cents ? (x.amount_cents / 100).toFixed(2) : '' })] }),
           A('charge_decide', 'Drop it', { charge_id: x.id, decision: 'waive' }, { tone: 'quiet', fields: [f('note', 'Note', 'text', { max: 500 })] })] : [])] : undefined }))),
     open && c.role !== 'sales' ? form([f('kind', 'For', 'select', { options: opts(...ch.types.map((t: J): [string, string] => [t.code, `${t.label}${t.cents ? `, ${money(t.cents)}` : ''}`])) }), f('units', 'Hours or extra guest nights', 'number', { min: 1, max: 500 }), f('amount', 'Amount (empty: the standard one)', 'number', { min: 0.01 }), f('reason', 'Reason (the guest reads it)', 'text', { required: true, min: 3, max: 500 })], A('charge_add', 'Propose a charge', { id }, { tone: 'quiet' })) : null,

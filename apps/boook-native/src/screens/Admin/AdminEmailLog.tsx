@@ -9,7 +9,6 @@ export function EmailLog({ api }: AdminProps) {
   const [only, setOnly] = useState('all');
   return (
     <ListPage title="Email log" lead="Every email is queued here in BOOOK's own design, then sent by the minute job. Addresses and bodies are not shown." searchable load={api.email} emptyTitle="No email has been queued yet."
-      actions={[{ id: 'all', label: 'All' }, { id: 'failed', label: 'Failed' }, { id: 'sent', label: 'Sent' }]} onAction={setOnly}
       controls={<Choice label="Show" value={only} options={[['all', 'All'], ['failed', 'Failed'], ['sent', 'Sent']]} onChange={setOnly} />}
       build={(rows, q) => rows.filter((o) => (only === 'all' || o.status === only) && matches(q, o.subject, o.category, o.status, o.provider)).map((o) => ({ key: o.id, node: (
         <Section title={o.subject}>

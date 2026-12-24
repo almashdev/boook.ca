@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { AdminProps } from './kit';
 import { Badge, Button, ListPage, P, useTheme, Card } from './kit';
 import { dollars, filterListings, LISTING_FILTERS, listingLead, when, type ListingFilter } from './logic';
+import { Choose } from '../../ui';
 import { HIT, space } from '../../theme';
 
 export function Listings({ api, go }: AdminProps) {
@@ -10,10 +11,8 @@ export function Listings({ api, go }: AdminProps) {
   const [f, setF] = useState<ListingFilter>('all');
   return (
     <ListPage title="Listings" searchable load={api.listings} emptyTitle="No listings yet" emptyBody="Add the first one."
-      actions={[{ id: 'add', label: 'Add a listing' }, { id: 'live', label: 'Live' }, { id: 'sample', label: 'Sample' }, { id: 'all', label: 'All' }]}
-      onAction={(id) => (id === 'add' ? go('listing', 'new') : setF(id as ListingFilter))}
       header={(rows) => <View style={{ gap: space.m }}><P quiet>{listingLead(rows)}</P><Button title="Add a listing" onPress={() => go('listing', 'new')} /></View>}
-      controls={<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{LISTING_FILTERS.map((x) => <View key={x.id} style={{ minWidth: 80 }}><Button kind={f === x.id ? 'primary' : 'quiet'} title={x.label} onPress={() => setF(x.id)} /></View>)}</View>}
+      controls={<Choose label="Show" value={f} options={LISTING_FILTERS.map((x): [ListingFilter, string] => [x.id as ListingFilter, x.label])} onChange={setF} />}
       build={(rows, q) => filterListings(rows, q, f).map((r) => ({ key: r.id, node: (
         <Pressable accessibilityRole="button" accessibilityLabel={r.title} style={{ minHeight: HIT }} onPress={() => go('listing', r.id)}>
           <Card>

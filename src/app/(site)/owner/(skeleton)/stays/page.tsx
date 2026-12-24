@@ -1,6 +1,6 @@
 import { dayRange } from '@/lib/dates';
 import { rpc } from '@/lib/db/repo';
-import { Box, day, money, OwnerPage, STATUS } from '@/features/owner/ui';
+import { Box, money, OwnerPage, STATUS } from '@/features/owner/ui';
 import { requireOwner, type OwnerStay } from '@/server/owners';
 
 // Every stay at the owner's properties: dates, nights, guests and the owner's share. Never the guest's contact, the

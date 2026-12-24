@@ -1,0 +1,11 @@
+{
+  "name": "boook-native-preview",
+  "private": true,
+  "type": "module",
+  "description": "Dev only: draws the phone app in a browser (README.md). Never part of the app.",
+  "dependencies": {
+    "esbuild": "0.25.10",
+    "react-dom": "19.1.0",
+    "react-native-web": "0.21.1"
+  }
+}

@@ -3,7 +3,8 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ACTIONS, MONEY_ACTIONS, readParams, roleOk } from './actions.ts';
-import { allowed, matchPage, menuFor, PAGES, TABS } from './access.ts';
+import { rowsOf } from './pages.ts';
+import { allowed, matchPage, menuFor, openable, PAGES, TABS } from './access.ts';
 import { ROLES, type Act, type Block, type Doc, type Role } from './doc.ts';
 import { REGISTRY } from './pages4.ts';
 
@@ -30,7 +31,7 @@ const acts = (d: Doc): Act[] => { const o: Act[] = []; walk(d.blocks, (a) => o.p
 
 test('every staff page of the site has a screen rule, and the rules name no page the site lacks', () => {
   const site = pageRoutes().filter((r) => r !== '/staff/no-access'); // the refused answer of the site: the app has its own
-  assert.equal(site.length, 57);
+  assert.equal(site.length, 58);
   for (const r of site) {
     const sample = r.replace(/\[id\]/g, '11111111-1111-1111-1111-111111111111').replace('[slug]', 'welcome');
     if (r === '/staff/academy/[slug]' && !matchPage(sample)) assert.fail(r);
@@ -127,6 +128,7 @@ test('a guest who asks for more nights is answered on the stay page', () => {
   const d = REGISTRY['/staff/requests/[id]']!.build({ role: 'operations', id: 'x', q: {}, me: 'me' }, { r: stay('confirmed', 'operations'), ch: null, l: [], as: { balance_cents: 0, asks: [ask] } });
   const mine = acts(d).filter((a) => a.do === 'stay_ask');
   assert.deepEqual(mine.map((a) => a.p?.action), ['approve', 'decline']); assert.ok(JSON.stringify(d).includes('Stay to Feb 6, 2026')); assert.ok(roleOk(ACTIONS.stay_ask!, 'operations') && !roleOk(ACTIONS.stay_ask!, 'sales'));
+});
 test('the new back office screens draw for the roles that may open them, and use only known writes', () => {
   const pricing = { on: false, may_edit: true, listings: [{ id: 'l1', title: 'Loft', status: 'live', rules: 1 }], listing: { id: 'l1', title: 'Loft', price_cents: 20000, weekend_price_cents: null, weekly_discount_pct: 0, monthly_discount_pct: 0, min_nights: 1, owner_min_cents: null, owner_max_cents: null, by_night: true },
     rules: [{ id: 'r1', listing_id: null, listing: null, kind: 'season', name: 'Summer', active: false, words: 'Jul 1 to Aug 31. 20% more', start_date: '2026-07-01', end_date: '2026-08-31', yearly: true, pct: 20, price_cents: null, min_nights: null, nights_from: null, days: null, gap_nights: null, floor_cents: null, ceiling_cents: null }],
@@ -145,4 +147,31 @@ test('the new back office screens draw for the roles that may open them, and use
   assert.equal(acts(REGISTRY['/staff/pricing']!.build({ role: 'sales', id: null, q: {}, me: 'm' }, { d: { ...pricing, may_edit: false } })).length, 0);
   // a form's fields are all sent: none is dropped by the allow-list of the write
   for (const a of acts(REGISTRY['/staff/pricing']!.build({ role: 'admin', id: null, q: {}, me: 'm' }, { d: pricing }))) for (const x of a.fields ?? []) assert.ok(x.name in ACTIONS[a.do]!.keys, x.name);
+});
+test('a page with its own address comes before one with an id in that place', () => {
+  assert.equal(matchPage('/staff/owners/onboarding')?.rule.pattern, '/staff/owners/onboarding');
+  assert.equal(matchPage('/staff/requests/new')?.id, null);
+  assert.equal(matchPage('/staff/owners/3ef92276-3066-4970-ad4e-60199f2d52f0')?.rule.pattern, '/staff/owners/[id]');
+});
+test('a report table reads as lines: the name, its other words, the amounts', () => {
+  assert.deepEqual(rowsOf({ head: ['Code', 'Account', 'Debit', 'Credit'], rows: [['1000', 'Stripe balance', '$5.00', '$0.00'], ['', 'Total', '$5.00', '']] }),
+    [{ key: '0', title: 'Stripe balance', sub: 'Code 1000', meta: 'Debit $5.00\nCredit $0.00' }, { key: '1', title: 'Total', sub: undefined, meta: 'Debit $5.00' }]);
+  assert.equal(rowsOf({ head: ['Account', 'Name', 'Debit', 'Credit'], rows: [['1000', 'Stripe balance', '', '']] })[0]!.meta, '$0.00');
+  assert.equal(rowsOf({ head: ['Account', 'Name', 'Amount'], rows: [['5000', 'Refunds', '$-12.50']] })[0]!.meta, '-$12.50');
+});
+
+test('nobody sees a button their role may not press: stay, turnover and its repair form', () => {
+  for (const role of ROLES) {
+    const ch = { charges: [{ id: 'c1', number: 'CH-1', kind_label: 'Late check-out', reason: 'r', amount_cents: 5000, status: 'proposed', answered_at: null, answer_by: '2026-02-05T12:00:00Z', evidence: [], missing: [] }], types: [], capture_limit_cents: 0 };
+    const pages = [...(role === 'crew' ? [] : ['confirmed', 'checked_out', 'requested'].map((x) => REGISTRY['/staff/requests/[id]']!.build({ role, id: 'x', q: {}, me: 'me' }, { r: stay(x, role), ch, l: [] }))),
+      ...(['admin', 'operations', 'guest_support', 'crew'].includes(role) ? [REGISTRY['/staff/turnovers/[id]']!.build({ role, id: 'u', q: {}, me: 'm' }, { t: { id: 'u', status: 'started', due_at: '2026-02-01T12:00:00Z', checklist: [{ item: 'Bins', done: false }, { item: 'Smoke', done: false, charge: 'smoke' }], damage_found: false, notes: null, photos: [], min_photos: 4, role, crew: null, address: 'a', listing: 'Loft', location: 'l', number: 'BK-1', check_out: '2026-02-01', check_out_time: '11:00', booking_id: 'b' } })] : [])];
+    for (const a of pages.flatMap(acts)) if (!SPECIAL.has(a.do) && !a.do.startsWith('upload:')) assert.ok(ACTIONS[a.do] && roleOk(ACTIONS[a.do]!, role), `${role}: ${a.do} ${a.label}`);
+  }
+  // only a line that can end in a charge can be marked a problem (the database refuses the others)
+  assert.ok(roleOk(ACTIONS.maint_add!, 'crew') && roleOk(ACTIONS.claim_add!, 'operations'));
+});
+test('a link to a page the role cannot open loses its tap and keeps its words', () => {
+  const d = { blocks: [{ t: 'list', items: [{ key: '1', title: 'Wifi', go: '/staff/issues/11111111-1111-1111-1111-111111111111' }, { key: '2', title: 'Lead', go: '/staff/leads' }] }, { t: 'link', label: 'Money', go: '/staff/money' }] };
+  assert.deepEqual(openable(d, 'sales'), { blocks: [{ t: 'list', items: [{ key: '1', title: 'Wifi' }, { key: '2', title: 'Lead', go: '/staff/leads' }] }] });
+  assert.deepEqual(openable(d, 'admin'), d);
 });

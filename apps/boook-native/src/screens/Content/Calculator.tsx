@@ -54,7 +54,7 @@ function Pick({ label, options, value, onChange, note }: { label: string; option
         {options.map((o) => {
           const on = o === value; const n = on ? note?.(o) : null;
           return (
-            <Pressable key={o} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o)} style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.l, backgroundColor: on ? BLACK : c.card, borderWidth: 1, borderColor: on ? BLACK : c.line, borderRadius: radius.inner }}>
+            <Pressable key={o} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o)} style={{ minHeight: HIT, minWidth: HIT, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, backgroundColor: on ? BLACK : c.card, borderWidth: 1, borderColor: on ? BLACK : c.line, borderRadius: radius.inner }}>
               <Text style={{ fontSize: type.small, fontWeight: '600', color: on ? '#FFFFFF' : c.text }}>{o}</Text>
               {n ? <View style={{ position: 'absolute', top: -8, right: -6, backgroundColor: c.accent, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 }}><Text style={{ fontSize: 11, color: BLACK, fontWeight: '700' }}>{n}</Text></View> : null}
             </Pressable>

@@ -27,13 +27,16 @@ export function Heart({ slug, title, words }: { slug: string; title: string; wor
 export function PlaceCard({ l, go, onCheck }: { l: Place; go: (path: string) => void; onCheck?: () => void }) {
   const { c } = useTheme();
   const size = [l.bedrooms === 0 ? 'Studio' : l.bedrooms ? plural(l.bedrooms, 'bedroom') : '', `up to ${plural(l.max_guests, 'guest')}`].filter(Boolean).join(', ');
+  const open = () => go(`/book/${l.slug}`);
   return (
-    <Card onPress={() => go(`/book/${l.slug}`)}>
-      <Photo uri={l.images[0] ?? null} alt={l.title} ratio={16 / 9} />
+    <Card>
+      {/* the heart and the button stay outside the link: inside it a screen reader could not reach them */}
+      <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={open}><Photo uri={l.images[0] ?? null} alt={l.title} ratio={16 / 9} /></Pressable>
       <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
         <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}><Badge>{CATEGORY[l.category] ?? l.category}</Badge>{l.is_sample ? <Badge kind="warn">Sample listing</Badge> : null}</View>
         <Heart slug={l.slug} title={l.title} />
       </View>
+      <Pressable accessibilityRole="link" accessibilityLabel={l.title} onPress={open} style={{ gap: space.m }}>
       <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.h3, fontWeight: '600' }}>{l.title}</Text>
       <Text style={{ color: c.text2, fontSize: type.small }}>{`${l.location} · ${size}`}</Text>
       <Text numberOfLines={2} style={{ color: c.text2, fontSize: 15 }}>{l.description}</Text>
@@ -41,6 +44,7 @@ export function PlaceCard({ l, go, onCheck }: { l: Place; go: (path: string) => 
         <Text style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{dollars(l.price_cents)}<Text style={{ fontWeight: '400', color: c.text2 }}>{` / ${unitLabel(l.price_unit)}`}</Text></Text>
         <Badge kind={l.available ? 'ok' : 'warn'}>{l.available ? 'Available' : 'Inquire'}</Badge>
       </View>
+      </Pressable>
       {onCheck ? <Button title="Check availability" onPress={onCheck} /> : null}
     </Card>
   );

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { Button, Empty, Enter, Field, H1, Note, P, Skeleton, useTheme } from '../../ui';
+import { Button, Empty, Enter, Field, H1, Note, P, Skeleton, useTheme, useWide, PullActionsList } from '../../ui';
 import { space, type } from '../../theme';
 import type { Card as Place } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
@@ -14,7 +13,7 @@ const whole = (t: string): number | null => { const n = t.replace(/\D/g, '').sli
 // /book: the marketplace. Same filters, order and cards as the site; Check availability opens the request form in a sheet.
 // The home search opens it with dates, guests and a city already set.
 export function FlowsBookList(p: { from?: string; to?: string; guests?: string; city?: string }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { columns } = useWide();
   const go = useGo();
   const list = useLoad(() => flows.book());
   const site = useLoad(() => flows.site());
@@ -66,7 +65,7 @@ export function FlowsBookList(p: { from?: string; to?: string; guests?: string; 
   );
   return (
     <View style={{ flex: 1 }}>
-      <PullActionsList<Place>
+      <PullActionsList<Place> columns={columns}
         data={d ? rows : []} keyExtractor={(l) => l.slug} contentContainerStyle={{ padding: space.l, gap: space.l }} header={header}
         actions={[{ id: 'filters', label: 'Clear filters' }, { id: 'dates', label: 'Send dates' }, { id: 'rewards', label: 'Rewards' }]}
         onAction={(id) => (id === 'filters' ? clear() : id === 'dates' ? go('/contact') : go('/rewards'))}

@@ -135,3 +135,9 @@ export const crawlerVerdict = (day: Array<{ hits: number; e5xx: number; slow: nu
   if (bad === 0 && slow === 0) return `${hits} crawler visits in the last 24 hours, no server error, none slow.`;
   return `${hits} crawler visits in the last 24 hours: ${bad} server error${bad === 1 ? '' : 's'}, ${slow} slow answer${slow === 1 ? '' : 's'} (5 seconds or more).`;
 };
+/** A tablet shows blocks side by side; a heading (its key starts with "h-") keeps a row to itself, so what follows starts under it. */
+export function rowsOf<B extends { key: string }>(blocks: B[], columns: number): B[][] {
+  const out: B[][] = [];
+  for (const b of blocks) { const last = out.at(-1); if (last && last.length < columns && !b.key.startsWith('h-') && !last[0]!.key.startsWith('h-')) last.push(b); else out.push([b]); }
+  return out;
+}

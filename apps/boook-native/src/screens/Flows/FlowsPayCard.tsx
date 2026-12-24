@@ -22,7 +22,7 @@ export function FlowsPayCard({ id, offer, back }: { id: string; offer?: string; 
         if (r.status === 'error') { setBusy(false); setMsg(r.message); return; }
         const done = await flows.settle(id);
         setBusy(false);
-        if (done.ok) { success(); go(to); } else setMsg(done.error);
+        if (done.ok) { success(); go(to, 'return'); } else setMsg(done.error);
       }
       return (
         <Screen>
@@ -38,7 +38,7 @@ export function FlowsPayCard({ id, offer, back }: { id: string; offer?: string; 
             ) : (
               <>
                 <Callout>This payment is done.</Callout>
-                <Button kind="quiet" title="Go back" onPress={() => go(to)} />
+                <Button kind="quiet" title="Go back" onPress={() => go(to, 'return')} />
               </>)}
           </Card>
         </Screen>);

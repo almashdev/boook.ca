@@ -66,8 +66,9 @@ export function HomeScreen({ go }: { go: (href: string) => void }) {
   const { c } = useTheme();
   const { doc, err, busy, load } = usePage('/');
   const [away, setAway] = useState(false);
-  // the word wheel above is the page's hero; the page's own h1 block would repeat it
-  const blocks = doc?.blocks.filter((b) => b.type !== 'hero') ?? [];
+  // the word wheel above is the page's hero; the site's own wheel words and h1 would repeat it
+  const at = doc?.blocks.findIndex((b) => b.type === 'hero') ?? -1;
+  const blocks = doc?.blocks.slice(at + 1) ?? [];
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
     <ScrollView scrollEventThrottle={64} onScroll={(e) => { const a = e.nativeEvent.contentOffset.y > 360; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.xl, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>

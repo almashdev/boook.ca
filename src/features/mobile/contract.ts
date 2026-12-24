@@ -21,6 +21,7 @@ export interface MobileRoute { method: Method; path: string; auth: 'guest' | 'pu
 
 export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/meta', auth: 'public', perMinute: 60, what: 'API version, oldest supported build, links' },
+  { method: 'POST', path: '/client-error', auth: 'public', perMinute: 5, what: 'A fault in the app, for Site health: the screen and the error, no personal details' },
   { method: 'POST', path: '/auth/start', auth: 'public', perMinute: 6, what: 'Email a sign-in link that opens the app' },
   { method: 'POST', path: '/auth/link', auth: 'public', perMinute: 10, what: 'The emailed link to a session token' },
   { method: 'POST', path: '/auth/sign-out', auth: 'guest', perMinute: 30, what: 'Ends this session' },
@@ -40,7 +41,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST
 ];
 
-const ID = /^[A-Za-z0-9-]{1,120}$/;
+const ID = /^[A-Za-z0-9_-]{1,120}$/;
 /** The route for a method and a path under /api/m/v1, and the :id it carried. */
 export function matchRoute(method: string, path: string): { route: MobileRoute; id: string | null } | null {
   const segs = path.replace(/\/+$/, '').split('/').filter(Boolean);
@@ -63,6 +64,12 @@ export function matchRoute(method: string, path: string): { route: MobileRoute; 
 export function bearerToken(h: string | null | undefined): string | null {
   const m = /^Bearer ([a-f0-9]{64})$/.exec((h ?? '').slice(0, 80));
   return m ? m[1]! : null;
+}
+/** A fault the app reports: which screen and which error. Anything of another shape is dropped; ids in the screen's address are cut out. */
+export function appFault(where: unknown, message: unknown): { kind: 'crash'; path: string; message: string } | null {
+  if (typeof message !== 'string' || !message.trim() || typeof where !== 'string') return null;
+  const at = where.split('?')[0]!.replace(/[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{32,}|BK-\d+/gi, 'id').replace(/[^A-Za-z0-9/_-]+/g, '-').replace(/^[-/]+/, '').slice(0, 80);
+  return { kind: 'crash', path: `/app/${at || 'app'}`, message: `In the phone app: ${message.trim().slice(0, 280)}` };
 }
 /**
  * The one way the site and the app read an email address (checklist 20 and 2): NFKC, trimmed, lower case, plain ASCII

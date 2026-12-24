@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
+import { useFresh } from '../../nav/fresh';
 import { Button, H1, P, Screen, Skeleton, Card, Note, useTheme } from '../../ui';
 import type { StayFull, StayMoreView } from '../../api-account';
 import { account } from './store';
@@ -19,7 +20,7 @@ export function AccountStay({ number }: { number: string }) {
     if (a.ok) { setS(a.data); setErr(null); } else setErr(a.error);
     if (b.ok) setView(b.data);
   }, [number]);
-  useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useFresh(load);
   if (!s) return <Screen>{back ? <Button title="Back" kind="quiet" onPress={back} /> : null}{err ? <Card><Note kind="bad">{err}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={6} />}</Screen>;
   const more = view?.more ?? null, ci = view?.checkin ?? null;
   const sec = staySections(s.status, { more: !!more, ops: !!s.ops, checkin: !!ci && ci.visits.length > 0 });
@@ -51,8 +52,8 @@ export function AccountStay({ number }: { number: string }) {
           {s.payments.length > 0 ? <><P>Receipts</P>{s.payments.map((p) => <KV key={p.at + p.kind} k={`${PAYMENT_KIND[p.kind] ?? p.kind}, ${dayClock(p.at)}${p.status !== 'succeeded' ? `, ${p.status}` : ''}`} v={`${p.kind === 'refund' ? '-' : ''}${money(p.amount_cents)}`} />)}<FileButton title="Download my receipt (PDF)" get={() => account.receipt(s.number)} /></> : null}
         </Section>) : null}
       {s.agreement ? (
-        <Section title="Your signed agreement"><P quiet>{`Signed by ${s.agreement.signer_name} on ${dayClock(s.agreement.signed_at)}`}</P>
-          <Button kind="quiet" title={agreement ? 'Hide it' : 'Read it'} onPress={() => setAgreement((v) => !v)} />{agreement ? <P>{s.agreement.document}</P> : null}<FileButton title="Download it (PDF)" get={() => account.agreement(s.number)} /></Section>) : null}
+        <Section title="Your signed agreement"><P quiet>{`Signed by ${s.agreement.signer_name} on ${dayClock(s.agreement.signed_at)}.`}</P>
+          <Button kind="quiet" title={agreement ? 'Hide it' : 'Read it'} onPress={() => setAgreement((v) => !v)} />{agreement ? <P exact>{s.agreement.document}</P> : null}<FileButton title="Download it (PDF)" get={() => account.agreement(s.number)} /></Section>) : null}
       {sec.secondContact ? <SecondContact s={s} reload={load} /> : null}
       {sec.cancel ? <CancelStay s={s} reload={load} /> : null}
     </Screen>

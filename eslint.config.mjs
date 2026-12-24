@@ -16,6 +16,7 @@ export default defineConfig([
   },
   // React Native: an Animated.Value held in a ref and read while rendering is the documented pattern; the web compiler rule "refs" does not apply to the native app.
   { files: ['apps/boook-native/**'], rules: { 'react-hooks/refs': 'off' } },
+  { files: ['apps/boook-native/scripts/preview/**'], rules: { 'import/no-anonymous-default-export': 'off', 'react-hooks/exhaustive-deps': 'off' } },
   { files: ['scripts/**', 'apps/*/scripts/**', 'tests/**', 'emails/**', 'src/**/*.test.ts'], rules: { 'no-console': 'off' } },
   { files: ['src/lib/db/repo.ts', 'tests/**', 'scripts/**'], rules: { 'no-restricted-imports': 'off' } }
 ]);

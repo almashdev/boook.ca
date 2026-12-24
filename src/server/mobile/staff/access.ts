@@ -41,6 +41,13 @@ export function matchPage(path: string): Match | null {
   return null;
 }
 export const allowed = (rule: Rule, role: Role): boolean => !rule.roles || rule.roles.includes(role);
+/** Takes away the ways to pages this role cannot open (an alert about a problem, seen by Sales): the words stay, the tap goes. */
+export function openable<T>(x: T, role: Role): T {
+  const shut = (go: unknown): boolean => { if (typeof go !== 'string') return false; if (go.startsWith('/admin')) return role !== 'admin'; const m = go.startsWith('/staff') ? matchPage(go.split('#')[0]!) : null; return !!m && !allowed(m.rule, role); };
+  if (Array.isArray(x)) return x.filter((y) => !(y && typeof y === 'object' && (y as { t?: string }).t === 'link' && shut((y as { go?: string }).go))).map((y) => openable(y, role)) as T;
+  if (!x || typeof x !== 'object') return x;
+  return Object.fromEntries(Object.entries(x).filter(([k, v]) => k !== 'go' || !shut(v)).map(([k, v]) => [k, openable(v, role)])) as T;
+}
 /** Every role may see these paths in "More". The site's menu, for this role. */
 export const menuFor = (role: Role): Array<{ label: string; path: string }> => PAGES.filter((r) => !r.pattern.includes('[') && r.pattern !== '/staff/requests/new' && r.pattern !== '/staff/bug' && allowed(r, role)).map((r) => ({ label: r.label, path: r.pattern }));
 export const TABS: Record<Role, Array<{ id: string; label: string; path: string }>> = {
