@@ -31,6 +31,12 @@ boook.ca {
 			fields {
 				request>uri regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
 				request>headers>Referer regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
+				request>headers>Next-Url regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
+				request>headers>Next-Router-State-Tree delete
+				resp_headers>Location regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
+				resp_headers>X-Action-Redirect regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
+				resp_headers>Link regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
+				resp_headers>Refresh regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
 			}
 		}
 	}
@@ -64,6 +70,12 @@ api.boook.ca {
 			fields {
 				request>uri regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
 				request>headers>Referer regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
+				request>headers>Next-Url regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
+				request>headers>Next-Router-State-Tree delete
+				resp_headers>Location regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
+				resp_headers>X-Action-Redirect regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
+				resp_headers>Link regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
+				resp_headers>Refresh regexp "([?&](e|t|email|token|code)=)[^&]+|[A-Fa-f0-9]{32,}" "${1}hidden"
 			}
 		}
 	}

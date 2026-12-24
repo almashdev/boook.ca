@@ -6,13 +6,13 @@ import { cookieName, open, type StaffSession } from '@almash/kit/sso';
 import { rpc } from '@/lib/db/repo';
 import { homeOf, mayOpen } from '@/features/portal/nav';
 import { env, SLUG } from './env';
+import type { Role } from './staff-standing';
 
 // Staff sign in only through the Almash hub (routes /sso/*). The session is a signed cookie; the database is asked on
 // every request whether the person is still active and the session not revoked (app.session_ok). The 5 minute hub
 // check and its grace period run in src/proxy.ts, which can rewrite the cookie.
 export const HUB_ROLES = ['admin', 'sales', 'service', 'field', 'finance', 'crew'] as const;
-export const ROLE_MAP: Record<string, Role> = { admin: 'admin', sales: 'sales', service: 'guest_support', field: 'operations', finance: 'finance', crew: 'crew' };
-export type Role = 'admin' | 'sales' | 'guest_support' | 'operations' | 'finance' | 'crew';
+export { ROLE_MAP, type Role } from './staff-standing';
 export const ROLE_LABEL: Record<Role, string> = { admin: 'Admin', sales: 'Sales', guest_support: 'Guest support', operations: 'Operations', finance: 'Finance', crew: 'Crew' };
 export interface Staff { id: string; role: Role; aal: 'aal1' | 'aal2'; sid: string; session: StaffSession }
 

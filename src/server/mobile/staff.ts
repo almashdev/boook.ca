@@ -39,7 +39,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (!r) return fail('refused', 'This sign-in link has expired. Start again from the staff sign-in.', 422);
     return json({ ok: true, data: { token: r.token, role: r.role, expires_in_hours: 12 } });
   },
-  'POST /staff/auth/sign-out': async ({ req }) => { const s = await need(req); if (s) await endSession(s.token_hash); return json({ ok: true, data: {} }); },
+  'POST /staff/auth/sign-out': async ({ req }) => { const s = await need(req); if (s) await (s.token_hash ? endSession(s.token_hash) : rpc('session_end', { p_sid: s.sid, p_reason: 'sign_out' })); return json({ ok: true, data: {} }); },
   'GET /staff/menu': async ({ req }) => {
     const s = await need(req); if (!s) return AUTH();
     return json({ ok: true, data: { id: s.id, name: s.name, role: s.role, tabs: TABS[s.role], more: menuFor(s.role), grace: s.grace, step_up_ok: s.step_up_ok } });
