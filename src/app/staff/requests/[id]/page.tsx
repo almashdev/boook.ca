@@ -7,6 +7,7 @@ import { bookingNote, bookingStatus, creditSet, checkIn, checkOut, claimAdd, cla
 import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { door, requireStaff } from '@/server/session';
 import { StaffCharges } from '@/features/charges/StaffCharges';
+import { day, dayRange } from '@/lib/dates';
 
 type Line = { code: string; label: string; amount_cents: number };
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Deposit hold' };
@@ -43,11 +44,11 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     <Flash sp={await searchParams} />
     <StaffDataChecks issues={r.data_checks} who={r.customer.name ?? 'the guest'} subject="guest" subjectId={r.customer.id} back={back} />
     {r.conflicts.length > 0 && <Card title="These dates clash" warn>
-      <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {c.from} to {c.to}</li>)}</ul>
+      <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {dayRange(c.from, c.to)}</li>)}</ul>
       <p className="text-sm mt-2">Move the dates with the guest, remove the block on the <Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">calendar</Link>, or decline. A clashing stay cannot be confirmed.</p></Card>}
     <div className="grid lg:grid-cols-2 gap-4">
       <Card title="The request">
-        <dl className="text-sm divide-y divide-gray-100">{([['Place', r.listing.title], ['Check-in', r.check_in], ['Check-out', r.check_out], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'], ['Second contact', r.secondary_contact ? `${r.secondary_contact.name}${r.secondary_contact.phone ? `, ${r.secondary_contact.phone}` : ''}` : ''], ['Purpose', r.purpose ?? ''], ['Message', r.message ?? '']] as Array<[string, string]>)
+        <dl className="text-sm divide-y divide-gray-100">{([['Place', r.listing.title], ['Check-in', day(r.check_in)], ['Check-out', day(r.check_out)], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'], ['Second contact', r.secondary_contact ? `${r.secondary_contact.name}${r.secondary_contact.phone ? `, ${r.secondary_contact.phone}` : ''}` : ''], ['Purpose', r.purpose ?? ''], ['Message', r.message ?? '']] as Array<[string, string]>)
           .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium text-right whitespace-pre-line">{v}</dd></div>)}</dl>
         <p className="mt-3 text-sm"><Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">Open the calendar for this place</Link> · <Link href={`/book/${r.listing.slug}`} className="underline">Public page</Link></p>
       </Card>

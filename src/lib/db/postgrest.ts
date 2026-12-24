@@ -2,6 +2,8 @@
 // Pure: it builds the request and reads the answer; the caller hands in fetch. Every database call in this app is one
 // function that takes and returns JSON, so the same call works here and over the Postgres driver.
 
+import { REFUSED_DIGEST } from './refused.ts';
+
 /** Messages the database wrote for people (raise exception in a migration). Anything else is not shown. */
 const SHOWN = new Set(['P0001', 'P0429', 'P0409', '42501', '42883']);
 export const GENERIC = 'Something went wrong on our side. Please try again in a moment.';
@@ -10,10 +12,13 @@ export class DbRefusal extends Error {
   readonly code: string;
   /** true when the message was written for the person and may be shown */
   readonly shown: boolean;
+  /** set for a role refusal: Next keeps it, so the portal's error panel says "not for you" instead of "it broke" */
+  readonly digest?: string;
   constructor(message: string, code: string) {
     const shown = SHOWN.has(code);
     super(shown ? message : GENERIC);
     this.name = 'DbRefusal'; this.code = code; this.shown = shown;
+    if (code === '42501') this.digest = REFUSED_DIGEST;
   }
 }
 export const refusal = (e: unknown): DbRefusal => {

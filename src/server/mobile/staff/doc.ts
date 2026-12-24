@@ -1,5 +1,8 @@
 // The screen document the staff handlers send and the app draws (apps/boook-native/src/screens/Staff). Pure data and
 // pure helpers: no server or database import, so node --test runs it and the app imports its types.
+import { clock12 } from '../../../lib/dates.ts';
+import { datesInWords } from '../../../lib/clock.ts';
+
 export type Tone = 'plain' | 'gold' | 'dark' | 'warn';
 export type Opt = { value: string; label: string };
 export type Val = string | number | boolean | string[];
@@ -33,13 +36,13 @@ export const isRole = (v: unknown): v is Role => typeof v === 'string' && (ROLES
 export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ');
 export const dollars = (cents: number | null | undefined, exact = true): string => { const c = cents ?? 0; const d = exact || c % 100 !== 0 ? 2 : 0; return `$${(c / 100).toLocaleString('en-CA', { maximumFractionDigits: d, minimumFractionDigits: d })}`; };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "Dec 7, 14:05" in Toronto time, the same words as the site (dayClock). */
+/** "Dec 7, 2:05 p.m." in Toronto time, the same words as the site (dayClock). */
 export function when(iso: string | null | undefined): string {
   if (!iso) return '';
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return '';
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t).map((x) => [x.type, x.value]));
-  return `${MON[Number(p.month) - 1]} ${Number(p.day)}, ${p.hour}:${p.minute}`;
+  return `${MON[Number(p.month) - 1]} ${Number(p.day)}, ${clock12(`${p.hour}:${p.minute}`)}`;
 }
 export const statusTone = (s: string): Tone => (['confirmed', 'won', 'completed', 'done', 'checked_in'].includes(s) ? 'dark' : ['requested', 'new', 'offered', 'needs_info', 'quoted'].includes(s) ? 'gold' : ['declined', 'cancelled', 'lost', 'spam', 'failed'].includes(s) ? 'warn' : 'plain');
 export const badge = (t: string, tone: Tone = 'plain'): Badge => ({ t, tone });
@@ -53,3 +56,16 @@ export const acts = (...items: Array<Act | null | false | undefined>): Block => 
 export const f = (name: string, label: string, kind: FieldKind = 'text', o: Partial<Field> = {}): Field => ({ name, label, kind, ...o });
 export const opts = (...pairs: Array<string | [string, string]>): Opt[] => pairs.map((x) => (typeof x === 'string' ? { value: x, label: words(x) } : { value: x[0], label: x[1] }));
 export const ok = (path: string) => `/staff/${path}`.replace(/\/+$/, '');
+/** A block with every date its people read in words ("Jan 3 to 6, 2027"). Field values, ids and links keep the stored form. */
+export function inWords(b: Block): Block {
+  const w = datesInWords;
+  switch (b.t) {
+    case 'card': return { ...b, ...(b.title ? { title: w(b.title) } : {}), body: b.body.map(inWords) };
+    case 'text': return { ...b, text: w(b.text) };
+    case 'kv': return { ...b, rows: b.rows.map(([k, v]) => [w(k), w(v)] as [string, string]) };
+    case 'stats': return { ...b, items: b.items.map((x) => ({ ...x, v: w(x.v) })) };
+    case 'list': return { ...b, items: b.items.map((x) => ({ ...x, title: w(x.title), ...(x.sub ? { sub: w(x.sub) } : {}), ...(x.meta ? { meta: w(x.meta) } : {}), ...(x.badges ? { badges: x.badges.map((y) => ({ ...y, t: w(y.t) })) } : {}) })) };
+    case 'nights': return { ...b, rows: b.rows.map((r) => ({ ...r, title: w(r.title) })) };
+    default: return b;
+  }
+}

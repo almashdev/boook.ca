@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation';
 import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { commissionDecide, partnerAdd, partnerNewKey, partnerUpdate } from '@/server/actions/staff';
@@ -10,7 +9,6 @@ type P = { partners: Array<{ id: string; name: string; business: string | null; 
 // Referral partners: applications (Sales), commissions to check (Finance), and each partner's terms (Admin).
 export default async function Partners({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/partners');
-  if (!['sales', 'finance', 'admin'].includes(staff.role)) redirect('/staff');
   const [sp, d] = await Promise.all([searchParams, door<P>(staff, 'staff_read', 'partners')]);
   const sales = staff.role === 'sales' || staff.role === 'admin', fin = staff.role === 'finance' || staff.role === 'admin';
   return (<>

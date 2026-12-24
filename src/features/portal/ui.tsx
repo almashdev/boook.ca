@@ -1,6 +1,6 @@
-import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { CREW_PAGES, ROLE_LABEL, type Role } from '@/server/session';
+import './portal.css';
+import { Children, cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { ROLE_LABEL, type Role } from '@/server/session';
 import { StaffGuide } from '@/features/guide-me/Help';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
 import { LiveRefresh } from './LiveRefresh';
@@ -9,51 +9,29 @@ import { Assistant } from '@/features/assistant/Assistant';
 import { dayClock } from '@/lib/clock';
 import { VoiceEnhancer } from '@almash/kit/dictation/enhancer';
 import { BugReport } from './BugReport';
+import { barFor, groupsFor, homeOf, youFor } from './nav';
+import { PortalNav } from './PortalNav';
 import { SaidOnce } from '@almash/kit/ui/said';
 
 // The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
 // BOOOK's brand values set in globals.css: black, gold and sand, square corners. No colour is typed here: every part
 // reads a token, so the site and the portal change together. A status is always a word, never colour alone.
-const NAV: Array<{ href: string; label: string; roles?: Role[] }> = [
-  { href: '/staff', label: 'Today' }, { href: '/staff/now', label: 'Now' }, { href: '/staff/requests', label: 'Requests' }, { href: '/staff/calendar', label: 'Calendar' },
-  { href: '/staff/turnovers', label: 'Turnovers', roles: ['admin', 'operations', 'guest_support', 'crew'] }, { href: '/staff/checkins', label: 'Check-ins', roles: ['admin', 'operations', 'guest_support', 'crew'] }, { href: '/staff/verify', label: 'Guest ID', roles: ['admin', 'guest_support', 'operations'] },
-  { href: '/staff/inbox', label: 'Inbox', roles: ['admin', 'guest_support', 'sales', 'operations'] }, { href: '/staff/issues', label: 'Problems', roles: ['admin', 'guest_support', 'operations'] },
-  { href: '/staff/maintenance', label: 'Maintenance', roles: ['admin', 'operations', 'guest_support'] }, { href: '/staff/reviews', label: 'Reviews', roles: ['admin', 'guest_support', 'operations', 'sales'] },
-  { href: '/staff/unanswered', label: 'Unanswered' }, { href: '/staff/tasks', label: 'Tasks' }, { href: '/staff/leads', label: 'Leads' }, { href: '/staff/phone', label: 'Phone' }, { href: '/staff/visitors', label: 'Visitors' },
-  { href: '/staff/money', label: 'Money', roles: ['admin', 'finance'] }, { href: '/staff/deposits', label: 'Deposits', roles: ['admin', 'finance', 'operations', 'guest_support'] }, { href: '/staff/owners', label: 'Owners', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] }, { href: '/staff/data-checks', label: 'Data checks', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] },
-  { href: '/staff/statements', label: 'Statements', roles: ['admin', 'finance'] }, { href: '/staff/payouts', label: 'Payouts', roles: ['admin', 'finance'] }, { href: '/staff/expenses', label: 'Expenses', roles: ['admin', 'finance', 'operations'] },
-  { href: '/staff/partners', label: 'Partners', roles: ['admin', 'sales', 'finance'] }, { href: '/staff/referrals', label: 'QR referrals', roles: ['admin', 'sales', 'operations'] }, { href: '/staff/approvals', label: 'Approvals', roles: ['admin'] }, { href: '/staff/alerts', label: 'Alerts' }, { href: '/staff/activity', label: 'Activity' },
-  { href: '/staff/commissions', label: 'Commissions', roles: ['admin', 'finance'] }, { href: '/staff/payroll', label: 'Payroll', roles: ['admin', 'finance'] }, { href: '/staff/company', label: 'Company statement', roles: ['admin', 'finance'] },
-  { href: '/staff/pay', label: 'My pay' }, { href: '/staff/bug-reports', label: 'Bug reports' }, { href: '/staff/guide', label: 'Guide' }, { href: '/staff/academy', label: 'Academy' }, { href: '/admin/kpis', label: 'Team KPIs', roles: ['admin'] }, { href: '/admin/rewards', label: 'Rewards', roles: ['admin'] },
-  { href: '/admin/listings', label: 'Listings', roles: ['admin'] }, { href: '/admin/taxes', label: 'Taxes', roles: ['admin'] }, { href: '/admin/payouts', label: 'Payouts', roles: ['admin'] }, { href: '/admin/seo', label: 'SEO', roles: ['admin'] },
-  { href: '/admin/email', label: 'Email log', roles: ['admin'] }, { href: '/admin/settings', label: 'Settings', roles: ['admin'] }, { href: '/admin/staff', label: 'Staff', roles: ['admin'] }, { href: '/admin/health', label: 'Site health', roles: ['admin'] }, { href: '/admin/self-healing', label: 'Self-healing', roles: ['admin'] }, { href: '/admin/lens', label: 'Lens', roles: ['admin'] }, { href: '/admin/reply-channels', label: 'Reply channels', roles: ['admin'] }, { href: '/admin/logs', label: 'Logs', roles: ['admin'] },
-  { href: '/admin/academy', label: 'Academy setup', roles: ['admin'] }, { href: '/admin/terms', label: 'Terms updates', roles: ['admin'] }, { href: '/staff/social', label: 'Social plan', roles: ['admin', 'sales'] }, { href: '/staff/tips', label: 'Tips', roles: ['admin', 'finance'] }, { href: '/staff/accounting', label: 'Accounting', roles: ['admin', 'finance'] }, { href: '/admin/deck', label: 'Investor deck', roles: ['admin'] }, { href: '/admin/investors', label: 'Investors', roles: ['admin'] }
-];
-export function Shell({ role, current, children }: { role: Role; current: string; children: ReactNode }) {
+// The menu's pages and groups are in nav.ts, its look in portal.css.
+export function Shell({ role, children }: { role: Role; children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-[var(--surface)] text-[var(--text)]">
-      <header className="bg-[var(--black)] text-[var(--white)]">
-        <div className="mx-auto max-w-7xl px-4 py-3 flex items-center justify-between gap-4">
-          <Link href={role === 'crew' ? '/staff/turnovers' : '/staff'} className="font-bold tracking-[0.3em]">BOO<span className="text-[var(--accent)]">O</span>K <span className="font-normal tracking-normal text-white/60 text-sm">{ROLE_LABEL[role]}</span></Link>
-          <span className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2"><WhatsNew /><BugReport /><StaffGuide role={role} /><form action="/sso/logout" method="post"><button className="text-sm text-white/80 underline">Sign out</button></form></span>
-        </div>
-        <nav aria-label="Portal" className="portal-nav mx-auto max-w-7xl px-4 flex flex-wrap gap-1">
-          {NAV.filter((n) => (role === 'crew' ? CREW_PAGES.includes(n.href) : !n.roles || n.roles.includes(role))).map((n) => {
-            const on = n.href === '/staff' ? current === '/staff' : current.startsWith(n.href);
-            return <Link key={n.href} href={n.href} aria-current={on ? 'page' : undefined} className={`px-3 py-2.5 text-sm font-medium text-center whitespace-normal sm:whitespace-nowrap border-b-2 ${on ? 'border-[var(--accent)] text-white' : 'border-transparent text-white/60 hover:text-white'}`}>{n.label}</Link>;
-          })}
-        </nav>
-      </header>
+    <div className="portal min-h-dvh bg-[var(--surface)] text-[var(--text)]">
+      <PortalNav home={homeOf(role)} role={ROLE_LABEL[role]} groups={groupsFor(role)} you={youFor(role)} bar={barFor(role)} search={role !== 'crew'} tools={<><WhatsNew /><BugReport /><StaffGuide role={role} /></>} />
       <main className="portal-main mx-auto max-w-7xl px-4 py-6">{children}</main>
       <VoiceEnhancer buttonClass="min-h-9 rounded border border-[var(--border)] px-3 text-sm font-semibold" />
       <LiveRefresh />
       <StuckHelp role={role} />
-      {role !== 'crew' && <Assistant route={current} />}
+      {role !== 'crew' && <Assistant />}
     </div>
   );
 }
 /** (owner: "you can fit more than 2 buttons side by side on the top dash") a phone shows three Today tiles a row. */
 export const TILE_GRID = 'grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-3 md:grid-cols-5';
+export { btn, btn2, input } from './styles';
 export function Head({ title, lead, children }: { title: string; lead?: string; children?: ReactNode }) {
   return (<div className="flex flex-wrap items-end justify-between gap-3 mb-5"><div><h1 className="text-2xl md:text-3xl font-bold">{title}</h1>{lead && <p className="text-sm text-[var(--text-2)] mt-1">{lead}</p>}</div><div className="flex flex-wrap gap-2">{children}</div></div>);
 }
@@ -66,16 +44,29 @@ export const Card = ({ title, children, warn }: { title?: string; children: Reac
   <section className={`bg-[var(--bg)] border ${warn ? 'border-[var(--destructive)] border-l-4' : 'border-[var(--line)]'} p-4 mb-4`}>{title && <h2 className="font-bold text-lg mb-3">{title}</h2>}{children}</section>
 );
 export const Badge = ({ children, tone = 'plain' }: { children: ReactNode; tone?: 'plain' | 'gold' | 'dark' | 'warn' }) => (
-  <span className={`inline-block px-2 py-0.5 text-xs font-semibold ${tone === 'gold' ? 'bg-[var(--accent)] text-[var(--black)]' : tone === 'dark' ? 'bg-[var(--black)] text-[var(--white)]' : tone === 'warn' ? 'bg-[var(--destructive)] text-[var(--white)]' : 'bg-[var(--grey-100)] text-[var(--grey-800)]'}`}>{children}</span>
+  <span className={`inline-block px-2 py-0.5 text-xs font-semibold whitespace-nowrap first-letter:uppercase ${tone === 'gold' ? 'bg-[var(--accent)] text-[var(--black)]' : tone === 'dark' ? 'bg-[var(--black)] text-[var(--white)]' : tone === 'warn' ? 'bg-[var(--destructive)] text-[var(--white)]' : 'bg-[var(--grey-100)] text-[var(--grey-800)]'}`}>{children}</span>
 );
 export const statusTone = (s: string): 'plain' | 'gold' | 'dark' | 'warn' => (s === 'requested' || s === 'new' ? 'gold' : s === 'confirmed' || s === 'won' || s === 'checked_in' ? 'dark' : s === 'offered' || s === 'accepted' ? 'gold' : s === 'needs_info' ? 'warn' : 'plain');
 export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ');
-export const Empty = ({ children }: { children: ReactNode }) => <p className="border border-dashed border-[var(--grey-300)] bg-[var(--bg)] p-6 text-center text-[var(--text-2)]">{children}</p>;
+export const Empty = ({ children }: { children: ReactNode }) => <p className="not-last:mb-5 border border-dashed border-[var(--grey-300)] bg-[var(--bg)] p-6 text-center text-[var(--text-2)]">{children}</p>;
 // the same words on the server and in the browser (the reference platform's Release 46)
 export const when = (iso: string | null | undefined) => (iso ? dayClock(iso) : '');
-export const btn = 'btn btn--primary rounded-none! px-4 py-2 bg-[var(--black)] text-[var(--white)] text-sm font-medium';
-export const btn2 = 'btn btn--ghost rounded-none! px-4 py-2 border border-[var(--black)] text-sm font-medium bg-[var(--bg)]';
-export const input = 'border border-[var(--grey-300)] p-2 text-sm bg-[var(--bg)] w-full';
+/** A cell with nothing to read: the phone's card leaves its line out. */
+const blank = (n: ReactNode): boolean => Children.toArray(n).every((x) => typeof x === 'string' && !x.trim());
+/** Each row's cells learn their column's name, so a phone can show the row as a labelled card (portal.css .pt). */
+function labelled(rows: ReactNode, head: string[]): ReactNode {
+  return Children.map(rows, (row) => {
+    if (!isValidElement<{ children?: ReactNode }>(row)) return row;
+    if (row.type === Fragment) return <>{labelled(row.props.children, head)}</>;
+    if (row.type !== 'tr') return row;
+    const cells = Children.toArray(row.props.children).map((cell, i) => {
+      if (!isValidElement<{ children?: ReactNode; colSpan?: number }>(cell) || cell.type !== 'td' || cell.props.colSpan) return cell;
+      return cloneElement(cell as ReactElement<Record<string, unknown>>, { role: 'cell', 'data-label': head[i] ?? '', 'data-empty': blank(cell.props.children) ? '' : undefined }, <span className="pt__v">{cell.props.children}</span>);
+    });
+    return cloneElement(row as ReactElement<Record<string, unknown>>, { role: 'row' }, cells);
+  });
+}
+/** A table on a computer, one labelled card a row on a phone. The roles keep it a table for screen readers when the cards are drawn. */
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
-  return (<div className="overflow-x-auto bg-[var(--bg)] border border-[var(--line)]"><table className="w-full text-sm"><thead><tr className="text-left border-b border-[var(--line)] bg-[var(--grey-50)]">{head.map((h) => <th key={h} scope="col" className="p-3 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>);
+  return (<div className="not-last:mb-5 overflow-x-auto bg-[var(--bg)] border border-[var(--line)]"><table role="table" className="pt"><thead><tr role="row" className="text-left border-b border-[var(--line)] bg-[var(--grey-50)]">{head.map((h) => <th key={h} role="columnheader" scope="col" className="p-3 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead><tbody>{labelled(children, head)}</tbody></table></div>);
 }

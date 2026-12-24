@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Act, type Block, type Doc, type Item, type Role } from './doc.ts';
+import { datesInWords } from '../../../lib/clock.ts';
+import { acts, badge, card, dollars, f, form, inWords, kv, list, opts, statusTone, text, warnCard, when, words, type Act, type Block, type Doc, type Item, type Role } from './doc.ts';
 
 // One builder per staff page. Each takes what the page's own door reads return and makes the screen document. Every
 // heading, line of help text, empty message, column, badge and button is the site's own wording (read from
@@ -16,7 +17,7 @@ export const A = (d: string, label: string, p: Record<string, any>, o: Partial<A
 export const nv = (s: unknown) => (s === null || s === undefined ? '' : String(s));
 export const chips = (items: Array<{ label: string; go: string; on?: boolean }>): Block => ({ t: 'chips', items });
 export const link = (label: string, go: string): Block => ({ t: 'link', label, go });
-export const doc = (path: string, title: string, o: Partial<Doc>, ...blocks: Array<Block | null | false | undefined>): Doc => ({ path, title, ...o, blocks: blocks.filter(Boolean) as Block[] });
+export const doc = (path: string, title: string, o: Partial<Doc>, ...blocks: Array<Block | null | false | undefined>): Doc => ({ path, title: datesInWords(title), ...o, ...(o.lead ? { lead: datesInWords(o.lead) } : {}), blocks: (blocks.filter(Boolean) as Block[]).map(inWords) });
 export const note = (id: string, label = 'Add a note', key = 'text'): Block => form([f(key, label, 'long', { required: true, max: 2000 })], A('booking_note', 'Save note', { id }, { tone: 'quiet' }));
 export const money = (c: number | null | undefined) => dollars(c ?? 0, true);
 export const signed = (c: number) => (c < 0 ? `-${money(-c)}` : money(c));
@@ -70,6 +71,21 @@ export const PAGE: Record<string, Page> = {
           acts: [A('todo_snooze', 'Snooze a day', { id: x.id }, { tone: 'quiet' }), A('todo_close', 'Done', { id: x.id })] })))),
         card('Alerts', list('No unread alerts.', (t.alerts as J[]).map((a) => ({ key: a.id, title: a.title, sub: a.body ?? undefined, badges: [badge(a.tier === 'urgent' ? 'Urgent' : 'Alert', a.tier === 'urgent' ? 'warn' : 'plain')], go: a.url }))),
           t.alerts.length ? acts(A('alerts_read', 'Mark all read', {}, { tone: 'quiet' })) : null));
+    }
+  },
+  '/staff/search': {
+    reads: (c) => ((c.q.q ?? '').trim().length >= 2 ? [{ key: 's', name: 'search', p: { q: c.q.q!.trim().slice(0, 80) } }] : []),
+    build: (c, d) => {
+      const x = d.s as J | undefined; const say = (...v: unknown[]) => v.filter(Boolean).join(', ');
+      const part = (title: string, rows: Item[]) => (rows.length ? card(`${title} (${rows.length === 20 ? 'first 20' : rows.length})`, list('', rows)) : null);
+      return doc('/staff/search', 'Search', { lead: 'Stays, guests, places, owners and leads: by name, stay number, email, a whole phone number or its last 4 digits.' },
+        form([f('q', 'Search', 'text', { required: true, min: 2, max: 80, value: c.q.q ?? '', hint: 'Name, BK-10001, email or phone' })], { do: 'go:/staff/search', label: 'Search' }),
+        ...(x ? [part('Stays', x.stays.map((r: J) => ({ key: r.id, title: r.number, sub: say(r.guest, r.place, `${r.check_in} to ${r.check_out}`), badges: [badge(words(r.status), statusTone(r.status))], go: `/staff/requests/${r.id}` }))),
+          part('Guests', x.guests.map((r: J) => ({ key: r.id, title: r.name ?? 'Guest', sub: say(`${r.stays} ${r.stays === 1 ? 'stay' : 'stays'}`, `latest check-in ${r.last_in}`, r.phone), go: `/staff/requests/${r.stay_id}` }))),
+          part('Places', x.places.map((r: J) => ({ key: r.id, title: r.title, sub: nv(r.area), badges: [badge(words(r.status))], go: String(r.url).startsWith('/staff') ? r.url : undefined }))),
+          part('Owners', x.owners.map((r: J) => ({ key: r.id, title: r.name ?? r.company ?? 'Owner', sub: say(r.company, `${r.places} ${r.places === 1 ? 'property' : 'properties'}`, r.phone), badges: [badge(words(r.status))], go: `/staff/owners/${r.id}` }))),
+          part('Leads', x.leads.map((r: J) => ({ key: r.id, title: r.name ?? 'Caller', sub: say(words(r.source), String(r.created_at).slice(0, 10), r.phone), badges: [badge(words(r.status), statusTone(r.status))], go: `/staff/leads/${r.id}` }))),
+          [x.stays, x.guests, x.places, x.owners, x.leads].every((l: J[]) => !l.length) ? text(`Nothing matches "${x.q}". Try part of the name, the stay number or the last 4 digits of the phone.`, true) : null] : []));
     }
   },
   '/staff/now': {

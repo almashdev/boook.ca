@@ -5,6 +5,7 @@ import { dollars } from '@/lib/money';
 import { agreementRemind, agreementSend, ownerUpdate, statementBuild } from '@/server/actions/staff';
 import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { door, requireStaff } from '@/server/session';
+import { day, dayRange } from '@/lib/dates';
 
 type Split = { base_cents: number; fee_pct: number; fee_cents: number; owner_cents: number; damage_cents: number };
 type Owner = { data_checks?: unknown; id: string; name: string; email: string; phone: string | null; company: string | null; status: string; fee_pct: number | null; fee_reason: string | null; notes: string | null; fee_now: number; created_at: string; lead_id: string | null;
@@ -23,14 +24,14 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
   const back = `/staff/owners/${id}`;
   const lastMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
   return (<>
-    <Head title={o.name} lead={`${o.email}${o.phone ? `, ${o.phone}` : ''}${o.company ? `, ${o.company}` : ''}. Owner since ${when(o.created_at)}. Fee now ${o.fee_now}%.`}><Link href="/staff/owners" className={btn2}>All owners</Link></Head>
+    <Head title={o.name} lead={`${o.email}${o.phone ? `, ${o.phone}` : ''}${o.company ? `, ${o.company}` : ''}. Owner since ${day(o.created_at)}. Fee now ${o.fee_now}%.`}><Link href="/staff/owners" className={btn2}>All owners</Link></Head>
     <Flash sp={sp} />
     <StaffDataChecks issues={o.data_checks} who={o.name ?? 'the owner'} subject="owner" subjectId={o.id} back={back} />
     <Card title="Properties">
       {o.listings.length === 0 ? <Empty>No properties yet. The owner adds them in their account, starting with the address.</Empty> : (
         <Table head={['Property', 'Status', 'Price', 'Owner limits', 'Missing']}>{o.listings.map((l) => (
           <tr key={l.id} className="border-b border-[var(--line)]"><td className="p-3"><Link className="underline" href={`/staff/owners/listing/${l.id}`}>{l.title}</Link></td><td className="p-3"><Badge>{l.status === 'live' ? 'live' : words(l.review)}</Badge></td>
-            <td className="p-3">{l.price ? dollars(l.price) : 'not set'}</td><td className="p-3">{l.min !== null ? dollars(l.min) : 'none'} to {l.max !== null ? dollars(l.max) : 'none'}</td><td className="p-3 text-sm">{l.blockers.join('; ')}</td></tr>))}</Table>)}
+            <td className="p-3">{l.price ? dollars(l.price) : 'not set'}</td><td className="p-3">{l.min === null && l.max === null ? 'None' : <>{l.min !== null ? dollars(l.min) : 'none'} to {l.max !== null ? dollars(l.max) : 'none'}</>}</td><td className="p-3 text-sm">{l.blockers.join('; ')}</td></tr>))}</Table>)}
     </Card>
     <Card title="Agreements">
       {o.agreements.some((a) => a.status === 'sent') && <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" data-testid="agreements-waiting"><p><strong>Waiting for the owner&apos;s signature.</strong> No property of theirs goes live until it is signed.</p>
@@ -44,7 +45,7 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
     <Card title="Stays">
       {o.stays.length === 0 ? <Empty>No stays yet.</Empty> : (
         <Table head={['Stay', 'Place', 'Dates', 'Status', 'Revenue', 'Fee', 'Owner']}>{o.stays.map((k) => (
-          <tr key={k.id} className="border-b border-[var(--line)]"><td className="p-3"><Link className="underline" href={`/staff/requests/${k.id}`}>{k.number}</Link>{k.own ? ' (own)' : ''}</td><td className="p-3">{k.listing}</td><td className="p-3 whitespace-nowrap">{k.check_in} to {k.check_out}</td>
+          <tr key={k.id} className="border-b border-[var(--line)]"><td className="p-3"><Link className="underline" href={`/staff/requests/${k.id}`}>{k.number}</Link>{k.own ? ' (own)' : ''}</td><td className="p-3">{k.listing}</td><td className="p-3 whitespace-nowrap">{dayRange(k.check_in, k.check_out)}</td>
             <td className="p-3">{words(k.status)}</td><td className="p-3">{dollars(k.split.base_cents, true)}</td><td className="p-3">{dollars(k.split.fee_cents, true)}</td><td className="p-3">{dollars(k.split.owner_cents, true)}</td></tr>))}</Table>)}
       {(staff.role === 'finance' || staff.role === 'admin') && <form action={statementBuild} className="flex flex-wrap gap-2 items-end mt-3"><input type="hidden" name="owner_id" value={o.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">Month<input name="period" type="date" defaultValue={lastMonth} className={input} /></label><button className={btn2}>Build the statement draft</button></form>}

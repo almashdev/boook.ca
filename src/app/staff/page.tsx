@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Badge, btn2, Card, Empty, Flash, Head, TILE_GRID, when } from '@/features/portal/ui';
+import { datesInWords } from '@/lib/clock';
 import { alertsRead, todoClose, todoSnooze } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
@@ -19,7 +20,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     <Card title="To-dos">
       {t.todos.length === 0 ? <Empty>All clear. New requests and enquiries land here.</Empty> : <ul className="divide-y divide-gray-100">{t.todos.map((d) => (
         <li key={d.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-          <div><p className="font-medium">{d.priority === 1 && <Badge tone="gold">First</Badge>} {d.url ? <Link href={d.url} className="underline">{d.title}</Link> : d.title}</p>{d.detail && <p className="text-sm text-gray-600">{d.detail}</p>}<p className="text-xs text-gray-500">{when(d.created_at)}</p></div>
+          <div><p className="font-medium">{d.priority === 1 && <Badge tone="gold">First</Badge>} {d.url ? <Link href={d.url} className="underline">{datesInWords(d.title)}</Link> : datesInWords(d.title)}</p>{d.detail && <p className="text-sm text-gray-600">{datesInWords(d.detail)}</p>}<p className="text-xs text-gray-500">{when(d.created_at)}</p></div>
           <div className="flex gap-2">
             <form action={todoSnooze}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="back" value="/staff" /><button className={btn2}>Snooze a day</button></form>
             <form action={todoClose}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="back" value="/staff" /><button className={btn2}>Done</button></form>
@@ -28,7 +29,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     </Card>
     <Card title="Alerts">
       {t.alerts.length === 0 ? <Empty>No unread alerts.</Empty> : (<>
-        <ul className="divide-y divide-gray-100 mb-3">{t.alerts.map((a) => <li key={a.id} className="py-2"><Badge tone={a.tier === 'urgent' ? 'warn' : 'plain'}>{a.tier === 'urgent' ? 'Urgent' : 'Alert'}</Badge> <Link href={a.url} className="underline font-medium">{a.title}</Link> <span className="text-sm text-gray-600">{a.body}</span></li>)}</ul>
+        <ul className="divide-y divide-gray-100 mb-3">{t.alerts.map((a) => <li key={a.id} className="py-2"><Badge tone={a.tier === 'urgent' ? 'warn' : 'plain'}>{a.tier === 'urgent' ? 'Urgent' : 'Alert'}</Badge> <Link href={a.url} className="underline font-medium">{a.title}</Link> <span className="text-sm text-gray-600">{datesInWords(a.body)}</span></li>)}</ul>
         <form action={alertsRead}><input type="hidden" name="back" value="/staff" /><button className={btn2}>Mark all read</button></form></>)}
     </Card>
   </>);

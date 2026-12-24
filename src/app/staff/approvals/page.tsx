@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Badge, btn, btn2, Card, Empty, Flash, Head, input, when } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { offlineDecide, refundDecide } from '@/server/actions/staff';
@@ -11,7 +10,6 @@ type A = { refunds: Array<{ id: string; booking_id: string; number: string; amou
 // What waits for an Admin: refunds above the Finance limit (never the Admin who asked) and owners' offline requests.
 export default async function Approvals({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/approvals');
-  if (staff.role !== 'admin') redirect('/staff');
   const [sp, a] = await Promise.all([searchParams, door<A>(staff, 'staff_read', 'approvals')]);
   return (<>
     <Head title="Approvals" lead="Refunds above the Finance limit and owners asking to take a property offline." />

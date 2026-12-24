@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Badge, Card, Empty, Head, Table, when } from '@/features/portal/ui';
 import { door, requireStaff } from '@/server/session';
 
@@ -8,7 +7,6 @@ const STATE: Record<string, string> = { open: 'new', working: 'on it', resolved:
 // Problems guests report from their stay page. Urgent ones first (cannot get in, safety, water, heating).
 export default async function Issues() {
   const staff = await requireStaff('/staff/issues');
-  if (!['admin', 'guest_support', 'operations'].includes(staff.role)) redirect('/staff');
   const rows = await door<Row[]>(staff, 'staff_read', 'issues', {});
   return (<>
     <Head title="Problems" lead="What guests report during a stay. Answer each one: the guest reads it on their stay page and by email. Fixed ones stay here for 14 days." />

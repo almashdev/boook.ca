@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { safeNext } from '@almash/kit/security';
 import { DbRefusal } from '@/lib/db/repo';
@@ -11,6 +12,7 @@ import { captureCharge } from '../operations';
 import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
+import { readSetting, type SettingAnswer, type SettingRow } from '@/lib/settings-form';
 
 // Every staff write goes through the door (the database checks the role, the second step and the rule, and audits it).
 // A refusal comes back to the same page in the database's own plain words; what was typed stays in the URL-free form.
@@ -72,10 +74,18 @@ export async function listingSave(f: FormData) {
   for (const k of ['is_sample', 'featured', 'available', 'instant_book']) p[k] = f.get(k) === 'on';
   return run(f, 'admin_do', 'listing_save', p, async (r) => `/admin/listings/${String(r.id)}`);
 }
-export async function settingSet(f: FormData) {
-  let value: unknown;
-  try { value = JSON.parse(s(f, 'value')); } catch { redirect(`/admin/settings?error=${encodeURIComponent(`${s(f, 'key')}: the value must be valid JSON (text goes in "quotes").`)}`); }
-  return run(f, 'admin_do', 'setting_set', { key: s(f, 'key'), value });
+/** Admin, Settings: one setting, read back from its ordinary controls (lib/settings-form.ts) with the stored value as its shape. Answers in place, so what was typed stays. */
+export async function settingSave(_was: SettingAnswer, f: FormData): Promise<SettingAnswer> {
+  const staff = await requireStaff('/admin/settings'), key = s(f, 'key');
+  try {
+    const row = (await door<SettingRow[]>(staff, 'admin_read', 'settings')).find((x) => x.key === key);
+    if (!row) return { error: 'That setting does not exist.' };
+    const got = readSetting(row, (name) => { const all = f.getAll(name).filter((x): x is string => typeof x === 'string'); return all.length > 1 ? all : (all[0] ?? null); });
+    if ('error' in got) return got;
+    await door(staff, 'admin_do', 'setting_set', { key, value: got.value });
+  } catch (e) { if (!(e instanceof DbRefusal)) throw e; return { error: e.message }; }
+  revalidatePath('/admin/settings');
+  return { ok: 'Saved. The site follows within a minute.' };
 }
 export async function gscDisconnect(f: FormData) { return run(f, 'admin_do', 'gsc_disconnect', {}); }
 export async function citySet(f: FormData) { return run(f, 'admin_do', 'city_set', { id: s(f, 'id'), active: s(f, 'active') === 'true' }); }

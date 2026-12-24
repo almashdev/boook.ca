@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Chips } from '@/features/portal/Chips';
 import { Badge, Empty, Head, statusTone, Table, when, words } from '@/features/portal/ui';
 import { door, requireStaff } from '@/server/session';
 import { LeadDashboard } from '@almash/kit/lead-dashboard/view';
@@ -12,7 +13,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const staff = await requireStaff('/staff/leads');
   const q = await searchParams, mayDash = ['admin', 'sales', 'finance'].includes(staff.role), dash = mayDash && q.view === 'dashboard';
   const status = FILTERS.includes(q.status ?? '') ? q.status! : null;
-  const chips = <p className="flex flex-wrap gap-2 mb-4">{[{ href: '/staff/leads', label: 'All', on: !dash && !status }, ...FILTERS.map((f) => ({ href: `/staff/leads?status=${f}`, label: f, on: !dash && status === f })), ...(mayDash ? [{ href: '/staff/leads?view=dashboard', label: 'Dashboard', on: dash }] : [])].map((x) => <Link key={x.href} href={x.href} aria-current={x.on ? 'page' : undefined} className={`px-3 py-1.5 text-sm border capitalize ${x.on ? 'bg-[#0A0A0A] text-white border-[#0A0A0A]' : 'bg-white border-gray-300'}`}>{x.label}</Link>)}</p>;
+  const chips = <Chips label="Status" items={[{ href: '/staff/leads', label: 'All', on: !dash && !status }, ...FILTERS.map((f) => ({ href: `/staff/leads?status=${f}`, label: f, on: !dash && status === f })), ...(mayDash ? [{ href: '/staff/leads?view=dashboard', label: 'Dashboard', on: dash }] : [])]} />;
   if (dash) {
     const d = await door<LeadDashboardData>(staff, 'staff_read', 'lead_dashboard', { range: rangeOf(q.range) });
     return (<><Head title="Leads" lead="Every way people reach us, and what became of them." />{chips}<LeadDashboard d={d} base="/staff/leads?view=dashboard" words={{ request: 'Booking requests', win: 'Paid bookings' }} /></>);

@@ -1,4 +1,4 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { btn, btn2, Card, Flash, input } from '@/features/portal/ui';
 import { StatementView, type Statement } from '@/features/owner/StatementView';
 import { statementSend, statementVoid } from '@/server/actions/staff';
@@ -9,7 +9,6 @@ export default async function StatementPage({ params, searchParams }: { params: 
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const staff = await requireStaff(`/staff/statements/${id}`);
-  if (staff.role !== 'finance' && staff.role !== 'admin') redirect('/staff');
   const [sp, s] = await Promise.all([searchParams, door<Statement | null>(staff, 'staff_read', 'statement', { id })]);
   if (!s) notFound();
   const back = `/staff/statements/${id}`;
