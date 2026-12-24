@@ -457,6 +457,28 @@ async function main() {
   await signed('POST', '/internal/v1/staff/revoke', { sid });
   check('a session the hub revoked is refused at once', (await as('/staff')).status === 307);
 
+  // ---- local businesses (REQ-119): import, page, request, answer, claim, feed
+  const mapRow = (id: string, name: string, kinds: string[], lat: number) => ({ id, name, kinds, style: 'motel', listed: true, town: 'Huntsville', region: 'ON', lat, lng: -79.22, website: `https://${id}.example.test/`, phone: '+15555550101', email: null });
+  sql(`select app.supply_import('${JSON.stringify({ release: 'smoke', rows: [mapRow('pine', 'Pine Lake Motel', ['stay'], 45.33), mapRow('oak', 'Oak Hill Inn', ['stay'], 45.35), mapRow('elm', 'Elm Road Cabins', ['stay'], 45.37)] })}'::jsonb)`);
+  sql(`select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@' || source_id || '.example.test', 'emailUrl', 'https://' || source_id || '.example.test/contact', 'noSolicit', false, 'offers', '["wifi","pool","pets"]'::jsonb, 'price', '{"cents":9900,"unit":"night","url":"https://x.example.test/"}'::jsonb)) from app.supply_business))`);
+  const bizPage = await get('/find/b/pine-lake-motel-huntsville'), bizHtml = await bizPage.text();
+  check('local: a business page is 200, indexable, with its price and no contact details', bizPage.status === 200 && !/noindex/.test(bizHtml) && bizHtml.includes('From $99 a night') && !/5550101|info@pine/.test(bizHtml), String(bizPage.status));
+  check('local: it says who made the page and how to claim it', bizHtml.includes('Is this your business?') && bizHtml.includes('overturemaps.org'));
+  check('local: place pages are 200 and an empty or unknown place is 404', (await get('/find')).status === 200 && (await get('/find/stays/on')).status === 200 && (await get('/find/stays/on/huntsville')).status === 200 && (await get('/find/boats/on')).status === 404 && (await get('/find/tools')).status === 404 && (await get('/find/b/nobody')).status === 404);
+  const supplyFeed = await (await get('/api/public/supply?v=1')).json() as { v: number; items: Array<{ url: string; home: string; kind: string }>; next: string | null };
+  check('local: the feed answers with absolute addresses and no car', supplyFeed.v === 1 && supplyFeed.next === null && supplyFeed.items.length >= 3 && supplyFeed.items.every((i) => i.home === 'boook' && i.url.startsWith(BASE) && i.kind !== 'car'), JSON.stringify(supplyFeed).slice(0, 300));
+  const pineItem = sql(`select i.id from app.supply_item i join app.supply_business b on b.id = i.business_id where b.source_id = 'pine'`);
+  const post = (body: Record<string, unknown>) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', 'x-real-ip': '203.0.113.77' }, body: JSON.stringify(body) });
+  const asked = await post({ form: 'supply_request', listing: pineItem, check_in: future(20), check_out: future(22), guests: 2, name: 'Vera Visitor', email: 'vera@example.test' }), askedJson = await asked.json() as { number?: string };
+  check('local: a request is stored, the visitor is emailed, and staff call a business we may not email', asked.status === 200 && !!askedJson.number && sql(`select count(*) from app.notification_outbox where to_address = 'vera@example.test' and template = 'supply_request_received'`) === '1' && sql(`select count(*) from app.todo where ref like 'supply-ask:%'`) === '1', JSON.stringify(askedJson));
+  const claimAsk = await post({ form: 'supply_claim', listing: 'pine-lake-motel-huntsville', email: 'boss@pine.example.test', role: 'claim' });
+  const claimPath = /\/claim\/[a-f0-9]{64}/.exec(sql(`select body_text from app.notification_outbox where to_address = 'boss@pine.example.test' and template = 'supply_claim_link'`))?.[0] ?? '';
+  const claimPageRes = await get(claimPath || '/claim/x'), claimHtml = await claimPageRes.text();
+  check('local: an address on its own domain gets the claim link; opening it changes nothing', claimAsk.status === 200 && !!claimPath && claimPageRes.status === 200 && /noindex/.test(claimHtml) && claimHtml.includes('This is my business') && sql(`select count(*) from app.supply_business where customer_id is not null`) === '0');
+  const bizSession = (JSON.parse(sql(`select app.supply_claim_use('${claimPath.slice(7)}')`)) as { session: string }).session, bizCookie = { headers: { cookie: `__Host-boook_guest=${bizSession}` } };
+  const desk = await (await get('/account/listings', bizCookie)).text();
+  check('local: the business sees its page and the request, not who asks', desk.includes('Pine Lake Motel') && desk.includes('Yes, we can do it') && !desk.includes('vera@example.test'));
+  check('local: its edit, new and photo pages open; a stranger is sent to sign-in', (await get(`/account/listings/${pineItem}`, bizCookie)).status === 200 && (await get('/account/listings/new', bizCookie)).status === 200 && await redirectsTo(await get('/account/listings'), '/account/sign-in'));
   // ---------------------------------------------------------------- SEO audit (acceptance 3)
   const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/book/${sample}`, `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],
     rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });

@@ -1,0 +1,40 @@
+import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, when, words } from '@/features/portal/ui';
+import { placeText, priceText, styleWord } from '@/features/supply/words';
+import { supplyBusiness, supplyItem } from '@/server/actions/staff';
+import { door, requireStaff } from '@/server/session';
+
+interface Desk { counts: Record<string, number | Record<string, number> | null>; invites_on: boolean; mail_ready: boolean;
+  review: Array<{ id: string; kind: string; title: string; description: string | null; business: string; town: string | null; region: string; website: string | null; price_cents: number | null; price_unit: string | null; at: string; photos: string[] }>;
+  requests: Array<{ id: string; number: string; kind: string; from_date: string; to_date: string; guests: number | null; status: string; created_at: string; asked: number; business: string | null }>;
+  found: Array<{ id: string; slug: string; name: string; style: string; town: string | null; region: string; status: string; website: string | null; source: string; claimed: boolean; invited_at: string | null; no_solicit: boolean; site_state: string | null }> }
+
+// Local businesses (REQ-119): listings people posted wait here for a yes; then the requests, the counts, and any one business.
+export default async function SupplyPage({ searchParams }: { searchParams: Promise<{ q?: string; ok?: string; error?: string }> }) {
+  const staff = await requireStaff('/staff/supply'), sp = await searchParams;
+  const d = await door<Desk>(staff, 'staff_read', 'supply', { q: sp.q ?? '' });
+  const can = ['admin', 'sales', 'operations'].includes(staff.role), back = <input type="hidden" name="back" value={`/staff/supply${sp.q ? `?q=${encodeURIComponent(sp.q)}` : ''}`} />;
+  const counts = Object.entries(d.counts).filter((e): e is [string, number] => typeof e[1] === 'number');
+  return (<>
+    <Head title="Local businesses" lead={`Stays, boats, jet skis and chauffeurs from other businesses. Invitations are ${d.invites_on ? (d.mail_ready ? 'on' : 'on, and wait for our mailing address in Settings') : 'off'}.`} />
+    <Flash sp={sp} />
+    <Card title={`To review (${d.review.length})`} warn={d.review.length > 0}>
+      {d.review.length === 0 ? <Empty>Nothing waits. A listing someone posts shows here first.</Empty> : <ul className="grid gap-4">{d.review.map((r) => (
+        <li key={r.id} className="border border-[var(--line)] p-3"><p className="font-semibold">{r.title} <Badge>{words(r.kind)}</Badge></p><p className="text-sm text-[var(--text-2)]">{r.business}, {placeText(r.town, r.region)}, {when(r.at)}{priceText(r.price_cents, r.price_unit) ? `. ${priceText(r.price_cents, r.price_unit)}` : ''}</p>
+          {r.website && <p className="text-sm"><a className="underline" href={r.website} target="_blank" rel="noopener noreferrer nofollow">Their website</a></p>}
+          {r.description && <p className="text-sm whitespace-pre-line mt-2">{r.description}</p>}
+          {r.photos.length > 0 && <div className="flex flex-wrap gap-2 mt-2">{r.photos.map((p, n) => (
+          // eslint-disable-next-line @next/next/no-img-element -- a private photo served by our own route
+          <img key={p} src={p} alt={`Photo ${n + 1} of ${r.title}`} width={150} height={100} loading="lazy" className="w-36 aspect-[3/2] object-cover" />))}</div>}
+          {can && <form action={supplyItem} className="grid gap-2 mt-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"><input type="hidden" name="id" value={r.id} />{back}<label className="text-sm">Note to the owner (needed when it must change)<input name="note" maxLength={500} className={input} /></label><button name="do" value="publish" className={btn}>{r.kind === 'car' ? 'Sent to the car partner' : 'Publish'}</button><button name="do" value="decline" className={btn2}>Ask for a change</button></form>}</li>))}</ul>}
+    </Card>
+    <Card title="Find a business">
+      <form className="flex flex-wrap gap-2 mb-3"><label className="grow text-sm">Name<input name="q" defaultValue={sp.q ?? ''} className={input} /></label><button className={`${btn2} self-end`}>Search</button></form>
+      {d.found.length === 0 ? <Empty>{sp.q ? 'No business with that name.' : 'No business has claimed its page yet. Search by name to see any of them.'}</Empty> : <Table head={['Business', 'Place', 'State', 'Actions']}>{d.found.map((b) => (
+        <tr key={b.id} className="border-b border-[var(--line)] align-top"><td className="p-3">{b.status === 'listed' && b.source !== 'ajar' ? <a className="underline" href={`/find/b/${b.slug}`}>{b.name}</a> : b.name}<br /><span className="text-[var(--text-2)]">{styleWord(b.style)}</span>{b.website && <><br /><a className="underline" href={b.website} target="_blank" rel="noopener noreferrer nofollow">Website</a></>}</td>
+          <td className="p-3">{placeText(b.town, b.region)}</td><td className="p-3">{[words(b.status), b.claimed ? 'claimed' : b.invited_at ? `invited ${when(b.invited_at)}` : 'not invited', b.no_solicit ? 'asks for no emails' : ''].filter(Boolean).join(', ')}</td>
+          <td className="p-3">{can && b.source !== 'ajar' && <form action={supplyBusiness} className="grid gap-2 min-w-52"><input type="hidden" name="id" value={b.id} />{back}{!b.claimed && b.status !== 'removed' && <><label className="text-xs">Email they gave you on the phone<input name="email" type="email" className={input} /></label><button name="do" value="link" className={btn2}>Send the page link</button></>}<span className="flex flex-wrap gap-2">{b.status === 'listed' ? <button name="do" value="hide" className={btn2}>Hide</button> : <button name="do" value="show" className={btn2}>Show</button>}{b.status !== 'removed' && <button name="do" value="remove" className={btn2}>Remove for good</button>}</span></form>}</td></tr>))}</Table>}
+    </Card>
+    <Card title="Latest requests">{d.requests.length === 0 ? <Empty>No requests yet.</Empty> : <Table head={['Request', 'Dates', 'Asked now', 'Asked so far', 'State']}>{d.requests.map((r) => (<tr key={r.id} className="border-b border-[var(--line)]"><td className="p-3">{r.number}<br /><span className="text-[var(--text-2)]">{words(r.kind)}, {when(r.created_at)}</span></td><td className="p-3">{r.from_date} to {r.to_date}</td><td className="p-3">{r.business}</td><td className="p-3">{r.asked}</td><td className="p-3"><Badge tone={r.status === 'none' ? 'warn' : r.status === 'accepted' ? 'dark' : 'gold'}>{r.status === 'none' ? 'nobody could' : words(r.status)}</Badge></td></tr>))}</Table>}</Card>
+    <Card title="Numbers"><dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">{counts.map(([k, n]) => <div key={k}><dt className="text-sm text-[var(--text-2)]">{words(k)}</dt><dd className="text-xl font-bold">{n.toLocaleString('en-CA')}</dd></div>)}</dl></Card>
+  </>);
+}

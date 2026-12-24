@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { safeNext } from '@almash/kit/security';
 import { DbRefusal } from '@/lib/db/repo';
+import { decidedMail, linkMail } from '../supply';
 import { queueMail } from '../mail';
 import { door, requireStaff } from '../session';
 import { env } from '../env';
@@ -79,6 +80,9 @@ export async function settingSet(f: FormData) {
 }
 export async function gscDisconnect(f: FormData) { return run(f, 'admin_do', 'gsc_disconnect', {}); }
 export async function citySet(f: FormData) { return run(f, 'admin_do', 'city_set', { id: s(f, 'id'), active: s(f, 'active') === 'true' }); }
+/** Local businesses (REQ-119): publish a posted listing or say what to change; hide, show, remove a business, or send it its link. */
+export async function supplyItem(f: FormData) { return run(f, 'staff_do', 'supply_item', { id: s(f, 'id'), do: s(f, 'do'), note: s(f, 'note') }, (r) => decidedMail(r)); }
+export async function supplyBusiness(f: FormData) { return run(f, 'staff_do', 'supply_business', { id: s(f, 'id'), do: s(f, 'do'), email: s(f, 'email') }, (r) => linkMail(r)); }
 export async function bugReport(f: FormData) { return run(f, 'staff_do', 'bug_report', { page: s(f, 'page'), body: s(f, 'body') }); }
 export async function bugReportSet(f: FormData) { return run(f, 'admin_do', 'bug_report_set', { id: s(f, 'id'), status: s(f, 'status'), note: s(f, 'note'), fixed_in: s(f, 'fixed_in') }); }
 export async function bugClose(f: FormData) { return run(f, 'admin_do', 'bug_close', { id: s(f, 'id'), status: s(f, 'status') }); }
