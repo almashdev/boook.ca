@@ -20,7 +20,7 @@ const services = [
 
 export function ServicesSection() {
   return (
-    <section className="py-24 px-6 bg-white">
+    <section className="py-14 md:py-24 px-6 bg-white">
       <div className="container mx-auto">
         <div className="grid md:grid-cols-3 gap-8">
           {services.map((service) => (

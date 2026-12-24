@@ -26,10 +26,10 @@ const perks = [
 
 export function GuestExperience() {
   return (
-    <section className="py-24 px-6 bg-[#F8F7F5]">
+    <section className="py-14 md:py-24 px-6 bg-[#F8F7F5]">
       <div className="container mx-auto">
         <div
-          className="mb-16"
+          className="mb-10 md:mb-16"
         >
           <p className="text-sm font-medium text-[#7A5F14] tracking-widest uppercase mb-3">
             For Guests

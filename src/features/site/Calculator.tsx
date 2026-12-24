@@ -396,7 +396,7 @@ export function Calculator() {
   const [tab, setTab] = useState<"property" | "vehicle">("property")
 
   return (
-    <section id="calculator" className="py-24 px-6" style={{backgroundColor:"#F8F7F5"}}> 
+    <section id="calculator" className="scroll-mt-16 py-14 md:py-24 px-6" style={{backgroundColor:"#F8F7F5"}}> 
       <div className="container mx-auto">
         <div className="mb-12">
           <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-[#0A0A0A] mb-4">

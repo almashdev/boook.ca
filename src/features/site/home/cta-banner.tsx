@@ -6,7 +6,7 @@ export function CTABanner() {
       <div className="flex flex-col md:flex-row">
         {/* Left */}
         <div
-          className="flex-1 py-20 px-12 flex flex-col justify-center border-b md:border-b-0 md:border-r border-white/10"
+          className="flex-1 py-12 px-6 md:py-20 md:px-12 flex flex-col justify-center border-b md:border-b-0 md:border-r border-white/10"
         >
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-3">
             Start Earning
@@ -24,7 +24,7 @@ export function CTABanner() {
 
         {/* Right */}
         <div
-          className="flex-1 py-20 px-12 flex flex-col justify-center"
+          className="flex-1 py-12 px-6 md:py-20 md:px-12 flex flex-col justify-center"
         >
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-3">
             Browse &amp; Book

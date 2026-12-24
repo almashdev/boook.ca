@@ -18,7 +18,7 @@ import { MuteButton, buzz, confetti, play as sfx } from "@almash/kit/fx"
 const THEME: GameThemeValue = {
   p: "bkg", primary: "bkg-btn", ghost: "bkg-btn bkg-btn--ghost", mark: "B",
   pack: { brand: <>BOO<b>O</b>K</>, sub: "Discount pack", art: ["City loft", "Lake house", "Weekend away", "Rooftop evening", "Harbour morning", "Family week", "Long stay", "Downtown"] },
-  wheel: { slices: ["#000000", "#C9A84C", "#FFFFFF"], text: ["#fff", "#fff", "#000"], ring: "#000", hub: "#fff" },
+  wheel: { slices: ["#000000", "#C9A84C", "#FFFFFF"], text: ["#fff", "#000", "#000"], ring: "#000", hub: "#fff" },
   plinko: { board: "#000", slot: "#2a2a2a", mid: "#C9A84C", hitText: "#C9A84C", disc: "#C9A84C" },
   words: { prize: "discount", off: "off your stay" },
 }

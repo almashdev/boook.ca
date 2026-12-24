@@ -194,6 +194,11 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
 /* REQ-081: the SEO data board takes the brand's readable gold */
 .vz, .vz-faq { --vz-accent: var(--accent-text); --font-display: var(--font-sans); --font-text: var(--font-sans); }
 
+/* a figure never breaks in the middle: on a phone it goes under its icon and shrinks to the tile */
+:root .vz-stat .vz-stat__v b { overflow-wrap: normal; white-space: nowrap; }
+:root .vz-stat[data-text] .vz-stat__v b { white-space: normal; }
+@media (max-width: 39.99rem) { :root .vz-stat { grid-template-areas: "ico ." "v v" "l l" "m m"; } :root .vz-stat .vz-stat__v b { font-size: clamp(1.0625rem, 5.6vw, 1.375rem); } }
+
 /* REQ-081: a long word or web address in SEO text wraps, never runs off the screen */
 .seo-body { overflow-wrap: anywhere; }
 

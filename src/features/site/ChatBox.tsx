@@ -45,7 +45,7 @@ export function ChatBox() {
   }
   return (
     <div className="web-only">
-      {!open && <button type="button" onClick={() => { setOpen(true); void read(); }} data-ak-float="br" data-ak-slot="1" className="bg-[#0A0A0A] text-white px-4 min-h-11 text-sm font-semibold shadow-lg border-b-2 border-[#C9A84C]" aria-haspopup="dialog">Questions? Chat with us</button>}
+      {!open && <button type="button" onClick={() => { setOpen(true); void read(); }} data-ak-float="br" data-ak-slot="1" className="bg-[#0A0A0A] text-white px-4 min-h-11 text-sm font-semibold shadow-lg border-b-2 border-[#C9A84C]" aria-haspopup="dialog" aria-label="Questions? Chat with us"><span className="hidden sm:inline">Questions? Chat with us</span><span className="sm:hidden">Chat</span></button>}
       {open && (
         <section role="dialog" data-ak-panel="" aria-label="Chat with BOOOK" className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-[9999] bg-white border border-[#0A0A0A] shadow-2xl flex flex-col max-h-[80dvh]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <header className="flex items-center justify-between bg-[#0A0A0A] text-white px-4 py-3">
