@@ -17,7 +17,7 @@ export function FlowsMyRequest({ token }: { token: string }) {
           <P quiet>{`Stay request ${r.number}`}</P>
           <H1>{title}</H1>
           <P>{line}</P>
-          {r.staff_reply ? <Callout title="Message from our team">{r.staff_reply}</Callout> : null}
+          {r.staff_reply ? <Callout title="Message from our team" text={r.staff_reply} /> : null}
           {r.offer_token && ['offered', 'accepted'].includes(r.status) ? <Button kind="accent" title={r.status === 'offered' ? 'See the offer, sign and pay' : 'Pay to confirm'} onPress={() => go(`/offer/${r.offer_token}`)} /> : null}
           {['confirmed', 'checked_in'].includes(r.status) ? <Button title="Sign in to see your stay" onPress={() => go('/account/sign-in')} /> : null}
           <H2>Your request</H2>

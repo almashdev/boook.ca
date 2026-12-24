@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cookieName, open, type StaffSession } from '@almash/kit/sso';
+import { clearSharedReads } from '@almash/kit/db';
 import { rpc } from '@/lib/db/repo';
 import { env, SLUG } from './env';
 
@@ -41,5 +42,7 @@ export async function requireAdmin(next = '/admin'): Promise<Staff> {
 type Call = 'admin_read' | 'admin_do' | 'staff_read' | 'staff_do';
 /** The one door for staff: the database checks the role and the second step, and dispatches an allow-listed name. */
 export async function door<T = Record<string, unknown>>(staff: Staff, call: Call, name: string, p: Record<string, unknown> = {}): Promise<T> {
-  return rpc<T>('door', { p_staff: staff.id, p_aal: staff.aal, p_call: call, p_name: name, p });
+  const r = await rpc<T>('door', { p_staff: staff.id, p_aal: staff.aal, p_call: call, p_name: name, p });
+  if (call.endsWith('_do')) clearSharedReads();   // what a save changed is read again by the next visitor
+  return r;
 }

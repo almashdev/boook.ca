@@ -26,7 +26,7 @@ export function FlowsAgreement({ token }: { token: string }) {
         <Screen>
           <H1>{a.title}</H1>
           <P quiet>{`${a.listing ?? 'All your properties'}. ${STATUS[a.status] ?? a.status}${a.signed_at ? ` on ${calendarDay(a.signed_at)} by ${a.signer_name}` : ''}.`}</P>
-          {a.status === 'signed' && a.signed_at ? <Callout>Signed. Your copy is kept under Documents and we emailed you a note.</Callout> : null}
+          {a.status === 'signed' && a.signed_at ? <Callout text="Signed. Your copy is kept under Documents and we emailed you a note." /> : null}
           <Card>
             <P>{a.document}</P>
             {a.drawn_png && a.signer_name ? <View accessible accessibilityLabel={`Signature of ${a.signer_name}`}><Image alt={`Signature of ${a.signer_name}`} source={{ uri: a.drawn_png }} style={{ width: 300, height: 90 }} resizeMode="contain" /><P quiet>{`Signed by ${a.signer_name}${a.signed_at ? ` on ${calendarDay(a.signed_at)}` : ''}`}</P></View> : null}
@@ -36,7 +36,7 @@ export function FlowsAgreement({ token }: { token: string }) {
           {a.status === 'sent' ? (
             <Card>
               <H2>Sign</H2>
-              {error ? <Callout kind="bad">{error}</Callout> : null}
+              {error ? <Callout kind="bad" text={error} /> : null}
               <Tick on={agree} onChange={setAgree}>I have read this agreement and I agree to it.</Tick>
               <Field label="Your full name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={120} />
               <SignaturePad value={strokes} onChange={setStrokes} />

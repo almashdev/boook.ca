@@ -3,6 +3,7 @@ import { maskPersonal } from '@almash/kit/db';
 import { addressKey } from '@almash/kit/security';
 import { isBot, pageField } from '@almash/kit/track';
 import { rpc } from '@/lib/db/repo';
+import { fromPhoneApp } from '@/lib/app-report';
 import { env, origin, rateIp } from '@/server/env';
 import { visitorKey } from '@/server/visitor';
 
@@ -10,11 +11,12 @@ import { visitorKey } from '@/server/visitor';
 const KINDS = new Set(['page_view', 'form_started', 'form_sent', 'cta_click', 'contact_click', 'search', 'game_opened']);
 export async function POST(req: Request): Promise<Response> {
   const done = new Response(null, { status: 204 });
-  if (isBot(req.headers.get('user-agent'))) return done;
   const raw = await req.text();
-  if (raw.length > 4000) return done;
+  if (raw.length > 12_000) return done;   // a phone app's report carries up to 4,000 characters of stack
   let b: Record<string, unknown>;
   try { b = JSON.parse(raw) as Record<string, unknown>; } catch { return done; }
+  // the phone app calls with its system's own name, which reads as a program and not as a browser
+  if (!fromPhoneApp(b) && (raw.length > 4000 || isBot(req.headers.get('user-agent')))) return done;
   const visitor = await visitorKey(req.headers);
   if (!visitor || typeof b.k !== 'string' || typeof b.path !== 'string') return done;
   // the cookie notice's answer and errors caught in the browser travel on the same beacon

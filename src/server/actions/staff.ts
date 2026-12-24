@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { safeNext } from '@almash/kit/security';
 import { DbRefusal } from '@/lib/db/repo';
@@ -11,6 +12,8 @@ import { captureCharge } from '../operations';
 import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
+import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
+import { investorDeps } from '../investor';
 
 // Every staff write goes through the door (the database checks the role, the second step and the rule, and audits it).
 // A refusal comes back to the same page in the database's own plain words; what was typed stays in the URL-free form.
@@ -21,6 +24,7 @@ async function run(f: FormData, call: 'staff_do' | 'admin_do', name: string, p: 
   let to = back;
   try {
     const r = await door<Record<string, unknown>>(staff, call, name, p);
+    if (call === 'admin_do') revalidatePath('/', 'layout');   // the public pages kept for a while show the save at once
     to = (await after?.(r)) || back;
   } catch (e) {
     if (!(e instanceof DbRefusal)) throw e;
@@ -293,3 +297,11 @@ export async function dataCheckAnswer(f: FormData) {
   return run(f, 'staff_do', 'data_check_answer', { key: s(f, 'key'), subject_id: s(f, 'subject_id'), answer: s(f, 'answer'), reason: s(f, 'reason') });
 }
 export async function dataCheckRemind(f: FormData) { return run(f, 'staff_do', 'data_check_remind', { subject: s(f, 'subject'), subject_id: s(f, 'subject_id') }); }
+
+/** Email a lead from the site (kit lead-email): the email is made here, never in the browser. */
+export async function emailLead(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
+  const staff = await requireStaff(`/staff/leads/${id}`);
+  const lead = await door<{ staff: Array<{ id: string; name: string }> } | null>(staff, 'staff_read', 'lead', { id });
+  if (!lead) return { ok: false, message: 'That lead was not found.' };
+  return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: lead.staff.find((x) => x.id === staff.id)?.name ?? '', send: (p) => door(staff, 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof DbRefusal ? e.message : null) });
+}

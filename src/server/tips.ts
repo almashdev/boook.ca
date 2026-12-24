@@ -13,7 +13,7 @@ export async function startTip(session: string, t: { number: string; pct: number
   // REQ-064: cards on Airwallex only (the test processor in tests); a tip keeps no card (no customer)
   const aw = provider === 'airwallex' ? airwallexOnly() : null;
   if (aw) {
-    await startAirwallex(aw, { payment_id: r.payment_id, amount_cents: r.amount_cents, to: null, name: null, party: r.payment_id, what: `BOOOK tip ${r.number}` });
+    await startAirwallex(aw, { payment_id: r.payment_id, amount_cents: r.amount_cents, to: null, name: null, party: r.payment_id, reference: r.number, what: `BOOOK tip ${r.number}` });
     return { url: `/pay/card/${r.payment_id}?back=${encodeURIComponent(back)}` };
   }
   await rpc('payment_ref_set', { p_payment: r.payment_id, p_ref: `fake_${r.payment_id}`, p_provider: 'fake' });

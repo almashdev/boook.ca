@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useKept } from "@almash/kit/forms/keep"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { sendForm } from "@/features/site/SiteContext"
 
@@ -10,7 +11,7 @@ const PARTNER_FIELDS: Array<[string, string, string]> = [["business", "Business 
 
 export function ApplyForm({ kind }: { kind: "owner" | "partner" }) {
   const extra = kind === "owner" ? OWNER_FIELDS : PARTNER_FIELDS
-  const [f, setF] = useState<Record<string, string>>({ name: "", email: "", phone: "", message: "" })
+  const [f, setF, forget] = useKept<Record<string, string>>(`apply-${kind}`, { name: "", email: "", phone: "", message: "", ...Object.fromEntries(extra.map(([k]) => [k, ""])) })
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle")
   const [problem, setProblem] = useState("")
   const missing = [!(f.name ?? "").trim() && "your name", !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test((f.email ?? "").trim()) && "an email address"].filter(Boolean) as string[]
@@ -20,7 +21,7 @@ export function ApplyForm({ kind }: { kind: "owner" | "partner" }) {
     setState("sending")
     const detail = Object.fromEntries(extra.map(([k]) => [k, (f[k] ?? "").slice(0, 200)]).filter(([, v]) => v))
     const r = await sendForm({ form: kind === "owner" ? "owner_application" : "partner_application", name: f.name, email: f.email, phone: f.phone || undefined, message: f.message || undefined, detail })
-    if (r.ok) setState("sent")
+    if (r.ok) { forget(); setState("sent") }
     else { setProblem(r.error); setState("error") }
   }
   if (state === "sent") return (
