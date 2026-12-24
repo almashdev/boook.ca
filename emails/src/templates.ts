@@ -225,5 +225,6 @@ export const NOTICE_CODES = ['owner_agreement_ready', 'owner_agreement_signed', 
   'stay_charge_proposed', 'stay_charge_decided', 'tip_invite', 'tip_receipt', 'birthday_credit', 'text_failed', 'push_stopped'] as const satisfies readonly Code[];
 export function render<K extends Code>(code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], c: Ctx): Mail {
   const b = (TEMPLATES[code] as Builder<unknown>)(data, c);
-  return { subject: b.subject, category: b.category, html: layout(b.block, c), text: plain(b.block, c) };
+  const one = (s: string) => s.replace(/\b([ap]\.m\.)\./g, '$1'); // "4:00 p.m.", then the sentence's own full stop
+  return { subject: one(b.subject), category: b.category, html: one(layout(b.block, c)), text: one(plain(b.block, c)) };
 }

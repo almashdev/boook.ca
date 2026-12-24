@@ -39,6 +39,7 @@ for (const code of codes) {
   if (!m.html.includes(THEME.legal) || !m.text.includes(THEME.legal)) problems.push(`${code}: no legal line`);
   if (OTHER_BRANDS.test(m.html + m.subject + m.text)) problems.push(`${code}: names another brand`);
   if (/\b20\d\d-\d\d-\d\d\b|\b\d\d:00\b(?! [ap]\.m)/.test(m.text.replace(/https?:\S+/g, ''))) problems.push(`${code}: a date or time is written the way a computer keeps it`);
+  if (/[ap]\.m\.\./.test(m.html + m.subject + m.text)) problems.push(`${code}: two full stops after a time`);
   if (/[\u2014\u2013]/.test(m.html + m.subject + m.text)) problems.push(`${code}: has a long dash`);
   const pn = privateName(m.html + ' ' + m.subject + ' ' + m.text); if (pn) problems.push(`${code}: names an owner: "${pn}"`);
   if (/<b>Guest<\/b>|<two>/.test(m.html)) problems.push(`${code}: input is not escaped`);

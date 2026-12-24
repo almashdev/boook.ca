@@ -1,5 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
+import { dayClock } from '@/lib/clock';
+import { dayRange } from '@/lib/dates';
 import { dollars } from '@/lib/money';
 import { fileStore } from '@/server/files';
 import type { Charge } from './types';
@@ -12,7 +14,7 @@ export interface Kit { charge: Charge; made_at: string; team: boolean; stay: J; 
 const KIND: Record<string, string> = { timeline: 'Stay timeline', checklist: 'Cleaner checklist', checkin_photo: 'Check-in photo', checkout_photo: 'Check-out photo', document: 'Document', upload: 'Upload', note: 'Note' };
 const SOURCE: Record<string, string> = { auto: 'BOOOK records', guest: 'The guest', staff: 'The BOOOK team' };
 const t = (v: unknown) => (v === null || v === undefined || v === '' ? 'none' : String(v));
-const at = (v: unknown) => (v ? new Date(String(v)).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) + ' Toronto' : 'none');
+const at = (v: unknown) => (v ? `${dayClock(new Date(String(v)).toISOString())} Toronto time` : 'none');
 const $ = (v: unknown) => (v === null || v === undefined ? 'none' : dollars(Number(v), true));
 
 export async function kitPdf(k: Kit): Promise<Uint8Array> {
@@ -46,7 +48,7 @@ export async function kitPdf(k: Kit): Promise<Uint8Array> {
   fact('Status', c.status === 'captured' ? 'charged' : c.status); fact('Proposed', at(c.created_at)); fact('Guest may answer until', at(c.answer_by)); fact('Decided', at(c.decided_at));
   fact('Taken from the deposit hold', $(c.collected_cents)); fact('Reason given', c.reason);
   h2('The stay');
-  fact('Place', `${t(k.stay.listing)} (${t(k.stay.area)})`); fact('Dates', `${t(k.stay.check_in)} to ${t(k.stay.check_out)}`); fact('Guests booked', t(k.stay.guests)); fact('Stay total', $(k.stay.total_cents));
+  fact('Place', `${t(k.stay.listing)} (${t(k.stay.area)})`); fact('Dates', dayRange(t(k.stay.check_in), t(k.stay.check_out))); fact('Guests booked', t(k.stay.guests)); fact('Stay total', $(k.stay.total_cents));
   fact('Agreement signed', at(k.stay.signed_at)); fact('Paid', at(k.stay.paid_at)); fact('Checked in', at(k.stay.checked_in_at)); fact('Checked out', at(k.stay.checked_out_at)); fact('Guest', t(k.stay.guest));
   if (k.stay.house_rules) { h2('House rules the guest agreed to'); text(t(k.stay.house_rules)); }
   h2('What the guest says'); text(c.answered_at ? `${c.guest_agrees ? 'The guest agrees.' : 'The guest does not agree.'}${c.guest_answer ? ` ${c.guest_answer}` : ''} (${at(c.answered_at)})` : 'No answer was given.');
