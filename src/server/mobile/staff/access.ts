@@ -1,7 +1,6 @@
 import type { Role } from './doc.ts';
 
-// Who may open which page and which tabs each role sees. The same lists as the site (src/features/portal/ui.tsx NAV,
-// the redirects in src/app/staff/**/page.tsx and CREW_PAGES in src/server/session.ts). The database door checks
+// Who may open which page and which tabs each role sees. The same lists as the site XX. The database door checks
 // the role again on every read and write: this layer only keeps a role away from screens it cannot use.
 type Rule = { pattern: string; roles?: readonly Role[]; label: string };
 const A: readonly Role[] = ['admin'];
@@ -9,7 +8,7 @@ const AF: readonly Role[] = ['admin', 'finance'];
 const NOCREW: readonly Role[] = ['admin', 'sales', 'guest_support', 'operations', 'finance'];
 const OPS: readonly Role[] = ['admin', 'operations', 'guest_support'];
 export const PAGES: readonly Rule[] = [
-  { pattern: '/staff', label: 'Today', roles: NOCREW }, { pattern: '/staff/now', label: 'Now', roles: NOCREW }, { pattern: '/staff/requests', label: 'Requests', roles: NOCREW },
+  { pattern: '/staff', label: 'Today', roles: NOCREW }, { pattern: '/staff/search', label: 'Search', roles: NOCREW }, { pattern: '/staff/now', label: 'Now', roles: NOCREW }, { pattern: '/staff/requests', label: 'Requests', roles: NOCREW },
   { pattern: '/staff/requests/new', label: 'New request by phone', roles: NOCREW }, { pattern: '/staff/requests/[id]', label: 'Stay request', roles: NOCREW }, { pattern: '/staff/calendar', label: 'Calendar', roles: NOCREW },
   { pattern: '/staff/turnovers', label: 'Turnovers', roles: [...OPS, 'crew'] }, { pattern: '/staff/turnovers/[id]', label: 'Turnover', roles: [...OPS, 'crew'] },
   { pattern: '/staff/checkins', label: 'Check-ins', roles: [...OPS, 'crew'] }, { pattern: '/staff/checkins/[id]', label: 'Check-in visit', roles: [...OPS, 'crew'] },
@@ -22,7 +21,7 @@ export const PAGES: readonly Rule[] = [
   { pattern: '/staff/money', label: 'Money', roles: AF }, { pattern: '/staff/deposits', label: 'Deposits', roles: ['admin', 'finance', 'operations', 'guest_support'] },
   { pattern: '/staff/owners', label: 'Owners', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] }, { pattern: '/staff/owners/[id]', label: 'Owner', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] },
   { pattern: '/staff/data-checks', label: 'Data checks', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] },
-  { pattern: '/staff/owners/onboarding', label: 'Owner onboarding', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] }, { pattern: '/staff/owners/listing/[id]', label: 'Property review', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] },
+  { pattern: '/staff/owners/onboarding', label: 'Owner onboarding', roles: ['admin', 'sales', 'operations', 'guest_support'] }, { pattern: '/staff/owners/listing/[id]', label: 'Property review', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] },
   { pattern: '/staff/statements', label: 'Statements', roles: AF }, { pattern: '/staff/statements/[id]', label: 'Statement', roles: AF }, { pattern: '/staff/payouts', label: 'Payouts', roles: AF },
   { pattern: '/staff/expenses', label: 'Expenses', roles: ['admin', 'finance', 'operations'] }, { pattern: '/staff/partners', label: 'Partners', roles: ['admin', 'sales', 'finance'] },
   { pattern: '/staff/referrals', label: 'QR referrals', roles: ['admin', 'sales', 'operations'] }, { pattern: '/staff/approvals', label: 'Approvals', roles: A },
@@ -35,6 +34,8 @@ export type Match = { rule: Rule; id: string | null };
 /** The page rule a path (no query) opens, and its id. Null when it is not a staff page. */
 export function matchPage(path: string): Match | null {
   const clean = path.split('?')[0]!.replace(/\/+$/, '') || '/';
+  const exact = PAGES.find((r) => r.pattern === clean); // "/staff/owners/onboarding" is its own page, not the owner "onboarding"
+  if (exact) return { rule: exact, id: null };
   for (const rule of PAGES) { const m = toRe(rule.pattern).exec(clean); if (m) return { rule, id: m[1] ?? null }; }
   return null;
 }
