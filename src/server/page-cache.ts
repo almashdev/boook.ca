@@ -1,6 +1,7 @@
 import 'server-only';
 import { sharedVersion } from '@almash/kit/db';
 import { rpc } from '@/lib/db/repo';
+import { keepNewest } from '@/lib/keep-newest';
 
 // The page cache, three layers, so a crawl of the search pages costs the database almost nothing:
 //   1. this process: 30 seconds per key;
@@ -8,7 +9,7 @@ import { rpc } from '@/lib/db/repo';
 //      dropped the moment a listing, a city switch or a setting changes;
 //   3. the last good copy: when the database is busy or down, the previous answer is served instead of an error.
 // Only public read models go through here (never anything with a guest's or an owner's details).
-const TTL_MS = 30_000, LAST_GOOD_MS = 24 * 3600_000, MAX_KEYS = 5000;
+const TTL_MS = 30_000, LAST_GOOD_MS = 24 * 3600_000, MAX_KEYS = 600;
 const kept = new Map<string, { at: number; seen: number; value: unknown }>();
 export const cacheStats = { memory: 0, database: 0, built: 0, lastGood: 0 };
 
@@ -22,8 +23,7 @@ export async function cached<T>(key: string, load: () => Promise<T>, o: { databa
       value = await load(); cacheStats.built++;
       if (o.database) await rpc('public_cache_put', { p_key: key, p_body: { v: value } }).catch(() => undefined);
     }
-    if (kept.size >= MAX_KEYS) kept.clear();
-    kept.set(key, { at: now, seen, value });
+    keepNewest(kept, key, { at: now, seen, value }, MAX_KEYS);   // bounded: a crawl of the search pages must not fill the server's memory
     return value as T;
   } catch (err) {
     if (e && now - e.at < LAST_GOOD_MS) { cacheStats.lastGood++; return e.value as T; }
