@@ -24,7 +24,7 @@ create function pg_temp.next(p_role text) returns jsonb language sql as $$ selec
 
 -- people, places and stays. The agents pass their academy (the answers are not the subject here) and are switched on.
 create temp table ids (k text primary key, id uuid default gen_random_uuid());
-insert into ids (k) select unnest(array['place', 'owner', 'guest', 'ask', 'house', 'later', 'gone', 'out', 'demo', 'chat_visitor', 'chat_house', 'chat_later', 'chat_demo', 'lead', 'lead_phone', 'issue', 'todo', 'crew', 'boss', 'seller', 'turn', 'turn_late']);
+insert into ids (k) select unnest(array['place', 'owner', 'guest', 'ask', 'house', 'later', 'gone', 'out', 'demo', 'chat_visitor', 'chat_house', 'chat_later', 'chat_demo', 'lead', 'lead_phone', 'lead_other', 'issue', 'todo', 'todo_payout', 'crew', 'boss', 'seller', 'turn', 'turn_late']);
 create function pg_temp.i(p text) returns uuid language sql as $$ select id from ids where k = p $$;
 insert into app.staff (id, email, name, role) values (pg_temp.i('crew'), 'agents-crew@example.test', 'Cleo Crew', 'crew'), (pg_temp.i('boss'), 'agents-boss@example.test', 'Ada Boss', 'admin'), (pg_temp.i('seller'), 'agents-seller@example.test', 'Sam Seller', 'sales');
 insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed) select distinct r.staff_id, ps.section_id, 5, 5, 10000, true from app.agent_role r join app.academy_path p on r.role = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
@@ -98,6 +98,8 @@ select test.ok('an answer before reading the lead is refused', pg_temp.act('sale
 select test.eq('it reads the lead', pg_temp.act('sales', (select x ->> 'id' from n_sales), 'read_lead', jsonb_build_object('id', pg_temp.i('lead'))), 'done');
 select test.ok('a price needs the facts read', pg_temp.act('sales', (select x ->> 'id' from n_sales), 'lead_reply', jsonb_build_object('id', pg_temp.i('lead'), 'body', 'Yes. The loft is $200 a night in March.')) like 'Check our records first%');
 select test.ok('a discount is not one of its tools', pg_temp.act('sales', (select x ->> 'id' from n_sales), 'send_offer', jsonb_build_object('id', pg_temp.i('ask'), 'message', 'Here you go', 'discount', '50')) like 'There is no "discount"%');
+insert into app.lead (id, name, email, message, form, created_at) values (pg_temp.i('lead_other'), 'Ola Other', 'ola@agents-guest.ca', 'Another question.', 'contact', now() - interval '3 minutes');
+select test.ok('a lead it did not read gets no email', pg_temp.act('sales', (select x ->> 'id' from n_sales), 'lead_reply', jsonb_build_object('id', pg_temp.i('lead_other'), 'body', 'Yes, many places take monthly stays. Which area do you want?')) like 'You have not read%');
 select test.eq('it answers the lead', pg_temp.act('sales', (select x ->> 'id' from n_sales), 'lead_reply', jsonb_build_object('id', pg_temp.i('lead'), 'body', 'Yes, many places take monthly stays. Which area and which dates do you want?')), 'done');
 select test.eq('and finishes', pg_temp.op('sales', 'finish', jsonb_build_object('id', (select x ->> 'id' from n_sales), 'result', 'done', 'summary', 'Answered.')) ->> 'status', 'done');
 select test.eq('the lead is contacted, with the email in its notes', (select status || ':' || (select count(*) from app.lead_note where lead_id = l.id and via = 'email') from app.lead l where id = pg_temp.i('lead')), 'contacted:1');
@@ -133,6 +135,8 @@ select app.agent_desk_do(pg_temp.i('boss'), 'ask', '{"role": "finance", "title":
 create temp table n_fin as select pg_temp.next('finance') as x;
 select test.eq('Finance takes what the Admin asked', (select x ->> 'source' from n_fin), 'staff');
 select test.ok('Finance has no refund', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'refund', jsonb_build_object('id', pg_temp.i('out'))) like 'That tool is not one of yours%');
+insert into app.todo (id, title, role, source) values (pg_temp.i('todo_payout'), 'Pay out $250.00 CAD by e-Transfer for BK-A4, then mark this done', 'finance', 'payout:' || gen_random_uuid());
+select test.ok('it cannot close a payout To do, which would record the money as sent', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'todo_close', jsonb_build_object('id', pg_temp.i('todo_payout'), 'note', 'Done.')) like 'This To do is about money%');
 select test.eq('it reads the stay', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'read_stay', jsonb_build_object('id', pg_temp.i('out'))), 'done');
 select test.eq('writes the note', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'stay_note', jsonb_build_object('id', pg_temp.i('out'), 'text', 'No damage and no open charge on record.')), 'done');
 select test.eq('and hands the money step to a person', pg_temp.op('finance', 'finish', jsonb_build_object('id', (select x ->> 'id' from n_fin), 'result', 'hand_back', 'summary', 'Release the hold on BK-A4.')) ->> 'status', 'handed_back');
@@ -156,6 +160,8 @@ select test.throws('nor Operations a reply to a review', format($$select app.doo
 -- the page
 select test.eq('an Admin sees every agent', jsonb_array_length(app.agent_overview(pg_temp.i('boss')) -> 'roles'), 6);
 select test.eq('a crew member sees the crew''s agent only', (select string_agg(x ->> 'role', ',') from jsonb_array_elements(app.agent_overview(pg_temp.i('crew')) -> 'roles') x), 'crew');
+insert into app.agent_item (role, source, title, status, finished_at, outcome) values ('crew', 'routine', 'agents: back to crew', 'handed_back', now(), 'A person must look.'), ('sales', 'routine', 'agents: back to sales', 'handed_back', now(), 'A person must look.');
+select test.eq('and what it handed back, not what another role got back', (select string_agg(x ->> 'title', ',') from jsonb_array_elements(app.agent_overview(pg_temp.i('crew')) -> 'items') x where x ->> 'title' like 'agents: back%'), 'agents: back to crew');
 select test.throws('a crew member cannot switch an agent', format($$select app.agent_desk_do(%L, 'switch', '{"role": "crew", "on": true}')$$, pg_temp.i('crew')), 'administrators');
 -- the repair of the crew's own pages
 select test.lives('the crew opens Check-ins', format($$select app.door(%L, 'aal2', 'staff_read', 'checkin_queue', '{}')$$, pg_temp.i('crew')));

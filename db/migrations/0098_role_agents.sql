@@ -1,5 +1,5 @@
 -- 0098 REQ-050: one agent for every staff role (admin, sales, guest_support, operations, finance, crew), from the kit's
--- role-agents.sql.tmpl (0.50.0). An agent is a staff account of its role that works through app.door with a short list of
+-- role-agents.sql.tmpl (0.53.0). An agent is a staff account of its role that works through app.door with a short list of
 -- tools; every agent starts off and an Admin switches it on. This file: the kit's tables and steps, what waits for each role
 -- (app._agent_work), the few tools the door lacks (app._agent_own), the lists of people that leave the agents' accounts out,
 -- two repairs the agents need, and the rows from docs/agents (bin/agents-sql.mjs). Test: db/tests/59_role_agents.sql.
