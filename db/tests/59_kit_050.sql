@@ -125,6 +125,67 @@ update app.payout set awx_status = 'PROCESSING', checked_at = null, sent_at = no
 select test.ok('an unpaid one is still looked up after ten days', app.payout_awx_due() -> 'check' @> '[{"transfer_id":"tr_proven_6"}]');
 select app.payout_awx_result('00000000-0000-4000-8000-0000000003a5', '{"status":"PAID"}');
 select test.eq('paid: nothing is open', pg_temp.open_todos(), '');
+
+-- one payout, one way out: tried or approved for Airwallex, it is never recorded as paid by hand
+insert into app.staff (id, email, name, role) values ('00000000-0000-4000-8000-00000000e102', 'pp-fin@example.test', 'Pay Finance', 'finance');
+create function pg_temp.pd(p_who text, p_call text, p_name text, p jsonb) returns text language plpgsql as $$
+begin return coalesce(app.door(('00000000-0000-4000-8000-00000000' || p_who)::uuid, 'aal2', p_call, p_name, p) ->> 'id', 'ok'); exception when others then return sqlerrm; end $$;
+create function pg_temp.row6() returns jsonb language sql as $$ select x from jsonb_array_elements(app.door('00000000-0000-4000-8000-00000000e102', 'aal2', 'staff_read', 'payouts', '{}')) x where x ->> 'reference' = 'FIT-6' $$;
+create function pg_temp.st6() returns text language sql as $$ select concat_ws(' ', status, coalesce(transfer_id, '-'), coalesce(request_id, '-'), coalesce(approved_at::text, '-')) from app.payout where reference = 'FIT-6' $$;
+\set p6 '{"id": "00000000-0000-4000-8000-0000000003a6", "reference": "TRF-6"}'
+\set p6c '{"id": "00000000-0000-4000-8000-0000000003a6", "checked": "true"}'
+insert into app.payout (id, party_id, reference, amount_cents, eligible_at) values ('00000000-0000-4000-8000-0000000003a6', '00000000-0000-4000-8000-0000000003a9', 'FIT-6', 700, now() - interval '1 hour');
+select app.todo_open('payout', 'Pay Lee', 'By hand', 'finance', '/staff/payouts', 'payout_manual:00000000-0000-4000-8000-0000000003a6', 2, current_date);
+select app.payout_approve('00000000-0000-4000-8000-00000000e101', '00000000-0000-4000-8000-0000000003a6');
+select test.ok('approved for Airwallex: no To do asks Finance to pay it by hand', not exists (select 1 from app.todo where ref = 'payout_manual:00000000-0000-4000-8000-0000000003a6' and done_at is null));
+select test.eq('approved, with sending on: not recorded as paid', pg_temp.pd('e102', 'staff_do', 'payout_manual', :'p6'), 'This payout is approved and goes out through Airwallex. To pay it by hand, hold it first.');
+select test.eq('not tried: nothing to take off Airwallex', pg_temp.pd('e101', 'admin_do', 'payout_awx_release', :'p6c'), 'This payout cannot be taken off Airwallex.');
+select app.payout_awx_claim('00000000-0000-4000-8000-0000000003a6');
+select app.payout_awx_result('00000000-0000-4000-8000-0000000003a6', '{"error":"timeout","final":false}');
+select app.payout_hold('00000000-0000-4000-8000-00000000e101', '00000000-0000-4000-8000-0000000003a6', true, 'check');
+select test.eq('tried and the answer lost: not recorded as paid', left(pg_temp.pd('e102', 'staff_do', 'payout_manual', :'p6'), 79), 'Airwallex may already hold this payout, so it is not paid by hand. Send it agai');
+select test.eq('the page knows it was tried, and the request id to look for', pg_temp.row6() @> '{"tried": true, "stopped": false, "awx_ref": "payout_000000000000400080000000000003a6"}', true);
+select app.payout_hold('00000000-0000-4000-8000-00000000e101', '00000000-0000-4000-8000-0000000003a6', false);
+update app.payout set eligible_at = now() - interval '1 minute' where reference = 'FIT-6';
+insert into app.customer (id, email, name, kind) values ('00000000-0000-4000-8000-0000000003c3', 'pp-owner@example.test', 'Pay Owner', 'owner');
+insert into app.owner (id, customer_id) values ('00000000-0000-4000-8000-0000000003a9', '00000000-0000-4000-8000-0000000003c3');
+update app.payout_switch set on_ = false where one;
+select app.payouts_waiting();
+select test.ok('the daily job does not ask Finance to pay a tried one by hand', not exists (select 1 from app.todo where ref = 'payout_manual:00000000-0000-4000-8000-0000000003a6' and done_at is null));
+update app.payout_switch set on_ = true where one;
+select app.connect_account_sync('{"account_id": "acct_pp_6", "party_id": "00000000-0000-4000-8000-0000000003a9", "payouts_enabled": true, "details_submitted": true}');
+select test.eq('nor does the other payout account send it', (select count(*) from jsonb_array_elements(app.payout_claim(200)) x where x ->> 'reference' = 'FIT-6'), 0::bigint);
+delete from app.connect_account where account_id = 'acct_pp_6';
+insert into app.owner_statement (id, owner_id, period, status, payout_id) values ('00000000-0000-4000-8000-0000000003c5', '00000000-0000-4000-8000-0000000003a9', '2020-01-01', 'sent', '00000000-0000-4000-8000-0000000003a6');
+select test.eq('its statement is not voided under it', left(pg_temp.pd('e102', 'staff_do', 'statement_void', '{"id": "00000000-0000-4000-8000-0000000003c5", "reason": "Wrong stay"}'), 38), 'Airwallex may already hold its payout.');
+select test.eq('Finance does not take it off Airwallex', pg_temp.pd('e102', 'admin_do', 'payout_awx_release', :'p6c') <> 'ok' and pg_temp.st6() like 'pending - payout_%', true);
+select test.eq('an Admin is asked to look first', pg_temp.pd('e101', 'admin_do', 'payout_awx_release', :'p6'), 'Check in Airwallex that no transfer has the request id payout_000000000000400080000000000003a6 first, then tick the box.');
+select test.eq('then takes it off', pg_temp.pd('e101', 'admin_do', 'payout_awx_release', :'p6c'), '00000000-0000-4000-8000-0000000003a6');
+select test.eq('it waits as a new one does', pg_temp.st6(), 'pending - - -');
+select test.eq('it is in the audit log', (select count(*) from app.audit_log where action = 'payout.airwallex_release' and subject = '00000000-0000-4000-8000-0000000003a6' and detail ->> 'request_id' = 'payout_000000000000400080000000000003a6'), 1::bigint);
+select app.payout_approve('00000000-0000-4000-8000-00000000e101', '00000000-0000-4000-8000-0000000003a6');
+select test.eq('sent again: a new request id', app.payout_awx_claim('00000000-0000-4000-8000-0000000003a6') ->> 'request_id', 'payout_000000000000400080000000000003a6_1');
+-- the transfer was not approved in Airwallex
+select app.payout_awx_result('00000000-0000-4000-8000-0000000003a6', '{"transfer_id":"tr_proven_7","status":"PROCESSING"}');
+select test.eq('a transfer on its way stays', pg_temp.pd('e101', 'admin_do', 'payout_awx_release', :'p6c'), 'This payout cannot be taken off Airwallex.');
+select app.payout_awx_result('00000000-0000-4000-8000-0000000003a6', '{"status":"APPROVAL_BLOCKED"}');
+select app.payout_awx_watch();
+select test.ok('the To do names the button the page has', (select title like '%was not approved in Airwallex%presses Take it off Airwallex on Payouts.' from app.todo where source = 'payout_failed:00000000-0000-4000-8000-0000000003a6:unpaid' and done_at is null));
+select test.eq('and the page offers it with the transfer', pg_temp.row6() @> '{"tried": false, "stopped": true, "awx_ref": "tr_proven_7"}', true);
+select test.eq('it is cancelled in Airwallex first', pg_temp.pd('e101', 'admin_do', 'payout_awx_release', :'p6'), 'Cancel the transfer tr_proven_7 in Airwallex first, then tick the box.');
+select test.eq('then taken off', pg_temp.pd('e101', 'admin_do', 'payout_awx_release', :'p6c'), '00000000-0000-4000-8000-0000000003a6');
+select test.ok('and its To do closes', not exists (select 1 from app.todo where source like 'payout_failed:00000000-0000-4000-8000-0000000003a6:%' and done_at is null));
+select test.eq('now it can be paid by hand', pg_temp.pd('e102', 'staff_do', 'payout_manual', :'p6') || ' ' || split_part(pg_temp.st6(), ':', 1), '00000000-0000-4000-8000-0000000003a6 sent manual');
+select test.ok('no To do names a button the pages do not have', not exists (select 1 from app.todo where source like 'payout_failed:%' and (title ilike '%release%' or title ilike '%or cancel it on%')));
+begin;
+set local session_replication_role = replica;   -- a statement is never deleted outside a test
+delete from app.owner_statement where id = '00000000-0000-4000-8000-0000000003c5';
+commit;
+delete from app.owner where id = '00000000-0000-4000-8000-0000000003a9';
+delete from app.todo where ref like 'payout_manual:00000000-0000-4000-8000-0000000003a%' or ref like 'payout_failed:00000000-0000-4000-8000-0000000003a%';
+delete from app.notice where customer_id = '00000000-0000-4000-8000-0000000003c3';
+delete from app.customer where id = '00000000-0000-4000-8000-0000000003c3';
+update app.staff set active = false where email = 'pp-fin@example.test';
 delete from app.payout where party_id = '00000000-0000-4000-8000-0000000003a9';
 delete from app.todo where source = 'payout_wallet' or source like 'payout_failed:%';
 delete from app.payout_bank where party_id = '00000000-0000-4000-8000-0000000003a9';

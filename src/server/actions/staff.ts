@@ -224,6 +224,7 @@ export async function expenseAdd(f: FormData) {
 export async function reimbursementDecide(f: FormData) { return run(f, 'staff_do', 'reimbursement_decide', { id: s(f, 'id'), decision: s(f, 'decision'), reason: s(f, 'reason') }); }
 export async function expenseVoid(f: FormData) { return run(f, 'staff_do', 'expense_void', { id: s(f, 'id') }); }
 export async function payoutHold(f: FormData) { return run(f, 'staff_do', 'payout_hold', { id: s(f, 'id'), hold: s(f, 'hold') !== 'false', reason: s(f, 'reason') }); }
+export async function payoutAwxRelease(f: FormData) { return run(f, 'admin_do', 'payout_awx_release', { id: s(f, 'id'), checked: s(f, 'checked') }); }
 export async function payoutManual(f: FormData) { return run(f, 'staff_do', 'payout_manual', { id: s(f, 'id'), reference: s(f, 'reference') }); }
 const partnerWelcome = async (r: Record<string, unknown>) => {
   await queueMail(String(r.email), 'partner_welcome', { name: r.name as string | null, portal: `/partners/portal/${String(r.id)}/${String(r.key)}`, link: `/r/${String(r.code)}` }, `partner_link:${String(r.id)}:${Date.now()}`);

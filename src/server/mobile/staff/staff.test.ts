@@ -66,7 +66,7 @@ test('writes: only listed keys reach the door, types are enforced, role and mone
   const ck = readParams(ACTIONS.checkin_complete!, { id: 'x', checklist: { 'Door locked': true, bad: 'yes' }, damage_found: true }); assert.ok(ck.ok && ck.p.op === 'complete'); assert.deepEqual((ck.p.checklist as object), { 'Door locked': true });
   assert.equal(roleOk(ACTIONS.refund!, 'sales'), false); assert.equal(roleOk(ACTIONS.refund!, 'finance'), true); assert.equal(roleOk(ACTIONS.refund_decide!, 'finance'), false);
   assert.equal(roleOk(ACTIONS.turnover_done!, 'crew'), true); assert.equal(roleOk(ACTIONS.booking_status!, 'crew'), false);
-  for (const k of ['refund', 'payment_manual', 'deposit_release', 'charge_decide', 'commission_pay', 'refund_decide', 'payroll', 'payout_manual', 'ledger_entry']) assert.ok(MONEY_ACTIONS.includes(k), k);
+  for (const k of ['refund', 'payment_manual', 'deposit_release', 'charge_decide', 'commission_pay', 'refund_decide', 'payroll', 'payout_manual', 'payout_awx_release', 'ledger_entry']) assert.ok(MONEY_ACTIONS.includes(k), k);
   for (const [k, s] of Object.entries(ACTIONS)) { assert.ok(['staff_do', 'admin_do'].includes(s.call), k); if (s.call === 'admin_do') assert.deepEqual(s.roles, ['admin'], k); }
 });
 test('reader mapping: every read is a door read name the site pages use', () => {
@@ -115,4 +115,15 @@ test('screen logic: turnover checklist buttons only while started; crew sees no 
   const started = run('started', 'crew'); assert.ok(acts(started).some((a) => a.do === 'turnover_check') && acts(started).some((a) => a.do === 'turnover_done'));
   const json = JSON.stringify(started.blocks); assert.ok(!json.includes('/staff/requests/'));
   assert.ok(JSON.stringify(run('started', 'operations').blocks).includes('/staff/requests/b'));
+});
+
+test('payouts: one that Airwallex may hold is never recorded as paid, and only an Admin takes it off', () => {
+  const y = { id: 'p1', party: { kind: 'owner', name: 'Ann' }, amount_cents: 500, status: 'pending', eligible_at: '2026-02-01T15:00:00Z', sent_at: null, error: null, hold_reason: null, manual: false, account: false, tried: false, waiting: false, stopped: false, awx_ref: null };
+  const acts = (o: object, role: Role) => { const m = JSON.stringify(REGISTRY['/staff/payouts']!.build({ role, id: undefined, q: {}, me: 'me' } as never, { p: [{ ...y, ...o }] })); return [...m.matchAll(/"do":"(\w+)"/g)].map((x) => x[1]); };
+  assert.deepEqual(acts({}, 'finance'), ['payout_manual', 'payout_hold']);
+  assert.deepEqual(acts({ waiting: true }, 'admin'), ['payout_hold']);
+  assert.deepEqual(acts({ tried: true, status: 'failed', awx_ref: 'r1' }, 'finance'), ['payout_hold']);
+  assert.deepEqual(acts({ tried: true, status: 'failed', awx_ref: 'r1' }, 'admin'), ['payout_hold', 'payout_awx_release']);
+  assert.deepEqual(acts({ stopped: true, status: 'sent', awx_ref: 't1' }, 'admin'), ['payout_awx_release']);
+  assert.deepEqual(acts({ status: 'sent' }, 'admin'), []);
 });

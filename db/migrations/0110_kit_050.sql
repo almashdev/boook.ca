@@ -188,7 +188,7 @@ end $$;
 
 create function app.payout_awx_blocked(p_id uuid) returns void language sql security definer set search_path = pg_catalog, pg_temp as $$
   insert into app.todo (title, due, priority, source)
-  select format('The approved payout for %s is not sent: the payment behind it was refunded or is disputed. Hold it or cancel it on Payouts.', o.reference), current_date, 1, 'payout_failed:' || o.id::text || ':payment'
+  select format('The approved payout for %s is not sent: the payment behind it was refunded or is disputed. Hold it on Payouts.', o.reference), current_date, 1, 'payout_failed:' || o.id::text || ':payment'
     from app.payout o where o.id = p_id and not exists (select 1 from app.todo t where t.source = 'payout_failed:' || p_id::text || ':payment')
 $$;
 select pg_temp.patch_fn('app.payout_awx_claim(uuid)'::regprocedure,
@@ -207,8 +207,9 @@ begin
   update app.payout set status = 'failed', claimed_at = null, updated_at = now(), error = coalesce(error, 'The run stopped before Airwallex answered')
    where status = 'sending' and request_id is not null and transfer_id is null and claimed_at < now() - interval '1 hour' and (attempts >= 5 or not v_on or approved_at is null);
   insert into app.todo (title, due, priority, source)
-  select format(case when o.status = 'sent' then 'The payout for %s was sent but is not paid. Look at the transfer in Airwallex before anything is sent again.'
-      else 'The payout for %s was tried and Airwallex may hold it. Do not pay it by hand: release and approve it with Airwallex payouts on, and the first try is looked up. Or cancel it after a look in Airwallex.' end, o.reference),
+  select format(case when o.awx_status in ('APPROVAL_REJECTED', 'APPROVAL_BLOCKED', 'APPROVAL_RECALLED') and o.status = 'sent' then 'The payout for %s was not approved in Airwallex. Approve the transfer there. Or cancel it there, then an Admin presses Take it off Airwallex on Payouts.'
+      when o.status = 'sent' then 'The payout for %s was sent but is not paid. Look at the transfer in Airwallex before anything is sent again.'
+      else 'The payout for %s was tried and Airwallex may hold it. Do not pay it by hand: with Airwallex payouts on, send it again and approve it, and the first try is looked up. Or an Admin looks in Airwallex, then presses Take it off Airwallex on Payouts.' end, o.reference),
       current_date, 1, 'payout_failed:' || o.id::text || case when o.status = 'sent' then ':unpaid' else ':unsure' end
     from app.payout o
    where o.request_id is not null
@@ -260,6 +261,63 @@ create trigger payout_todos_over after update of status, awx_status, transfer_id
 
 revoke all on function app.payout_awx_fit(jsonb), app.payout_awx_refused(uuid), app.payout_awx_watch(), app.payout_awx_blocked(uuid), app.payout_todos_close(uuid), app.payout_todos_over() from public, anon, authenticated;
 grant execute on function app.payout_awx_fit(jsonb), app.payout_awx_refused(uuid), app.payout_awx_watch(), app.payout_awx_blocked(uuid), app.payout_todos_close(uuid) to service_role;
+
+-- Boook: the To dos name the buttons the pages have (Send again on Payouts, Approve on the Admin's Payouts page).
+select pg_temp.patch_fn('app.payout_awx_result(uuid, jsonb)'::regprocedure, $old$Check the bank details, then release it.$old$, $new$Check the bank details, then press Send again on Payouts and approve it.$new$);
+select pg_temp.patch_fn('app.payout_awx_result(uuid, jsonb)'::regprocedure, $old$Release it to send again after approval.$old$, $new$Press Send again on Payouts, then approve it.$new$);
+
+-- One payout never has two ways out. Tried at Airwallex with no answer: Airwallex may hold the transfer. Approved with the switch
+-- on: the next run sends it. Neither is recorded as paid by hand, asked for by hand, sent through the other payout account, or
+-- freed by voiding its statement.
+create function app.payout_awx_tried(y app.payout) returns boolean language sql immutable set search_path = pg_catalog, pg_temp as $$
+  select y.request_id is not null and y.transfer_id is null and y.status in ('pending', 'held', 'failed', 'sending') $$;
+create function app.payout_awx_waiting(y app.payout) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select y.status = 'pending' and y.approved_at is not null and (select on_ from app.payout_switch) $$;
+select pg_temp.patch_fn('app.d_payout_manual(jsonb)'::regprocedure, $old$  update app.payout set status = 'sent',$old$,
+  $new$  select * into y from app.payout where id = (p ->> 'id')::uuid for update;
+  if app.payout_awx_tried(y) then raise exception 'Airwallex may already hold this payout, so it is not paid by hand. Send it again and approve it, and the first try is looked up. Or an Admin looks in Airwallex and takes it off Airwallex.' using errcode = 'P0001'; end if;
+  if app.payout_awx_waiting(y) then raise exception 'This payout is approved and goes out through Airwallex. To pay it by hand, hold it first.' using errcode = 'P0001'; end if;
+  update app.todo set done_at = now() where ref = 'payout_manual:' || y.id and done_at is null;
+  update app.payout set status = 'sent',$new$);
+select pg_temp.patch_fn('app.payouts_waiting()'::regprocedure, $old$where o.status = 'pending' and o.eligible_at <= now()$old$,
+  $new$where o.status = 'pending' and o.eligible_at <= now() and not app.payout_awx_tried(o) and not ((select on_ from app.payout_switch) and app.payout_bank_of(o.party_id) is not null)$new$);
+select pg_temp.patch_fn('app.payout_hand_todo_retire()'::regprocedure, $old$  return new;$old$,
+  $new$  update app.todo set done_at = now() where ref = 'payout_manual:' || new.id::text and done_at is null;
+  return new;$new$);
+select pg_temp.patch_fn('app.payout_claim(integer)'::regprocedure, $old$       and a.payouts_enabled$old$, $new$       and a.payouts_enabled and o.request_id is null$new$);
+select pg_temp.patch_fn('app.d_statement_void(jsonb)'::regprocedure, $old$from app.payout where id = s.payout_id;$old$, $new$from app.payout where id = s.payout_id for update;
+  if app.payout_awx_tried(y) then raise exception 'Airwallex may already hold its payout. An Admin looks in Airwallex and takes it off Airwallex on Payouts first.' using errcode = 'P0001'; end if;$new$);
+
+-- An Admin takes a payout off Airwallex after a look there: one that was tried and has no transfer with its request id, or one
+-- whose transfer was not approved in Airwallex and is canceled there. It then waits as a new payout does, under a new request id.
+create function app.payout_awx_stopped(y app.payout) returns boolean language sql immutable set search_path = pg_catalog, pg_temp as $$
+  select y.status = 'sent' and y.transfer_id not like 'manual:%' and coalesce(y.awx_status, '') in ('APPROVAL_REJECTED', 'APPROVAL_BLOCKED', 'APPROVAL_RECALLED') $$;
+create function app.d_payout_awx_release(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare y app.payout;
+begin
+  if not exists (select 1 from app.staff where id = app.me() and active and (owner or role = 'admin')) then raise exception 'This is for administrators.' using errcode = '42501'; end if;
+  select * into y from app.payout where id = (p ->> 'id')::uuid for update;
+  if y.id is null then raise exception 'That payout was not found.' using errcode = 'P0001'; end if;
+  if y.status = 'sending' then raise exception 'The site is sending it right now. Try again in an hour.' using errcode = 'P0001'; end if;
+  if not app.payout_awx_tried(y) and not app.payout_awx_stopped(y) then raise exception 'This payout cannot be taken off Airwallex.' using errcode = 'P0001'; end if;
+  if coalesce(p ->> 'checked', '') <> 'true' then
+    if y.transfer_id is not null then raise exception 'Cancel the transfer % in Airwallex first, then tick the box.', y.transfer_id using errcode = 'P0001'; end if;
+    raise exception 'Check in Airwallex that no transfer has the request id % first, then tick the box.', y.request_id using errcode = 'P0001';
+  end if;
+  update app.payout set status = 'pending', transfer_id = null, sent_at = null, awx_status = null, request_id = null, awx_gen = awx_gen + 1, attempts = 0, claimed_at = null, error = null,
+      approved_by = null, approved_at = null, bank_id = null, held_by = null, hold_reason = null, updated_at = now() where id = y.id;
+  perform app.payout_todos_close(y.id);
+  insert into app.audit_log (actor, action, subject, detail) values (app.me()::text, 'payout.airwallex_release', y.id::text, jsonb_build_object('request_id', y.request_id, 'transfer_id', y.transfer_id, 'amount_cents', y.amount_cents));
+  perform app.live_bump(array['payouts']);
+  return jsonb_build_object('id', y.id);
+end $$;
+select pg_temp.patch_fn('app.s_payouts(jsonb)'::regprocedure, $old$'hold_reason', y.hold_reason, $old$,
+  $new$'hold_reason', y.hold_reason, 'tried', app.payout_awx_tried(y), 'waiting', app.payout_awx_waiting(y), 'stopped', app.payout_awx_stopped(y),
+      'awx_ref', case when app.payout_awx_tried(y) then y.request_id when app.payout_awx_stopped(y) then y.transfer_id end, $new$);
+select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $old$    when 'admin_do:payout_approve' then return app.d_payout_approve(p);$old$, $new$    when 'admin_do:payout_approve' then return app.d_payout_approve(p);
+    when 'admin_do:payout_awx_release' then return app.d_payout_awx_release(p);$new$);
+revoke all on function app.payout_awx_tried(app.payout), app.payout_awx_waiting(app.payout), app.payout_awx_stopped(app.payout), app.d_payout_awx_release(jsonb) from public, anon, authenticated;
+grant execute on function app.payout_awx_tried(app.payout), app.payout_awx_waiting(app.payout), app.payout_awx_stopped(app.payout), app.d_payout_awx_release(jsonb) to service_role;
 
 -- ================================================================ 4. a card payment that cannot open
 -- The card processor refused to open a payment (kit 0.50; reference platform REQ-1290). After platform.sql.tmpl and

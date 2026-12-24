@@ -403,6 +403,7 @@ export interface Functions {
   d_partner_update: { p: unknown };
   d_payment_manual: { p: unknown };
   d_payout_approve: { p: unknown };
+  d_payout_awx_release: { p: unknown };
   d_payout_bank_verify: { p: unknown };
   d_payout_hold: { p: unknown };
   d_payout_manual: { p: unknown };
@@ -687,6 +688,9 @@ export interface Functions {
   payout_awx_no_key: {  };
   payout_awx_refused: { p_id: unknown };
   payout_awx_result: { p_id: unknown; p: unknown };
+  payout_awx_stopped: { y: unknown };
+  payout_awx_tried: { y: unknown };
+  payout_awx_waiting: { y: unknown };
   payout_awx_watch: {  };
   payout_bank_of: { p_party: unknown };
   payout_bank_submit: { p_party: unknown; p: unknown };
