@@ -62,7 +62,7 @@ export function useAction(setMsg: (m: Msg) => void) {
 
 export function KV({ k, v }: { k: string; v: string }) {
   const { c } = useTheme();
-  return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m, paddingVertical: 2 }}><Text style={{ color: c.text2, flexShrink: 1 }}>{nice(k)}</Text><Text style={{ color: c.text, fontWeight: '600', textAlign: 'right', flexShrink: 1 }}>{nice(v)}</Text></View>;
+  return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m, paddingVertical: 2 }}><Text style={{ color: c.text2, flexShrink: 1 }}>{nice(k)}</Text><Text style={{ color: c.text, fontWeight: '600', textAlign: 'right', flexShrink: v.length < 14 ? 0 : 1 }}>{nice(v)}</Text></View>;
 }
 export { Choose as Chips } from '../../ui';
 export function Stars({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {

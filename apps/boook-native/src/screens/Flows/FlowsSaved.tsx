@@ -5,14 +5,14 @@ import type { Card } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
 import { Loaded, useLoad } from './parts';
 import { compareRows, plural, savedList } from './logic';
-import { toggleSaved, useSaved } from './saved';
+import { toggleSaved, useSaved, useSavedOnAccount } from './saved';
 
 const COL = 170, HEAD = 104;
 // /saved: the saved places side by side, and the list as a link. Opened from a link someone sent (?s=), it shows theirs.
 export function FlowsSaved({ s }: { s?: string }) {
   const { c } = useTheme();
   const go = useGo();
-  const mine = useSaved(), shared = s ? savedList(s.split(',')) : null, slugs = shared ?? mine;
+  const mine = useSaved(), kept = useSavedOnAccount(), shared = s ? savedList(s.split(',')) : null, slugs = shared ?? mine;
   const load = useLoad(() => (slugs.length ? flows.savedCards(slugs) : Promise.resolve({ ok: true as const, data: { cards: [] as Card[] } })), [slugs.join(',')]);
   return (
     <Loaded s={load}>{(d) => {
@@ -47,7 +47,7 @@ export function FlowsSaved({ s }: { s?: string }) {
                 </View>))}
             </View>
           </ScrollView>
-          {shared ? null : <P quiet>Sign in and your list is kept on your account.</P>}
+          {shared ? null : <P quiet>{kept ? 'Your list is kept on your account.' : 'Sign in and your list is kept on your account.'}</P>}
         </Screen>);
     }}</Loaded>
   );

@@ -117,9 +117,9 @@ export function DateField({ label, value, min, taken, onChange }: { label: strin
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressy onPress={() => move(-1)} label="Previous month"><Text style={{ color: c.ink, fontSize: 24, paddingHorizontal: space.l }}>‹</Text></Pressy>
+            <Pressy onPress={() => move(-1)} label="Previous month"><Text style={{ color: c.ink, fontSize: 24, minWidth: HIT, minHeight: HIT, lineHeight: HIT, textAlign: 'center' }}>‹</Text></Pressy>
             <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{monthTitle(ym[0], ym[1])}</Text>
-            <Pressy onPress={() => move(1)} label="Next month"><Text style={{ color: c.ink, fontSize: 24, paddingHorizontal: space.l }}>›</Text></Pressy>
+            <Pressy onPress={() => move(1)} label="Next month"><Text style={{ color: c.ink, fontSize: 24, minWidth: HIT, minHeight: HIT, lineHeight: HIT, textAlign: 'center' }}>›</Text></Pressy>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <Text key={i} style={{ width: '14.28%', textAlign: 'center', color: c.text2, fontSize: type.small }}>{d}</Text>)}
