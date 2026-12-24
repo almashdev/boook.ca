@@ -1,0 +1,24 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ASK_PERSON, chatAnswer, QUICK, type ChatFacts } from './chat-answers.ts';
+
+const f: ChatFacts = { checkIn: '16:00', checkOut: '11:00', tiers: [{ days_before: 14, refund_pct: 100 }, { days_before: 7, refund_pct: 50 }, { days_before: 0, refund_pct: 0 }], feeTiers: [{ from: 1, to: 1, pct: 35 }, { from: 11, to: null, pct: 15 }] };
+const place = { title: 'Harbour Loft', price_cents: 20000, price_unit: 'night', max_guests: 4, category: 'property', is_sample: false, check_in_time: '15:00', check_out_time: null, amenities: ['wifi', 'parking'], house_rules: 'No smoking. Small dogs are welcome.', cleaning_fee_cents: 9000 };
+
+test('every chip has an answer from the settings', () => { for (const q of QUICK) assert.ok(chatAnswer(q, f), q); });
+test('figures come from the settings and the place, never from the words', () => {
+  assert.match(chatAnswer('what time is check in?', f)!, /from 4:00 p\.m\. and check-out is by 11:00 a\.m\./);
+  assert.match(chatAnswer('What time can I arrive?', { ...f, place })!, /Harbour Loft is from 3:00 p\.m\./);
+  assert.match(chatAnswer('Can I cancel?', f)!, /a full refund when you cancel 14 days or more before check-in and 50% back when you cancel 7 days/);
+  assert.match(chatAnswer('how much is it', { ...f, place })!, /from \$200 per night, plus a cleaning fee of \$90/);
+  assert.match(chatAnswer('Do you manage my condo?', f)!, /35% .* 15% for 11 or more/);
+  assert.equal(chatAnswer('Are dogs ok?', { ...f, place }), 'The house rules of Harbour Loft say: Small dogs are welcome.');
+  assert.match(chatAnswer('is there parking', { ...f, place })!, /has parking/);
+});
+test('a fact we do not have goes to a person', () => {
+  assert.equal(chatAnswer('Are dogs ok?', { ...f, place: { ...place, house_rules: null } }), null);
+  assert.equal(chatAnswer('Parking?', { ...f, place: { ...place, amenities: [], house_rules: null } }), null);
+});
+test('a problem, a refund, a stay in progress or a wish for a person goes to a person', () => {
+  for (const q of [ASK_PERSON, 'I want a refund for the deposit', 'I am locked out and check-in was at 4', 'What is the price of my booking BK-10001?', 'the parking gate is not working', 'Is the piano tuned?', '']) assert.equal(chatAnswer(q, f), null, q);
+});

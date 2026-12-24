@@ -18,6 +18,7 @@ export async function GET(req: Request): Promise<Response> {
     const w = r && weekEnd(a, b);
     const week = w ? await rpc<QuoteLines | null>('quote_public', { p_slug: slug, p_in: a, p_out: w, p_guests: g }).catch(() => null) : null;
     if (r) r.nudge = nudgeFor(a, b, r as unknown as QuoteLines, week);
+    if (r && r.free === false) r.open = await rpc('next_open_dates', { p_slug: slug, p_in: a, p_out: b }).catch(() => []);
     return r ? Response.json(r, { headers: { 'cache-control': 'no-store' } }) : Response.json({ error: 'not found' }, { status: 404 });
   } catch (e) { return Response.json({ error: e instanceof DbRefusal ? e.message : 'The price could not be worked out. Please try again.' }, { status: 400 }); }
 }

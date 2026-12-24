@@ -24,6 +24,7 @@ const SAMPLE = {
   partner_welcome: { name: 'Paula <b>Guest</b>', portal: '/partners/portal/x/y', link: '/r/paula1234' },
   notice_digest: { name: 'Gina <b>Guest</b>', weekly: true, items: [['Line <two>', 'https://boook.ca/account']] },
   chat_reply_visitor: { name: 'Pat <b>Guest</b>', body: 'Line <two>', page: '/book' }, chat_transcript: { name: 'Pat', lines: [['Pat', 'Do you allow dogs?'], ['Gwen', 'Line <two>']] },
+  dates_open: { listing: 'Test <two> Loft', location: 'King West', checkIn: '2026-12-01', checkOut: '2026-12-04', url: '/book/test-loft?from=2026-12-01&to=2026-12-04', stopUrl: '/api/date-watch/stop?t=abc' },
   ...Object.fromEntries((NOTICE_CODES ).map((k) => [k, { name: 'Olga <b>Guest</b>', title: 'Your statement for October 2026 is ready', body: 'Line <two>', url: '/owner/statements/x', facts: [['Amount for you', '$404.50']], note: 'Line <two>' }]))
 } as Record<Code, unknown>;
 const OTHER_BRANDS = /carmacars|almash|zillions|cleanguys|adrunners|tokenrocket|piggybank|buyback|ajar/i;

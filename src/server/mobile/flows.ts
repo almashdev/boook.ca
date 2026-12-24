@@ -89,6 +89,7 @@ export const HANDLERS: Record<string, Handler> = {
       const w = r && weekEnd(a, b);
       const week = w ? await rpc<QuoteLines | null>('quote_public', { p_slug: c.id, p_in: a, p_out: w, p_guests: g }).catch(() => null) : null;
       if (r) r.nudge = nudgeFor(a, b, r as unknown as QuoteLines, week);
+      if (r && r.free === false) r.open = await rpc('next_open_dates', { p_slug: c.id, p_in: a, p_out: b }).catch(() => []);
       return r ? json({ ok: true, data: r }) : fail('not_found', 'This place is not available.', 404);
     } catch (e) { return fail('bad_request', e instanceof DbRefusal ? e.message : 'The price could not be worked out. Please try again.', 400); }
   },
