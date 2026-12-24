@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { breadcrumbs } from '@almash/kit/seo';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
-import { CardGrid, Crumbs, KindTabs, Shell } from '@/features/supply/ui';
+import { CardGrid, Crumbs, KindTabs, FindShell } from '@/features/supply/ui';
 import { CREDIT, descriptionOf, KINDS, kindOf, REGIONS, titleOf } from '@/features/supply/words';
 import { SITE } from '@/lib/site-seo';
 import { findList, findRegions, findTowns } from '@/server/supply';
@@ -29,7 +29,7 @@ export async function generateMetadata(p: Props): Promise<Metadata> {
 export default async function FindPage(p: Props) {
   const d = await load(p), { words, found, page } = d;
   const trail: Array<[string, string?]> = [['Home', '/'], ['Local businesses', '/find'], ...(d.region ? [[words.plural, `/find/${words.path}`] as [string, string]] : []), ...(d.town ? [[REGIONS[d.region!]!, `/find/${words.path}/${d.region!.toLowerCase()}`] as [string, string]] : []), [d.town ? found.town ?? d.town : d.region ? d.where : words.plural]];
-  return (<Shell>
+  return (<FindShell>
     <JsonLd nodes={[breadcrumbs(SITE, trail.map(([n, h]) => (h ? [n, h] : [n]) as [string, string]), d.path)]} />
     <Crumbs trail={trail} />
     <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{words.plural} in {d.where}</h1>
@@ -41,5 +41,5 @@ export default async function FindPage(p: Props) {
       <ul className="grid gap-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 text-sm">{d.places.map((x) => { const slug = 'slug' in x ? `${d.region!.toLowerCase()}/${x.slug}` : x.region.toLowerCase(), name = 'slug' in x ? x.town : REGIONS[x.region] ?? x.region; return <li key={slug}><Link prefetch={false} href={`/find/${words.path}/${slug}`} className="underline">{name}</Link> <span className="text-gray-600">{x.n}</span></li>; })}</ul></section>}
     <p className="mt-10"><Link href="/post-a-listing" className="underline font-medium">Do you rent one out? Add your listing for free.</Link></p>
     <p className="text-xs text-gray-600 mt-10">{CREDIT}</p>
-  </Shell>);
+  </FindShell>);
 }

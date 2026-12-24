@@ -4,8 +4,8 @@ import { cache } from 'react';
 import { breadcrumbs, type Node } from '@almash/kit/seo';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
-import { ClaimForm, RequestForm } from '@/features/supply/forms';
-import { CardGrid, Chips, Crumbs, Shell } from '@/features/supply/ui';
+import { ClaimForm, DatesForm } from '@/features/supply/forms';
+import { CardGrid, Chips, Crumbs, FindShell } from '@/features/supply/ui';
 import { CREDIT, descriptionOf, KINDS, offerWord, placeText, priceText, REGIONS, styleWord, titleOf, type PublicKind } from '@/features/supply/words';
 import { SITE } from '@/lib/site-seo';
 import { businessPage, findList } from '@/server/supply';
@@ -26,7 +26,7 @@ export default async function BusinessPage({ params }: Props) {
   const trail: Array<[string, string?]> = [['Home', '/'], ['Local businesses', '/find'], [words.plural, `/find/${words.path}`], [REGIONS[b.region] ?? b.region, `/find/${words.path}/${region}`], ...(b.town && b.town_slug ? [[b.town, `/find/${words.path}/${region}/${b.town_slug}`] as [string, string]] : []), [b.name]];
   const node: Node = { '@type': first === 'stay' ? 'LodgingBusiness' : 'LocalBusiness', name: b.name, url: `${SITE.origin}/find/b/${b.slug}`, address: { '@type': 'PostalAddress', ...(b.town ? { addressLocality: b.town } : {}), addressRegion: b.region, addressCountry: 'CA' }, ...(b.website ? { sameAs: [b.website] } : {}) };
   const taken = b.items.filter((i) => i.single && i.taken.length), today = new Date().toISOString().slice(0, 10);
-  return (<Shell>
+  return (<FindShell>
     <JsonLd nodes={[breadcrumbs(SITE, trail.map(([n, h]) => (h ? [n, h] : [n]) as [string, string]), `/find/b/${b.slug}`), node]} />
     <Crumbs trail={trail} />
     <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-2 [overflow-wrap:anywhere]">{b.name}</h1>
@@ -47,10 +47,10 @@ export default async function BusinessPage({ params }: Props) {
         {taken.map((i) => <p key={i.id} className="text-sm text-gray-600">Taken{b.items.length > 1 ? ` (${i.title})` : ''}: {i.taken.filter(([, to]) => to > today).slice(0, 12).map(([from, to]) => { const last = new Date(Date.parse(`${to}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10); return from === last ? day(from) : `${day(from)} to ${day(last)}`; }).join(', ')}.</p>)}
         {b.website && <p><a href={b.website} rel="nofollow noopener ugc" target="_blank" className="underline font-medium">Visit their own website</a></p>}
       </section>
-      <section aria-label="Ask for dates"><h2 className="text-2xl font-semibold mb-3">Ask for your dates</h2><RequestForm items={b.items.map((i) => ({ id: i.id, title: i.title === b.name ? KINDS[i.kind as PublicKind].plural : i.title }))} stay={first === 'stay'} /></section>
+      <section aria-label="Ask for dates"><h2 className="text-2xl font-semibold mb-3">Ask for your dates</h2><DatesForm items={b.items.map((i) => ({ id: i.id, title: i.title === b.name ? KINDS[i.kind as PublicKind].plural : i.title }))} stay={first === 'stay'} /></section>
     </div>
     {near.length > 0 && <section className="mb-12"><h2 className="text-2xl font-semibold mb-4">Similar ones nearby</h2><CardGrid items={near} /></section>}
     {!b.claimed && <section className="border border-gray-200 p-5 mb-8"><h2 className="text-xl font-semibold mb-1">Is this your business?</h2><p className="text-gray-700 mb-4">We made this page from public facts. {b.name} does not manage it yet. Take it over to add photos, prices and your calendar, or ask us to remove it. Both are free.</p><ClaimForm slug={b.slug} /></section>}
     {b.from_map && <p className="text-xs text-gray-600">{CREDIT}{b.checked_at ? ` Checked ${day(b.checked_at)}.` : ''}</p>}
-  </Shell>);
+  </FindShell>);
 }

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { breadcrumbs } from '@almash/kit/seo';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
-import { Crumbs, KindTabs, Shell } from '@/features/supply/ui';
+import { Crumbs, KindTabs, FindShell } from '@/features/supply/ui';
 import { CREDIT, KINDS, REGIONS, type PublicKind } from '@/features/supply/words';
 import { SITE } from '@/lib/site-seo';
 import { findRegions } from '@/server/supply';
@@ -14,7 +14,7 @@ export const revalidate = 600;
 export default async function FindHub() {
   const kinds = Object.keys(KINDS) as PublicKind[];
   const counts = await Promise.all(kinds.map((k) => findRegions(k).catch(() => [])));
-  return (<Shell>
+  return (<FindShell>
     <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Local businesses']], '/find')]} />
     <Crumbs trail={[['Home', '/'], ['Local businesses']]} />
     <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-4">Local stays, boats and chauffeurs in Canada</h1>
@@ -27,5 +27,5 @@ export default async function FindHub() {
       </section>))}</div>
     <p className="mt-10"><Link href="/post-a-listing" className="underline font-medium">Do you rent one of these out? Add your listing for free.</Link></p>
     <p className="text-xs text-gray-600 mt-10">{CREDIT}</p>
-  </Shell>);
+  </FindShell>);
 }

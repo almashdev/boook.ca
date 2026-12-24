@@ -6,7 +6,7 @@ const chip = 'inline-block bg-[#F5F3F0] border border-gray-200 px-2 py-1 text-xs
 export const Chips = ({ keys }: { keys: string[] }) => (keys.length ? <ul className="flex flex-wrap gap-1.5">{keys.map((k) => <li key={k} className={chip}>{offerWord(k)}</li>)}</ul> : null);
 
 /** One listing. A listing of an Ajar member opens on Ajar, where its calendar and its requests are. */
-export function ListingCard({ c }: { c: Card }) {
+export function LocalCard({ c }: { c: Card }) {
   const price = priceText(c.price_cents, c.price_unit), title = c.title === c.business ? c.business : c.title;
   const inside = (<>
     {c.photo && (
@@ -22,7 +22,7 @@ export function ListingCard({ c }: { c: Card }) {
   const box = 'block h-full bg-white border border-gray-200 hover:border-[#0A0A0A] transition-colors duration-150';
   return c.url ? <a href={c.url} className={box}>{inside}</a> : <Link href={`/find/b/${c.slug}`} prefetch={false} className={box}>{inside}</Link>;
 }
-export const CardGrid = ({ items }: { items: Card[] }) => <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((c) => <li key={c.id}><ListingCard c={c} /></li>)}</ul>;
+export const CardGrid = ({ items }: { items: Card[] }) => <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((c) => <li key={c.id}><LocalCard c={c} /></li>)}</ul>;
 
 export function KindTabs({ on }: { on?: PublicKind }) {
   return (<nav aria-label="What are you looking for" className="flex flex-wrap gap-2 mb-8">{(Object.keys(KINDS) as PublicKind[]).map((k) => (
@@ -31,4 +31,4 @@ export function KindTabs({ on }: { on?: PublicKind }) {
 export function Crumbs({ trail }: { trail: Array<[string, string?]> }) {
   return (<nav aria-label="Breadcrumb" className="text-sm text-gray-600 mb-6">{trail.map(([name, href], i) => <span key={name}>{i > 0 && ' / '}{href ? <Link href={href} className="underline">{name}</Link> : <span aria-current="page" className="text-[#0A0A0A]">{name}</span>}</span>)}</nav>);
 }
-export const Shell = ({ children }: { children: React.ReactNode }) => <div className="min-h-dvh bg-white pt-24 pb-16"><div className="container mx-auto px-6 max-w-5xl">{children}</div></div>;
+export const FindShell = ({ children }: { children: React.ReactNode }) => <div className="min-h-dvh bg-white pt-24 pb-16"><div className="container mx-auto px-6 max-w-5xl">{children}</div></div>;

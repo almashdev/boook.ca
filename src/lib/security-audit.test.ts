@@ -82,7 +82,7 @@ test('uploads: every customer upload counts against the customer\'s hourly limit
   assert.match(read('src/server/files.ts'), /rate_check', \{ p_key: `upload:\$\{customerId\}`[^\n]*\.catch\(\(\) => false\)/);
   const routes = files('src/app/api', /route\.ts$/).filter((f) => !f.startsWith('src/app/api/staff/') && /saveUpload\(/.test(read(f)));
   assert.ok(routes.length >= 5);
-  for (const f of routes) assert.equal(read(f).match(/saveUpload\(/g)!.length, read(f).match(/saveUpload\([^;]*?, g\.id\)/g)?.length ?? 0, f);
+  for (const f of routes) assert.equal(read(f).match(/saveUpload\(/g)!.length, read(f).match(/saveUpload\([^;]*?, g\.id(?:, true)?\)/g)?.length ?? 0, f);
 });
 
 test('3: there is no SAML anywhere (staff sign in through the hub with signed EdDSA tokens)', () => {

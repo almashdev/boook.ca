@@ -12,7 +12,7 @@ const dark = "py-3 px-6 bg-[#0A0A0A] text-white font-medium disabled:opacity-50 
 const okMail = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.trim())
 type State = "idle" | "sending" | "sent"
 
-export function RequestForm({ items, stay }: { items: Array<{ id: string; title: string }>; stay: boolean }) {
+export function DatesForm({ items, stay }: { items: Array<{ id: string; title: string }>; stay: boolean }) {
   const [f, setF] = useState({ item: items[0]?.id ?? "", from: "", to: "", guests: "2", name: "", email: "", phone: "", message: "" })
   const [state, setState] = useState<State>("idle"), [problem, setProblem] = useState(""), [number, setNumber] = useState("")
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })

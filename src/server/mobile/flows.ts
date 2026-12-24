@@ -12,7 +12,8 @@ import { capture, cleanInput, FormProblem } from '../capture';
 import { openRoles, CENTRAL } from '../careers';
 import { clientIp, env, isProduction, origin, rateIp } from '../env';
 import { unsubscribeValid } from '../mail';
-import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
+import { bookCards } from '../book-cards';
+import { gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
 import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from '../stays';
 import { settleCard } from '../actions/pay';
 import type { Ctx, Handler } from './kit';
@@ -63,12 +64,12 @@ export const HANDLERS: Record<string, Handler> = {
     return json({ ok: true, data: { contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name } });
   },
   // /book: the same list the page gives the marketplace (one photo a card)
-  'GET /book': async () => {
-    const [listings, s] = await Promise.all([catalogue().catch(() => null), settings()]);
-    if (!listings) return fail('refused', 'The places could not be loaded. Pull down to try again.', 503);
-    const cards = listings.map((l) => ({ slug: l.slug, category: l.category, title: l.title, location: l.location, market: l.market, description: l.description, price_cents: l.price_cents, price_unit: l.price_unit,
-      max_guests: l.max_guests, images: l.images.slice(0, 1).map(abs), available: l.available, is_sample: l.is_sample }));
-    return json({ ok: true, data: { listings: cards, categories: s.categories, has_samples: cards.some((x) => x.is_sample) } });
+  // `all=1`: an app that opens a card's own link, so it gets the local businesses and the car fleet too
+  'GET /book': async ({ url }) => {
+    const b = await bookCards().catch(() => null);
+    if (!b) return fail('refused', 'The places could not be loaded. Pull down to try again.', 503);
+    const cards = b.cards.filter((l) => !l.url || url.searchParams.get('all') === '1').map((l) => ({ ...l, images: l.images.map(abs), is_sample: false, ...(l.url ? { url: abs(l.url) } : {}) }));
+    return json({ ok: true, data: { listings: cards, categories: b.categories, has_samples: false } });
   },
   'GET /book/:id': async ({ id }) => {
     if (!slugOk(id)) return fail('not_found', 'This place is not available.', 404);
