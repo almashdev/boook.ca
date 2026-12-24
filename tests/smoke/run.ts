@@ -503,6 +503,14 @@ async function main() {
     }
     check('no role refusal raised a "Website crash" to-do', crashes() === before);
   }
+  // no text over text, cut off, under 12 px or off the side, on one page of every kind, at 375 and 1440 (scripts/check-text-fit.mjs)
+  { const uid = sql(`select id from app.staff where email = 'admin.widgets@example.test'`), now = Math.floor(Date.now() / 1000);
+    const admin = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'admin', functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
+    for (const [who, cookie, pages] of [['a visitor', '', '/,/book,/book/smoke-loft-one,/owners,/contact,/faq,/stays,/rentals/loft/toronto,/stays/condo/in/canada-ontario-toronto,/notes'], ['a guest', guestCookie, '/account,/account/profile,/account/rewards'], ['an owner', ownerCookie, '/owner,/owner/stays,/owner/statements,/owner/documents'],
+      ['staff', admin, '/staff,/staff/requests,/staff/calendar,/staff/records,/staff/money,/staff/alerts,/admin/settings,/admin/logs']] as const) {
+      const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['scripts/check-text-fit.mjs', pages], { env: { ...process.env, BASE_URL: BASE, CHECK_COOKIE: cookie } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+      check(`${who}: no text overlaps, is cut off or runs off the side at 375 and 1440 (check-text-fit)`, o.code === 0, o.out.slice(0, 2500));
+    } }
   // SMOKE_HOLD=<file>: stop here with the seeded server up, for checks by hand or with a browser script. The file gets a signed-in cookie for every
   // role, the guest and the owner, and the ids of the seeded stay. Ctrl+C ends it.
   if (process.env.SMOKE_HOLD) {
