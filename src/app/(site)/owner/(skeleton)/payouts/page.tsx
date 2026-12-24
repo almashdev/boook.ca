@@ -18,7 +18,7 @@ export default async function OwnerPayouts({ searchParams }: { searchParams: Pro
           <label className="text-sm sm:col-span-2">Name on the account<input name="holder" required minLength={2} maxLength={120} autoComplete="name" className="mt-1 w-full rounded border border-gray-300 px-3 py-2" /></label>
           <label className="text-sm">Institution number (3 digits)<input name="institution_no" required inputMode="numeric" pattern="\d{3}" className="mt-1 w-full rounded border border-gray-300 px-3 py-2" /></label>
           <label className="text-sm">Transit number (5 digits)<input name="transit_no" required inputMode="numeric" pattern="\d{5}" className="mt-1 w-full rounded border border-gray-300 px-3 py-2" /></label>
-          <label className="text-sm sm:col-span-2">Account number (7 to 12 digits)<input name="account_no" required inputMode="numeric" pattern="[0-9 -]{7,16}" autoComplete="off" className="mt-1 w-full rounded border border-gray-300 px-3 py-2" /></label>
+          <label className="text-sm sm:col-span-2">Account number (7 to 12 digits)<input name="account_no" required inputMode="numeric" pattern="[0-9 \-]{7,16}" autoComplete="off" className="mt-1 w-full rounded border border-gray-300 px-3 py-2" /></label>
           <div className="sm:col-span-2"><button className={btnGold}>{bank ? 'Replace bank account' : 'Save bank account'}</button></div>
         </form>
         <p className="text-sm text-gray-600 mt-3">We keep the number encrypted and show only the last four digits. A new account needs our Finance team to verify it before it is used.</p>
