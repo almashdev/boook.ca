@@ -247,7 +247,7 @@ create function app.price_rule_words(r app.price_rule) returns text language sql
     case r.kind when 'season' then to_char(r.start_date, 'FMMon FMDD, YYYY') || ' to ' || to_char(r.end_date, 'FMMon FMDD, YYYY') || case when r.yearly then ', every year' else '' end
       when 'weekend' then 'Weekend nights' when 'length' then 'Stays of ' || r.nights_from || ' nights or more' when 'last_minute' then 'Check-in within ' || r.days || ' days' when 'far_ahead' then 'Check-in ' || r.days || ' days or more away'
       when 'gap' then 'Gaps of up to ' || r.gap_nights || case when r.gap_nights = 1 then ' night' else ' nights' end || ' before another stay; a stay may fill one whatever the minimum' end,
-    case when r.price_cents is not null then app.money(r.price_cents) || ' a night' when r.pct > 0 then trim(to_char(r.pct, 'FM990.0')) || '% more' when r.pct < 0 then trim(to_char(-r.pct, 'FM990.0')) || '% off' when r.pct = 0 then 'No price change' end,
+    case when r.price_cents is not null then app.money(r.price_cents) || ' a night' when r.pct > 0 then trim_scale(r.pct) || '% more' when r.pct < 0 then trim_scale(-r.pct) || '% off' when r.pct = 0 then 'No price change' end,
     case when r.min_nights is not null then 'At least ' || r.min_nights || case when r.min_nights = 1 then ' night' else ' nights' end end,
     case when r.floor_cents is not null then 'Never below ' || app.money(r.floor_cents) || ' a night' end, case when r.ceiling_cents is not null then 'Never above ' || app.money(r.ceiling_cents) || ' a night' end) $$;
 

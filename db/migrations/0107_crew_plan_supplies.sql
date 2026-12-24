@@ -64,6 +64,8 @@ create table app.supply_item (
   created_at timestamptz not null default now()
 );
 create unique index supply_item_once on app.supply_item (coalesce(listing_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(name));
+create index supply_item_listing on app.supply_item (listing_id);
+create index supply_item_counted_by on app.supply_item (counted_by);
 alter table app.supply_item enable row level security;
 revoke all on app.supply_item from public, anon, authenticated;
 grant select on app.supply_item to service_role;
