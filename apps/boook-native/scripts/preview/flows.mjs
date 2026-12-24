@@ -37,7 +37,9 @@ async function at(who, link, store = w.store(who)) {
     },
     async sees(words) { await seen(p.getByText(words)).first().waitFor({ timeout: 10_000 }).catch(async () => { throw new Error(`does not say "${words}". It says: ${(await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(-700)}`); }); return me; },
     async sign() { const box = await seen(p.getByLabel(/signature|sign here/i)).first(); await box.scrollIntoViewIfNeeded(); const r = await box.boundingBox(); await p.mouse.move(r.x + 20, r.y + 60); await p.mouse.down(); for (let i = 1; i < 12; i++) await p.mouse.move(r.x + 20 + i * 14, r.y + 60 + (i % 2 ? -22 : 18)); await p.mouse.up(); return me; },
-    async go(link2) { await p.evaluate((u) => dispatchEvent(new CustomEvent('app-url', { detail: `https://boook.ca${u}` })), link2); await settle(p); return me; },
+    /** A link the phone hands to the app while it is open. */
+    async link(url) { await p.evaluate((u) => dispatchEvent(new CustomEvent('app-url', { detail: u })), url); await settle(p); return me; },
+    go: (path) => me.link(`https://boook.ca${path}`),
     async shot(name) { const back = await whole(p); await p.screenshot({ path: path.join(out, `${name}.png`) }); await back(); return me; },
     async yes(button) { const x = p.locator('#alert button', { hasText: button }); await x.first().waitFor({ timeout: 5000 }); await x.first().click(); await settle(p); return me; },
     close: s.close
@@ -51,9 +53,7 @@ const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const ctx = {};
 export { at, eq, flow, FLOWS, day, ctx, sql, w };
 
-await import('./flows-guest.mjs').then((m) => m.default({ at, eq, flow, day, ctx, sql, w }));
-await import('./flows-owner.mjs').then((m) => m.default({ at, eq, flow, day, ctx, sql, w })).catch((e) => { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; });
-await import('./flows-staff.mjs').then((m) => m.default({ at, eq, flow, day, ctx, sql, w })).catch((e) => { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; });
+for (const part of ['guest', 'owner', 'staff', 'signin']) (await import(`./flows-${part}.mjs`)).default({ at, eq, flow, day, ctx, sql, w });
 for (const [name, run] of Object.entries(FLOWS)) {
   if (only && !only.split(',').some((x) => name.startsWith(x))) continue;
   const people = []; const start = Date.now();

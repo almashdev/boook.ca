@@ -17,9 +17,9 @@ const parity = Object.keys(JSON.parse(readFileSync(path.join(here, '../../parity
 const FILL = {
   '/account/stays/[number]': i.stay && `/account/stays/${i.stay}`, '/admin/listings/[id]': `/admin/listings/${i.listing}`, '/book/[slug]': `/book/${i.slug}`, '/boats/[...slug]': null, '/car-models/[...slug]': null, '/cars/[...slug]': null, '/chauffeur/[...slug]': null,
   '/my-request/[token]': i.request && `/my-request/${i.request}`, '/offer/[token]': i.offer && `/offer/${i.offer}`, '/owner/agreements/[token]': i.agreement && `/owner/agreements/${i.agreement}`, '/owner/properties/[id]': `/owner/properties/${i.property}`, '/owner/properties/[id]/sign': `/owner/properties/${i.property}/sign`,
-  '/owner/statements/[id]': i.statement && `/owner/statements/${i.statement}`, '/pay/card/[id]': `/pay/card/${i.payment}`, '/pay/test/[id]': `/pay/test/${i.payment}`, '/staff/checkins/[id]': i.visit && `/staff/checkins/${i.visit}`, '/staff/requests/[id]': `/staff/requests/${i.booking}`, '/staff/inbox/[id]': `/staff/inbox/${i.thread}`,
+  '/owner/statements/[id]': i.statement && `/owner/statements/${i.statement}`, '/pay/card/[id]': i.payment && `/pay/card/${i.payment}`, '/pay/test/[id]': i.payment && `/pay/test/${i.payment}`, '/staff/checkins/[id]': i.visit && `/staff/checkins/${i.visit}`, '/staff/requests/[id]': `/staff/requests/${i.booking}`, '/staff/inbox/[id]': `/staff/inbox/${i.thread}`,
   '/staff/issues/[id]': `/staff/issues/${i.issue}`, '/staff/leads/[id]': `/staff/leads/${i.lead}`, '/staff/owners/[id]': `/staff/owners/${i.owner}`, '/staff/owners/listing/[id]': `/staff/owners/listing/${i.property}`, '/staff/statements/[id]': i.statement && `/staff/statements/${i.statement}`, '/staff/turnovers/[id]': `/staff/turnovers/${i.turnover}`,
-  '/rentals/[type]/[place]': '/rentals/condo/toronto', '/rentals/[type]/monthly/[place]': '/rentals/condo/monthly/toronto', '/in/[...slug]': '/in/toronto', '/for/[...slug]': null, '/compare/[...slug]': null, '/guide': '/guide',  '/staff/academy/[slug]': `/staff/academy/${'portal-basics'}`, ...JSON.parse(readFileSync(path.join(here, 'examples.json'), 'utf8'))
+  '/rentals/[type]/[place]': '/rentals/condo/toronto', '/rentals/[type]/monthly/[place]': '/rentals/condo/monthly/toronto', '/in/[...slug]': '/in/toronto', '/for/[...slug]': null, '/compare/[...slug]': null, '/guide': '/guide',  '/staff/academy/[slug]': null, ...JSON.parse(readFileSync(path.join(here, 'examples.json'), 'utf8'))
 };
 const WHO = (p) => p.startsWith('/admin') || p === '/break-glass' ? ['admin'] : p.startsWith('/staff') ? ['admin', 'sales', 'guest_support', 'operations', 'finance', 'crew'].filter((r) => allowed(matchPage(p.replace('[id]', 'x').replace('[slug]', 'x')).rule, r)) : p.startsWith('/owner/') || p === '/owner' ? ['owner'] : p.startsWith('/investor') ? ['investor'] : p.startsWith('/partners/portal') ? ['partner'] : p.startsWith('/account') || p.startsWith('/my-request') || p.startsWith('/offer') || p.startsWith('/pay/') ? ['guest'] : ['visitor'];
 const people = String(arg('who', PEOPLE.join(','))).split(','), sizes = String(arg('size', 'iphone')).split(','), only = arg('path');
@@ -28,6 +28,7 @@ const site = await serve({ bundle, target: w.hold.base }), b = await browser(sit
 for (const who of people) {
   const store = w.store(who), pk = store['boook.partner'] && JSON.parse(store['boook.partner']);
   if (pk) FILL['/partners/portal/[id]/[key]'] = `/partners/portal/${pk.id}/${pk.key}`;
+  FILL['/staff/academy/[slug]'] = `/staff/academy/${who === 'crew' ? 'crew-basics' : 'portal-basics'}`;
   // "tabs" is the app as it opens from its icon
   const list = parity.filter((p) => WHO(p).includes(who)).map((p) => ({ route: p, url: p in FILL ? FILL[p] || null : p })).concat(only && only !== 'tabs' ? [] : [{ route: 'tabs', url: '' }]);
   for (const { route, url } of list) {

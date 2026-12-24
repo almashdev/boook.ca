@@ -12,6 +12,7 @@
     "preview:walk": "node scripts/preview/walk.mjs",
     "preview:flows": "node scripts/preview/flows.mjs",
     "preview:roles": "node --experimental-strip-types --no-warnings scripts/preview/roles.mjs",
+    "preview:shots": "node scripts/preview/shots.mjs",
     "preview:open": "node scripts/preview/open.mjs"
   },
   "dependencies": {

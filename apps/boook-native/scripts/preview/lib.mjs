@@ -43,7 +43,7 @@ export function world(holdFile) {
     visit: one('select id from app.checkin_visit limit 1'),
     listing: hold.listing, property: hold.property, booking: hold.booking, stay: hold.stay, lead: hold.lead,
     slug: one(`select slug from app.listing where id = '${hold.listing}'`), offer: one('select token from app.offer order by sent_at desc nulls last limit 1'), request: one('select token from app.booking order by placed_at desc limit 1'),
-    agreement: one(`select token from app.party_agreement where status = 'sent' and owner_id is not null limit 1`), payment: one('select id from app.payment limit 1'), turnover: one('select id from app.turnover limit 1'),
+    agreement: one(`select token from app.party_agreement where status = 'sent' and owner_id is not null limit 1`), payment: one(`select id from app.payment where status in ('created', 'pending') limit 1`), turnover: one('select id from app.turnover limit 1'),
     issue: one('select id from app.stay_issue limit 1'), thread: one('select id from app.chat_thread limit 1'), owner: one('select id from app.owner limit 1'), statement: one(`select id from app.owner_statement where status <> 'void' order by status desc limit 1`)
   };
   return { hold, sql, store, signIn, id };
@@ -58,6 +58,8 @@ export async function browser(preview, onOpen) {
     onOpen?.();
     const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: 'reduce', colorScheme: dark ? 'dark' : 'light', hasTouch: true, serviceWorkers: 'block' });
     await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) if (localStorage.getItem(`secure:${k}`) === null) localStorage.setItem(`secure:${k}`, v); }, store);
+    // pictures from outside the site: a sandbox may not reach them, and waiting for them makes every screen slow
+    if (process.env.OFFLINE) await ctx.route((u) => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname) && /^https?:/.test(u.protocol), (r) => r.abort());
     const page = await ctx.newPage(); const faults = [];
     page.on('pageerror', (e) => faults.push(`thrown: ${String(e.message).slice(0, 200)}`));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|React does not recognize the|Received `%s` for a non-boolean attribute|useNativeDriver/.test(m.text())) faults.push(`console: ${m.text().slice(0, 240)}`); });

@@ -7,6 +7,7 @@ What it proves: every screen opens, has content, fits, and its workflows run aga
 1. Packages: `npm ci --ignore-scripts` in `apps/boook-native`, then the same in this folder. Playwright and a Chromium come from your machine (`NODE_PATH=$(npm root -g)`; `CHROMIUM=/path` when its own is missing).
 2. A seeded local site, from the repo root: `npm run build`, then `SMOKE_HOLD=/tmp/hold.json SMOKE_DB=boook_app SMOKE_PORT=3246 npm run test:smoke`. It stops at "held at". Database settings are the usual PGHOST, PGPORT, PGUSER, PGPASSWORD.
 3. `npm run preview:walk -- --hold /tmp/hold.json` opens every page of parity.json as each kind of person, takes a picture of each and fails on: a thrown error, the error screen, an empty screen, "undefined", "NaN", "[object Object]", a raw date, words off the side, a button or field under 44 points, a web page inside the app.
+   `OFFLINE=1` skips pictures from outside the site (a sandbox that cannot reach them).
    Options: `--who crew,admin`, `--size iphone,ipad,landscape,ipadland,fold`, `--path /owner,/staff`, `--dark`, `--os android`, `--out <folder>`.
 4. `npm run preview:flows -- --hold /tmp/hold.json` does the real work of each person through the screens (request, offer, sign, photos, turnover, inbox, admin) and checks the database after each.
 5. `npm run preview:roles -- --hold /tmp/hold.json` opens every staff page as every role and lists pages that refuse or fail and buttons a role may not press.
