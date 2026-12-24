@@ -44,7 +44,7 @@ export function Shell({ role, current, children }: { role: Role; current: string
           })}
         </nav>
       </header>
-      <main className="portal-main mx-auto max-w-7xl px-4 py-6">{children}</main>
+      <main className="portal-main mx-auto max-w-7xl px-4 pt-6 pb-20">{children}</main>
       <VoiceEnhancer buttonClass="min-h-9 rounded border border-[var(--border)] px-3 text-sm font-semibold" />
       <LiveRefresh />
       <StuckHelp role={role} />

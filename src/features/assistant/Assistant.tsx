@@ -42,7 +42,7 @@ export function Assistant({ route }: { route: string }) {
           </div>}
         </section>
       )}
-      <button type="button" data-testid="assistant-open" className={`fixed z-40 bottom-4 right-4 min-h-11 min-w-11 ${btn} shadow-lg`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Hide" : "Ask"}</button>
+      <button type="button" data-testid="assistant-open" className={`fixed! z-40 bottom-4 right-4 min-h-11 min-w-11 ${btn} shadow-lg`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Hide" : "Ask"}</button>
     </div>
   )
 }

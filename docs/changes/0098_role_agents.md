@@ -14,6 +14,7 @@
 - Backward compatible: the previous image runs on this schema.
 - An agent's message goes only to somebody its item or a read of that item names, and no agent closes a payout, refund or deposit To do. A role sees what its own agent handed back.
 - The kit goes from 0.49.1 to 0.53.0, in the site and in the native app. Its other optional parts (card refusal alerts, emailing a lead from the portal, the waiting chat, sections excused after graduation) are not in this change.
+- Seen on the page and repaired in every staff page: the Report a bug icon was 64 px wide, the assistant's Ask button sat at the left edge below the page instead of in the bottom right corner, and the What's new button had white words on gold.
 - Test: db/tests/59_role_agents.sql, db/tests/99_payouts_airwallex.sql. Schema marker 0100.
 
 ## For staff

@@ -10,7 +10,7 @@ import type { Staff } from '@/server/session';
 export async function AgentsPage({ staff, page, sp }: { staff: Staff; page: '/staff/agents' | '/admin/agents'; sp: { error?: string; ok?: string } }) {
   const d = await agentOverview(staff.id);
   return (<>
-    <Head title="Agents" lead={d.admin ? 'One agent for every staff role. Each does the desk work of its role and gives a person what a person must decide.' : 'The agent of your role. Ask it for desk work: it answers here, and gives a person what a person must decide.'} />
+    <Head title="Agents" />
     <Flash sp={sp} />
     <AgentsPanel d={d} act={agentAct.bind(null, page)} />
   </>);

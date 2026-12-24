@@ -207,5 +207,8 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
 }
 /* the Agents page (REQ-050, kit agents/agents.css) in BOOOK's colours, square corners */
 .akag { --akag-ink: var(--text); --akag-muted: var(--text-2); --akag-surface: var(--bg); --akag-line: var(--line); --akag-radius: 0; --akag-accent: var(--black); --akag-on-accent: var(--white); --akag-bad: #B91C1C; }
-.akag :is(button, input:not([type=hidden]), select, textarea), .akag-note { border-radius: 0; }
+.portal-main .akag :is(button, input:not([type=hidden]), select, textarea), .akag-note { border-radius: 0; }
 .portal-main .akag :is(button, summary) { min-height: 44px; }
+.portal-main .akag :is(h2, h3) { font-weight: 700; }
+/* the pop-up button is gold: black words on it read well */
+.aknew .aknew__ok { color: var(--black); }
