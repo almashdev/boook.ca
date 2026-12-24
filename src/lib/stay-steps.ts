@@ -8,6 +8,14 @@ export interface StayFacts {
   /** an approved change waiting for the guest */
   answer: boolean;
 }
+/** The facts from what the database answers for a stay (account_stay, _ops, _more, _plan), for the site and the app. */
+export function stayFacts(s: { status: string; check_in: string; check_out: string; paid_at?: string | null; signed_at?: string | null; checkin: unknown; offer: { token: string } | null; listing: { check_in_time: string; check_out_time: string } },
+  ops: { id_required: boolean; id_status: string | null } | null, more: { self_check: boolean; can_arrive: boolean; can_leave: boolean; can_review: boolean; review: unknown } | null,
+  plan: { balance_cents: number; offer_token: string | null; reviewed: boolean; in_time: string; out_time: string; asks: Array<{ status: string }> } | null, opens: string): StayFacts {
+  return { status: s.status, check_in: s.check_in, check_out: s.check_out, paid: !!s.paid_at, signed: !!s.signed_at, balance_cents: plan?.balance_cents ?? 0, offer: !!(plan?.offer_token ?? s.offer?.token), id_required: ops?.id_required ?? false, id_status: ops?.id_status ?? null,
+    opens, details_open: !!s.checkin, can_arrive: !!(more?.self_check && more.can_arrive), can_leave: !!(more?.self_check && more.can_leave), can_review: !!more?.can_review, reviewed: plan?.reviewed ?? !!more?.review,
+    in_time: plan?.in_time ?? s.listing.check_in_time, out_time: plan?.out_time ?? s.listing.check_out_time, answer: !!plan?.asks.some((a) => a.status === 'approved') };
+}
 export type StepKey = 'request' | 'offer' | 'sign' | 'pay' | 'id' | 'check_in' | 'stay' | 'check_out' | 'review';
 export type Go = 'offer' | 'id' | 'arrive' | 'leave' | 'review' | 'change' | 'details' | 'browse';
 export interface StayStep { key: StepKey; label: string; state: 'done' | 'now' | 'later' }
@@ -61,4 +69,13 @@ export function arrivalList(f: StayFacts, x: { has_phone: boolean; has_second_co
     { label: 'Add a second contact', done: x.has_second_contact, go: 'contact', need: false },
     { label: `Plan to arrive from ${clock12(f.in_time)}, or ask to come earlier`, done: false, go: 'change', need: false }
   ];
+}
+
+/** What a guest asked to change, in words. */
+export const askWords = (a: { kind: string; want_date: string | null; want_time: string | null }): string => (a.kind === 'extend' ? `Stay to ${day(a.want_date)}` : a.kind === 'early_check_in' ? `Check-in from ${clock12(a.want_time)}` : `Check-out by ${clock12(a.want_time)}`);
+const TIMES = (from: number, to: number) => Array.from({ length: (to - from) * 2 + 1 }, (_, i) => `${String(from + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+/** The half hours before check-in and after check-out a guest may ask for, each with its words. */
+export function askTimes(p: { in_time: string; out_time: string }): { early: Array<[string, string]>; late: Array<[string, string]> } {
+  const say = (t: string): [string, string] => [t, clock12(t)];
+  return { early: TIMES(8, 23).filter((t) => t < p.in_time).map(say), late: TIMES(6, 22).filter((t) => t > p.out_time).map(say) };
 }

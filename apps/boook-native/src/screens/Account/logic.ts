@@ -4,7 +4,7 @@ import type { PropertyForm, Property, Rewards } from '../../api-account.ts';
 export const money = (c: number | null | undefined) => { const v = c || 0; const s = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Math.abs(v) / 100); return v < 0 ? `-${s}` : s; };
 /** A calendar date as the site's owner pages write it: "Nov 8, 2026". */
 export const day = (iso: string | null | undefined) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '');
-export const month = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', timeZone: 'UTC' });
+export const month = (iso: string) => new Date(`${iso.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', timeZone: 'UTC' });
 /** A moment in Toronto time: "Nov 8, 2026, 3:05 p.m." */
 export const dayClock = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' }) : '');
 export const points = (n: number) => n.toLocaleString('en-CA');
@@ -90,10 +90,10 @@ export const checkPrices = (min: string, max: string): Check => {
 /** Which parts of a stay the guest sees, from what the server says is open (the database decides; this only picks sections). */
 export function staySections(status: string, o: { more: boolean; ops: boolean; checkin: boolean }) {
   const open = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(status);
-  return { offer: ['offered', 'accepted'].includes(status), checkin: ['confirmed', 'checked_in'].includes(status), messages: o.more && ['offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed'].includes(status),
+  return { offer: ['offered', 'accepted'].includes(status), checkin: ['confirmed', 'checked_in'].includes(status), messages: o.more && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed'].includes(status),
     secondContact: open, cancel: open, visits: o.checkin };
 }
-export function stayLine(s: { check_in: string; check_out: string; guests: number; total_cents: number }) { return `${s.check_in} to ${s.check_out}, ${plural(s.guests, 'guest')}, ${money(s.total_cents)}`; }
+export function stayLine(s: { check_in: string; check_out: string; guests: number; total_cents: number }) { return `${day(s.check_in)} to ${day(s.check_out)}, ${plural(s.guests, 'guest')}, ${money(s.total_cents)}`; }
 
 /** Pull-down actions (owner: lists do more than refresh). Each list names its own. */
 export const PULL = {
@@ -170,3 +170,14 @@ export const versionLine = (i: { version: number; updated_on: string }) => `Vers
 export function fileSize(n: number | null | undefined): string { return !n ? '' : n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`; }
 /** Sections of the investor library that have something to show. */
 export const shownKinds = <K extends { items: unknown[] }>(kinds: K[] | undefined): K[] => (kinds ?? []).filter((k) => k.items.length > 0);
+
+/** The check-out days a guest may move to: up to two weeks of them, each with the nights it adds. */
+export function nextNights(checkOut: string, max: string): Array<[string, string]> {
+  return Array.from({ length: 14 }, (_, i): [string, string] => { const d = new Date(Date.parse(`${checkOut}T12:00:00Z`) + (i + 1) * 86_400_000).toISOString().slice(0, 10); return [d, `${day(d).replace(/,.*/, '')} (+${i + 1})`]; }).filter(([d]) => d <= max);
+}
+export const shiftMonth = (m: string, n: number): string => { const i = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1 + n; return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`; };
+/** A month as a grid from Sunday: empty places before the first day. */
+export function monthDays(m: string): Array<string | null> {
+  const y = Number(m.slice(0, 4)), n = Number(m.slice(5, 7)), lead = new Date(Date.UTC(y, n - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, n, 0)).getUTCDate();
+  return [...Array<null>(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`)];
+}

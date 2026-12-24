@@ -25,6 +25,14 @@ export interface StayMore { self_check: boolean; can_arrive: boolean; can_leave:
   claims: Array<{ id: string; amount_cents: number; reason: string; status: string; sent_at: string; reply: string | null; paid_cents: number | null }>;
   review: { rating: number; body: string | null; reply: string | null; status: string } | null;
   chat: { id: string; status: string; messages: Array<{ author: string; body: string; at: string; by: string | null }> } | null }
+export interface StayAsk { id: string; kind: 'extend' | 'early_check_in' | 'late_check_out'; what: string; status: string; lines: Array<{ code: string; label: string; amount_cents: number }> | null; amount_cents: number; staff_note: string | null }
+export interface ExtendQuote { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; check_out: string }
+/** What the server worked out for the stay: the steps, the one next thing, what to have ready and what may be asked. */
+export interface StayMoreView { more: StayMore | null; checkin: CheckinVisits | null; steps: Array<{ key: string; label: string; state: 'done' | 'now' | 'later' }>; next: { title: string; body: string; go: string | null; button: string | null } | null;
+  ready: Array<{ label: string; done: boolean; need: boolean }>;
+  plan: { balance_cents: number; offer_token: string | null; guide: boolean; can_ask: boolean; can_ask_early: boolean; max_out: string; asks: StayAsk[]; early: Array<[string, string]>; late: Array<[string, string]> } | null }
+export interface HouseGuideFields { wifi_name: string | null; wifi_password: string | null; parking: string | null; heating: string | null; garbage: string | null; appliances: string | null; shutoffs: string | null; nearby: string | null }
+export interface GuestGuide { listing: string; guide: HouseGuideFields | null }
 export interface CheckinVisits { settings: { enabled: boolean; interval_days: number }; visits: Array<{ id: string; seq: number; status: string; due_on: string; slot_at: string | null; done_at: string | null }>;
   next: { id: string; seq: number; status: string; due_on: string; slot_at: string | null; slots: string[] } | null }
 export interface Notice { id: number; title: string; body: string; url: string | null; urgent: boolean; at: string; read: boolean }
@@ -35,7 +43,11 @@ export interface OwnerStayRow { number: string; listing_id: string; listing: str
   split: { base_cents: number; fee_pct: number; fee_cents: number; owner_cents: number; damage_cents: number } }
 export interface OwnerHome { id: string; name: string | null; email: string; phone: string | null; company: string | null; status: string; fee_pct: number;
   properties: Array<{ id: string; title: string; status: string; review: string; review_note: string | null; slug: string; location: string; cover: string | null; blockers: string[] }>;
-  upcoming: OwnerStayRow[]; month_cents: number; to_sign: Array<{ token: string; title: string; listing: string | null; sent_at: string }>; unread: number; payouts_ready: boolean }
+  upcoming: OwnerStayRow[]; month_cents: number; to_sign: Array<{ token: string; title: string; listing: string | null; sent_at: string }>; unread: number; payouts_ready: boolean; todo: OwnerTodo[] }
+export interface OwnerTodo { key: string; title: string; body: string; button: string; url: string; first: boolean }
+export interface PerfRates { available: number; booked: number; revenue_cents: number; occupancy: number | null; nightly_cents: number | null; per_available_cents: number | null }
+export interface OwnerPerformance { since: string | null; months: unknown[]; properties: Array<{ id: string; title: string }>; total: PerfRates; ahead: PerfRates; rows: Array<{ month: string; now: { revenue_cents: number } | null; before: { revenue_cents: number } | null }> }
+export interface OwnerMonth { month: string; today: string; spans: Array<{ from: string; to: string; kind: 'stay' | 'own' | 'block'; label: string; nights?: number }> }
 export interface OwnerPayouts { payouts: Array<{ amount_cents: number; status: string; eligible_at: string; sent_at: string | null; manual: boolean; statement: string | null }>; bank: { holder: string; last4: string; verified: boolean } | null }
 export interface OwnerDoc { token: string; title: string; status: string; listing: string | null; sent_at: string; signed_at: string | null }
 export interface StatementRow { id: string; period: string; net_cents: number; stays: number; sent_at: string; payout: string | null }
@@ -87,7 +99,14 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
     birthday: (birthday: string) => g.post<Ok>('/rewards/birthday', { birthday }),
     // one stay
     stay: (n: string) => g.get<StayFull>(stay(n)),
-    stayMore: (n: string) => g.get<{ more: StayMore | null; checkin: CheckinVisits | null }>(`${stay(n)}/more`),
+    stayMore: (n: string) => g.get<StayMoreView>(`${stay(n)}/more`),
+    extendQuote: (n: string, check_out: string) => g.post<ExtendQuote>(`${stay(n)}/extend-quote`, { check_out }),
+    ask: (n: string, b: { kind: StayAsk['kind']; check_out?: string; time?: string; note?: string }) => g.post<Ok>(`${stay(n)}/ask`, b),
+    askWithdraw: (n: string, id: string) => g.post<Ok>(`${stay(n)}/ask-withdraw`, { id }),
+    askAccept: (n: string, id: string) => g.post<{ offer_token: string; amount_cents: number }>(`${stay(n)}/ask-accept`, { id }),
+    houseGuide: (n: string) => g.get<GuestGuide>(`${stay(n)}/house-guide`),
+    receipt: (n: string) => g.get<File64>(`${stay(n)}/receipt`),
+    agreement: (n: string) => g.get<File64>(`${stay(n)}/agreement`),
     contact: (n: string, name: string, phone: string) => g.post<Ok>(`${stay(n)}/contact`, { name, phone }),
     checkinPick: (n: string, visit: string, at: string) => g.post<Ok>(`${stay(n)}/checkin-pick`, { visit, at }),
     askCancel: (n: string, reason: string) => g.post<Ok>(`${stay(n)}/cancel`, { reason }),
@@ -114,6 +133,12 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
     ownerDocuments: () => g.get<OwnerDoc[]>('/owner/documents'),
     statements: () => g.get<StatementRow[]>('/owner/statements'),
     statement: (id: string) => g.get<Statement>(`/owner/statements/${seg(id)}`),
+    statementPdf: (id: string) => g.get<File64>(`/owner/statements/${seg(id)}/pdf`),
+    ownerYear: (year: string, csv: boolean) => g.get<File64>(`/owner/year/${seg(year)}${csv ? '?as=csv' : ''}`),
+    performance: (property: string) => g.get<OwnerPerformance>(`/owner/performance${property ? `?property=${seg(property)}` : ''}`),
+    calendar: (id: string, month: string) => g.get<OwnerMonth>(`${prop(id)}/calendar${month ? `?month=${seg(month)}` : ''}`),
+    ownerGuide: (id: string) => g.get<{ guide: HouseGuideFields | null }>(`${prop(id)}/house-guide`),
+    ownerGuideSave: (id: string, b: HouseGuideFields) => g.post<Ok>(`${prop(id)}/house-guide`, b),
     ownerUpdates: () => g.get<Notice[]>('/owner/updates'),
     ownerRead: () => g.post<Ok>('/owner/updates/read', {}),
     ownerProfile: (b: { name: string; phone: string; company: string }) => g.post<Ok>('/owner/profile', b),
@@ -126,7 +151,7 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
     photo: (id: string) => g.get<File64>(`/owner/photos/${seg(id)}`),
     photoChange: (id: string, photo_id: string, action: 'cover' | 'up' | 'down' | 'remove' | 'undo') => g.post<Ok>(`${prop(id)}/photo-change`, { photo_id, action }),
     photoEdit: (id: string, photo_id: string, op: string) => g.post<Ok>(`${prop(id)}/photo-edit`, { photo_id, op }),
-    ownStay: (id: string, b: { check_in: string; check_out: string; guests: number }) => g.post<Ok>(`${prop(id)}/own-stay`, b),
+    ownStay: (id: string, b: { check_in: string; check_out: string; guests: number; reason?: string }) => g.post<Ok>(`${prop(id)}/own-stay`, b),
     ownStayCancel: (id: string, stayId: string) => g.post<Ok>(`${prop(id)}/own-stay-cancel`, { id: stayId }),
     offline: (id: string, b: { from: string; to: string; reason: string }) => g.post<Ok>(`${prop(id)}/offline`, b),
     sign: (id: string) => g.get<{ title: string; live: boolean; address: string; rows: string[] }>(`${prop(id)}/sign`),

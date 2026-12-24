@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { dollars } from '@/lib/money';
 import { clock12, day, dayRange } from '@/lib/dates';
-import type { Go, ListItem, StayNext, StayStep } from '@/lib/stay-steps';
+import { askTimes, askWords, type Go, type ListItem, type StayNext, type StayStep } from '@/lib/stay-steps';
 import { selfCheck, stayAsk, stayAskAccept, stayAskWithdraw } from '@/server/actions/guest';
 import { Fold } from './Fold';
 
@@ -54,19 +54,17 @@ export function ArrivalList({ items, token }: { items: ListItem[]; token: string
 }
 
 const ASKED: Record<string, string> = { asked: 'Sent. Our team answers here and by email.', accepted: 'Added to your stay.', declined: 'Not possible this time.', undone: 'Taken back, because it was not paid.' };
-const what = (a: Ask) => (a.kind === 'extend' ? `Stay to ${day(a.want_date)}` : a.kind === 'early_check_in' ? `Check-in from ${clock12(a.want_time)}` : `Check-out by ${clock12(a.want_time)}`);
-const TIMES = (from: number, to: number) => Array.from({ length: (to - from) * 2 + 1 }, (_, i) => `${String(from + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
 
 export interface ExtendQuote { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; check_out: string }
 export function ChangeStay({ number, plan, checkIn, checkOut, quote, quoteError, want }: { number: string; plan: Plan; checkIn: string; checkOut: string; quote: ExtendQuote | null; quoteError: string | null; want: string | null }) {
   const open = (k: Ask['kind']) => plan.asks.some((a) => a.kind === k && (a.status === 'asked' || a.status === 'approved'));
   if (!plan.can_ask && !plan.asks.length) return null;
   const waiting = plan.asks.some((a) => a.status === 'approved');
-  const early = TIMES(8, 23).filter((t) => t < plan.in_time), late = TIMES(6, 22).filter((t) => t > plan.out_time);
+  const { early, late } = askTimes(plan);
   return (<Fold id="change" title="Stay longer or change the time" hint="More nights, an earlier check-in or a later check-out" open={waiting || !!quote || !!quoteError || plan.asks.some((a) => a.status === 'asked')}>
     {plan.asks.length > 0 && <ul className="grid gap-3 mb-5">{plan.asks.map((a) => (
       <li key={a.id} className={`border p-3 text-sm ${a.status === 'approved' ? 'border-[#C9A84C] border-2' : 'border-gray-200'}`}>
-        <p className="font-semibold">{what(a)}</p>
+        <p className="font-semibold">{askWords(a)}</p>
         {a.staff_note && <p className="mt-1 border-l-2 border-[#C9A84C] pl-3">BOOOK: {a.staff_note}</p>}
         {a.status === 'approved' ? <>
           {a.lines && <dl className="divide-y divide-gray-100 my-2">{a.lines.map((l) => <div key={l.code + l.label} className="py-1.5 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}
@@ -93,11 +91,11 @@ export function ChangeStay({ number, plan, checkIn, checkOut, quote, quoteError,
     {plan.can_ask && <div className="grid sm:grid-cols-2 gap-5">
       {plan.can_ask_early && !open('early_check_in') && early.length > 0 && <form action={stayAsk} className="grid gap-2 content-start"><h3 className="font-semibold">Ask to check in earlier</h3><input type="hidden" name="number" value={number} /><input type="hidden" name="kind" value="early_check_in" />
         <p className="text-sm text-gray-700">Check-in is from {clock12(plan.in_time)} as a rule. It depends on the guests before you.</p>
-        <label className="text-sm">Arrive from<select name="time" required defaultValue="" className={field}><option value="" disabled>Pick a time</option>{early.map((t) => <option key={t} value={t}>{clock12(t)}</option>)}</select></label>
+        <label className="text-sm">Arrive from<select name="time" required defaultValue="" className={field}><option value="" disabled>Pick a time</option>{early.map(([t, w]) => <option key={t} value={t}>{w}</option>)}</select></label>
         <label className="text-sm">Why (optional)<input name="note" maxLength={500} className={field} /></label><div><button className={btn}>Ask</button></div></form>}
       {!open('late_check_out') && late.length > 0 && <form action={stayAsk} className="grid gap-2 content-start"><h3 className="font-semibold">Ask to check out later</h3><input type="hidden" name="number" value={number} /><input type="hidden" name="kind" value="late_check_out" />
         <p className="text-sm text-gray-700">Check-out is by {clock12(plan.out_time)} as a rule. We tell you first if there is a price.</p>
-        <label className="text-sm">Leave by<select name="time" required defaultValue="" className={field}><option value="" disabled>Pick a time</option>{late.map((t) => <option key={t} value={t}>{clock12(t)}</option>)}</select></label>
+        <label className="text-sm">Leave by<select name="time" required defaultValue="" className={field}><option value="" disabled>Pick a time</option>{late.map(([t, w]) => <option key={t} value={t}>{w}</option>)}</select></label>
         <label className="text-sm">Why (optional)<input name="note" maxLength={500} className={field} /></label><div><button className={btn}>Ask</button></div></form>}
     </div>}
   </Fold>);

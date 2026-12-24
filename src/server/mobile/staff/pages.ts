@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { askWords } from '../../../lib/stay-steps.ts';
 import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Act, type Block, type Doc, type Item, type Role } from './doc.ts';
 
 // One builder per staff page. Each takes what the page's own door reads return and makes the screen document. Every
@@ -59,7 +60,26 @@ const NEXT: Record<string, Array<[string, string]>> = { requested: [['confirmed'
 
 const stayRows = (rows: J[], empty: string, owed = false): Block => list(empty, rows.map((r) => ({ key: r.id, title: `${r.number}, ${r.listing}`, sub: `${r.customer ?? ''} ${r.check_in} to ${r.check_out}`.trim(), meta: owed ? `Owed ${money(Math.max(r.total_cents - r.paid_cents, 0))}` : `${r.guests} guests`, go: `/staff/requests/${r.id}` })));
 
+const ASK: Record<string, string> = { asked: 'Waiting for you', approved: 'Waiting for the guest', accepted: 'On the stay', declined: 'Declined', withdrawn: 'Taken back by the guest', undone: 'Taken back, not paid' };
+/** What the guest asked to change (site: StayAsks): approve with a price, decline with a reason, or take an unpaid change back. */
+export function askCards(v: J): Block[] {
+  if (!v) return [];
+  return [...(v.balance_cents > 0 ? [text(`${money(v.balance_cents)} is open on this stay. The guest gets reminders; you get a To do after them.`)] : []), ...(v.asks as J[]).map((a) => {
+    const by = [f('amount', a.kind === 'extend' ? 'Take off the nights ($, optional)' : 'Price ($, taxes in; empty: free)', 'number', { min: 0 }), f('note', 'Message to the guest (optional)', 'long', { max: 500 })];
+    return card(askWords(a), kv([['Now', ASK[a.status] ?? a.status], ['Asked', when(a.asked_at)], ['Guest', a.note], ['We said', a.staff_note], ...((a.lines ?? []) as J[]).map((l): [string, string] => [l.label, signed(l.amount_cents)]), ['Total', a.lines ? money(a.amount_cents) : '']]),
+      a.free === false ? text('Some of these nights were taken since the guest asked.') : null,
+      a.status === 'asked' ? acts(A('stay_ask', 'Approve', { ask_id: a.id, action: 'approve' }, { fields: by }), A('stay_ask', 'Decline', { ask_id: a.id, action: 'decline' }, { tone: 'quiet', fields: [f('note', 'Message to the guest', 'long', { required: true, max: 500 })] })) : null,
+      a.can_undo ? acts(A('stay_ask', 'Not paid: take the change back', { ask_id: a.id, action: 'undo' }, { tone: 'quiet', confirm: 'Take this change off the stay?' })) : null);
+  })];
+}
+const GUIDE: Array<[string, string]> = [['parking', 'Parking'], ['heating', 'Heating and cooling'], ['garbage', 'Garbage day'], ['appliances', 'Appliances'], ['shutoffs', 'Emergency shut-offs'], ['nearby', 'Nearby']];
+
 export const PAGE: Record<string, Page> = {
+  '/staff/house/[id]': {
+    reads: (c) => [{ key: 'g', name: 'house_guide', p: { listing_id: c.id } }],
+    build: (c, d) => doc(`/staff/house/${c.id}`, 'House guide', { lead: `${d.g.listing}. The guest sees it only while their check-in details are open.` },
+      card('What guests need to know', form([f('wifi_name', 'Wifi name', 'text', { max: 100, value: nv(d.g.guide?.wifi_name) }), f('wifi_password', 'Wifi password', 'text', { max: 100, value: nv(d.g.guide?.wifi_password) }), ...GUIDE.map(([k, label]) => f(k, label, 'long', { max: 2000, value: nv(d.g.guide?.[k]) }))], A('house_guide', 'Save the house guide', { listing_id: nv(c.id) }))))
+  },
   '/staff': {
     reads: () => [{ key: 't', name: 'today', soft: null }],
     build: (_c, d) => {
@@ -93,7 +113,7 @@ export const PAGE: Record<string, Page> = {
         f('guests', 'Guests', 'number', { required: true, value: '1', min: 1 }), f('name', 'Guest name', 'text', { required: true, max: 120 }), f('email', 'Email', 'email', { required: true }), f('phone', 'Phone', 'phone'), f('message', 'Note from the call', 'long', { max: 4000 })], A('booking_create', 'Make the request', {}))))
   },
   '/staff/requests/[id]': {
-    reads: (c) => [{ key: 'r', name: 'stay', p: { id: c.id } }, { key: 'ch', name: 'charges', p: { id: c.id }, soft: null }, ...(['admin', 'operations', 'guest_support'].includes(c.role) ? [{ key: 'l', name: 'listings', soft: [] }] : [])],
+    reads: (c) => [{ key: 'r', name: 'stay', p: { id: c.id } }, { key: 'ch', name: 'charges', p: { id: c.id }, soft: null }, ...(['admin', 'operations', 'guest_support'].includes(c.role) ? [{ key: 'l', name: 'listings', soft: [] }, { key: 'as', name: 'stay_asks', p: { id: c.id }, soft: null }] : [])],
     build: (c, d) => {
       const r = d.r; const fi = c.role === 'finance' || c.role === 'admin'; const id = r.id;
       const movable = ['offered', 'accepted', 'confirmed'].includes(r.status) && r.source !== 'owner' && ['admin', 'operations', 'guest_support'].includes(r.role);
@@ -107,6 +127,7 @@ export const PAGE: Record<string, Page> = {
         card('The request', kv([['Place', r.listing.title], ['Check-in', r.check_in], ['Check-out', r.check_out], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents, true)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'],
           ['Second contact', r.secondary_contact ? `${r.secondary_contact.name}${r.secondary_contact.phone ? `, ${r.secondary_contact.phone}` : ''}` : ''], ['Purpose', r.purpose], ['Message', r.message]]), link('Open the calendar for this place', `/staff/calendar?listing=${r.listing.id}`)),
         card('The guest', kv([['Name', r.customer.name], ['Email', r.customer.email], ['Phone', r.customer.phone]]), r.lead_id ? link('Open the lead', `/staff/leads/${r.lead_id}`) : null),
+        ...askCards(d.as), d.as ? link('House guide for this place', `/staff/house/${r.listing.id}`) : null,
         ['requested', 'needs_info', 'offered'].includes(r.status) ? card(r.status === 'offered' ? 'Send a new offer (replaces the open one)' : 'Send the offer',
           r.quote ? kv([...r.quote.lines.map((l: J): [string, string] => [l.label, signed(l.amount_cents)]), ['Total today', money(r.quote.total_cents)], ['Damage deposit hold', money(r.quote.deposit_cents)]]) : null,
           form([f('discount', 'Discount (dollars)', 'number', { min: 0 }), f('discount_label', 'Discount reason', 'text', { max: 60 }), f('code', 'Prize or rewards code', 'text', { hint: 'BOOOK-XXXXXX or RW-XXXXXX' }), f('hours', 'Open for (hours)', 'number', { min: 1, max: 720, hint: '48' }), f('message', 'Message to the guest (optional)', 'long', { max: 4000 })], A('offer_send', 'Send the offer', { id })),

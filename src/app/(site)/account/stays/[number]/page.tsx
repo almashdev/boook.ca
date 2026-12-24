@@ -7,7 +7,7 @@ import { requireGuest } from '@/server/guest';
 import { STATUS_WORDS } from '@/features/site/stay-words';
 import { dayClock } from '@/lib/clock';
 import { clock12, day, dayRange } from '@/lib/dates';
-import { arrivalList, stayNext, staySteps, type StayFacts } from '@/lib/stay-steps';
+import { arrivalList, stayNext, staySteps, stayFacts } from '@/lib/stay-steps';
 import { ArrivalList, ChangeStay, NextCard, StepBar, type ExtendQuote, type Plan } from '@/features/site/StayPlan';
 import { Fold } from '@/features/site/Fold';
 import { StayExtras, StayTalk, type StayMore, type StayOps } from '@/features/site/StayExtras';
@@ -40,9 +40,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
   const q = want ? await rpc<ExtendQuote>('account_extend_quote', { ...me, p_out: want }).then((quote) => ({ quote, error: null }), (e) => { if (e instanceof DbRefusal) return { quote: null, error: e.message }; throw e; }) : { quote: null, error: null };
   const open = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(s.status);
   const token = plan?.offer_token ?? s.offer?.token ?? null;
-  const facts: StayFacts = { status: s.status, check_in: s.check_in, check_out: s.check_out, paid: !!s.paid_at, signed: !!s.signed_at, balance_cents: plan?.balance_cents ?? 0, offer: !!token, id_required: ops?.id_required ?? false, id_status: ops?.id_status ?? null,
-    opens: at(s.checkin_opens_at), details_open: !!s.checkin, can_arrive: !!(more?.self_check && more.can_arrive), can_leave: !!(more?.self_check && more.can_leave), can_review: !!more?.can_review, reviewed: plan?.reviewed ?? !!more?.review,
-    in_time: plan?.in_time ?? s.listing.check_in_time, out_time: plan?.out_time ?? s.listing.check_out_time, answer: !!plan?.asks.some((a) => a.status === 'approved') };
+  const facts = stayFacts(s, ops, more, plan, at(s.checkin_opens_at));
   return (
     <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
       <p className="text-sm mb-2"><Link href="/account" className="underline">Your stays</Link> / {s.number}</p>

@@ -18,7 +18,7 @@ export interface Sent { ok: true; number: string | null; token: string | null; i
 export type RequestView = { number: string; status: string; check_in: string; check_out: string; guests: number; estimate_cents: number; staff_reply: string | null; offer_token: string | null;
   listing: { title: string; slug: string; location: string }; reply_promise: string | null; contact_email: string };
 export interface Offer { offer_token: string; status: string; expired: boolean; expires_at: string; expires_label: string; quote: { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number }; total_cents: number; deposit_cents: number;
-  message: string | null; number: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; paid: boolean; agreement: string; listing: { title: string; location: string; slug: string };
+  message: string | null; number: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; due_cents: number; paid: boolean; agreement: string; listing: { title: string; location: string; slug: string };
   etransfer: { steps: string[] | null; help: string } | null; ics_url: string }
 export type PayStep = { kind: 'paid' } | { kind: 'etransfer' } | { kind: 'card'; payment_id: string } | { kind: 'test'; payment_id: string };
 export interface CardPay { amount_cents: number; currency: string; kind: 'stay' | 'tip'; done: boolean; sheet: { env: 'prod' | 'demo'; intent: string; secret: string; currency: string; customer: string | null; save: boolean; mode: 'auto' | 'manual' | 'preauth' } | null; offer: string | null; back: string | null }
