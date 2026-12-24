@@ -4,7 +4,7 @@ export default ({ flow, eq, day, ctx, sql, w }) => {
   flow('guest asks for a stay', async (open) => {
     const v = await open('visitor', `/book/${w.id.slug}`);
     const from = 60 + 4 * Number(sql('select count(*) from app.booking')); // free dates on every run
-    await v.day('Check In', day(from)); await v.day('Check Out', day(from + 3));
+    await v.day('Check-in', day(from)); await v.day('Check-out', day(from + 3));
     await v.type('Full Name *', 'Nora Newguest'); await v.type('Email *', mail); await v.type('Phone', '+14165550177'); await v.type('Message (optional)', 'We land at 2 p.m.');
     await v.shot('guest-1-request');
     await v.tap(/^(Send stay request|Request to book)$/); await v.sees('See my request'); await v.shot('guest-2-sent');
