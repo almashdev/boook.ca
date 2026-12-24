@@ -1,0 +1,17 @@
+{
+ "/boats/[...slug]": "/boats/pontoon",
+ "/cars/[...slug]": "/cars/economy",
+ "/car-models/[...slug]": "/car-models/toyota-corolla",
+ "/chauffeur/[...slug]": "/chauffeur/airport-transfer",
+ "/for/[...slug]": "/for/corporate",
+ "/compare/[...slug]": "/compare/stay-options/monthly-rental-vs-nightly-rental",
+ "/in/[...slug]": "/in/canada-alberta",
+ "/tickets/[...slug]": "/tickets/concerts",
+ "/manage/[...slug]": "/manage/management",
+ "/stays/[...slug]": "/stays/apartment",
+ "/host/[...slug]": "/host/apartment",
+ "/q/[slug]": "/q/smoke-loft-one",
+ "/rentals/[type]/[place]": "/rentals/loft/toronto",
+ "/rentals/[type]/monthly/[place]": "/rentals/loft/monthly/toronto",
+ "/notes/[slug]": null
+}

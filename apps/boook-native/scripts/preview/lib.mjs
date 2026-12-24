@@ -1,0 +1,106 @@
+// Shared by the preview scripts: signs people in the way the app stores it (secure storage keys, session rows) and opens
+// screens in a browser. Works only on a local seeded site ("held" smoke run, scripts/serve.mjs): it writes to its database.
+import { createHash, randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+export const PEOPLE = ['visitor', 'guest', 'owner', 'partner', 'investor', 'sales', 'guest_support', 'operations', 'finance', 'crew', 'admin'];
+export const SIZES = { iphone: [393, 852], ipad: [1024, 1366], landscape: [852, 393], ipadland: [1366, 1024], fold: [673, 841], android: [412, 915] };
+const sha = (s) => createHash('sha256').update(s).digest('hex');
+const hex = () => randomBytes(32).toString('hex');
+
+export function world(holdFile) {
+  const hold = JSON.parse(readFileSync(holdFile, 'utf8'));
+  if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(hold.base)) throw new Error('The preview only signs in to a local site.');
+  const sql = (q) => execFileSync('psql', ['-w', '-qAt', '-v', 'ON_ERROR_STOP=1', '-h', process.env.PGHOST ?? '127.0.0.1', '-p', process.env.PGPORT ?? '5432', '-U', process.env.PGUSER ?? 'postgres', hold.db, '-c', q], { encoding: 'utf8' }).trim();
+  const cookie = (k) => hold.cookies[k].slice(hold.cookies[k].indexOf('=') + 1);
+  /** What the phone's secure storage holds for this person. */
+  function store(who) {
+    if (who === 'visitor') return {};
+    if (who === 'guest' || who === 'owner') return { 'boook.token': cookie(who), 'boook.side': who };
+    if (who === 'partner') { const key = hex(), id = sql('select id from app.partner order by created_at limit 1'); sql(`update app.partner set key_hash = app.token_hash('${key}') where id = '${id}'`); return { 'boook.partner': JSON.stringify({ id, key }), 'boook.side': 'partner' }; }
+    if (who === 'investor') {
+      const t = randomBytes(32).toString('base64url');
+      sql(`insert into app.investor (name, email) select 'Ivy Investor', 'ivy.investor@example.test' where not exists (select from app.investor where email = 'ivy.investor@example.test')`);
+      sql(`insert into app.investor_session (token_sha256, investor_id, expires_at) select '${sha(t)}', id, now() + interval '1 day' from app.investor where email = 'ivy.investor@example.test'`);
+      return { 'boook.investor': t, 'boook.side': 'investor' };
+    }
+    const c = JSON.parse(Buffer.from(cookie(who).split('.')[0], 'base64url').toString()), t = hex();
+    // the hub is not running: a check time ahead keeps the session from asking it
+    sql(`insert into app.staff_app_session (token_hash, staff_id, sid, role, aal, sfa, mv, checked_at, device, expires_at) values ('${sha(t)}', '${c.staff_id}', '${c.sid}', '${c.role}', 'aal2', extract(epoch from now())::bigint + 3600, ${c.mv}, now() + interval '4 hours', 'preview', now() + interval '10 hours')`);
+    return { 'boook.staff.token': t, 'boook.side': 'staff' };
+  }
+  const one = (q) => { try { return sql(q); } catch { return ''; } };
+  // a month's statement for the owner, made by the site's own function from one repair, so the statement screens have content
+  if (!one('select 1 from app.owner_statement limit 1')) one(`with o as (select id from app.owner limit 1), e as (insert into app.owner_expense (owner_id, listing_id, spent_on, amount_cents, category, note, charge_owner) select o.id, '${hold.property}', (date_trunc('month', now()) - interval '10 days')::date, 8450, 'repair', 'New kitchen tap', true from o returning owner_id) select count(*) from e`);
+  if (!one('select 1 from app.owner_statement limit 1')) { one(`select app.statement_build((select id from app.owner limit 1), (date_trunc('month', now()) - interval '1 month')::date)`); one(`update app.owner_statement set status = 'sent', sent_at = now()`); }
+  const id = {
+    listing: hold.listing, property: hold.property, booking: hold.booking, stay: hold.stay, lead: hold.lead,
+    slug: one(`select slug from app.listing where id = '${hold.listing}'`), offer: one('select token from app.offer order by sent_at desc nulls last limit 1'), request: one('select token from app.booking order by placed_at desc limit 1'),
+    agreement: one(`select token from app.party_agreement where status = 'sent' and owner_id is not null limit 1`), payment: one('select id from app.payment limit 1'), turnover: one('select id from app.turnover limit 1'),
+    issue: one('select id from app.stay_issue limit 1'), thread: one('select id from app.chat_thread limit 1'), owner: one('select id from app.owner limit 1'), statement: one(`select id from app.owner_statement where status <> 'void' order by status desc limit 1`)
+  };
+  return { hold, sql, store, id };
+}
+
+/** One browser for a run; `open` gives a page as one person, at one size, on one link. */
+export async function browser(preview, onOpen) {
+  const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
+  const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+  async function open({ store, path, size = 'iphone', os = 'ios', dark = false, scale = 1 }) {
+    const [width, height] = Array.isArray(size) ? size : SIZES[size];
+    onOpen?.();
+    const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: 'reduce', colorScheme: dark ? 'dark' : 'light', hasTouch: true, serviceWorkers: 'block' });
+    await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) if (localStorage.getItem(`secure:${k}`) === null) localStorage.setItem(`secure:${k}`, v); }, store);
+    const page = await ctx.newPage(); const faults = [];
+    page.on('pageerror', (e) => faults.push(`thrown: ${String(e.message).slice(0, 200)}`));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|React does not recognize the|Received `%s` for a non-boolean attribute|useNativeDriver/.test(m.text())) faults.push(`console: ${m.text().slice(0, 240)}`); });
+    page.on('response', (r) => { if (r.status() >= 400) faults.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}${new URL(r.url()).search}`.slice(0, 200)); });
+    await page.goto(`${preview}/__preview?os=${os}${path ? `&url=${encodeURIComponent(`https://boook.ca${path}`)}` : ''}`);
+    await settle(page);
+    return { page, faults, close: () => ctx.close() };
+  }
+  return { open, close: () => b.close() };
+}
+/** Waits until no loading placeholder is left and the network is quiet. */
+export async function settle(page) {
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('[aria-label="Loading"]') || ![...document.querySelectorAll('[aria-label="Loading"]')].some((e) => e.checkVisibility()), null, { timeout: 15_000 }).catch(() => {});
+  await page.waitForTimeout(150);
+}
+
+/** Runs in the page: what is wrong with the screen in front. */
+export function look() {
+  const out = [], W = innerWidth, text = document.body.innerText, seen = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  if (text.replace(/\s/g, '').length < 25) out.push('empty screen');
+  if (/could not be shown/.test(text)) out.push('error screen (boundary)');
+  for (const m of text.match(/\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b|Invalid Date|\{\{|\d{4}-\d\d-\d\d(T[\d:]+)?/g) ?? []) out.push(`text "${m}"`);
+  if (document.querySelector('iframe')) out.push('a web page inside the app');
+  if ([...document.querySelectorAll('[aria-label="Loading"]')].some(seen)) out.push('still loading');
+  const scrolls = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if ((s.overflowX === 'auto' || s.overflowX === 'scroll') && p.scrollWidth > p.clientWidth + 2) return true; } return false; };
+  for (const e of document.querySelectorAll('#root *')) {
+    if (!seen(e)) continue;
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (own && (r.right > W + 1 || r.left < -1) && !scrolls(e)) out.push(`off the side: "${e.textContent.slice(0, 40)}"`);
+    if (own && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'visible' && getComputedStyle(e).display !== 'inline') out.push(`text overflows: "${e.textContent.slice(0, 40)}"`);
+    if (e.type === 'checkbox' || e.querySelector(':scope > input[type=checkbox]')) continue; // the phone draws its own switch
+    if (/^(button|link|tab|radio|menuitem)$/.test(e.getAttribute('role') ?? '') || /^(BUTTON|A)$/.test(e.tagName) || (e.tabIndex === 0 && getComputedStyle(e).cursor === 'pointer')) {
+      const name = e.getAttribute('aria-label') ?? e.textContent;
+      if (getComputedStyle(e).display === 'inline') continue; // a link inside a sentence
+      // the browser's stand-in for the phone's own back button is smaller than the real one
+      if (name !== 'Go back' && (r.height < 43.5 || r.width < 43.5) && !e.hasAttribute('disabled')) out.push(`small button ${Math.round(r.width)}x${Math.round(r.height)}: "${name.slice(0, 40)}"`);
+    }
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && r.height < 43.5 && !/file|checkbox/.test(e.type)) out.push(`small field ${Math.round(r.height)}: "${e.getAttribute('aria-label') ?? e.placeholder}"`);
+    if ((e.getAttribute('role') === 'button') && !(e.getAttribute('aria-label') ?? e.textContent).trim()) out.push('button with no name');
+  }
+  return [...new Set(out)];
+}
+/** Makes the page as tall as its longest list, so one picture shows all of the screen. */
+export async function whole(page, max = 2600) {
+  const v = page.viewportSize();
+  const more = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#root *')].filter((e) => e.checkVisibility() && /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.scrollHeight - e.clientHeight)));
+  if (more > 4) { await page.setViewportSize({ width: v.width, height: Math.min(max, v.height + more) }); await page.waitForTimeout(250); }
+  return () => page.setViewportSize(v);
+}

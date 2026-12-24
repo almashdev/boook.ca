@@ -1,0 +1,1 @@
+export const getDocumentAsync = async () => ({ canceled: false, assets: [{ uri: `data:application/pdf;base64,${btoa('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF')}`, name: 'document.pdf', size: 60, mimeType: 'application/pdf' }] });
