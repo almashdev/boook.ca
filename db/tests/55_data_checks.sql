@@ -52,7 +52,7 @@ select test.throws('the owner cannot put off a blocking one', format($$select ap
 
 -- the reminder
 select app.door(test.id('staff:DcSales'), 'aal2', 'staff_do', 'data_check_remind', jsonb_build_object('subject', 'owner', 'subject_id', test.id('owner:dc')));
-select test.eq('the owner gets one notice naming what to fix', (select count(*)::int from app.notice where code = 'owner_fix_details' and customer_id = test.id('cust:dco') and body like '%Ontario%'), 1);
+select test.eq('the owner gets one notice naming what to fix', (select count(*)::int from app.notice where code = 'owner_fix_details' and customer_id = test.id('cust:dco') and data::text like '%outside Ontario%'), 1);
 select test.ok('the reminder reopens Remind me later', position('owner_name' in pg_temp.keys(app.data_issues_of('owner', test.id('owner:dc')))) > 0);
 select test.throws('one reminder a day', format($$select app.door(%L, 'aal2', 'staff_do', 'data_check_remind', '{"subject":"owner","subject_id":"%s"}')$$, test.id('staff:DcSales'), test.id('owner:dc')), 'last day');
 select app.door(test.id('staff:DcSales'), 'aal2', 'staff_do', 'data_check_remind', jsonb_build_object('subject', 'guest', 'subject_id', test.id('cust:dcg')));
