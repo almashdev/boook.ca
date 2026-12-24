@@ -62,6 +62,10 @@ jobs:
       - name: Native app types and API client tests
         working-directory: apps/boook-native
         run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
+      - name: Native app bundles for iPhone and Android (about 45 seconds, no secrets)
+        working-directory: apps/boook-native
+        env: { EXPO_NO_TELEMETRY: '1' }
+        run: npx --no-install expo export --platform ios --platform android --output-dir /tmp/boook-native-bundles
       - name: Phone app contract (docs/apps/native-publish.md)
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - name: Emails render in the brand theme
