@@ -41,7 +41,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST
 ];
 
-const ID = /^[A-Za-z0-9-]{1,120}$/;
+const ID = /^[A-Za-z0-9_-]{1,120}$/;
 /** The route for a method and a path under /api/m/v1, and the :id it carried. */
 export function matchRoute(method: string, path: string): { route: MobileRoute; id: string | null } | null {
   const segs = path.replace(/\/+$/, '').split('/').filter(Boolean);

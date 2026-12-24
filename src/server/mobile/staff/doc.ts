@@ -21,7 +21,9 @@ export type Block =
   | { t: 'files'; ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' }
   | { t: 'chat'; items: Array<{ key: string; mine: boolean; who: string; body: string; at: string }> }
   | { t: 'nights'; days: string[]; rows: Array<{ key: string; title: string; cells: Array<'' | 'stay' | 'confirmed' | 'block' | 'clash'>; note?: string }> }
-  | { t: 'link'; label: string; go: string };
+  | { t: 'link'; label: string; go: string }
+  /** A file the phone makes from `text` and hands to its share sheet (a report as CSV for the accountant). */
+  | { t: 'file'; label: string; name: string; text: string };
 export type PullAct = { id: string; label: string; go?: string; act?: Act };
 export type Doc = { path: string; title: string; lead?: string; badges?: Badge[]; blocks: Block[]; pull?: PullAct[]; search?: boolean; refresh_s?: number };
 

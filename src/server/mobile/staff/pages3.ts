@@ -2,12 +2,18 @@
 import { PHOTO_OPS } from '../../../lib/photo-edit.ts';
 import { acts, badge, card, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block, type Item } from './doc.ts';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
-import { A, auto, chips, dataChecks, doc, link, money, signed, type Page } from './pages.ts';
+import { ledgerCsv, ledgerTables as tables, VIEWS } from '@almash/kit/ledger';
+import { A, rowsOf, chips, dataChecks, doc, link, money, signed, type Page } from './pages.ts';
 
 type J = any;
+/** A photo's address; an edited one carries its edit, so the phone shows the new picture and not the one it kept. */
+const photoFile = (p: J): string => (p.edit ? `${p.id}?v=${p.edit}` : p.id);
 const month = (q: Record<string, string>, k = 'month') => (q[k] && /^\d{4}-\d{2}(-\d{2})?$/.test(q[k]!) ? `${q[k]!.slice(0, 7)}-01` : '');
 const shift = (m: string, n: number) => { const d = new Date(`${m}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
-const plain = (html: string) => html.replace(/<\/(li|p|tr|h\d|div)>/g, '\n').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\n{3,}/g, '\n\n').trim();
+const plain = (html: string) => html.replace(/(<(?:span|b)[^>]*gd-n[^>]*>\s*\d+)\s*<\/(span|b)>/g, '$1. </$2>').replace(/<\/(td|th)>\s*(?=<t[dh])/g, ': ').replace(/<\/(li|p|tr|h\d|div)>/g, '\n').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\n{3,}/g, '\n\n').trim();
+/** The books' tables with the site's own words (src/features/staff/ledger.ts). */
+const ledgerTables = (d: Record<string, unknown>, plainNumbers = false) => tables(d, plainNumbers, { party: 'Owner, partner or staff', payee: 'Owner or partner', money: (c) => signed(c) });
+const kpi = (v: number | null, unit: string) => (v === null ? 'No cases yet' : unit === 'pct' ? `${v}%` : unit === 'min' ? `${v} min` : unit === 'nights' ? `${v} nights` : String(v));
 const METHODS = opts(['etransfer', 'e-Transfer'], ['bank', 'Bank transfer'], ['wise', 'Wise'], ['cash', 'Cash'], ['other', 'Other']);
 
 export const PAGE_C: Record<string, Page> = {
@@ -122,8 +128,11 @@ export const PAGE_C: Record<string, Page> = {
         l.similar.length ? warnCard('Same address as another listing', list('', l.similar.map((x: J) => ({ key: x.id, title: x.title, sub: `(${x.status})`, go: `/staff/owners/listing/${x.id}` }))), text('Check it is not the same place listed twice before publishing.')) : null,
         card('Details', kv([['Kind', l.property_type], ['Bedrooms', l.bedrooms], ['Beds', l.beds], ['Bathrooms', l.baths], ['Sleeps', l.max_guests], ['Price', l.price_cents ? money(l.price_cents) : 'not set'], ['Owner lowest', l.owner_min_cents !== null ? money(l.owner_min_cents) : 'none'], ['Owner highest', l.owner_max_cents !== null ? money(l.owner_max_cents) : 'none'], ['Amenities', (l.amenities ?? []).join(', ')]]),
           l.description ? text(l.description) : null, l.house_rules ? text(`House rules: ${l.house_rules}`) : null),
-        card(`Photos (${l.photos.length})`, { t: 'files', ids: l.photos.map((p: J) => (p.edit ? `${p.id}?v=${p.edit}` : p.id)), alt: `${l.title}, photo`, base: 'photos' },
-          ops ? list('', l.photos.map((p: J, i: number) => ({ key: p.id, title: `Photo ${i + 1}${p.cover ? ' (cover)' : ''}`, acts: [...(p.cover ? [] : [A('photo_change', 'Make cover', { listing_id: id, photo_id: p.id, action: 'cover' }, { tone: 'quiet' })]), ...['up:Earlier', 'down:Later', 'remove:Remove', 'original:Use the original', 'standard:Standardise again'].map((s) => { const [a, label] = s.split(':'); return A('photo_change', label!, { listing_id: id, photo_id: p.id, action: a! }, { tone: 'quiet', ...(a === 'remove' ? { confirm: 'Remove this photo?' } : {}) }); }), ...PHOTO_OPS.map(([op, label]) => A('photo_edit', label, { listing_id: id, photo_id: p.id, action: op }, { tone: 'quiet' })), ...(p.edit ? [A('photo_change', 'Undo edit', { listing_id: id, photo_id: p.id, action: 'undo' }, { tone: 'quiet' })] : [])] }))) : null,
+        card(`Photos (${l.photos.length})`, ops ? null : { t: 'files', ids: l.photos.map(photoFile), alt: `${l.title}, photo`, base: 'photos' },
+          ...(ops ? l.photos.flatMap((p: J, i: number): Block[] => { const of = { listing_id: id, photo_id: p.id }; const move = (action: string, label: string, o = {}) => A('photo_change', label, { ...of, action }, { tone: 'quiet', ...o }); return [
+            { t: 'files', ids: [photoFile(p)], alt: `${l.title}, photo ${i + 1}`, base: 'photos' },
+            list('', [{ key: p.id, title: `Photo ${i + 1}${p.cover ? ' (cover)' : ''}`, acts: [A('photo_edit', 'Edit photo', of, { tone: 'quiet', fields: [f('action', 'What to do', 'select', { required: true, options: PHOTO_OPS.map(([value, label]) => ({ value, label })) })] }),
+              ...(p.edit ? [move('undo', 'Undo edit')] : []), ...(p.cover ? [] : [move('cover', 'Make cover')]), move('up', 'Earlier'), move('down', 'Later'), move('original', 'Use the original'), move('standard', 'Standardise again'), move('remove', 'Remove', { confirm: 'Remove this photo?' })] }])]; }) : []),
           ops ? { t: 'form', fields: [{ name: 'photos', label: 'Add photos', kind: 'checks', options: [] }], act: { do: 'upload:listing', label: 'Upload', p: { id } } } : null,
           ops ? form([f('link', 'Or bring them in from a shared Google Drive folder', 'url', { required: true, hint: 'https://drive.google.com/drive/folders/...' })], A('drive_import', 'Import from Drive', { listing_id: id }, { tone: 'quiet' })) : null,
           d.i.length ? list('', d.i.slice(0, 3).map((x: J) => ({ key: x.id, title: `Drive import ${words(x.status)}${x.status === 'done' ? `: ${x.imported} added${x.skipped ? `, ${x.skipped} skipped` : ''}` : x.error ? `: ${x.error}` : ''}` }))) : null),
@@ -160,7 +169,9 @@ export const PAGE_C: Record<string, Page> = {
     reads: () => [{ key: 'p', name: 'my_pay', p: {} }],
     build: (c, d) => { const x = d.p; const ST: Record<string, string> = { accrued: 'Counting (the month is open)', approved: 'Approved, to be paid', paid: 'Paid' };
       return doc('/staff/pay', 'My pay and scorecard', { lead: "Your week against your role's targets, your commissions and your pay statements. Only you and our Finance team see your money." },
-        card(`This week (from ${x.card?.week ?? ''})`, ...auto(x.card)), x.leaderboard ? card('Sales this month', ...auto(x.leaderboard)) : null,
+        x.card ? card(`This week (from ${x.card.week})`, list('No targets for your role yet.', [...x.card.kpis.map((k: J) => ({ key: k.key, title: k.label, sub: k.target === null ? 'For the record' : `Target ${kpi(k.target, k.unit)}`, meta: kpi(k.value, k.unit),
+          badges: k.met === true ? [badge('met', 'dark')] : k.met === false ? [badge('below target', 'warn')] : undefined })), { key: 'helped', title: 'Helped (actions you logged this week)', sub: 'Thank you', meta: String(x.card.helped) }])) : null,
+        x.leaderboard ? card('Sales this month', list('No Sales people yet.', x.leaderboard.map((r: J, i: number) => ({ key: String(i), title: `${i + 1}. ${r.name}${r.me ? ' (you)' : ''}`, meta: `${r.nights} nights, ${r.stays} stays` })))) : null,
         c.role === 'sales' || x.commissions.length ? card('My commissions', text("You earn on the nights of each completed stay credited to you, once it is paid in full. The month's tier covers all its stays and is final when the month ends. A refund after approval shows as an adjustment.", true),
           list('No commission yet. Send offers on new requests: the first Sales person to send one is credited.', x.commissions.map((m: J) => ({ key: m.id, title: `${m.number}, ${m.listing}${m.kind === 'adjust' ? ' (adjustment)' : ''}`, sub: `${m.month.slice(0, 7)}, ${m.nights} nights, ${m.bps / 100}%, ${money(m.amount_cents)}. ${ST[m.status] ?? words(m.status)}${m.paid_method ? `, by ${words(m.paid_method)}` : ''}` })))) : null,
         card('My pay statements', list('Your pay statements show here once a pay run is approved.', x.stubs.map((s: J) => ({ key: s.id, title: `${s.start} to ${s.end}: ${money(s.total_cents)} ${s.currency}`, sub: `Salary ${money(s.salary_cents)}${s.hours > 0 ? `, hours ${s.hours} at ${money(s.hourly_cents)}` : ''}, commission ${money(s.commission_cents)}${s.adjust_cents ? `, adjustment ${money(s.adjust_cents)} (${s.adjust_note})` : ''}. ${s.paid_at ? `Paid ${s.paid_at.slice(0, 10)}, ${words(s.paid_method)}` : 'Approved, on its way'}` })))));
@@ -214,7 +225,7 @@ export const PAGE_C: Record<string, Page> = {
     build: (_c, d) => { const x = d.s as SocialPlan; const next = shift(x.month, 1); const drafts = x.rows.filter((r) => r.status === 'draft');
       return doc('/staff/social', 'Social plan', { lead: `${monthName(x.month)}: ${planSummary(x)}`, pull: [{ id: 'gen', label: "Write next month's plan", act: A('social', "Write next month's plan", { do: 'generate', month: next }) }] },
         text(SOCIAL_INTRO, true),
-        acts(A('social', "Write next month's plan", { do: 'generate', month: next }, { tone: 'quiet' })), x.months.length > 1 ? chips(x.months.map((m: string) => ({ label: monthName(m), go: `/staff/social?month=${m}`, on: m === x.month }))) : null,
+        x.months.length > 1 ? chips(x.months.map((m: string) => ({ label: monthName(m), go: `/staff/social?month=${m}`, on: m === x.month }))) : null,
         x.rows.length === 0 ? text(SOCIAL_EMPTY, true) : null,
         drafts.length > 1 ? acts(A('social', `Approve all ${drafts.length} drafts`, { do: 'approve_all', id: drafts[0]!.id })) : null,
         ...x.rows.map((r): Block => { const can = postActions(r.status);
@@ -238,8 +249,11 @@ export const PAGE_C: Record<string, Page> = {
     build: (_c, d) => { const s = d.s; const id = s.id;
       return doc(`/staff/statements/${id}`, 'Owner statement', { badges: s.status ? [badge(s.status, s.status === 'draft' ? 'gold' : 'dark')] : undefined },
         s.status === 'draft' ? card('Check and send', text('Check each stay, the fee, the expenses and the total. Sending emails the owner, keeps it in their account and queues the payout for the amount.'), form([f('note', 'Note to the owner (optional)', 'long', { max: 1000 })], A('statement_send', 'Send to the owner', { id }, { money: true, confirm: 'Send this statement to the owner?' }))) : null,
-        s.status !== 'void' ? card('Void', form([f('reason', 'Reason', 'text', { required: true, min: 5 })], A('statement_void', 'Void this statement', { id }, { tone: 'quiet', confirm: 'Void this statement?' })), text("A statement whose payout was sent cannot be voided; put the difference on next month's statement.", true)) : null,
-        card('The statement', ...auto(s)));
+        card(`Statement for ${monthName(s.period.slice(0, 7))}`, kv([['Owner', `${s.owner}${s.company ? `, ${s.company}` : ''}`], ['Email', s.email ?? ''], ['Built', when(s.built_at)], ...(s.sent_at ? [['Sent', `${when(s.sent_at)}${s.approved_by ? ` by ${s.approved_by}` : ''}`] as [string, string]] : []), ...(s.note ? [['Note', s.note] as [string, string]] : [])])),
+        card('Stays', list('No stays on this statement.', s.lines.map((l: J) => ({ key: l.booking_id, title: `${l.listing}, ${l.number}`, sub: `${l.check_in} to ${l.check_out}, ${l.nights} nights${l.status === 'cancelled' ? ', cancelled' : ''}. Nights ${money(l.base_cents)}, fee ${l.fee_pct}% ${money(l.fee_cents)}${l.damage_cents ? `, damage ${money(l.damage_cents)}` : ''}`, meta: signed(l.owner_cents + l.damage_cents) })))),
+        s.expenses.length ? card('Expenses', list('', s.expenses.map((e: J) => ({ key: e.id, title: `${words(e.category)}: ${e.note}`, sub: `${e.listing}, ${e.spent_on}`, meta: `-${money(e.amount_cents)}` })))) : null,
+        card('Total', kv([['Stay revenue', money(s.stays_cents)], ['Management fee', `-${money(s.fee_cents)}`], ...(s.damage_cents ? [['Damage charges passed on', money(s.damage_cents)] as [string, string]] : []), ['Expenses', `-${money(s.expense_cents)}`], ...(s.carried_cents ? [['Carried from earlier', signed(s.carried_cents)] as [string, string]] : []), ['For the owner', signed(s.net_cents)]]), s.payout ? text(`Payout ${words(s.payout.status)}, ${money(s.payout.amount_cents)}.`, true) : null),
+        s.status !== 'void' ? card('Void', form([f('reason', 'Reason', 'text', { required: true, min: 5 })], A('statement_void', 'Void this statement', { id }, { tone: 'quiet', confirm: 'Void this statement?' })), text("A statement whose payout was sent cannot be voided; put the difference on next month's statement.", true)) : null);
     }
   },
   '/staff/tips': {
@@ -255,9 +269,10 @@ export const PAGE_C: Record<string, Page> = {
     reads: (c) => [{ key: 'a', name: 'accounting', p: { view: c.q.view ?? 'tb', ...(/^\d{4}-\d{2}-\d{2}$/.test(c.q.from ?? '') ? { from: c.q.from } : {}), ...(/^\d{4}-\d{2}-\d{2}$/.test(c.q.to ?? '') ? { to: c.q.to } : {}), ...(/^\d{4}$/.test(c.q.account ?? '') ? { account: c.q.account } : {}) } }],
     build: (c, d) => { const x = d.a; const view = c.q.view ?? 'tb'; const accounts = (x.accounts ?? []) as Array<{ code: string; name: string }>; const LINES = [1, 2, 3, 4];
       return doc('/staff/accounting', 'Accounting', { lead: `BOOOK keeps its own books. Every stay payment, charge, refund, tip, commission and payout is posted as a balanced entry within a minute, once. Amounts are in ${String(x.currency ?? 'CAD')}.` },
-        chips([['tb', 'Trial balance'], ['pl', 'Profit and loss'], ['bs', 'Balance sheet'], ['gl', 'General ledger'], ['gst', 'GST/HST'], ['payouts', 'Payouts owed'], ['journal', 'Journal']].map(([k, label]) => ({ label: label!, go: `/staff/accounting?view=${k}&from=${x.from ?? ''}&to=${x.to ?? ''}`, on: k === view }))),
+        chips((Object.entries(VIEWS) as Array<[string, string]>).map(([k, label]) => ({ label: label!, go: `/staff/accounting?view=${k}&from=${x.from ?? ''}&to=${x.to ?? ''}`, on: k === view }))),
         form([...(view === 'tb' || view === 'bs' ? [] : [f('from', 'From', 'date', { value: String(x.from ?? '') })]), f('to', view === 'tb' || view === 'bs' ? 'As of' : 'To', 'date', { value: String(x.to ?? '') }), ...(view === 'gl' ? [f('account', 'Account (blank: all)', 'text', { max: 4, value: c.q.account ?? '' })] : [])], { do: 'go:/staff/accounting', label: 'Show', p: { view } }),
-        ...auto(Object.fromEntries(Object.entries(x).filter(([k]) => !['accounts', 'periods', 'currency'].includes(k)))),
+        ...ledgerTables(x).map((t) => card(t.title, list('Nothing in this period.', rowsOf(t)))),
+        { t: 'file' as const, label: 'Send this view as CSV', name: `boook-${view}-${String(x.from)}-to-${String(x.to)}.csv`, text: ledgerCsv(ledgerTables(x, true)) },
         view === 'journal' ? card('Write a manual entry', text('For what the site does not post itself: bank fees, GST/HST paid on bills (account 1300), a remittance to the CRA, an opening balance. Debits must equal credits. Entries are never changed; reverse one instead.', true),
           form([f('posted_on', 'Date', 'date'), f('memo', 'What it is for', 'text', { required: true, min: 2, max: 300 }), f('ref', 'Reference (optional)', 'text', { max: 80 }), ...LINES.flatMap((i) => [f(`account_${i}`, `Account ${i}`, 'select', { options: [{ value: '', label: 'None' }, ...accounts.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))] }), f(`debit_${i}`, `Debit ${i}`, 'number'), f(`credit_${i}`, `Credit ${i}`, 'number')])], A('ledger_entry', 'Post the entry', {}, { money: true, confirm: 'Post this entry?' }))) : null,
         view === 'journal' ? card('Reverse a manual entry', form([f('id', 'Entry number', 'number', { required: true })], A('ledger_entry', 'Reverse it', { action: 'reverse' }, { money: true, tone: 'quiet', confirm: 'Reverse this entry?' }))) : null,
