@@ -4,12 +4,13 @@ import { Button, Card, Field, H2, Note, P, success, useTheme } from '../../ui';
 import { space, type } from '../../theme';
 import type { Quote, Sent } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
-import { Callout, DateField, Fact, Pills, Tick } from './parts';
-import { HEARD, addNightsTo, dollars, estimateCents, nightsBetween, nightsOverlap, requestMissing, signed, stillNeeded, unitLabel } from './logic';
+import { DateField, Fact, Pills, Tick } from './parts';
+import { DatesOpen } from './DatesOpen';
+import { HEARD, addNightsTo, dayRange, dollars, estimateCents, nightsBetween, nightsOverlap, plural, requestMissing, signed, stillNeeded, unitLabel } from './logic';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import type { Card as PlaceCard, PriceUnit } from '../../api-flows';
 
-export type RequestListing = Pick<PlaceCard, 'slug' | 'title' | 'price_cents' | 'max_guests' | 'is_sample'> & { price_unit: PriceUnit; taken?: Array<[string, string]> };
+export type RequestListing = Pick<PlaceCard, 'slug' | 'title' | 'price_cents' | 'max_guests' | 'is_sample'> & { price_unit: PriceUnit; taken?: Array<[string, string]>; min_nights?: number };
 
 // The stay request form, the same fields and words as the site's: dates, guests, name, email, phone, message. It lists what is
 // missing beside the send button, keeps what was typed when sending fails, and shows the real price for the dates.
@@ -37,6 +38,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
     return () => { live = false; clearTimeout(t); };
   }, [key, listing.slug, listing.is_sample, f.check_in, f.check_out, f.guests]);
   const priced = quote && quote.key === key && !listing.is_sample && f.check_in && f.check_out > f.check_in ? quote.q : null;
+  const taken = clash || priced?.free === false, least = listing.min_nights ?? 1;
   const missing = useMemo(() => requestMissing(f, listing.max_guests), [f, listing.max_guests]);
 
   async function submit() {
@@ -62,11 +64,13 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
   return (
     <View style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', gap: space.m }}>
-        <DateField label="Check In" value={f.check_in} min={today} taken={listing.taken} onChange={(d) => setF((x) => ({ ...x, check_in: d, check_out: x.check_out <= d ? '' : x.check_out }))} />
-        <DateField label="Check Out" value={f.check_out} min={f.check_in || today} onChange={(d) => set('check_out', d)} />
+        <DateField label="Check-in" value={f.check_in} min={today} taken={listing.taken} onChange={(d) => setF((x) => ({ ...x, check_in: d, check_out: x.check_out <= d ? '' : x.check_out }))} />
+        <DateField label="Check-out" value={f.check_out} min={f.check_in || today} taken={listing.taken} onChange={(d) => set('check_out', d)} />
       </View>
       <Field label={`Guests (up to ${listing.max_guests})`} value={String(f.guests)} keyboardType="number-pad" inputMode="numeric" onChangeText={(t) => set('guests', Math.max(1, Number(t.replace(/\D/g, '')) || 1))} />
-      {clash ? <Callout>Some of these nights are already taken. Send the request anyway and we will suggest the closest free dates.</Callout> : null}
+      {nights > 0 ? <P quiet>{`${dayRange(f.check_in, f.check_out)}, ${plural(nights, 'night')}.`}</P> : null}
+      {nights > 0 && nights < least ? <Note kind="warn">{`This place takes stays of ${least} nights or more.`}</Note> : null}
+      {taken && !listing.is_sample ? <DatesOpen slug={listing.slug} from={f.check_in} to={f.check_out} open={priced?.open ?? []} onPick={(o) => setF((x) => ({ ...x, check_in: o.from, check_out: o.to }))} /> : null}
       {quoteNote ? <Note kind="bad">{quoteNote}</Note> : null}
       {priced ? (
         <Card>

@@ -112,7 +112,8 @@ export function FormModal({ open, onClose, title, subtitle, children }: { open: 
   );
 }
 
-/** A date field: shows the day and opens a month grid (taken nights are greyed out). */
+/** A date field: shows the day and opens a month grid. Taken nights are struck through; they can still be picked, and the form
+ *  then offers the next free dates and an alert. */
 export function DateField({ label, value, min, taken, onChange }: { label: string; value: string; min: string; taken?: Array<[string, string]>; onChange: (d: string) => void }) {
   const { c } = useTheme();
   const start = value || min;
@@ -138,17 +139,18 @@ export function DateField({ label, value, min, taken, onChange }: { label: strin
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <Text key={i} style={{ width: '14.28%', textAlign: 'center', color: c.text2, fontSize: type.small }}>{d}</Text>)}
             {cells.map((d, i) => {
-              const ok = d !== null && dayPickable(d, min, taken);
+              const ok = d !== null && dayPickable(d, min), gone = ok && !dayPickable(d, min, taken);
               return (
                 <View key={i} style={{ width: '14.28%', alignItems: 'center' }}>
                   {d ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={calendarDay(d)} accessibilityState={{ disabled: !ok, selected: d === value }} disabled={!ok} onPress={() => { onChange(d); setOpen(false); }}
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${calendarDay(d)}${gone ? ', taken' : ''}`} accessibilityState={{ disabled: !ok, selected: d === value }} disabled={!ok} onPress={() => { onChange(d); setOpen(false); }}
                       style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', backgroundColor: d === value ? c.ink : 'transparent', borderRadius: HIT / 2 }}>
-                      <Text style={{ color: d === value ? c.onInk : ok ? c.text : c.text2, opacity: ok ? 1 : 0.4, fontSize: 15 }}>{+d.slice(8)}</Text>
+                      <Text style={{ color: d === value ? c.onInk : ok ? c.text : c.text2, opacity: ok ? 1 : 0.4, fontSize: 15, textDecorationLine: gone ? 'line-through' : 'none' }}>{+d.slice(8)}</Text>
                     </Pressable>) : null}
                 </View>);
             })}
           </View>
+          {taken?.length ? <Text style={{ color: c.text2, fontSize: type.small }}>Days with a line through them are taken.</Text> : null}
           <Button title="Close" kind="quiet" onPress={() => setOpen(false)} />
         </View>
       </Modal>

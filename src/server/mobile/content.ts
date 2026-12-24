@@ -61,7 +61,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (doc.blocks.some((b) => b.type === 'widget')) {
       const s = await settings();
       const tiers = (s.fee_tiers.length ? s.fee_tiers : [{ from: 1, to: 1, pct: 35 }, { from: 2, to: 3, pct: 28 }, { from: 4, to: 6, pct: 22 }, { from: 7, to: 10, pct: 18 }, { from: 11, to: null, pct: 15 }]).map((t) => ({ label: tierLabel(t), pct: t.pct / 100 }));
-      for (const b of doc.blocks) if (b.type === 'widget') b.data = { tiers, property: s.calculator.property, vehicle: s.calculator.vehicle };
+      for (const b of doc.blocks) if (b.type === 'widget') b.data = { tiers, property: s.calculator.property, vehicle: s.calculator.vehicle, cleaning_to: s.owner_cleaning_fee_to };
     }
     if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value!);
     cache.set(path, { at: Date.now(), doc });

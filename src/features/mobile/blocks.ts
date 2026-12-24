@@ -13,7 +13,7 @@ export interface Board {
   table?: { head: string[]; rows: string[][] };
 }
 /** The calculator's numbers, read from the site's settings by the server (fee by number of listings and slider defaults). */
-export interface CalculatorData { tiers: Array<{ label: string; pct: number }>; property: Record<string, number>; vehicle: Record<string, number> }
+export interface CalculatorData { tiers: Array<{ label: string; pct: number }>; property: Record<string, number>; vehicle: Record<string, number>; /** who keeps the cleaning fee: boook or owner */ cleaning_to?: string }
 export type BlockBody =
   | { type: 'breadcrumb'; items: Array<{ label: string; href?: string }> }
   | { type: 'hero'; title: string; sub?: string; image?: string; eyebrow?: string }
