@@ -473,6 +473,16 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/staff/crew-plan"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/daily"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/staff/data-checks"
             },
             {
@@ -553,6 +563,16 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/staff/pricing"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/records"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/staff/referrals"
             },
             {
@@ -568,12 +588,22 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/staff/search"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/staff/social"
             },
             {
               "scheme": "https",
               "host": "boook.ca",
               "path": "/staff/statements"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/supplies"
             },
             {
               "scheme": "https",
@@ -629,6 +659,11 @@
               "scheme": "https",
               "host": "boook.ca",
               "pathPrefix": "/account-link/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/account/house/"
             },
             {
               "scheme": "https",
@@ -1233,6 +1268,16 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/staff/crew-plan"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/daily"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/staff/data-checks"
             },
             {
@@ -1313,6 +1358,16 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/staff/pricing"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/records"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/staff/referrals"
             },
             {
@@ -1328,12 +1383,22 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/staff/search"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/staff/social"
             },
             {
               "scheme": "https",
               "host": "www.boook.ca",
               "path": "/staff/statements"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/supplies"
             },
             {
               "scheme": "https",
@@ -1389,6 +1454,11 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "pathPrefix": "/account-link/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/account/house/"
             },
             {
               "scheme": "https",

@@ -24,5 +24,6 @@
   "/owner/statements/[id]": "OwnerStatement",
   "/owner/stays": "OwnerStays",
   "/owner/updates": "OwnerUpdates",
-  "/partners/portal/[id]/[key]": "PartnerPortal"
+  "/partners/portal/[id]/[key]": "PartnerPortal",
+  "/account/house/[id]": "AccountHome"
 }

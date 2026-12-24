@@ -127,6 +127,7 @@ export function parseAccountLink(url: string): AccountTarget | null {
     if (s.length === 1) return { portal: 'guest', screen: 'stays' };
     if (s[1] === 'stays' && /^BK-\d{4,9}$/.test(s[2] ?? '')) return { portal: 'guest', screen: 'stay', number: s[2] };
     if (['updates', 'profile', 'rewards', 'notifications'].includes(s[1]!) && s.length === 2) return { portal: 'guest', screen: s[1] as 'updates' };
+    if (s[1] === 'house' && s.length === 3) return { portal: 'guest', screen: 'stays' }; // the code inside a property: the house guide is on the stay
   }
   if (s[0] === 'owner') {
     const uuid = /^[0-9a-f-]{36}$/;
