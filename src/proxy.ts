@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { cspHeader, newNonce, createShield, shieldResponse, crossSiteWriteRefused, crossSiteRefusal, unusedFrameworkPath, DEFAULT_PORTAL_SEGMENTS } from '@almash/kit/security';
+import { cspHeader, newNonce, createShield, shieldResponse, crossSiteWriteRefused, crossSiteRefusal, unusedFrameworkPath, AI_CRAWLER, DEFAULT_PORTAL_SEGMENTS, isSearchCrawler } from '@almash/kit/security';
 import { applyCheck, cookieName, open, seal, setCookieHeader, clearCookieHeader, standing, type CheckReply } from '@almash/kit/sso';
 import { signRequest } from '@almash/kit/internal';
+import { rateAddress, clientIpFrom } from '@/lib/identity';
+import { createCrowd, GRID_PAGE, RETRY_AFTER_S } from '@/lib/crowd-local/crowd';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '@/lib/schema-marker';
 
 // Runs before every request (Node): the cross-site write guard, the bot shield, the per-request nonce content
@@ -9,6 +11,7 @@ import { SCHEMA_HEADER, SCHEMA_MARKER } from '@/lib/schema-marker';
 const SLUG = 'boook';
 const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'break-glass', 'offer', 'pay', 'account-link', 'owner'], queryViewPattern: /^\/(book|rentals)(\/|$)/ });
 const base = { [SCHEMA_HEADER]: SCHEMA_MARKER };
+const crowd = createCrowd();
 
 async function hubCheck(sid: string): Promise<CheckReply | null> {
   const hub = process.env.HUB_INTERNAL_URL, keyId = process.env.HUB_KEY_ID, secret = process.env.HUB_KEY_SECRET;
@@ -31,6 +34,13 @@ export async function proxy(req: NextRequest): Promise<Response> {
   if (crossSiteWriteRefused(req.method, `${req.nextUrl.protocol}//${host}${pathname}`, req.headers.get('origin'), req.headers.get('sec-fetch-site'))) return crossSiteRefusal(base);
   const s = shield(req.method, req.url, req.headers.get('user-agent'));
   if (s.kind !== 'pass') return shieldResponse(s, base);
+  // a scraper on the big page trees waits, everyone else goes on (lib/crowd-local)
+  if (GRID_PAGE.test(pathname) && (req.method === 'GET' || req.method === 'HEAD') && !req.headers.has('rsc')) {
+    const ua = req.headers.get('user-agent') ?? '';
+    const verdict = crowd({ address: rateAddress(clientIpFrom((n) => req.headers.get(n)), process.env.APP_ENV === 'production'), crawler: isSearchCrawler(ua) || AI_CRAWLER.test(ua) || ua.startsWith('BOOOK-App/'),
+      browser: ua.startsWith('Mozilla/'), secFetch: req.headers.has('sec-fetch-mode'), cookie: req.cookies.size > 0, now: Date.now() });
+    if (verdict !== 'pass') return new Response('Too many pages at once. Please try again in a minute.', { status: 429, headers: { ...base, 'retry-after': String(RETRY_AFTER_S), 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8', 'x-boook-crowd': verdict } });
+  }
 
   // guest and owner pages need the guest session: no session cookie at all is a real 307 to sign-in here (the account
   // and owner layouts check the session itself, above their skeletons' Suspense boundaries)

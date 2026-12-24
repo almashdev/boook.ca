@@ -154,6 +154,9 @@ async function main() {
     && sql(`select count(*) from app.lens_view v join app.lens_session s on s.id = v.session_id where v.path = '/stays' and s.channel = 'chatgpt' and v.clicks = 1`) === '1');
   check('Lens refuses a booking page', (await lens({ sid: randomUUID(), pv: randomUUID(), path: '/book/x', start: true })).status === 400);
   check('Lens staff reads need a staff session', (await get('/api/staff/lens?what=lens_overview')).status === 401);
+  { const as = (ua: string, h: Record<string, string> = {}) => fetch(`${BASE}/boats/no-such-page`, { headers: { 'user-agent': ua, ...h } }).then((r) => r.status);
+    const chrome = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36', flood = await Promise.all(Array.from({ length: 80 }, () => as(chrome)));
+    check('crowd: a program posing as a browser is told to wait, a real browser and Google go on', flood.includes(429) && await as(chrome, { 'sec-fetch-mode': 'navigate' }) === 404 && await as('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)') === 404, String(flood.filter((x) => x === 429).length)); }
   check('tick is closed without the secret', (await fetch(`${BASE}/api/tick`, { method: 'POST' })).status === 404);
   const t = await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } });
   check('tick runs the jobs with the secret', t.status === 200 && ((await t.json()) as { ran: Array<{ ok: boolean }> }).ran.every((j) => j.ok));
