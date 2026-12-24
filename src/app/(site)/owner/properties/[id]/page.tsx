@@ -104,7 +104,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
           </li>))}</ul>}
         <form action="/api/owner/photo" method="post" encType="multipart/form-data" className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="listing_id" value={p.id} />
-          <label className="text-sm font-medium">Add photos<input name="photos" type="file" accept="image/jpeg,image/png" multiple required className="block mt-1" /></label>
+          <label className="text-sm font-medium">Add photos<input name="photos" type="file" accept="image/jpeg,image/png" multiple required className="block mt-1 w-full" /></label>
           <button className={btn}>Upload photos</button>
         </form>
       </Box>

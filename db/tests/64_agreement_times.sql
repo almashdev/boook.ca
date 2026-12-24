@@ -15,3 +15,12 @@ select test.ok('one guest is one guest', (select body like '%up to 1 guest.%' fr
 select test.ok('no 24 hour time and no double full stop', (select body !~ '\m\d{1,2}:\d{2}\M(?! [ap]\.m\.)' and body !~ 'm\.\.' from t));
 select test.ok('only the server may call it', not has_function_privilege('anon', 'app.clock_words(text)', 'execute'));
 select test.ok('no notice writes a day with a leading zero', not exists (select from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%notice_add(%' and p.prosrc ~ 'Mon(th)? DD'));
+
+-- the management agreement without price limits (app.money of nothing is $0.00)
+insert into app.staff (id, name, email, role) values (gen_random_uuid(), 'Sam Sales', 'sam.sales@example.test', 'sales');
+insert into app.customer (kind, name, email) values ('owner', 'Olive Owner', 'olive.at@example.test');
+insert into app.owner (customer_id) select id from app.customer where email = 'olive.at@example.test';
+do $$ begin perform app.door((select id from app.staff where email = 'sam.sales@example.test'), 'aal2', 'staff_do', 'agreement_send', jsonb_build_object('owner_id', (select o.id from app.owner o join app.customer c on c.id = o.customer_id where c.email = 'olive.at@example.test'))); end $$;
+create temp table m as select a.document as body from app.party_agreement a join app.owner o on o.id = a.owner_id join app.customer c on c.id = o.customer_id where c.email = 'olive.at@example.test';
+select test.ok('no limit is never written as $0.00', (select body not like '%$0.00%' and body like '%never set below the lowest price the owner sets in the owner account or above the highest price the owner sets there%' from m), (select left(body, 900) from m));
+select test.ok('all properties reads as a sentence', (select body like '%(the owner) for every property the owner lists with BOOOK%' from m));

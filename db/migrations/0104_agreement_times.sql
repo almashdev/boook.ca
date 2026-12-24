@@ -31,4 +31,10 @@ do $$ declare r record; begin
   end loop;
 end $$;
 
+-- an owner agreement without price limits said "never set below $0.00 or above $0.00" (app.money of nothing is $0.00)
+select pg_temp.patch_fn('app.d_agreement_send(jsonb)'::regprocedure, $o$coalesce(app.money(l.owner_min_cents), 'no lowest price given')$o$, $n$case when l.owner_min_cents is null then 'the lowest price the owner sets in the owner account' else app.money(l.owner_min_cents) end$n$);
+select pg_temp.patch_fn('app.d_agreement_send(jsonb)'::regprocedure, $o$coalesce(app.money(l.owner_max_cents), 'no highest price given')$o$, $n$case when l.owner_max_cents is null then 'the highest price the owner sets there' else app.money(l.owner_max_cents) end$n$);
+select pg_temp.patch_fn('app.d_agreement_send(jsonb)'::regprocedure, $o$  update app.party_agreement set status = 'void'$o$, $n$  v_doc := replace(v_doc, 'for the property at every property', 'for every property');
+  update app.party_agreement set status = 'void'$n$);
+
 update app.schema_marker set version = 104, applied_at = now();
