@@ -362,3 +362,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Rule: the jar is one of the prize games; the database still draws the prize; every play wins.
 - Done when: deployed and the jar can show on the live site.
 
+### REQ-050 One agent for every staff role (platform REQ-050)
+- Status: in progress (built and tested; every agent is off until an Admin switches it on)
+- Proof: db/migrations/0098_role_agents.sql, docs/agents/ (agents.json, rules.md, one brief per role), src/app/api/agent/route.ts, src/server/agent-step.ts, src/features/agents/AgentsPage.tsx (/admin/agents and /staff/agents), src/server/mobile/staff/agents.ts and apps/boook-native/src/screens/Admin/AdminAgents.tsx; kit 0.50.0
+- Test: db/tests/59_role_agents.sql, src/server/agent-step.test.ts, src/server/mobile/staff/staff.test.ts, src/server/mobile/admin/core.test.ts, tests/smoke/run.ts; npm run check:agents
+- Asked: Dec 24 2026 (owner via the coordinator)
+- Owner: "Make sure you build the agents for every single type of staff, for every single build"
+- Rule: each of the six staff roles (admin, sales, guest_support, operations, finance, crew) has one agent. It works through the same door as a person of its role, previews each change first, and never moves money, access or settings. Its account is not a person: no mail, no leads, no credit, no pay, not in a list of staff. A new staff role ships with its agent.
+- Done when: merged, deployed, each agent has its key and passed its academy, an Admin switched it on and it finished one real item.

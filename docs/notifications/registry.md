@@ -85,6 +85,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `owner_maintenance` | owner | transactional | A repair is added at the owner's property, and when it is done | yes |
 | `owner_review` | owner | transactional | A guest reviews the owner's property | yes |
 | `chat_reply_visitor` | customer | transactional | Staff reply in the site chat to a visitor who left an email and is not on the page | yes |
+| `lead_reply` | customer | transactional | Our answer to a person who sent a form and is not a guest yet, written by the Sales agent (REQ-050) | yes |
 | `chat_transcript` | customer | transactional | A site chat closes and the visitor left an email | yes |
 | `rewards_earned` | guest | transactional | Points arrive: a completed stay, the birthday, or points an Admin added | yes |
 | `rewards_tier_up` | guest | transactional | The guest reaches a higher BOOOK Rewards tier | yes |

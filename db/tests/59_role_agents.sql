@@ -1,0 +1,168 @@
+-- REQ-050: one agent for every staff role (0098). The kit's own check first, then BOOOK's cases: who waits goes to one role,
+-- each agent finishes one real item through app.agent_op, and an agent's account is never treated as a person.
+select test.suite('role agents');
+select set_config('agents.roles', 'admin,crew,finance,guest_support,operations,sales', false);
+\ir ../../node_modules/@almash/kit/src/sql/checks/role-agents.sql
+-- the roles are those the staff sync takes
+select test.eq('every role the staff sync takes has an agent', (select string_agg(m[1], ',' order by m[1]) from regexp_matches(substring(pg_get_functiondef('app.api_staff_sync(jsonb)'::regprocedure) from 'not in \(([^)]*)\)'), '''([a-z_]+)''', 'g') m), current_setting('agents.roles'));
+
+create function pg_temp.agent(p_role text) returns uuid language sql as $$ select staff_id from app.agent_role where role = p_role $$;
+create function pg_temp.op(p_role text, p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select app.agent_op(md5(p_role) || md5(p_role), p_op, p_args) $$;
+create function pg_temp.refs(p_like text) returns text language sql as $$
+  select string_agg(r.role || ':' || w.source, ',' order by r.role) from app.agent_role r, lateral app._agent_work(r.role) w where w.ref like p_like $$;
+-- one tool call in the running item of a role: preview, then confirm for a write; answers 'done', or the refusal
+create function pg_temp.act(p_role text, p_item text, p_tool text, p_args jsonb) returns text language plpgsql as $$
+declare v jsonb; a jsonb := jsonb_build_object('id', p_item, 'tool', p_tool, 'args', p_args);
+begin
+  v := pg_temp.op(p_role, 'call', a);
+  if v ? 'refused' then return v ->> 'message'; end if;
+  if v ? 'preview' then v := pg_temp.op(p_role, 'call', a || '{"confirm": true}'); end if;
+  return coalesce(v ->> 'message', case when v ? 'result' then 'done' else v::text end);
+end $$;
+-- the next item of a role: puts its queue in order of this test, answers {id, title, source, detail}
+create function pg_temp.next(p_role text) returns jsonb language sql as $$ select pg_temp.op(p_role, 'next') -> 'item' $$;
+
+-- people, places and stays. The agents pass their academy (the answers are not the subject here) and are switched on.
+create temp table ids (k text primary key, id uuid default gen_random_uuid());
+insert into ids (k) select unnest(array['place', 'owner', 'guest', 'ask', 'house', 'later', 'gone', 'out', 'demo', 'chat_visitor', 'chat_house', 'chat_later', 'chat_demo', 'lead', 'lead_phone', 'issue', 'todo', 'crew', 'boss', 'seller', 'turn', 'turn_late']);
+create function pg_temp.i(p text) returns uuid language sql as $$ select id from ids where k = p $$;
+insert into app.staff (id, email, name, role) values (pg_temp.i('crew'), 'agents-crew@example.test', 'Cleo Crew', 'crew'), (pg_temp.i('boss'), 'agents-boss@example.test', 'Ada Boss', 'admin'), (pg_temp.i('seller'), 'agents-seller@example.test', 'Sam Seller', 'sales');
+insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed) select distinct r.staff_id, ps.section_id, 5, 5, 10000, true from app.agent_role r join app.academy_path p on r.role = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
+insert into app.customer (id, name, email) values (pg_temp.i('guest'), 'Gail Guest', 'gail@agents-guest.ca'), (pg_temp.i('demo'), 'Demo Guest', 'demo@example.com');
+insert into app.owner (id, customer_id) values (pg_temp.i('owner'), pg_temp.i('guest'));
+insert into app.listing (id, slug, category, status, is_sample, title, location_label, market, price_cents, price_unit, max_guests, property_type, exact_address, access_code, owner_id)
+values (pg_temp.i('place'), 'agents-test-loft', 'property', 'live', false, 'Agents Test Loft', 'Liberty Village', 'Toronto', 20000, 'night', 4, (select id from app.property_type limit 1), '77 Secret Lane', 'KEY-4711', pg_temp.i('owner'));
+insert into app.booking (id, number, listing_id, customer_id, status, check_in, check_out, guests, placed_at, is_placeholder, total_cents) values
+  (pg_temp.i('ask'), 'BK-A1', pg_temp.i('place'), pg_temp.i('guest'), 'requested', current_date + 60, current_date + 63, 2, now() - interval '1 hour', false, null),
+  (pg_temp.i('house'), 'BK-A2', pg_temp.i('place'), pg_temp.i('guest'), 'checked_in', current_date - 2, current_date + 3, 2, now() - interval '9 days', false, 90000),
+  (pg_temp.i('later'), 'BK-A3', pg_temp.i('place'), pg_temp.i('guest'), 'confirmed', current_date + 20, current_date + 24, 2, now() - interval '9 days', false, 90000),
+  (pg_temp.i('out'), 'BK-A4', pg_temp.i('place'), pg_temp.i('guest'), 'checked_out', current_date - 9, current_date - 4, 2, now() - interval '20 days', false, 90000),
+  (pg_temp.i('gone'), 'BK-A5', pg_temp.i('place'), pg_temp.i('demo'), 'requested', current_date + 90, current_date + 92, 2, now() - interval '1 hour', false, null);
+delete from app.turnover where booking_id in (select id from ids);
+insert into app.turnover (id, booking_id, listing_id, status, due_at, assignee_staff_id, checklist) values
+  (pg_temp.i('turn'), pg_temp.i('house'), pg_temp.i('place'), 'open', now() + interval '3 days', null, '[]'), (pg_temp.i('turn_late'), pg_temp.i('out'), pg_temp.i('place'), 'started', now() - interval '3 days', pg_temp.i('crew'), '[]');
+insert into app.chat_thread (id, booking_id, customer_id, visitor_key, name, email, page, status) values
+  (pg_temp.i('chat_visitor'), null, null, repeat('a', 64), 'Vera', 'vera@agents-guest.ca', '/book', 'waiting'), (pg_temp.i('chat_demo'), null, null, repeat('b', 64), 'Demo', 'demo@example.com', '/book', 'waiting'),
+  (pg_temp.i('chat_house'), pg_temp.i('house'), pg_temp.i('guest'), null, 'Gail', null, null, 'waiting'), (pg_temp.i('chat_later'), pg_temp.i('later'), pg_temp.i('guest'), null, 'Gail', null, null, 'waiting');
+insert into app.chat_message (thread_id, author, body, created_at) select i.id, 'guest', 'Is there parking?', now() - interval '1 hour' from ids i where i.k like 'chat\_%';
+insert into app.stay_issue (id, booking_id, customer_id, category, body, created_at) values (pg_temp.i('issue'), pg_temp.i('house'), pg_temp.i('guest'), 'plumbing', 'The tap drips all night.', now() - interval '1 hour');
+insert into app.lead (id, name, email, phone, message, form, created_at) values (pg_temp.i('lead'), 'Lou Lead', 'lou@agents-guest.ca', null, 'Do you have monthly stays?', 'contact', now() - interval '1 hour'),
+  (pg_temp.i('lead_phone'), 'Pat Phone', null, '+14165550199', null, 'missed_call', now() - interval '1 hour');
+
+select test.eq('a site visitor waits for Sales only', pg_temp.refs('chat:' || pg_temp.i('chat_visitor') || '@%'), 'sales:inbox');
+select test.eq('a guest in the house waits for Operations only', pg_temp.refs('chat:' || pg_temp.i('chat_house') || '@%'), 'operations:inbox');
+select test.eq('a guest with a later stay waits for Guest support only', pg_temp.refs('chat:' || pg_temp.i('chat_later') || '@%'), 'guest_support:inbox');
+select test.eq('a stay request waits for Guest support only', pg_temp.refs('request:' || pg_temp.i('ask') || '@%'), 'guest_support:inbox');
+select test.eq('a reported problem waits for Operations only', pg_temp.refs('problem:' || pg_temp.i('issue') || '@%'), 'operations:inbox');
+select test.eq('a new lead waits for Sales only', pg_temp.refs('lead:' || pg_temp.i('lead') || '@%'), 'sales:inbox');
+select test.eq('a missed call is for a person: no agent gets it', pg_temp.refs('lead:' || pg_temp.i('lead_phone') || '@%'), null);
+select test.eq('a demo chat and a demo request wait for nobody', concat(pg_temp.refs('chat:' || pg_temp.i('chat_demo') || '@%'), pg_temp.refs('request:' || pg_temp.i('gone') || '@%')), '');
+select test.eq('the ref carries the first unanswered message', (select split_part(ref, '@', 2)::bigint from app._agent_work('sales') where ref like 'chat:' || pg_temp.i('chat_visitor') || '@%'), (select extract(epoch from min(created_at))::bigint from app.chat_message where thread_id = pg_temp.i('chat_visitor')));
+insert into app.chat_message (thread_id, author, body) values (pg_temp.i('chat_visitor'), 'guest', 'Hello?');
+select test.eq('a second message is the same wait', (select count(*) from app._agent_work('sales') where ref like 'chat:' || pg_temp.i('chat_visitor') || '@%' and split_part(ref, '@', 2)::bigint < extract(epoch from now() - interval '50 minutes')), 1::bigint);
+
+-- To dos: only kinds an agent can do, of its own role, that nobody took
+insert into app.todo (id, kind, title, role, url, created_at) values (pg_temp.i('todo'), 'offer_ended', 'Offer ended on BK-A1: follow up', 'guest_support', '/staff/requests/' || pg_temp.i('ask'), now() - interval '1 hour');
+insert into app.todo (kind, title, role, assignee_staff_id, created_at, source) values ('offer_ended', 'agents: taken', 'guest_support', pg_temp.i('boss'), now() - interval '1 hour', null), ('refund', 'agents: money', 'finance', null, now() - interval '1 hour', null),
+  ('identity', 'agents: ID', 'guest_support', null, now() - interval '1 hour', null), ('task', 'agents: own', 'guest_support', null, now() - interval '1 hour', 'agent:sales'), ('agent_handback', 'agents: back', 'sales', null, now() - interval '1 hour', 'agent_handback:sales:x'), ('task', 'agents: fresh', 'sales', null, now(), null);
+select test.eq('an open To do goes to the agent of its role', pg_temp.refs('todo:' || pg_temp.i('todo')), 'guest_support:todo');
+select test.eq('a taken, a money, an ID, an agent''s own, a handed back and a fresh To do stay with people', (select count(*) from app.agent_role r, lateral app._agent_work(r.role) w where w.title like 'agents: %'), 0::bigint);
+select test.eq('a round is listed when there is something to check, with the count', (select detail from app._agent_work('crew') where source = 'routine') ~ '[1-9][0-9]* turnovers past their time', true);
+
+-- an agent is not a person
+select app.alert_raise('chat_waiting', 'agents test', 'x', '/staff/inbox', 'agentstest');
+select test.eq('no alert goes to an agent', (select count(*) from app.alert a where app.is_agent(a.staff_id)), 0::bigint);
+select test.eq('no list of mail receivers has an agent', concat(app.staff_to_notify()::text, app.staff_emails('admin', 'sales', 'crew')::text) like '%agents.invalid%', false);
+select test.eq('an agent gets no sales credit', app.credit_ok(pg_temp.agent('sales')), false);
+select test.eq('a salesperson still does', app.credit_ok(pg_temp.i('seller')), true);
+create temp table boss as select pg_temp.i('boss') as id;
+select test.throws('a lead is never given to an agent', format($$select app.door(%L, 'aal2', 'staff_do', 'lead_assign', %L)$$, pg_temp.i('boss'), jsonb_build_object('id', pg_temp.i('lead'), 'staff_id', pg_temp.agent('sales'))), 'does not hold a role');
+select test.throws('nor a To do', format($$select app.door(%L, 'aal2', 'staff_do', 'todo_assign', %L)$$, pg_temp.i('boss'), jsonb_build_object('id', pg_temp.i('todo'), 'staff_id', pg_temp.agent('guest_support'))), 'does not hold a role');
+select test.throws('nor a turnover', format($$select app.door(%L, 'aal2', 'staff_do', 'turnover_assign', %L)$$, pg_temp.i('boss'), jsonb_build_object('id', pg_temp.i('turn'), 'staff_id', pg_temp.agent('crew'))), 'Pick a crew member');
+select test.eq('the people lists have no agent', concat(app.door(pg_temp.i('boss'), 'aal2', 'admin_read', 'staff', '{}')::text, app.door(pg_temp.i('boss'), 'aal2', 'admin_read', 'pay_terms', '{}')::text, app.door(pg_temp.i('boss'), 'aal2', 'admin_read', 'kpis', '{}')::text,
+  app.door(pg_temp.i('boss'), 'aal2', 'staff_read', 'lead', jsonb_build_object('id', pg_temp.i('lead')))::text, app.door(pg_temp.i('boss'), 'aal2', 'staff_read', 'turnover', jsonb_build_object('id', pg_temp.i('turn')))::text,
+  app.door(pg_temp.i('boss'), 'aal2', 'staff_read', 'commissions', '{}')::text, app.learn_admin(pg_temp.i('boss'))::text, app.api_staff('{}')::text) like '%Agent: %', false);
+
+-- each role finishes one real item, start to end
+update app.agent_role set enabled = true;
+update app.agent_setting set swept_at = null;
+select test.ok('the sweep queues what waits', (pg_temp.op('sales', 'sweep') ->> 'queued')::int >= 8);
+select test.eq('each wait is queued for one role', (select count(*) from (select split_part(source_ref, '@', 1) from app.agent_item where source = 'inbox' group by 1 having count(*) > 1) x), 0::bigint);
+update app.agent_item set priority = 5 where role in ('sales', 'guest_support', 'operations', 'crew', 'finance', 'admin');
+update app.agent_item set priority = 1 where source_ref like any (array['lead:' || pg_temp.i('lead') || '@%', 'request:' || pg_temp.i('ask') || '@%', 'problem:' || pg_temp.i('issue') || '@%', 'daily:crew:%', 'daily:admin:%']);
+
+-- Sales: a lead gets an email
+create temp table n_sales as select pg_temp.next('sales') as x;
+select test.eq('Sales takes the lead', (select x ->> 'title' from n_sales), 'A new lead from the contact form');
+select test.ok('an answer before reading the lead is refused', pg_temp.act('sales', (select x ->> 'id' from n_sales), 'lead_reply', jsonb_build_object('id', pg_temp.i('lead'), 'body', 'Yes, many places take monthly stays.')) like 'Check our records first%');
+select test.eq('it reads the lead', pg_temp.act('sales', (select x ->> 'id' from n_sales), 'read_lead', jsonb_build_object('id', pg_temp.i('lead'))), 'done');
+select test.ok('a price needs the facts read', pg_temp.act('sales', (select x ->> 'id' from n_sales), 'lead_reply', jsonb_build_object('id', pg_temp.i('lead'), 'body', 'Yes. The loft is $200 a night in March.')) like 'Check our records first%');
+select test.ok('a discount is not one of its tools', pg_temp.act('sales', (select x ->> 'id' from n_sales), 'send_offer', jsonb_build_object('id', pg_temp.i('ask'), 'message', 'Here you go', 'discount', '50')) like 'There is no "discount"%');
+select test.eq('it answers the lead', pg_temp.act('sales', (select x ->> 'id' from n_sales), 'lead_reply', jsonb_build_object('id', pg_temp.i('lead'), 'body', 'Yes, many places take monthly stays. Which area and which dates do you want?')), 'done');
+select test.eq('and finishes', pg_temp.op('sales', 'finish', jsonb_build_object('id', (select x ->> 'id' from n_sales), 'result', 'done', 'summary', 'Answered.')) ->> 'status', 'done');
+select test.eq('the lead is contacted, with the email in its notes', (select status || ':' || (select count(*) from app.lead_note where lead_id = l.id and via = 'email') from app.lead l where id = pg_temp.i('lead')), 'contacted:1');
+select test.eq('and waits for nobody', pg_temp.refs('lead:' || pg_temp.i('lead') || '@%'), null);
+-- Guest support: a stay request gets its offer
+create temp table n_gs as select pg_temp.next('guest_support') as x;
+select test.eq('Guest support reads the request', pg_temp.act('guest_support', (select x ->> 'id' from n_gs), 'read_stay', jsonb_build_object('id', pg_temp.i('ask'))), 'done');
+select test.eq('a stay is read without the guest''s private link', (select answer like '%"token"%' from app.agent_call where tool = 'read_stay' order by id desc limit 1), false);
+select test.eq('and sends the offer', pg_temp.act('guest_support', (select x ->> 'id' from n_gs), 'send_offer', jsonb_build_object('id', pg_temp.i('ask'), 'message', 'Thank you for your request. The loft is free for your dates.')), 'done');
+select test.eq('and finishes', pg_temp.op('guest_support', 'finish', jsonb_build_object('id', (select x ->> 'id' from n_gs), 'result', 'done', 'summary', 'Offer sent.')) ->> 'status', 'done');
+select test.eq('the request has one offer at our price, with no discount and no sales credit', (select k.status || ':' || (select count(*) from app.offer where booking_id = k.id) || ':' || (k.total_cents = (app.price_quote(k.listing_id, k.check_in, k.check_out, 2) ->> 'total_cents')::int) || ':' || coalesce(k.sales_staff_id::text, 'none') from app.booking k where id = pg_temp.i('ask')), 'offered:1:true:none');
+select test.eq('and waits for nobody', pg_temp.refs('request:' || pg_temp.i('ask') || '@%'), null);
+-- Operations: a problem gets an answer and a repair
+create temp table n_ops as select pg_temp.next('operations') as x;
+select test.eq('Operations reads the problem', pg_temp.act('operations', (select x ->> 'id' from n_ops), 'read_problem', jsonb_build_object('id', pg_temp.i('issue'))), 'done');
+select test.eq('and the stay', pg_temp.act('operations', (select x ->> 'id' from n_ops), 'read_stay', jsonb_build_object('id', pg_temp.i('house'))), 'done');
+select test.eq('opens the repair', pg_temp.act('operations', (select x ->> 'id' from n_ops), 'repair_add', jsonb_build_object('issue_id', pg_temp.i('issue'), 'title', 'Fix the dripping tap', 'priority', 'normal')), 'done');
+select test.eq('answers the guest', pg_temp.act('operations', (select x ->> 'id' from n_ops), 'problem_reply', jsonb_build_object('id', pg_temp.i('issue'), 'status', 'working', 'reply', 'Sorry about the tap. A repair is open. Is it the kitchen or the bathroom?')), 'done');
+select test.eq('and finishes', pg_temp.op('operations', 'finish', jsonb_build_object('id', (select x ->> 'id' from n_ops), 'result', 'done', 'summary', 'Repair open.')) ->> 'status', 'done');
+select test.eq('the problem is being worked on, with a repair', (select i.status || ':' || (select count(*) from app.maintenance_item m where m.issue_id = i.id) from app.stay_issue i where i.id = pg_temp.i('issue')), 'working:1');
+select test.eq('and waits for nobody', pg_temp.refs('problem:' || pg_temp.i('issue') || '@%'), null);
+-- Crew: a late turnover gets a reminder and a note, and never the way in
+create temp table n_crew as select pg_temp.next('crew') as x;
+select test.eq('the crew agent reads a turnover of a crew member', pg_temp.act('crew', (select x ->> 'id' from n_crew), 'read_turnover', jsonb_build_object('id', pg_temp.i('turn_late'))), 'done');
+select test.eq('without the address or the way in', (select answer ~ '(Secret Lane|KEY-4711)' or answer not like '%BK-A4%' from app.agent_call where tool = 'read_turnover' order by id desc limit 1), false);
+select test.eq('reminds the person who has it', pg_temp.act('crew', (select x ->> 'id' from n_crew), 'crew_remind', jsonb_build_object('id', pg_temp.i('turn_late'), 'body', 'The loft still needs its photos. Please add them now.')), 'done');
+select test.eq('notes it', pg_temp.act('crew', (select x ->> 'id' from n_crew), 'turnover_note', jsonb_build_object('id', pg_temp.i('turn_late'), 'text', 'Reminded about the photos.')), 'done');
+select test.eq('and finishes', pg_temp.op('crew', 'finish', jsonb_build_object('id', (select x ->> 'id' from n_crew), 'result', 'done', 'summary', 'One reminder.')) ->> 'status', 'done');
+select test.eq('the crew member got one message and the turnover its note', (select (select count(*) from app.staff_mail where staff_id = pg_temp.i('crew')) || ':' || (notes like '%Reminded about the photos.%') from app.turnover where id = pg_temp.i('turn_late')), '1:true');
+-- Finance: a colleague asks for a note on a stay; paying is not one of its tools
+update app.agent_item set priority = 5 where role = 'finance';
+select app.agent_desk_do(pg_temp.i('boss'), 'ask', '{"role": "finance", "title": "Note on BK-A4 that the hold can be released"}');
+create temp table n_fin as select pg_temp.next('finance') as x;
+select test.eq('Finance takes what the Admin asked', (select x ->> 'source' from n_fin), 'staff');
+select test.ok('Finance has no refund', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'refund', jsonb_build_object('id', pg_temp.i('out'))) like 'That tool is not one of yours%');
+select test.eq('it reads the stay', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'read_stay', jsonb_build_object('id', pg_temp.i('out'))), 'done');
+select test.eq('writes the note', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'stay_note', jsonb_build_object('id', pg_temp.i('out'), 'text', 'No damage and no open charge on record.')), 'done');
+select test.eq('and hands the money step to a person', pg_temp.op('finance', 'finish', jsonb_build_object('id', (select x ->> 'id' from n_fin), 'result', 'hand_back', 'summary', 'Release the hold on BK-A4.')) ->> 'status', 'handed_back');
+select test.eq('the note is on the stay and Finance has a To do with the agent''s words', (select count(*) from app.booking_note where booking_id = pg_temp.i('out') and author = pg_temp.agent('finance')) || ':' || (select count(*) from app.todo where kind = 'agent_handback' and role = 'finance' and detail = 'Release the hold on BK-A4.'), '1:1');
+-- Admin: only previews
+insert into app.agent_item (role, source, title, priority) values ('admin', 'staff', 'Note on the lead', 1);
+update app.agent_item set status = 'cancelled' where role = 'admin' and title <> 'Note on the lead';
+create temp table n_adm as select pg_temp.next('admin') as x;
+select test.eq('Admin reads the lead', pg_temp.act('admin', (select x ->> 'id' from n_adm), 'read_lead', jsonb_build_object('id', pg_temp.i('lead'))), 'done');
+select test.ok('and can only preview', pg_temp.act('admin', (select x ->> 'id' from n_adm), 'lead_note', jsonb_build_object('id', pg_temp.i('lead'), 'text', 'From the Admin agent.')) like 'This agent can only preview%');
+select test.eq('nothing was written', (select count(*) from app.lead_note where author = pg_temp.agent('admin')), 0::bigint);
+select test.eq('and finishes', pg_temp.op('admin', 'finish', jsonb_build_object('id', (select x ->> 'id' from n_adm), 'result', 'done', 'summary', 'Read.')) ->> 'status', 'done');
+
+-- a guest reads BOOOK, and an answered chat waits for nobody
+select app.door(pg_temp.agent('sales'), 'aal2', 'staff_do', 'chat_reply', jsonb_build_object('id', pg_temp.i('chat_visitor'), 'body', 'Some places have parking.'));
+select test.eq('the visitor reads BOOOK, not an account name', (select m ->> 'by' from jsonb_array_elements(app.visitor_chat_read(repeat('a', 64)) -> 'messages') m where m ->> 'author' = 'staff'), 'BOOOK');
+select test.eq('an answered chat waits for nobody', pg_temp.refs('chat:' || pg_temp.i('chat_visitor') || '@%'), null);
+-- a tool of another role is refused by the business too, not only by the list
+select test.throws('Sales cannot take the crew''s own tool', format($$select app._agent_own(%L, 'crew_remind', %L)$$, pg_temp.agent('sales'), jsonb_build_object('id', pg_temp.i('turn_late'), 'body', 'Please hurry up now.')), 'does not allow');
+select test.throws('nor Operations a reply to a review', format($$select app.door(%L, 'aal2', 'staff_do', 'review_reply', '{"id": "00000000-0000-4000-8000-000000000000", "reply": "Thank you very much."}')$$, pg_temp.agent('operations')), 'does not allow');
+-- the page
+select test.eq('an Admin sees every agent', jsonb_array_length(app.agent_overview(pg_temp.i('boss')) -> 'roles'), 6);
+select test.eq('a crew member sees the crew''s agent only', (select string_agg(x ->> 'role', ',') from jsonb_array_elements(app.agent_overview(pg_temp.i('crew')) -> 'roles') x), 'crew');
+select test.throws('a crew member cannot switch an agent', format($$select app.agent_desk_do(%L, 'switch', '{"role": "crew", "on": true}')$$, pg_temp.i('crew')), 'administrators');
+-- the repair of the crew's own pages
+select test.lives('the crew opens Check-ins', format($$select app.door(%L, 'aal2', 'staff_read', 'checkin_queue', '{}')$$, pg_temp.i('crew')));
+select test.lives('and My pay', format($$select app.door(%L, 'aal2', 'staff_read', 'my_pay', '{}')$$, pg_temp.i('crew')));
+select test.throws('and still not the money', format($$select app.door(%L, 'aal2', 'staff_read', 'money', '{}')$$, pg_temp.i('crew')), 'does not allow');
+
+-- leave the other tests as they were: agents off, no queue, no seeded people or places
+delete from app.agent_item;
+update app.staff set active = false where app.is_agent(id);
+update app.agent_role set enabled = false, staff_id = null, key_hash = null;

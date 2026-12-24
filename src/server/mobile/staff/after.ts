@@ -53,6 +53,8 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
       else if (typeof r.asker === 'string') await staffNote([{ email: r.asker }], `Refund on ${String(r.number)} declined`, `The refund of ${String(r.amount)} was declined by an Admin. ${str(p.reason)}`, '/staff/approvals', `refunddeclined:${str(p.id)}`);
       return;
     case 'chat_reply': if (typeof r.email === 'string') await queueMail(r.email, 'chat_reply_visitor', { name: r.name as string | null, body: str(p.body), page: '/' }, String(r.once)); return;
+    // an answer to a lead by email: only the Sales agent sends it (app._agent_own lead_reply)
+    case 'lead_reply': if (typeof r.email === 'string') await queueMail(r.email, 'lead_reply', { name: r.name as string | null, body: str(p.body) }, String(r.once)); return;
     case 'chat_close':
       if (typeof r.email === 'string') await queueMail(r.email, 'chat_transcript', { name: r.name as string | null, lines: r.messages as Array<[string, string]> }, `transcript:${String(r.id)}`);
       return '/staff/inbox';

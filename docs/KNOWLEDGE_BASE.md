@@ -59,6 +59,8 @@ See `.env.example`. No `NEXT_PUBLIC_*` variable exists: one build runs in any en
 
 Almash hub (SSO, contract, careers feed, shared line), SES (stay, payment, account, staff mail) and Resend (marketing only), Stripe (hosted payment page, webhook, holds through the kit adapter), listing site calendars (iCal), Cloudflare Turnstile, IndexNow. Not yet: Search Console sync, storage.
 
+Agents (REQ-050): one per staff role, off until an Admin switches it on (/admin/agents). Rows and briefs in `docs/agents/`, hooks `app._agent_work` and `app._agent_own` in `db/migrations/0098_role_agents.sql`, the runner's address `POST /api/agent`. After a change in `docs/agents/`, add a migration with the output of `node node_modules/@almash/kit/bin/agents-sql.mjs` (`npm run check:agents` fails without it).
+
 ## R1 rows against the existing site
 
 | Row | Mark |

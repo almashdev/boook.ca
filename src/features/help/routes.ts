@@ -15,11 +15,11 @@ export const STAFF: Record<string, string> = {
   'academy/[slug]': 'getting-started', owners: 'owners', 'owners/[id]': 'owners', 'owners/listing/[id]': 'owners', approvals: 'money', statements: 'statements', 'statements/[id]': 'statements',
   payouts: 'statements', expenses: 'statements', partners: 'partners', issues: 'guest-care', 'issues/[id]': 'guest-care', inbox: 'guest-care', 'inbox/[id]': 'guest-care',
   maintenance: 'upkeep', reviews: 'upkeep', turnovers: 'upkeep', 'turnovers/[id]': 'upkeep', pay: 'pay', commissions: 'pay', payroll: 'pay', company: 'pay',
-  tips: 'tips', social: 'tips', accounting: 'tips', checkins: 'checkins', 'checkins/[id]': 'checkins', 'owners/onboarding': 'owners', 'data-checks': 'owners'
+  tips: 'tips', social: 'tips', accounting: 'tips', agents: 'agents', checkins: 'checkins', 'checkins/[id]': 'checkins', 'owners/onboarding': 'owners', 'data-checks': 'owners'
 };
-export const CREW: Record<string, string> = { turnovers: 'turnover', 'turnovers/[id]': 'turnover', checkins: 'checkin-visit', 'checkins/[id]': 'checkin-visit', alerts: 'getting-started', bug: 'trouble', 'bug-reports': 'trouble', guide: 'getting-started', academy: 'getting-started', 'academy/[slug]': 'getting-started', pay: 'getting-started' };
+export const CREW: Record<string, string> = { turnovers: 'turnover', 'turnovers/[id]': 'turnover', checkins: 'checkin-visit', 'checkins/[id]': 'checkin-visit', alerts: 'getting-started', bug: 'trouble', 'bug-reports': 'trouble', guide: 'getting-started', academy: 'getting-started', 'academy/[slug]': 'getting-started', pay: 'getting-started', agents: 'agents' };
 export const ADMIN: Record<string, string> = {
-  '': 'getting-started', listings: 'listings', 'listings/[id]': 'listings', taxes: 'taxes', payouts: 'payouts', seo: 'seo', settings: 'settings', staff: 'settings', health: 'trouble', 'self-healing': 'self-healing', 'reply-channels': 'reply-channels', lens: 'lens', logs: 'trouble', email: 'trouble',
+  '': 'getting-started', agents: 'agents', listings: 'listings', 'listings/[id]': 'listings', taxes: 'taxes', payouts: 'payouts', seo: 'seo', settings: 'settings', staff: 'settings', health: 'trouble', 'self-healing': 'self-healing', 'reply-channels': 'reply-channels', lens: 'lens', logs: 'trouble', email: 'trouble',
   academy: 'academy', deck: 'getting-started', investors: 'academy', kpis: 'settings', rewards: 'settings', terms: 'terms'
 };
 export const OWNER: Record<string, string> = {

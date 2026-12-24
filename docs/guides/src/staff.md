@@ -179,6 +179,16 @@ sort: 1
 4. On **Leads**, possible duplicates (the same email or phone) are listed first: **Merge into the first** keeps the notes and where each came from.
 5. **Ask** (bottom right on every page) answers from this guide. Press **Yes** or **No** under the answer so the guide gets better.
 
+## The agent of your role {#agents}
+> blurb: Ask it for desk work, and take over what it gives back.
+
+1. Open **Agents**. You see the agent of your role and whether it is on. An Admin switches it.
+2. Under **Ask an agent**, say what it should do and press **Ask**. Name the stay, the lead or the place. The answer shows under **Your requests**.
+3. The agent also answers people who wait over 10 minutes, takes open To dos that nobody took, and does a daily round. Answer a guest or take a To do yourself and it leaves it to you.
+4. A To do that starts with AG- and says "needs a person" is what it could not finish: what it found, and the one step for you.
+
+The agent never moves money, checks an ID, sends an agreement, cancels a stay or gives a discount. Those stay with you.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 > blurb: Quick answers.

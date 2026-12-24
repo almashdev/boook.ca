@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-24', date: '2026-12-24', summary: 'Every staff role has an agent for its desk work.',
+    items: [
+      'Agents is a new page in the menu. Ask the agent of your role for something, and read what it did. Each agent is off until an Admin switches it on.',
+      'An agent answers people who wait over 10 minutes, takes To dos nobody took and does a daily round. What needs a decision comes back to you as a To do.',
+      'An agent never moves money, checks an ID, cancels a stay or gives a discount.',
+      'Crew: Check-ins and My pay open again.'
+    ] },
   { release: 'p2026-12-19', date: '2026-12-19', summary: 'Guests see a tip for the weekly stay price.',
     items: [
       'While a guest prices a stay of 4 to 6 nights, a tip says how many more nights reach the weekly stay price, with an Add nights button.',

@@ -55,6 +55,8 @@ jobs:
       - run: npm run typecheck
       - name: Migration guard
         run: npm run check:migrations
+      - name: Agents in docs/agents match the database (REQ-050)
+        run: npm run check:agents
       - name: Notification registry (REQ-030)
         run: npm run check:registry
       - run: npm run test:unit

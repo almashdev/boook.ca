@@ -3,7 +3,7 @@
 //   npm run build && npm run test:smoke
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createServer, type Server } from 'node:http';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { runConformance } from '@almash/kit/src/internal/conformance.ts';
 import { signRequest } from '@almash/kit/src/internal/sign.ts';
@@ -442,9 +442,20 @@ async function main() {
     const sid = randomUUID(), uid = randomUUID(), now = Math.floor(Date.now() / 1000);
     sql(`insert into app.staff (id, email, name, role) values ('${uid}', '${role}.widgets@example.test', 'Widget ${role}', '${role}')`);
     const cookie = `__Host-boook_staff=${await seal(newSession({ sid, sub: uid, role, functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
-    const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/portal-widgets-width.mjs', '--page', role === 'crew' ? '/staff/turnovers' : '/staff'], { env: { ...process.env, BASE_URL: BASE, PORTAL_COOKIE: cookie, NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    const width = (page: string) => new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/portal-widgets-width.mjs', '--page', page], { env: { ...process.env, BASE_URL: BASE, PORTAL_COOKIE: cookie, NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    const o = await width(role === 'crew' ? '/staff/turnovers' : '/staff');
     check(`${role}: What's new and Report a bug fit at 360 and 1440 (almash-portal-widgets-width, REQ-055)`, o.code === 0, o.out.slice(0, 2500));
+    // the Agents page (REQ-050): every role opens it and sees its own agent, an Admin sees all six; it fits a phone
+    const at = role === 'admin' ? '/admin/agents' : '/staff/agents', ag = await get(at, { headers: { cookie } }), agBody = await ag.text(), cards = (agBody.match(/data-testid="agent-[a-z_]+"/g) ?? []);
+    check(`${role}: Agents opens and shows ${role === 'admin' ? 'every agent' : 'the agent of the role only'}`, ag.status === 200 && cards.length === (role === 'admin' ? 6 : 1) && agBody.includes(`data-testid="agent-${role}"`), `${ag.status} ${cards.join(' ')}`);
+    if (role === 'admin' || role === 'crew') { const w = await width(at); check(`${role}: Agents fits at 360 and 1440`, w.code === 0, w.out.slice(0, 2500)); }
   }
+  // the runner's address (REQ-050): an agent's own key only, off until an Admin switches it on
+  { const key = `agk_${'a1'.repeat(32)}`, step = (op: string, k = key) => fetch(`${BASE}/api/agent`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${k}` }, body: JSON.stringify({ op }) });
+    check('/api/agent refuses an unknown key', (await step('alive')).status === 401);
+    sql(`select app._agent_setup_make(jsonb_build_object('sales', '${createHash('sha256').update(key).digest('hex')}'))`);
+    const alive = await step('alive'), j = await alive.json() as { role?: string; enabled?: boolean };
+    check('/api/agent knows the Sales agent by its key, and it is off', alive.status === 200 && j.role === 'sales' && j.enabled === false && (await step('next')).status === 403, `${alive.status} ${JSON.stringify(j)}`); }
   // a report sent from the dialog: the kit route stores it through the door and lists it for its reporter
   { const uid = sql(`select id from app.staff where email = 'sales.widgets@example.test'`), now = Math.floor(Date.now() / 1000);
     const ck = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'sales', functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;

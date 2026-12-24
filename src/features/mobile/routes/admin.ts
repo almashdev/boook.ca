@@ -51,6 +51,8 @@ export const ROUTES: readonly MobileRoute[] = [
   post('/admin/investors/archive', 'Admin: hide or show a document'),
   get('/admin/self-healing', 'Admin: self-healing status and fix library'),
   get('/admin/reply-channels', 'Admin: each reply channel and the messages waiting too long (REQ-108)'),
+  get('/admin/agents', 'Admin: the agent of each staff role and what each did (REQ-050)'),
+  post('/admin/agents/act', 'Admin: ask an agent, switch it, change its instructions, cancel or run again (REQ-050)'),
   get('/admin/lens', 'Admin: Lens overview for 7 days, stuck pages and visit channels (REQ-103)'),
   post('/admin/self-healing/resolve', 'Admin: resolve an incident'),
   post('/admin/self-healing/save-fix', 'Admin: save an incident as a fix'),

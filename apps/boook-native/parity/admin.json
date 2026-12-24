@@ -1,5 +1,6 @@
 {
   "/admin": "AdminListings",
+  "/admin/agents": "AdminAgents",
   "/admin/academy": "AdminAcademy",
   "/admin/deck": "AdminDeck",
   "/admin/email": "AdminEmailLog",
