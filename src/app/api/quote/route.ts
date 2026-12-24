@@ -30,7 +30,7 @@ export async function GET(req: Request): Promise<Response> {
     if (r) await picked(req, slug, a, b, false);
     return r ? Response.json(r, { headers: { 'cache-control': 'no-store' } }) : Response.json({ error: 'not found' }, { status: 404 });
   } catch (e) {
-    if (e instanceof DbRefusal) await picked(req, slug, a, b, true);
+    if (e instanceof DbRefusal && e.shown) await picked(req, slug, a, b, true);
     return Response.json({ error: e instanceof DbRefusal ? e.message : 'The price could not be worked out. Please try again.' }, { status: 400 });
   }
 }
