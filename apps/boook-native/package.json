@@ -8,7 +8,11 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types --no-warnings src/*.test.ts src/nav/*.test.ts src/screens/*/*.test.ts"
+    "test": "node --test --experimental-strip-types --no-warnings src/*.test.ts src/nav/*.test.ts src/screens/*/*.test.ts",
+    "preview:walk": "node scripts/preview/walk.mjs",
+    "preview:flows": "node scripts/preview/flows.mjs",
+    "preview:roles": "node --experimental-strip-types --no-warnings scripts/preview/roles.mjs",
+    "preview:open": "node scripts/preview/open.mjs"
   },
   "dependencies": {
     "@almash/kit": "github:almashdev/almash#kit-v0.41.1",

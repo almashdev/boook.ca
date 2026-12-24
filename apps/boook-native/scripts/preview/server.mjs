@@ -6,7 +6,7 @@ export function serve({ bundle, target, port = 0 }) {
   const t = new URL(target);
   const page = (u) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BOOOK app preview</title>
 <style>html,body,#root{height:100%;margin:0}body{overflow:hidden}#root{display:flex;flex-direction:column}*{-webkit-font-smoothing:antialiased}::-webkit-scrollbar{display:none}</style></head>
-<body><script>window.__preview=${JSON.stringify(Object.fromEntries(u.searchParams)).replaceAll('<', '\\u003c')}</script><div id="root"></div><script src="/app.js"></script></body></html>`;
+<body><script>const q=new URLSearchParams(location.search).get('seed');if(q)for(const[k,v]of Object.entries(JSON.parse(q)))localStorage.setItem('secure:'+k,v);window.__preview=${JSON.stringify(Object.fromEntries(u.searchParams)).replaceAll('<', '\\u003c')}</script><div id="root"></div><script src="/app.js"></script></body></html>`;
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname === '/__preview') { res.setHeader('content-type', 'text/html'); return res.end(page(u)); }

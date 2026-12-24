@@ -31,17 +31,22 @@ export function world(holdFile) {
     sql(`insert into app.staff_app_session (token_hash, staff_id, sid, role, aal, sfa, mv, checked_at, device, expires_at) values ('${sha(t)}', '${c.staff_id}', '${c.sid}', '${c.role}', 'aal2', extract(epoch from now())::bigint + 3600, ${c.mv}, now() + interval '4 hours', 'preview', now() + interval '10 hours')`);
     return { 'boook.staff.token': t, 'boook.side': 'staff' };
   }
+  /** Signs in a guest or an owner by email, as the sign-in link does. */
+  function signIn(email, side = 'guest') { const t = hex(); sql(`insert into app.customer_session (token_hash, customer_id, expires_at, via) select app.token_hash('${t}'), id, now() + interval '1 day', 'app' from app.customer where email = '${email}'`); return { 'boook.token': t, 'boook.side': side }; }
   const one = (q) => { try { return sql(q); } catch { return ''; } };
   // a month's statement for the owner, made by the site's own function from one repair, so the statement screens have content
   if (!one('select 1 from app.owner_statement limit 1')) one(`with o as (select id from app.owner limit 1), e as (insert into app.owner_expense (owner_id, listing_id, spent_on, amount_cents, category, note, charge_owner) select o.id, '${hold.property}', (date_trunc('month', now()) - interval '10 days')::date, 8450, 'repair', 'New kitchen tap', true from o returning owner_id) select count(*) from e`);
   if (!one('select 1 from app.owner_statement limit 1')) { one(`select app.statement_build((select id from app.owner limit 1), (date_trunc('month', now()) - interval '1 month')::date)`); one(`update app.owner_statement set status = 'sent', sent_at = now()`); }
+  // a long stay's check-in visit, so the crew's visit screen has one
+  if (!one('select 1 from app.checkin_visit limit 1')) one(`insert into app.checkin_visit (booking_id, seq, due_on) values ('${hold.booking}', 1, current_date + 1)`);
   const id = {
+    visit: one('select id from app.checkin_visit limit 1'),
     listing: hold.listing, property: hold.property, booking: hold.booking, stay: hold.stay, lead: hold.lead,
     slug: one(`select slug from app.listing where id = '${hold.listing}'`), offer: one('select token from app.offer order by sent_at desc nulls last limit 1'), request: one('select token from app.booking order by placed_at desc limit 1'),
     agreement: one(`select token from app.party_agreement where status = 'sent' and owner_id is not null limit 1`), payment: one('select id from app.payment limit 1'), turnover: one('select id from app.turnover limit 1'),
     issue: one('select id from app.stay_issue limit 1'), thread: one('select id from app.chat_thread limit 1'), owner: one('select id from app.owner limit 1'), statement: one(`select id from app.owner_statement where status <> 'void' order by status desc limit 1`)
   };
-  return { hold, sql, store, id };
+  return { hold, sql, store, signIn, id };
 }
 
 /** One browser for a run; `open` gives a page as one person, at one size, on one link. */
