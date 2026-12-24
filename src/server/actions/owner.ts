@@ -9,6 +9,7 @@ import { DbRefusal, rpc } from '@/lib/db/repo';
 import type { DbFn } from '@/lib/db/types';
 import { clientIp, env } from '../env';
 import { requireGuest } from '../guest';
+import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
 import { payoutRefresh, payoutSetupUrl } from '../owners';
 
@@ -43,8 +44,8 @@ export async function photoChange(f: FormData) {
   const id = uuid(s(f, 'listing_id')) ?? '';
   const g = await requireGuest(`/owner/properties/${id}`);
   try {
-    const r = await rpc<{ removed_key: string | null }>('owner_photo_change', { p_session: g.session, p: { listing_id: id, photo_id: s(f, 'photo_id'), action: s(f, 'action') } });
-    if (r.removed_key) await removeFiles([r.removed_key]);
+    const r = await rpc<{ removed_key?: string | null; removed_edit?: string | null; removed_std?: string | null }>('owner_photo_change', { p_session: g.session, p: { listing_id: id, photo_id: s(f, 'photo_id'), action: s(f, 'action') } });
+    await removeFiles(unusedFiles(r));
   } catch (e) { if (!(e instanceof DbRefusal)) throw e; redirect(`/owner/properties/${id}?error=${encodeURIComponent(e.message)}#photos`); }
   redirect(`/owner/properties/${id}?ok=1#photos`);
 }

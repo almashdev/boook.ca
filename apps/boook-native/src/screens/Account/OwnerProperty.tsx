@@ -10,9 +10,11 @@ import { PhotoPicker } from './StayParts';
 import { KV, Section, useAction, useMsg, useNav } from './common';
 import { OWNER_WORDS, checkDates, checkOffline, checkPrices, day, money, propertyEditable, propertyForm, propertyPayload } from './logic';
 
-function PropertyPhoto({ id, alt }: { id: string; alt: string }) {
+// the same edits as the site (src/lib/photo-edit.ts)
+const EDITS = [['left', 'Turn left'], ['right', 'Turn right'], ['light', 'Brighten'], ['crop_start', 'Crop, keep top or left'], ['crop_centre', 'Crop, keep centre'], ['crop_end', 'Crop, keep bottom or right']] as const;
+function PropertyPhoto({ id, alt, edit }: { id: string; alt: string; edit?: string | null }) {
   const [uri, setUri] = useState<string | null>(null);
-  useEffect(() => { account.photo(id).then((r) => { if (r.ok) setUri(`data:${r.data.content_type ?? 'image/jpeg'};base64,${r.data.b64}`); }); }, [id]);
+  useEffect(() => { account.photo(id).then((r) => { if (r.ok) setUri(`data:${r.data.content_type ?? 'image/jpeg'};base64,${r.data.b64}`); }); }, [id, edit]);
   const { c } = useTheme();
   return <View style={{ aspectRatio: 4 / 3, backgroundColor: c.surface, borderRadius: 10, overflow: 'hidden' }}>{uri ? <Image source={{ uri }} accessibilityLabel={alt} alt={alt} style={{ flex: 1 }} resizeMode="cover" /> : null}</View>;
 }
@@ -33,7 +35,7 @@ export function OwnerProperty({ id }: { id: string }) {
   const { c } = useTheme(); const { go, ext, back } = useNav();
   const [v, setV] = useState<PropertyView | null>(null); const [err, setErr] = useState<string | null>(null); const [f, setF] = useState<PropertyForm | null>(null);
   const [m, setM, note] = useMsg(); const { busy, run } = useAction(setM);
-  const [files, setFiles] = useState<Picked[]>([]); const [own, setOwn] = useState({ check_in: '', check_out: '', guests: '1' }); const [off, setOff] = useState({ from: '', to: '', reason: '' });
+  const [files, setFiles] = useState<Picked[]>([]); const [editing, setEditing] = useState<string | null>(null); const [own, setOwn] = useState({ check_in: '', check_out: '', guests: '1' }); const [off, setOff] = useState({ from: '', to: '', reason: '' });
   const load = useCallback(async () => { const r = await account.property(id); if (r.ok) { setV(r.data); setErr(null); setF((x) => x ?? propertyForm(r.data.property)); } else setErr(r.error); }, [id]);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
   if (!v || !f) return <Screen>{back ? <Button title="Back" kind="quiet" onPress={back} /> : null}{err ? <Card><Note kind="bad">{err}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={6} />}</Screen>;
@@ -88,11 +90,14 @@ export function OwnerProperty({ id }: { id: string }) {
         <P quiet>{`Real photos of this property only, at least ${p.min_photos}. The cover photo is the first guests see: a bright main room or the outside works best. JPG or PNG, up to 12 MB each.`}</P>
         {p.photos.map((ph, i) => (
           <View key={ph.id} style={{ gap: space.s }}>
-            <PropertyPhoto id={ph.id} alt={`${p.title}, photo ${i + 1}${ph.cover ? ', the cover' : ''}`} />
+            <PropertyPhoto id={ph.id} edit={ph.edit} alt={`${p.title}, photo ${i + 1}${ph.cover ? ', the cover' : ''}`} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, alignItems: 'center' }}>
               {ph.cover ? <Badge>Cover</Badge> : <Button kind="quiet" title="Make cover" onPress={() => run(() => account.photoChange(id, ph.id, 'cover'), 'Saved.', refresh)} />}
               <Button kind="quiet" title="Earlier" onPress={() => run(() => account.photoChange(id, ph.id, 'up'), 'Saved.', refresh)} /><Button kind="quiet" title="Later" onPress={() => run(() => account.photoChange(id, ph.id, 'down'), 'Saved.', refresh)} />
               <Button kind="quiet" title="Remove" onPress={() => run(() => account.photoChange(id, ph.id, 'remove'), 'Removed.', refresh)} />
+              <Button kind="quiet" title="Edit" onPress={() => setEditing(editing === ph.id ? null : ph.id)} />
+              {ph.edit ? <Button kind="quiet" title="Undo edit" onPress={() => run(() => account.photoChange(id, ph.id, 'undo'), 'Saved.', refresh)} /> : null}
+              {editing === ph.id ? EDITS.map(([op, label]) => <Button key={op} kind="quiet" title={label} busy={busy} onPress={() => run(() => account.photoEdit(id, ph.id, op), 'Saved.', refresh)} />) : null}
             </View>
           </View>))}
         <PhotoPicker files={files} setFiles={setFiles} label="Add photos" /><Button kind="accent" title="Upload the photos" busy={busy} onPress={addPhotos} />

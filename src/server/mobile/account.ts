@@ -1,10 +1,11 @@
 import 'server-only';
+import { editListingPhoto } from '../photo-edit';
 import qrcode from 'qrcode-generator';
 import { addressKey, encryptField, fieldKeysFromEnv, last4 } from '@almash/kit/security';
 import { investorEmail, investorLibrary, investorMe, investorNoticesRead, newToken, sha256Hex, validLink, downloadName } from '@almash/kit/investor';
 import { signFileUrl } from '@almash/kit/storage';
 import { normalisePhone } from '@almash/kit/track';
-import { rpc } from '@/lib/db/repo';
+import { DbRefusal, rpc } from '@/lib/db/repo';
 import { foldEmail } from '@/features/mobile/contract';
 import { kitPdf } from '@/features/charges/kit';
 import { qrAddress } from '@/lib/cross-sell';
@@ -42,6 +43,13 @@ const deps: Deps = {
     const f = await rpc<{ key: string; content_type: string } | null>('photo_get', { p_id: id, p_session: session, p_staff: null });
     const obj = f ? await fileStore()?.get(f.key) : null;
     return f && obj ? { content_type: f.content_type, b64: b64(obj.body) } : null;
+  },
+  photoEdit: async (session, listingId, photoId, op) => {
+    const p = { listing_id: listingId, photo_id: photoId };
+    try {
+      await editListingPhoto(listingId, op, () => rpc('owner_photo_edit_source', { p_session: session, p }), (from, key) => rpc('owner_photo_edit', { p_session: session, p: { ...p, from, key } }));
+      return null;
+    } catch (e) { if (e instanceof UploadProblem || e instanceof DbRefusal) return e.message; throw e; }
   },
   payoutSetup: (who, back) => payoutSetupUrl(who, back),
   payoutRefresh,

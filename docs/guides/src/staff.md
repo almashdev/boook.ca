@@ -91,7 +91,7 @@ sort: 1
 1. **Owners** lists the applications from the list your property page, the properties sent for review and every owner.
 2. Sales: call the applicant, then press **Make the owner account**. The owner gets a welcome email that signs them in.
 3. Open the owner and use **Send the management agreement** for one property or all of them. A fee above the table needs a reason.
-4. Operations: open a property under properties to review, check the details, the photos and **Same address as another listing**, then press **Publish it** or write what to change and press **Ask for changes**.
+4. Operations: open a property under properties to review, check the details, the photos and **Same address as another listing**, then press **Publish it** or write what to change and press **Ask for changes**. Under a photo, **Edit** turns, crops or brightens it, and **Undo edit** goes back to the original.
 5. To move a guest to another place (the owner took theirs offline, or a problem at the place), open the stay and use **Move the stay**. The guest and both owners are told.
 
 > Watch out: An owner never sees a guest's contact details, the taxes or the cleaning fee. Do not send them by email either.

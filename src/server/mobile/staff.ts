@@ -1,5 +1,7 @@
 import 'server-only';
-import { DbRefusal } from '@/lib/db/repo';
+import { photoOp } from '@/lib/photo-edit';
+import { editListingPhoto } from '../photo-edit';
+import { DbRefusal, rpc } from '@/lib/db/repo';
 import { learnError } from '@almash/kit/learn';
 import { requestHubCall } from '@almash/kit/comms';
 import { randomBytes } from 'node:crypto';
@@ -102,6 +104,14 @@ export const HANDLERS: Record<string, Handler> = {
       if (!r.ok) return fail('refused', r.message, 422);
       return json({ ok: true, data: { call_url: r.url } });
     }
+    if (key === 'photo_edit') {
+      const op = photoOp(p.action), ids = { listing_id: String(p.listing_id ?? ''), photo_id: String(p.photo_id ?? '') };
+      if (!op || !UUID.test(ids.listing_id) || !UUID.test(ids.photo_id)) return fail('bad_request', 'That action is not available.', 400);
+      try {
+        await editListingPhoto(ids.listing_id, op, () => door(s, 'staff_read', 'photo_edit_source', ids), (from, key) => door(s, 'staff_do', 'photo_edit', { ...ids, from, key, via: 'app' }));
+      } catch (e) { if (e instanceof UploadProblem || e instanceof DbRefusal) return fail('refused', e.message, 422); throw e; }
+      return json({ ok: true, data: {} });
+    }
     const spec = ACTIONS[key];
     if (!spec) return fail('bad_request', 'That action is not available.', 400);
     if (!roleOk(spec, s.role)) return fail('refused', 'This is not for your role.', 403);
@@ -162,7 +172,9 @@ export const HANDLERS: Record<string, Handler> = {
   'GET /staff/file/:id': async ({ req, id }) => {
     const s = await need(req); if (!s) return AUTH();
     if (!id || !UUID.test(id)) return fail('not_found', 'Not found.', 404);
-    const f = await door<{ key: string; content_type: string } | null>(s, 'staff_read', 'file', { id }).catch((e) => { if (e instanceof DbRefusal) return null; throw e; });
+    // a property photo is not a staff file: the same read as the site's /api/photos, for a place that is not live yet too
+    const f = await (new URL(req.url).searchParams.get('of') === 'photo' ? rpc<{ key: string; content_type: string } | null>('photo_get', { p_id: id, p_staff: s.id })
+      : door<{ key: string; content_type: string } | null>(s, 'staff_read', 'file', { id })).catch((e) => { if (e instanceof DbRefusal) return null; throw e; });
     const obj = f ? await fileStore()?.get(f.key) : null;
     if (!f || !obj) return fail('not_found', 'Not found.', 404);
     return new Response(obj.body as BodyInit, { headers: { 'content-type': f.content_type, 'cache-control': 'private, no-store', 'content-disposition': 'inline', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" } });

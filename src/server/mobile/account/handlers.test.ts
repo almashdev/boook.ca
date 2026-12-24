@@ -18,6 +18,7 @@ function setup(answers: Record<string, unknown> = {}) {
     chargeKit: async (s, c) => (c === 'BKC-1000' ? { name: 'kit.pdf', b64: 'AAA' } : null),
     evidence: async (s, id) => (id === LISTING ? { content_type: 'image/png', b64: 'AAA' } : null),
     photo: async (s, id) => (id === LISTING ? { content_type: 'image/png', b64: 'AAA' } : null),
+    photoEdit: async () => null,
     payoutSetup: async (_w, back) => `https://pay.example/setup?back=${back}`, payoutRefresh: async () => undefined,
     qr: () => ['101', '010', '101'], qrAddress: (slug) => `https://boook.ca/q/${slug}`, ipKey: async () => 'k', foldEmail: (v) => (typeof v === 'string' && /@/.test(v) ? v.toLowerCase() : ''),
     investor: { start: async () => undefined, use: async (t) => (t === 'C'.repeat(43) ? INV : null), me: async (s) => (s === INV ? { name: 'Ina' } : null), library: async () => ({ kinds: [] }), feed: () => [], read: async () => undefined,
