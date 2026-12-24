@@ -49,7 +49,7 @@ export function AccountStay({ number }: { number: string }) {
         </Section>) : null}
       {s.agreement ? (
         <Section title="Your signed agreement"><P quiet>{`Signed by ${s.agreement.signer_name} on ${dayClock(s.agreement.signed_at)}.`}</P>
-          <Button kind="quiet" title={agreement ? 'Hide it' : 'Read it'} onPress={() => setAgreement((v) => !v)} />{agreement ? <P>{s.agreement.document}</P> : null}</Section>) : null}
+          <Button kind="quiet" title={agreement ? 'Hide it' : 'Read it'} onPress={() => setAgreement((v) => !v)} />{agreement ? <P exact>{s.agreement.document}</P> : null}</Section>) : null}
       {sec.secondContact ? <SecondContact s={s} reload={load} /> : null}
       {sec.cancel ? <CancelStay s={s} reload={load} /> : null}
     </Screen>

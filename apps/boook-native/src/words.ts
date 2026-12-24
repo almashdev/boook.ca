@@ -7,7 +7,9 @@ export const nice = (s: string): string => s
   // tax lines saved as "HST 13.0#%" by an old number format
   .replace(/(\d+)\.0#%/g, '$1%').replace(/(\d+\.\d+)#%/g, '$1%')
   // a sentence that ends in "4:15 p.m." has its full stop already
-  .replace(/\b([ap]\.m)\.\.(?!\.)/g, '$1.');
+  .replace(/\b([ap]\.m)\.\.(?!\.)/g, '$1.')
+  // a saved note that already ends in a full stop, and a count of one
+  .replace(/(\w)\.\.(?=\s|$)/g, '$1.').replace(/(?<![\d.,])1 (guest|night|bedroom|stay|block|photo)s\b/g, '1 $1');
 /** "16:00" as "4:00 p.m."; anything else is left alone. */
 export const clock = (s: string): string => { const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(s.trim()); return m ? `${+m[1]! % 12 || 12}:${m[2]} ${+m[1]! < 12 ? 'a.m.' : 'p.m.'}` : s; };
 /** The parts of a staff page a person reads get `nice`; values, addresses, ids and what a button sends stay as they are. */

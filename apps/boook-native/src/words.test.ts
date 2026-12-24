@@ -16,3 +16,4 @@ test('a staff page: words change, what a button sends does not', () => {
 });
 
 test('a time at the end of a sentence has one full stop', () => { assert.equal(nice('Signed on Dec 24, 2026, 4:15 p.m..'), 'Signed on Dec 24, 2026, 4:15 p.m.'); });
+test('doubled full stops and a count of one', () => { assert.equal(nice('Keys are on the table.. The turnover'), 'Keys are on the table. The turnover'); assert.equal(nice('Wait...'), 'Wait...'); assert.equal(nice('1 guests, 11 guests, 1 nights'), '1 guest, 11 guests, 1 night'); });

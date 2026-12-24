@@ -1592,8 +1592,7 @@
           "cameraPermission": "BOOOK uses the camera to take photos for your stay, property or turnover.",
           "microphonePermission": false
         }
-      ],
-      "expo-web-browser"
+      ]
     ],
     "extra": {
       "apiBase": "https://boook.ca/api/m/v1",

@@ -59,7 +59,7 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
             {o.deposit_cents > 0 ? <P quiet>{`Damage deposit: a hold of ${dollars(o.deposit_cents, true)} is placed on your card before check-in. It is not a charge and is released after check-out.`}</P> : null}
             {!o.signed && !o.expired ? <P quiet>{`This offer is open until ${o.expires_label}.`}</P> : null}
           </Section>
-          <Section title="Stay agreement and house rules"><Card><P>{o.agreement}</P></Card></Section>
+          <Section title="Stay agreement and house rules"><Card><P exact>{o.agreement}</P></Card></Section>
           {action === 'sign' ? (
             <Card>
               <H2>Sign and pay</H2>

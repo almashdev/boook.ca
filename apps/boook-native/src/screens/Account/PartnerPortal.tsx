@@ -31,7 +31,7 @@ export function PartnerPortal({ id, keyHex }: { id: string; keyHex: string }) {
         <Section title={p.agreement.status === 'signed' ? 'Your partner agreement' : 'Sign your partner agreement'}>
           <P quiet>{p.agreement.status === 'signed' ? `Signed ${day(p.agreement.signed_at)} by ${p.agreement.signer_name}` : 'Read the agreement'}</P>
           {p.agreement.status === 'signed' ? <Button kind="quiet" title={read ? 'Hide it' : 'Read it'} onPress={() => setRead((v) => !v)} /> : null}
-          {read || p.agreement.status !== 'signed' ? <P>{p.agreement.document}</P> : null}
+          {read || p.agreement.status !== 'signed' ? <P exact>{p.agreement.document}</P> : null}
           {p.agreement.status === 'signed' && m ? note : null}
           {p.agreement.status === 'sent' ? <>
             <Tick on={agree} onChange={setAgree}>I have read this agreement and I agree to it.</Tick>

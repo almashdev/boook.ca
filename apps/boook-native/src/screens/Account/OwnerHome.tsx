@@ -19,7 +19,7 @@ export function OwnerHome() {
         <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: '700', color: c.text }}>{`Hello${h?.name ? `, ${h.name.split(' ')[0]}` : ''}`}</Text>
         {l.err ? <><P>{l.err}</P><Button title="Try again" kind="quiet" onPress={l.reload} /></> : null}
         {h ? <P quiet>{`Signed in as ${h.email}. Your management fee is ${h.fee_pct}% of nightly revenue.`}</P> : null}
-        {checks.data ? <DataChecks checks={checks.data} done={checks.reload} /> : null}
+        {checks.data ? <DataChecks checks={checks.data.filter((x) => x.code !== 'agreement' && x.code !== 'payout_account') /* both are under To do */} done={checks.reload} /> : null}
         {h && (h.to_sign.length > 0 || !h.payouts_ready || h.properties.length === 0) ? (
           <Section title="To do">
             {h.to_sign.map((a) => <View key={a.token} style={{ gap: space.xs }}><P>{`Sign the ${a.title.toLowerCase()}${a.listing ? ` for ${a.listing}` : ''}`}</P><Button kind="accent" title="Read and sign" onPress={() => ext.open(`/owner/agreements/${a.token}`)} /></View>)}

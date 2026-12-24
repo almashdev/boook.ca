@@ -125,7 +125,9 @@ test('a page with its own address comes before one with an id in that place', ()
 });
 test('a report table reads as lines: the name, its other words, the amounts', () => {
   assert.deepEqual(rowsOf({ head: ['Code', 'Account', 'Debit', 'Credit'], rows: [['1000', 'Stripe balance', '$5.00', '$0.00'], ['', 'Total', '$5.00', '']] }),
-    [{ key: '0', title: 'Stripe balance', sub: 'Code 1000', meta: 'Debit $5.00\nCredit $0.00' }, { key: '1', title: 'Total', sub: undefined, meta: '$5.00' }]);
+    [{ key: '0', title: 'Stripe balance', sub: 'Code 1000', meta: 'Debit $5.00\nCredit $0.00' }, { key: '1', title: 'Total', sub: undefined, meta: 'Debit $5.00' }]);
+  assert.equal(rowsOf({ head: ['Account', 'Name', 'Debit', 'Credit'], rows: [['1000', 'Stripe balance', '', '']] })[0]!.meta, '$0.00');
+  assert.equal(rowsOf({ head: ['Account', 'Name', 'Amount'], rows: [['5000', 'Refunds', '$-12.50']] })[0]!.meta, '-$12.50');
 });
 
 test('nobody sees a button their role may not press: stay, turnover and its repair form', () => {

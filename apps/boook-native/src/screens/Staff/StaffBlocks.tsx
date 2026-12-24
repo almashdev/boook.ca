@@ -5,6 +5,7 @@ import { staffApi } from '../../api-staff';
 import { DateField } from '../Flows/parts';
 import { Badge, Button, Card, Choose, Field as Input, H2, Note, P, Row, Sheet, Pressy, useTheme } from '../../ui';
 import { HIT, space } from '../../theme';
+import { nice } from '../../words';
 import { shareFile } from '../Account/media';
 import { CELL, firstError, goTarget, initialValues, isUpload, type Values } from './logic';
 import { pickPhotos, photosAvailable } from './photos';
@@ -20,7 +21,7 @@ function Badges({ items }: { items?: B[] }) {
 /** One field: text, number, date (a calendar), select (tap a choice), switch, or checks. */
 function FieldInput({ f, v, set, error }: { f: Field; v: Values[string]; set: (x: Values[string]) => void; error?: string | null }) {
   const { c } = useTheme();
-  if (f.kind === 'switch') return <Pressy role="button" label={f.label} onPress={() => set(!(v === true))}><View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', minHeight: HIT }}><View style={{ width: 26, height: 26, borderWidth: 2, borderColor: c.ink, backgroundColor: v === true ? c.ink : 'transparent' }} /><Text style={{ color: c.text, flex: 1 }}>{f.label}</Text></View></Pressy>;
+  if (f.kind === 'switch') return <Pressy role="button" label={f.label} onPress={() => set(!(v === true))}><View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', minHeight: HIT }}><View style={{ width: 26, height: 26, borderWidth: 2, borderColor: c.ink, backgroundColor: v === true ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{v === true ? <Text style={{ color: c.onInk, fontSize: 16, lineHeight: 20, fontWeight: '700' }}>✓</Text> : null}</View><Text style={{ color: c.text, flex: 1 }}>{f.label}</Text></View></Pressy>;
   if (f.kind === 'date') return <View style={{ gap: space.xs }}><DateField label={f.label} value={String(v ?? '')} onChange={set} />{v && !f.required && f.value === undefined ? <Button title="No date" kind="quiet" onPress={() => set('')} /> : null}{error ? <Note kind="bad">{error}</Note> : null}</View>;
   if (f.kind === 'select') return <View style={{ gap: space.s }}><Text style={{ color: c.text2 }}>{f.label}</Text><Choose label={f.label} value={String(v ?? '')} options={f.options!.map((o): [string, string] => [o.value, o.label])} onChange={set} />{error ? <Note kind="bad">{error}</Note> : null}</View>;
   if (f.kind === 'checks') {
@@ -141,7 +142,7 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
       : <View key={k} style={{ gap: 2 }}><Text style={{ color: c.text2, fontSize: 14 }}>{k}</Text><Text style={{ color: c.text, fontSize: 16 }}>{v}</Text></View>))}</View>;
     case 'stats': return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>{b.items.map((s) => <Pressy key={s.k} onPress={s.go ? () => run.open(s.go!) : undefined} label={`${s.k}: ${s.v}`}><Card><Text style={{ fontSize: 28, fontWeight: '700', color: c.text }}>{s.v}</Text><Text style={{ color: c.text2 }}>{s.k}</Text></Card></Pressy>)}</View>;
     case 'list': return b.items.length === 0 ? (b.empty ? <P quiet>{b.empty}</P> : null) : <View style={{ gap: space.m }}>{b.items.map((it) => <ItemRow key={it.key} it={it} run={run} />)}</View>;
-    case 'chips': return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{b.items.map((x) => <Pressy key={x.label} role="tab" label={x.label} onPress={() => run.open(x.go)}><View style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1, borderColor: x.on ? c.ink : c.line, backgroundColor: x.on ? c.ink : c.card }}><Text style={{ color: x.on ? c.bg : c.text, textTransform: 'capitalize' }}>{x.label}</Text></View></Pressy>)}</ScrollView>;
+    case 'chips': return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{b.items.map((x) => <Pressy key={x.label} role="tab" label={x.label} onPress={() => run.open(x.go)}><View style={{ minHeight: HIT, minWidth: HIT, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1, borderColor: x.on ? c.ink : c.line, backgroundColor: x.on ? c.ink : c.card }}><Text style={{ color: x.on ? c.bg : c.text, textTransform: 'capitalize' }}>{x.label}</Text></View></Pressy>)}</ScrollView>;
     case 'form': return <View style={{ gap: space.s }}>{b.title ? <H2>{b.title}</H2> : null}<FormBody fields={b.fields} act={b.act} run={run} /></View>;
     case 'acts': return <View style={{ gap: space.s }}>{b.items.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View>;
     case 'files': return <Files ids={b.ids} alt={b.alt} base={b.base} />;
@@ -153,10 +154,9 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
         {b.rows.map((r) => (
           <View key={r.key} accessibilityLabel={r.title} style={{ gap: 4 }}>
             <ScrollView horizontal showsHorizontalScrollIndicator>
-              <View style={{ flexDirection: 'row', gap: 1 }}>{b.days.map((d, i) => { const k = r.cells[i] ?? ''; const bg = k === 'confirmed' ? '#0A0A0A' : k === 'stay' ? '#C9A84C' : k === 'block' ? '#8A8A8A' : c.surface; return <View key={d} accessibilityLabel={`${d}: ${CELL[k]}`} style={{ width: 34, height: 40, backgroundColor: bg, borderWidth: k === 'clash' ? 2 : 0, borderColor: '#C62828', justifyContent: 'flex-end', alignItems: 'center' }}><Text style={{ fontSize: 10, color: k === 'confirmed' || k === 'block' ? '#fff' : '#0A0A0A' }}>{d.slice(8)}</Text></View>; })}</View>
+              <View style={{ flexDirection: 'row', gap: 1 }}>{b.days.map((d, i) => { const k = r.cells[i] ?? ''; const bg = k === 'confirmed' ? '#0A0A0A' : k === 'stay' ? '#C9A84C' : k === 'block' ? '#8A8A8A' : c.surface; return <View key={d} accessibilityLabel={`${nice(d)}: ${CELL[k]}`} style={{ width: 34, height: 40, backgroundColor: bg, borderWidth: k === 'clash' ? 2 : 0, borderColor: '#C62828', justifyContent: 'flex-end', alignItems: 'center' }}><Text style={{ fontSize: 10, textAlign: 'center', color: k === 'confirmed' || k === 'block' ? '#fff' : k === 'stay' ? '#0A0A0A' : c.text }}>{i === 0 || d.endsWith('-01') ? nice(d).split(' ')[0] : ''}{i === 0 || d.endsWith('-01') ? '\n' : ''}{d.slice(8)}</Text></View>; })}</View>
             </ScrollView>
           </View>))}
-        <P quiet>Gold: open request. Black: confirmed stay. Grey: block. Red outline: clash.</P>
       </View>);
   }
 }

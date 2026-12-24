@@ -21,16 +21,18 @@ const { Pressy } = Kit;
 const say = (x: ReactNode): ReactNode => (typeof x === 'string' ? nice(x) : Array.isArray(x) ? x.map(say) : x);
 export const H1 = (p: { children: ReactNode }) => <Kit.H1>{say(p.children)}</Kit.H1>;
 export const H2 = (p: { children: ReactNode }) => <Kit.H2>{say(p.children)}</Kit.H2>;
-export const P = (p: { children: ReactNode; quiet?: boolean }) => <Kit.P quiet={p.quiet}>{say(p.children)}</Kit.P>;
+/** `exact`: an agreement or another legal text is shown letter for letter, as it is signed. */
+export const P = (p: { children: ReactNode; quiet?: boolean; exact?: boolean }) => <Kit.P quiet={p.quiet}>{p.exact ? p.children : say(p.children)}</Kit.P>;
 export const Note = (p: { kind: 'ok' | 'warn' | 'bad'; children: ReactNode }) => <Kit.Note kind={p.kind}>{say(p.children)}</Kit.Note>;
 export const Badge = (p: { children: ReactNode; kind?: 'accent' | 'ok' | 'warn' | 'bad' }) => <Kit.Badge kind={p.kind}>{say(p.children)}</Kit.Badge>;
 export { Icon };
 
-/** The space a screen has: two columns from a tablet in portrait up (the same widths as the kit and the site). */
+/** The space a screen has: two columns from an open foldable (600 points) up. */
 export function useWide() {
   const { width } = useWindowDimensions();
   const cls = widthClass(width);
-  return { width, wide: cls !== 'compact', columns: cls === 'compact' ? 1 : 2, max: contentMax(cls) };
+  const wide = width >= 600;
+  return { width, wide, columns: wide ? 2 : 1, max: contentMax(cls) };
 }
 /** Content centred on wide screens, never stretched across a tablet. */
 const capped = (max: number | undefined) => (max ? ({ width: '100%', maxWidth: max, alignSelf: 'center' } as const) : null);
@@ -217,6 +219,6 @@ const s = StyleSheet.create({
   btnText: { fontSize: type.body, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
   input: { minHeight: HIT + 4, fontSize: type.input, paddingHorizontal: space.m, paddingVertical: space.s, borderWidth: 1 },
   card: { borderWidth: 1, padding: space.l, gap: space.m },
-  chip: { minHeight: HIT, flexDirection: 'row', gap: space.s, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1 },
+  chip: { minHeight: HIT, minWidth: HIT, flexDirection: 'row', gap: space.s, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: HIT, paddingVertical: space.m, borderBottomWidth: StyleSheet.hairlineWidth }
 });

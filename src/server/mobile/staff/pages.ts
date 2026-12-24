@@ -36,11 +36,11 @@ export function dataChecks(issues: J, subject: 'owner' | 'guest', id: string, ti
 
 /** A report table on a phone: each row is a line with its name, its other words under it, and its amounts on the right. */
 export function rowsOf(t: { head: string[]; rows: string[][] }): Item[] {
-  const amount = (x: string) => /^-?\$[\d,.]+$/.test(x);
+  const amount = (x: string) => /^(-?\$|\$-)[\d,.]+$/.test(x); const sides = t.head.includes('Debit');
   return t.rows.map((r, i) => {
     const wordsAt = r.map((x, j) => [t.head[j] ?? '', x] as const).filter(([, x]) => x && !amount(x)), money = r.map((x, j) => [t.head[j] ?? '', x] as const).filter(([, x]) => amount(x));
     const name = wordsAt.find(([, x]) => /[A-Za-z]{2}/.test(x)) ?? wordsAt[0] ?? ['', 'Total'];
-    return { key: String(i), title: name[1], sub: wordsAt.filter((x) => x !== name).map(([h, x]) => (h ? `${h} ${x}` : x)).join(', ') || undefined, meta: money.map(([h, x]) => (money.length > 1 ? `${h} ${x}` : x)).join('\n') || undefined };
+    return { key: String(i), title: name[1], sub: wordsAt.filter((x) => x !== name).map(([h, x]) => (h ? `${h} ${x}` : x)).join(', ') || undefined, meta: money.map(([h, x]) => (sides || money.length > 1 ? `${h} ${x.replace('$-', '-$')}` : x.replace('$-', '-$'))).join('\n') || (sides ? '$0.00' : undefined) };
   });
 }
 
