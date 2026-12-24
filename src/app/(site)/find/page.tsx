@@ -9,7 +9,8 @@ import { findRegions } from '@/server/supply';
 
 export const metadata = meta({ title: 'Local Stays, Boats and Chauffeurs in Canada', path: '/find',
   description: 'Small motels, inns and cottages, boat and jet ski rentals and chauffeurs across Canada. Pick a province, ask for your dates, and the business answers you.' });
-export const revalidate = 600;
+// built on request: a page made at build time has no database behind it and would open empty after every deploy (the counts are cached)
+export const dynamic = 'force-dynamic';
 
 export default async function FindHub() {
   const kinds = Object.keys(KINDS) as PublicKind[];

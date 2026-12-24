@@ -13,7 +13,6 @@ const FIXED = ['/', '/book', '/cars-for-rent', '/owners', '/list-your-property',
 export const GET = (): Promise<Response> => guarded(async () => {
   const [pages, gated, notes, supply] = await Promise.all([sitemapPages().catch(() => []), gatedPages().catch(() => []), publishedNotes(), supplyPages().catch(() => [])]);
   const noteUrls: SitemapUrl[] = notes.length ? [{ path: NOTES_PATH, lastmod: notes[0]!.updatedAt }, ...notes.map((n) => ({ path: `${NOTES_PATH}/${n.slug}`, lastmod: n.updatedAt }))] : [];
-  const urls: SitemapUrl[] = [...FIXED.map((path) => ({ path })), ...(gated.length ? [{ path: '/rentals' }] : []), ...pages.map((p) => ({ path: p.path, lastmod: p.lastmod })), ...noteUrls,
-    ...(supply.length ? ['stays', 'boats', 'jet-skis', 'chauffeurs'].filter((k) => supply.some((x) => x.path.startsWith(`/find/${k}/`))).map((k) => ({ path: `/find/${k}` })) : []), ...supply];
+  const urls: SitemapUrl[] = [...FIXED.map((path) => ({ path })), ...(gated.length ? [{ path: '/rentals' }] : []), ...pages.map((p) => ({ path: p.path, lastmod: p.lastmod })), ...noteUrls, ...supply];
   return new Response(urlset(ORIGIN, urls), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }, '/sitemap.xml');

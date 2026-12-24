@@ -505,6 +505,8 @@ async function main() {
   const askId = sql(`select id from app.supply_ask where answer is null limit 1`);
   check('local app: a yes shows the visitor to the business', (await appAct('answer', { ask: askId, yes: true, note: '' })).status === 200 && (await appScreen('/account/listings', bizSession)).text.includes('vera@example.test'));
   // ---------------------------------------------------------------- SEO audit (acceptance 3)
+  // public lists are kept for 30 seconds each (page-cache.ts): start when none can still miss the businesses added above
+  await new Promise((ok) => setTimeout(ok, 31_000));
   const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],
     rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
