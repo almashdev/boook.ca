@@ -795,6 +795,7 @@ export interface Functions {
   refund_failed: { p_ref: unknown };
   refund_result: { p_refund: unknown; p_ok: unknown; p_ref?: unknown };
   refund_source: { p_booking: unknown; p_cents: unknown };
+  refunds_open: {  };
   reply_channel_matrix: { p_now?: unknown };
   reply_in: { p: unknown };
   reply_out: { p: unknown };
@@ -950,7 +951,7 @@ export interface Functions {
   stay_ops: { p_booking: unknown };
   stay_rewards: { p_booking: unknown };
   stay_split: { p_booking: unknown };
-  stay_sweep_run: { p_now?: unknown };
+  stay_sweep_run: { p_now?: unknown; p_max?: unknown };
   stay_time: { k: unknown; p_in: unknown };
   stay_until: { k: unknown };
   step_board: { p_flow: unknown };

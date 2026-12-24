@@ -14,3 +14,4 @@ for f in db/tests/*.sql; do psql -q -v ON_ERROR_STOP=1 -v newest="$NEWEST" -d "$
 psql -Atq -d "$DB" -c "select 'FAIL  ' || suite || ': ' || name || coalesce('  (' || detail || ')', '') from test.results where not passed order by id"
 N=$(psql -Atq -d "$DB" -c "select count(*) from test.results"); F=$(psql -Atq -d "$DB" -c "select count(*) from test.results where not passed")
 echo "db tests: $N run, $F failed"; [ "$F" = "0" ]
+bash scripts/test-upgrade.sh

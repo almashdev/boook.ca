@@ -35,8 +35,9 @@ export async function renewDeposits(): Promise<{ renewed: number }> {
         const old = await adapter.retrieveIntent(d.payment_intent);
         const customer = old.customerId ?? d.customer;
         if (old.paymentMethodId && customer) {
-          const hold = await adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: customer, paymentMethodId: old.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number} (renewed)`,
+          let hold = await adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: customer, paymentMethodId: old.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number} (renewed)`,
             metadata: { booking_id: d.booking_id, kind: 'deposit_hold' }, idempotencyKey: `rehold:${d.payment_id}` });
+          if (hold.status === 'processing') hold = await adapter.retrieveIntent(hold.id);   // a repeat gives the first answer again
           ok = hold.status === 'requires_capture'; ref = ok ? hold.id : null;
         }
       } catch { console.error(`deposit hold ${d.payment_id} could not be renewed`); }
