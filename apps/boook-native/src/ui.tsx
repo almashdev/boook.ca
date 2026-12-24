@@ -220,6 +220,6 @@ const s = StyleSheet.create({
   btnText: { fontSize: type.body, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
   input: { minHeight: HIT + 4, fontSize: type.input, paddingHorizontal: space.m, paddingVertical: space.s, borderWidth: 1 },
   card: { borderWidth: 1, padding: space.l, gap: space.m },
-  chip: { minHeight: HIT, minWidth: HIT, flexDirection: 'row', gap: space.s, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1 },
+  chip: { minHeight: HIT, minWidth: HIT, maxWidth: '100%', paddingVertical: space.s, flexDirection: 'row', gap: space.s, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: HIT, paddingVertical: space.m, borderBottomWidth: StyleSheet.hairlineWidth }
 });
