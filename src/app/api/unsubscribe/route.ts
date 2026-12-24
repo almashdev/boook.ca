@@ -1,4 +1,5 @@
 import { rpc } from '@/lib/db/repo';
+import { origin } from '@/server/env';
 import { unsubscribeValid } from '@/server/mail';
 
 // One-click unsubscribe (RFC 8058): mail apps POST here; a person's click (GET) lands on the page that confirms it.
@@ -12,5 +13,6 @@ async function apply(req: Request): Promise<boolean> {
 export async function POST(req: Request): Promise<Response> { return new Response(null, { status: (await apply(req)) ? 200 : 400 }); }
 export async function GET(req: Request): Promise<Response> {
   const ok = await apply(req).catch(() => false);
-  return Response.redirect(new URL(`/unsubscribe?done=${ok ? '1' : '0'}`, req.url), 303);
+  // the site's own address, never the request's: behind the proxy the request carries the container's name
+  return Response.redirect(`${origin()}/unsubscribe?done=${ok ? '1' : '0'}`, 303);
 }

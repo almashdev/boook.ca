@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table } from '@/features/portal/ui';
+import { Badge, btn, btn2, Card, Empty, Flash, Head, input } from '@/features/portal/ui';
 import { KINDS, ruleValue, whyNight, type Day, type Pricing, type Rule, type RuleKind } from '@/lib/pricing-rules';
 import { dollars } from '@/lib/money';
 import { pricingApply, pricingRuleRemove, pricingRuleSave, pricingSwitch } from '@/server/actions/backoffice';
@@ -29,9 +29,9 @@ function Nights({ days }: { days: Day[] }) {
   const months = [...new Set(days.map((d) => d.night.slice(0, 7)))];
   return (<>{months.map((m, i) => { const of = days.filter((d) => d.night.startsWith(m)); return (
     <details key={m} open={i === 0} className="mb-3 border border-[var(--line)]"><summary className="p-3 font-semibold cursor-pointer">{monthOf(`${m}-01`)} <span className="font-normal text-sm text-[var(--text-2)]">{of.filter((d) => d.state === 'free').length} of {of.length} nights free</span></summary>
-      <Table head={['Night', 'Price', 'Least nights', 'Why']}>{of.map((d) => (
-        <tr key={d.night} className="border-b border-[var(--line)] align-top"><td className="p-3 whitespace-nowrap">{dayOf(d.night)}{d.state !== 'free' && <span className="block mt-1"><Badge>{d.state === 'stay' ? 'booked' : 'blocked'}</Badge></span>}</td>
-          <td className="p-3 whitespace-nowrap font-semibold tabular-nums">{dollars(d.cents, true)}</td><td className="p-3">{d.min_nights}</td><td className="p-3 min-w-56">{whyNight(d)}</td></tr>))}</Table></details>); })}</>);
+      <ul>{of.map((d) => (<li key={d.night} className="grid grid-cols-[1fr_auto] md:grid-cols-[9rem_7rem_7rem_1fr] gap-x-3 border-t border-[var(--line)] p-3 text-sm">
+        <span>{dayOf(d.night)} {d.state !== 'free' && <Badge>{d.state === 'stay' ? 'booked' : 'blocked'}</Badge>}</span><span className="font-semibold tabular-nums">{dollars(d.cents, true)}</span>
+        <span className="text-[var(--text-2)] max-md:order-last max-md:col-span-2">{d.min_nights} {d.min_nights === 1 ? 'night' : 'nights'} at least</span><span className="max-md:col-span-2">{whyNight(d)}</span></li>))}</ul></details>); })}</>);
 }
 
 // Pricing rules (0105): the rules, the switch, what each of the next 90 nights costs and why, and suggestions from the place's own bookings.
@@ -64,10 +64,10 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     </Card>}
     <Card title={here ? `Rules for ${here.title} and for every place` : 'Rules'}>
       {d.rules.length === 0 ? <Empty>No rules yet.</Empty> : <ul className="grid gap-3">{d.rules.map((r) => (
-        <li key={r.id} className="border border-[var(--line)] p-3"><p className="flex flex-wrap items-center gap-2"><strong>{r.name}</strong><Badge tone={r.active ? 'dark' : 'plain'}>{r.active ? 'on' : 'off'}</Badge><Badge>{r.listing ?? 'Every place'}</Badge></p><p className="text-sm mt-1">{KINDS[r.kind].label}. {r.words}.</p>
+        <li key={r.id} className="border border-[var(--line)] p-3"><p className="flex flex-wrap items-center gap-2"><strong>{r.name}</strong><Badge tone={r.active ? 'dark' : 'plain'}>{r.active ? 'on' : 'off'}</Badge><Badge>{r.listing ?? 'Every place'}</Badge></p><p className="text-sm mt-1">{r.words}.</p>
           {d.may_edit && <details className="mt-2"><summary className="text-sm underline cursor-pointer min-h-11 content-center">Change</summary><div className="mt-3 grid gap-3"><RuleForm kind={r.kind} rule={r} listing={here} back={back} />
             <form action={pricingRuleRemove}><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={r.id} /><button className="text-sm underline min-h-11">Remove this rule</button></form></div></details>}</li>))}</ul>}
-      {d.may_edit && <><p className="flex flex-wrap gap-2 mt-4" id="add">{(Object.keys(KINDS) as RuleKind[]).map((k) => <Link key={k} href={`${url({ add: k })}#add`} scroll={false} aria-current={add === k ? 'true' : undefined} className={chip(add === k)}>{KINDS[k].label}</Link>)}</p>
+      {d.may_edit && <><h3 className="font-semibold mt-5" id="add">Add a rule</h3><p className="flex flex-wrap gap-2 mt-2">{(Object.keys(KINDS) as RuleKind[]).map((k) => <Link key={k} href={`${url({ add: k })}#add`} scroll={false} aria-current={add === k ? 'true' : undefined} className={chip(add === k)}>{KINDS[k].label}</Link>)}</p>
         {add && <div className="mt-4 border-t border-[var(--line)] pt-4"><h3 className="font-semibold mb-2">New rule: {KINDS[add].label.toLowerCase()}</h3><RuleForm kind={add} listing={here} back={back} /></div>}</>}
     </Card>
     {here && <Card title="The next 90 nights">
