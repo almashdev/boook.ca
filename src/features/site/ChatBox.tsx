@@ -33,6 +33,7 @@ export function ChatBox() {
   if (HIDE.some((p) => path === p || path.startsWith(`${p}/`))) return null;
   const first = st.messages.length === 0;
   const last = st.messages.at(-1), auto = last?.author === 'system';
+  const askWho = first || (auto && !st.email);   // still asked after a quick answer, so a person can write back
   async function send(body: string) {
     if (!body.trim()) { setError('Type your message.'); return; }
     setSending(true); setError(null);
@@ -65,11 +66,11 @@ export function ChatBox() {
             {(first || auto) && st.status !== 'closed' && <div className="flex gap-2 overflow-x-auto px-3 pb-2 shrink-0" role="group" aria-label="Common questions">
               {(auto ? [ASK_PERSON, ...QUICK] : QUICK).map((q) => <button key={q} type="button" disabled={sending} title={sending ? 'One moment: this is still working.' : undefined} onClick={() => void send(q)} className="shrink-0 min-h-11 px-3 border border-[#0A0A0A] bg-white text-sm">{q === ASK_PERSON ? 'Talk to a person' : q}</button>)}</div>}
             <form onSubmit={(e) => { e.preventDefault(); void send(text); }} className="border-t border-gray-200 p-3 grid gap-2">
-              {first && <div className="grid grid-cols-2 gap-2">
+              {askWho && <div className="grid grid-cols-2 gap-2">
                 <label className="text-xs">Your name (optional)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="name" className="block w-full border border-gray-300 p-2 mt-1 text-sm" /></label>
                 <label className="text-xs">Email for the answer (optional)<input id="chat-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} autoComplete="email" className="block w-full border border-gray-300 p-2 mt-1 text-sm" /></label>
               </div>}
-              {first && <AppleRelayNote inputId="chat-email" className="text-xs text-gray-600" />}
+              {askWho && <AppleRelayNote inputId="chat-email" className="text-xs text-gray-600" />}
               <label className="text-xs">Your message<textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000} className="block w-full border border-gray-300 p-2 mt-1 text-sm" /></label>
               {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
               <button disabled={sending} title={sending ? 'One moment: this is still working.' : undefined} className="bg-[#C9A84C] text-[#0A0A0A] font-bold min-h-11 text-sm">{sending ? 'Sending' : 'Send'}</button>
