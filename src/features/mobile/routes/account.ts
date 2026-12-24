@@ -50,6 +50,7 @@ export const ROUTES: readonly MobileRoute[] = [
   g('POST', '/owner/properties/:id/photos', 10, 'Add property photos'),
   g('GET', '/owner/photos/:id', 120, 'One of my property photos'),
   g('POST', '/owner/properties/:id/photo-change', 30, 'Make cover, move or remove a photo'),
+  g('POST', '/owner/properties/:id/photo-edit', 30, 'Turn, crop or brighten a photo'),
   g('POST', '/owner/properties/:id/own-stay', 10, 'Block my own stay'),
   g('POST', '/owner/properties/:id/own-stay-cancel', 10, 'Cancel my own stay'),
   g('POST', '/owner/properties/:id/offline', 6, 'Ask to take the property offline'),

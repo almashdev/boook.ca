@@ -1,4 +1,6 @@
 import 'server-only';
+import { photoOp } from '@/lib/photo-edit';
+import { editListingPhoto } from '../photo-edit';
 import { DbRefusal } from '@/lib/db/repo';
 import { learnError } from '@almash/kit/learn';
 import { requestHubCall } from '@almash/kit/comms';
@@ -101,6 +103,14 @@ export const HANDLERS: Record<string, Handler> = {
       const r = await requestHubCall(base && keyId && secret ? { base, keyId, secret } : null, { to: t.phone, staffId: s.id, about: t.about, name: t.name });
       if (!r.ok) return fail('refused', r.message, 422);
       return json({ ok: true, data: { call_url: r.url } });
+    }
+    if (key === 'photo_edit') {
+      const op = photoOp(p.action), ids = { listing_id: String(p.listing_id ?? ''), photo_id: String(p.photo_id ?? '') };
+      if (!op || !UUID.test(ids.listing_id) || !UUID.test(ids.photo_id)) return fail('bad_request', 'That action is not available.', 400);
+      try {
+        await editListingPhoto(ids.listing_id, op, () => door(s, 'staff_read', 'photo_edit_source', ids), (from, key) => door(s, 'staff_do', 'photo_edit', { ...ids, from, key, via: 'app' }));
+      } catch (e) { if (e instanceof UploadProblem || e instanceof DbRefusal) return fail('refused', e.message, 422); throw e; }
+      return json({ ok: true, data: {} });
     }
     const spec = ACTIONS[key];
     if (!spec) return fail('bad_request', 'That action is not available.', 400);

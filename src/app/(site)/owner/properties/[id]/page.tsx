@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { PhotoEdit } from '@/features/portal/PhotoEdit';
 import { notFound } from 'next/navigation';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { Box, btn, btnGold, btnLine, day, field, money, Note, OwnerPage, STATUS } from '@/features/owner/ui';
@@ -12,7 +13,7 @@ import { OwnerSteps } from '@/features/steps/OwnerSteps';
 
 type Property = { id: string; title: string; status: string; review: string; review_note: string | null; slug: string; address: string; description: string | null; bedrooms: number | null; beds: number | null; baths: number | null;
   max_guests: number; amenities: string[] | null; house_rules: string | null; price_cents: number; owner_min_cents: number | null; owner_max_cents: number | null; blockers: string[]; min_photos: number;
-  photos: Array<{ id: string; cover: boolean }>; calendar: Array<{ from: string; to: string; what: string; id: string | null; mine: boolean }>; offline: Array<{ from: string; to: string | null; status: string; note: string | null }>;
+  photos: Array<{ id: string; cover: boolean; edit: string | null }>; calendar: Array<{ from: string; to: string; what: string; id: string | null; mine: boolean }>; offline: Array<{ from: string; to: string | null; status: string; note: string | null }>;
   agreement: { status: string; token: string; fee_pct: number; signed_at: string | null } | null };
 const cents = (c: number | null) => (c === null || c === undefined ? '' : String(c / 100));
 
@@ -75,12 +76,14 @@ export default async function PropertyPage({ params, searchParams }: { params: P
       <Box title="Photos" id="photos">
         <p className="text-sm text-gray-700 mb-3">Real photos of this property only, at least {p.min_photos}. The cover photo is the first guests see: a bright main room or the outside works best. JPG or PNG, up to 12 MB each.</p>
         {p.photos.length > 0 && <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">{p.photos.map((ph, i) => (
-          <li key={ph.id} className="border border-gray-200 p-2">
-            <Image unoptimized width={320} height={240} src={`/api/photos/${ph.id}`} alt={`${p.title}, photo ${i + 1}${ph.cover ? ', the cover' : ''}`} className="aspect-[4/3] w-full object-cover" />
+          <li key={ph.id} className="border border-gray-200 p-2 has-[details[open]]:col-span-2">
+            <Image unoptimized width={320} height={240} src={`/api/photos/${ph.id}${ph.edit ? `?v=${ph.edit}` : ''}`} alt={`${p.title}, photo ${i + 1}${ph.cover ? ', the cover' : ''}`} className="aspect-[4/3] w-full object-cover" />
             <form action={photoChange} className="flex flex-wrap gap-1 mt-2"><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="photo_id" value={ph.id} />
               {ph.cover ? <span className="text-xs font-semibold px-2 py-1 bg-[#C9A84C]">Cover</span> : <button name="action" value="cover" className="text-xs underline">Make cover</button>}
               <button name="action" value="up" className="text-xs underline">Earlier</button><button name="action" value="down" className="text-xs underline">Later</button>
-              <button name="action" value="remove" className="text-xs underline text-red-700">Remove</button></form>
+              <button name="action" value="remove" className="text-xs underline text-red-700">Remove</button>
+              {ph.edit && <button name="action" value="undo" className="text-xs underline">Undo edit</button>}</form>
+            <PhotoEdit action="/api/owner/photo-edit" listingId={p.id} photoId={ph.id} />
           </li>))}</ul>}
         <form action="/api/owner/photo" method="post" encType="multipart/form-data" className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="listing_id" value={p.id} />

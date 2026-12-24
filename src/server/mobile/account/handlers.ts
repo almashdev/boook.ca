@@ -1,4 +1,5 @@
 import type { Ctx, Handler } from '../kit.ts';
+import { photoOp, type PhotoOp } from '../../../lib/photo-edit.ts';
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
 import { BIRTHDAY, CHARGE, INVESTOR_TOKEN, investorBearer, investorLinkToken, accountDigits, PARTNER_KEY, Problem, STAY, str, text, UUID } from './pure.ts';
 
@@ -17,6 +18,8 @@ export interface Deps {
   chargeKit(session: string, charge: string): Promise<{ name: string; b64: string } | null>;
   evidence(session: string, id: string): Promise<{ content_type: string; b64: string } | null>;
   photo(session: string, id: string): Promise<{ content_type: string; b64: string } | null>;
+  /** One edit of an owner's photo; answers the reason when it is refused. */
+  photoEdit(session: string, listingId: string, photoId: string, op: PhotoOp): Promise<string | null>;
   payoutSetup(who: { party_id: string; email: string; account_id: string | null }, back: string): Promise<string>;
   payoutRefresh(who: { party_id: string; account_id: string | null }): Promise<void>;
   qr(text: string): string[];
@@ -253,10 +256,18 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
     'POST /owner/properties/:id/photo-change': async (c) => {
       const id = listing(c); if (!id) return BAD_ID();
       const b = await json(c.req), action = str(b, 'action', 10);
-      if (!['cover', 'up', 'down', 'remove'].includes(action)) return no('bad_request', 'What would you like to do with the photo?', 400);
-      const r = await d.rpc<{ removed_key: string | null }>('owner_photo_change', { ...S(c), p: { listing_id: id, photo_id: str(b, 'photo_id', 40), action } });
-      if (r?.removed_key) await d.removeFiles([r.removed_key]);
+      if (!['cover', 'up', 'down', 'remove', 'undo'].includes(action)) return no('bad_request', 'What would you like to do with the photo?', 400);
+      const r = await d.rpc<{ removed_key?: string | null; removed_edit?: string | null }>('owner_photo_change', { ...S(c), p: { listing_id: id, photo_id: str(b, 'photo_id', 40), action } });
+      const gone = [r?.removed_key, r?.removed_edit].filter((k): k is string => !!k);
+      if (gone.length) await d.removeFiles(gone);
       return ok({});
+    },
+    'POST /owner/properties/:id/photo-edit': async (c) => {
+      const id = listing(c); if (!id) return BAD_ID();
+      const b = await json(c.req), op = photoOp(b.op), photo = str(b, 'photo_id', 40);
+      if (!op || !UUID.test(photo)) return no('bad_request', 'What would you like to do with the photo?', 400);
+      const refused = await d.photoEdit(c.session!, id, photo, op);
+      return refused ? no('refused', refused, 422) : ok({});
     },
     'POST /owner/properties/:id/own-stay': async (c) => {
       const id = listing(c); if (!id) return BAD_ID();

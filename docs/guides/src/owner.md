@@ -19,7 +19,7 @@ sort: 11
 1. Press **Add a property**. Type the street address with the unit number, pick the city and the kind of property, and press **Start this property**.
 2. On the property page, fill in the title, a description of at least 80 characters, the rooms, how many it sleeps, the amenities and the house rules, and press **Save details**.
 3. Set your **Lowest nightly price ($)** and **Highest nightly price ($)**. We set the rate for each date inside them. Leave them empty to let us set it.
-4. Under **Photos**, choose real photos of this property and press **Upload photos**. Add at least five. Use **Make cover** for the photo guests see first, and **Earlier** or **Later** to change the order.
+4. Under **Photos**, choose real photos of this property and press **Upload photos**. Add at least five. Use **Make cover** for the photo guests see first, and **Earlier** or **Later** to change the order. Press **Edit** to turn, crop or brighten a photo, and **Undo edit** to go back to the original.
 5. When nothing is listed under **Before it goes live** except the agreement, press **Send for review**.
 
 > Tip: The address stays private. Guests see only the area until their stay is signed and paid.

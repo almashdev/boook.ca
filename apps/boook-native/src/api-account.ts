@@ -46,7 +46,7 @@ export interface Statement { id: string; owner: string; company: string | null; 
   payout: { status: string; amount_cents: number; sent_at: string | null; eligible_at: string; manual: boolean } | null }
 export interface Property { id: string; title: string; status: string; review: string; review_note: string | null; slug: string; address: string; description: string | null; bedrooms: number | null; beds: number | null; baths: number | null;
   max_guests: number; amenities: string[] | null; house_rules: string | null; price_cents: number; owner_min_cents: number | null; owner_max_cents: number | null; blockers: string[]; min_photos: number;
-  photos: Array<{ id: string; cover: boolean }>; calendar: Array<{ from: string; to: string; what: string; id: string | null; mine: boolean }>; offline: Array<{ from: string; to: string | null; status: string; note: string | null }>;
+  photos: Array<{ id: string; cover: boolean; edit?: string | null }>; calendar: Array<{ from: string; to: string; what: string; id: string | null; mine: boolean }>; offline: Array<{ from: string; to: string | null; status: string; note: string | null }>;
   agreement: { status: string; token: string; fee_pct: number; signed_at: string | null } | null }
 export interface PropertyView { property: Property; steps: { stage?: string; [k: string]: unknown } | null; referrals: { scans: number; scans30: number; clicks: Record<string, number> } | null }
 export interface PropertyForm { title: string; description: string; bedrooms: string; beds: string; baths: string; max_guests: string; amenities: string; house_rules: string; price: string; owner_min: string; owner_max: string }
@@ -124,7 +124,8 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
     submitProperty: (id: string) => g.post<Ok>(`${prop(id)}/submit`, {}),
     propertyPhotos: (id: string, form: FormData) => upload<Ok>(`${prop(id)}/photos`, form),
     photo: (id: string) => g.get<File64>(`/owner/photos/${seg(id)}`),
-    photoChange: (id: string, photo_id: string, action: 'cover' | 'up' | 'down' | 'remove') => g.post<Ok>(`${prop(id)}/photo-change`, { photo_id, action }),
+    photoChange: (id: string, photo_id: string, action: 'cover' | 'up' | 'down' | 'remove' | 'undo') => g.post<Ok>(`${prop(id)}/photo-change`, { photo_id, action }),
+    photoEdit: (id: string, photo_id: string, op: string) => g.post<Ok>(`${prop(id)}/photo-edit`, { photo_id, op }),
     ownStay: (id: string, b: { check_in: string; check_out: string; guests: number }) => g.post<Ok>(`${prop(id)}/own-stay`, b),
     ownStayCancel: (id: string, stayId: string) => g.post<Ok>(`${prop(id)}/own-stay-cancel`, { id: stayId }),
     offline: (id: string, b: { from: string; to: string; reason: string }) => g.post<Ok>(`${prop(id)}/offline`, b),

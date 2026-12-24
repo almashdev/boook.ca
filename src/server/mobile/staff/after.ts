@@ -55,6 +55,6 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
     case 'chat_close':
       if (typeof r.email === 'string') await queueMail(r.email, 'chat_transcript', { name: r.name as string | null, lines: r.messages as Array<[string, string]> }, `transcript:${String(r.id)}`);
       return '/staff/inbox';
-    case 'photo_change': if (typeof r.removed_key === 'string') await removeFiles([r.removed_key]); return;
+    case 'photo_change': await removeFiles([r.removed_key, r.removed_edit].filter((k): k is string => typeof k === 'string')); return;
   }
 }

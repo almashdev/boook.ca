@@ -191,7 +191,7 @@ export async function agreementSend(f: FormData) { return run(f, 'staff_do', 'ag
 export async function listingReview(f: FormData) { return run(f, 'staff_do', 'listing_review', { id: s(f, 'id'), decision: s(f, 'decision'), note: s(f, 'note') }); }
 export async function listingOwner(f: FormData) { return run(f, 'admin_do', 'listing_owner', { listing_id: s(f, 'listing_id'), owner_id: s(f, 'owner_id') }); }
 export async function staffPhotoChange(f: FormData) {
-  return run(f, 'staff_do', 'photo_change', { listing_id: s(f, 'listing_id'), photo_id: s(f, 'photo_id'), action: s(f, 'action') }, async (r) => { if (typeof r.removed_key === 'string') await removeFiles([r.removed_key]); });
+  return run(f, 'staff_do', 'photo_change', { listing_id: s(f, 'listing_id'), photo_id: s(f, 'photo_id'), action: s(f, 'action') }, async (r) => { await removeFiles([r.removed_key, r.removed_edit].filter((k): k is string => typeof k === 'string')); });
 }
 export async function staffTermsAck(f: FormData) { return run(f, 'staff_do', 'terms_ack', { id: Number(s(f, 'id')) }); }
 export async function termsPublish(f: FormData) { return run(f, 'admin_do', 'terms_publish', { audience: s(f, 'audience'), url: s(f, 'url'), title: s(f, 'title'), summary: s(f, 'summary') }); }

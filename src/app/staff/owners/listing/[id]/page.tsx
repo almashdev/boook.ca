@@ -2,13 +2,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, words } from '@/features/portal/ui';
+import { PhotoEdit } from '@/features/portal/PhotoEdit';
 import { dollars } from '@/lib/money';
 import { driveImport, listingReview, staffPhotoChange } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
 type Review = { id: string; title: string; status: string; review: string; review_note: string | null; submitted_at: string | null; address: string; city: string; property_type: string; description: string | null; bedrooms: number | null;
   beds: number | null; baths: number | null; max_guests: number; amenities: string[] | null; house_rules: string | null; price_cents: number; owner_min_cents: number | null; owner_max_cents: number | null; slug: string;
-  owner_id: string | null; owner: string | null; blockers: string[]; photos: Array<{ id: string; cover: boolean }>; similar: Array<{ id: string; title: string; status: string }> };
+  owner_id: string | null; owner: string | null; blockers: string[]; photos: Array<{ id: string; cover: boolean; edit: string | null }>; similar: Array<{ id: string; title: string; status: string }> };
 
 // The listing review: Operations check an owner's property, then publish it or send it back with what to change.
 export default async function ListingReview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string }> }) {
@@ -30,10 +31,11 @@ export default async function ListingReview({ params, searchParams }: { params: 
       {l.house_rules && <p className="text-sm mt-3 whitespace-pre-wrap"><strong>House rules:</strong> {l.house_rules}</p>}
     </Card>
     <Card title={`Photos (${l.photos.length})`}>
-      <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">{l.photos.map((p, i) => <li key={p.id} className="border border-[var(--line)] p-1">
-        <Image unoptimized width={320} height={240} src={`/api/photos/${p.id}`} alt={`${l.title}, photo ${i + 1}`} className="aspect-[4/3] w-full object-cover" />
+      <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">{l.photos.map((p, i) => <li key={p.id} className="border border-[var(--line)] p-1 has-[details[open]]:col-span-2">
+        <Image unoptimized width={320} height={240} src={`/api/photos/${p.id}${p.edit ? `?v=${p.edit}` : ''}`} alt={`${l.title}, photo ${i + 1}`} className="aspect-[4/3] w-full object-cover" />
         {ops && <form action={staffPhotoChange} className="flex flex-wrap gap-1 mt-1 text-xs"><input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="photo_id" value={p.id} /><input type="hidden" name="back" value={back} />
-          {p.cover ? <Badge tone="gold">cover</Badge> : <button name="action" value="cover" className="underline">Make cover</button>}<button name="action" value="up" className="underline">Earlier</button><button name="action" value="down" className="underline">Later</button><button name="action" value="remove" className="underline">Remove</button><button name="action" value="original" className="underline">Use the original</button><button name="action" value="standard" className="underline">Standardise again</button></form>}</li>)}</ul>
+          {p.cover ? <Badge tone="gold">cover</Badge> : <button name="action" value="cover" className="underline">Make cover</button>}<button name="action" value="up" className="underline">Earlier</button><button name="action" value="down" className="underline">Later</button><button name="action" value="remove" className="underline">Remove</button><button name="action" value="original" className="underline">Use the original</button><button name="action" value="standard" className="underline">Standardise again</button>{p.edit && <button name="action" value="undo" className="underline">Undo edit</button>}</form>}
+        {ops && <PhotoEdit action="/api/staff/photo-edit" listingId={l.id} photoId={p.id} />}</li>)}</ul>
       {ops && <form action="/api/staff/listing-photo" method="post" encType="multipart/form-data" className="flex flex-wrap gap-2 items-end"><input type="hidden" name="listing_id" value={l.id} />
         <label className="text-sm">Add photos<input name="photos" type="file" accept="image/jpeg,image/png" multiple required className="block" /></label><button className={btn2}>Upload</button></form>}
       {ops && <form action={driveImport} className="flex flex-wrap gap-2 items-end mt-3"><input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="back" value={back} />
