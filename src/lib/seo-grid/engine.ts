@@ -8,8 +8,9 @@
 //
 // Real data only: a sentence comes from an item's own facts, the place's own facts (position, population, neighbours) or
 // the brand's service line. A place the brand does not serve says "coming soon". Indexing (the long-tail gate, as
-// an earlier indexing drop): a base page, and a base page in a place that has a position and a population in Canada, is in the
-// sitemaps; every other address is served at once with `noindex, follow` and linked from its neighbours.
+// an earlier indexing drop) is one function, `indexable`, that both the page and the sitemap ask. A place we serve or that has
+// facts of its own (population and neighbours) is indexed; Canada, a province and a place without them only with one choice.
+// Every other address is served at once with `noindex, follow` and linked from its neighbours.
 import { placeBySlug, placeIndex, placeLabel, creditFor, type Place } from './places.ts';
 
 export interface Item { slug: string; name: string; /** how it reads inside a phrase */ text: string; blurb: string; facts: Array<[string, string]>; tips: string[]; aliases?: string[] }
@@ -37,12 +38,21 @@ export const clip = (s: string, n: number): string => {
   const c = s.slice(0, n); const sentence = c.lastIndexOf('. ');
   if (sentence > n * 0.55) return c.slice(0, sentence + 1);
   const i = c.slice(0, -1).lastIndexOf(' '); const cut = (i > n / 2 ? c.slice(0, i) : c.slice(0, -1)).replace(/[,;:.\s]+$/, '');
-  return `${cut.replace(/(?:\s+(?:for|with|in|and|that|the|a|to|of|or))+$/i, '')}.`;
+  return `${cut.replace(/(?:\s+(?:for|with|in|and|that|the|a|an|to|of|or|by|per|on|at|from|under|up))+$/i, '')}.`;
 };
-const titleOf = (core: string, place?: Place): string => {
+const PER: Record<string, string> = { hour: 'Hourly', day: 'Daily', week: 'Weekly', month: 'Monthly' };
+/** The same words shorter, before any are cut: "X rentals by the month" reads "Monthly X rentals", so a title never loses the choice it is about. */
+const shorter = (s: string): string => {
+  const t = s.replace(/ with a chauffeur(?= in an? )/, '').replace(/^Chauffeur service for (?:an? )?(.+?)(?= in an? )/, (_, x: string) => cap(x));
+  const m = /^(.*?) by the (hour|day|week|month)\b(.*)$/.exec(t); return m ? `${PER[m[2]!]} ${m[1]}${m[3]}` : t;
+};
+export const titleOf = (full: string, place?: Place): string => {
+  const whole = place ? [place.regionName && place.feature !== 'region' && place.feature !== 'country' ? `${full} in ${place.name}, ${place.regionName}` : '', `${full} in ${place.name}`] : [full];
+  for (const t of whole) if (t.length >= 20 && t.length <= 60) return t; // the brand is added only where it still fits (features/seo/meta.ts)
+  const core = full.length > 40 ? shorter(full) : full;
   if (!place) { const c = clip(core, 52); return c.length >= 20 ? c : clip(`${core}: A Plain Guide`, 52); }
-  for (const t of [place.regionName && place.feature !== 'region' && place.feature !== 'country' ? `${core} in ${place.name}, ${place.regionName}` : '', `${core} in ${place.name}`]) if (t.length >= 20 && t.length <= 52) return t;
-  const tail = ` in ${clip(place.name, 24).replace(/\.$/, '')}`; const t = `${clip(core, 52 - tail.length).replace(/\.$/, '')}${tail}`;
+  for (const t of [place.regionName && place.feature !== 'region' && place.feature !== 'country' ? `${core} in ${place.name}, ${place.regionName}` : '', `${core} in ${place.name}`]) if (t.length >= 20 && t.length <= 60) return t;
+  const tail = ` in ${clip(place.name, 24).replace(/\.$/, '')}`; const t = `${clip(core, 60 - tail.length).replace(/\.$/, '')}${tail}`;
   return t.length >= 20 ? t : clip(`${t}: A Plain Guide`, 52);
 };
 
@@ -104,8 +114,8 @@ function build(ctx: Ctx): GridPage {
   const links: GridPage['links'] = []; const root = kind === 'family' ? `/${fam!.slug}` : `/compare/${group!.slug}`; const tail = `${place ? `/in/${place.slug}` : ''}`;
   if (kind === 'family') {
     const up = sel.slice(0, -1).map((_, i) => { const s2 = sel.slice(0, i + 1); return { href: `${root}/${s2.map((x) => x.slug).join('/')}${tail}`, label: cap(fam!.phrase(s2)) }; });
-    const down = fam!.dims[sel.length] ? fam!.dims[sel.length]!.items.map((it) => ({ href: `${basePath}/${it.slug}${tail}`, label: cap(fam!.phrase([...sel, it])) })) : [];
-    const sib = fam!.dims[sel.length - 1]!.items.filter((s) => s.slug !== sel[sel.length - 1]!.slug).slice(0, 8).map((it) => { const s2 = [...sel.slice(0, -1), it]; return { href: `${root}/${s2.map((x) => x.slug).join('/')}${tail}`, label: cap(fam!.phrase(s2)) }; });
+    const down = fam!.dims[sel.length] ? fam!.dims[sel.length]!.items.filter((it) => !fam!.valid || fam!.valid([...sel, it])).map((it) => ({ href: `${basePath}/${it.slug}${tail}`, label: cap(fam!.phrase([...sel, it])) })) : [];
+    const sib = fam!.dims[sel.length - 1]!.items.filter((s) => s.slug !== sel[sel.length - 1]!.slug && (!fam!.valid || fam!.valid([...sel.slice(0, -1), s]))).slice(0, 8).map((it) => { const s2 = [...sel.slice(0, -1), it]; return { href: `${root}/${s2.map((x) => x.slug).join('/')}${tail}`, label: cap(fam!.phrase(s2)) }; });
     links.push({ title: 'Wider', links: [{ href: root, label: fam!.name }, ...up] });
     if (down.length) links.push({ title: 'Narrow it down', links: down });
     if (sib.length) links.push({ title: 'Other choices', links: sib });
@@ -164,6 +174,12 @@ function areasPage(brand: Brand, a: Place, b: Place, km: number): GridPage {
   };
 }
 
+/** "Any size", "Any stay length": the choice that chooses nothing. */
+const isAny = (it: Item): boolean => it.slug.startsWith('any-');
+/** The one indexing gate, for the page's robots tag and for the sitemap. `choices` is how many items the address picks. */
+export const indexable = (brand: Brand, place: Place | null, choices: number): boolean =>
+  !place || (placeIndex().coreSet.has(place.slug) && (choices <= 1 || brand.serve(place).served || placeIndex().local.has(place.slug)));
+
 // ---- resolving an address -----------------------------------------------------------------------------------------------
 export function resolve(brand: Brand, path: string): Resolved | null {
   const segs = path.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean); if (!segs.length) return null;
@@ -185,7 +201,7 @@ export function resolve(brand: Brand, path: string): Resolved | null {
     const g = brand.compare.find((x) => x.slug === canon[1]); const m = canon.length === 3 ? /^(.+)-vs-(.+)$/.exec(canon[2]!) : null; if (!g || !m) return null;
     const a = g.items.find((i) => i.slug === m[1]), b = g.items.find((i) => i.slug === m[2]); if (!a || !b || a.slug >= b.slug) return null;
     const page = build({ brand, kind: 'compare', sel: [a, b], group: g, uc: uc ?? undefined, place: place ?? undefined, basePath: fullBase() });
-    return { page, index: !alias && !uc && (!place || idx.coreSet.has(place.slug)) };
+    return { page, index: !alias && !uc && indexable(brand, place, 2) };
   }
   const fam = brand.families.find((f) => f.slug === canon[0]); if (!fam || canon.length < 2 || canon.length - 1 > fam.dims.length) return null;
   const sel: Item[] = [];
@@ -193,7 +209,22 @@ export function resolve(brand: Brand, path: string): Resolved | null {
   if (fam.valid && !fam.valid(sel)) return null;
   if ((fam.noOccasions && uc) || (place && fam.scope && !fam.scope(place))) return null;
   const page = build({ brand, kind: 'family', fam, sel, uc: uc ?? undefined, place: place ?? undefined, basePath: fullBase(), alias });
-  return { page, index: !alias && !uc && (!place || idx.coreSet.has(place.slug)) && page.facts >= 8 };
+  // "condos, any size" is the condos page again: search engines are sent to that one
+  let n = sel.length; while (n > 1 && isAny(sel[n - 1]!)) n--;
+  if (n < sel.length) page.canonical = page.path.replace(fullBase(), `/${canon.slice(0, n + 1).join('/')}`);
+  return { page, index: !alias && !uc && n === sel.length && indexable(brand, place, sel.length) && page.facts >= 8 };
+}
+
+/** An address whose choices do not exist together ("7-bedroom tiny homes") goes to the longest part of it that does. */
+export function widerPath(brand: Brand, path: string): string | null {
+  const segs = path.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean); const inAt = segs.lastIndexOf('in');
+  const tail = inAt >= 1 && inAt === segs.length - 2 ? segs.splice(inAt) : []; const forAt = segs.lastIndexOf('for');
+  if (forAt >= 1 && forAt === segs.length - 2) segs.length = forAt;
+  const fam = brand.families.find((f) => f.slug === segs[0]); if (!fam?.valid) return null;
+  const sel = segs.slice(1).map((s, i) => fam.dims[i]?.items.find((x) => x.slug === s || x.aliases?.some((a) => slugify(a) === s)));
+  if (!sel.length || sel.some((x) => !x)) return null;
+  for (let n = sel.length - 1; n >= 1; n--) if (fam.valid(sel.slice(0, n) as Item[])) return `/${[fam.slug, ...sel.slice(0, n).map((x) => x!.slug), ...tail].join('/')}`;
+  return null;
 }
 
 // ---- counts and sitemap addresses -------------------------------------------------------------------------------------
@@ -213,15 +244,28 @@ export function basePaths(brand: Brand): string[] {
 }
 /** The sitemap core: a family page with up to two choices, every comparison and every occasion hub. Longer combinations are served, linked and not listed. */
 const coreBaseCache = new WeakMap<Brand, string[]>();
-export const coreBases = (brand: Brand): string[] => coreBaseCache.get(brand) ?? (coreBaseCache.set(brand, basePaths(brand).filter((b) => b.split('/').filter(Boolean).length <= 3)), coreBaseCache.get(brand)!);
+export const coreBases = (brand: Brand): string[] => coreBaseCache.get(brand) ?? (coreBaseCache.set(brand, basePaths(brand).filter((b) => b.split('/').filter(Boolean).length <= 3 && !/\/any-[a-z]+$/.test(b))), coreBaseCache.get(brand)!);
 const baseCache = new WeakMap<Brand, string[]>();
 export const bases = (brand: Brand): string[] => baseCache.get(brand) ?? (baseCache.set(brand, basePaths(brand)), baseCache.get(brand)!);
 export const CORE_FILE = 50_000;
 export const corePlaces = (): Place[] => placeIndex().core;
-export const coreCount = (brand: Brand): number => coreBases(brand).length * corePlaces().length;
+// Two blocks, each every base in every place: the places with local facts take the whole core, the others only its one-choice pages.
+type Block = { bases: string[]; places: Place[] };
+const blockCache = new WeakMap<Brand, Block[]>();
+const blocks = (brand: Brand): Block[] => {
+  const hit = blockCache.get(brand); if (hit) return hit;
+  const all = coreBases(brand); const one = all.filter((b) => b.split('/').filter(Boolean).length === 2);
+  const out = [{ bases: all, places: corePlaces().filter((p) => indexable(brand, p, 2)) }, { bases: one, places: corePlaces().filter((p) => !indexable(brand, p, 2)) }];
+  blockCache.set(brand, out); return out;
+};
+export const coreCount = (brand: Brand): number => blocks(brand).reduce((n, b) => n + b.bases.length * b.places.length, 0);
 export const coreFiles = (brand: Brand): number => Math.ceil(coreCount(brand) / CORE_FILE);
-/** The i-th indexed address of the core: every base page in every core place (place-major). */
-export const coreUrl = (brand: Brand, i: number): string => { const b = coreBases(brand), c = corePlaces(); return `${b[i % b.length]}/in/${c[Math.floor(i / b.length)]!.slug}`; };
+/** The i-th indexed address of the core, place by place. */
+export const coreUrl = (brand: Brand, i: number): string => {
+  let n = i;
+  for (const b of blocks(brand)) { const size = b.bases.length * b.places.length; if (n < size) return `${b.bases[n % b.bases.length]}/in/${b.places[Math.floor(n / b.bases.length)]!.slug}`; n -= size; }
+  throw new Error('No such address in the core.');
+};
 /** How many addresses the grammar can serve: bases x synonyms x use cases x (no place + every place), plus hubs and area pairs. Arithmetic, nothing is stored. */
 export function addressable(brand: Brand): { bases: number; places: number; total: number; core: number } {
   const places = placeIndex().all.length; const occ = 1 + brand.useCases.length;
