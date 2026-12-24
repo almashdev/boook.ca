@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/portal/ui';
 import { feedAdd, feedRemove, listingOwner, listingSave } from '@/server/actions/staff';
+import { dayRange } from '@/lib/dates';
 import { origin } from '@/server/env';
 import { door, requireAdmin } from '@/server/session';
 
 type L = Record<string, unknown> & { id: string; title: string };
-type Data = { listing: L | null; cities: Array<{ id: string; name: string }>; areas: Array<{ id: string; name: string }>; types: Array<{ id: string; label: string }> };
+type Data = { listing: L | null; cities: Array<{ id: string; name: string }>; areas: Array<{ id: string; name: string }>; types: Array<{ id: string; label: string }>; waits: Array<{ check_in: string; check_out: string; people: number }> };
 const v = (l: L | null, k: string) => (l && l[k] !== null && l[k] !== undefined ? String(l[k]) : '');
 const F = ({ label, name, l, type = 'text', hint, required }: { label: string; name: string; l: L | null; type?: string; hint?: string; required?: boolean }) => (
   <label className="text-sm block">{label}{hint && <span className="text-xs text-gray-500"> ({hint})</span>}<input name={name} type={type} inputMode={type === 'number' ? 'decimal' : undefined} defaultValue={v(l, name)} required={required} className={input} /></label>);
@@ -21,6 +22,7 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
   if (!isNew && !d.listing) notFound();
   const l = d.listing;
   const feeds = isNew ? null : await door<{ ical_token: string; feeds: Array<{ id: string; name: string; url: string; last_ok_at: string | null; last_error: string | null; fails_in_row: number; events: number }> } | null>(staff, 'staff_read', 'feeds', { id });
+  const waits = isNew ? [] : d.waits;
   const sel = (name: string, label: string, opts: Array<[string, string]>, blank?: string) => (
     <label className="text-sm block">{label}<select name={name} defaultValue={v(l, name)} className={input}>{blank !== undefined && <option value="">{blank}</option>}{opts.map(([val, text]) => <option key={val} value={val}>{text}</option>)}</select></label>);
   const check = (name: string, label: string, dflt = false) => <label className="text-sm flex items-center gap-2"><input type="checkbox" role="switch" className="switch" name={name} defaultChecked={l ? l[name] === true : dflt} />{label}</label>;
@@ -68,6 +70,8 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
       <button className={btn}>Save listing</button>
     </form>
     {!isNew && <OwnerCard id={id} staff={staff} current={(l as Record<string, unknown> | null)?.owner_id as string | null ?? null} />}
+    {waits.length > 0 && <div id="waits"><Card title="Waiting for dates"><p className="text-sm mb-2">These guests asked to be told when the nights open. Free the nights and each one gets an email by itself.</p>
+      <ul className="text-sm list-disc pl-5">{waits.map((w) => <li key={w.check_in + w.check_out}>{dayRange(w.check_in, w.check_out)}: {w.people} {w.people === 1 ? 'person' : 'people'}</li>)}</ul></Card></div>}
     {!isNew && feeds && <Card title="Calendars with listing sites">
       <p className="text-sm mb-2">Give this address to Airbnb, VRBO or any site that imports a calendar. It shows this listing&apos;s confirmed stays and blocks as busy days, with no names.</p>
       <p className="text-xs font-mono break-all bg-[var(--grey-50)] border border-[var(--line)] p-2 mb-4" data-testid="ical-out">{`${origin()}/api/ical/${feeds.ical_token}.ics`}</p>

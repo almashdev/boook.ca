@@ -6,14 +6,15 @@ type Client = { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: st
 
 export type PriceUnit = 'night' | 'day' | 'evening' | 'person' | 'half-day' | 'hour';
 export interface SiteFacts { contact_email: string; phone: string | null; reply_promise: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>; categories: Array<{ id: string; label: string }>; brand: string }
-export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number; images: string[]; available: boolean; is_sample: boolean }
+export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number; images: string[]; available: boolean; is_sample: boolean; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[]; min_nights?: number }
+export interface DateRange { from: string; to: string }
 export interface BookList { listings: Card[]; categories: Array<{ id: string; label: string }>; has_samples: boolean }
 export interface Review { rating: number; body: string | null; author: string; stayed_on: string | null; source: string; reply: string | null; at: string }
 export interface Listing extends Card {
-  search_copy: string | null; city: string | null; property_type: string | null; property_type_label: string | null; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[];
-  house_rules: string | null; check_in_time: string | null; check_out_time: string | null; monthly_price_cents: number | null; taken?: Array<[string, string]>; instant_book?: boolean; min_nights?: number; category: string;
+  search_copy: string | null; city: string | null; property_type: string | null; property_type_label: string | null; cleaning_fee_cents?: number | null; cancel?: string; similar?: Card[];
+  house_rules: string | null; check_in_time: string | null; check_out_time: string | null; monthly_price_cents: number | null; taken?: Array<[string, string]>; instant_book?: boolean;
   reviews: { count: number; average: number | null; items: Review[] } | null; place_links: Array<{ path: string; title: string }>; reply_promise: string | null; contact_email: string; phone: string | null; add_ons: boolean }
-export interface Quote { nudge?: { text: string; button: string; addNights: number } | null; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; deposit_cents: number; instant_book: boolean; free: boolean }
+export interface Quote { nudge?: { text: string; button: string; addNights: number } | null; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; deposit_cents: number; instant_book: boolean; free: boolean; /** when nights are taken: the next free dates of the same length */ open?: DateRange[] }
 export interface Sent { ok: true; number: string | null; token: string | null; is_sample: boolean; offer_token: string | null; estimate_cents: number | null }
 export type RequestView = { number: string; status: string; check_in: string; check_out: string; guests: number; estimate_cents: number; staff_reply: string | null; offer_token: string | null;
   listing: { title: string; slug: string; location: string }; reply_promise: string | null; contact_email: string };
@@ -39,6 +40,10 @@ export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknow
     book: () => c.get<BookList>('/book'),
     listing: (slug: string) => c.get<Listing>(`/book/${seg(slug)}`),
     quote: (slug: string, checkIn: string, checkOut: string, guests: number) => c.get<Quote>(`/book/${seg(slug)}/quote${query({ check_in: checkIn, check_out: checkOut, guests })}`),
+    takenBetween: (from: string, to: string) => c.get<{ taken: string[] }>(`/open-dates${query({ from, to })}`),
+    dateWatch: (listing: string, checkIn: string, checkOut: string, email: string) => c.post<unknown>('/date-watch', { listing, check_in: checkIn, check_out: checkOut, email }),
+    savedCards: (slugs: string[]) => c.get<{ cards: Card[] }>(`/saved${query({ s: slugs.join(',') })}`),
+    saveOnAccount: (b: { add?: string[]; remove?: string[] }) => c.post<{ slugs: string[] }>('/saved', b),
     send: (form: FormId, body: Record<string, unknown>): Promise<Answer<Sent>> => (sendForm ?? c.post)(`/forms/${form}`, body) as Promise<Answer<Sent>>,
     request: (token: string) => c.get<RequestView>(`/requests/${seg(token)}`),
     offer: (token: string, pay?: 'etransfer') => c.get<Offer>(`/offers/${seg(token)}${query({ pay })}`),

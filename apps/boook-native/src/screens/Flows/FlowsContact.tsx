@@ -14,10 +14,10 @@ const VALUES = [
 const STATS = [{ value: '7+ Years', label: 'Property Rental' }, { value: '9+ Years', label: 'Property Maintenance' }, { value: '5+ Years', label: 'Vehicle Rental' }];
 
 // /contact: who we are, the ways to reach us, and the contact form (same fields as the site; what was typed stays if sending fails).
-export function FlowsContact() {
+export function FlowsContact(p: { role?: string; city?: string; message?: string }) {
   const { c } = useTheme();
   const site = useLoad(() => flows.site());
-  const [f, setF] = useState({ fullName: '', email: '', phone: '', userType: '', city: '', message: '' });
+  const [f, setF] = useState({ fullName: '', email: '', phone: '', userType: CONTACT_ROLES.some(([l]) => l === p.role) ? p.role! : '', city: p.city ?? '', message: p.message ?? '' });
   const [state, setState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [problem, setProblem] = useState(''); const [tried, setTried] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));

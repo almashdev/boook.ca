@@ -4,7 +4,9 @@ import { clampNum, DEFAULT_TIERS, feePct, money, property, vehicle } from './cal
 
 test('property maths matches the site (180 a night, 72%, 80 cleaning, one listing)', () => {
   const r = property({ rate: 180, occupancy: 72, cleaning: 80, pct: feePct('1', DEFAULT_TIERS) });
-  assert.equal(Math.round(r.gross), 3888); assert.equal(Math.round(r.fee), 1361); assert.ok(Math.abs(r.net - (r.gross + r.cleaningRev - r.fee)) < 1e-9);
+  assert.equal(Math.round(r.gross), 3888); assert.equal(Math.round(r.fee), 1361); assert.equal(r.net, r.gross - r.fee);   // the cleaning fee is BOOOK's unless the setting gives it to the owner
+  const own = property({ rate: 180, occupancy: 72, cleaning: 80, pct: 0.35, stay: 4, cleaningTo: 'owner' });
+  assert.ok(Math.abs(own.bookings - 5.4) < 1e-9); assert.ok(Math.abs(own.net - (own.gross + 80 * 5.4 - own.fee)) < 1e-9);
   assert.ok(Math.abs(r.annual - r.net * 12) < 1e-9);
   assert.ok(Math.abs(r.bookings - 6.171428) < 1e-4);
 });

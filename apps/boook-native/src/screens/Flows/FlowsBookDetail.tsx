@@ -5,10 +5,16 @@ import { space, SITE } from '../../theme';
 import { useGo } from './flowsApi';
 import { flows } from './flowsApi';
 import { Callout, Chips, Fact, Loaded, Section, LineButtons, useLoad } from './parts';
+import { Heart, PlaceCard } from './PlaceCard';
 import { RequestForm } from './RequestForm';
 import { dollars, listingFacts, plural, reviewByline, unitLabel } from './logic';
 
-// /book/[slug]: gallery, the details, nights already taken, reviews, and the request form, exactly as the site's page.
+// /book/[slug]: gallery, the details, what is included, good to know, reviews, the request form (its calendar marks the taken
+// nights) and similar places, as on the site's page.
+function Know({ title, children }: { title: string; children: string }) {
+  const { c } = useTheme();
+  return <View style={{ gap: space.xs }}><Text style={{ color: c.text, fontSize: 16, fontWeight: '600' }}>{title}</Text><P>{children}</P></View>;
+}
 export function FlowsBookDetail({ slug }: { slug: string }) {
   const { c } = useTheme();
   const go = useGo();
@@ -28,12 +34,19 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
           </View>) : null}
         <H1>{l.title}</H1>
         <P quiet>{l.location}</P>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}><Heart slug={l.slug} title={l.title} words />
+          <Button kind="quiet" title="Share this place" onPress={() => { Share.share({ message: `${l.title}: ${SITE}/book/${l.slug}` }).catch(() => {}); }} /></View>
         <Text style={{ color: c.text, fontSize: 17, lineHeight: 25 }}>{l.description}</Text>
         {l.search_copy ? <P>{l.search_copy}</P> : null}
         <Section title="The details"><Card>{listingFacts(l).map(([k, v]) => <Fact key={k} k={k} v={v} />)}</Card></Section>
-        {l.amenities.length > 0 ? <Section title="Amenities"><Chips items={l.amenities} /></Section> : null}
-        {l.house_rules ? <Section title="House rules"><P>{l.house_rules}</P></Section> : null}
-        {(l.taken?.length ?? 0) > 0 ? <Section title="Nights already taken">{l.taken!.slice(0, 12).map(([a, b]) => <P key={a + b}>{`${a} to ${b} (the check-out day is free)`}</P>)}</Section> : null}
+        {l.amenities.length > 0 ? <Section title="What is included"><Chips items={l.amenities} /></Section> : null}
+        {l.category === 'property' || l.house_rules ? (
+          <Section title="Good to know">
+            {l.category === 'property' && !l.is_sample ? <Know title="What you pay">{`The nights${l.cleaning_fee_cents ? `, one cleaning fee of ${dollars(l.cleaning_fee_cents)}` : ''} and the taxes. Pick your dates and the full price shows before you send anything.`}</Know> : null}
+            {l.house_rules ? <Know title="House rules">{l.house_rules}</Know> : null}
+            {l.cancel ? <><Know title="If you cancel">{l.cancel}</Know><Button kind="quiet" title="How cancelling works" onPress={() => go('/cancellation-policy')} /></> : null}
+            {l.category === 'property' ? <Know title="Before check-in">We hold a refundable damage deposit on your card and check the photo ID of the guest who booked.</Know> : null}
+          </Section>) : null}
         {l.reviews && l.reviews.count > 0 ? (
           <Section title="Guest reviews">
             <P>{`${Number(l.reviews.average).toFixed(1)} of 5 from ${plural(l.reviews.count, 'review')}.`}</P>
@@ -52,13 +65,13 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
         </Card>
         <RequestForm listing={l} replyPromise={l.reply_promise} contactEmail={l.contact_email} />
         <LineButtons phone={l.phone} />
-        <Button kind="quiet" title="Share this place" onPress={() => Share.share({ message: `${l.title}: ${SITE}/book/${l.slug}` })} />
         {l.add_ons ? (
           <Card>
             <H2>Add more to your stay</H2>
             <P>Car rentals, boat and jet ski rentals, tickets and chauffeur service.</P>
             <Button kind="quiet" title="Open the page for cars, boats, tickets and chauffeur" onPress={() => go(`/q/${l.slug}`)} />
           </Card>) : null}
+        {l.similar?.length ? <Section title="Similar places">{l.similar.map((x) => <PlaceCard key={x.slug} l={x} go={go} />)}</Section> : null}
       </Screen>)}
     </Loaded>
   );

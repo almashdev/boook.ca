@@ -13,6 +13,7 @@ import { dollars } from '@/lib/money';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
+import { sendDatesOpen } from '../saved';
 import { runNotes } from '../notes';
 import { placeDeposits, stayMoments, syncFeeds } from '../stays';
 
@@ -70,6 +71,7 @@ export const JOBS: readonly Job[] = [
   { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'stays', every: 1, run: () => stayMoments() },
+  { name: 'dates-open', every: 1, run: () => sendDatesOpen() },
   { name: 'operations', every: 1, run: () => operationsMoments() },
   { name: 'id-purge', every: 60, run: () => purgeIds() },
   { name: 'guest-ops', every: 5, run: () => guestOps() },

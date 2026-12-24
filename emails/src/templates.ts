@@ -15,6 +15,7 @@ export interface LinkData { name?: string | null; url: string }
 export interface NoticeData { name?: string | null; title: string; body: string; url?: string | null; facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }
 export interface PartnerLinks { name?: string | null; portal: string; link: string }
 export interface ChatMail { name?: string | null; body?: string; page?: string | null; lines?: Array<[string, string]> }
+export interface DatesOpenMail { listing: string; location: string; checkIn: string; checkOut: string; url: string; stopUrl: string }
 export interface StaffNote { title: string; line: string; url: string }
 export interface AdminDigestData { name?: string | null; items: Array<{ line: string; more: number }>; count: number; url: string }
 export interface DigestData { name?: string | null; weekly: boolean; items: Array<[string, string]> }
@@ -192,6 +193,10 @@ export const TEMPLATES = {
   chat_transcript: ((d, c) => ({ subject: 'Your chat with BOOOK', category: 'transactional', block: {
     heading: 'Your chat with us', lines: [hi(d.name), 'The chat is closed. Here is a copy for your records. Reply to this email any time and a person on our team answers.'],
     facts: d.lines, button: { label: 'Browse places', href: `${c.origin}/book` }, why: WHY_CHAT } })) as Builder<ChatMail>,
+  dates_open: ((d, c) => ({ subject: `Your dates are open: ${d.listing}`, category: 'transactional', block: {
+    heading: 'Your dates are open', lines: ['Hello,', `The nights you asked about at ${d.listing} are free again. Others may be waiting for them too, so send your request soon. Nothing is charged when you ask.`],
+    facts: [['Place', d.listing], ['Where', d.location], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)]], button: go(d, c, 'See the place and request it'), stop: { label: 'Stop these date alerts', href: `${c.origin}${d.stopUrl}` },
+    why: 'You are getting this one email because you asked us on boook.ca to tell you when these dates open.' } })) as Builder<DatesOpenMail>,
   staff_note: ((d, c) => ({ subject: d.title, category: 'staff', block: { heading: d.title, lines: [d.line], button: { label: 'Open it', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffNote>,
   staff_stay_request_new: ((d, c) => ({ subject: `New stay request ${d.number ?? ''}`.trim(), category: 'staff', block: {
     heading: 'New stay request', lines: ['A guest asked for dates. Open it to check the calendar and answer.'],

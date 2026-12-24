@@ -32,6 +32,7 @@
   "/boats/[...slug]": "PageScreen",
   "/book": "FlowsBookList",
   "/book/[slug]": "FlowsBookDetail",
+  "/saved": "FlowsSaved",
   "/break-glass": "AdminBreakGlass",
   "/cancellation-policy": "PageScreen",
   "/car-models": "PageScreen",

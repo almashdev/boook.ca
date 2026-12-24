@@ -6,7 +6,8 @@ export const THEME = { name: 'BOOOK', black: '#0A0A0A', gold: '#C9A84C', sand: '
 export const esc = (s: unknown): string => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export interface Ctx { origin: string; contactEmail: string; replyPromise?: string | null; unsubscribeUrl?: string | null }
-export interface Block { heading: string; lines: string[]; facts?: Array<[string, string]>; button?: { label: string; href: string }; quote?: string | null; why: string }
+/** `stop`: a one-click link that ends this kind of email, for alerts a visitor asked for with no account. */
+export interface Block { heading: string; lines: string[]; stop?: { label: string; href: string }; facts?: Array<[string, string]>; button?: { label: string; href: string }; quote?: string | null; why: string }
 
 const wordmark = `<span style="font-weight:800;letter-spacing:6px;font-size:22px;color:#FFFFFF;">BOO<span style="color:${THEME.gold};">O</span>K</span>`;
 
@@ -25,6 +26,7 @@ export function layout(b: Block, c: Ctx): string {
     + `<tr><td style="padding:20px 28px;background:${THEME.muted};font-size:12px;line-height:1.6;color:${THEME.soft};">`
     + `<p style="margin:0 0 6px;">${esc(b.why)}</p>`
     + `<p style="margin:0 0 6px;">Questions? Reply to this email or write to <a href="mailto:${esc(c.contactEmail)}" style="color:${THEME.black};">${esc(c.contactEmail)}</a>.</p>`
+    + (b.stop ? `<p style="margin:0 0 6px;"><a href="${esc(b.stop.href)}" style="color:${THEME.black};">${esc(b.stop.label)}</a></p>` : '')
     + (c.unsubscribeUrl ? `<p style="margin:0 0 6px;"><a href="${esc(c.unsubscribeUrl)}" style="color:${THEME.black};">Unsubscribe from BOOOK offers</a></p>` : '')
     + `<p style="margin:0;">${esc(THEME.legal)} · <a href="${esc(c.origin)}" style="color:${THEME.black};">${esc(c.origin.replace(/^https?:\/\//, ''))}</a></p>`
     + `</td></tr></table></td></tr></table></body></html>`;
@@ -33,5 +35,5 @@ export function layout(b: Block, c: Ctx): string {
 export function plain(b: Block, c: Ctx): string {
   return [b.heading, '', ...b.lines, ...(b.quote ? ['', b.quote] : []), ...(b.facts?.length ? ['', ...b.facts.map(([k, v]) => `${k}: ${v}`)] : []),
     ...(b.button ? ['', `${b.button.label}: ${b.button.href}`] : []), '', b.why, `Questions? Write to ${c.contactEmail}.`,
-    ...(c.unsubscribeUrl ? [`Unsubscribe from BOOOK offers: ${c.unsubscribeUrl}`] : []), THEME.legal].join('\n');
+    ...(b.stop ? [`${b.stop.label}: ${b.stop.href}`] : []), ...(c.unsubscribeUrl ? [`Unsubscribe from BOOOK offers: ${c.unsubscribeUrl}`] : []), THEME.legal].join('\n');
 }

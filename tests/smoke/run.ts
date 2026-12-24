@@ -112,6 +112,9 @@ async function main() {
     check('floating parts never overlap: game popup, chat, help (almash-float-overlap, REQ-087)', o.code === 0, o.out.slice(0, 2500)); }
   { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/page-width.mjs', '--max', '40'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
     check('no page scrolls sideways at 375 or 1440 (almash-page-width, REQ-089)', o.code === 0, o.out.slice(0, 2500)); }
+  // the logo, menu, search and saved links read at the top of one page per layout
+  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['scripts/check-header.mjs', '/,/book,/book/smoke-loft-one,/owners,/contact,/faq,/stays,/rentals,/rentals/loft/toronto,/stays/condo/in/canada-ontario-toronto,/cars-for-rent,/saved,/account/sign-in'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    check('the header reads on every kind of page at 375 and 1440 (check-header)', o.code === 0, o.out.slice(0, 2500)); }
   const neg = ['/book', '/rentals', '/rentals/loft/toronto', '/book/smoke-loft-one'].flatMap((p) => negativeHits(visibleText(bodies.get(p)!).replace(/<[^>]+>/g, ' ')).map((x) => `${p}: ${x.phrase}`));
   check('search pages use positive wording', neg.length === 0, neg.slice(0, 3).join(' | '));
 
@@ -383,12 +386,32 @@ async function main() {
   check('the guest reads the answer on the stay page', (await (await asGuest(`/account/stays/${rj.number}`)).text()).includes('The new password is on the fridge'));
   const chat1 = await fetch(`${BASE}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.61' }, body: JSON.stringify({ body: 'Do you take pets?', name: 'Vic', page: '/book' }) });
   const chatCookie = (chat1.headers.getSetCookie().find((c) => c.startsWith('bk_chat=')) ?? '').split(';')[0]!;
-  const chatJ = await chat1.json() as { messages: Array<{ body: string }> };
-  check('the site chat takes a visitor message and keeps it on the device', chat1.status === 200 && !!chatCookie && chatJ.messages.length === 1 && sql(`select count(*) from app.chat_thread where visitor_key is not null`) === '1');
+  const chatJ = await chat1.json() as { messages: Array<{ body: string; author: string }> };
+  check('the site chat takes a visitor message and keeps it on the device', chat1.status === 200 && !!chatCookie && chatJ.messages.length === 2 && sql(`select count(*) from app.chat_thread where visitor_key is not null`) === '1');
+  check('a common question gets its quick answer at once and nobody is alerted', chatJ.messages[1]?.author === 'system' && chatJ.messages[1].body.includes('house rules') && sql(`select count(*) from app.chat_thread where visitor_key is not null and status = 'waiting'`) === '0');
   const thread = sql(`select id from app.chat_thread where visitor_key is not null`);
   door('staff_do', 'chat_reply', { id: thread, body: 'Small pets are welcome at most places.' });
   const chatBack = await (await get('/api/chat', { headers: { cookie: chatCookie } })).json() as { messages: Array<{ author: string }> };
-  check('the visitor reads the staff reply in the chat box', chatBack.messages.length === 2 && chatBack.messages[1]!.author === 'staff');
+  check('the visitor reads the staff reply in the chat box', chatBack.messages.length === 3 && chatBack.messages[2]!.author === 'staff');
+  // ---- saved places, "Tell me when these dates open" and the header search (0100)
+  const postJson = (path: string, body: unknown, cookie = '') => fetch(`${BASE}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.62', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
+  const savedPage = await get('/saved?s=smoke-loft-one,smoke-loft-two'), savedHtml = await savedPage.text();
+  check('saved places: a shared list compares the places and is not indexed', savedPage.status === 200 && /noindex/.test(savedHtml + savedPage.headers.get('x-robots-tag')) && savedHtml.includes('Compare the places') && savedHtml.includes('/book/smoke-loft-two'));
+  check('saved places: a visitor keeps the list in the browser, a signed-in guest on the account', ((await (await postJson('/api/saved', { add: ['smoke-loft-one'] })).json()) as { account: boolean }).account === false && ((await (await postJson('/api/saved', { add: ['smoke-loft-one'] }, guestCookie)).json()) as { slugs: string[] }).slugs.includes('smoke-loft-one') && sql(`select count(*) from app.saved_place`) === '1');
+  const far = (n: number) => sql(`select current_date + ${n}`);
+  sql(`insert into app.calendar_block (listing_id, start_date, end_date, reason) select id, current_date + 300, current_date + 310, 'smoke' from app.listing where slug = 'smoke-loft-two'`);
+  check('dates open: free nights are refused, taken nights are kept', (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(330), check_out: far(333), email: 'waiter@example.test' })).status === 422 && (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(302), check_out: far(305), email: 'waiter@example.test' })).status === 200);
+  check('dates open: the marketplace leaves the taken place out', ((await (await get(`/api/open-dates?from=${far(302)}&to=${far(305)}`)).json()) as { taken: string[] }).taken.includes('smoke-loft-two') && !(await (await get(`/book?from=${far(302)}&to=${far(305)}`)).text()).includes('href="/book/smoke-loft-two?'));
+  const appGet = async (path: string) => ((await (await fetch(`${BASE}/api/m/v1${path}`, { headers: { 'x-boook-build': '99' } })).json()) as { ok: boolean; data: Record<string, unknown> }).data;
+  const appPlace = await appGet('/book/smoke-loft-two') as { images: string[]; similar: unknown[]; cancel: string };
+  check('phone app: a place has whole photo addresses, similar places and the cancel words', appPlace.images.every((u) => u.startsWith('http')) && appPlace.similar.length > 0 && appPlace.cancel.length > 0);
+  check('phone app: saved cards, taken places and the account rule', ((await appGet('/saved?s=smoke-loft-one,nope')).cards as unknown[]).length === 1 && ((await appGet(`/open-dates?from=${far(302)}&to=${far(305)}`)).taken as string[]).includes('smoke-loft-two') && (await postJson('/api/m/v1/saved', { add: ['smoke-loft-one'] })).status === 401);
+  sql(`delete from app.calendar_block where reason = 'smoke'`);
+  const dueWait = JSON.parse(sql(`select app.date_watch_due(50)`)) as Array<{ email: string; token: string }>;
+  const stopped = await fetch(`${BASE}/api/date-watch/stop?t=${dueWait[0]?.token}`, { redirect: 'manual' });
+  check('dates open: the freed nights are due once and one click stops them', dueWait.length === 1 && dueWait[0]!.email === 'waiter@example.test' && sql(`select jsonb_array_length(app.date_watch_due(50))`) === '0' && stopped.status === 303 && (stopped.headers.get('location') ?? '').endsWith('/unsubscribe?done=dates'));
+  const found = ((await (await get('/api/search/index')).json()) as { items: Array<{ h: string; g: string }> }).items;
+  check('header search: listings, pages, questions and places are in it', ['places', 'pages', 'areas', 'guides', 'help'].every((g) => found.some((i) => i.g === g)) && found.some((i) => i.h === '/book/smoke-loft-one'));
   check('another device does not see that chat', ((await (await get('/api/chat')).json()) as { messages: unknown[] }).messages.length === 0);
   door('staff_do', 'review_add', { listing_id: listingId, source: 'google', rating: '5', author: 'Rita Reviewer', url: 'https://example.test/review/smoke', body: 'Spotless loft and a quick team.' });
   const reviewed = await (await get('/book/smoke-loft-one')).text();

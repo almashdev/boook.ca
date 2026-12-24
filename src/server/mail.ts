@@ -17,6 +17,8 @@ export async function queueMail<K extends Code>(to: string, code: K, data: Param
   else await rpc('outbox_queue', { p_to: to, p_subject: m.subject, p_html: m.html, p_text: m.text, p_category: m.category, p_template: code });
 }
 
+/** One click in a date alert email stops them all (app.date_watch_stop). */
+export const stopDatesUrl = (token: string): string => `/api/date-watch/stop?t=${token}`;
 const sign = (email: string): string => createHmac('sha256', env('LINK_SIGNING_KEY') ?? '').update(`unsubscribe|${email.toLowerCase()}`).digest('base64url');
 export const unsubscribeUrl = (email: string): string => `${origin()}/api/unsubscribe?e=${encodeURIComponent(email.toLowerCase())}&t=${sign(email)}`;
 export function unsubscribeValid(email: string, token: string): boolean {

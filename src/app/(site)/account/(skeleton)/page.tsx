@@ -12,7 +12,7 @@ type Stay = { number: string; status: string; check_in: string; check_out: strin
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const g = await requireGuest('/account');
-  const stays = await rpc<Stay[]>('account_stays', { p_session: g.session });
+  const [stays, saved] = await Promise.all([rpc<Stay[]>('account_stays', { p_session: g.session }), rpc<string[]>('account_saved', { p_session: g.session }).catch(() => [])]);
   const { error } = await searchParams;
   return (
     <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
@@ -30,6 +30,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             {s.offer_token && ['offered', 'accepted'].includes(s.status) ? <Link href={`/offer/${s.offer_token}`} className="px-4 py-2 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">{s.status === 'offered' ? 'Sign and pay' : 'Pay now'}</Link>
               : <Link href={`/account/stays/${s.number}`} className="px-4 py-2 border border-[#0A0A0A] text-sm font-medium">Open</Link>}
           </li>))}</ul>)}
+      <p className="mt-6"><Link href="/saved" className="inline-flex items-center min-h-11 px-4 bg-white border border-[#0A0A0A] text-sm font-medium">Your saved places{saved.length ? ` (${saved.length})` : ''}</Link></p>
       <AppUnlockCard />
       <details className="mt-10 bg-white border border-gray-200 p-4"><summary className="font-medium cursor-pointer">Delete my account</summary>
         <p className="text-sm text-gray-700 mt-3">This removes your name, email and phone from BOOOK. Signed agreements and payment records are kept as the law requires, without your contact details. It cannot be undone, and it is refused while a stay is in progress.</p>

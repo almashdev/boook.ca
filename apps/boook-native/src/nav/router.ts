@@ -14,6 +14,8 @@ export function goto(nav: Nav, href: string): void {
   const path = t.screen === 'Page' ? t.path : t.screen === 'Place' ? `/book/${t.slug}` : null;
   const flow = path ? screenFor(path) : null;
   if (flow) return nav.navigate(flow, flowParams(flow, href.startsWith('/') || /^https?:/.test(href) ? href : `/${href}`));
+  // a search with dates or guests opens the marketplace with them set; the tab keeps its own filters
+  if (t.screen === 'Tab' && t.tab === 'Places' && href.includes('?')) return nav.navigate('FlowsBook', flowParams('FlowsBook', href));
   if (t.screen === 'Tab') return nav.navigate('Tabs', { screen: t.tab === 'Places' ? 'Places' : 'Stays' });
   if (t.screen === 'Stay') return nav.navigate('Stay', { number: t.number });
   if (t.screen === 'Page') return nav.navigate('Page', { path: t.path });

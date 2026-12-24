@@ -3,6 +3,9 @@ import 'server-only';
 import { addressKey } from '@almash/kit/security';
 import { eTransferSteps, readDropInToken } from '@almash/kit/payments';
 import { DbRefusal, rpc } from '@/lib/db/repo';
+import { cancelWords } from '@/features/site/chat-answers';
+import { amenities } from '@/lib/amenities';
+import { cleanSlugs, similarTo, toCard, type Card } from '@/lib/cards';
 import { dayClock } from '@/lib/clock';
 import { nudgeFor, weekEnd, type QuoteLines } from '@/lib/quote-nudge';
 import { resolveFor } from '@/lib/seo-grid/routes';
@@ -14,7 +17,9 @@ import { clientIp, env, isProduction, origin, rateIp } from '../env';
 import { unsubscribeValid } from '../mail';
 import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
 import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from '../stays';
+import { savedCards, saveForGuest } from '../saved';
 import { settleCard } from '../actions/pay';
+import { foldEmail } from '@/features/mobile/contract';
 import type { Ctx, Handler } from './kit';
 import { body, fail, json, parseBody, S } from './kit';
 import { attestOn, proofOk, REFUSED } from './attest';
@@ -29,6 +34,9 @@ const addr = async (req: Request) => (await addressKey(rateIp(req.headers), env(
 const ipKey = async (req: Request) => addressKey(clientIp(req.headers), env('VISITOR_SALT') ?? 'local');
 const within = async (key: string, max: number, window: string) => rpc<boolean>('rate_check', { p_key: key, p_max: max, p_window: window }).catch(() => false);
 const NOT_FOUND = 'This link is not valid any more.';
+const NO_PHOTO = '/studio/coming-soon.jpg';
+/** A place's card for the phone: whole photo addresses, the "photos coming soon" picture when there is none, amenities by name. */
+const phoneCard = (l: Card) => { const c = toCard(l); return { ...c, images: (c.images.length ? c.images : [NO_PHOTO]).map(abs), amenities: amenities(c.amenities).map((a) => a.label) }; };
 
 /** The payment of an offer, started the way the site does (startPayment), as the step the app shows next. */
 async function payFor(token: string): Promise<{ step: PayStep } | { error: string }> {
@@ -66,17 +74,16 @@ export const HANDLERS: Record<string, Handler> = {
   'GET /book': async () => {
     const [listings, s] = await Promise.all([catalogue().catch(() => null), settings()]);
     if (!listings) return fail('refused', 'The places could not be loaded. Pull down to try again.', 503);
-    const cards = listings.map((l) => ({ slug: l.slug, category: l.category, title: l.title, location: l.location, market: l.market, description: l.description, price_cents: l.price_cents, price_unit: l.price_unit,
-      max_guests: l.max_guests, images: l.images.slice(0, 1).map(abs), available: l.available, is_sample: l.is_sample }));
+    const cards = listings.map(phoneCard);
     return json({ ok: true, data: { listings: cards, categories: s.categories, has_samples: cards.some((x) => x.is_sample) } });
   },
   'GET /book/:id': async ({ id }) => {
     if (!slugOk(id)) return fail('not_found', 'This place is not available.', 404);
     const l = await listingPage(id).catch(() => null);
     if (!l) return fail('not_found', 'This place is not available.', 404);
-    const [gated, reviews, s] = await Promise.all([l.is_sample || !l.property_type ? [] : gatedPages().catch(() => []), l.is_sample ? null : listingReviews(l.slug).catch(() => null), settings()]);
+    const [all, gated, reviews, s] = await Promise.all([catalogue().catch(() => []), l.is_sample || !l.property_type ? [] : gatedPages().catch(() => []), l.is_sample ? null : listingReviews(l.slug).catch(() => null), settings()]);
     const place_links = gated.filter((g) => [l.city_id, l.area_id].some((p) => p && g.path === `/rentals/${l.property_type}/${p}`)).map((g) => ({ path: g.path, title: g.title }));
-    return json({ ok: true, data: { ...l, images: l.images.map(abs), reviews, place_links, reply_promise: s.reply_promise, contact_email: s.contact_email, phone: s.phone_e164, add_ons: l.category === 'property' && !l.is_sample } });
+    return json({ ok: true, data: { ...l, images: (l.images.length ? l.images : [NO_PHOTO]).map(abs), amenities: amenities(l.amenities).map((a) => a.label), cancel: l.category === 'property' ? cancelWords(s.cancellation_tiers).trim() : '', similar: similarTo(l, all).map(phoneCard), reviews, place_links, reply_promise: s.reply_promise, contact_email: s.contact_email, phone: s.phone_e164, add_ons: l.category === 'property' && !l.is_sample } });
   },
   'GET /book/:id/quote': async (c) => {
     const q = c.url.searchParams, a = q.get('check_in') ?? '', b = q.get('check_out') ?? '', guests = Number(q.get('guests') ?? '1');
@@ -89,8 +96,25 @@ export const HANDLERS: Record<string, Handler> = {
       const w = r && weekEnd(a, b);
       const week = w ? await rpc<QuoteLines | null>('quote_public', { p_slug: c.id, p_in: a, p_out: w, p_guests: g }).catch(() => null) : null;
       if (r) r.nudge = nudgeFor(a, b, r as unknown as QuoteLines, week);
+      if (r && r.free === false) r.open = await rpc('next_open_dates', { p_slug: c.id, p_in: a, p_out: b }).catch(() => []);
       return r ? json({ ok: true, data: r }) : fail('not_found', 'This place is not available.', 404);
     } catch (e) { return fail('bad_request', e instanceof DbRefusal ? e.message : 'The price could not be worked out. Please try again.', 400); }
+  },
+  'GET /open-dates': async (c) => {
+    const a = c.url.searchParams.get('from') ?? '', b = c.url.searchParams.get('to') ?? '';
+    if (!dayOk(a) || !dayOk(b)) return fail('bad_request', 'Pick your dates.', 400);
+    try { return json({ ok: true, data: { taken: await rpc<string[]>('taken_slugs', { p_in: a, p_out: b }) } }); }
+    catch (e) { return fail('bad_request', e instanceof DbRefusal ? e.message : 'The calendars could not be read. Please try again.', 400); }
+  },
+  'POST /date-watch': async (c) => {
+    const b = await body(c.req), str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
+    try { return json({ ok: true, data: await rpc('date_watch_add', { p: { listing: str(b.listing, 100), check_in: str(b.check_in, 10), check_out: str(b.check_out, 10), email: foldEmail(b.email) }, p_rate_key: await addr(c.req), p_session: c.session ?? null }) }); }
+    catch (e) { return fail('bad_request', e instanceof DbRefusal ? e.message : 'We could not save that. Please try again.', 400); }
+  },
+  'GET /saved': async (c) => json({ ok: true, data: { cards: (await savedCards(cleanSlugs(c.url.searchParams.get('s') ?? ''))).map(phoneCard) } }),
+  'POST /saved': async (c) => {
+    const slugs = await saveForGuest(c.session, await body(c.req));
+    return slugs ? json({ ok: true, data: { slugs } }) : fail('auth', 'Sign in to keep this list on your account.', 401);
   },
   // the three public forms. The site checks a Turnstile token; the app has no web page to show one on, so this path skips only
   // that check and adds a limit of 10 forms an hour per address (the database's own limit still applies on top).
