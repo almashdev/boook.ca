@@ -22,7 +22,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_calendar_conflict` | staff | staff | A stay request overlaps a block or another stay | yes |
 | `staff_enquiry_new` | staff | staff | An enquiry or prize claim arrives | yes |
 | `admin_digest` | staff | staff | From 07:00, when staff emails were held for an Admin the day before (the Admin's daily summary) | yes |
+| `staff_daily` | staff | staff | Once a day from the set hour (staff_digest, 07:00 Toronto time): the person's own day by role; each person may switch it off | yes |
 | `stay_offer_sent` | guest | transactional | Staff send an offer, or instant book makes one | yes |
+| `stay_offer_reminder` | guest | transactional | Once, when an open offer ends within the set hours (offer_reminder_hours, 12) | yes |
 | `stay_agreement_signed` | guest | transactional | The guest signs the stay agreement | yes |
 | `stay_confirmed` | guest | transactional | The stay is signed and paid | yes |
 | `payment_receipt` | guest | transactional | A payment is received | yes |

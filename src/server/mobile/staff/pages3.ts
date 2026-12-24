@@ -91,6 +91,8 @@ export const PAGE_C: Record<string, Page> = {
   '/staff/data-checks': {
     reads: () => [{ key: 'd', name: 'data_checks', p: {} }],
     build: (_c, d) => doc('/staff/data-checks', 'Data checks', { lead: 'Records with something wrong: a missing agreement or payout account, a phone or name to fix, an address outside Ontario. Fix it, put a warning off, or email the person what to fix.' },
+      ...((d.d.stays ?? []) as J[]).map((k: J) => dataChecks(k.issues, 'stay', k.id, `Stay ${k.number}, ${k.place}, ${k.check_in} to ${k.check_out}`)),
+      (d.d.stays ?? []).length ? null : card('Stays (0)', text('Every stay adds up.')),
       ...(d.d.owners as J[]).map((o: J) => dataChecks(o.issues, 'owner', o.id, `Owner: ${o.name}`)),
       (d.d.owners as J[]).length ? link('Open the owners', '/staff/owners') : card('Owners (0)', text('Every owner record is in order.')),
       ...(d.d.guests as J[]).map((g: J) => dataChecks(g.issues, 'guest', g.id, `Guest: ${g.name}, stay ${g.number} from ${g.check_in}`)),

@@ -11,6 +11,7 @@ import { VoiceEnhancer } from '@almash/kit/dictation/enhancer';
 import { BugReport } from './BugReport';
 import { barFor, groupsFor, homeOf, youFor } from './nav';
 import { PortalNav } from './PortalNav';
+import { MuteButton } from '@almash/kit/fx';
 import { SaidOnce } from '@almash/kit/ui/said';
 
 // The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
@@ -20,7 +21,7 @@ import { SaidOnce } from '@almash/kit/ui/said';
 export function Shell({ role, children }: { role: Role; children: ReactNode }) {
   return (
     <div className="portal min-h-dvh bg-[var(--surface)] text-[var(--text)]">
-      <PortalNav home={homeOf(role)} role={ROLE_LABEL[role]} groups={groupsFor(role)} you={youFor(role)} bar={barFor(role)} search={role !== 'crew'} tools={<><WhatsNew /><BugReport /><StaffGuide role={role} /></>} />
+      <PortalNav home={homeOf(role)} role={ROLE_LABEL[role]} groups={groupsFor(role)} you={youFor(role)} bar={barFor(role)} search={role !== 'crew'} tools={<><MuteButton /><WhatsNew /><BugReport /><StaffGuide role={role} /></>} />
       <main className="portal-main mx-auto max-w-7xl px-4 py-6">{children}</main>
       <VoiceEnhancer buttonClass="min-h-9 rounded border border-[var(--border)] px-3 text-sm font-semibold" />
       <LiveRefresh />

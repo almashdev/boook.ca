@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { readIssues, type DataIssue } from '@almash/kit/data-checks';
-import { Badge, Card, Empty, Flash, Head } from '@/features/portal/ui';
+import { Badge, Card, Empty, Flash, Head, when, words } from '@/features/portal/ui';
 import { AnswerForms, RemindForm } from '@/features/portal/DataChecks';
 import { door, requireStaff } from '@/server/session';
 import { day } from '@/lib/dates';
 
-type Data = { owners: Array<{ id: string; name: string; status: string; issues: DataIssue[] }>; guests: Array<{ id: string; name: string; booking_id: string; number: string; check_in: string; issues: DataIssue[] }> };
+type Data = { owners: Array<{ id: string; name: string; status: string; issues: DataIssue[] }>; guests: Array<{ id: string; name: string; booking_id: string; number: string; check_in: string; issues: DataIssue[] }>;
+  stays: Array<{ id: string; number: string; place: string; check_in: string; check_out: string; status: string; issues: DataIssue[] }>; swept: { at: string; stays: number; issues: number; opened: number; closed: number } | null };
 const back = '/staff/data-checks';
 
 function Issue({ issue, subjectId }: { issue: DataIssue; subjectId: string }) {
@@ -22,6 +23,12 @@ export default async function DataChecks({ searchParams }: { searchParams: Promi
   return (<>
     <Head title="Data checks" lead="Records with something wrong: a missing agreement or payout account, a phone or name to fix, an address outside Ontario. Fix it, put a warning off, or email the person what to fix." />
     <Flash sp={sp} />
+    <Card title={`Stays (${d.stays.length})`}>
+      <p className="text-sm mb-3 text-[var(--text-2)]">Dates that clash, payments that do not add up, holds, signatures, turnovers and offers past their end.{d.swept ? ` Checked for everyone each night; the last time was ${when(d.swept.at)}: ${d.swept.opened} new To dos, ${d.swept.closed} closed.` : ' Checked for everyone each night, with a To do for each problem.'}</p>
+      {d.stays.length === 0 ? <Empty>Every stay adds up.</Empty> : <ul className="grid gap-4" data-testid="dc-stays">{d.stays.map((k) => (
+        <li key={k.id} className="grid gap-3 border-b border-[var(--line)] pb-4"><p><Link className="underline font-semibold" href={`/staff/requests/${k.id}`}>{k.number}</Link>, {k.place}, {k.check_in} to {k.check_out} ({words(k.status)})</p>
+          {readIssues(k.issues).map((i) => <Issue key={i.key} issue={i} subjectId={k.id} />)}</li>))}</ul>}
+    </Card>
     <Card title={`Owners (${d.owners.length})`}>
       {d.owners.length === 0 ? <Empty>Every owner record is in order.</Empty> : <ul className="grid gap-4" data-testid="dc-owners">{d.owners.map((o) => (
         <li key={o.id} className="grid gap-3 border-b border-[var(--line)] pb-4"><p><Link className="underline font-semibold" href={`/staff/owners/${o.id}`}>{o.name}</Link> ({o.status})</p>

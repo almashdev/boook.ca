@@ -124,3 +124,18 @@ test('1 and 9: the front door is Caddy with one proxy chain, and the image is a 
   assert.match(read('infra/Dockerfile'), /FROM node:22-bookworm-slim/);
   assert.match(read('infra/site.caddy'), /request_header X-Forwarded-Host \{host\}/);
 });
+
+// audit of December 24, 2026 (docs/security/audit-2026-12-24.md)
+test('redirects name the site\'s own address, never the address inside the request', () => {
+  for (const f of CODE) assert.doesNotMatch(read(f), /redirect\([^;]*\breq(uest)?\.(url|nextUrl)/, f);
+});
+
+test('the front door keeps email addresses and private links out of its log', () => {
+  const caddy = read('infra/site.caddy');
+  assert.equal(caddy.match(/format filter/g)?.length, 2);
+  assert.doesNotMatch(caddy, /^\t\tformat console/m);
+  const m = caddy.match(/request>uri regexp "([^"]+)" "([^"]+)"/)!;
+  const clean = (u: string) => u.replace(new RegExp(m[1]!, 'g'), m[2]!.replace('${1}', '$1'));
+  assert.equal(clean('/api/unsubscribe?e=guest%40example.test&t=abc'), '/api/unsubscribe?e=hidden&t=hidden');
+  assert.equal(clean(`/offer/${'ab'.repeat(32)}?page=2`), '/offer/hidden?page=2');
+});

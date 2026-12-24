@@ -2,6 +2,7 @@
 import { PAGE_B } from './pages2.ts';
 import { PAGE_C, plain } from './pages3.ts';
 import { PAGE } from './pages.ts';
+import { PAGE_E } from './pages5.ts';
 import { acts, badge, card, f, form, list, text, type Block, type Doc } from './doc.ts';
 import { doc, type Page } from './pages.ts';
 
@@ -16,4 +17,4 @@ export const academySectionDoc = (s: J): Doc => doc(`/staff/academy/${s.slug}`, 
   ...s.lessons.map((l: J): Block => card(l.title, ...l.scenes.map((sc: J) => text(sceneText(sc))), l.seen ? text('Read.', true) : acts({ do: 'learn_seen', label: 'I have read this lesson', p: { lesson: l.id, slug: s.slug }, tone: 'quiet' }))),
   s.last ? card('Your last try', text(`${s.last.correct} of ${s.last.total} right, ${Math.round(s.last.score_bps / 100)}%. ${s.last.passed ? 'Passed.' : `Pass mark ${Math.round(s.pass_bps / 100)}%.`}`), ...(s.last.results ?? []).filter((r: J) => !r.right).map((r: J) => text(r.explain, true))) : null,
   card('Quiz', form(s.questions.map((q: J, i: number) => f(`a_${i}`, q.prompt, 'select', { required: true, options: q.options.map((o: string, k: number) => ({ value: String(k), label: o })) })), { do: 'learn_quiz', label: 'Send your answers', p: { slug: s.slug } })));
-export const REGISTRY: Record<string, Page> = { ...PAGE, ...PAGE_B, ...PAGE_C };
+export const REGISTRY: Record<string, Page> = { ...PAGE, ...PAGE_B, ...PAGE_C, ...PAGE_E };

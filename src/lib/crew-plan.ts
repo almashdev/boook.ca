@@ -1,0 +1,6 @@
+// The turnover plan (0107), as the page and the app show it. Pure.
+export interface Job { id: string; status: string; listing: string; location: string; number: string; check_out: string; late: boolean; out_at: string; due_at: string; same_day: boolean; minutes: number; basis: 'place' | 'size' | 'all' | 'setting'; timed: number; tight: boolean; assignee_id: string | null; assignee: string | null }
+export interface CrewPlan { today: string; cap: number; may_assign: boolean; crew: Array<{ id: string; name: string }>; days: Array<{ day: string; jobs: Job[]; load: Array<{ name: string; jobs: number; minutes: number; over: boolean }> }> }
+export const hours = (m: number): string => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
+export const basisWords = (j: Pick<Job, 'basis' | 'timed'>): string => (j.basis === 'place' ? `the middle of the last ${j.timed} here` : j.basis === 'size' ? `the middle of ${j.timed} in places this size` : j.basis === 'all' ? `the middle of ${j.timed} in every place` : 'the set time, none timed yet');
+export const dayName = (iso: string, today: string): string => (iso === today ? 'Today, ' : '') + new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
