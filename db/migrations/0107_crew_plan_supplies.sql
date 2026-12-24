@@ -150,6 +150,23 @@ create function app.staff_waiting(p_staff uuid) returns integer language sql sta
 select pg_temp.patch_fn('app.s_file(jsonb)'::regprocedure, $o$  if f.turnover_id is not null then$o$, $n$  if r = 'crew' and f.turnover_id is null and f.checkin_visit_id is null then raise exception 'Your role does not allow this.' using errcode = '42501'; end if;
   if f.turnover_id is not null then$n$);
 
+-- Money and prizes: two requests at the same moment take turns, and the same amount sent twice within a minute counts once.
+select pg_temp.patch_fn('app.refund_do(jsonb)'::regprocedure, $o$  select * into src from app.refund_source(k.id, v_amount);$o$, $n$  if exists (select from app.payment where booking_id = k.id and kind = 'refund' and amount_cents = v_amount and status <> 'failed' and created_at > now() - interval '1 minute') then
+    raise exception 'A refund of % on this stay was just made. To send the same amount again, wait one minute.', app.money(v_amount); end if;
+  select * into src from app.refund_source(k.id, v_amount);$n$);
+select pg_temp.patch_fn('app.d_refund(jsonb)'::regprocedure, $o$where id = (p ->> 'id')::uuid;$o$, $n$where id = (p ->> 'id')::uuid for update;$n$);
+select pg_temp.patch_fn('app.d_payment_manual(jsonb)'::regprocedure, $o$where id = (p ->> 'id')::uuid;$o$, $n$where id = (p ->> 'id')::uuid for update;$n$);
+select pg_temp.patch_fn('app.d_payment_manual(jsonb)'::regprocedure, $o$  insert into app.payment ($o$, $n$  if exists (select from app.payment where booking_id = k.id and provider = 'manual' and kind = case when p ->> 'kind' = 'extra' then 'extra' else 'stay' end and method = p ->> 'method' and amount_cents = v_amount and status = 'succeeded' and created_at > now() - interval '1 minute') then
+    raise exception 'A payment of % was just recorded on this stay. If the guest paid the same amount twice, wait one minute.', app.money(v_amount); end if;
+  insert into app.payment ($n$);
+select pg_temp.patch_fn('app.payment_start(text)'::regprocedure, $o$where id = o.booking_id;$o$, $n$where id = o.booking_id for update;$n$);
+select pg_temp.patch_fn('app.d_offer_send(jsonb)'::regprocedure, $o$from app.game_play where code = v_code;$o$, $n$from app.game_play where code = v_code for update;$n$);
+select pg_temp.patch_fn('app.game_draw(text,text)'::regprocedure, $o$  -- a prize won and not claimed is kept$o$, $n$  perform pg_advisory_xact_lock(hashtext('game:' || p_visitor));
+  -- a prize won and not claimed is kept$n$);
+-- A phone number alone never joins a form with an email address to a person who has another email, a stay or another name.
+select pg_temp.patch_fn('app.capture(jsonb,text,text)'::regprocedure, $o$from app.customer where phone = v_phone and deleted_at is null order by$o$, $n$from app.customer c where phone = v_phone and deleted_at is null
+    and (v_email is null or (email is null and (name is null or lower(name) = lower(v_name)) and not exists (select from app.booking b where b.customer_id = c.id))) order by$n$);
+
 do $$ declare f text; begin
   foreach f in array array['app.turnover_minutes(uuid)', 'app.s_crew_plan(jsonb)', 'app.supply_place(app.supply_item)', 'app.supply_todo(uuid)', 'app.s_supplies(jsonb)', 'app.d_supply_save(jsonb)', 'app.d_supply_count(jsonb)', 'app.d_supply_remove(jsonb)', 'app.staff_waiting(uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
