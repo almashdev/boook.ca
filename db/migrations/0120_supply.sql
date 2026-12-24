@@ -331,6 +331,7 @@ create function app.supply_page(p_slug text) returns jsonb language sql stable s
 create function app.supply_sitemap() returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select case when not app.setting_bool('supply_on') then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('path', path, 'lastmod', lastmod) order by path), '[]'::jsonb) from (
     select '/find/b/' || b.slug path, b.updated_at lastmod from app.supply_business b where b.status = 'listed' and app.supply_rich(b) and exists (select 1 from app.supply_item i where i.business_id = b.id and i.status = 'live' and i.kind <> 'car')
+    union all select '/find/' || app.supply_kind_path(i.kind), max(b.updated_at) from app.supply_item i join app.supply_business b on b.id = i.business_id where i.status = 'live' and i.kind <> 'car' and b.status = 'listed' group by i.kind
     union all select '/find/' || app.supply_kind_path(i.kind) || '/' || lower(b.region), max(b.updated_at) from app.supply_item i join app.supply_business b on b.id = i.business_id where i.status = 'live' and i.kind <> 'car' and b.status = 'listed' group by i.kind, b.region having count(*) >= 3
     union all select '/find/' || app.supply_kind_path(i.kind) || '/' || lower(b.region) || '/' || b.town_slug, max(b.updated_at) from app.supply_item i join app.supply_business b on b.id = i.business_id
       where i.status = 'live' and i.kind <> 'car' and b.status = 'listed' and b.town_slug is not null group by i.kind, b.region, b.town_slug having count(*) >= 3) x) end $$;

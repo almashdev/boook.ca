@@ -9,8 +9,8 @@ import { CREDIT, descriptionOf, KINDS, kindOf, REGIONS, titleOf } from '@/featur
 import { SITE } from '@/lib/site-seo';
 import { findList, findRegions, findTowns } from '@/server/supply';
 
-// /find/<kind>, /find/<kind>/<province>, /find/<kind>/<province>/<town>. A place with nothing in it answers 404; a page with
-// fewer than three businesses, and every page after the first, is not offered to search engines.
+// /find/<kind>, /find/<kind>/<province>, /find/<kind>/<province>/<town>. A place with nothing in it answers 404; a place
+// with fewer than three businesses, a kind with none, and every page after the first are not offered to search engines.
 type Props = { params: Promise<{ slug: string[] }>; searchParams: Promise<{ page?: string }> };
 async function load({ params, searchParams }: Props) {
   const [k, r, t, ...rest] = (await params).slug, kind = kindOf(k ?? ''), region = r?.toUpperCase();
@@ -23,7 +23,7 @@ async function load({ params, searchParams }: Props) {
 }
 export async function generateMetadata(p: Props): Promise<Metadata> {
   const d = await load(p);
-  return meta({ title: titleOf(`${d.words.plural} in ${d.where}`, `${d.words.plural} in ${d.found.town ?? d.where}`), path: d.path, noindex: d.page > 1 || d.found.total < 3,
+  return meta({ title: titleOf(`${d.words.plural} in ${d.where}`, `${d.words.plural} in ${d.found.town ?? d.where}`), path: d.path, noindex: d.page > 1 || d.found.total < (d.region ? 3 : 1),
     description: descriptionOf(`${d.words.plural} in ${d.where}: ${d.found.total} local ${d.found.total === 1 ? 'business' : 'businesses'}. ${d.words.lead}. Ask for your dates for free and they answer you.`) });
 }
 export default async function FindPage(p: Props) {

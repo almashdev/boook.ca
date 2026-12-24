@@ -15,4 +15,6 @@ Rules that hold in the database:
 - What staff hide (`blocked`) or a business takes off (`removed`) stays off through every import.
 - A live listing's owner may change it without a new review; a listing that staff sent back returns to review when it is saved.
 
+Phone app: every page above has its own screen (`FlowsListing`, drawn from `/api/m/v1/listings/*`; the staff desk in `StaffScreen`), so a business can claim its page, add photos, block days and answer requests in the app.
+
 The import itself is a server job of the hub repo: it prints counts only.

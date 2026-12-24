@@ -1,6 +1,7 @@
-import { DbRefusal, rpc } from '@/lib/db/repo';
+import { DbRefusal } from '@/lib/db/repo';
 import { currentGuest } from '@/server/guest';
-import { removeFiles, saveUpload, UploadProblem, type Saved } from '@/server/files';
+import { UploadProblem } from '@/server/files';
+import { addPhotos } from '@/server/supply';
 
 export const dynamic = 'force-dynamic';
 // Photos of a person's own listing (REQ-119), several at once. Each is checked by its bytes and stored under a key made here; the
@@ -15,16 +16,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!g) return new Response(null, { status: 303, headers: { location: `/account/sign-in?next=${encodeURIComponent(page)}` } });
   const photos = f!.getAll('photos').filter((p): p is File => p instanceof File && p.size > 0).slice(0, 20);
   if (!photos.length) return go(`error=${encodeURIComponent('Choose at least one photo.')}`);
-  for (const p of photos) {
-    let saved: Saved | null = null;
-    try {
-      saved = await saveUpload(p, `supply/${id}`, false, g.id, true);
-      await rpc('supply_photo_add', { p_session: g.session, p: { item_id: id, ...saved } });
-    } catch (e) {
-      if (saved) await removeFiles([saved.key]);
-      if (e instanceof UploadProblem || e instanceof DbRefusal) return go(`error=${encodeURIComponent(e.message)}`);
-      throw e;
-    }
-  }
+  try { await addPhotos(g, id, photos); }
+  catch (e) { if (e instanceof UploadProblem || e instanceof DbRefusal) return go(`error=${encodeURIComponent(e.message)}`); throw e; }
   return go('ok=1');
 }

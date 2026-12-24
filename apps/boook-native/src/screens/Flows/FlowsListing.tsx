@@ -1,0 +1,82 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Constants from 'expo-constants';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
+import { createClient, query, type Answer } from '@almash/kit/native-app/api-core';
+import type { Act, Doc, Val } from '../../../../../src/server/mobile/staff/doc.ts';
+import { Button, Enter, H1, Note, P, Screen, Skeleton } from '../../ui';
+import { getToken, setToken } from '../../session';
+import { goto } from '../../nav/router';
+import { BlockView, type Files, type Run } from '../Staff/StaffBlocks';
+import { bodyFor } from '../Staff/logic';
+import { flows } from './flowsApi';
+import type { FormId } from '../../api-flows';
+
+// Local businesses and a person's own listings (REQ-119): the business page, posting a listing, the emailed claim link, my
+// listings and one listing. The server (src/server/mobile/listings.ts) sends the screen; this draws it and sends the buttons.
+const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
+const BASE = extra.apiBase ?? 'https://boook.ca/api/m/v1', BUILD = extra.build ?? 1;
+const client = createClient(BASE, BUILD, 'x-boook-build', getToken);
+const auth = async (): Promise<Record<string, string>> => { const t = await getToken(); return { 'x-boook-build': String(BUILD), ...(t ? { authorization: `Bearer ${t}` } : {}) }; };
+const files: Files = {
+  upload: async (_kind, id, picked) => {
+    const f = new FormData(); f.append('id', id);
+    for (const p of picked) f.append('photos', p as unknown as Blob);
+    try { return (await (await fetch(`${BASE}/listings/upload`, { method: 'POST', headers: await auth(), body: f })).json()) as Answer<{ added: number }>; }
+    catch { return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' }; }
+  },
+  picture: async (id) => ({ uri: `${BASE}/listings/photo/${id}`, headers: await auth() })
+};
+const SENT: Record<string, string> = {
+  supply_request: 'Your request is on its way. We emailed you a copy. If they cannot do it, or do not answer, we ask a similar one nearby. Nothing is booked or charged yet.',
+  supply_claim: 'Thank you. If this is an address on the business\'s own website, the link is in your inbox now. If not, our team checks it and answers within one business day.',
+  supply_join: 'Check your email. The link there opens your listing form. It works once, for 30 minutes.'
+};
+
+export function FlowsListing({ path }: { path: string }) {
+  const nav = useNavigation(), shown = useIsFocused();
+  const open = useCallback((href: string) => goto(nav as unknown as Parameters<typeof goto>[0], href), [nav]);
+  const [doc, setDoc] = useState<Doc | null>(null), [err, setErr] = useState<{ text: string; code: string } | null>(null), [notice, setNotice] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const r = await client.get<Doc>(`/listings/screen${query({ path })}`);
+    if (r.ok) { setDoc(r.data); setErr(null); } else setErr({ text: r.error, code: r.code });
+  }, [path]);
+  // back from another screen (a new listing, the sign-in) the page reads again
+  useEffect(() => { if (shown) Promise.resolve().then(load); }, [shown, load]);
+
+  const run: Run = useMemo(() => ({
+    ...files, open, refresh: () => { load(); },
+    act: async (a: Act, v: Record<string, Val>) => {
+      const { do: what, p } = bodyFor(a, v); setNotice(null);
+      if (what.startsWith('form:')) {
+        const id = what.slice(5), r = await flows.send(id as FormId, { ...p, guests: Number(p.guests) || undefined, check_out: p.check_out || p.check_in || undefined, path });
+        if (r.ok) setNotice(SENT[id] ?? 'Sent.');
+        return r.ok ? null : r.error;
+      }
+      if (what.startsWith('claim:')) {
+        const r = await client.post<{ token?: string }>('/listings/claim', { token: p.token, remove: what === 'claim:remove' });
+        if (!r.ok) return r.error;
+        if (r.data.token) { await setToken(r.data.token); open('/account/listings'); }
+        else { setDoc((d) => (d ? { ...d, title: 'Your page is off the site', lead: 'We will not write to you again. If you change your mind, you can add your business yourself at any time.', blocks: [] } : d)); }
+        return null;
+      }
+      const r = await client.post<{ go?: string }>('/listings/act', { do: what, p });
+      if (!r.ok) return r.error;
+      if (r.data.go) open(r.data.go); else { setNotice('Saved.'); load(); }
+      return null;
+    }
+  }), [open, load, path]);
+
+  if (!doc) return (
+    <Screen>{!err ? <Skeleton lines={6} /> : err.code === 'auth'
+      ? <><H1>Your listings</H1><P>Sign in with your email to see them.</P><Button title="Sign in" onPress={() => open(`/account/sign-in?next=${encodeURIComponent(path)}`)} /><Button kind="quiet" title="Post a listing" onPress={() => open('/post-a-listing')} /></>
+      : <><Note kind="bad">{err.text}</Note><Button title="Try again" onPress={load} /></>}</Screen>);
+  return (
+    <Screen>
+      <Enter><H1>{doc.title}</H1></Enter>
+      {doc.lead ? <P quiet>{doc.lead}</P> : null}
+      {err ? <Note kind="warn">{err.text}</Note> : null}
+      {notice ? <Note kind="ok">{notice}</Note> : null}
+      {doc.blocks.map((b, i) => <BlockView key={`${doc.path}-${i}`} b={b} run={run} />)}
+    </Screen>
+  );
+}

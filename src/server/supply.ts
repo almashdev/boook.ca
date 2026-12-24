@@ -3,7 +3,7 @@ import { readFeed } from '@almash/kit/supply';
 import { rpc } from '@/lib/db/repo';
 import type { Kind, PublicKind } from '@/features/supply/words';
 import { env, origin } from './env';
-import { removeFiles } from './files';
+import { removeFiles, saveUpload } from './files';
 import { queueMail, unsubscribeUrl } from './mail';
 import { cached } from './page-cache';
 
@@ -68,7 +68,7 @@ export async function askMail(ask: string): Promise<void> {
 }
 interface Answered { yes: boolean; number: string; to: string; name: string; item: string; business: string; website: string | null; slug: string; from: string; to_date: string; guests: number | null; note: string | null; business_email: string }
 /** The business answered. Yes: the visitor learns who it is and how to go on, and the business has the visitor's details in its account. No: the job asks the next business within five minutes. */
-export async function answered(r: Answered): Promise<void> {
+async function answered(r: Answered): Promise<void> {
   if (!r.yes) return;
   const d = { name: r.name, number: r.number, item: r.item, business: r.business, from: r.from, to: r.to_date, guests: r.guests, note: r.note };
   await queueMail(r.to, 'supply_request_accepted', { ...d, website: r.website, url: `/find/b/${r.slug}` }, r.number);
@@ -110,10 +110,32 @@ export async function purgePhotos(): Promise<void> {
   const keys = await rpc<string[]>('supply_files_gone', { p_done: [] });
   if (keys.length) { await removeFiles(keys); await rpc('supply_files_gone', { p_done: keys }); }
 }
-/** Ajar members' stays, boats, jet skis and chauffeurs, shown here and booked there. A read that fails changes nothing. */
+/** Ajar members' stays, boats, jet skis and chauffeurs, shown here and booked there. A read that fails changes nothing. AJAR_FEED_BASE is for tests only. */
 export async function syncAjar(): Promise<void> {
   let items: Awaited<ReturnType<typeof readFeed>>;
-  try { items = await readFeed('ajar'); } catch (e) { if (e instanceof Error && / answered 404$/.test(e.message)) return; throw e; }   // 404: their side is not live yet
+  try { items = await readFeed('ajar', { base: env('AJAR_FEED_BASE') }); } catch (e) { if (e instanceof Error && / answered 404$/.test(e.message)) return; throw e; }   // 404: their side is not live yet
   await rpc('supply_ajar_sync', { p: items });
 }
 export const priceOf = (dollarsText: string): number | null => { const n = Number(dollarsText.replace(/[$,\s]/g, '')); return dollarsText.trim() && Number.isFinite(n) ? Math.round(n * 100) : null; };
+
+export const uuid = (v: string): string => (/^[0-9a-f-]{36}$/.test(v) ? v : '00000000-0000-0000-0000-000000000000');
+/** Saves a person's listing, from the site's form or the app's: the words to show when the price cannot be read, else what was saved. */
+export async function saveItem(session: string, s: (k: string) => string, on: (k: string) => boolean): Promise<{ id: string; new: boolean } | string> {
+  const n = Number(s('capacity')), raw = s('price'), price = priceOf(raw);
+  if (raw && price === null) return 'Type the price as a number, for example 120.';
+  return rpc<{ id: string; new: boolean }>('supply_item_save', { p_session: session, p: { ...(s('id') ? { id: uuid(s('id')) } : {}), ...(s('business_id') ? { business_id: uuid(s('business_id')) } : {}), business: s('business'), website: s('website'), kind: s('kind'), town: s('town'), region: s('region'),
+    title: s('title'), description: s('description'), price_cents: price, price_unit: s('price_unit'), capacity: Number.isInteger(n) && n > 0 ? n : null, single: on('single'), share_ok: on('share_ok') } });
+}
+/** A business answers a request, and the visitor is told when it is a yes. */
+export async function answerAsk(session: string, ask: string, yes: boolean, note: string): Promise<void> {
+  const r = await rpc<Answered>('supply_answer', { p_session: session, p_ask: uuid(ask), p_yes: yes, p_note: note });
+  await answered(r).catch(() => console.error('an answer email could not be queued'));
+}
+/** Photos of a person's own listing, one after the other. Each is checked by its bytes; one that is refused leaves no file. */
+export async function addPhotos(me: { id: string; session: string }, item: string, photos: File[]): Promise<number> {
+  for (const p of photos) {
+    const saved = await saveUpload(p, `supply/${item}`, false, me.id, true);
+    try { await rpc('supply_photo_add', { p_session: me.session, p: { item_id: item, ...saved } }); } catch (e) { await removeFiles([saved.key]); throw e; }
+  }
+  return photos.length;
+}

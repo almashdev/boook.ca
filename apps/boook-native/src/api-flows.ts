@@ -32,7 +32,7 @@ export interface Role { id: string; title: string; summary: string; type: string
 export interface OwnerAgreement { token: string; title: string; status: string; document: string; sha256: string; fee_pct: number; listing: string | null; signer_name: string | null; signed_at: string | null; reviewed: boolean; drawn_png: string | null }
 export type Stroke = Array<[number, number]>;
 export type Signing = { name: string; agree: boolean; strokes: Stroke[] };
-export type FormId = 'stay_request' | 'contact' | 'owner_application';
+export type FormId = 'stay_request' | 'contact' | 'owner_application' | 'supply_request' | 'supply_claim' | 'supply_join';
 
 /** `sendForm` posts a public form with the app's attestation over the exact body (screens/Flows/flowsApi.ts); without it the plain client posts. */
 export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknown) => Promise<Answer<unknown>>) {

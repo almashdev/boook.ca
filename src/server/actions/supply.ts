@@ -4,12 +4,11 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { GUEST_COOKIE, requireGuest } from '../guest';
-import { answered, priceOf } from '../supply';
+import { answerAsk, saveItem, uuid } from '../supply';
 
 // What a business does with its page and its listings (REQ-119). Every rule is the database's (app.supply_*); a refusal
 // comes back to the same page in its own words.
 const s = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 'string' ? v.trim() : ''; };
-const uuid = (v: string) => (/^[0-9a-f-]{36}$/.test(v) ? v : '00000000-0000-0000-0000-000000000000');
 const fail = (to: string, e: unknown): never => { if (e instanceof DbRefusal) redirect(`${to}?error=${encodeURIComponent(e.message)}`); throw e; };
 const MINE = '/account/listings';
 
@@ -31,13 +30,10 @@ export async function claimRemove(f: FormData) {
 export async function listingSaveMine(f: FormData) {
   const id = s(f, 'id'), back = id ? `${MINE}/${uuid(id)}` : `${MINE}/new`;
   const g = await requireGuest(back);
-  const n = Number(s(f, 'capacity')), raw = s(f, 'price'), price = priceOf(raw);
-  if (raw && price === null) redirect(`${back}?error=${encodeURIComponent('Type the price as a number, for example 120.')}`);
   let to = back;
   try {
-    const r = await rpc<{ id: string; new: boolean }>('supply_item_save', { p_session: g.session, p: { ...(id ? { id: uuid(id) } : {}), ...(s(f, 'business_id') ? { business_id: uuid(s(f, 'business_id')) } : {}), business: s(f, 'business'), website: s(f, 'website'), kind: s(f, 'kind'), town: s(f, 'town'), region: s(f, 'region'),
-      title: s(f, 'title'), description: s(f, 'description'), price_cents: price, price_unit: s(f, 'price_unit'), capacity: Number.isInteger(n) && n > 0 ? n : null, single: f.get('single') === 'on', share_ok: f.get('share_ok') === 'on' } });
-    to = `${MINE}/${r.id}?${r.new ? 'new' : 'ok'}=1`;
+    const r = await saveItem(g.session, (k) => s(f, k), (k) => f.get(k) === 'on');
+    to = typeof r === 'string' ? `${back}?error=${encodeURIComponent(r)}` : `${MINE}/${r.id}?${r.new ? 'new' : 'ok'}=1`;
   } catch (e) { fail(back, e); }
   redirect(to);
 }
@@ -68,9 +64,6 @@ export async function photoDropMine(f: FormData) {
 }
 export async function requestAnswer(f: FormData) {
   const g = await requireGuest(MINE);
-  try {
-    const r = await rpc<Parameters<typeof answered>[0]>('supply_answer', { p_session: g.session, p_ask: uuid(s(f, 'ask')), p_yes: s(f, 'answer') === 'yes', p_note: s(f, 'note') });
-    await answered(r).catch(() => console.error('an answer email could not be queued'));
-  } catch (e) { fail(MINE, e); }
+  try { await answerAsk(g.session, s(f, 'ask'), s(f, 'answer') === 'yes', s(f, 'note')); } catch (e) { fail(MINE, e); }
   redirect(`${MINE}?ok=1#requests`);
 }

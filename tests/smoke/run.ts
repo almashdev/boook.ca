@@ -64,7 +64,7 @@ async function main() {
   const sessionSecret = randomBytes(32).toString('hex');
   server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
     DATABASE_URL: `postgres://boook_app:local-only@${PG.PGHOST}:${PG.PGPORT}/${DB}`, HUB_PUBLIC_URL: hubSrv.url, HUB_INTERNAL_URL: hubSrv.url, SESSION_SECRET: sessionSecret, SSO_AUDIENCE: 'boook',
-    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}` } });
+    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}`, AJAR_FEED_BASE: `http://localhost:${FEED_PORT}` } });
   for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
 
   // ---------------------------------------------------------------- health and headers
@@ -156,7 +156,8 @@ async function main() {
   check('Lens staff reads need a staff session', (await get('/api/staff/lens?what=lens_overview')).status === 401);
   check('tick is closed without the secret', (await fetch(`${BASE}/api/tick`, { method: 'POST' })).status === 404);
   const t = await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } });
-  check('tick runs the jobs with the secret', t.status === 200 && ((await t.json()) as { ran: Array<{ ok: boolean }> }).ran.every((j) => j.ok));
+  const tickText = await t.text();
+  check('tick runs the jobs with the secret', t.status === 200 && (JSON.parse(tickText) as { ran: Array<{ ok: boolean }> }).ran.every((j) => j.ok), tickText.slice(0, 1500));
   check('with no mail provider the outbox waits, nothing is lost', Number(sql(`select count(*) from app.notification_outbox where status = 'queued'`)) >= 3);
 
   // ---------------------------------------------------------------- acceptance 4: hub SSO with 2FA
@@ -482,6 +483,22 @@ async function main() {
   const desk = await (await get('/account/listings', bizCookie)).text();
   check('local: the business sees its page and the request, not who asks', desk.includes('Pine Lake Motel') && desk.includes('Yes, we can do it') && !desk.includes('vera@example.test'));
   check('local: its edit, new and photo pages open; a stranger is sent to sign-in', (await get(`/account/listings/${pineItem}`, bizCookie)).status === 200 && (await get('/account/listings/new', bizCookie)).status === 200 && await redirectsTo(await get('/account/listings'), '/account/sign-in'));
+  // the same in the phone app: every screen, a save, a day closed and opened, an answer, and nothing for a stranger
+  const appScreen = async (path: string, token?: string) => { const r = await get(`/api/m/v1/listings/screen?path=${encodeURIComponent(path)}`, token ? { headers: { authorization: `Bearer ${token}` } } : {}); return { status: r.status, text: await r.text() }; };
+  const appAct = async (d: string, p: Record<string, unknown>, token: string | null = bizSession) => { const r = await fetch(`${BASE}/api/m/v1/listings/act`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ do: d, p }) }); return { status: r.status, json: await r.json() as { ok: boolean; data?: { go?: string } } }; };
+  const appBiz = await appScreen('/find/b/pine-lake-motel-huntsville');
+  check('local app: a business page has its price and forms and no contact details', appBiz.status === 200 && appBiz.text.includes('From $99 a night') && appBiz.text.includes('form:supply_request') && !/5550101|info@pine/.test(appBiz.text), appBiz.text.slice(0, 200));
+  check('local app: posting and a used claim link open; an unknown page is 404', (await appScreen('/post-a-listing')).status === 200 && (await appScreen(claimPath)).text.includes('This link has ended') && (await appScreen('/find/b/nope')).status === 404 && (await appScreen('/admin')).status === 404);
+  const appMine = await appScreen('/account/listings', bizSession);
+  check('local app: my listings, new and edit open for the business, and ask a stranger to sign in', appMine.text.includes('Yes, we can do it') && !appMine.text.includes('vera@example.test') && (await appScreen('/account/listings/new', bizSession)).status === 200 && (await appScreen(`/account/listings/${pineItem}`, bizSession)).status === 200 && (await appScreen('/account/listings')).status === 401 && (await appAct('item_state', { id: pineItem, what: 'hide' }, null)).status === 401);
+  const appNew = await appAct('item_save', { kind: 'boat', business: 'Sam', town: 'Barrie', region: 'ON', title: 'Pontoon boat for ten', price: '250', price_unit: 'day', capacity: '10', single: true }), newId = (appNew.json.data?.go ?? '').split('/').pop() ?? '';
+  check('local app: a new listing is saved and waits for a check', appNew.status === 200 && sql(`select status || price_cents from app.supply_item where id = '${newId}'`) === 'review25000', JSON.stringify(appNew.json));
+  const heldDays = () => sql(`select count(*) from app.supply_hold where item_id = '${newId}'`);
+  await appAct('days_block', { id: newId, from: future(40), to: future(42) }); const closed = heldDays();
+  await appAct('days_free', { hold: sql(`select id from app.supply_hold where item_id = '${newId}'`) });
+  check('local app: days close and open again', closed === '1' && heldDays() === '0');
+  const askId = sql(`select id from app.supply_ask where answer is null limit 1`);
+  check('local app: a yes shows the visitor to the business', (await appAct('answer', { ask: askId, yes: true, note: '' })).status === 200 && (await appScreen('/account/listings', bizSession)).text.includes('vera@example.test'));
   // ---------------------------------------------------------------- SEO audit (acceptance 3)
   const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],
     rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });

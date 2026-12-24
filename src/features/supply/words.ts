@@ -1,4 +1,4 @@
-import { dollars } from '@/lib/money';
+import { dollars } from '../../lib/money.ts';
 
 // The words for local businesses and people's own listings (REQ-119). The database keeps keys; every page, email and form
 // takes its words from here.
@@ -20,6 +20,8 @@ export const styleWord = (k: string): string => (k === 'owner' ? 'Listed by its 
 export const UNITS = ['night', 'hour', 'day', 'week', 'trip'] as const;
 export const priceText = (cents: number | null, unit: string | null): string | null => (cents ? `From ${dollars(cents)} ${unit === 'hour' ? 'an' : 'a'} ${unit ?? 'day'}` : null);
 export const placeText = (town: string | null, region: string): string => [town, REGIONS[region] ?? region].filter(Boolean).join(', ');
+/** The state of a person's own listing. */
+export const statusWord = (s: string, kind: string): string => (kind === 'car' && s === 'live' ? 'With our car partner' : ({ live: 'On the site', review: 'We are checking it', hidden: 'Hidden', declined: 'Needs a change: save it and we look again', blocked: 'Taken off by our team: write to us' } as Record<string, string>)[s] ?? s);
 /** The credit the open map data asks for, shown wherever its facts are. */
 export const CREDIT = 'Business facts from Overture Maps Foundation (overturemaps.org) and each business\'s own website.';
 
