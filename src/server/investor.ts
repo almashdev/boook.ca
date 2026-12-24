@@ -4,15 +4,15 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { investorCookie, investorFeed, investorLibrary, investorMe, investorNoticesRead, type FeedItem, type InvestorDeps, type InvestorMe, type Library } from '@almash/kit/investor';
 import type { DeckUpdate } from '@almash/kit/learn';
-import updates from '@/content/deck-updates.json';
+import updates from '@/content/investor-updates.json';
 import { rpc } from '@/lib/db/repo';
 import { env, SLUG } from '@/server/env';
 import { ORIGIN } from '@/lib/site-seo';
 import { THEME } from '../../emails/src/theme';
 import { requireAdmin } from '@/server/session';
 
-// The investor portal (kit investor; reference platform release 50, 4300 and 4301): BOOOK's own documents and release
-// notes only. The database decides everything through app.investor(p_name, p).
+// The investor portal (kit investor; reference platform release 50, 4300 and 4301): BOOOK's own documents, and updates
+// written for investors in src/content/investor-updates.json (the deck's release notes are staff words, so not those). The database decides everything through app.investor(p_name, p).
 export const BUSINESS = THEME.name;
 const SISTERS = ['CarmaCars', 'Ajar', 'EJAR', 'Boook', 'BuyBack', 'CleanGuys', 'Clean Guys', 'TokenRocket', 'PiggyBank', 'Zillions', 'AdRunners', 'Almash'].filter((b) => b !== 'Boook');
 let deps: InvestorDeps | null = null;

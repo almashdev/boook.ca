@@ -193,6 +193,10 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
 
 /* REQ-081: the SEO data board takes the brand's readable gold */
 .vz, .vz-faq { --vz-accent: var(--accent-text); --font-display: var(--font-sans); --font-text: var(--font-sans); }
+/* Kit pages that write links and buttons in the accent: gold on sand is too pale to read. */
+.lr { --accent: var(--accent-text); --accent-fg: #ffffff; }
+/* A phone's file button is wider than the box around it: it never pushes the page sideways. */
+label:has(> input[type='file']), input[type='file'] { min-width: 0; max-width: 100%; }
 
 /* REQ-081: a long word or web address in SEO text wraps, never runs off the screen */
 .seo-body { overflow-wrap: anywhere; }
