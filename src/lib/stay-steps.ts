@@ -5,15 +5,17 @@ import { clock12, day } from './dates.ts';
 export interface StayFacts {
   status: string; check_in: string; check_out: string; paid: boolean; signed: boolean; balance_cents: number; offer: boolean;
   id_required: boolean; id_status: string | null; opens: string; details_open: boolean; can_arrive: boolean; can_leave: boolean; can_review: boolean; reviewed: boolean; in_time: string; out_time: string;
+  /** the check-out day is here (or passed), Toronto time */
+  last_day: boolean;
   /** an approved change waiting for the guest */
   answer: boolean;
 }
 /** The facts from what the database answers for a stay (account_stay, _ops, _more, _plan), for the site and the app. */
 export function stayFacts(s: { status: string; check_in: string; check_out: string; paid_at?: string | null; signed_at?: string | null; checkin: unknown; offer: { token: string } | null; listing: { check_in_time: string; check_out_time: string } },
   ops: { id_required: boolean; id_status: string | null } | null, more: { self_check: boolean; can_arrive: boolean; can_leave: boolean; can_review: boolean; review: unknown } | null,
-  plan: { balance_cents: number; offer_token: string | null; reviewed: boolean; in_time: string; out_time: string; asks: Array<{ status: string }> } | null, opens: string): StayFacts {
+  plan: { balance_cents: number; offer_token: string | null; reviewed: boolean; in_time: string; out_time: string; asks: Array<{ status: string }> } | null, opens: string, today: string): StayFacts {
   return { status: s.status, check_in: s.check_in, check_out: s.check_out, paid: !!s.paid_at, signed: !!s.signed_at, balance_cents: plan?.balance_cents ?? 0, offer: !!(plan?.offer_token ?? s.offer?.token), id_required: ops?.id_required ?? false, id_status: ops?.id_status ?? null,
-    opens, details_open: !!s.checkin, can_arrive: !!(more?.self_check && more.can_arrive), can_leave: !!(more?.self_check && more.can_leave), can_review: !!more?.can_review, reviewed: plan?.reviewed ?? !!more?.review,
+    opens, last_day: s.check_out <= today, details_open: !!s.checkin, can_arrive: !!(more?.self_check && more.can_arrive), can_leave: !!(more?.self_check && more.can_leave), can_review: !!more?.can_review, reviewed: plan?.reviewed ?? !!more?.review,
     in_time: plan?.in_time ?? s.listing.check_in_time, out_time: plan?.out_time ?? s.listing.check_out_time, answer: !!plan?.asks.some((a) => a.status === 'approved') };
 }
 export type StepKey = 'request' | 'offer' | 'sign' | 'pay' | 'id' | 'check_in' | 'stay' | 'check_out' | 'review';
@@ -30,7 +32,7 @@ export function stayStep(f: StayFacts): StepKey | null {
   if (f.status === 'offered') return 'offer';
   if (f.status === 'accepted') return 'pay';
   if (f.status === 'confirmed') return f.id_required && f.id_status !== 'approved' ? 'id' : 'check_in';
-  if (f.status === 'checked_in') return f.can_leave ? 'check_out' : 'stay';
+  if (f.status === 'checked_in') return f.can_leave && f.last_day ? 'check_out' : 'stay';
   return 'review';
 }
 export function staySteps(f: StayFacts): StayStep[] {
@@ -52,7 +54,7 @@ export function stayNext(f: StayFacts): StayNext {
     case 'check_in': return f.can_arrive ? say('Tell us when you are in', 'Press the button once you are inside, so we know you arrived safely.', 'arrive', 'I have arrived')
       : f.details_open ? say(`Check-in is ${day(f.check_in)}, from ${clock12(f.in_time)}`, 'The address and how to get in are ready.', 'details', 'See how to get in')
       : say('You are all set', `Check-in is from ${clock12(f.in_time)} on ${day(f.check_in)}. From ${f.opens} the address and how to get in are here.`);
-    case 'stay': return say('Enjoy your stay', `Check-out is by ${clock12(f.out_time)} on ${day(f.check_out)}.`);
+    case 'stay': return say('Enjoy your stay', `Check-out is by ${clock12(f.out_time)} on ${day(f.check_out)}. Leaving sooner? Use Leaving below.`);
     case 'check_out': return say(`Check-out is ${day(f.check_out)}, by ${clock12(f.out_time)}`, 'When you have left and locked up, press the button.', 'leave', 'I have left');
     default: return f.can_review ? say('How was it?', 'A few words help the next guests and our team.', 'review', 'Write my review') : f.reviewed ? say('Thank you', 'Thank you for staying with us and for your review.') : say('Thank you for staying with us', 'We hope to see you again.', 'browse', 'Find another place');
   }

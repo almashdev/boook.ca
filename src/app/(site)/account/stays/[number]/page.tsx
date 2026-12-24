@@ -6,6 +6,7 @@ import { askCancel, checkinPick, secondContact } from '@/server/actions/guest';
 import { requireGuest } from '@/server/guest';
 import { STATUS_WORDS } from '@/features/site/stay-words';
 import { dayClock } from '@/lib/clock';
+import { torontoToday } from '@/lib/toronto-day';
 import { clock12, day, dayRange } from '@/lib/dates';
 import { arrivalList, stayNext, staySteps, stayFacts } from '@/lib/stay-steps';
 import { ArrivalList, ChangeStay, NextCard, StepBar, type ExtendQuote, type Plan } from '@/features/site/StayPlan';
@@ -40,7 +41,8 @@ export default async function StayPage({ params, searchParams }: { params: Promi
   const q = want ? await rpc<ExtendQuote>('account_extend_quote', { ...me, p_out: want }).then((quote) => ({ quote, error: null }), (e) => { if (e instanceof DbRefusal) return { quote: null, error: e.message }; throw e; }) : { quote: null, error: null };
   const open = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(s.status);
   const token = plan?.offer_token ?? s.offer?.token ?? null;
-  const facts = stayFacts(s, ops, more, plan, at(s.checkin_opens_at));
+  const late = new Date(s.checkin_opens_at) <= new Date();   // the day has come; an open step (the ID, a balance) still holds the details back
+  const facts = stayFacts(s, ops, more, plan, at(s.checkin_opens_at), torontoToday());
   return (
     <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
       <p className="text-sm mb-2"><Link href="/account" className="underline">Your stays</Link> / {s.number}</p>
@@ -59,12 +61,12 @@ export default async function StayPage({ params, searchParams }: { params: Promi
             <dl className="text-sm divide-y divide-gray-100" data-private="checkin">
               {([['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', clock12(s.checkin.check_in_time)], ['Check-out by', clock12(s.checkin.check_out_time)]] as Array<[string, string | null]>)
                 .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium text-right whitespace-pre-line">{v}</dd></div>)}
-            </dl>) : <p className="text-sm text-gray-700">The address and how to get in appear here and arrive by email from {at(s.checkin_opens_at)}<br />Check-in from {clock12(facts.in_time)}, check-out by {clock12(facts.out_time)}</p>}
+            </dl>) : <p className="text-sm text-gray-700">The address and how to get in appear here and arrive by email {late ? 'once the steps above are done' : <>from {at(s.checkin_opens_at)}</>}<br />Check-in from {clock12(facts.in_time)}, check-out by {clock12(facts.out_time)}</p>}
           <p className="text-sm mt-3 flex flex-wrap gap-x-5 gap-y-2">{plan?.guide && <Link href={`/account/stays/${s.number}/guide`} className="underline font-semibold">Open the house guide (wifi, heating, garbage day)</Link>}<a href={`/api/booking-ics/${s.token}`} className="underline">Add the stay to my calendar</a></p>
         </section>)}
       {plan && <ArrivalList items={arrivalList(facts, plan)} token={token} />}
 
-      <StayExtras number={s.number} ops={ops} more={more} sp={sp} />
+      <StayExtras lastDay={facts.last_day} number={s.number} ops={ops} more={more} sp={sp} />
       {plan && <ChangeStay number={s.number} plan={plan} checkIn={s.check_in} checkOut={s.check_out} quote={q.quote} quoteError={q.error} want={want} />}
 
       {ci && ci.visits.length > 0 && (
@@ -79,7 +81,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
           {ci.next && ci.next.slots.length === 0 && <p className="text-sm text-gray-700">Times open five days before the visit is due. Reply to our email if you would like another day.</p>}
           {ci.visits.some((v) => v.status === 'done') && <p className="text-sm text-gray-600 mt-3">Done: {ci.visits.filter((v) => v.status === 'done').map((v) => at(v.done_at!)).join(', ')}.</p>}
         </Fold>)}
-      <StayTalk number={s.number} status={s.status} more={more} sp={sp} />
+      <StayTalk lastDay={facts.last_day} number={s.number} status={s.status} more={more} sp={sp} />
 
       {s.offer && <Fold id="payments" title="Price and payments" hint={`Total ${dollars(s.offer.total_cents, true)}, received ${dollars(s.paid_cents, true)}`} guide="stay-payments">
         <dl className="text-sm divide-y divide-gray-100">{s.offer.quote.lines.map((l) => <div key={l.code + l.label} className="py-2 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}

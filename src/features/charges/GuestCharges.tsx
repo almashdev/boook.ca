@@ -21,7 +21,7 @@ export function GuestCharges({ number, charges, sp }: { number: string; charges:
       <p className="text-gray-700 mt-1">{c.help}</p>
       <p className="mt-1">{c.status === 'captured' ? `Charged ${dayClock(c.decided_at ?? c.created_at)}${c.collected_cents ? `, ${dollars(c.collected_cents, true)} from your deposit hold` : ''}` : c.answered_at ? 'Your answer is in. Finance decides next and we email you.' : `You can answer until ${dayClock(c.answer_by ?? c.created_at)}`}</p>
       {c.evidence.some(isPhoto) && <ul className="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-2">{c.evidence.filter(isPhoto).map((e) => <li key={e.id}><a href={`/api/evidence/${e.id}`} target="_blank" rel="noopener"><Image unoptimized width={200} height={200} src={`/api/evidence/${e.id}`} alt={e.label} loading="lazy" className="aspect-square w-full object-cover border border-gray-200" /></a><span className="text-xs block break-words">{e.label}</span></li>)}</ul>}
-      <ul className="mt-2 list-disc pl-5">{c.evidence.filter((e) => !isPhoto(e)).map((e) => <li key={e.id} className="break-words">{EVIDENCE[e.kind] ?? e.kind}: {e.label}{e.key ? <> (<a className="underline" href={`/api/evidence/${e.id}`}>open</a>)</> : ''}</li>)}</ul>
+      <ul className="mt-2 list-disc pl-5">{c.evidence.filter((e) => !isPhoto(e)).map((e) => <li key={e.id} className="break-words">{e.label.startsWith(EVIDENCE[e.kind] ?? e.kind) ? e.label : `${EVIDENCE[e.kind] ?? e.kind}: ${e.label}`}{e.key ? <> (<a className="underline" href={`/api/evidence/${e.id}`}>open</a>)</> : ''}</li>)}</ul>
       <p className="mt-2"><a className="underline" href={`/account/stays/${number}/charges/${c.number}/kit`}>Download everything about this charge (PDF)</a></p>
       {c.status === 'proposed' && !c.answered_at && <form action="/api/account/charge" method="post" className="mt-3 grid gap-2"><input type="hidden" name="number" value={number} /><input type="hidden" name="charge" value={c.number} />
         <fieldset className="flex flex-wrap gap-4"><legend className="font-medium">Your answer</legend><label className="flex items-center gap-1"><input type="radio" name="agree" value="yes" required /> I agree</label><label className="flex items-center gap-1"><input type="radio" name="agree" value="no" /> I do not agree</label></fieldset>
@@ -38,7 +38,7 @@ export function ArrivalPhotos({ number, count, open, sp }: { number: string; cou
     <p className="text-sm text-gray-700">Take a few photos as you arrive. If anything is already broken or dirty, they show it was not you. {count > 0 ? `You added ${count}.` : ''}</p>
     {sp.photos && <p role="status" className="border-l-4 border-[#C9A84C] p-2 text-sm my-2">Thank you, your photos are saved with the stay.</p>}
     {open && <form action="/api/account/arrival-photo" method="post" encType="multipart/form-data" className="mt-2 flex flex-wrap gap-2 items-end"><input type="hidden" name="number" value={number} />
-      <label className="text-sm">Photos (up to 6 at a time)<input name="photos" type="file" accept="image/jpeg,image/png" capture="environment" multiple required className="block mt-1" /></label><button className={btn}>Save the photos</button></form>}
+      <label className="text-sm">Photos (up to 6 at a time)<input name="photos" type="file" accept="image/jpeg,image/png" multiple required className="block mt-1" /></label><button className={btn}>Save the photos</button></form>}
   </section>);
 }
 

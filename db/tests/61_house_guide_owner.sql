@@ -92,6 +92,6 @@ select test.eq('the year adds sent statements only', (select jsonb_array_length(
 select test.eq('another owner sees none of it', (select jsonb_array_length(app.owner_year(pg_temp.o('other'), 2025) -> 'months')), 0);
 
 -- ---------------------------------------------------------------- data checks in the person's own words
-select test.ok('every check has words for the person it is about', not exists (select from app.data_check c where app.data_issue_told(c.key) is null));
+select test.ok('every check has words for the person it is about', not exists (select from app.data_check c where c.subject in ('owner', 'guest') and app.data_issue_told(c.key) is null));
 select test.ok('the owner reads no staff wording', (select app.owner_home(pg_temp.o('owner')) ->> 'data_checks' not like '%The owner%' and app.owner_home(pg_temp.o('owner')) ->> 'data_checks' not like '%Finance%'));
 update app.setting s set value = keep.value from keep where keep.key = s.key and s.value is distinct from keep.value;

@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { arrivalList, stayNext, stayStep, staySteps, type StayFacts } from './stay-steps.ts';
 
-const base: StayFacts = { status: 'confirmed', check_in: '2027-01-03', check_out: '2027-01-06', paid: true, signed: true, balance_cents: 0, offer: true, id_required: true, id_status: 'approved', opens: 'Jan 1, 2027, 12:00 a.m.', details_open: false,
+const base: StayFacts = { status: 'confirmed', check_in: '2027-01-03', check_out: '2027-01-06', paid: true, signed: true, balance_cents: 0, offer: true, id_required: true, id_status: 'approved', opens: 'Jan 1, 2027, 12:00 a.m.', last_day: false, details_open: false,
   can_arrive: false, can_leave: false, can_review: false, reviewed: false, in_time: '16:00', out_time: '11:00', answer: false };
 const at = (o: Partial<StayFacts>) => ({ ...base, ...o });
 
 test('each status stands on its step', () => {
-  const want: Array<[Partial<StayFacts>, string | null]> = [[{ status: 'requested' }, 'request'], [{ status: 'offered' }, 'offer'], [{ status: 'accepted' }, 'pay'], [{ id_status: null }, 'id'], [{}, 'check_in'], [{ status: 'checked_in' }, 'stay'], [{ status: 'checked_in', can_leave: true }, 'check_out'], [{ status: 'completed' }, 'review'], [{ status: 'cancelled' }, null]];
+  const want: Array<[Partial<StayFacts>, string | null]> = [[{ status: 'requested' }, 'request'], [{ status: 'offered' }, 'offer'], [{ status: 'accepted' }, 'pay'], [{ id_status: null }, 'id'], [{}, 'check_in'], [{ status: 'checked_in' }, 'stay'], [{ status: 'checked_in', can_leave: true }, 'stay'], [{ status: 'checked_in', can_leave: true, last_day: true }, 'check_out'], [{ status: 'completed' }, 'review'], [{ status: 'cancelled' }, null]];
   for (const [o, k] of want) assert.equal(stayStep(at(o)), k);
   assert.deepEqual(staySteps(at({ status: 'accepted' })).map((s) => s.state), ['done', 'done', 'done', 'now', 'later', 'later', 'later', 'later', 'later']);
   assert.equal(staySteps(at({ id_required: false, id_status: null })).some((s) => s.key === 'id'), false);

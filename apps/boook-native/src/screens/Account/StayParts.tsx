@@ -31,7 +31,7 @@ export function CheckinDetails({ s }: { s: StayFull }) {
   const rows: Array<[string, string | null | undefined]> = s.checkin ? [['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', s.checkin.check_in_time], ['Check-out by', s.checkin.check_out_time]] : [];
   return (
     <Section title="Check-in details">
-      {s.checkin ? rows.filter(([, v]) => v).map(([k, v]) => <KV key={k} k={k} v={v!} />) : <P quiet>{`The address and how to get in appear here and arrive by email from ${dayClock(s.checkin_opens_at)}`}</P>}
+      {s.checkin ? rows.filter(([, v]) => v).map(([k, v]) => <KV key={k} k={k} v={v!} />) : <P quiet>{`The address and how to get in appear here and arrive by email ${new Date(s.checkin_opens_at) <= new Date() ? 'once the steps above are done' : `from ${dayClock(s.checkin_opens_at)}`}`}</P>}
       <Said node={m ? note : null} />
     </Section>
   );

@@ -3,6 +3,7 @@ import { photoOp, unusedFiles, type PhotoOp } from '../../../lib/photo-edit.ts';
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
 import { arrivalList, askTimes, askWords, stayFacts, stayNext, staySteps } from '../../../lib/stay-steps.ts';
 import { dayClock } from '../../../lib/clock.ts';
+import { torontoToday } from '../../../lib/toronto-day.ts';
 import { lastTwelve, rates, type PerfMonth } from '../../../lib/performance.ts';
 import { BIRTHDAY, CHARGE, INVESTOR_TOKEN, investorBearer, investorLinkToken, accountDigits, PARTNER_KEY, Problem, STAY, str, text, UUID } from './pure.ts';
 
@@ -132,7 +133,7 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
       const [s, ops, more, plan] = await Promise.all([d.rpc<StayRow | null>('account_stay', me).catch(() => null), d.rpc<Parameters<typeof stayFacts>[1]>('account_stay_ops', me).catch(() => null), d.rpc<Parameters<typeof stayFacts>[2]>('account_stay_more', me).catch(() => null), d.rpc<PlanRow | null>('account_stay_plan', me).catch(() => null)]);
       if (!s) return BAD_STAY();
       const checkin = ['confirmed', 'checked_in'].includes(s.status) ? await d.rpc('account_checkin', me).catch(() => null) : null;
-      const f = plan ? stayFacts(s, ops, more, plan, dayClock(s.checkin_opens_at)) : null;   // the same steps as the site, worked out once
+      const f = plan ? stayFacts(s, ops, more, plan, dayClock(s.checkin_opens_at), torontoToday()) : null;   // the same steps as the site, worked out once
       return ok({ more, checkin, plan: plan && { ...plan, asks: plan.asks.map((a) => ({ ...a, what: askWords(a) })), ...askTimes(plan) }, steps: f ? staySteps(f) : [], next: f ? stayNext(f) : null, ready: f && plan ? arrivalList(f, plan) : [] });
     },
     'POST /stays/:id/extend-quote': async (c) => {

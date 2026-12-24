@@ -14,11 +14,11 @@ revoke all on function app.clock_words(text) from public, anon, authenticated;
 grant execute on function app.clock_words(text) to service_role;
 
 create or replace function app.agreement_text(k app.booking, p_total integer, p_deposit integer) returns text language sql stable security definer set search_path = app, pg_temp as $$
-  select replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(t.body,
+  select replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(t.body,
     '{{guest_name}}', coalesce(c.name, 'the guest')), '{{listing_title}}', l.title), '{{check_in}}', to_char(k.check_in, 'FMDay, FMMonth FMDD, YYYY')), '{{check_out}}', to_char(k.check_out, 'FMDay, FMMonth FMDD, YYYY')),
     '{{check_in_time}}', app.clock_words(app.stay_time(k, true))), '{{check_out_time}}', app.clock_words(app.stay_time(k, false))), '.m..', '.m.'),
     '{{guests}}', k.guests::text), '{{total}}', app.money(p_total)), '{{deposit}}', app.money(p_deposit)), '{{cancellation_terms}}', app.cancellation_words()),
-    '{{house_rules}}', coalesce(nullif(trim(l.house_rules), ''), 'No extra rules for this place.'))
+    '{{house_rules}}', coalesce(nullif(trim(l.house_rules), ''), 'No extra rules for this place.')), ' 1 guests', ' 1 guest')
   from app.agreement_template t, app.customer c, app.listing l
   where t.version = app.setting_text('agreement_version') and c.id = k.customer_id and l.id = k.listing_id $$;
 select pg_temp.patch_fn('app.account_self_check(text,text,text,text)'::regprocedure, $o$coalesce(l.check_out_time, app.setting_text('check_out_time')) || '.', '/account/stays/'$o$, $n$app.clock_words(app.stay_time(k, false)), '/account/stays/'$n$);

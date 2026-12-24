@@ -25,9 +25,17 @@ const ISSUE = [['access', 'I cannot get in'], ['heating_cooling', 'Heating or co
 const CLAIM: Record<string, string> = { sent: 'Waiting for you', disputed: 'You disagreed: Finance is looking again', paid: 'Paid, thank you', written_off: 'Closed', withdrawn: 'Withdrawn' };
 const Stars = ({ name, label, required }: { name: string; label: string; required?: boolean }) => (
   <fieldset className="mb-3"><legend className="text-sm font-medium">{label}{required ? '' : ' (optional)'}</legend>
-    <div className="flex gap-3 mt-1">{[1, 2, 3, 4, 5].map((n) => <label key={n} className="text-sm flex items-center gap-1"><input type="radio" name={name} value={n} required={required} /> {n}</label>)}</div></fieldset>);
+    <div className="flex gap-3 mt-1">{[1, 2, 3, 4, 5].map((n) => <label key={n} className="text-sm flex items-center gap-1 min-h-11 pr-1"><input type="radio" name={name} value={n} required={required} /> {n}</label>)}</div></fieldset>);
 
-export function StayExtras({ number, ops, more, sp }: { number: string; ops: StayOps | null; more: StayMore | null; sp: Sp }) {
+function Leave({ number, lastDay }: { number: string; lastDay: boolean }) {
+  return (<>
+      <p className="text-sm text-gray-700 mb-3">Close the windows, leave the keys as you found them, lock the door, then press the button. Our crew checks the place next and the deposit hold is let go after that.</p>
+        <form action={selfCheck} className="grid gap-2"><input type="hidden" name="number" value={number} /><input type="hidden" name="step" value="out" />
+          <label className="text-sm" htmlFor="leave-note">Anything we should know (optional)<input id="leave-note" name="note" maxLength={200} className={field} /></label>
+          <div><button className={lastDay ? gold : btn}>I have left</button></div></form></>);
+}
+
+export function StayExtras({ number, ops, more, sp, lastDay }: { number: string; ops: StayOps | null; more: StayMore | null; sp: Sp; lastDay: boolean }) {
   if (!more) return null;
   const idOpen = ops && ops.id_required && ops.id_status !== 'approved';
   return (<>
@@ -36,17 +44,12 @@ export function StayExtras({ number, ops, more, sp }: { number: string; ops: Sta
         <p className="text-sm text-gray-700 mb-3">Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</p>
         {ops!.id_status === 'rejected' && ops!.id_reason && <p role="alert" className="mb-3 border-l-4 border-red-600 bg-white p-3 text-sm">We could not accept the last one: {ops!.id_reason}</p>}
         <form action="/api/account/guest-id" method="post" encType="multipart/form-data" className="grid sm:grid-cols-3 gap-2 items-end"><input type="hidden" name="number" value={number} />
-          <label className="text-sm">Front<input name="front" type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" required className={field} /></label>
-          <label className="text-sm">Back (if it has one)<input name="back" type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" className={field} /></label>
+          <label className="text-sm">Front<input name="front" type="file" accept="image/jpeg,image/png,application/pdf" required className={field} /></label>
+          <label className="text-sm">Back (if it has one)<input name="back" type="file" accept="image/jpeg,image/png,application/pdf" className={field} /></label>
           <button className={btn}>Send my ID</button></form></>)}
     </section>}
 
-    {more.self_check && more.can_leave && <section id="leave" className={`${box} scroll-mt-28`} aria-labelledby="leave-h"><h2 id="leave-h" className="text-xl font-bold mb-1">Leaving</h2>
-      <p className="text-sm text-gray-700 mb-3">Leaving? Close the windows, leave the keys as you found them, lock the door, then press the button. Our crew checks the place next and the deposit hold is let go after that.</p>
-        <form action={selfCheck} className="grid gap-2"><input type="hidden" name="number" value={number} /><input type="hidden" name="step" value="out" />
-          <label className="text-sm" htmlFor="leave-note">Anything we should know (optional)<input id="leave-note" name="note" maxLength={200} className={field} /></label>
-          <div><button className={gold}>I have left</button></div></form>
-    </section>}
+    {more.self_check && more.can_leave && lastDay && <section id="leave" className={`${box} scroll-mt-28`} aria-labelledby="leave-h"><h2 id="leave-h" className="text-xl font-bold mb-1">Leaving</h2><Leave number={number} lastDay /></section>}
     {ops && <ArrivalPhotos number={number} count={ops.checkin_photos} open={ops.can_add_checkin} sp={sp} />}
     {ops && <GuestCharges number={number} charges={ops.charges} sp={sp} />}
     {ops && <TipBox number={number} tip={ops.tip} sp={sp} />}
@@ -84,9 +87,10 @@ export function StayExtras({ number, ops, more, sp }: { number: string; ops: Sta
 }
 
 /** Report a problem and Messages: long forms, closed until needed. */
-export function StayTalk({ number, status, more, sp }: { number: string; status: string; more: StayMore | null; sp: Sp }) {
+export function StayTalk({ number, status, more, sp, lastDay }: { number: string; status: string; more: StayMore | null; sp: Sp; lastDay: boolean }) {
   if (!more) return null;
   return (<>
+    {more.self_check && more.can_leave && !lastDay && <Fold id="leave" title="Leaving" hint="Leaving sooner? Tell us here"><Leave number={number} lastDay={false} /></Fold>}
     {(more.can_report || more.issues.length > 0) && <Fold id="issues" title="Report a problem" hint={more.issues.some((i) => i.status !== 'resolved') ? 'We are on your last report' : undefined} open={!!sp.reported || more.issues.some((i) => i.status !== 'resolved')}>
       {sp.reported && <p role="status" className="mb-3 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">We have your report. A person on our team answers here and by email.</p>}
       {more.issues.length > 0 && <ul className="divide-y divide-gray-100 text-sm mb-4">{more.issues.map((i) => <li key={i.id} className="py-3">
@@ -95,7 +99,7 @@ export function StayTalk({ number, status, more, sp }: { number: string; status:
       {more.can_report && <form action="/api/account/issue" method="post" encType="multipart/form-data" className="grid gap-2"><input type="hidden" name="number" value={number} />
         <label className="text-sm">What is it about<select name="category" required className={field}><option value="">Pick one</option>{ISSUE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="text-sm">What is wrong<textarea name="body" required minLength={5} maxLength={2000} rows={3} className={field} /></label>
-        <label className="text-sm">Photos (up to 6, optional)<input name="photos" type="file" accept="image/jpeg,image/png" multiple capture="environment" className={field} /></label>
+        <label className="text-sm">Photos (up to 6, optional)<input name="photos" type="file" accept="image/jpeg,image/png" multiple className={field} /></label>
         <label className="text-sm flex items-center gap-2"><input type="checkbox" name="on_arrival" /> It was like this when I arrived</label>
         <label className="text-sm flex items-center gap-2"><input type="checkbox" name="urgent" /> It is urgent: I cannot stay like this</label>
         <p className="text-xs text-gray-600">Someone is hurt or there is a fire or a gas smell? Call 911 first, then tell us.</p>
