@@ -45,6 +45,12 @@ export function textFit() {
     let held = false; for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (css(p).overflowX !== 'visible') { held = true; break; }
     if (!held && (r.right > vw + 2 || r.left < -2) && css(e).position !== 'fixed') out.push(`off the side: ${say(e)}`);
   }
+  // a button with only an icon has no text to measure: it must be inside the window too, unless its row scrolls
+  for (const e of document.querySelectorAll('button,a[href],summary,input:not([type=hidden]),select,textarea')) {
+    const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || (r.right <= vw + 2 && r.left >= -2) || !e.checkVisibility()) continue;
+    let slides = false; for (let p = e.parentElement; p; p = p.parentElement) if (['auto', 'scroll'].includes(css(p).overflowX) && p !== document.body && p.scrollWidth > p.clientWidth) { slides = true; break; }
+    if (!slides && !(r.right <= 0)) out.push(`button off the side: ${say(e) || e.getAttribute('name') || e.className}`);
+  }
   if (document.documentElement.scrollWidth > vw) out.push(`page is ${document.documentElement.scrollWidth} wide on a ${vw} screen`);
   return [...new Set(out)];
 }

@@ -18,7 +18,7 @@ export default async function MyDayPage({ searchParams }: { searchParams: Promis
     {d.parts.length === 0 ? <Empty>Nothing is waiting for you today.</Empty> : <div className="grid md:grid-cols-2 gap-x-4">{d.parts.map((p) => (
       <Card key={p.title} title={`${p.title} (${p.count})`}><ul className="grid gap-1 text-sm">{p.items.map(([t, u], i) => <li key={i}><Link href={u} className="underline inline-block py-1">{plain(t)}</Link></li>)}</ul>
         {p.count > p.items.length && <p className="text-sm mt-2"><Link href={p.url} className="underline inline-block py-1">See all {p.count}</Link></p>}</Card>))}</div>}
-    <Card title="Morning email"><p className="text-sm mb-3">{!d.all_on ? 'The morning email is off for everyone. An Admin can switch it on in Settings.' : d.email_on ? `You get this list by email once a day, from ${clock12(`${d.hour}:00`)}. A day with nothing in it sends nothing.` : 'You do not get the morning email.'}</p>
+    <Card title="Morning email"><p className="text-sm mb-3">{!d.all_on ? 'The morning email is off for everyone. An Admin can switch it on in Settings.' : d.email_on ? `You get this list by email once a day, from ${clock12(`${d.hour}:00`)} A day with nothing in it sends nothing.` : 'You do not get the morning email.'}</p>
       {d.all_on && <form action={myDayEmail}><input type="hidden" name="back" value="/staff/daily" /><input type="hidden" name="on" value={String(!d.email_on)} /><button className={btn2}>{d.email_on ? 'Stop the email' : 'Send me the email'}</button></form>}</Card>
   </>);
 }

@@ -118,7 +118,7 @@ function build(ctx: Ctx): GridPage {
   const links: GridPage['links'] = []; const root = kind === 'family' ? `/${fam!.slug}` : `/compare/${group!.slug}`; const tail = `${place ? `/in/${place.slug}` : ''}`;
   if (kind === 'family') {
     const up = sel.slice(0, -1).map((_, i) => { const s2 = sel.slice(0, i + 1); return { href: `${root}/${s2.map((x) => x.slug).join('/')}${tail}`, label: cap(fam!.phrase(s2)) }; });
-    const down = fam!.dims[sel.length] ? fam!.dims[sel.length]!.items.filter((it) => !fam!.valid || fam!.valid([...sel, it])).map((it) => ({ href: `${basePath}/${it.slug}${tail}`, label: cap(fam!.phrase([...sel, it])) })) : [];
+    const down = fam!.dims[sel.length] ? fam!.dims[sel.length]!.items.filter((it) => it.text && (!fam!.valid || fam!.valid([...sel, it]))).map((it) => ({ href: `${basePath}/${it.slug}${tail}`, label: cap(fam!.phrase([...sel, it])) })) : [];
     const sib = fam!.dims[sel.length - 1]!.items.filter((s) => s.slug !== sel[sel.length - 1]!.slug && (!fam!.valid || fam!.valid([...sel.slice(0, -1), s]))).slice(0, 8).map((it) => { const s2 = [...sel.slice(0, -1), it]; return { href: `${root}/${s2.map((x) => x.slug).join('/')}${tail}`, label: cap(fam!.phrase(s2)) }; });
     links.push({ title: 'Wider', links: [{ href: root, label: fam!.name }, ...up] });
     if (down.length) links.push({ title: 'Narrow it down', links: down });

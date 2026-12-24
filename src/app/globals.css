@@ -225,6 +225,7 @@ label:has(> input[type='file']), input[type='file'] { min-width: 0; max-width: 1
 .bk-hero__line { display: flex; flex-direction: column; gap: 0.25rem; transition: opacity 250ms ease; }
 .bk-hero__reel { display: block; height: calc(var(--slot) * 3); overflow: hidden; font-size: 1.25em; }
 .bk-hero__track { display: block; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (max-width: 47.99rem) { .bk-hero__reel { height: calc(var(--slot) * 2); } .bk-hero__track { margin-top: calc(var(--slot) * -1); } }
 .bk-hero__track > span { display: flex; align-items: center; height: var(--slot); opacity: 0; transition: opacity 250ms ease; }
 .bk-hero__track > [data-near="0"] { opacity: 1; }
 .bk-hero__track > [data-near="1"] { opacity: 0.28; }
@@ -278,5 +279,12 @@ body:has(.ckbar) .bk-bar { display: none; }
 :root .lr-toc ol, :root .lr-scenes { list-style: decimal; }
 :root .lr-q legend { float: left; width: 100%; padding: 0 0 0.4rem; }
 :root .lr-q legend + * { clear: both; }
+/* a seven figure number fits its tile, and a box to type in is seen on the sand */
+@media (min-width: 40rem) { :root .vz-stats--glance { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); } }
+:root .iv-field :is(input, select) { background: #fff; border-color: #8a8a8a; }
 /* a link or a photo's "Edit" drawn as a button: its word sits in the middle */
 :is(a, summary).btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+/* Kit parts that read --muted as a text colour, or no colour at all: in this brand --muted is the sand of a background, so
+   the words were sand on sand, and the button of a CarmaCars car was white on white. */
+:root { --fs-accent: #0A0A0A; --fs-radius: 0; --akbr-muted: #5C5C5C; }
+.aksr, .akch, .akch-note, .akch-empty, .akch-reason, .akch-list small, .aksr__sub, .aksr__foot { --muted: #5C5C5C; }

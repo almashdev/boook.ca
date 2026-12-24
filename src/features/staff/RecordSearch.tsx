@@ -10,12 +10,12 @@ import { recordsFind } from '@/server/actions/backoffice';
 const btn = 'btn btn--ghost rounded-none! px-4 py-2 border border-[var(--black)] text-sm font-medium bg-[var(--bg)]';
 const input = 'border border-[var(--grey-300)] p-2 text-sm bg-[var(--bg)] w-full';
 const t = (v: unknown) => (v === null || v === undefined ? '' : String(v));
-const w = (v: unknown) => t(v).replace(/_/g, ' ');
+const w = (v: unknown) => t(v).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const HEAD: Record<RecordKind, string[]> = { stays: ['Stay', 'Guest', 'Dates', 'Total', 'Received', 'Status'], payments: ['Date', 'Stay', 'Guest', 'Type', 'Amount', 'Status'], guests: ['Guest', 'Contact', 'Stays', 'Last check-out', 'Paid'] };
 function cells(kind: RecordKind, r: Row): React.ReactNode[] {
   const c = (k: string) => { const n = Number(r[k] ?? 0); return `${n < 0 ? '-' : ''}${dollars(Math.abs(n), true)}`; };
   if (kind === 'stays') return [<><Link key="l" className="underline font-medium whitespace-nowrap" href={`/staff/requests/${t(r.id)}`}>{t(r.number)}</Link><span key="p" className="block text-xs text-[var(--text-2)]">{t(r.place)}</span></>, t(r.guest), <span key="d" className="whitespace-nowrap">{dayRange(t(r.check_in), t(r.check_out))}</span>, c('total_cents'), c('received_cents'), w(r.status)];
-  if (kind === 'payments') return [<span key="a" className="whitespace-nowrap">{r.at ? dayClock(t(r.at)) : ''}</span>, <><Link key="l" className="underline font-medium whitespace-nowrap" href={`/staff/requests/${t(r.id)}`}>{t(r.number)}</Link><span key="p" className="block text-xs text-[var(--text-2)]">{t(r.place)}</span></>, t(r.guest), `${w(r.kind)}, ${w(r.method)}`, c('amount_cents'), w(r.status)];
+  if (kind === 'payments') return [<span key="a" className="whitespace-nowrap">{r.at ? dayClock(t(r.at)) : ''}</span>, <><Link key="l" className="underline font-medium whitespace-nowrap" href={`/staff/requests/${t(r.id)}`}>{t(r.number)}</Link><span key="p" className="block text-xs text-[var(--text-2)]">{t(r.place)}</span></>, t(r.guest), `${w(r.kind)}, ${t(r.method).replace(/_/g, ' ')}`, c('amount_cents'), w(r.status)];
   return [r.latest_id ? <Link key="l" className="underline font-medium" href={`/staff/requests/${t(r.latest_id)}`}>{t(r.name) || 'Guest'}</Link> : t(r.name) || 'Guest', <span key="c">{[t(r.email), t(r.phone)].filter(Boolean).join(', ')}</span>, t(r.stays), day(t(r.last_out)), c('spent_cents')];
 }
 export function RecordSearch({ kind, first }: { kind: RecordKind; first: Records }) {

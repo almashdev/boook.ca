@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { leadAssign, leadCall, leadNote, leadStatus } from '@/server/actions/staff';
+import { phoneWords } from '@/lib/phone';
 import { door, requireStaff } from '@/server/session';
 
 type Lead = { id: string; created_at: string; name: string | null; email: string | null; phone: string | null; message: string | null; source: string; status: string; owner_id: string | null; owner: string | null; role_hint: string | null; market: string | null;
@@ -25,7 +26,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     {!hold.held && <Card warn><p className="text-sm"><strong>{hold.held_by ?? 'A colleague'} has this lead open now.</strong> Check with them before you call or write.</p></Card>}
     <div className="grid lg:grid-cols-2 gap-4">
       <Card title="The person">
-        <dl className="text-sm divide-y divide-gray-100">{([['Email', l.email ?? ''], ['Phone', l.phone ?? ''], ['They are', words(l.role_hint)], ['City or market', l.market ?? ''], ['Sent from', l.path ?? ''], ['Message', l.message ?? ''],
+        <dl className="text-sm divide-y divide-gray-100">{([['Email', l.email ?? ''], ['Phone', phoneWords(l.phone)], ['They are', words(l.role_hint)], ['City or market', l.market ?? ''], ['Sent from', l.path ?? ''], ['Message', l.message ?? ''],
           ...Object.entries(l.detail ?? {}).filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean').map(([k, v]) => [words(k), String(v)] as [string, string])] as Array<[string, string]>)
           .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600 first-letter:uppercase">{k}</dt><dd className="font-medium text-right whitespace-pre-line break-words max-w-[70%]">{v}</dd></div>)}</dl>
         {l.booking_id && <p className="mt-3 text-sm"><Link href={`/staff/requests/${l.booking_id}`} className="underline">Open stay request {l.booking_number}</Link></p>}

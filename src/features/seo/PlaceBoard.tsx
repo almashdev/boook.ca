@@ -10,7 +10,7 @@ import { placeBySlug, placeIndex } from '@/lib/seo-grid/places';
 const ref = (p: { slug: string; name: string; lat: number | null; lng: number | null; feature: string; parent: string | null }) => ({ slug: p.slug, name: p.name, lat: p.lat, lng: p.lng, kind: p.feature, parent: p.parent });
 
 // The shared layer writes 17:04, 4.2 C and km2: here they read as people say them.
-const words = (s: string) => s.replace(/^(\d{2}:\d{2})$/, (t) => clock12(t)).replace(/^(-?\d+(?:\.\d+)?) C$/, '$1 °C').replace(/\bkm2\b/g, 'km²');
+const words = (s: string) => s.replace(/^(\d{1,2}:\d{2})$/, (t) => clock12(t)).replace(/^(-?\d+(?:\.\d+)?) C$/, '$1 °C').replace(/\bkm2\b/g, 'km²');
 const readable = (s: VizSection): VizSection => ({ ...s,
   ...(s.table ? { table: { ...s.table, rows: s.table.rows.map((r) => r.map((c) => (typeof c === 'string' ? words(c) : c))) } } : {}),
   ...(s.stats ? { stats: s.stats.map((x) => ({ ...x, ...(x.unit ? { unit: words(x.unit) } : {}) })) } : {}),

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/portal/ui';
 import { issueUpdate, maintAdd } from '@/server/actions/staff';
+import { phoneWords } from '@/lib/phone';
 import { door, requireStaff } from '@/server/session';
 import { dayRange } from '@/lib/dates';
 
@@ -21,7 +22,7 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
     <Flash sp={await searchParams} />
     <Card title="What the guest wrote"><p className="text-sm whitespace-pre-line">{i.body}</p>
       {i.photos.length > 0 && <ul className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-3">{i.photos.map((p) => <li key={p}><a href={`/api/files/${p}`} target="_blank" rel="noopener"><Image unoptimized width={240} height={240} src={`/api/files/${p}`} alt="Photo from the guest" loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a></li>)}</ul>}
-      <p className="text-sm mt-3">{i.guest ?? 'Guest'}{i.phone ? `, ${i.phone}` : ''}{i.email ? `, ${i.email}` : ''}. <Link href={`/staff/requests/${i.booking_id}`} className="underline">Open the stay</Link></p></Card>
+      <p className="text-sm mt-3">{i.guest ?? 'Guest'}{i.phone ? `, ${phoneWords(i.phone)}` : ''}{i.email ? `, ${i.email}` : ''}. <Link href={`/staff/requests/${i.booking_id}`} className="underline">Open the stay</Link></p></Card>
     {i.reply && <Card title="Last answer"><p className="text-sm whitespace-pre-line">{i.reply}</p><p className="text-xs text-[var(--text-2)] mt-1">{i.by ?? ''}{i.resolved_at ? `, fixed ${when(i.resolved_at)}` : ''}</p></Card>}
     {i.status !== 'resolved' && <Card title="Answer the guest">
       <form action={issueUpdate} className="grid gap-2"><input type="hidden" name="id" value={i.id} /><input type="hidden" name="back" value={back} />

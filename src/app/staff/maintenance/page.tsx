@@ -38,7 +38,7 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
           {r.issue_id && <> , from a <Link href={`/staff/issues/${r.issue_id}`} className="underline">guest&apos;s report</Link></>}{r.turnover_id && <> , from a <Link href={`/staff/turnovers/${r.turnover_id}`} className="underline">turnover</Link></>}</p>
         {r.detail && <p className="text-sm mt-1">{r.detail}</p>}
         {ops && <div className="grid md:grid-cols-2 gap-3 mt-2">
-          <form action={maintUpdate} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+          <form action={maintUpdate} className="flex flex-wrap gap-2 items-end content-start"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
             <label className="text-sm">Date<input name="due_on" type="date" defaultValue={r.due_on ?? ''} className={input} /></label>
             <button name="status" value="scheduled" className={btn2}>Booked for this date</button><button name="status" value="cancelled" className={btn2}>Not needed</button></form>
           <form action={maintDone} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
