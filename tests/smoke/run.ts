@@ -93,8 +93,8 @@ async function main() {
     const r = await get(from); check(`redirect ${from} is kept`, [301, 302, 307, 308].includes(r.status) && (r.headers.get('location') ?? '').endsWith(to), `${r.status} ${r.headers.get('location')}`); }
   for (const p of ['/nope', '/book/no-such-place', '/rentals/castle/toronto', '/rentals/loft/atlantis', '/rentals/villa/toronto', '/my-request/' + 'a'.repeat(40)]) check(`missing page ${p} answers 404`, await is404(await get(p)));
   const sample = sql(`select slug from app.listing where is_sample order by slug limit 1`);
-  const sampleHtml = await (await get(`/book/${sample}`)).text();
-  check('a sample listing page is labelled and noindex', /Sample listing/.test(sampleHtml) && /<meta name="robots" content="noindex/.test(sampleHtml));
+  const sampleRes = await get(`/book/${sample}`), sampleHtml = await sampleRes.text(), bookHtml = await (await get('/book')).text();
+  check('no sample listing is on the site: its page is 404 and /book shows none', await is404(sampleRes) && bookHtml.includes('/book/smoke-loft-one') && !bookHtml.includes('Sample listing') && !bookHtml.includes(sample));
   check('samples are not in the sitemap; real listings and gated place pages are', !bodies.get('/sitemap.xml')!.includes(sample) && bodies.get('/sitemap.xml')!.includes('/book/smoke-loft-one') && bodies.get('/sitemap.xml')!.includes('/rentals/loft/toronto'));
   // acceptance 5: no exact address anywhere public
   check('no exact address on any public page or in page source', [...bodies.values(), sampleHtml].every((b) => !/Hidden Mews|exact_address/i.test(b)));
@@ -469,7 +469,7 @@ async function main() {
   check('a session the hub revoked is refused at once', (await as('/staff')).status === 307);
 
   // ---------------------------------------------------------------- SEO audit (acceptance 3)
-  const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/book/${sample}`, `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],
+  const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],
     rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
   check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.pages >= 12);

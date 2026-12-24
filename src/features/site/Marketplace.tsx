@@ -7,8 +7,8 @@ import { RequestForm } from "@/features/site/RequestForm"
 import { dollars, unitLabel, type PriceUnit } from "@/lib/money"
 
 // The /book marketplace of the existing site: same filters, tabs and cards. Listings now come from the database; each
-// card links to its own page; sample items are labelled.
-export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number; images: string[]; available: boolean; is_sample: boolean }
+// card links to its own page. A card with `url` is a car of the CarmaCars fleet: it is booked there.
+export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number; images: string[]; available: boolean; url?: string }
 const LABELS: Record<string, string> = { property: "Property", vehicle: "Vehicle", boat: "Boat", club: "Club & Lounge", event: "Event" }
 const CITIES = [{ value: "all", label: "All Cities" }, { value: "Toronto", label: "Toronto" }, { value: "GTA", label: "GTA" }, { value: "USA", label: "USA" }]
 
@@ -16,19 +16,22 @@ function ListingCard({ listing, onInquire }: { listing: Card; onInquire: (l: Car
   return (
     <div className="border border-gray-200 bg-white flex flex-col group transition-transform duration-200 hover:-translate-y-1 hover:shadow-[0_12px_32px_rgba(0,0,0,0.1)]">
       <div className="relative aspect-video overflow-hidden">
-        {listing.images[0] && <Image src={listing.images[0]} alt={listing.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-300" />}
+        {listing.images[0] && (listing.url ? (
+          // eslint-disable-next-line @next/next/no-img-element -- the fleet's own photo, already sized by its site
+          <img src={listing.images[0]} alt={listing.title} loading="lazy" width={640} height={360} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+        ) : <Image src={listing.images[0]} alt={listing.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-300" />)}
         <span className="absolute top-3 left-3 bg-[#0A0A0A]/80 text-white text-xs font-medium px-2 py-1 backdrop-blur-sm">{LABELS[listing.category] ?? listing.category}</span>
-        {listing.is_sample && <span className="absolute top-3 right-3 bg-[#C9A84C] text-[#0A0A0A] text-xs font-semibold px-2 py-1">Sample listing</span>}
       </div>
       <div className="p-5 flex flex-col flex-1">
-        <h2 className="font-semibold text-[#0A0A0A] mb-1 leading-tight text-base"><Link href={`/book/${listing.slug}`} className="hover:text-[#C9A84C]">{listing.title}</Link></h2>
+        <h2 className="font-semibold text-[#0A0A0A] mb-1 leading-tight text-base">{listing.url ? <a href={listing.url} rel="noopener" className="hover:text-[#C9A84C]">{listing.title}</a> : <Link href={`/book/${listing.slug}`} className="hover:text-[#C9A84C]">{listing.title}</Link>}</h2>
         <p className="text-gray-500 text-xs mb-2">{listing.location}</p>
         <p className="text-sm text-gray-600 mb-4 flex-1 line-clamp-2">{listing.description}</p>
         <div className="flex items-center justify-between mb-4">
           <span className="font-bold text-[#0A0A0A]">{dollars(listing.price_cents)} <span className="font-normal text-gray-500 text-sm">/ {unitLabel(listing.price_unit)}</span></span>
           <span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-full ${listing.available ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"}`}>{listing.available ? "Available" : "Inquire"}</span>
         </div>
-        <button onClick={() => onInquire(listing)} className="w-full py-2.5 bg-[#0A0A0A] text-white text-sm font-medium hover:bg-[#0A0A0A]/85 transition-colors">Check Availability</button>
+        {listing.url ? <a href={listing.url} rel="noopener" className="block text-center w-full py-2.5 bg-[#0A0A0A] text-white text-sm font-medium hover:bg-[#0A0A0A]/85 transition-colors">See this car on CarmaCars.ca</a>
+          : <button onClick={() => onInquire(listing)} className="w-full py-2.5 bg-[#0A0A0A] text-white text-sm font-medium hover:bg-[#0A0A0A]/85 transition-colors">Check Availability</button>}
       </div>
     </div>
   )
