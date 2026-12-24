@@ -6,6 +6,7 @@ import { dollars } from '@/lib/money';
 import { bookingNote, bookingStatus, creditSet, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
 import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { door, requireStaff } from '@/server/session';
+import { StayAsks, type StaffAsks } from '@/features/portal/StayAsks';
 import { StaffCharges } from '@/features/charges/StaffCharges';
 
 type Line = { code: string; label: string; amount_cents: number };
@@ -36,12 +37,14 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const back = `/staff/requests/${r.id}`;
   const movable = ['offered', 'accepted', 'confirmed'].includes(r.status) && r.source !== 'owner' && ['admin', 'operations', 'guest_support'].includes(r.role);
   const places = movable ? (await door<Array<{ id: string; title: string; category: string; status: string; is_sample: boolean; city: string | null }>>(staff, 'staff_read', 'listings')).filter((l) => l.category === 'property' && l.status === 'live' && !l.is_sample && l.id !== r.listing.id) : [];
+  const asks = await door<StaffAsks | null>(staff, 'staff_read', 'stay_asks', { id }).catch(() => null);
   const finance = r.role === 'finance' || r.role === 'admin';
   return (<>
     <Head title={`Stay request ${r.number}`} lead={`${r.listing.title}, asked ${when(r.placed_at)}`}><Badge tone={statusTone(r.status)}>{words(r.status)}</Badge>{r.book_choice_note ? <Badge tone="gold">Asked to book instantly</Badge> : r.book_choice === 'request' ? <Badge>Chose Request to book</Badge> : null}</Head>
     {r.book_choice_note && <p className="text-sm mb-3" data-testid="asked-instant">{r.book_choice_note}</p>}
     <Flash sp={await searchParams} />
     <StaffDataChecks issues={r.data_checks} who={r.customer.name ?? 'the guest'} subject="guest" subjectId={r.customer.id} back={back} />
+    <StayAsks v={asks} back={back} may={['admin', 'guest_support', 'operations'].includes(r.role)} listingId={r.listing.id} />
     {r.conflicts.length > 0 && <Card title="These dates clash" warn>
       <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {c.from} to {c.to}</li>)}</ul>
       <p className="text-sm mt-2">Move the dates with the guest, remove the block on the <Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">calendar</Link>, or decline. A clashing stay cannot be confirmed.</p></Card>}

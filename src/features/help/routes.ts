@@ -15,7 +15,7 @@ export const STAFF: Record<string, string> = {
   'academy/[slug]': 'getting-started', owners: 'owners', 'owners/[id]': 'owners', 'owners/listing/[id]': 'owners', approvals: 'money', statements: 'statements', 'statements/[id]': 'statements',
   payouts: 'statements', expenses: 'statements', partners: 'partners', issues: 'guest-care', 'issues/[id]': 'guest-care', inbox: 'guest-care', 'inbox/[id]': 'guest-care',
   maintenance: 'upkeep', reviews: 'upkeep', turnovers: 'upkeep', 'turnovers/[id]': 'upkeep', pay: 'pay', commissions: 'pay', payroll: 'pay', company: 'pay',
-  tips: 'tips', social: 'tips', accounting: 'tips', checkins: 'checkins', 'checkins/[id]': 'checkins', 'owners/onboarding': 'owners', 'data-checks': 'owners'
+  tips: 'tips', social: 'tips', accounting: 'tips', 'house/[id]': 'guest-care', checkins: 'checkins', 'checkins/[id]': 'checkins', 'owners/onboarding': 'owners', 'data-checks': 'owners'
 };
 export const CREW: Record<string, string> = { turnovers: 'turnover', 'turnovers/[id]': 'turnover', checkins: 'checkin-visit', 'checkins/[id]': 'checkin-visit', alerts: 'getting-started', bug: 'trouble', 'bug-reports': 'trouble', guide: 'getting-started', academy: 'getting-started', 'academy/[slug]': 'getting-started', pay: 'getting-started' };
 export const ADMIN: Record<string, string> = {
@@ -23,10 +23,10 @@ export const ADMIN: Record<string, string> = {
   academy: 'academy', deck: 'getting-started', investors: 'academy', kpis: 'settings', rewards: 'settings', terms: 'terms'
 };
 export const OWNER: Record<string, string> = {
-  '': 'account', properties: 'add', 'properties/new': 'add', 'properties/[id]': 'live', 'properties/[id]/sign': 'live', 'not-yet': 'live', stays: 'stays', statements: 'money', 'statements/[id]': 'money', payouts: 'money',
+  '': 'account', properties: 'add', 'properties/new': 'add', 'properties/[id]': 'live', 'properties/[id]/sign': 'live', 'properties/[id]/guide': 'live', performance: 'money', 'not-yet': 'live', stays: 'stays', statements: 'money', 'statements/[id]': 'money', payouts: 'money',
   documents: 'agreement', updates: 'updates', profile: 'account', 'agreements/[token]': 'off'
 };
-export const GUEST: Record<string, string> = { '': 'account', 'stays/[number]': 'arrive', updates: 'account', rewards: 'rewards', notifications: 'notifications', profile: 'account', 'sign-in': 'off' };
+export const GUEST: Record<string, string> = { '': 'account', 'stays/[number]': 'arrive', 'stays/[number]/guide': 'arrive', 'house/[id]': 'arrive', updates: 'account', rewards: 'rewards', notifications: 'notifications', profile: 'account', 'sign-in': 'off' };
 
 /** The route pattern of a path inside a map: ids, numbers and tokens become their [name]. */
 function match(map: Record<string, string>, rest: string): string | null {

@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { arrivalList, stayNext, stayStep, staySteps, type StayFacts } from './stay-steps.ts';
+
+const base: StayFacts = { status: 'confirmed', check_in: '2027-01-03', check_out: '2027-01-06', paid: true, signed: true, balance_cents: 0, offer: true, id_required: true, id_status: 'approved', opens: 'Jan 1, 2027, 12:00 a.m.', details_open: false,
+  can_arrive: false, can_leave: false, can_review: false, reviewed: false, in_time: '16:00', out_time: '11:00', answer: false };
+const at = (o: Partial<StayFacts>) => ({ ...base, ...o });
+
+test('each status stands on its step', () => {
+  const want: Array<[Partial<StayFacts>, string | null]> = [[{ status: 'requested' }, 'request'], [{ status: 'offered' }, 'offer'], [{ status: 'accepted' }, 'pay'], [{ id_status: null }, 'id'], [{}, 'check_in'], [{ status: 'checked_in' }, 'stay'], [{ status: 'checked_in', can_leave: true }, 'check_out'], [{ status: 'completed' }, 'review'], [{ status: 'cancelled' }, null]];
+  for (const [o, k] of want) assert.equal(stayStep(at(o)), k);
+  assert.deepEqual(staySteps(at({ status: 'accepted' })).map((s) => s.state), ['done', 'done', 'done', 'now', 'later', 'later', 'later', 'later', 'later']);
+  assert.equal(staySteps(at({ id_required: false, id_status: null })).some((s) => s.key === 'id'), false);
+  assert.ok(staySteps(at({ status: 'completed', reviewed: true })).every((s) => s.state === 'done'));
+});
+test('one next thing, money and answers first, times as people read them', () => {
+  assert.equal(stayNext(at({ status: 'offered' })).go, 'offer');
+  assert.match(stayNext(at({ balance_cents: 123456 })).title, /^\$1,234\.56 is left/);
+  assert.equal(stayNext(at({ answer: true, balance_cents: 5 })).go, 'change');
+  assert.match(stayNext(at({})).body, /from 4:00 p\.m\. on Jan 3, 2027\. From/);
+  assert.equal(stayNext(at({ id_status: 'submitted' })).go, null);
+  assert.equal(stayNext(at({ can_arrive: true })).go, 'arrive');
+});
+test('the arrival list is for a confirmed stay', () => {
+  assert.deepEqual(arrivalList(at({ id_status: null }), { has_phone: true, has_second_contact: false }).map((i) => i.done), [true, false, true, false, false]);
+  assert.equal(arrivalList(at({ status: 'checked_in' }), { has_phone: true, has_second_contact: true }).length, 0);
+});

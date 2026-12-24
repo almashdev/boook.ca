@@ -1,12 +1,16 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { dollars } from '@/lib/money';
-import { rpc } from '@/lib/db/repo';
+import { DbRefusal, rpc } from '@/lib/db/repo';
 import { askCancel, checkinPick, secondContact } from '@/server/actions/guest';
 import { requireGuest } from '@/server/guest';
 import { STATUS_WORDS } from '@/features/site/stay-words';
 import { dayClock } from '@/lib/clock';
-import { StayExtras, type StayMore, type StayOps } from '@/features/site/StayExtras';
+import { clock12, day, dayRange } from '@/lib/dates';
+import { arrivalList, stayNext, staySteps, type StayFacts } from '@/lib/stay-steps';
+import { ArrivalList, ChangeStay, NextCard, StepBar, type ExtendQuote, type Plan } from '@/features/site/StayPlan';
+import { Fold } from '@/features/site/Fold';
+import { StayExtras, StayTalk, type StayMore, type StayOps } from '@/features/site/StayExtras';
 import { SaidOnce } from '@almash/kit/ui/said';
 
 export const metadata = { title: 'Your stay', robots: { index: false, follow: false } };
@@ -21,77 +25,91 @@ const at = (iso: string) => dayClock(iso);
 type Checkin = { settings: { enabled: boolean; interval_days: number }; visits: Array<{ id: string; seq: number; status: string; due_on: string; slot_at: string | null; done_at: string | null }>;
   next: { id: string; seq: number; status: string; due_on: string; slot_at: string | null; slots: string[] } | null };
 
-// One stay for its guest. The address and the way in appear here only for a signed, paid stay inside the check-in
-// window; they are never kept on the device.
-export default async function StayPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ error?: string; ok?: string; reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string }> }) {
+// One stay for its guest: the steps and the one next thing first, then what is needed now, then the rest closed until
+// asked for. The address and the way in appear here only for a signed, paid stay inside the check-in window; they are
+// never kept on the device.
+export default async function StayPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ error?: string; ok?: string; asked?: string; extend?: string; reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string }> }) {
   const { number } = await params; const sp = await searchParams;
   if (!/^BK-\d{4,9}$/.test(number)) notFound();
   const g = await requireGuest(`/account/stays/${number}`);
-  const [s, ops, more] = await Promise.all([rpc<Stay | null>('account_stay', { p_session: g.session, p_number: number }), rpc<StayOps | null>('account_stay_ops', { p_session: g.session, p_number: number }).catch(() => null),
-    rpc<StayMore | null>('account_stay_more', { p_session: g.session, p_number: number }).catch(() => null)]);
-  const ci = ['confirmed', 'checked_in'].includes(s?.status ?? '') ? await rpc<Checkin | null>('account_checkin', { p_session: g.session, p_number: number }).catch(() => null) : null;
+  const me = { p_session: g.session, p_number: number };
+  const [s, ops, more, plan] = await Promise.all([rpc<Stay | null>('account_stay', me), rpc<StayOps | null>('account_stay_ops', me).catch(() => null), rpc<StayMore | null>('account_stay_more', me).catch(() => null), rpc<Plan | null>('account_stay_plan', me).catch(() => null)]);
+  const ci = ['confirmed', 'checked_in'].includes(s?.status ?? '') ? await rpc<Checkin | null>('account_checkin', me).catch(() => null) : null;
   if (!s) notFound();
+  const want = plan?.can_ask && /^\d{4}-\d{2}-\d{2}$/.test(sp.extend ?? '') ? sp.extend! : null;
+  const q = want ? await rpc<ExtendQuote>('account_extend_quote', { ...me, p_out: want }).then((quote) => ({ quote, error: null }), (e) => { if (e instanceof DbRefusal) return { quote: null, error: e.message }; throw e; }) : { quote: null, error: null };
   const open = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(s.status);
+  const token = plan?.offer_token ?? s.offer?.token ?? null;
+  const facts: StayFacts = { status: s.status, check_in: s.check_in, check_out: s.check_out, paid: !!s.paid_at, signed: !!s.signed_at, balance_cents: plan?.balance_cents ?? 0, offer: !!token, id_required: ops?.id_required ?? false, id_status: ops?.id_status ?? null,
+    opens: at(s.checkin_opens_at), details_open: !!s.checkin, can_arrive: !!(more?.self_check && more.can_arrive), can_leave: !!(more?.self_check && more.can_leave), can_review: !!more?.can_review, reviewed: plan?.reviewed ?? !!more?.review,
+    in_time: plan?.in_time ?? s.listing.check_in_time, out_time: plan?.out_time ?? s.listing.check_out_time, answer: !!plan?.asks.some((a) => a.status === 'approved') };
   return (
     <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
       <p className="text-sm mb-2"><Link href="/account" className="underline">Your stays</Link> / {s.number}</p>
       <h1 className="text-3xl font-bold text-[#0A0A0A] mb-1">{s.listing.title}</h1>
-      <p className="text-gray-700 mb-1">{s.listing.location}. {s.check_in} to {s.check_out}, {s.guests} guest{s.guests === 1 ? '' : 's'}.</p>
-      <p className="font-semibold mb-6">{STATUS_WORDS[s.status] ?? s.status}</p>
+      <p className="text-gray-700 mb-1">{s.listing.location}. {dayRange(s.check_in, s.check_out)}, {s.guests} guest{s.guests === 1 ? '' : 's'}.</p>
+      <p className="font-semibold mb-4">{STATUS_WORDS[s.status] ?? s.status}</p>
       {sp.error && <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm">{sp.error}</p>}
       {sp.ok && <SaidOnce text="Saved." params={['ok']} />}
-      {s.offer && ['offered', 'accepted'].includes(s.status) && <p className="mb-6"><Link href={`/offer/${s.offer.token}`} className="inline-block px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">{s.status === 'offered' ? 'See the offer, sign and pay' : 'Pay to confirm'}</Link></p>}
+      {sp.asked && <SaidOnce text="Sent. Our team answers here and by email." params={['asked']} />}
+      <StepBar steps={staySteps(facts)} />
+      <NextCard next={stayNext(facts)} number={s.number} token={token} />
 
       {['confirmed', 'checked_in'].includes(s.status) && (
-        <section className="bg-white border border-[#0A0A0A] p-5 mb-6" aria-labelledby="checkin" data-guide="stay-checkin"><h2 id="checkin" className="text-xl font-bold mb-3">Check-in details</h2>
+        <section id="checkin" className="bg-white border border-gray-200 p-5 mb-3 scroll-mt-28" aria-labelledby="checkin-h" data-guide="stay-checkin"><h2 id="checkin-h" className="text-lg font-bold mb-2">Check-in details</h2>
           {s.checkin ? (
             <dl className="text-sm divide-y divide-gray-100" data-private="checkin">
-              {([['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', s.checkin.check_in_time], ['Check-out by', s.checkin.check_out_time]] as Array<[string, string | null]>)
+              {([['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', clock12(s.checkin.check_in_time)], ['Check-out by', clock12(s.checkin.check_out_time)]] as Array<[string, string | null]>)
                 .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium text-right whitespace-pre-line">{v}</dd></div>)}
-            </dl>) : <p className="text-sm text-gray-700">The address and how to get in appear here and arrive by email from {at(s.checkin_opens_at)}.</p>}
-          <p className="text-sm mt-3"><a href={`/api/booking-ics/${s.token}`} className="underline">Add the stay to my calendar</a></p>
+            </dl>) : <p className="text-sm text-gray-700">The address and how to get in appear here and arrive by email from {at(s.checkin_opens_at)}<br />Check-in from {clock12(facts.in_time)}, check-out by {clock12(facts.out_time)}</p>}
+          <p className="text-sm mt-3 flex flex-wrap gap-x-5 gap-y-2">{plan?.guide && <Link href={`/account/stays/${s.number}/guide`} className="underline font-semibold">Open the house guide (wifi, heating, garbage day)</Link>}<a href={`/api/booking-ics/${s.token}`} className="underline">Add the stay to my calendar</a></p>
         </section>)}
+      {plan && <ArrivalList items={arrivalList(facts, plan)} token={token} />}
+
+      <StayExtras number={s.number} ops={ops} more={more} sp={sp} />
+      {plan && <ChangeStay number={s.number} plan={plan} checkIn={s.check_in} checkOut={s.check_out} quote={q.quote} quoteError={q.error} want={want} />}
 
       {ci && ci.visits.length > 0 && (
-        <section className="bg-white border border-gray-200 p-5 mb-6" aria-labelledby="visits" data-guide="stay-checkin-visit"><h2 id="visits" className="text-xl font-bold mb-1">Monthly check-in</h2>
+        <Fold id="visits" title="Monthly check-in" hint={ci.next?.slot_at ? `Booked: ${at(ci.next.slot_at)}` : ci.next ? `Due around ${day(ci.next.due_on)}` : undefined} open={!!ci.next && !ci.next.slot_at && ci.next.slots.length > 0} guide="stay-checkin-visit">
           <p className="text-sm text-gray-700 mb-3">You are with us a while, so our team looks in about every {ci.settings.interval_days} days to check all is well and fix anything that needs it. It takes about 15 minutes and costs nothing.</p>
           {ci.next && (ci.next.slot_at
-            ? <p className="text-sm mb-3"><strong>Booked:</strong> {at(ci.next.slot_at)}. You can change it below.</p>
-            : <p className="text-sm mb-3">Your next check-in is due around {ci.next.due_on}. Pick a time that suits you.</p>)}
+            ? <p className="text-sm mb-3"><strong>Booked:</strong> {at(ci.next.slot_at)} (you can change it below)</p>
+            : <p className="text-sm mb-3">Your next check-in is due around {day(ci.next.due_on)}. Pick a time that suits you.</p>)}
           {ci.next && ci.next.slots.length > 0 && <form action={checkinPick} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="number" value={s.number} /><input type="hidden" name="visit" value={ci.next.id} />
-            <label className="text-sm" htmlFor="ci-at">A time<select id="ci-at" name="at" defaultValue={ci.next.slot_at ?? ci.next.slots[0]} className="block border border-gray-300 p-2 text-sm">{ci.next.slots.map((t) => <option key={t} value={t}>{at(t)}</option>)}</select></label>
-            <button className="px-4 py-2 bg-[#0A0A0A] text-white text-sm font-medium">{ci.next.slot_at ? 'Change the time' : 'Book this time'}</button></form>}
+            <label className="text-sm" htmlFor="ci-at">A time<select id="ci-at" name="at" defaultValue={ci.next.slot_at ?? ci.next.slots[0]} className="block border border-gray-300 p-2 text-base min-h-11">{ci.next.slots.map((t) => <option key={t} value={t}>{at(t)}</option>)}</select></label>
+            <button className="px-4 py-2 min-h-11 bg-[#0A0A0A] text-white text-sm font-medium">{ci.next.slot_at ? 'Change the time' : 'Book this time'}</button></form>}
           {ci.next && ci.next.slots.length === 0 && <p className="text-sm text-gray-700">Times open five days before the visit is due. Reply to our email if you would like another day.</p>}
           {ci.visits.some((v) => v.status === 'done') && <p className="text-sm text-gray-600 mt-3">Done: {ci.visits.filter((v) => v.status === 'done').map((v) => at(v.done_at!)).join(', ')}.</p>}
-        </section>)}
+        </Fold>)}
+      <StayTalk number={s.number} status={s.status} more={more} sp={sp} />
 
-      <StayExtras number={s.number} status={s.status} ops={ops} more={more} sp={sp} />
-
-      {s.offer && <section className="bg-white border border-gray-200 p-5 mb-6" data-guide="stay-payments"><h2 className="text-xl font-bold mb-3">Price and payments</h2>
+      {s.offer && <Fold id="payments" title="Price and payments" hint={`Total ${dollars(s.offer.total_cents, true)}, received ${dollars(s.paid_cents, true)}`} guide="stay-payments">
         <dl className="text-sm divide-y divide-gray-100">{s.offer.quote.lines.map((l) => <div key={l.code + l.label} className="py-2 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}
           <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Total</dt><dd className="font-bold">{dollars(s.offer.total_cents, true)}</dd></div>
-          <div className="py-2 flex justify-between gap-4"><dt>Received</dt><dd className="font-medium">{dollars(s.paid_cents, true)}</dd></div></dl>
-        {s.payments.length > 0 && <><h3 className="font-semibold mt-4 mb-1">Receipts</h3><ul className="text-sm divide-y divide-gray-100">{s.payments.map((p) => <li key={p.at + p.kind} className="py-2 flex justify-between gap-4"><span>{KIND[p.kind] ?? p.kind}, {at(p.at)}{p.status !== 'succeeded' ? `, ${p.status}` : ''}</span><span className="font-medium">{p.kind === 'refund' ? '-' : ''}{dollars(p.amount_cents, true)}</span></li>)}</ul></>}
-      </section>}
+          <div className="py-2 flex justify-between gap-4"><dt>Received</dt><dd className="font-medium">{dollars(s.paid_cents, true)}</dd></div>
+          {facts.balance_cents > 0 && <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Left to pay</dt><dd className="font-bold">{dollars(facts.balance_cents, true)}</dd></div>}</dl>
+        {s.payments.length > 0 && <><h3 className="font-semibold mt-4 mb-1">Payments</h3><ul className="text-sm divide-y divide-gray-100">{s.payments.map((p) => <li key={p.at + p.kind} className="py-2 flex justify-between gap-4"><span>{KIND[p.kind] ?? p.kind}, {at(p.at)}{p.status !== 'succeeded' ? `, ${p.status}` : ''}</span><span className="font-medium">{p.kind === 'refund' ? '-' : ''}{dollars(p.amount_cents, true)}</span></li>)}</ul></>}
+        {s.payments.some((p) => p.status === 'succeeded' && p.kind !== 'deposit_hold') && <p className="mt-3 text-sm"><a href={`/account/stays/${s.number}/receipt`} className="underline">Download my receipt (PDF)</a></p>}
+      </Fold>}
 
-      {s.agreement && <section className="bg-white border border-gray-200 p-5 mb-6"><h2 className="text-xl font-bold mb-1">Your signed agreement</h2>
-        <p className="text-sm text-gray-600 mb-3">Signed by {s.agreement.signer_name} on {at(s.agreement.signed_at)}.</p>
-        <details><summary className="cursor-pointer underline text-sm">Read it</summary><div className="mt-3 border border-gray-200 p-4 text-sm whitespace-pre-line leading-relaxed">{s.agreement.document}</div></details></section>}
+      {s.agreement && <Fold id="agreement" title="Your signed agreement" hint={`Signed by ${s.agreement.signer_name} on ${at(s.agreement.signed_at)}`}>
+        <p className="text-sm mb-3"><a href={`/account/stays/${s.number}/agreement`} className="underline">Download it (PDF)</a></p>
+        <div className="border border-gray-200 p-4 text-sm whitespace-pre-line leading-relaxed max-h-96 overflow-y-auto" tabIndex={0}>{s.agreement.document}</div></Fold>}
 
-      {open && <section className="bg-white border border-gray-200 p-5 mb-6"><h2 className="text-xl font-bold mb-1">A second contact</h2>
+      {open && <Fold id="contact" title="A second contact" hint={s.secondary_contact?.name ? s.secondary_contact.name : 'Someone we may call if we cannot reach you'}>
         <p className="text-sm text-gray-600 mb-3">Someone we may call about this stay if we cannot reach you. Optional.</p>
         <form action={secondContact} className="grid sm:grid-cols-3 gap-2 items-end"><input type="hidden" name="number" value={s.number} />
-          <label className="text-sm" htmlFor="sc-name">Name<input id="sc-name" name="name" defaultValue={s.secondary_contact?.name ?? ''} maxLength={120} className="block w-full border border-gray-300 p-2 mt-1" /></label>
-          <label className="text-sm" htmlFor="sc-phone">Phone<input id="sc-phone" name="phone" type="tel" defaultValue={s.secondary_contact?.phone ?? ''} className="block w-full border border-gray-300 p-2 mt-1" /></label>
-          <button className="px-4 py-2 border border-[#0A0A0A] text-sm font-medium">Save</button></form></section>}
+          <label className="text-sm" htmlFor="sc-name">Name<input id="sc-name" name="name" defaultValue={s.secondary_contact?.name ?? ''} maxLength={120} className="block w-full border border-gray-300 p-2 mt-1 text-base" /></label>
+          <label className="text-sm" htmlFor="sc-phone">Phone<input id="sc-phone" name="phone" type="tel" defaultValue={s.secondary_contact?.phone ?? ''} className="block w-full border border-gray-300 p-2 mt-1 text-base" /></label>
+          <button className="px-4 py-2 min-h-11 border border-[#0A0A0A] text-sm font-medium">Save</button></form></Fold>}
 
-      {open && <section className="bg-white border border-gray-200 p-5"><h2 className="text-xl font-bold mb-1">Cancel this stay</h2>
+      {open && <Fold id="cancel" title="Cancel this stay" hint={s.cancel_asked ? 'We have your request' : undefined}>
         {s.cancel_asked ? <p className="text-sm">We have your request to cancel. A person on our team will confirm it by email.</p> : (<>
           <p className="text-sm text-gray-700 mb-3">{s.paid_cents > 0 ? `Check-in is ${s.cancel.days_before} days away. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you: ${dollars(s.cancel.refund_cents, true)}.` : 'Nothing has been charged. Cancelling is free.'}</p>
           <form action={askCancel} className="grid gap-2"><input type="hidden" name="number" value={s.number} />
-            <label className="text-sm" htmlFor="reason">Reason (optional)<input id="reason" name="reason" maxLength={300} className="block w-full border border-gray-300 p-2 mt-1" /></label>
-            <div><button className="px-4 py-2 border border-red-600 text-red-700 text-sm font-medium">Ask to cancel</button></div></form></>)}
-      </section>}
+            <label className="text-sm" htmlFor="reason">Reason (optional)<input id="reason" name="reason" maxLength={300} className="block w-full border border-gray-300 p-2 mt-1 text-base" /></label>
+            <div><button className="px-4 py-2 min-h-11 border border-red-600 text-red-700 text-sm font-medium">Ask to cancel</button></div></form></>)}
+      </Fold>}
     </div></div>
   );
 }

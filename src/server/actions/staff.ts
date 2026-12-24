@@ -293,3 +293,7 @@ export async function dataCheckAnswer(f: FormData) {
   return run(f, 'staff_do', 'data_check_answer', { key: s(f, 'key'), subject_id: s(f, 'subject_id'), answer: s(f, 'answer'), reason: s(f, 'reason') });
 }
 export async function dataCheckRemind(f: FormData) { return run(f, 'staff_do', 'data_check_remind', { subject: s(f, 'subject'), subject_id: s(f, 'subject_id') }); }
+
+// ---------------------------------------------------------------- what a guest asked to change, and the house guide (0103)
+export async function stayAskAnswer(f: FormData) { return run(f, 'staff_do', 'stay_ask', { ask_id: s(f, 'ask_id'), action: s(f, 'action'), amount: s(f, 'amount'), note: s(f, 'note') }); }
+export async function houseGuideSave(f: FormData) { return run(f, 'staff_do', 'house_guide', { listing_id: s(f, 'listing_id'), ...Object.fromEntries(['wifi_name', 'wifi_password', 'parking', 'heating', 'garbage', 'appliances', 'shutoffs', 'nearby'].map((k) => [k, s(f, k)])) }); }

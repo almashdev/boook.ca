@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { GuestGuide } from '@/features/guide-me/Help';
 import { dollars } from '@/lib/money';
+import { dayRange } from '@/lib/dates';
 import { rpc } from '@/lib/db/repo';
 import { deleteAccount, signOut } from '@/server/actions/guest';
 import { requireGuest } from '@/server/guest';
@@ -25,7 +26,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <ul className="grid gap-3">{stays.map((s) => (
           <li key={s.number} className="bg-white border border-gray-200 p-4 flex flex-wrap items-center justify-between gap-3">
             <div><p className="font-semibold"><Link href={`/account/stays/${s.number}`} className="underline" data-guide="stay-open">{s.listing}</Link></p>
-              <p className="text-sm text-gray-600">{s.check_in} to {s.check_out}, {s.guests} guest{s.guests === 1 ? '' : 's'}, {dollars(s.total_cents, true)}</p>
+              <p className="text-sm text-gray-600">{dayRange(s.check_in, s.check_out)}, {s.guests} guest{s.guests === 1 ? '' : 's'}, {dollars(s.total_cents, true)}</p>
               <p className="text-sm font-medium mt-1">{STATUS_WORDS[s.status] ?? s.status}</p></div>
             {s.offer_token && ['offered', 'accepted'].includes(s.status) ? <Link href={`/offer/${s.offer_token}`} className="px-4 py-2 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">{s.status === 'offered' ? 'Sign and pay' : 'Pay now'}</Link>
               : <Link href={`/account/stays/${s.number}`} className="px-4 py-2 border border-[#0A0A0A] text-sm font-medium">Open</Link>}

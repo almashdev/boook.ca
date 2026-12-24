@@ -3,6 +3,7 @@ import { dayClock } from '@/lib/clock';
 import { chatSend, claimAnswer, reviewSubmit, selfCheck } from '@/server/actions/guest';
 import { ArrivalPhotos, GuestCharges, TipBox, type Tip } from '@/features/charges/GuestCharges';
 import type { Charge } from '@/features/charges/types';
+import { Fold } from './Fold';
 
 // The parts of a guest's stay page for the stay itself and after it: the photo ID, arriving and leaving, problems,
 // messages with our team, charges and claims after the stay, and the review. The database decides what is open.
@@ -16,7 +17,7 @@ export interface StayMore {
 }
 type Sp = { reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string };
 const box = 'bg-white border border-gray-200 p-5 mb-6';
-const field = 'block w-full border border-gray-300 p-2 mt-1';
+const field = 'block w-full border border-gray-300 p-2 mt-1 text-base';
 const btn = 'btn btn--ghost rounded-none! px-4 py-2 border border-[#0A0A0A] text-sm font-medium';
 const gold = 'px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold';
 const ISSUE = [['access', 'I cannot get in'], ['heating_cooling', 'Heating or cooling'], ['plumbing', 'Water or plumbing'], ['safety', 'Safety'], ['appliance', 'An appliance is not working'], ['wifi', 'Wifi'],
@@ -26,11 +27,11 @@ const Stars = ({ name, label, required }: { name: string; label: string; require
   <fieldset className="mb-3"><legend className="text-sm font-medium">{label}{required ? '' : ' (optional)'}</legend>
     <div className="flex gap-3 mt-1">{[1, 2, 3, 4, 5].map((n) => <label key={n} className="text-sm flex items-center gap-1"><input type="radio" name={name} value={n} required={required} /> {n}</label>)}</div></fieldset>);
 
-export function StayExtras({ number, status, ops, more, sp }: { number: string; status: string; ops: StayOps | null; more: StayMore | null; sp: Sp }) {
+export function StayExtras({ number, ops, more, sp }: { number: string; ops: StayOps | null; more: StayMore | null; sp: Sp }) {
   if (!more) return null;
   const idOpen = ops && ops.id_required && ops.id_status !== 'approved';
   return (<>
-    {idOpen && <section id="guest-id" className={box} aria-labelledby="id-h"><h2 id="id-h" className="text-xl font-bold mb-1">Your photo ID</h2>
+    {idOpen && <section id="guest-id" className={`${box} scroll-mt-28`} aria-labelledby="id-h"><h2 id="id-h" className="text-xl font-bold mb-1">Your photo ID</h2>
       {ops!.id_status === 'submitted' ? <p className="text-sm">We have your ID and check it shortly. The address and how to get in open here once it is approved.</p> : (<>
         <p className="text-sm text-gray-700 mb-3">Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</p>
         {ops!.id_status === 'rejected' && ops!.id_reason && <p role="alert" className="mb-3 border-l-4 border-red-600 bg-white p-3 text-sm">We could not accept the last one: {ops!.id_reason}</p>}
@@ -40,41 +41,12 @@ export function StayExtras({ number, status, ops, more, sp }: { number: string; 
           <button className={btn}>Send my ID</button></form></>)}
     </section>}
 
-    {more.self_check && (more.can_arrive || more.can_leave) && <section className={box} aria-labelledby="arrive-h"><h2 id="arrive-h" className="text-xl font-bold mb-1">{more.can_leave ? 'Leaving' : 'Arriving'}</h2>
-      {more.can_arrive && <><p className="text-sm text-gray-700 mb-3">When you are inside, press the button so we know you arrived safely. If anything is not right when you walk in, report it below before you unpack: it keeps your deposit safe.</p>
-        <form action={selfCheck}><input type="hidden" name="number" value={number} /><input type="hidden" name="step" value="in" /><button className={gold}>I have arrived</button></form></>}
-      {more.can_leave && <><p className="text-sm text-gray-700 mb-3">Leaving? Close the windows, leave the keys as you found them, lock the door, then press the button. Our crew checks the place next and the deposit hold is let go after that.</p>
+    {more.self_check && more.can_leave && <section id="leave" className={`${box} scroll-mt-28`} aria-labelledby="leave-h"><h2 id="leave-h" className="text-xl font-bold mb-1">Leaving</h2>
+      <p className="text-sm text-gray-700 mb-3">Leaving? Close the windows, leave the keys as you found them, lock the door, then press the button. Our crew checks the place next and the deposit hold is let go after that.</p>
         <form action={selfCheck} className="grid gap-2"><input type="hidden" name="number" value={number} /><input type="hidden" name="step" value="out" />
           <label className="text-sm" htmlFor="leave-note">Anything we should know (optional)<input id="leave-note" name="note" maxLength={200} className={field} /></label>
-          <div><button className={gold}>I have left</button></div></form></>}
+          <div><button className={gold}>I have left</button></div></form>
     </section>}
-
-    {(more.can_report || more.issues.length > 0) && <section id="issues" className={box} aria-labelledby="issues-h"><h2 id="issues-h" className="text-xl font-bold mb-1">Report a problem</h2>
-      {sp.reported && <p role="status" className="mb-3 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">We have your report. A person on our team answers here and by email.</p>}
-      {more.issues.length > 0 && <ul className="divide-y divide-gray-100 text-sm mb-4">{more.issues.map((i) => <li key={i.id} className="py-3">
-        <p className="font-semibold">{i.label}{i.urgent ? ' (urgent)' : ''}: {i.status === 'resolved' ? 'fixed' : i.status === 'working' ? 'we are on it' : 'sent'}</p>
-        <p className="text-gray-700 whitespace-pre-line">{i.body}</p>{i.reply && <p className="mt-1 border-l-2 border-[#C9A84C] pl-3">BOOOK: {i.reply}</p>}<p className="text-xs text-gray-500 mt-1">{dayClock(i.at)}</p></li>)}</ul>}
-      {more.can_report && <form action="/api/account/issue" method="post" encType="multipart/form-data" className="grid gap-2"><input type="hidden" name="number" value={number} />
-        <label className="text-sm">What is it about<select name="category" required className={field}><option value="">Pick one</option>{ISSUE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-        <label className="text-sm">What is wrong<textarea name="body" required minLength={5} maxLength={2000} rows={3} className={field} /></label>
-        <label className="text-sm">Photos (up to 6, optional)<input name="photos" type="file" accept="image/jpeg,image/png" multiple capture="environment" className={field} /></label>
-        <label className="text-sm flex items-center gap-2"><input type="checkbox" name="on_arrival" /> It was like this when I arrived</label>
-        <label className="text-sm flex items-center gap-2"><input type="checkbox" name="urgent" /> It is urgent: I cannot stay like this</label>
-        <p className="text-xs text-gray-600">Someone is hurt or there is a fire or a gas smell? Call 911 first, then tell us.</p>
-        <div><button className={btn}>Send the report</button></div></form>}
-    </section>}
-
-    {['offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed'].includes(status) && <section id="messages" className={box} aria-labelledby="msg-h"><h2 id="msg-h" className="text-xl font-bold mb-1">Messages</h2>
-      <p className="text-sm text-gray-700 mb-3">Write to our team about this stay. We answer here and by email.</p>
-      {more.chat && more.chat.messages.length > 0 && <ol className="space-y-2 text-sm mb-3">{more.chat.messages.map((m, i) => <li key={i} className={m.author === 'guest' ? 'text-right' : ''}>
-        <span className={`inline-block max-w-[85%] px-3 py-2 text-left whitespace-pre-line ${m.author === 'guest' ? 'bg-[#F5F3F0]' : 'bg-[#0A0A0A] text-white'}`}>{m.body}</span>
-        <span className="block text-xs text-gray-500 mt-1">{m.author === 'staff' ? `${m.by ?? 'BOOOK'}, ` : ''}{dayClock(m.at)}</span></li>)}</ol>}
-      {sp.sent && <p role="status" className="mb-3 text-sm">Sent. We answer shortly.</p>}
-      <form action={chatSend} className="grid gap-2"><input type="hidden" name="number" value={number} />
-        <label className="text-sm" htmlFor="msg">Your message<textarea id="msg" name="body" required maxLength={2000} rows={2} className={field} /></label>
-        <div><button className={btn}>Send</button></div></form>
-    </section>}
-
     {ops && <ArrivalPhotos number={number} count={ops.checkin_photos} open={ops.can_add_checkin} sp={sp} />}
     {ops && <GuestCharges number={number} charges={ops.charges} sp={sp} />}
     {ops && <TipBox number={number} tip={ops.tip} sp={sp} />}
@@ -93,7 +65,7 @@ export function StayExtras({ number, status, ops, more, sp }: { number: string; 
       </div>)}
     </section>}
 
-    {(more.can_review || more.review) && <section id="review" className={box} aria-labelledby="review-h"><h2 id="review-h" className="text-xl font-bold mb-1">Your review</h2>
+    {(more.can_review || more.review) && <section id="review" className={`${box} scroll-mt-28`} aria-labelledby="review-h"><h2 id="review-h" className="text-xl font-bold mb-1">Your review</h2>
       {more.review ? (<>
         <p className="text-sm">{sp.reviewed ? 'Thank you for your review. ' : ''}You gave {more.review.rating} of 5 stars.</p>
         {more.review.body && <p className="text-sm text-gray-700 mt-1 whitespace-pre-line">{more.review.body}</p>}
@@ -108,5 +80,38 @@ export function StayExtras({ number, status, ops, more, sp }: { number: string; 
           <p className="text-xs text-gray-600 mb-3">Your review shows on the place&apos;s page with your first name and the first letter of your last name.</p>
           <button className={gold}>Post my review</button></form>)}
     </section>}
+  </>);
+}
+
+/** Report a problem and Messages: long forms, closed until needed. */
+export function StayTalk({ number, status, more, sp }: { number: string; status: string; more: StayMore | null; sp: Sp }) {
+  if (!more) return null;
+  return (<>
+    {(more.can_report || more.issues.length > 0) && <Fold id="issues" title="Report a problem" hint={more.issues.some((i) => i.status !== 'resolved') ? 'We are on your last report' : undefined} open={!!sp.reported || more.issues.some((i) => i.status !== 'resolved')}>
+      {sp.reported && <p role="status" className="mb-3 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">We have your report. A person on our team answers here and by email.</p>}
+      {more.issues.length > 0 && <ul className="divide-y divide-gray-100 text-sm mb-4">{more.issues.map((i) => <li key={i.id} className="py-3">
+        <p className="font-semibold">{i.label}{i.urgent ? ' (urgent)' : ''}: {i.status === 'resolved' ? 'fixed' : i.status === 'working' ? 'we are on it' : 'sent'}</p>
+        <p className="text-gray-700 whitespace-pre-line">{i.body}</p>{i.reply && <p className="mt-1 border-l-2 border-[#C9A84C] pl-3">BOOOK: {i.reply}</p>}<p className="text-xs text-gray-500 mt-1">{dayClock(i.at)}</p></li>)}</ul>}
+      {more.can_report && <form action="/api/account/issue" method="post" encType="multipart/form-data" className="grid gap-2"><input type="hidden" name="number" value={number} />
+        <label className="text-sm">What is it about<select name="category" required className={field}><option value="">Pick one</option>{ISSUE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className="text-sm">What is wrong<textarea name="body" required minLength={5} maxLength={2000} rows={3} className={field} /></label>
+        <label className="text-sm">Photos (up to 6, optional)<input name="photos" type="file" accept="image/jpeg,image/png" multiple capture="environment" className={field} /></label>
+        <label className="text-sm flex items-center gap-2"><input type="checkbox" name="on_arrival" /> It was like this when I arrived</label>
+        <label className="text-sm flex items-center gap-2"><input type="checkbox" name="urgent" /> It is urgent: I cannot stay like this</label>
+        <p className="text-xs text-gray-600">Someone is hurt or there is a fire or a gas smell? Call 911 first, then tell us.</p>
+        <div><button className={btn}>Send the report</button></div></form>}
+    </Fold>}
+
+    {['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed'].includes(status) && <Fold id="messages" title="Messages" hint="Write to our team about this stay" open={!!sp.sent || more.chat?.messages.at(-1)?.author === 'staff'}>
+      <p className="text-sm text-gray-700 mb-3">Write to our team about this stay. We answer here and by email.</p>
+      {more.chat && more.chat.messages.length > 0 && <ol className="space-y-2 text-sm mb-3">{more.chat.messages.map((m, i) => <li key={i} className={m.author === 'guest' ? 'text-right' : ''}>
+        <span className={`inline-block max-w-[85%] px-3 py-2 text-left whitespace-pre-line ${m.author === 'guest' ? 'bg-[#F5F3F0]' : 'bg-[#0A0A0A] text-white'}`}>{m.body}</span>
+        <span className="block text-xs text-gray-500 mt-1">{m.author === 'staff' ? `${m.by ?? 'BOOOK'}, ` : ''}{dayClock(m.at)}</span></li>)}</ol>}
+      {sp.sent && <p role="status" className="mb-3 text-sm">Sent. We answer shortly.</p>}
+      <form action={chatSend} className="grid gap-2"><input type="hidden" name="number" value={number} />
+        <label className="text-sm" htmlFor="msg">Your message<textarea id="msg" name="body" required maxLength={2000} rows={2} className={field} /></label>
+        <div><button className={btn}>Send</button></div></form>
+    </Fold>}
+
   </>);
 }
