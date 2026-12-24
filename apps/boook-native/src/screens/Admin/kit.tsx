@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import type { AdminApi } from '../../api-admin';
-import { Badge as KitBadge, Button, Card, Empty, Field, H1, H2, Note, P, Screen, Skeleton, success, useTheme } from '../../ui';
+import { Badge as KitBadge, Button, Card, Empty, Field, H1, H2, Note, P, Screen, Skeleton, success, useTheme, PullActionsList } from '../../ui';
 import { HIT, space } from '../../theme';
 
 export { Button, Card, Empty, Field, H1, H2, Note, P, Screen, Skeleton, success, useTheme, KitBadge as Badge };

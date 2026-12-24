@@ -1,4 +1,5 @@
 // Screen logic of the flows slice: pure functions with the site's own words (no React Native import, so node --test runs them).
+import { clock } from '../../words.ts';
 import type { Card, GridPage, Listing, PriceUnit, Review, Rewards } from '../../api-flows.ts';
 
 export const dollars = (cents: number, exact = false): string => { const d = exact || cents % 100 !== 0 ? 2 : 0; return `$${(cents / 100).toLocaleString('en-CA', { maximumFractionDigits: d, minimumFractionDigits: d })}`; };
@@ -67,8 +68,8 @@ export function listingFacts(l: Listing): Array<[string, string]> {
   if (l.beds !== null) f.push(['Beds', String(l.beds)]);
   if (l.baths !== null) f.push(['Bathrooms', String(l.baths)]);
   f.push(['Guests', `Up to ${l.max_guests}`]);
-  if (l.category === 'property' && l.check_in_time) f.push(['Check-in', `From ${l.check_in_time}`]);
-  if (l.category === 'property' && l.check_out_time) f.push(['Check-out', `By ${l.check_out_time}`]);
+  if (l.category === 'property' && l.check_in_time) f.push(['Check-in', `From ${clock(l.check_in_time)}`]);
+  if (l.category === 'property' && l.check_out_time) f.push(['Check-out', `By ${clock(l.check_out_time)}`]);
   if (l.monthly_price_cents) f.push(['Monthly', `${dollars(l.monthly_price_cents)} per month`]);
   return f;
 }

@@ -144,9 +144,19 @@ export function parseAccountLink(url: string): AccountTarget | null {
   if (s[0] === 'partners' && s[1] === 'portal' && s.length === 4 && /^[0-9a-f-]{36}$/.test(s[2]!) && /^[a-f0-9]{64}$/.test(s[3]!)) return { portal: 'partner', id: s[2]!, key: s[3]! };
   return null;
 }
-/** The roles for PortalShell: everyone signed in has the guest portal; an owner the owner portal; stored investor and partner sign-ins their own. */
-export function accountRoles(o: { signedIn: boolean; owner: boolean; investor: boolean; partner: boolean }): string[] {
-  return [...(o.signedIn ? ['guest'] : []), ...(o.owner ? ['owner'] : []), ...(o.investor ? ['investor'] : []), ...(o.partner ? ['partner'] : [])];
+/** The site address of an account screen: the opposite of parseAccountLink. */
+export function accountPath(t: AccountTarget): string {
+  if (t.portal === 'partner') return `/partners/portal/${t.id}/${t.key}`;
+  if (t.portal === 'investor') return t.screen === 'link' ? `/investor/in/${t.token ?? ''}` : t.screen === 'home' ? '/investor' : `/investor/${t.screen}`;
+  if (t.portal === 'guest') return t.screen === 'stays' || t.screen === 'more' ? '/account' : t.screen === 'stay' ? `/account/stays/${t.number ?? ''}` : `/account/${t.screen}`;
+  switch (t.screen) {
+    case 'home': case 'more': return '/owner';
+    case 'statement': return `/owner/statements/${t.id ?? ''}`;
+    case 'property': return `/owner/properties/${t.id ?? ''}`;
+    case 'sign': return `/owner/properties/${t.id ?? ''}/sign`;
+    case 'new': return '/owner/properties/new';
+    default: return `/owner/${t.screen}`;
+  }
 }
 
 /** The stay as a calendar file (the site's "Add the stay to my calendar"). Dates only, so the file never carries the way in. */

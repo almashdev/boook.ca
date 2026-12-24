@@ -101,10 +101,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
       {error ? <Note kind="bad">{`${error} You can also write to ${contactEmail}.`}</Note> : missing.length > 0 ? <P quiet>{stillNeeded(missing)}</P> : null}
       <Button busy={busy} title={listing.is_sample ? 'Ask about a place like this' : priced?.instant_book ? (how === 'instant' ? 'Book instantly' : 'Request to book') : 'Send stay request'} onPress={submit} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignItems: 'center' }}>
-        <Text style={{ color: c.text2, fontSize: type.small }}>By sending you agree to our</Text>
-        <Text accessibilityRole="link" onPress={() => go('/terms')} style={{ color: c.text, textDecorationLine: 'underline', fontSize: type.small }}>Terms of Service</Text>
-        <Text style={{ color: c.text2, fontSize: type.small }}>and</Text>
-        <Text accessibilityRole="link" onPress={() => go('/privacy')} style={{ color: c.text, textDecorationLine: 'underline', fontSize: type.small }}>Privacy Policy</Text>
+        <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 22 }}>By sending you agree to our <Text accessibilityRole="link" onPress={() => go('/terms')} style={{ color: c.text, textDecorationLine: 'underline' }}>Terms of Service</Text> and <Text accessibilityRole="link" onPress={() => go('/privacy')} style={{ color: c.text, textDecorationLine: 'underline' }}>Privacy Policy</Text></Text>
       </View>
     </View>
   );

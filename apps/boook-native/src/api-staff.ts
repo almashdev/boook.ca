@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createClient, query, type Answer } from '@almash/kit/native-app/api-core';
+import { netFetch } from './net';
 import type { Doc, Val } from '../../../src/server/mobile/staff/doc';
 import type { Role } from '../../../src/server/mobile/staff/doc';
 
@@ -16,7 +17,7 @@ export async function setStaffToken(t: string | null): Promise<void> { cached = 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
 const BASE = extra.apiBase ?? 'https://boook.ca/api/m/v1';
 const BUILD = extra.build ?? 1;
-const client = createClient(BASE, BUILD, 'x-boook-build', getStaffToken);
+const client = createClient(BASE, BUILD, 'x-boook-build', getStaffToken, netFetch as never);
 
 export type StaffMenu = { id: string; name: string | null; role: Role; tabs: Array<{ id: string; label: string; path: string }>; more: Array<{ label: string; path: string }>; grace: boolean; step_up_ok: boolean };
 export type ActResult = { go?: string; call_url?: string };
@@ -35,7 +36,7 @@ export const staffApi = {
     f.append('id', id); if (damage) f.append('kind', 'damage_photo');
     for (const p of files) f.append('photos', { uri: p.uri, name: p.name, type: p.type } as unknown as Blob);
     try {
-      const r = await fetch(`${BASE}/staff/upload${query({ kind })}`, { method: 'POST', headers: { authorization: `Bearer ${token ?? ''}`, 'x-boook-build': String(BUILD) }, body: f });
+      const r = await netFetch(`${BASE}/staff/upload${query({ kind })}`, { method: 'POST', headers: { authorization: `Bearer ${token ?? ''}`, 'x-boook-build': String(BUILD) }, body: f });
       return (await r.json()) as Answer<{ added: number }>;
     } catch { return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' }; }
   },

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bodyFor, callback, firstError, goTarget, initialValues, matches, staffPathFrom } from './logic.ts';
+import { bodyFor, callback, firstError, goTarget, initialValues, matches } from './logic.ts';
 
 test('forms: required, dates, numbers and lengths are checked with the site words', () => {
   const f = [{ name: 'reason', label: 'Reason (the guest reads it)', kind: 'text' as const, required: true, min: 5 }, { name: 'amount', label: 'Amount', kind: 'number' as const, min: 0.01 }, { name: 'on', label: 'Day', kind: 'date' as const }];
@@ -24,7 +24,4 @@ test('sign-in link: only this sign-in state and a 64 hex code are accepted; staf
   assert.equal(callback(`boook://staff-signin?code=${code}&state=other`, 'abc'), null);
   assert.equal(callback(`boook://staff-signin?code=short&state=abc`, 'abc'), null);
   assert.equal(callback(`https://evil.example/staff-signin?code=${code}&state=abc`, 'abc'), null);
-  assert.equal(staffPathFrom('https://boook.ca/staff/requests/abc?x=1'), '/staff/requests/abc?x=1');
-  assert.equal(staffPathFrom('https://boook.ca/staff/app-handoff?c=1'), null);
-  assert.equal(staffPathFrom('https://evil.example/staff/requests'), null);
 });

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 import type { Act, Badge as B, Block, Field, Item } from '../../../../../src/server/mobile/staff/doc.ts';
 import { staffApi } from '../../api-staff';
-import { Badge, Button, Card, Field as Input, H2, Note, P, Row, Sheet, Pressy, useTheme } from '../../ui';
+import { DateField } from '../Flows/parts';
+import { Badge, Button, Card, Choose, Field as Input, H2, Note, P, Row, Sheet, Pressy, useTheme } from '../../ui';
 import { HIT, space } from '../../theme';
 import { CELL, firstError, goTarget, initialValues, isUpload, type Values } from './logic';
 import { pickPhotos, photosAvailable } from './photos';
@@ -15,10 +16,12 @@ function Badges({ items }: { items?: B[] }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{items.map((b, i) => <Badge key={i} kind={kind(b.tone)}>{b.t}</Badge>)}</View>;
 }
 
-/** One field: text, number, date (typed year-month-day), select (tap a choice), switch, or checks. */
+/** One field: text, number, date (a calendar), select (tap a choice), switch, or checks. */
 function FieldInput({ f, v, set, error }: { f: Field; v: Values[string]; set: (x: Values[string]) => void; error?: string | null }) {
   const { c } = useTheme();
   if (f.kind === 'switch') return <Pressy role="button" label={f.label} onPress={() => set(!(v === true))}><View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', minHeight: HIT }}><View style={{ width: 26, height: 26, borderWidth: 2, borderColor: c.ink, backgroundColor: v === true ? c.ink : 'transparent' }} /><Text style={{ color: c.text, flex: 1 }}>{f.label}</Text></View></Pressy>;
+  if (f.kind === 'date') return <View style={{ gap: space.xs }}><DateField label={f.label} value={String(v ?? '')} onChange={set} />{v && !f.required ? <Button title="No date" kind="quiet" onPress={() => set('')} /> : null}{error ? <Note kind="bad">{error}</Note> : null}</View>;
+  if (f.kind === 'select' && (f.options ?? []).length > 6) return <View style={{ gap: space.s }}><Text style={{ color: c.text2 }}>{f.label}</Text><Choose label={f.label} value={String(v ?? '')} options={f.options!.map((o): [string, string] => [o.value, o.label])} onChange={set} />{error ? <Note kind="bad">{error}</Note> : null}</View>;
   if (f.kind === 'select' || f.kind === 'checks') {
     const sel = Array.isArray(v) ? v : [String(v ?? '')];
     return (
@@ -33,7 +36,7 @@ function FieldInput({ f, v, set, error }: { f: Field; v: Values[string]; set: (x
     );
   }
   const keyboard = f.kind === 'number' ? 'decimal-pad' : f.kind === 'email' ? 'email-address' : f.kind === 'phone' ? 'phone-pad' : f.kind === 'url' ? 'url' : 'default';
-  return <Input label={f.label} value={String(v ?? '')} onChangeText={set} keyboardType={keyboard} multiline={f.kind === 'long'} autoCapitalize={f.kind === 'text' || f.kind === 'long' ? 'sentences' : 'none'} placeholder={f.hint ?? (f.kind === 'date' ? 'YYYY-MM-DD' : undefined)} maxLength={f.max && f.kind !== 'number' ? f.max : undefined} error={error ?? undefined} />;
+  return <Input label={f.label} value={String(v ?? '')} onChangeText={set} keyboardType={keyboard} multiline={f.kind === 'long'} autoCapitalize={f.kind === 'text' || f.kind === 'long' ? 'sentences' : 'none'} placeholder={f.hint} maxLength={f.max && f.kind !== 'number' ? f.max : undefined} error={error ?? undefined} />;
 }
 
 /** The fields of a form, a sheet or an inline form, with its own busy and error state. */

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Share } from 'react-native';
+import { Share } from 'react-native';
+import { openOutside } from '../../links';
 import { Button, Card, Field, H1, Note, P, Screen, Skeleton } from '../../ui';
 import type { PartnerPortalData } from '../../api-account';
 import { account } from './store';
@@ -39,7 +40,7 @@ export function PartnerPortal({ id, keyHex }: { id: string; keyHex: string }) {
       </Section>
       <Section title="Payout account">
         <P>{p.payouts_ready ? 'Ready. Approved commissions are paid to the bank account you gave our payment provider.' : "Set it up once on our payment provider's secure page. BOOOK never sees your account number."}</P>
-        {!p.payouts_ready ? <Button kind="accent" title="Set up payouts" onPress={async () => { const r = await account.partnerSetup(id, keyHex); if (r.ok) await Linking.openURL(/^https?:/.test(r.data.url) ? r.data.url : `https://boook.ca${r.data.url}`); else setM({ kind: 'bad', text: r.error }); }} /> : null}
+        {!p.payouts_ready ? <Button kind="accent" title="Set up payouts" onPress={async () => { const r = await account.partnerSetup(id, keyHex); if (r.ok) await openOutside(/^https?:/.test(r.data.url) ? r.data.url : `https://boook.ca${r.data.url}`); else setM({ kind: 'bad', text: r.error }); }} /> : null}
         <Button kind="quiet" title="Check again" onPress={() => run(() => account.partnerCheck(id, keyHex), 'Checked.', load)} />
       </Section>
       {p.updates.length > 0 ? <Section title="Updates">{p.updates.map((u, i) => <Card key={i}><P>{u.title}</P><P quiet>{u.body}</P><P quiet>{day(u.at)}</P></Card>)}</Section> : null}

@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { createAccountApi, type AccountApi } from '../../api-account';
+import { netFetch } from '../../net';
 import { getToken } from '../../session';
 import Constants from 'expo-constants';
 
@@ -16,4 +17,4 @@ export async function partnerKey(): Promise<{ id: string; key: string } | null> 
 export async function setPartnerKey(k: { id: string; key: string } | null): Promise<void> { if (k) await SecureStore.setItemAsync(PART, JSON.stringify(k), opts); else await SecureStore.deleteItemAsync(PART, opts); }
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-export const account: AccountApi = createAccountApi(extra.apiBase ?? 'https://boook.ca/api/m/v1', extra.build ?? 1, getToken, investorToken);
+export const account: AccountApi = createAccountApi(extra.apiBase ?? 'https://boook.ca/api/m/v1', extra.build ?? 1, getToken, investorToken, netFetch as never);

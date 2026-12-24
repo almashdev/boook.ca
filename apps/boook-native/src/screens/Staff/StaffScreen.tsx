@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Linking, View } from 'react-native';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import { AppState, View } from 'react-native';
+import { openOutside } from '../../links';
+import { niceDoc } from '../../words';
 import type { Act, Block, Doc } from '../../../../../src/server/mobile/staff/doc.ts';
 import { staffApi } from '../../api-staff';
-import { Badge, Button, Empty, Enter, Field, H1, Note, P, Sheet, Skeleton, Screen } from '../../ui';
+import { Badge, Button, Empty, Enter, Field, H1, Note, P, Sheet, Skeleton, Screen, PullActionsList } from '../../ui';
 import { space } from '../../theme';
 import { BlockView, type Run } from './StaffBlocks';
 import { bodyFor, matches, type Values } from './logic';
@@ -23,7 +24,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
   const load = useCallback(async () => {
     const r = await staffApi.screen(path);
     if (!live.current) return;
-    if (r.ok) { setDoc(r.data); setErr(null); }
+    if (r.ok) { setDoc(niceDoc(r.data)); setErr(null); }
     else if (r.code === 'auth') onAuth();
     else setErr({ text: r.error, code: r.code });
   }, [path, onAuth]);
@@ -42,7 +43,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
       const b = bodyFor(a, v);
       const r = await staffApi.act(b.do, b.p);
       if (r.ok) {
-        if (r.data.call_url) { setNotice('The call opens on the shared line.'); Linking.openURL(r.data.call_url).catch(() => {}); }
+        if (r.data.call_url) { setNotice('The call opens on the shared line.'); openOutside(r.data.call_url); }
         if (r.data.go) open(r.data.go); else load();
         return null;
       }

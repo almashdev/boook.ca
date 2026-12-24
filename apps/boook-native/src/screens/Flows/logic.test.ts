@@ -34,7 +34,7 @@ test('marketplace filters and tabs', () => {
 });
 test('the place details only list what the place has', () => {
   const l = { category: 'property', property_type_label: 'Condo', bedrooms: 2, beds: null, baths: 1, max_guests: 4, check_in_time: '16:00', check_out_time: null, monthly_price_cents: 300000 } as unknown as Listing;
-  assert.deepEqual(listingFacts(l), [['Type', 'Condo'], ['Bedrooms', '2'], ['Bathrooms', '1'], ['Guests', 'Up to 4'], ['Check-in', 'From 16:00'], ['Monthly', '$3,000 per month']]);
+  assert.deepEqual(listingFacts(l), [['Type', 'Condo'], ['Bedrooms', '2'], ['Bathrooms', '1'], ['Guests', 'Up to 4'], ['Check-in', 'From 4:00 p.m.'], ['Monthly', '$3,000 per month']]);
   assert.equal(reviewByline({ rating: 5, body: null, author: 'Ann', stayed_on: '2026-10-12', source: 'airbnb', reply: null, at: 'x' }), 'by Ann, stayed October 2026, from Airbnb');
 });
 test('the request page words and the offer states', () => {

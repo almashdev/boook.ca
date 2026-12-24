@@ -4,7 +4,7 @@
     "slug": "boook",
     "scheme": "boook",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "../boook/assets/icon-only.png",
     "userInterfaceStyle": "automatic",
     "splash": {
@@ -17,7 +17,8 @@
       "buildNumber": "1",
       "supportsTablet": true,
       "associatedDomains": [
-        "applinks:boook.ca"
+        "applinks:boook.ca",
+        "applinks:www.boook.ca"
       ],
       "config": {
         "usesNonExemptEncryption": false
@@ -30,7 +31,8 @@
       "googleServicesFile": "./GoogleService-Info.plist",
       "entitlements": {
         "com.apple.developer.devicecheck.appattest-environment": "production"
-      }
+      },
+      "requireFullScreen": false
     },
     "android": {
       "package": "ca.boook.app",
@@ -55,7 +57,1493 @@
           "data": [
             {
               "scheme": "https",
-              "host": "boook.ca"
+              "host": "boook.ca",
+              "path": "/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/about"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/account"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/account/notifications"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/account/profile"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/account/rewards"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/account/sign-in"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/account/updates"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/academy"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/deck"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/email"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/health"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/investors"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/kpis"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/lens"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/listings"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/logs"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/payouts"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/reply-channels"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/rewards"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/self-healing"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/seo"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/settings"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/staff"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/taxes"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/admin/terms"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/boats"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/book"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/break-glass"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/cancellation-policy"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/car-models"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/careers"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/cars"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/cars-for-rent"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/chauffeur"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/compare"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/contact"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/faq"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/for"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/guides"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/host"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/how-it-works"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/in"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/investor"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/investor/documents"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/investor/sign-in"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/investor/updates"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/link-expired"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/list-your-property"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/manage"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/notes"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/owner"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/owner/documents"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/owner/not-yet"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/owner/payouts"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/owner/profile"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/owner/statements"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/owner/stays"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/owner/updates"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/owners"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/owners/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/partners"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/partners/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/privacy"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/rentals"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/rewards"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/services"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/academy"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/accounting"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/activity"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/alerts"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/approvals"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/bug"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/bug-reports"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/calendar"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/checkins"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/commissions"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/company"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/data-checks"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/deposits"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/expenses"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/inbox"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/issues"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/leads"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/maintenance"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/money"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/now"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/owners"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/partners"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/pay"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/payouts"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/payroll"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/phone"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/referrals"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/requests"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/reviews"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/social"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/statements"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/tasks"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/tips"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/turnovers"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/unanswered"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/verify"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/visitors"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/stays"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/terms"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/tickets"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/unsubscribe"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/account-link/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/account/stays/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/admin/listings/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/boats/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/book/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/car-models/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/cars/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/chauffeur/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/compare/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/for/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/host/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/in/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/investor/in/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/manage/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/my-request/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/my-stay/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/notes/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/offer/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/owner/agreements/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/owner/properties/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/owner/statements/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/partners/portal/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/pay/card/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/pay/test/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/q/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/rentals/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/staff/academy/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/staff/checkins/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/staff/inbox/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/staff/issues/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/staff/leads/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/staff/owners/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/staff/requests/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/staff/statements/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/staff/turnovers/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/stays/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/tickets/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/about"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/account"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/account/notifications"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/account/profile"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/account/rewards"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/account/sign-in"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/account/updates"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/academy"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/deck"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/email"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/health"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/investors"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/kpis"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/lens"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/listings"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/logs"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/payouts"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/reply-channels"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/rewards"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/self-healing"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/seo"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/settings"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/staff"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/taxes"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/admin/terms"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/boats"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/book"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/break-glass"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/cancellation-policy"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/car-models"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/careers"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/cars"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/cars-for-rent"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/chauffeur"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/compare"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/contact"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/faq"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/for"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/guides"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/host"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/how-it-works"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/in"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/investor"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/investor/documents"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/investor/sign-in"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/investor/updates"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/link-expired"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/list-your-property"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/manage"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/notes"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/owner"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/owner/documents"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/owner/not-yet"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/owner/payouts"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/owner/profile"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/owner/statements"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/owner/stays"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/owner/updates"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/owners"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/owners/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/partners"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/partners/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/privacy"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/rentals"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/rewards"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/services"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/academy"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/accounting"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/activity"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/alerts"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/approvals"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/bug"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/bug-reports"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/calendar"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/checkins"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/commissions"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/company"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/data-checks"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/deposits"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/expenses"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/inbox"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/issues"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/leads"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/maintenance"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/money"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/now"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/owners"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/partners"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/pay"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/payouts"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/payroll"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/phone"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/referrals"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/requests"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/reviews"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/social"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/statements"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/tasks"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/tips"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/turnovers"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/unanswered"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/verify"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/visitors"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/stays"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/terms"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/tickets"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/unsubscribe"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/account-link/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/account/stays/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/admin/listings/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/boats/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/book/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/car-models/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/cars/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/chauffeur/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/compare/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/for/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/host/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/in/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/investor/in/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/manage/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/my-request/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/my-stay/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/notes/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/offer/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/owner/agreements/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/owner/properties/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/owner/statements/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/partners/portal/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/pay/card/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/pay/test/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/q/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/rentals/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/staff/academy/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/staff/checkins/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/staff/inbox/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/staff/issues/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/staff/leads/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/staff/owners/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/staff/requests/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/staff/statements/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/staff/turnovers/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/stays/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/tickets/"
             }
           ],
           "category": [
@@ -84,18 +1572,28 @@
       ],
       "expo-secure-store",
       [
-        "expo-notifications",
-        {
-          "color": "#C9A84C"
-        }
-      ],
-      [
         "expo-local-authentication",
         {
           "faceIDPermission": "BOOOK uses Face ID to unlock your account on this phone."
         }
       ],
-      "expo-image-picker"
+      [
+        "expo-notifications",
+        {
+          "icon": "../boook/assets/notification/drawable-xxxhdpi/ic_stat_boook.png",
+          "color": "#C9A84C",
+          "defaultChannel": "alerts"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "BOOOK reads photos you choose to attach to a stay, property or issue.",
+          "cameraPermission": "BOOOK uses the camera to take photos for your stay, property or turnover.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-web-browser"
     ],
     "extra": {
       "apiBase": "https://boook.ca/api/m/v1",

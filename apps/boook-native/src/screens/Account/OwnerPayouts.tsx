@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking } from 'react-native';
+import { openOutside } from '../../links';
 import { Button, Field, P } from '../../ui';
 import { account } from './store';
 import { KV, Page, Section, State, useAction, useLoad, useMsg } from './common';
@@ -24,7 +24,7 @@ export function OwnerPayouts() {
         </Section>
         <Section title="Payout account setup">
           <P quiet>Set up the payout account once on our payment provider&apos;s secure page. BOOOK never sees your account number there. Come back and tap Check again.</P>
-          <Button kind="quiet" title="Set up payouts" onPress={async () => { const r = await account.payoutSetup(); if (r.ok) await Linking.openURL(/^https?:/.test(r.data.url) ? r.data.url : `https://boook.ca${r.data.url}`); else setM({ kind: 'bad', text: r.error }); }} />
+          <Button kind="quiet" title="Set up payouts" onPress={async () => { const r = await account.payoutSetup(); if (r.ok) await openOutside(/^https?:/.test(r.data.url) ? r.data.url : `https://boook.ca${r.data.url}`); else setM({ kind: 'bad', text: r.error }); }} />
           <Button kind="quiet" title="Check again" onPress={() => run(() => account.payoutCheck(), 'Checked.', l.reload)} />
         </Section>
         <Section title="Payouts">

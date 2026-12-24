@@ -37,10 +37,5 @@ export function callback(url: string, state: string): { code: string } | null {
   const code = p.get('code') ?? '';
   return p.get('state') === state && /^[a-f0-9]{64}$/.test(code) ? { code } : null;
 }
-/** A site path from a universal link (https://boook.ca/staff/...) to open inside the app, or null. */
-export function staffPathFrom(url: string): string | null {
-  const m = /^https:\/\/(?:www\.)?boook\.ca(\/staff(?:\/[A-Za-z0-9\-/]*)?(?:\?[^#]*)?)/.exec(url);
-  return m && !m[1]!.startsWith('/staff/app-handoff') ? m[1]! : null;
-}
 export const CELL: Record<string, string> = { '': 'free', stay: 'open request', confirmed: 'confirmed stay', block: 'block', clash: 'clash' };
 export const isStepUp = (r: { ok: false; error: string } & { step_up?: boolean }): boolean => r.step_up === true;

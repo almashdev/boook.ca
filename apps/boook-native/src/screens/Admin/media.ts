@@ -1,4 +1,5 @@
-import { Linking } from 'react-native';
+import { openAuthSessionAsync } from 'expo-web-browser';
+import { openOutside } from '../../links';
 
 // Native pieces of two Admin flows. The native modules load on demand so a build without them says so in words.
 export type PickedPdf = { uri: string; name: string; type: 'application/pdf'; size: number | null };
@@ -24,22 +25,18 @@ export function pdfForm(fields: Record<string, string>, f: PickedPdf): FormData 
 }
 
 /**
- * Google's consent screen opens in the phone's own browser (never a page inside the app). The server's callback ends on
- * boook://admin-seo-connected?gsc=<word>; the app waits for that link, so no token ever reaches it.
+ * Google's consent screen opens in the phone's own sign-in window. The server's callback ends on
+ * boook://admin-seo-connected?gsc=<word>, which closes the window, so no token ever reaches it.
  */
 export async function connectGoogle(url: string, deepLink: string): Promise<'ok' | 'failed' | 'scope' | 'vault' | 'cancelled' | 'unavailable'> {
-  return new Promise((resolve) => {
-    const done = (v: Parameters<typeof resolve>[0]) => { sub.remove(); clearTimeout(timer); resolve(v); };
-    const sub = Linking.addEventListener('url', ({ url: u }) => {
-      if (!u.startsWith(deepLink)) return;
-      const g = /[?&]gsc=([a-z]+)/.exec(u)?.[1];
-      done(g === 'ok' || g === 'scope' || g === 'vault' ? g : 'failed');
-    });
-    const timer = setTimeout(() => done('cancelled'), 10 * 60 * 1000);
-    Linking.openURL(url).catch(() => done('unavailable'));
-  });
+  try {
+    const r = await openAuthSessionAsync(url, deepLink);
+    if (r.type !== 'success') return 'cancelled';
+    const g = /[?&]gsc=([a-z]+)/.exec(r.url)?.[1];
+    return g === 'ok' || g === 'scope' || g === 'vault' ? g : 'failed';
+  } catch { return 'unavailable'; }
 }
 /** Opens a short signed link (an investor PDF or deck) in the phone's own viewer. */
 export async function openSigned(url: string): Promise<boolean> {
-  try { await Linking.openURL(url); return true; } catch { return false; }
+  return openOutside(url);
 }

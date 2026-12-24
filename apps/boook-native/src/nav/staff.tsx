@@ -1,74 +1,72 @@
-import { adminPortal } from './admin';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
-import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
-import { staffApi, getStaffToken, setStaffToken, type StaffMenu } from '../api-staff';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { getStaffToken, setStaffToken } from '../api-staff';
 import { StaffScreen } from '../screens/Staff/StaffScreen';
 import { StaffSignIn } from '../screens/Staff/StaffSignIn';
-import { staffPathFrom } from '../screens/Staff/logic';
-import { Button, H1, Note, P, Row, Screen, Skeleton, useTheme } from '../ui';
-import { space } from '../theme';
+import { findPages, menuGroups } from '../screens/Staff/menu';
+import { Button, Card, Columns, Empty, Field, H1, Note, P, Row, Screen, useTheme, useWide } from '../ui';
+import { MODE_WORDS } from './modes';
+import { usePerson } from './person';
+import { goto, type Nav } from './router';
 
-// What App.tsx needs from the staff slice: <StaffEntry/> (the whole staff portal, with its own sign-in and tabs per role),
-// and staffLinkPath(url) to open a staff page from a link (https://boook.ca/staff/...) inside the app.
-export { staffPathFrom as staffLinkPath };
-export const STAFF_LINK_PREFIXES = ['boook://staff-signin'] as const;
+// The staff side: any staff page by its site path, behind the staff sign-in, and the grouped menu. Pages open on the app's
+// own stack, so Back, the swipe and links work the same everywhere.
 
-/** A stack of site paths inside one tab: opening a row pushes, Back pops. */
-function Stack({ root, onAuth, onStepUp }: { root: string; onAuth: () => void; onStepUp: () => Promise<boolean> }) {
-  const [stack, setStack] = useState<string[]>([root]);
-  const top = stack[stack.length - 1]!;
-  const open = useCallback((p: string) => setStack((s) => (s[s.length - 1] === p ? s : [...s, p])), []);
+/** Shows a staff or Admin page to signed-in staff, else the sign-in. A second step keeps what was typed underneath. */
+export function StaffGate({ children }: { children: (o: { onAuth: () => void; onStepUp: () => Promise<boolean> }) => ReactNode }) {
+  const p = usePerson(); const { c } = useTheme();
+  const [again, setAgain] = useState<((ok: boolean) => void) | null>(null);
+  const onAuth = useCallback(() => { setStaffToken(null).then(() => p.refresh()); }, [p]);
+  const onStepUp = useCallback(() => new Promise<boolean>((done) => setAgain(() => done)), []);
+  const end = (ok: boolean) => { again?.(ok); setAgain(null); };
+  if (!p.staff) return <SignInOrRetry />;
   return (
     <View style={{ flex: 1 }}>
-      {stack.length > 1 ? <View style={{ padding: space.s }}><Button title="Back" kind="quiet" onPress={() => setStack((s) => s.slice(0, -1))} /></View> : null}
-      <StaffScreen key={top} path={top} open={open} onAuth={onAuth} onStepUp={onStepUp} />
+      {children({ onAuth, onStepUp })}
+      {again ? <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]}><StaffSignIn again onDone={() => { p.refresh('staff').then(() => end(true)); }} onBack={() => end(false)} /></View> : null}
     </View>
   );
 }
-
-function More({ menu, onSignOut, onAuth, onStepUp }: { menu: StaffMenu; onSignOut: () => void; onAuth: () => void; onStepUp: () => Promise<boolean> }) {
-  const [path, setPath] = useState<string | null>(null);
-  if (path) return <View style={{ flex: 1 }}><View style={{ padding: space.s }}><Button title="Back to the menu" kind="quiet" onPress={() => setPath(null)} /></View><Stack key={path} root={path} onAuth={onAuth} onStepUp={onStepUp} /></View>;
-  return (
-    <Screen>
-      <H1>{menu.name ?? 'Staff'}</H1>
-      <P quiet>{menu.role.replace('_', ' ')}</P>
-      {menu.grace ? <Note kind="warn">The sign-in service is not answering. Money actions wait until it is back.</Note> : null}
-      {menu.more.filter((m) => !menu.tabs.some((t) => t.path === m.path)).map((m) => <Row key={m.path} title={m.label} onPress={() => setPath(m.path)} />)}
-      <Row title="Report a problem" onPress={() => setPath('/staff/bug')} />
-      <Button title="Sign out" kind="quiet" onPress={onSignOut} />
-    </Screen>
-  );
+function SignInOrRetry() {
+  const p = usePerson(); const [kept, setKept] = useState<boolean | null>(null);
+  useMemo(() => { getStaffToken().then((t) => setKept(!!t)); }, []);
+  // a session is on this phone but the site could not be reached: do not ask to sign in again
+  if (kept) return <Screen><Note kind="warn">No connection. Check your signal and try again.</Note><Button title="Try again" onPress={() => p.refresh('staff')} /></Screen>;
+  return <StaffSignIn onDone={() => p.refresh('staff')} />;
 }
 
-type State = 'loading' | 'out' | 'in' | 'again' | 'offline';
-export function StaffEntry({ onExit, initialPath }: { onExit?: () => void; initialPath?: string | null }): ReactNode {
-  const { c } = useTheme(); void c;
-  const [state, setState] = useState<State>('loading');
-  const [menu, setMenu] = useState<StaffMenu | null>(null);
-  const [rev, setRev] = useState(0);
-  const check = useCallback(async () => {
-    if (!(await getStaffToken())) return setState('out');
-    const m = await staffApi.menu();
-    if (m.ok) { setMenu(m.data); setState('in'); }
-    else if (m.code === 'auth') { await setStaffToken(null); setState('out'); }
-    else setState('offline');
-  }, []);
-  useEffect(() => { Promise.resolve().then(check); }, [check]);
-  const lost = useCallback(async () => { await setStaffToken(null); setMenu(null); setState('out'); }, []);
-  const signOut = useCallback(async () => { await staffApi.signOut(); await lost(); onExit?.(); }, [lost, onExit]);
-  const stepUp = useCallback(async () => { setState('again'); return false; }, []);
-  if (state === 'loading') return <Screen><Skeleton lines={4} /></Screen>;
-  if (state === 'offline') return <Screen><Note kind="warn">No connection. Check your signal and try again.</Note><Button title="Try again" onPress={check} /></Screen>;
-  if (state === 'out' || state === 'again') return <StaffSignIn again={state === 'again'} onDone={() => { setRev((r) => r + 1); check(); }} onBack={onExit} />;
-  if (!menu) return null;
-  const portal: Portal = {
-    id: 'staff', label: 'Staff', role: menu.role,
-    tabs: [
-      ...menu.tabs.map((t) => ({ id: t.id, label: t.label, render: () => <Stack key={`${t.id}-${rev}`} root={t.id === menu.tabs[0]!.id && initialPath ? initialPath : t.path} onAuth={lost} onStepUp={stepUp} /> })),
-      { id: 'more', label: 'More', render: () => <More menu={menu} onSignOut={signOut} onAuth={lost} onStepUp={stepUp} /> }
-    ]
-  };
-  return <PortalShell portals={menu.role === 'admin' ? [adminPortal, portal] : [portal]} roles={[menu.role]} />;
+export function StaffPage({ path }: { path: string }) {
+  const nav = useNavigation() as unknown as Nav;
+  const open = useCallback((to: string) => goto(nav, to), [nav]);
+  return <StaffGate>{(g) => <StaffScreen key={path} path={path} open={open} {...g} />}</StaffGate>;
+}
+
+/** The Menu tab: find box, groups that open in place, the other sides of the app, sign out. */
+export function StaffMenuTab() {
+  const p = usePerson(); const nav = useNavigation() as unknown as Nav; const { wide } = useWide();
+  const [q, setQ] = useState(''); const [open, setOpen] = useState<string | null>(null); const [reports, setReports] = useState(false);
+  const m = p.staff;
+  const groups = useMemo(() => (m ? menuGroups({ more: m.more, tabs: m.tabs, admin: m.role === 'admin' }) : []), [m]);
+  if (!m) return <SignInOrRetry />;
+  const go = (h: string) => goto(nav, h), found = findPages(groups, q), role = m.role.replace('_', ' ');
+  const small = groups.reduce((n, g) => n + g.entries.length, 0) <= 7;
+  return (
+    <Screen>
+      <H1>{m.name ?? 'Staff'}</H1>
+      <P quiet>{`${role[0]!.toUpperCase()}${role.slice(1)}`}</P>
+      {m.grace ? <Note kind="warn">The sign-in service is not answering. Money actions wait until it is back.</Note> : null}
+      {small ? <Card>{groups.flatMap((g) => g.entries).map((e) => <Row key={e.path} title={e.label} onPress={() => go(e.path)} />)}</Card> : <>
+        <Field label="Find a page" value={q} onChangeText={setQ} placeholder="For example: payouts" autoCapitalize="none" autoCorrect={false} returnKeyType="search" clearButtonMode="while-editing" />
+        {q.trim() ? (found.length ? <Card>{found.map((e) => <Row key={e.path} title={e.label} detail={e.lead} onPress={() => go(e.path)} />)}</Card> : <Empty title="Nothing matches" body="Try another word." />)
+          : <Columns>{groups.map((g) => { const on = wide || open === g.title; return <Card key={g.title}><Row icon={g.icon} title={g.title} trailing={on ? undefined : `${g.entries.length}`} onPress={wide ? undefined : () => setOpen(on ? null : g.title)} />{on ? g.entries.map((e) => <Row key={e.path} title={e.label} onPress={() => go(e.path)} />) : null}
+            {on && g.reports ? <><Row title={g.reports.title} trailing={reports ? 'Close' : `${g.reports.entries.length}`} onPress={() => setReports((v) => !v)} />{reports ? g.reports.entries.map((e) => <Row key={e.path} title={e.label} detail={e.lead} onPress={() => go(e.path)} />) : null}</> : null}</Card>; })}</Columns>}
+      </>}
+      <Card>
+        <Row icon="problem" title="Report a problem" onPress={() => go('/staff/bug')} />
+        {p.modes.filter((x) => x !== 'staff').map((x) => <Row key={x} title={`Switch to ${MODE_WORDS[x].toLowerCase()}`} onPress={() => p.setMode(x)} />)}
+        <Row icon="leave" title="Sign out" onPress={() => { p.staffOut(); }} />
+      </Card>
+    </Screen>
+  );
 }

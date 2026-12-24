@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Switch, Text, TextInput, View } from 'react-native';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
-import { Badge, Button, Card, Empty, Enter, H1, H2, Note, P, Pressy, Screen, Skeleton, success, useTheme } from '../../ui';
+import { Badge, Button, Card, Empty, Enter, H1, H2, Note, P, Pressy, PullActionsList, Screen, Skeleton, useWide, success, useTheme } from '../../ui';
 import { HIT, space } from '../../theme';
+import { nice } from '../../words';
 import { matches, type AccountTarget } from './logic';
 
 // Pieces every account screen shares: loading, error and offline states in the site's words, pull-down actions on lists,
@@ -12,7 +12,7 @@ import { matches, type AccountTarget } from './logic';
 export type Go = (t: AccountTarget) => void;
 /** What the account portals ask the app to open that belongs to other screens: an offer to sign and pay, a page of the site's own content, the places list. */
 export type Ext = { offer: (token: string) => void; open: (path: string) => void; find: () => void; signOut: () => void };
-export const NavCtx = createContext<{ go: Go; back: (() => void) | null; ext: Ext }>({ go: () => {}, back: null, ext: { offer: () => {}, open: () => {}, find: () => {}, signOut: () => {} } });
+export const NavCtx = createContext<{ go: Go; back: (() => void) | null; done?: () => void; ext: Ext }>({ go: () => {}, back: null, ext: { offer: () => {}, open: () => {}, find: () => {}, signOut: () => {} } });
 export const useNav = () => useContext(NavCtx);
 
 export type Loaded<T> = { data: T | null; err: string | null; loading: boolean; offline: boolean; reload: () => Promise<void>; set: (v: T | null) => void };
@@ -61,15 +61,9 @@ export function useAction(setMsg: (m: Msg) => void) {
 
 export function KV({ k, v }: { k: string; v: string }) {
   const { c } = useTheme();
-  return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m, paddingVertical: 2 }}><Text style={{ color: c.text2, flexShrink: 1 }}>{k}</Text><Text style={{ color: c.text, fontWeight: '600', textAlign: 'right', flexShrink: 1 }}>{v}</Text></View>;
+  return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m, paddingVertical: 2 }}><Text style={{ color: c.text2, flexShrink: 1 }}>{k}</Text><Text style={{ color: c.text, fontWeight: '600', textAlign: 'right', flexShrink: 1 }}>{nice(v)}</Text></View>;
 }
-export function Chips<T extends string>({ value, options, onChange, label }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void; label: string }) {
-  const { c } = useTheme();
-  return <View accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{options.map(([v, l]) => (
-    <Pressy key={v} role="button" label={l} onPress={() => onChange(v)}>
-      <View style={{ minHeight: HIT - 8, paddingHorizontal: space.m, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: v === value ? c.ink : c.line, backgroundColor: v === value ? c.ink : 'transparent' }}>
-        <Text style={{ color: v === value ? c.onInk : c.text, fontSize: 14, fontWeight: '600' }}>{l}</Text></View></Pressy>))}</View>;
-}
+export { Choose as Chips } from '../../ui';
 export function Stars({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
   const { c } = useTheme();
   return <View style={{ gap: 4 }}><Text style={{ color: c.text2 }}>{label}</Text><View style={{ flexDirection: 'row', gap: space.s }}>{[1, 2, 3, 4, 5].map((n) => (
@@ -89,12 +83,12 @@ export function SearchBox({ value, onChange, placeholder = 'Search' }: { value: 
 export function PullList<T>({ rows, keyOf, render, text, actions, onAction, onRefresh, emptyTitle, emptyBody, header, loading }: {
   rows: T[] | null; keyOf: (r: T) => string; render: (r: T, i: number) => ReactNode; text: (r: T) => string; actions: PullAction[]; onAction?: (id: string) => void; onRefresh: () => Promise<unknown>;
   emptyTitle: string; emptyBody?: string; header?: ReactNode; loading?: boolean }) {
+  const { columns } = useWide();
   const [q, setQ] = useState(''); const [searching, setSearching] = useState(false);
   const shown = rows ? matches(rows, q, text) : [];
   return (
-    <PullActionsList<T> data={shown} keyExtractor={keyOf} actions={actions} hasSearch onSearch={() => setSearching(true)} onRefresh={onRefresh}
+    <PullActionsList<T> columns={columns} data={shown} keyExtractor={keyOf} actions={actions} hasSearch onSearch={() => setSearching(true)} onRefresh={onRefresh}
       onAction={(id) => { if (id === 'search') setSearching(true); else onAction?.(id); }}
-      contentContainerStyle={{ padding: space.l, gap: space.m }}
       header={<View style={{ gap: space.m }}>{header}{searching ? <SearchBox value={q} onChange={setQ} /> : null}{searching ? <Button title="Close search" kind="quiet" onPress={() => { setQ(''); setSearching(false); }} /> : null}</View>}
       ListEmptyComponent={loading ? <Skeleton lines={4} /> : <Empty title={q ? 'Nothing matches' : emptyTitle} body={q ? 'Try other words.' : emptyBody} />}
       renderItem={({ item, index }) => <Enter i={index}>{render(item, index)}</Enter>} />

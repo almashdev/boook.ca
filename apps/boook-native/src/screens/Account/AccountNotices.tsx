@@ -12,11 +12,12 @@ export type DataCheck = { code: string; level: 'block' | 'warn'; title: string; 
 
 export function TermsSheet({ terms, done }: { terms: Terms | null; done: () => void }) {
   const [, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg); const { ext } = useNav();
-  if (!terms) return null;
+  const [later, setLater] = useState(false);
+  if (!terms || later) return null;
   return (
-    <Sheet open onClose={() => {}} title="We've updated our terms">
+    <Sheet open onClose={() => setLater(true)} title="We've updated our terms">
       <P>{terms.title}</P><P quiet>{terms.summary}</P>
-      <Button title="Read the full terms" kind="quiet" onPress={() => ext.open('/terms')} />
+      <Button title="Read the full terms" kind="quiet" onPress={() => { setLater(true); ext.open('/terms'); }} />
       <P quiet>{`By tapping the button you accept the updated ${terms.title}.`}</P>
       {note}
       <Button title="Accept new terms" kind="accent" busy={busy} onPress={() => run(() => api.termsAck(terms.id), 'Thank you.', done)} />

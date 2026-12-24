@@ -4,6 +4,7 @@ import { actionWords, progressWords, STATE_WORDS, waitsOn, type Track } from '@a
 import { Badge, Button, Card, Field, H2, Note, P, Screen, Skeleton, useTheme } from '../../ui';
 import { space } from '../../theme';
 import type { PropertyForm, PropertyView } from '../../api-account';
+import { DateField } from '../Flows/parts';
 import { account } from './store';
 import { addFile, type Picked } from './media';
 import { PhotoPicker } from './StayParts';
@@ -108,8 +109,8 @@ export function OwnerProperty({ id }: { id: string }) {
             {e.mine && e.id && e.from > today ? <Button kind="quiet" title="Cancel my stay" onPress={() => run(() => account.ownStayCancel(id, e.id!), 'Saved.', refresh)} /> : null}</View>))}
         {p.status === 'live' ? <>
           <H2>Block your own stay</H2><P quiet>Your own nights cost nothing and are not on your statement. Pick nights that are free.</P>
-          <Field label="First night (year-month-day)" value={own.check_in} onChangeText={(x) => setOwn({ ...own, check_in: x })} placeholder={today} maxLength={10} />
-          <Field label="Day you leave (year-month-day)" value={own.check_out} onChangeText={(x) => setOwn({ ...own, check_out: x })} maxLength={10} />
+          <View style={{ flexDirection: 'row', gap: space.m }}><DateField label="First night" value={own.check_in} min={today} onChange={(x) => setOwn({ ...own, check_in: x })} />
+          <DateField label="Day you leave" value={own.check_out} min={own.check_in || today} onChange={(x) => setOwn({ ...own, check_out: x })} /></View>
           <Field label="Guests" value={own.guests} onChangeText={(x) => setOwn({ ...own, guests: x })} keyboardType="number-pad" />
           <Button kind="quiet" title="Block my stay" busy={busy} onPress={() => { const d = checkDates(own.check_in, own.check_out); return d.ok ? run(() => account.ownStay(id, { ...own, guests: Number(own.guests) || 1 }), 'Saved.', refresh) : setM({ kind: 'bad', text: d.error }); }} /></> : null}
       </Section>
@@ -117,7 +118,7 @@ export function OwnerProperty({ id }: { id: string }) {
         <Section title="Take the property offline">
           <P quiet>For repairs, a sale or a break. An Admin answers within one business day. Stays already booked on those dates are moved to a similar place or cancelled with a full refund to the guest, and we tell you each one.</P>
           {p.offline.map((o, i) => <P key={i} quiet>{`${day(o.from)} to ${o.to ? day(o.to) : 'further notice'}: ${OWNER_WORDS[o.status] ?? o.status}${o.note ? `. ${o.note}` : ''}`}</P>)}
-          <Field label="From (year-month-day)" value={off.from} onChangeText={(x) => setOff({ ...off, from: x })} maxLength={10} /><Field label="Until (empty: until you tell us)" value={off.to} onChangeText={(x) => setOff({ ...off, to: x })} maxLength={10} />
+          <View style={{ flexDirection: 'row', gap: space.m }}><DateField label="From" value={off.from} min={today} onChange={(x) => setOff({ ...off, from: x })} /><DateField label="Until (or leave open)" value={off.to} min={off.from || today} onChange={(x) => setOff({ ...off, to: x })} /></View>
           <Field label="Why" value={off.reason} onChangeText={(x) => setOff({ ...off, reason: x })} maxLength={1000} />
           <Button kind="quiet" title="Ask to take it offline" busy={busy} onPress={() => { const d = checkOffline(off.from, off.to, off.reason); return d.ok ? run(() => account.offline(id, off), 'Asked. An Admin answers within one business day.', async () => { setOff({ from: '', to: '', reason: '' }); await refresh(); }) : setM({ kind: 'bad', text: d.error }); }} />
         </Section>) : null}

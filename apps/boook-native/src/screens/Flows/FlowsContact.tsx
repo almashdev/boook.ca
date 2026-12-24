@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { openOutside } from '../../links';
 import { Button, Card, Field, H1, H2, Note, P, Screen, success, useTheme } from '../../ui';
 import { space } from '../../theme';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
@@ -40,7 +41,7 @@ export function FlowsContact() {
       <P>BOOOK was built in Toronto by people who have managed properties and vehicles firsthand across the GTA and US markets. No outsourced ops, no middlemen.</P>
       <View style={{ gap: space.s }}>{VALUES.map((v) => <Card key={v.label}><Text style={{ color: c.text, fontWeight: '600', fontSize: 16 }}>{v.label}</Text><P quiet>{v.desc}</P></Card>)}</View>
       <H2>{"Let's talk."}</H2>
-      <Text accessibilityRole="link" onPress={() => { Linking.openURL(`mailto:${email}`).catch(() => {}); }} style={{ color: c.text, fontSize: 18, fontWeight: '500', textDecorationLine: 'underline', minHeight: 44, paddingVertical: space.s }}>{email}</Text>
+      <Text accessibilityRole="link" onPress={() => { openOutside(`mailto:${email}`); }} style={{ color: c.text, fontSize: 18, fontWeight: '500', textDecorationLine: 'underline', minHeight: 44, paddingVertical: space.s }}>{email}</Text>
       <LineButtons phone={site.data?.phone ?? null} />
       <P quiet>We respond within 2 hours during business hours.</P>
       {state === 'success' ? (

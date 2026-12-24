@@ -1,6 +1,5 @@
 import { Text } from 'react-native';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { Button, Card, Empty, Enter, H1, H2, P, Skeleton, Note, useTheme } from '../../ui';
+import { Button, Card, Empty, Enter, H1, H2, P, Skeleton, Note, useTheme, PullActionsList } from '../../ui';
 import { space } from '../../theme';
 import type { Role } from '../../api-flows';
 import { Callout, linkOut, useLoad } from './parts';

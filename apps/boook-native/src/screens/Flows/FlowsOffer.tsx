@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking } from 'react-native';
+import { openOutside } from '../../links';
 import { Button, Card, Field, H1, H2, P, Screen, success } from '../../ui';
 import type { PayStep, Stroke } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
@@ -43,8 +43,8 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
           {done ? (
             <Callout title="Signed and paid. Thank you.">
               <P>The address and how to get in arrive by email before check-in.</P>
-              <Button kind="quiet" title="Sign in to see your stay" onPress={() => go('/account/sign-in')} />
-              <Button kind="quiet" title="Add it to your calendar" onPress={() => { Linking.openURL(o.ics_url).catch(() => {}); }} />
+              <Button kind="quiet" title="See your stay" onPress={() => go(`/account/stays/${o.number}`)} />
+              <Button kind="quiet" title="Add it to your calendar" onPress={() => { openOutside(o.ics_url); }} />
             </Callout>) : null}
           {o.expired && !o.signed ? (
             <Callout kind="bad" title="This offer has ended.">

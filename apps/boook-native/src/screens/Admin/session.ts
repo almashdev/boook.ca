@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { createClient, type Answer } from '@almash/kit/native-app/api-core';
+import { netFetch } from '../../net';
 import { createAdminApi } from '../../api-admin';
 import { getStaffToken, setStaffToken } from '../../api-staff';
 
@@ -15,9 +16,9 @@ async function upload<T>(path: string, form: FormData): Promise<Answer<T>> {
   const headers: Record<string, string> = { accept: 'application/json', 'x-boook-build': String(build) };
   if (token) headers.authorization = `Bearer ${token}`;
   try {
-    const r = await fetch(`${base}${path}`, { method: 'POST', headers, body: form });
+    const r = await netFetch(`${base}${path}`, { method: 'POST', headers, body: form });
     const j = (await r.json().catch(() => null)) as Answer<T> | null;
     return j && typeof j === 'object' && 'ok' in j ? j : { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
   } catch { return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' }; }
 }
-export const adminApi = createAdminApi(createClient(base, build, 'x-boook-build', getAdminToken), upload);
+export const adminApi = createAdminApi(createClient(base, build, 'x-boook-build', getAdminToken, netFetch as never), upload);

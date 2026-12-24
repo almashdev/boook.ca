@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { Badge, Button, Card, Empty, Enter, Field, H1, Note, P, Photo, Skeleton, useTheme } from '../../ui';
+import { Pressable, Text, View } from 'react-native';
+import { Badge, Button, Card, Empty, Enter, Field, H1, Note, P, Photo, Skeleton, useTheme, PullActionsList } from '../../ui';
 import { space, type } from '../../theme';
 import type { Card as PlaceCard } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
@@ -56,7 +55,8 @@ export function FlowsBookList() {
           <View style={{ gap: space.m }}><Empty title="Tell us what you are looking for." body="Widen the filters, or send us your dates and we will match you with a place." /><Button title="Send us your dates" onPress={() => go('/contact')} /></View>) : null}
         renderItem={({ item, index }) => (
           <Enter i={index}>
-            <Card onPress={() => go(`/book/${item.slug}`)}>
+            <Card>
+              <Pressable accessibilityRole="link" accessibilityLabel={item.title} onPress={() => go(`/book/${item.slug}`)} style={{ gap: space.m }}>
               <Photo uri={item.images[0] ?? null} alt={item.title} ratio={16 / 9} />
               <View style={{ flexDirection: 'row', gap: space.s, flexWrap: 'wrap' }}>
                 <Badge>{CATEGORY[item.category] ?? item.category}</Badge>
@@ -69,6 +69,7 @@ export function FlowsBookList() {
                 <Text style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{dollars(item.price_cents)}<Text style={{ fontWeight: '400', color: c.text2 }}>{` / ${unitLabel(item.price_unit)}`}</Text></Text>
                 <Badge kind={item.available ? 'ok' : 'warn'}>{item.available ? 'Available' : 'Inquire'}</Badge>
               </View>
+              </Pressable>
               <Button title="Check Availability" onPress={() => setSel(item)} />
             </Card>
           </Enter>)} />
