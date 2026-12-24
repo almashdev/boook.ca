@@ -49,5 +49,10 @@
   "/staff/turnovers/[id]": "StaffScreen",
   "/staff/unanswered": "StaffScreen",
   "/staff/verify": "StaffScreen",
-  "/staff/visitors": "StaffScreen"
+  "/staff/visitors": "StaffScreen",
+  "/staff/daily": "StaffScreen",
+  "/staff/crew-plan": "StaffScreen",
+  "/staff/supplies": "StaffScreen",
+  "/staff/pricing": "StaffScreen",
+  "/staff/records": "StaffScreen"
 }

@@ -135,13 +135,21 @@ select pg_temp.patch_fn('app.staff_day(uuid)'::regprocedure, $o$      union all 
         from app.supply_item i where i.count <= i.low_at
       union all select 10, 'Repairs due'$n$);
 
+-- What waits for this person (new requests, chats and leads; for crew, jobs not started): the portal plays a soft sound when it goes up.
+create function app.staff_waiting(p_staff uuid) returns integer language sql stable security definer set search_path = app, pg_temp as $$
+  select case when s.role = 'crew' then (select count(*) from app.turnover t where t.status = 'open' and t.assignee_staff_id = s.id)
+    else (select count(*) from app.booking k where k.status = 'requested' and not k.is_placeholder and s.role <> 'finance')
+       + (select count(*) from app.chat_thread c where c.status = 'waiting' and s.role <> 'finance')
+       + (select count(*) from app.lead d where d.status = 'new' and s.role in ('admin', 'sales', 'guest_support') and (s.role <> 'sales' or s.owner or d.owner_id is null or d.owner_id = s.id)) end::integer
+  from app.staff s where s.id = p_staff and s.active $$;
+
 -- ------------------------------------------------------------------ security pass, December 2026
 -- Crew open a file only from a turnover they may see or a check-in visit; photos of a guest's problem or arrival are for the office.
 select pg_temp.patch_fn('app.s_file(jsonb)'::regprocedure, $o$  if f.turnover_id is not null then$o$, $n$  if r = 'crew' and f.turnover_id is null and f.checkin_visit_id is null then raise exception 'Your role does not allow this.' using errcode = '42501'; end if;
   if f.turnover_id is not null then$n$);
 
 do $$ declare f text; begin
-  foreach f in array array['app.turnover_minutes(uuid)', 'app.s_crew_plan(jsonb)', 'app.supply_place(app.supply_item)', 'app.supply_todo(uuid)', 'app.s_supplies(jsonb)', 'app.d_supply_save(jsonb)', 'app.d_supply_count(jsonb)', 'app.d_supply_remove(jsonb)'] loop
+  foreach f in array array['app.turnover_minutes(uuid)', 'app.s_crew_plan(jsonb)', 'app.supply_place(app.supply_item)', 'app.supply_todo(uuid)', 'app.s_supplies(jsonb)', 'app.d_supply_save(jsonb)', 'app.d_supply_count(jsonb)', 'app.d_supply_remove(jsonb)', 'app.staff_waiting(uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

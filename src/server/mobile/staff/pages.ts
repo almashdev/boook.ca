@@ -23,7 +23,7 @@ export const signed = (c: number) => (c < 0 ? `-${money(-c)}` : money(c));
 export const flat = (o: Record<string, any>) => Object.entries(o).filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean').map(([k, v]) => [words(k), String(v)] as [string, string]);
 
 /** Data checks (REQ-029): the pop-up of a record as a warning card, with Remind me later, It is correct (with the reason) and the email to the person. */
-export function dataChecks(issues: J, subject: 'owner' | 'guest', id: string, title?: string): Block | null {
+export function dataChecks(issues: J, subject: 'owner' | 'guest' | 'stay', id: string, title?: string): Block | null {
   const list_ = Array.isArray(issues) ? (issues as J[]) : [];
   if (!list_.length) return null;
   const blocking = list_.some((i) => i.severity === 'blocking');
@@ -31,7 +31,7 @@ export function dataChecks(issues: J, subject: 'owner' | 'guest', id: string, ti
     list('', list_.map((i: J): Item => ({ key: i.key, title: `${i.severity === 'blocking' ? 'Must fix: ' : ''}${i.message}`, sub: i.fix, badges: [badge(i.severity === 'blocking' ? 'must fix' : 'check', i.severity === 'blocking' ? 'warn' : 'gold')],
       acts: i.severity === 'blocking' ? undefined : [A('data_check_answer', 'Remind me later', { key: i.key, subject_id: id, answer: 'later' }, { tone: 'quiet' }),
         A('data_check_answer', 'It is correct', { key: i.key, subject_id: id, answer: 'correct' }, { tone: 'quiet', fields: [f('reason', 'Why it is correct', 'text', { required: true, min: 5, max: 300 })] })] }))),
-    acts(A('data_check_remind', `Email the ${subject} what to fix`, { subject, subject_id: id }, { tone: 'quiet' })));
+    subject === 'stay' ? null : acts(A('data_check_remind', `Email the ${subject} what to fix`, { subject, subject_id: id }, { tone: 'quiet' })));
 }
 
 /** A readable view of any door answer, for pages whose shape is plain rows. */

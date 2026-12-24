@@ -1,0 +1,79 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { basisWords, dayName, hours, type CrewPlan } from '../../../lib/crew-plan.ts';
+import { KINDS, ruleValue, whyNight, type Pricing, type RuleKind } from '../../../lib/pricing-rules.ts';
+import { kindsFor, type Records } from '../../../lib/records.ts';
+import { acts, badge, card, dollars, f, form, list, opts, text, when, words, type Act, type Block, type Field } from './doc.ts';
+import { doc, type Page } from './pages.ts';
+
+type J = any;
+const A = (d: string, label: string, p: Act['p'] = {}, o: Partial<Act> = {}): Act => ({ do: d, label, p, ...o });
+const chips = (items: Array<{ label: string; go: string; on?: boolean }>): Block => ({ t: 'chips', items });
+const minus = (c: number) => `${c < 0 ? '-' : ''}${dollars(Math.abs(c))}`;
+const ruleFields = (kind: RuleKind, listing: { id: string; title: string } | null, r?: Pricing['rules'][number]): Field[] => [f('name', 'Name (guests read it beside the price)', 'text', { required: true, max: 60, value: r?.name ?? KINDS[kind].name }),
+  ...(r ? [] : [f('listing_id', 'For', 'select', { options: opts(['', 'Every place'], ...(listing ? [[listing.id, listing.title] as [string, string]] : [])), value: listing?.id ?? '' })]),
+  ...KINDS[kind].fields.map((x) => f(x.name, x.label, x.kind, { required: x.required, min: x.min, max: x.max, value: x.kind === 'switch' ? r?.yearly ?? false : r ? ruleValue(r, x.name) : '' })), f('active', 'On', 'switch', { value: r?.active ?? false })];
+const UUID = /^[0-9a-f-]{36}$/;
+const itemFields = (i?: J): Field[] => [f('name', 'Item', 'text', { required: true, max: 80, value: i?.name ?? '' }), f('unit', 'Counted in', 'text', { max: 30, value: i?.unit ?? 'pieces' }), ...(i ? [] : [f('count', 'Count now', 'number', { required: true, min: 0 })]),
+  f('low_at', 'Low level', 'number', { required: true, min: 0, value: i?.low_at ?? '' }), f('buy_note', 'Where to buy (optional)', 'text', { max: 300, value: i?.buy_note ?? '' })];
+
+// The pricing, my day, crew plan, supplies and search screens (0105 to 0107), with the same words and rules as the site's pages.
+export const PAGE_E: Record<string, Page> = {
+  '/staff/daily': {
+    reads: () => [{ key: 'd', name: 'my_day' }],
+    build: (_c, { d }: J) => doc('/staff/daily', 'My day', { lead: 'What needs you today, for your role. The same list goes out as a morning email.', refresh_s: 60 },
+      d.parts.length === 0 ? text('Nothing is waiting for you today.', true) : null,
+      ...d.parts.map((p: J): Block => card(`${p.title} (${p.count})`, list('', p.items.map(([t, u]: [string, string], i: number) => ({ key: String(i), title: t, go: u }))), p.count > p.items.length ? { t: 'link', label: `See all ${p.count}`, go: p.url } : null)),
+      card('Morning email', text(!d.all_on ? 'The morning email is off for everyone. An Admin can switch it on in Settings.' : d.email_on ? `You get this list by email once a day, from ${String(d.hour).padStart(2, '0')}:00. A day with nothing in it sends nothing.` : 'You do not get the morning email.'),
+        d.all_on ? acts(A('my_day_email', d.email_on ? 'Stop the email' : 'Send me the email', { on: !d.email_on }, { tone: 'quiet' })) : null))
+  },
+  '/staff/crew-plan': {
+    reads: (c) => [{ key: 'd', name: 'crew_plan', p: { days: c.q.days === '14' ? 14 : 7 } }],
+    build: (c, x: J) => {
+      const d = x.d as CrewPlan, n = c.q.days === '14' ? 14 : 7, busy = d.days.filter((y) => y.jobs.length > 0);
+      return doc('/staff/crew-plan', 'Crew plan', { lead: 'Turnovers by day, how long each one takes and who has them.' }, chips([7, 14].map((k) => ({ label: `${k} days`, go: `/staff/crew-plan${k === 14 ? '?days=14' : ''}`, on: k === n }))),
+        busy.length === 0 ? text(`No turnover in the next ${n} days.`, true) : null,
+        ...busy.map((y): Block => card(dayName(y.day, d.today), c.role === 'crew' ? null : text(y.load.map((l) => `${l.name}: ${l.jobs} ${l.jobs === 1 ? 'place' : 'places'}, ${hours(l.minutes)}${l.over ? `, over ${hours(d.cap)}` : ''}`).join('\n')),
+          list('', y.jobs.map((j) => ({ key: j.id, title: j.listing, sub: `${j.location}, after ${j.number}. Check-out ${when(j.out_at)}, ready by ${when(j.due_at)}. About ${hours(j.minutes)} (${basisWords(j)}).`, meta: j.assignee ?? 'Nobody yet', go: `/staff/turnovers/${j.id}`,
+            badges: [...(j.same_day ? [badge('Next guests the same day', 'gold')] : []), ...(j.late ? [badge('Late', 'warn')] : []), ...(j.tight ? [badge('Little time', 'warn')] : []), ...(j.status === 'started' ? [badge('Started', 'dark')] : [])],
+            acts: d.may_assign ? [A('turnover_assign', 'Give', { id: j.id }, { tone: 'quiet', fields: [f('staff_id', 'Crew', 'select', { options: opts(['', 'Nobody yet'], ...d.crew.map((p): [string, string] => [p.id, p.name])), value: j.assignee_id ?? '' })] })] : undefined }))))));
+    }
+  },
+  '/staff/supplies': {
+    reads: () => [{ key: 'd', name: 'supplies' }],
+    build: (_c, { d }: J) => {
+      const places = [...new Set((d.items as J[]).map((i) => i.place as string))].sort();
+      return doc('/staff/supplies', 'Supplies', { lead: 'Count what is left. When an item reaches its low level, Operations get a To do to reorder it.' }, places.length === 0 ? text('No supplies are listed yet.', true) : null,
+        ...places.map((p): Block => card(p, list('', (d.items as J[]).filter((i) => i.place === p).map((i) => ({ key: i.id, title: i.name, sub: `${i.count} ${i.unit}, low at ${i.low_at}${i.buy_note ? `. ${i.buy_note}` : ''}${i.counted_at ? `. Counted ${when(i.counted_at)}${i.counted_by ? ` by ${i.counted_by}` : ''}` : ''}`, badges: i.low ? [badge('Reorder', 'warn')] : undefined,
+          acts: [A('supply_count', 'Count', { id: i.id }, { fields: [f('count', `How many ${i.unit} are left`, 'number', { required: true, min: 0, value: i.count })] }),
+            ...(d.may_edit ? [A('supply_save', 'Change', { id: i.id }, { tone: 'quiet', fields: itemFields(i) }), A('supply_remove', 'Remove', { id: i.id }, { tone: 'quiet', confirm: `Remove ${i.name} from the list?` })] : [])] }))))),
+        d.may_edit ? card('Add an item', form([f('listing_id', 'Kept at', 'select', { options: opts(['', 'Store room'], ...d.places.map((p: J): [string, string] => [p.id, p.title])), value: '' }), ...itemFields()], A('supply_save', 'Add'))) : null);
+    }
+  },
+  '/staff/pricing': {
+    reads: (c) => [{ key: 'd', name: 'pricing', p: { listing_id: UUID.test(c.q.listing ?? '') ? c.q.listing : '', drafts: String(c.q.drafts === '1'), days: '30' } }],
+    build: (c, x: J) => {
+      const d = x.d as Pricing, here = d.listing, drafts = c.q.drafts === '1', at = here ? `/staff/pricing?listing=${here.id}` : '/staff/pricing';
+      return doc('/staff/pricing', 'Pricing', { lead: 'Seasons, weekends, longer stays and short gaps. Every rule starts off, and an offer already sent keeps its price.' },
+        card(d.on ? 'Pricing rules are on' : 'Pricing rules are off', text(d.on ? 'New quotes on the site, in the app and in offers use the rules that are on.' : 'Every price comes from the listing alone. The preview below shows what the rules would do.'),
+          d.may_edit ? acts(A('pricing_switch', d.on ? 'Switch the rules off' : 'Switch the rules on', { on: !d.on }, { confirm: d.on ? 'Every price goes back to the listing price.' : 'New quotes use the rules that are on.' })) : text('An Admin switches the rules and changes them.', true)),
+        chips(d.listings.map((l) => ({ label: l.title, go: `/staff/pricing?listing=${l.id}`, on: here?.id === l.id }))),
+        here ? card(`Suggestions for ${here.title}`, list('Nothing to suggest: the prices fit the bookings of the next weeks.', d.suggestions.map((s) => ({ key: s.key, title: s.title, sub: `${s.why} ${s.will}`, acts: d.may_edit ? [A('pricing_apply', 'Apply', { listing_id: here.id, key: s.key }, { confirm: s.will })] : undefined }))), text("Worked out from this place's own bookings. Nothing changes until somebody presses Apply.", true)) : null,
+        card(here ? `Rules for ${here.title} and for every place` : 'Rules', list('No rules yet.', d.rules.map((r) => ({ key: r.id, title: r.name, sub: `${KINDS[r.kind].label}. ${r.words}.`, meta: r.listing ?? 'Every place', badges: [badge(r.active ? 'on' : 'off', r.active ? 'dark' : 'plain')],
+          acts: d.may_edit ? [A('pricing_rule_save', 'Change', { id: r.id, kind: r.kind }, { tone: 'quiet', fields: ruleFields(r.kind, here, r) }), A('pricing_rule_remove', 'Remove', { id: r.id }, { tone: 'quiet', confirm: `Remove ${r.name}?` })] : undefined }))),
+          d.may_edit ? acts(...(Object.keys(KINDS) as RuleKind[]).map((k) => A('pricing_rule_save', `Add: ${KINDS[k].label}`, { kind: k }, { tone: 'quiet', fields: ruleFields(k, here) }))) : null),
+        here ? card('The next 30 nights', chips([{ label: 'Rules that are on', go: at, on: !drafts }, { label: 'All rules, the ones that are off too', go: `${at}&drafts=1`, on: drafts }]),
+          list('This place is not priced by the night.', d.days.map((n) => ({ key: n.night, title: `${dayName(n.night, '')}: ${dollars(n.cents)}`, sub: `${whyNight(n)}. At least ${n.min_nights} ${n.min_nights === 1 ? 'night' : 'nights'}.`, badges: n.state === 'free' ? undefined : [badge(n.state === 'stay' ? 'booked' : 'blocked')] })))) : null);
+    }
+  },
+  '/staff/records': {
+    // the words are looked for on the phone, in the newest rows, so a guest's name or number never stands in an address
+    reads: (c) => { const k = kindsFor(c.role); return [{ key: 'd', name: 'records', p: { kind: k.includes(c.q.kind as never) ? c.q.kind : k[0] } }]; },
+    build: (c, x: J) => {
+      const d = x.d as Records, ks = kindsFor(c.role), k = ks.includes(c.q.kind as never) ? c.q.kind! : ks[0]!;
+      return doc('/staff/records', 'Search and files', { lead: 'The newest stays, payments and guests. Search the whole list and take files on the website.', search: true }, chips(ks.map((y) => ({ label: y, go: `/staff/records?kind=${y}`, on: y === k }))),
+        list('Nothing found.', (d.rows as J[]).map((r) => (k === 'stays' ? { key: r.id, title: `${r.number}, ${r.place}`, sub: `${r.guest ?? ''} ${r.check_in} to ${r.check_out}, ${dollars(r.total_cents)}, received ${dollars(r.received_cents)}`.trim(), badges: [badge(words(r.status))], go: `/staff/requests/${r.id}` }
+          : k === 'payments' ? { key: r.payment_id, title: `${minus(r.amount_cents)}, ${r.number}`, sub: `${words(r.kind)}, ${words(r.method)}, ${r.guest ?? ''}, ${when(r.at)}`, badges: [badge(words(r.status))], go: `/staff/requests/${r.id}` }
+            : { key: r.id, title: r.name ?? 'Guest', sub: `${[r.email, r.phone].filter(Boolean).join(', ')}. ${r.stays} ${r.stays === 1 ? 'stay' : 'stays'}, paid ${minus(r.spent_cents)}`, go: r.latest_id ? `/staff/requests/${r.latest_id}` : undefined }))));
+    }
+  }
+};

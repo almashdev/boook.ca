@@ -28,6 +28,7 @@ export const PAGES: readonly Rule[] = [
   { pattern: '/staff/referrals', label: 'QR referrals', roles: ['admin', 'sales', 'operations'] }, { pattern: '/staff/approvals', label: 'Approvals', roles: A },
   { pattern: '/staff/alerts', label: 'Alerts' }, { pattern: '/staff/activity', label: 'Activity', roles: NOCREW }, { pattern: '/staff/commissions', label: 'Commissions', roles: AF }, { pattern: '/staff/payroll', label: 'Payroll', roles: AF },
   { pattern: '/staff/company', label: 'Company statement', roles: AF }, { pattern: '/staff/pay', label: 'My pay' }, { pattern: '/staff/guide', label: 'Guide' }, { pattern: '/staff/academy', label: 'Academy' }, { pattern: '/staff/academy/[slug]', label: 'Academy section' },
+  { pattern: '/staff/daily', label: 'My day' }, { pattern: '/staff/crew-plan', label: 'Crew plan', roles: [...OPS, 'crew'] }, { pattern: '/staff/supplies', label: 'Supplies', roles: [...OPS, 'crew'] }, { pattern: '/staff/pricing', label: 'Pricing', roles: NOCREW }, { pattern: '/staff/records', label: 'Search and files', roles: NOCREW },
   { pattern: '/staff/social', label: 'Social plan', roles: ['admin', 'sales'] }, { pattern: '/staff/tips', label: 'Tips', roles: AF }, { pattern: '/staff/accounting', label: 'Accounting', roles: AF }, { pattern: '/staff/bug', label: 'Report a problem' }, { pattern: '/staff/bug-reports', label: 'Bug reports' }
 ];
 const toRe = (p: string) => new RegExp(`^${p.replace(/\[[a-z]+\]/g, '([A-Za-z0-9-]{1,120})')}$`);

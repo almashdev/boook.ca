@@ -33,9 +33,9 @@ export const PAGE_B: Record<string, Page> = {
   },
   '/staff/leads': {
     reads: (c) => [{ key: 'l', name: 'leads', p: LEAD_FILTERS.includes(c.q.status ?? '') ? { status: c.q.status } : {} }],
-    build: (c, d) => doc('/staff/leads', 'Leads', { lead: 'Every form, prize claim and missed call, newest first. Phone numbers are masked in lists.', search: true },
+    build: (c, d) => doc('/staff/leads', 'Leads', { lead: 'Every form, prize claim and missed call, the hottest first with the reason. Phone numbers are masked in lists.', search: true },
       chips([{ label: 'All', go: '/staff/leads', on: !c.q.status }, ...LEAD_FILTERS.map((s) => ({ label: s, go: `/staff/leads?status=${s}`, on: c.q.status === s }))]),
-      list('No leads here yet. They arrive from the site forms, the prize wheel and missed calls.', (d.l as J[]).map((r) => ({ key: r.id, title: r.name ?? 'Caller', sub: `From ${words(r.source)}. ${[words(r.role_hint), r.market].filter(Boolean).join(', ')}. ${[r.has_email ? 'Email' : '', r.phone_masked ?? ''].filter(Boolean).join(', ')}. Arrived ${when(r.created_at)}`,
+      list('No leads here yet. They arrive from the site forms, the prize wheel and missed calls.', (d.l as J[]).map((r) => ({ key: r.id, title: r.name ?? 'Caller', sub: `From ${words(r.source)}. ${[words(r.role_hint), r.market].filter(Boolean).join(', ')}. ${[r.has_email ? 'Email' : '', r.phone_masked ?? ''].filter(Boolean).join(', ')}. Arrived ${when(r.created_at)}${r.heat?.why?.length ? `. Heat ${r.heat.score}: ${r.heat.why.slice(0, 3).join(', ')}` : ''}`,
         badges: [badge(r.status, statusTone(r.status)), ...(r.owner ? [] : [badge('No owner', 'warn')]), ...(r.held_by ? [badge(`Open with ${r.held_by}`)] : [])], meta: r.owner ?? undefined, go: `/staff/leads/${r.id}` }))))
   },
   '/staff/leads/[id]': {
@@ -44,6 +44,7 @@ export const PAGE_B: Record<string, Page> = {
       const l = d.l; const id = l.id; const hold = d.h ?? { held: true };
       return doc(`/staff/leads/${id}`, l.name ?? 'Caller', { lead: `From ${words(l.source)}, ${when(l.created_at)}`, badges: [badge(l.status, statusTone(l.status))] },
         !hold.held ? warnCard(undefined, text(`${hold.held_by ?? 'A colleague'} has this lead open now. Check with them before you call or write.`)) : null,
+        l.heat?.why?.length ? text(`Heat ${l.heat.score}: ${l.heat.why.join(', ')}.`) : null,
         card('The person', kv([['Email', l.email], ['Phone', l.phone], ['They are', words(l.role_hint)], ['City or market', l.market], ['Sent from', l.path], ['Message', l.message], ...Object.entries(l.detail ?? {}).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v)).map(([k, v]): [string, string] => [words(k), String(v)])]),
           l.booking_id ? link(`Open stay request ${l.booking_number}`, `/staff/requests/${l.booking_id}`) : null, l.phone ? acts({ do: 'lead_call', label: 'Call on the shared line', p: { id } }) : null),
         card('Work it', form([f('staff_id', 'Owner', 'select', { options: opts(...l.staff.map((s: J): [string, string] => [s.id, `${s.name} (${words(s.role)})`])), value: l.owner_id ?? c.me })], A('lead_assign', l.owner_id ? 'Change owner' : 'Take or assign', { id })),

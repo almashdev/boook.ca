@@ -5,29 +5,13 @@ import { safeNext } from '@almash/kit/security';
 import { DbRefusal } from '@/lib/db/repo';
 import { queueMail } from '../mail';
 import { door, requireStaff } from '../session';
+import { run, s } from './run';
 import { env } from '../env';
 import { requestHubCall } from '@almash/kit/comms';
 import { captureCharge } from '../operations';
 import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
-
-// Every staff write goes through the door (the database checks the role, the second step and the rule, and audits it).
-// A refusal comes back to the same page in the database's own plain words; what was typed stays in the URL-free form.
-const s = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 'string' ? v.trim() : ''; };
-async function run(f: FormData, call: 'staff_do' | 'admin_do', name: string, p: Record<string, unknown>, after?: (r: Record<string, unknown>) => Promise<string | void>): Promise<never> {
-  const back = safeNext(s(f, 'back'), '/staff');
-  const staff = await requireStaff(back);
-  let to = back;
-  try {
-    const r = await door<Record<string, unknown>>(staff, call, name, p);
-    to = (await after?.(r)) || back;
-  } catch (e) {
-    if (!(e instanceof DbRefusal)) throw e;
-    redirect(`${back}${back.includes('?') ? '&' : '?'}error=${encodeURIComponent(e.message)}`);
-  }
-  redirect(`${to}${to.includes('?') ? '&' : '?'}ok=1`);
-}
 
 const MAIL = { needs_info: 'stay_request_needs_info', confirmed: 'stay_request_confirmed', declined: 'stay_request_declined', cancelled: 'stay_request_cancelled' } as const;
 export async function bookingStatus(f: FormData) {

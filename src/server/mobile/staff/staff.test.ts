@@ -30,7 +30,7 @@ const acts = (d: Doc): Act[] => { const o: Act[] = []; walk(d.blocks, (a) => o.p
 
 test('every staff page of the site has a screen rule, and the rules name no page the site lacks', () => {
   const site = pageRoutes().map((r) => r.replace(/\/\[[a-z]+\]/g, (m) => m));
-  assert.equal(site.length, 51);
+  assert.equal(site.length, 56);
   for (const r of site) {
     const sample = r.replace(/\[id\]/g, '11111111-1111-1111-1111-111111111111').replace('[slug]', 'welcome');
     if (r === '/staff/academy/[slug]' && !matchPage(sample)) assert.fail(r);
@@ -48,7 +48,7 @@ test('role gating matches the site: pages of other roles are refused, crew only 
   assert.equal(can('operations', '/staff/expenses'), true); assert.equal(can('guest_support', '/staff/expenses'), false); assert.equal(can('sales', '/staff/inbox'), true); assert.equal(can('finance', '/staff/inbox'), false);
   const crew = ROLES.filter((r) => r === 'crew');
   const reach = PAGES.filter((p) => crew.every((r) => allowed(p, r))).map((p) => p.pattern).sort();
-  assert.deepEqual(reach, ['/staff/academy', '/staff/academy/[slug]', '/staff/alerts', '/staff/bug', '/staff/bug-reports', '/staff/checkins', '/staff/checkins/[id]', '/staff/guide', '/staff/pay', '/staff/turnovers', '/staff/turnovers/[id]'].sort());
+  assert.deepEqual(reach, ['/staff/academy', '/staff/academy/[slug]', '/staff/alerts', '/staff/bug', '/staff/bug-reports', '/staff/checkins', '/staff/checkins/[id]', '/staff/crew-plan', '/staff/daily', '/staff/guide', '/staff/pay', '/staff/supplies', '/staff/turnovers', '/staff/turnovers/[id]'].sort());
   assert.equal(matchPage('/admin/staff'), null); assert.equal(matchPage('/staff/nope'), null); assert.equal(matchPage('/staff/requests/../x'), null);
 });
 test('every tab opens a page its own role may open, and More lists only allowed pages', () => {
@@ -70,7 +70,7 @@ test('writes: only listed keys reach the door, types are enforced, role and mone
   for (const [k, s] of Object.entries(ACTIONS)) { assert.ok(['staff_do', 'admin_do'].includes(s.call), k); if (s.call === 'admin_do') assert.deepEqual(s.roles, ['admin'], k); }
 });
 test('reader mapping: every read is a door read name the site pages use', () => {
-  const SITE = new Set(['accounting', 'activity', 'alerts', 'approvals', 'availability', 'bug_reports', 'calendar', 'charges', 'checkin_queue', 'checkin_visit', 'commissions', 'company', 'deposits', 'expenses', 'id_queue', 'inbox', 'issue', 'issues', 'lead', 'leads', 'listing_review', 'listings', 'maintenance', 'money', 'my_pay', 'now', 'owner', 'owner_board', 'owners', 'partners', 'payouts', 'payroll', 'referrals', 'requests', 'reviews', 'scripts', 'social', 'statement', 'statements', 'stay', 'tasks', 'thread', 'tips', 'today', 'turnover', 'turnovers', 'unanswered', 'visitors', 'drive_imports', 'lead_hold', 'lead_call', 'data_checks']);
+  const SITE = new Set(['my_day', 'crew_plan', 'supplies', 'pricing', 'records', 'accounting', 'activity', 'alerts', 'approvals', 'availability', 'bug_reports', 'calendar', 'charges', 'checkin_queue', 'checkin_visit', 'commissions', 'company', 'deposits', 'expenses', 'id_queue', 'inbox', 'issue', 'issues', 'lead', 'leads', 'listing_review', 'listings', 'maintenance', 'money', 'my_pay', 'now', 'owner', 'owner_board', 'owners', 'partners', 'payouts', 'payroll', 'referrals', 'requests', 'reviews', 'scripts', 'social', 'statement', 'statements', 'stay', 'tasks', 'thread', 'tips', 'today', 'turnover', 'turnovers', 'unanswered', 'visitors', 'drive_imports', 'lead_hold', 'lead_call', 'data_checks']);
   const c = { role: 'admin' as Role, id: '11111111-1111-1111-1111-111111111111', q: { in: '2026-01-01', out: '2026-01-03' }, me: 'me' };
   for (const [pattern, page] of Object.entries(REGISTRY)) for (const r of page.reads(c)) assert.ok(SITE.has(r.name), `${pattern} reads ${r.name}`);
   assert.deepEqual(REGISTRY['/staff/requests/[id]']!.reads(c).map((r) => r.name), ['stay', 'charges', 'listings']);
@@ -115,4 +115,23 @@ test('screen logic: turnover checklist buttons only while started; crew sees no 
   const started = run('started', 'crew'); assert.ok(acts(started).some((a) => a.do === 'turnover_check') && acts(started).some((a) => a.do === 'turnover_done'));
   const json = JSON.stringify(started.blocks); assert.ok(!json.includes('/staff/requests/'));
   assert.ok(JSON.stringify(run('started', 'operations').blocks).includes('/staff/requests/b'));
+});
+test('the new back office screens draw for the roles that may open them, and use only known writes', () => {
+  const pricing = { on: false, may_edit: true, listings: [{ id: 'l1', title: 'Loft', status: 'live', rules: 1 }], listing: { id: 'l1', title: 'Loft', price_cents: 20000, weekend_price_cents: null, weekly_discount_pct: 0, monthly_discount_pct: 0, min_nights: 1, owner_min_cents: null, owner_max_cents: null, by_night: true },
+    rules: [{ id: 'r1', listing_id: null, listing: null, kind: 'season', name: 'Summer', active: false, words: 'Jul 1 to Aug 31. 20% more', start_date: '2026-07-01', end_date: '2026-08-31', yearly: true, pct: 20, price_cents: null, min_nights: null, nights_from: null, days: null, gap_nights: null, floor_cents: null, ceiling_cents: null }],
+    days: [{ night: '2026-07-01', state: 'free', weekend: false, base_cents: 20000, cents: 24000, min_nights: 1, steps: [{ what: 'season', label: 'Summer', from: 20000, to: 24000 }] }], suggestions: [{ key: 'gap', title: 'Fill gaps', why: 'w', will: 'x' }] };
+  const plan = { today: '2026-07-01', cap: 480, may_assign: true, crew: [{ id: 'c1', name: 'Cruz' }], days: [{ day: '2026-07-01', load: [{ name: 'Cruz', jobs: 1, minutes: 500, over: true }], jobs: [{ id: 't1', status: 'open', listing: 'Loft', location: 'Main', number: 'BK-1', check_out: '2026-07-01', late: false, out_at: '2026-07-01T15:00:00Z', due_at: '2026-07-01T20:00:00Z', same_day: true, minutes: 90, basis: 'place', timed: 3, tight: false, assignee_id: null, assignee: null }] }] };
+  const supplies = { may_edit: true, places: [{ id: 'l1', title: 'Loft' }], items: [{ id: 'i1', listing_id: null, place: 'Store room', name: 'Soap', unit: 'bottles', count: 1, low_at: 2, buy_note: null, low: true, counted_at: null, counted_by: null }] };
+  const records = { total: 1, rows: [{ id: 'b1', number: 'BK-1', status: 'confirmed', place: 'Loft', guest: 'Ann', check_in: '2026-07-01', check_out: '2026-07-03', total_cents: 100, received_cents: 0 }] };
+  const data: Record<string, unknown> = { '/staff/pricing': pricing, '/staff/crew-plan': plan, '/staff/supplies': supplies, '/staff/records': records, '/staff/daily': { parts: [{ title: 'Arriving today', url: '/staff/now', count: 1, items: [['BK-1, Loft', '/staff/requests/b1']] }], email_on: true, hour: 7, all_on: true } };
+  for (const [path, d] of Object.entries(data)) for (const role of ROLES) {
+    if (!allowed(matchPage(path)!.rule, role)) continue;
+    const out = REGISTRY[path]!.build({ role, id: null, q: {}, me: 'm' }, { d });
+    assert.ok(out.blocks.length > 0, path);
+    for (const a of acts(out)) assert.ok(ACTIONS[a.do], `${path} ${a.do}`);
+  }
+  // somebody who may not edit gets no button that changes a price
+  assert.equal(acts(REGISTRY['/staff/pricing']!.build({ role: 'sales', id: null, q: {}, me: 'm' }, { d: { ...pricing, may_edit: false } })).length, 0);
+  // a form's fields are all sent: none is dropped by the allow-list of the write
+  for (const a of acts(REGISTRY['/staff/pricing']!.build({ role: 'admin', id: null, q: {}, me: 'm' }, { d: pricing }))) for (const x of a.fields ?? []) assert.ok(x.name in ACTIONS[a.do]!.keys, x.name);
 });

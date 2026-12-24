@@ -5,7 +5,7 @@ import { leadAssign, leadCall, leadNote, leadStatus } from '@/server/actions/sta
 import { door, requireStaff } from '@/server/session';
 
 type Lead = { id: string; created_at: string; name: string | null; email: string | null; phone: string | null; message: string | null; source: string; status: string; owner_id: string | null; owner: string | null; role_hint: string | null; market: string | null;
-  detail: Record<string, unknown>; booking_id: string | null; booking_number: string | null; next_step: string | null; path: string | null; held_by_name: string | null;
+  detail: Record<string, unknown>; booking_id: string | null; booking_number: string | null; next_step: string | null; path: string | null; held_by_name: string | null; heat: { score: number; why: string[] };
   staff: Array<{ id: string; name: string; role: string }>; notes: Array<{ at: string; body: string; author: string | null; via: string }> };
 const STATUSES = ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
 
@@ -21,6 +21,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   return (<>
     <Head title={l.name ?? 'Caller'} lead={`From ${words(l.source)}, ${when(l.created_at)}`}><Badge tone={statusTone(l.status)}>{l.status}</Badge></Head>
     <Flash sp={await searchParams} />
+    {l.heat.why.length > 0 && <p className="mb-4 text-sm"><Badge tone={l.heat.score >= 60 ? 'gold' : 'plain'}>Heat {l.heat.score}</Badge> {l.heat.why.join(', ')}.</p>}
     {!hold.held && <Card warn><p className="text-sm"><strong>{hold.held_by ?? 'A colleague'} has this lead open now.</strong> Check with them before you call or write.</p></Card>}
     <div className="grid lg:grid-cols-2 gap-4">
       <Card title="The person">

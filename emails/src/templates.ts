@@ -17,6 +17,8 @@ export interface PartnerLinks { name?: string | null; portal: string; link: stri
 export interface ChatMail { name?: string | null; body?: string; page?: string | null; lines?: Array<[string, string]> }
 export interface StaffNote { title: string; line: string; url: string }
 export interface AdminDigestData { name?: string | null; items: Array<{ line: string; more: number }>; count: number; url: string }
+/** One person's day (0106): each part has a title, its count and up to five lines. */
+export interface StaffDaily { name?: string | null; day: string; parts: Array<{ title: string; url: string; count: number; items: Array<[string, string]> }> }
 export interface DigestData { name?: string | null; weekly: boolean; items: Array<[string, string]> }
 
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
@@ -66,6 +68,9 @@ export const TEMPLATES = {
   stay_offer_sent: ((d, c) => ({ subject: `Your offer for ${d.listing}: ${d.total}`, category: 'transactional', block: {
     heading: 'Your offer is ready', lines: [hi(d.name), `Here is the price for your stay at ${d.listing}. To confirm it, read the stay agreement, sign it and pay on one page.${d.expires ? ` The offer is open until ${when(d.expires)}.` : ''}`],
     quote: d.message, facts: [...stayRows(d), ...(d.lines ?? []), ['Total', d.total ?? ''], ...(d.deposit ? [['Damage deposit (a hold, not a charge)', d.deposit] as [string, string]] : [])], button: go(d, c, 'See the offer, sign and pay'), why: WHY_GUEST } })) as Builder<StayMail>,
+  stay_offer_reminder: ((d, c) => ({ subject: `Your offer for ${d.listing} ends soon`, category: 'transactional', block: {
+    heading: 'Your offer ends soon', lines: [hi(d.name), `Your offer for ${d.listing} is open until ${d.expires ? when(d.expires) : 'its end time'}. Sign and pay before then to keep your dates and your price. Reply to this email with any question.`],
+    facts: [...stayRows(d), ['Total', d.total ?? '']], button: go(d, c, 'See the offer, sign and pay'), why: WHY_GUEST } })) as Builder<StayMail>,
   stay_agreement_signed: ((d, c) => ({ subject: `You signed the agreement for ${d.number}`, category: 'transactional', block: {
     heading: 'Your agreement is signed', lines: [hi(d.name), `Thank you. Your copy of the stay agreement and the house rules for ${d.listing} is kept in your account. Payment confirms the stay.`],
     facts: stayRows(d), button: go(d, c, 'Pay to confirm the stay'), why: WHY_STAY } })) as Builder<StayMail>,
@@ -203,6 +208,10 @@ export const TEMPLATES = {
   staff_enquiry_new: ((d, c) => ({ subject: 'New enquiry on boook.ca', category: 'staff', block: {
     heading: 'New enquiry', lines: [`A new lead came in from ${d.source ?? 'the site'}. Open it to take it and reply.`],
     button: { label: 'Open the lead', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffData>,
+  // The daily summary per role (0106): stay numbers and places only, never a guest's name or contact
+  staff_daily: ((d, c) => ({ subject: `Your day at BOOOK: ${day(d.day)}`, category: 'staff', block: {
+    heading: 'Your day', lines: [hi(d.name), ...d.parts.map((p) => `${p.title} (${p.count}): ${p.items.map(([t]) => t).join('; ')}${p.count > p.items.length ? `; and ${p.count - p.items.length} more` : ''}.`), 'You can switch this email off on the My day page.'],
+    button: { label: 'Open my day', href: `${c.origin}/staff/daily` }, why: 'You are getting this email because you work with BOOOK.' } })) as Builder<StaffDaily>,
   // The Admin's daily email (0057, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one, one
   // line per kind with how many more like it
   admin_digest: ((d, c) => ({ subject: `Your BOOOK daily summary: ${d.count} ${d.count === 1 ? 'update' : 'updates'}`, category: 'staff', block: {
