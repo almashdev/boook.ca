@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
+import { useFresh } from '../../nav/fresh';
 import { Button, H1, P, Screen, Skeleton, Card, Note, useTheme } from '../../ui';
 import type { CheckinVisits, StayFull, StayMore } from '../../api-account';
 import { account } from './store';
@@ -18,7 +19,7 @@ export function AccountStay({ number }: { number: string }) {
     if (a.ok) { setS(a.data); setErr(null); } else setErr(a.error);
     if (b.ok) { setMore(b.data.more); setCi(b.data.checkin); }
   }, [number]);
-  useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useFresh(load);
   if (!s) return <Screen>{back ? <Button title="Back" kind="quiet" onPress={back} /> : null}{err ? <Card><Note kind="bad">{err}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={6} />}</Screen>;
   const sec = staySections(s.status, { more: !!more, ops: !!s.ops, checkin: !!ci && ci.visits.length > 0 });
   return (

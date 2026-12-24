@@ -8,7 +8,7 @@ import { OWNER_WORDS, checkBank, day, money } from './logic';
 // The owner's bank account is kept encrypted; an Admin verifies it and approves each payout.
 export function OwnerPayouts() {
   const l = useLoad(() => account.ownerPayouts());
-  const [b, setB] = useState({ holder: '', institution_no: '', transit_no: '', account_no: '' }); const [, setM, note] = useMsg(); const { busy, run } = useAction(setM);
+  const [b, setB] = useState({ holder: '', institution_no: '', transit_no: '', account_no: '' }); const [, setM, note] = useMsg(); const { busy, run } = useAction(setM); const [, setUp, upNote] = useMsg(); const up = useAction(setUp);
   const set = (k: keyof typeof b) => (v: string) => setB({ ...b, [k]: v });
   return (
     <Page title="Payouts" lead="Each sent statement is paid to your payout account a few days after it is sent.">
@@ -24,8 +24,8 @@ export function OwnerPayouts() {
         </Section>
         <Section title="Payout account setup">
           <P quiet>Set up the payout account once on our payment provider&apos;s secure page. BOOOK never sees your account number there. Come back and tap Check again.</P>
-          <Button kind="quiet" title="Set up payouts" onPress={async () => { const r = await account.payoutSetup(); if (r.ok) await openOutside(/^https?:/.test(r.data.url) ? r.data.url : `https://boook.ca${r.data.url}`); else setM({ kind: 'bad', text: r.error }); }} />
-          <Button kind="quiet" title="Check again" onPress={() => run(() => account.payoutCheck(), 'Checked.', l.reload)} />
+          <Button kind="quiet" title="Set up payouts" onPress={async () => { const r = await account.payoutSetup(); if (r.ok) await openOutside(/^https?:/.test(r.data.url) ? r.data.url : `https://boook.ca${r.data.url}`); else setUp({ kind: 'bad', text: r.error }); }} />
+          <Button kind="quiet" title="Check again" onPress={() => up.run(() => account.payoutCheck(), 'Checked.', l.reload)} />{upNote}
         </Section>
         <Section title="Payouts">
           {d.payouts.length === 0 ? <P quiet>No payouts yet.</P> : d.payouts.map((y, i) => <KV key={i} k={`${money(y.amount_cents)}: ${OWNER_WORDS[y.status] ?? y.status}${y.manual ? ' by bank transfer' : ''}`} v={y.sent_at ? `Sent ${day(y.sent_at)}` : `Due from ${day(y.eligible_at)}`} />)}

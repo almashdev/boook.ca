@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Alert, Image, Text, View } from 'react-native';
+import { useFresh } from '../../nav/fresh';
 import { actionWords, progressWords, STATE_WORDS, waitsOn, type Track } from '@almash/kit/steps';
 import { Badge, Button, Card, Field, H2, Note, P, Screen, Skeleton, useTheme } from '../../ui';
 import { space } from '../../theme';
@@ -17,14 +18,14 @@ function PropertyPhoto({ id, alt, edit }: { id: string; alt: string; edit?: stri
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => { account.photo(id).then((r) => { if (r.ok) setUri(`data:${r.data.content_type ?? 'image/jpeg'};base64,${r.data.b64}`); }); }, [id, edit]);
   const { c } = useTheme();
-  return <View style={{ aspectRatio: 4 / 3, backgroundColor: c.surface, borderRadius: 10, overflow: 'hidden' }}>{uri ? <Image source={{ uri }} accessibilityLabel={alt} alt={alt} style={{ flex: 1 }} resizeMode="cover" /> : null}</View>;
+  return <View style={{ aspectRatio: 4 / 3, backgroundColor: c.surface, borderRadius: 0, overflow: 'hidden' }}>{uri ? <Image source={{ uri }} accessibilityLabel={alt} alt={alt} style={{ flex: 1 }} resizeMode="cover" /> : null}</View>;
 }
 function Steps({ t }: { t: Track }) {
   const cur = t.stages.find((s) => s.state === 'current'); const action = actionWords(cur, 'owner');
   return (
     <Section title="Your steps to go live">
       <P><Text style={{ fontWeight: '700' }}>{waitsOn(t.actor, 'owner', 'BOOOK')}</Text>{`. ${progressWords(t)}${cur && t.days_in_stage > 0 ? `, ${t.days_in_stage} day${t.days_in_stage === 1 ? '' : 's'} at this step` : ''}.`}</P>
-      {action ? <P>{`${action}${cur?.where ? `. Where: ${cur.where}` : ''}${cur?.expected ? `. About: ${cur.expected.toLowerCase()}` : ''}.`}</P> : null}
+      {action ? <P>{[action, t.actor === 'owner' && cur?.where ? `Where: ${cur.where}` : '', cur?.expected ? `Time: ${cur.expected.toLowerCase()}` : ''].filter(Boolean).map((x) => `${x.replace(/\.$/, '')}.`).join(' ')}</P> : null}
       {cur && cur.blockers.length > 0 ? cur.blockers.map((b) => <P key={b} quiet>{`• ${b}`}</P>) : null}
       {t.stages.map((s, i) => <KV key={s.code} k={`${i + 1}. ${s.label}`} v={`${STATE_WORDS[s.state]}${s.override ? ` (${s.override.note})` : ''}`} />)}
     </Section>
@@ -35,22 +36,26 @@ function Steps({ t }: { t: Track }) {
 export function OwnerProperty({ id }: { id: string }) {
   const { c } = useTheme(); const { go, ext, back } = useNav();
   const [v, setV] = useState<PropertyView | null>(null); const [err, setErr] = useState<string | null>(null); const [f, setF] = useState<PropertyForm | null>(null);
-  const [m, setM, note] = useMsg(); const { busy, run } = useAction(setM);
+  const [m, setM, note] = useMsg(); const { busy, run: act } = useAction(setM);
+  // the answer shows in the section whose button was pressed: the page is long and its top is far away
+  const [spot, setSpot] = useState<'top' | 'details' | 'photos' | 'stay' | 'offline'>('top'); const at = (x: typeof spot) => (m && spot === x ? note : null);
+  const from = (x: typeof spot) => { const run: typeof act = (...a) => { setSpot(x); return act(...a); }; return { run, bad: (text: string) => { setSpot(x); setM({ kind: 'bad', text }); } }; };
+  const top = from('top'), details = from('details'), photos = from('photos'), stay = from('stay'), offline = from('offline');
   const [files, setFiles] = useState<Picked[]>([]); const [editing, setEditing] = useState<string | null>(null); const [own, setOwn] = useState({ check_in: '', check_out: '', guests: '1' }); const [off, setOff] = useState({ from: '', to: '', reason: '' });
   const load = useCallback(async () => { const r = await account.property(id); if (r.ok) { setV(r.data); setErr(null); setF((x) => x ?? propertyForm(r.data.property)); } else setErr(r.error); }, [id]);
-  useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useFresh(load);
   if (!v || !f) return <Screen>{back ? <Button title="Back" kind="quiet" onPress={back} /> : null}{err ? <Card><Note kind="bad">{err}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={6} />}</Screen>;
   const p = v.property, editable = propertyEditable(p), today = new Date().toISOString().slice(0, 10);
   const set = (k: keyof PropertyForm) => (x: string) => setF({ ...f, [k]: x });
   const refresh = async () => { await load(); };
   async function save() {
-    const pr = checkPrices(f!.owner_min, f!.owner_max); if (!pr.ok) return setM({ kind: 'bad', text: pr.error });
-    await run(() => account.saveProperty(id, propertyPayload(p, f!)), 'Saved.', refresh);
+    const pr = checkPrices(f!.owner_min, f!.owner_max); if (!pr.ok) return details.bad(pr.error);
+    await details.run(() => account.saveProperty(id, propertyPayload(p, f!)), 'Saved.', refresh);
   }
   async function addPhotos() {
-    if (!files.length) return setM({ kind: 'bad', text: 'Choose at least one photo.' });
+    if (!files.length) return photos.bad('Choose at least one photo.');
     const form = new FormData(); files.slice(0, 20).forEach((x) => addFile(form, 'photos', x));
-    const r = await run(() => account.propertyPhotos(id, form), 'Saved.', refresh); if (r.ok) setFiles([]);
+    const r = await photos.run(() => account.propertyPhotos(id, form), 'Saved.', refresh); if (r.ok) setFiles([]);
   }
   return (
     <Screen>
@@ -58,13 +63,13 @@ export function OwnerProperty({ id }: { id: string }) {
       <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: '700', color: c.text }}>{p.title}</Text>
       <P quiet>{`${p.address}. ${OWNER_WORDS[p.status === 'live' ? 'live' : p.review] ?? p.review}.`}</P>
       {err ? <Note kind="warn">{`${err} Showing what we had last.`}</Note> : null}
-      {m ? note : null}
+      {at('top')}
       {p.review === 'changes' && p.review_note ? <Card><P>{`Our team asked for changes: ${p.review_note}`}</P></Card> : null}
       {v.steps && v.steps.stage ? <Steps t={v.steps as unknown as Track} /> : null}
       {p.status !== 'live' ? (
         <Section title="Before it goes live">
           {p.blockers.length === 0 ? <P>{`Everything is in. ${p.review === 'submitted' ? 'Our team is reviewing it now.' : 'Send it for review.'}`}</P> : p.blockers.map((b) => <P key={b}>{`• ${b}`}</P>)}
-          {editable ? <Button kind="accent" title="Send for review" busy={busy} onPress={() => run(() => account.submitProperty(id), 'Sent. Our team is reviewing it now.', refresh)} /> : null}
+          {editable ? <Button kind="accent" title="Send for review" busy={busy} onPress={() => top.run(() => account.submitProperty(id), 'Sent. Our team is reviewing it now.', refresh)} /> : null}
           {p.agreement?.status === 'sent' ? <Button kind="quiet" title="Read and sign the agreement" onPress={() => ext.open(`/owner/agreements/${p.agreement!.token}`)} /> : null}
         </Section>) : null}
       {p.status === 'live' ? (
@@ -85,7 +90,7 @@ export function OwnerProperty({ id }: { id: string }) {
           <Field label="Nightly price you suggest ($)" value={f.price} onChangeText={set('price')} keyboardType="decimal-pad" /></> : null}
         <Field label="Lowest nightly price ($)" value={f.owner_min} onChangeText={set('owner_min')} keyboardType="decimal-pad" /><Field label="Highest nightly price ($)" value={f.owner_max} onChangeText={set('owner_max')} keyboardType="decimal-pad" />
         <P quiet>We set the nightly rate for each date between your lowest and highest price. Leave them empty to let us set it.</P>
-        <Button title="Save details" busy={busy} onPress={save} />
+        <Button title="Save details" busy={busy} onPress={save} />{at('details')}
       </Section>
       <Section title="Photos">
         <P quiet>{`Real photos of this property only, at least ${p.min_photos}. The cover photo is the first guests see: a bright main room or the outside works best. JPG or PNG, up to 12 MB each.`}</P>
@@ -93,26 +98,26 @@ export function OwnerProperty({ id }: { id: string }) {
           <View key={ph.id} style={{ gap: space.s }}>
             <PropertyPhoto id={ph.id} edit={ph.edit} alt={`${p.title}, photo ${i + 1}${ph.cover ? ', the cover' : ''}`} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, alignItems: 'center' }}>
-              {ph.cover ? <Badge>Cover</Badge> : <Button kind="quiet" title="Make cover" onPress={() => run(() => account.photoChange(id, ph.id, 'cover'), 'Saved.', refresh)} />}
-              <Button kind="quiet" title="Earlier" onPress={() => run(() => account.photoChange(id, ph.id, 'up'), 'Saved.', refresh)} /><Button kind="quiet" title="Later" onPress={() => run(() => account.photoChange(id, ph.id, 'down'), 'Saved.', refresh)} />
-              <Button kind="quiet" title="Remove" onPress={() => run(() => account.photoChange(id, ph.id, 'remove'), 'Removed.', refresh)} />
+              {ph.cover ? <Badge>Cover</Badge> : <Button kind="quiet" title="Make cover" onPress={() => photos.run(() => account.photoChange(id, ph.id, 'cover'), 'Saved.', refresh)} />}
+              <Button kind="quiet" title="Earlier" onPress={() => photos.run(() => account.photoChange(id, ph.id, 'up'), 'Saved.', refresh)} /><Button kind="quiet" title="Later" onPress={() => photos.run(() => account.photoChange(id, ph.id, 'down'), 'Saved.', refresh)} />
+              <Button kind="quiet" title="Remove" onPress={() => Alert.alert('Remove this photo?', 'It is taken off the property and cannot be brought back.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: () => { photos.run(() => account.photoChange(id, ph.id, 'remove'), 'Removed.', refresh); } }])} />
               <Button kind="quiet" title="Edit" onPress={() => setEditing(editing === ph.id ? null : ph.id)} />
-              {ph.edit ? <Button kind="quiet" title="Undo edit" onPress={() => run(() => account.photoChange(id, ph.id, 'undo'), 'Saved.', refresh)} /> : null}
-              {editing === ph.id ? EDITS.map(([op, label]) => <Button key={op} kind="quiet" title={label} busy={busy} onPress={() => run(() => account.photoEdit(id, ph.id, op), 'Saved.', refresh)} />) : null}
+              {ph.edit ? <Button kind="quiet" title="Undo edit" onPress={() => photos.run(() => account.photoChange(id, ph.id, 'undo'), 'Saved.', refresh)} /> : null}
+              {editing === ph.id ? EDITS.map(([op, label]) => <Button key={op} kind="quiet" title={label} busy={busy} onPress={() => photos.run(() => account.photoEdit(id, ph.id, op), 'Saved.', refresh)} />) : null}
             </View>
           </View>))}
-        <PhotoPicker files={files} setFiles={setFiles} label="Add photos" /><Button kind="accent" title="Upload the photos" busy={busy} onPress={addPhotos} />
+        <PhotoPicker files={files} setFiles={setFiles} label="Add photos" /><Button kind="accent" title="Upload the photos" busy={busy} onPress={addPhotos} />{at('photos')}
       </Section>
       <Section title="Calendar">
         {p.calendar.length === 0 ? <P quiet>Nothing booked or blocked ahead.</P> : p.calendar.map((e, i) => (
           <View key={i} style={{ gap: space.xs }}><P>{`${day(e.from)} to ${day(e.to)}: ${e.what}`}</P>
-            {e.mine && e.id && e.from > today ? <Button kind="quiet" title="Cancel my stay" onPress={() => run(() => account.ownStayCancel(id, e.id!), 'Saved.', refresh)} /> : null}</View>))}
+            {e.mine && e.id && e.from > today ? <Button kind="quiet" title="Cancel my stay" onPress={() => stay.run(() => account.ownStayCancel(id, e.id!), 'Saved.', refresh)} /> : null}</View>))}
         {p.status === 'live' ? <>
           <H2>Block your own stay</H2><P quiet>Your own nights cost nothing and are not on your statement. Pick nights that are free.</P>
           <View style={{ flexDirection: 'row', gap: space.m }}><DateField label="First night" value={own.check_in} min={today} onChange={(x) => setOwn({ ...own, check_in: x })} />
           <DateField label="Day you leave" value={own.check_out} min={own.check_in || today} onChange={(x) => setOwn({ ...own, check_out: x })} /></View>
           <Field label="Guests" value={own.guests} onChangeText={(x) => setOwn({ ...own, guests: x })} keyboardType="number-pad" />
-          <Button kind="quiet" title="Block my stay" busy={busy} onPress={() => { const d = checkDates(own.check_in, own.check_out); return d.ok ? run(() => account.ownStay(id, { ...own, guests: Number(own.guests) || 1 }), 'Saved.', refresh) : setM({ kind: 'bad', text: d.error }); }} /></> : null}
+          <Button kind="quiet" title="Block my stay" busy={busy} onPress={() => { const d = checkDates(own.check_in, own.check_out); return d.ok ? stay.run(() => account.ownStay(id, { ...own, guests: Number(own.guests) || 1 }), 'Saved.', refresh) : stay.bad(d.error); }} /></> : null}{at('stay')}
       </Section>
       {p.status === 'live' ? (
         <Section title="Take the property offline">
@@ -120,7 +125,7 @@ export function OwnerProperty({ id }: { id: string }) {
           {p.offline.map((o, i) => <P key={i} quiet>{`${day(o.from)} to ${o.to ? day(o.to) : 'further notice'}: ${OWNER_WORDS[o.status] ?? o.status}${o.note ? `. ${o.note}` : ''}`}</P>)}
           <View style={{ flexDirection: 'row', gap: space.m }}><DateField label="From" value={off.from} min={today} onChange={(x) => setOff({ ...off, from: x })} /><DateField label="Until (or leave open)" value={off.to} min={off.from || today} onChange={(x) => setOff({ ...off, to: x })} /></View>
           <Field label="Why" value={off.reason} onChangeText={(x) => setOff({ ...off, reason: x })} maxLength={1000} />
-          <Button kind="quiet" title="Ask to take it offline" busy={busy} onPress={() => { const d = checkOffline(off.from, off.to, off.reason); return d.ok ? run(() => account.offline(id, off), 'Asked. An Admin answers within one business day.', async () => { setOff({ from: '', to: '', reason: '' }); await refresh(); }) : setM({ kind: 'bad', text: d.error }); }} />
+          <Button kind="quiet" title="Ask to take it offline" busy={busy} onPress={() => { const d = checkOffline(off.from, off.to, off.reason); return d.ok ? offline.run(() => account.offline(id, off), 'Asked. An Admin answers within one business day.', async () => { setOff({ from: '', to: '', reason: '' }); await refresh(); }) : offline.bad(d.error); }} />{at('offline')}
         </Section>) : null}
       <P quiet>{`Nightly price now: ${p.price_cents > 0 ? money(p.price_cents) : 'not set'}.`}</P>
     </Screen>

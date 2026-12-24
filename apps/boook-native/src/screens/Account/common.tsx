@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { Switch, Text, TextInput, View } from 'react-native';
+import { useFresh } from '../../nav/fresh';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { Badge, Button, Card, Empty, Enter, H1, H2, Note, P, Pressy, PullActionsList, Screen, Skeleton, useWide, success, useTheme } from '../../ui';
@@ -21,7 +22,7 @@ export function useLoad<T>(fn: () => Promise<Answer<T>>, deps: unknown[] = []): 
   // deps come from the caller (a screen's own inputs), so the list cannot be an array literal here
   // eslint-disable-next-line react-hooks/use-memo, react-hooks/exhaustive-deps
   const reload = useCallback(async () => { const r = await fn(); if (r.ok) { set(r.data); setErr(null); setOffline(false); } else { setErr(r.error); setOffline(r.code === 'offline'); } setLoading(false); }, deps);
-  useEffect(() => { Promise.resolve().then(reload); }, [reload]);
+  useFresh(reload);
   return { data, err, loading, offline, reload, set };
 }
 
@@ -61,7 +62,7 @@ export function useAction(setMsg: (m: Msg) => void) {
 
 export function KV({ k, v }: { k: string; v: string }) {
   const { c } = useTheme();
-  return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m, paddingVertical: 2 }}><Text style={{ color: c.text2, flexShrink: 1 }}>{k}</Text><Text style={{ color: c.text, fontWeight: '600', textAlign: 'right', flexShrink: 1 }}>{nice(v)}</Text></View>;
+  return <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m, paddingVertical: 2 }}><Text style={{ color: c.text2, flexShrink: 1 }}>{nice(k)}</Text><Text style={{ color: c.text, fontWeight: '600', textAlign: 'right', flexShrink: 1 }}>{nice(v)}</Text></View>;
 }
 export { Choose as Chips } from '../../ui';
 export function Stars({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
@@ -76,7 +77,7 @@ export function Toggle({ label, value, onChange, disabled }: { label: string; va
 export function SearchBox({ value, onChange, placeholder = 'Search' }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const { c } = useTheme();
   return <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} accessibilityLabel={placeholder} autoFocus returnKeyType="search" clearButtonMode="while-editing"
-    style={{ minHeight: HIT, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: space.m, color: c.text, backgroundColor: c.card, fontSize: 16 }} />;
+    style={{ minHeight: HIT, borderWidth: 1, borderColor: c.line, borderRadius: 0, paddingHorizontal: space.m, color: c.text, backgroundColor: c.card, fontSize: 16 }} />;
 }
 
 /** A list with the pull-down actions: a short pull shows search, a longer one refreshes, a long hold opens the tray. */

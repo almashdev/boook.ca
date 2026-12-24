@@ -35,12 +35,12 @@ export function tabsFor(p: Person, nav: Nav): Tab[] {
 const T = createBottomTabNavigator<Record<string, undefined>>();
 export function Tabs() {
   const p = usePerson(); const nav = useNavigation() as unknown as Nav;
-  const { c } = useTheme(); const { wide } = useWide(); const { top } = useSafeAreaInsets();
+  const { c } = useTheme(); const { wide } = useWide(); const { top, bottom } = useSafeAreaInsets();
   const list = useMemo(() => tabsFor(p, nav), [p, nav]);
   setTabsNow(list.map((t) => t.id));
   return (
     <T.Navigator key={`${p.mode}-${p.signedIn}`} backBehavior="firstRoute" screenOptions={{ headerShown: false, tabBarPosition: wide ? 'left' : 'bottom', tabBarVariant: 'uikit', tabBarLabelPosition: 'below-icon', tabBarHideOnKeyboard: true,
-      tabBarActiveTintColor: c.text, tabBarInactiveTintColor: c.text2, tabBarStyle: { backgroundColor: c.card, borderColor: c.line, ...(wide ? { minWidth: 104 } : {}) }, tabBarLabelStyle: { fontSize: 11, fontWeight: '600' }, sceneStyle: { backgroundColor: c.bg } }}>
+      tabBarActiveTintColor: c.text, tabBarInactiveTintColor: c.text2, tabBarStyle: { backgroundColor: c.card, borderColor: c.line, ...(wide ? { minWidth: 104 } : { height: 58 + bottom }) }, tabBarLabelStyle: { fontSize: 11, lineHeight: 15, fontWeight: '600' }, sceneStyle: { backgroundColor: c.bg } }}>
       {list.map((t) => (
         <T.Screen key={t.id} name={t.id} options={{ title: t.label, tabBarIcon: ({ color, focused }) => <Icon name={t.icon} color={focused ? c.accentInk : color} weight={focused ? 2.4 : 2} /> }}>
           {() => <Boundary where={`tab ${t.id}`}><View style={{ flex: 1, paddingTop: top }}>{t.render()}</View></Boundary>}

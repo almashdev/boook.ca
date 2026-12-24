@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
+import { useFresh } from '../../nav/fresh';
 import { openOutside } from '../../links';
 import { niceDoc } from '../../words';
 import type { Act, Block, Doc } from '../../../../../src/server/mobile/staff/doc.ts';
@@ -28,7 +29,8 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
     else if (r.code === 'auth') onAuth();
     else setErr({ text: r.error, code: r.code });
   }, [path, onAuth]);
-  useEffect(() => { live.current = true; Promise.resolve().then(() => { setDoc(null); setErr(null); load(); }); return () => { live.current = false; }; }, [load]);
+  useEffect(() => { live.current = true; Promise.resolve().then(() => { setDoc(null); setErr(null); }); return () => { live.current = false; }; }, [load]);
+  useFresh(load);
   // pages that update by themselves on the site (Inbox, Today, Now) refresh while the app is open
   useEffect(() => {
     if (!doc?.refresh_s) return;
@@ -44,7 +46,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
       const r = await staffApi.act(b.do, b.p);
       if (r.ok) {
         if (r.data.call_url) { setNotice('The call opens on the shared line.'); openOutside(r.data.call_url); }
-        if (r.data.go) open(r.data.go); else load();
+        if (r.data.go) open(r.data.go); else { if (!r.data.call_url) setNotice(`${a.label}: done.`); load(); }
         return null;
       }
       if (r.code === 'auth') { onAuth(); return r.error; }

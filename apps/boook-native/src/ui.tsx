@@ -35,12 +35,12 @@ export function useWide() {
 /** Content centred on wide screens, never stretched across a tablet. */
 const capped = (max: number | undefined) => (max ? ({ width: '100%', maxWidth: max, alignSelf: 'center' } as const) : null);
 
-export function Button({ title, onPress, kind = 'primary', busy = false, disabled = false, icon }: { title: string; onPress: () => void | Promise<unknown>; kind?: 'primary' | 'accent' | 'quiet'; busy?: boolean; disabled?: boolean; icon?: IconName }) {
+export function Button({ title, label = title, onPress, kind = 'primary', busy = false, disabled = false, icon }: { title: string; label?: string; onPress: () => void | Promise<unknown>; kind?: 'primary' | 'accent' | 'quiet'; busy?: boolean; disabled?: boolean; icon?: IconName }) {
   const { c } = useTheme();
   const bg = kind === 'primary' ? c.ink : kind === 'accent' ? c.accent : c.card;
   const fg = kind === 'primary' ? c.onInk : kind === 'accent' ? '#0A0A0A' : c.text;
   return (
-    <Pressy onPress={onPress} disabled={disabled || busy} label={title}>
+    <Pressy onPress={onPress} disabled={disabled || busy} label={label}>
       <View style={[s.btn, { backgroundColor: bg, borderColor: kind === 'quiet' ? c.text : bg, opacity: disabled ? 0.5 : 1 }]}>
         {busy ? <ActivityIndicator color={fg} /> : <>{icon ? <Icon name={icon} size={18} color={fg} /> : null}<Text style={[s.btnText, { color: fg }]}>{title}</Text></>}
       </View>
@@ -84,7 +84,7 @@ export function Card({ children, onPress }: { children: ReactNode; onPress?: () 
 }
 
 /** A row in a list: title, optional detail and trailing words. A row that opens something shows an arrow. */
-export function Row({ title, detail, trailing, icon, onPress }: { title: string; detail?: string; trailing?: string; icon?: IconName; onPress?: () => void }) {
+export function Row({ title, detail, trailing, icon, below, onPress }: { title: string; detail?: string; trailing?: string; icon?: IconName; below?: ReactNode; onPress?: () => void }) {
   const { c } = useTheme();
   const body = (
     <View style={[s.row, { borderColor: c.line }]}>
@@ -92,6 +92,7 @@ export function Row({ title, detail, trailing, icon, onPress }: { title: string;
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{nice(title)}</Text>
         {detail ? <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 18 }}>{nice(detail)}</Text> : null}
+        {below ? <View style={{ paddingTop: space.xs }}>{below}</View> : null}
       </View>
       {trailing ? <Text style={{ color: c.text2, fontSize: type.small, maxWidth: '40%', textAlign: 'right' }}>{nice(trailing)}</Text> : null}
       {onPress ? <Icon name="next" size={18} color={c.text2} /> : null}

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
+import { useFresh } from '../../nav/fresh';
 import { api } from '../../session';
 import type { StayRow } from '../../api';
 import { Badge, Button, Card, P, useTheme } from '../../ui';
@@ -20,7 +21,7 @@ export function AccountHome() {
     if (s.ok) { setRows(s.data as Row[]); setErr(null); } else setErr(s.error);
     if (me.ok) { setTerms(me.data.terms_notice as Terms | null); setChecks(me.data.data_checks as DataCheck[]); setEmail(me.data.email); }
   }, []);
-  useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useFresh(load);
   const shown = rows && only ? rows.filter((r) => OPEN.includes(r.status)) : rows;
   return (
     <>

@@ -5,6 +5,7 @@ import { staffApi } from '../../api-staff';
 import { DateField } from '../Flows/parts';
 import { Badge, Button, Card, Choose, Field as Input, H2, Note, P, Row, Sheet, Pressy, useTheme } from '../../ui';
 import { HIT, space } from '../../theme';
+import { shareFile } from '../Account/media';
 import { CELL, firstError, goTarget, initialValues, isUpload, type Values } from './logic';
 import { pickPhotos, photosAvailable } from './photos';
 
@@ -20,15 +21,15 @@ function Badges({ items }: { items?: B[] }) {
 function FieldInput({ f, v, set, error }: { f: Field; v: Values[string]; set: (x: Values[string]) => void; error?: string | null }) {
   const { c } = useTheme();
   if (f.kind === 'switch') return <Pressy role="button" label={f.label} onPress={() => set(!(v === true))}><View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', minHeight: HIT }}><View style={{ width: 26, height: 26, borderWidth: 2, borderColor: c.ink, backgroundColor: v === true ? c.ink : 'transparent' }} /><Text style={{ color: c.text, flex: 1 }}>{f.label}</Text></View></Pressy>;
-  if (f.kind === 'date') return <View style={{ gap: space.xs }}><DateField label={f.label} value={String(v ?? '')} onChange={set} />{v && !f.required ? <Button title="No date" kind="quiet" onPress={() => set('')} /> : null}{error ? <Note kind="bad">{error}</Note> : null}</View>;
-  if (f.kind === 'select' && (f.options ?? []).length > 6) return <View style={{ gap: space.s }}><Text style={{ color: c.text2 }}>{f.label}</Text><Choose label={f.label} value={String(v ?? '')} options={f.options!.map((o): [string, string] => [o.value, o.label])} onChange={set} />{error ? <Note kind="bad">{error}</Note> : null}</View>;
-  if (f.kind === 'select' || f.kind === 'checks') {
+  if (f.kind === 'date') return <View style={{ gap: space.xs }}><DateField label={f.label} value={String(v ?? '')} onChange={set} />{v && !f.required && f.value === undefined ? <Button title="No date" kind="quiet" onPress={() => set('')} /> : null}{error ? <Note kind="bad">{error}</Note> : null}</View>;
+  if (f.kind === 'select') return <View style={{ gap: space.s }}><Text style={{ color: c.text2 }}>{f.label}</Text><Choose label={f.label} value={String(v ?? '')} options={f.options!.map((o): [string, string] => [o.value, o.label])} onChange={set} />{error ? <Note kind="bad">{error}</Note> : null}</View>;
+  if (f.kind === 'checks') {
     const sel = Array.isArray(v) ? v : [String(v ?? '')];
     return (
       <View style={{ gap: space.s }}>
         <Text style={{ color: c.text2 }}>{f.label}</Text>
         {(f.options ?? []).map((o) => { const on = sel.includes(o.value); return (
-          <Pressy key={o.value} role="button" label={o.label} onPress={() => set(f.kind === 'checks' ? (on ? sel.filter((x) => x !== o.value) : [...sel, o.value]) : o.value)}>
+          <Pressy key={o.value} role="button" label={o.label} onPress={() => set(on ? sel.filter((x) => x !== o.value) : [...sel, o.value])}>
             <View style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.m, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.surface : c.card }}><Text style={{ color: c.text }}>{on ? '✓ ' : ''}{o.label}</Text></View>
           </Pressy>); })}
         {error ? <Note kind="bad">{error}</Note> : null}
@@ -39,8 +40,11 @@ function FieldInput({ f, v, set, error }: { f: Field; v: Values[string]; set: (x
   return <Input label={f.label} value={String(v ?? '')} onChangeText={set} keyboardType={keyboard} multiline={f.kind === 'long'} autoCapitalize={f.kind === 'text' || f.kind === 'long' ? 'sentences' : 'none'} placeholder={f.hint} maxLength={f.max && f.kind !== 'number' ? f.max : undefined} error={error ?? undefined} />;
 }
 
+type FormProps = { fields: Field[]; act: Act; run: Run; onDone?: () => void; hint?: string };
+/** A form starts again when the saved values change (after a save), and keeps what is typed when the page only refreshes. */
+const FormBody = (p: FormProps) => <FormFields key={JSON.stringify(p.fields.map((f) => [f.name, f.value]))} {...p} />;
 /** The fields of a form, a sheet or an inline form, with its own busy and error state. */
-function FormBody({ fields, act, run, onDone, hint }: { fields: Field[]; act: Act; run: Run; onDone?: () => void; hint?: string }) {
+function FormFields({ fields, act, run, onDone, hint }: FormProps) {
   const [values, setValues] = useState<Values>(() => initialValues(fields));
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const [picked, setPicked] = useState(0);
@@ -82,7 +86,7 @@ function FormBody({ fields, act, run, onDone, hint }: { fields: Field[]; act: Ac
 }
 
 /** A button: runs at once, asks first (confirm sheet), or opens a sheet for its fields. Money buttons say so. */
-function ActButton({ a, run }: { a: Act; run: Run }) {
+function ActButton({ a, run, about }: { a: Act; run: Run; about?: string }) {
   const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const needSheet = !!a.fields?.length || !!a.confirm;
   async function go() {
@@ -93,7 +97,7 @@ function ActButton({ a, run }: { a: Act; run: Run }) {
   async function confirm() { setBusy(true); const e = await run.act(a, {}); setBusy(false); if (e) setErr(e); else setOpen(false); }
   return (
     <View style={{ gap: space.xs }}>
-      <Button title={a.label} kind={a.tone === 'quiet' ? 'quiet' : 'primary'} onPress={go} busy={busy} />
+      <Button title={a.label} label={about ? `${a.label}: ${about}` : undefined} kind={a.tone === 'quiet' ? 'quiet' : 'primary'} onPress={go} busy={busy} />
       {err && !open ? <Note kind="bad">{err}</Note> : null}
       <Sheet open={open} onClose={() => { setOpen(false); setErr(null); }} title={a.label}>
         {a.fields?.length ? <FormBody fields={a.fields} act={a} run={run} onDone={() => setOpen(false)} hint={a.confirm} /> : (
@@ -107,9 +111,8 @@ function ActButton({ a, run }: { a: Act; run: Run }) {
 function ItemRow({ it, run }: { it: Item; run: Run }) {
   return (
     <View style={{ gap: space.s }}>
-      <Row title={it.title} detail={it.sub} trailing={it.meta} onPress={it.go ? () => run.open(it.go!) : undefined} />
-      <Badges items={it.badges} />
-      {it.acts?.length ? <View style={{ gap: space.s }}>{it.acts.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View> : null}
+      <Row title={it.title} detail={it.sub} trailing={it.meta} below={it.badges?.length ? <Badges items={it.badges} /> : undefined} onPress={it.go ? () => run.open(it.go!) : undefined} />
+      {it.acts?.length ? <View style={{ gap: space.s, ...(it.acts.length > 1 ? { flexDirection: 'row', flexWrap: 'wrap' } : {}) }}>{it.acts.map((a, i) => <ActButton key={i} a={a} run={run} about={it.title} />)}</View> : null}
     </View>
   );
 }
@@ -117,7 +120,15 @@ function ItemRow({ it, run }: { it: Item; run: Run }) {
 function Files({ ids, alt, base }: { ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' }) {
   const [src, setSrc] = useState<Record<string, { uri: string; headers?: Record<string, string> }>>({});
   useEffect(() => { let live = true; Promise.all(ids.map(async (id) => [id, await staffApi.fileSource(id, base)] as const)).then((e) => { if (live) setSrc(Object.fromEntries(e)); }); return () => { live = false; }; }, [ids, base]);
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{ids.map((id, i) => src[id] ? <Image key={id} source={src[id]} accessibilityLabel={`${alt} ${i + 1}`} alt={`${alt} ${i + 1}`} style={{ width: 160, height: 160, borderRadius: 6 }} /> : <View key={id} style={{ width: 160, height: 160 }} />)}</ScrollView>;
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{ids.map((id, i) => src[id] ? <Image key={id} source={src[id]} accessibilityLabel={`${alt} ${i + 1}`} alt={`${alt} ${i + 1}`} style={{ width: 160, height: 160, borderRadius: 0 }} /> : <View key={id} style={{ width: 160, height: 160 }} />)}</ScrollView>;
+}
+
+/** Makes the file on the phone and opens the share sheet. */
+function FileButton({ b }: { b: Extract<Block, { t: 'file' }> }) {
+  const [err, setErr] = useState<string | null>(null);
+  // the byte order mark tells a spreadsheet that the letters are UTF-8
+  const bytes = () => btoa(Array.from(new TextEncoder().encode(`\uFEFF${b.text}`), (x) => String.fromCharCode(x)).join(''));
+  return <View style={{ gap: space.xs }}><Button title={b.label} kind="quiet" onPress={async () => setErr(await shareFile(b.name, bytes(), 'text/csv'))} />{err ? <Note kind="bad">{err}</Note> : null}</View>;
 }
 
 export function BlockView({ b, run }: { b: Block; run: Run }) {
@@ -125,13 +136,16 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
   switch (b.t) {
     case 'card': return <Card><View style={{ gap: space.m }}>{b.title ? <H2>{b.title}</H2> : null}{b.warn ? <Badge kind="warn">needs a look</Badge> : null}{b.body.map((x, i) => <BlockView key={i} b={x} run={run} />)}</View></Card>;
     case 'text': return <P quiet={b.quiet}>{b.text}</P>;
-    case 'kv': return <View style={{ gap: space.s }}>{b.rows.map(([k, v]) => <View key={k} style={{ gap: 2 }}><Text style={{ color: c.text2, fontSize: 13 }}>{k}</Text><Text style={{ color: c.text, fontSize: 16 }}>{v}</Text></View>)}</View>;
+    case 'kv': return <View style={{ gap: space.s }}>{b.rows.map(([k, v]) => (k.length + v.length < 42
+      ? <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}><Text style={{ color: c.text2, fontSize: 14 }}>{k}</Text><Text style={{ color: c.text, fontSize: 15, fontWeight: '600', flexShrink: 1, textAlign: 'right' }}>{v}</Text></View>
+      : <View key={k} style={{ gap: 2 }}><Text style={{ color: c.text2, fontSize: 14 }}>{k}</Text><Text style={{ color: c.text, fontSize: 16 }}>{v}</Text></View>))}</View>;
     case 'stats': return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>{b.items.map((s) => <Pressy key={s.k} onPress={s.go ? () => run.open(s.go!) : undefined} label={`${s.k}: ${s.v}`}><Card><Text style={{ fontSize: 28, fontWeight: '700', color: c.text }}>{s.v}</Text><Text style={{ color: c.text2 }}>{s.k}</Text></Card></Pressy>)}</View>;
     case 'list': return b.items.length === 0 ? (b.empty ? <P quiet>{b.empty}</P> : null) : <View style={{ gap: space.m }}>{b.items.map((it) => <ItemRow key={it.key} it={it} run={run} />)}</View>;
     case 'chips': return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{b.items.map((x) => <Pressy key={x.label} role="tab" label={x.label} onPress={() => run.open(x.go)}><View style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1, borderColor: x.on ? c.ink : c.line, backgroundColor: x.on ? c.ink : c.card }}><Text style={{ color: x.on ? c.bg : c.text, textTransform: 'capitalize' }}>{x.label}</Text></View></Pressy>)}</ScrollView>;
     case 'form': return <View style={{ gap: space.s }}>{b.title ? <H2>{b.title}</H2> : null}<FormBody fields={b.fields} act={b.act} run={run} /></View>;
     case 'acts': return <View style={{ gap: space.s }}>{b.items.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View>;
     case 'files': return <Files ids={b.ids} alt={b.alt} base={b.base} />;
+    case 'file': return <FileButton b={b} />;
     case 'link': return <Button title={b.label} kind="quiet" onPress={() => run.open(b.go)} />;
     case 'chat': return <View style={{ gap: space.m }}>{b.items.map((m) => <View key={m.key} style={{ alignItems: m.mine ? 'flex-end' : 'flex-start' }}><View style={{ maxWidth: '85%', padding: space.m, backgroundColor: m.mine ? c.ink : c.surface }}><Text style={{ color: m.mine ? c.bg : c.text }}>{m.body}</Text></View><Text style={{ color: c.text2, fontSize: 12 }}>{m.who}, {m.at}</Text></View>)}</View>;
     case 'nights': return (

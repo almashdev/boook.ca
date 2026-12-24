@@ -19,7 +19,7 @@ function SettingForm({ api, s }: { api: AdminProps['api']; s: Setting }) {
   const bad = settingJsonError(s.key, val);
   return (
     <Section title={s.label}><P quiet>{`${s.key}${s.is_public ? ', shown on the site' : ''}`}</P>
-      <M label="Value" value={val} onChangeText={setVal} rows={settingRows(s.value)} style={{ fontFamily: 'Courier', minHeight: 24 * settingRows(s.value) + 16 }} />
+      <M label="Value" value={val} onChangeText={setVal} rows={settingRows(s.value)} style={{ fontFamily: 'Courier', minHeight: 24 * settingRows(s.value) + 24 }} />
       {bad ? <Note kind="warn">{bad}</Note> : null}
       <Button kind="quiet" title="Save" busy={a.busy} disabled={!!bad} onPress={() => a.run(() => api.setSetting(s.key, val), 'Saved.')} /><Say m={a.msg} /></Section>
   );

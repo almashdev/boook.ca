@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { useFresh } from '../../nav/fresh';
 import { openOutside } from '../../links';
 import { nice } from '../../words';
 import type { Answer } from '@almash/kit/native-app/api-core';
@@ -16,7 +17,7 @@ export function useLoad<T>(fetcher: () => Promise<Answer<T>>, deps: unknown[] = 
   const key = deps.join('|');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const load = useCallback(async () => { setLoading(true); const r = await fetcher(); if (r.ok) { setData(r.data); setError(null); } else setError({ text: r.error, code: r.code }); setLoading(false); }, [key]);
-  useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useFresh(load);
   return { data, error, loading, load, set: setData };
 }
 

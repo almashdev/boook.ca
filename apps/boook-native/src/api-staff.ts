@@ -43,6 +43,6 @@ export const staffApi = {
   /** A stored file as an image source: the bearer session travels in the header. */
   async fileSource(id: string, base: 'files' | 'photos' | 'evidence'): Promise<{ uri: string; headers?: Record<string, string> }> {
     const token = await getStaffToken();
-    return { uri: `${BASE}/staff/file/${id}${base === 'photos' ? '?of=photo' : ''}`, headers: { authorization: `Bearer ${token ?? ''}`, 'x-boook-build': String(BUILD) } };
+    return { uri: `${BASE}/staff/file/${id}${base === 'photos' ? `${id.includes('?') ? '&' : '?'}of=photo` : ''}`, headers: { authorization: `Bearer ${token ?? ''}`, 'x-boook-build': String(BUILD) } };
   }
 };

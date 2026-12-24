@@ -38,7 +38,6 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
           <P quiet>{`Stay ${o.number}`}</P>
           <H1>{offerTitle(o)}</H1>
           <P>{offerLead(o)}</P>
-          {error ? <Callout kind="bad">{error}</Callout> : null}
           {paid && !o.paid ? <Callout>Your payment is being confirmed. This page updates in a moment: pull down to reload it, and we will email your receipt.</Callout> : null}
           {done ? (
             <Callout title="Signed and paid. Thank you.">
@@ -67,6 +66,7 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
               <Tick on={agree} onChange={setAgree}>I have read and agree to the stay agreement and the house rules above.</Tick>
               <Field label="Your full name" value={typed} onChangeText={setName} autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={120} />
               <SignaturePad value={strokes} onChange={setStrokes} />
+              {error ? <Callout kind="bad">{error}</Callout> : null}
               <Button busy={busy} title={`Sign and pay ${dollars(o.total_cents, true)}`} onPress={() => signAndPay(typed)} />
               <P quiet>You pay on our payment provider&apos;s secure sheet. We never see your card number.</P>
             </Card>) : null}
@@ -81,6 +81,7 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
             <Card>
               <H2>Pay to confirm</H2>
               <P>Your agreement is signed. Pay the total to confirm the stay.</P>
+              {error ? <Callout kind="bad">{error}</Callout> : null}
               <Button busy={busy} title={`Pay ${dollars(o.total_cents, true)}`} onPress={payAgain} />
             </Card>) : null}
         </Screen>);
