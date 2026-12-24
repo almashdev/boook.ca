@@ -3,7 +3,6 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { DbRefusal, rpc } from '@/lib/db/repo';
-import { removeFiles } from '../files';
 import { GUEST_COOKIE, requireGuest } from '../guest';
 import { answered, priceOf } from '../supply';
 
@@ -64,7 +63,7 @@ export async function daysFree(f: FormData) {
 }
 export async function photoDropMine(f: FormData) {
   const id = uuid(s(f, 'id')), g = await requireGuest(`${MINE}/${id}`);
-  try { const key = await rpc<string | null>('supply_photo_drop', { p_session: g.session, p_photo: uuid(s(f, 'photo')) }); if (key) await removeFiles([key]); } catch (e) { fail(`${MINE}/${id}`, e); }
+  try { await rpc('supply_photo_drop', { p_session: g.session, p_photo: uuid(s(f, 'photo')) }); } catch (e) { fail(`${MINE}/${id}`, e); }
   redirect(`${MINE}/${id}?ok=1`);
 }
 export async function requestAnswer(f: FormData) {

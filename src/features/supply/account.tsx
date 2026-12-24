@@ -8,7 +8,7 @@ const label = 'text-sm font-medium';
 export interface Mine { id: string; kind: string; title: string; description: string | null; price_cents: number | null; price_unit: string | null; capacity: number | null; single: boolean; status: string; photos: Array<{ id: string }>; holds: Array<{ id: string; from: string; to: string; booked: boolean }> }
 export interface MyBusiness { id: string; slug: string; name: string; town: string | null; region: string; website: string | null; about: string | null; status: string; items: Mine[] }
 export interface MyRequest { ask_id: string; number: string; item: string; from: string; to: string; guests: number | null; message: string | null; asked_at: string; answer: string | null; open: boolean; contact: { name: string; email: string; phone: string | null } | null }
-export const statusWord = (s: string, kind: string): string => (kind === 'car' && s === 'live' ? 'With our car partner' : ({ live: 'On the site', review: 'We are checking it', hidden: 'Hidden' } as Record<string, string>)[s] ?? s);
+export const statusWord = (s: string, kind: string): string => (kind === 'car' && s === 'live' ? 'With our car partner' : ({ live: 'On the site', review: 'We are checking it', hidden: 'Hidden', declined: 'Needs a change: save it and we look again', blocked: 'Taken off by our team: write to us' } as Record<string, string>)[s] ?? s);
 
 /** What every listing has: used by the new listing form and the edit form. */
 export function ListingFields({ i }: { i?: Mine }) {

@@ -15,6 +15,8 @@ end $$;
 -- impossible to store, so the same email would have been sent again every minute.
 alter table app.notification_outbox drop constraint if exists notification_outbox_marketing_not_ses;
 
+-- Real listings only (owner, Dec 24): the sample listings are off for good. The rows stay, with any booking they carry.
+update app.setting set value = 'false' where key = 'samples_visible';
 insert into app.setting (key, value, label, is_public) values
   ('supply_on',             'true',   'Local businesses: show stays, boats and chauffeurs of other businesses on the site', false),
   ('supply_invites_on',     'false',  'Local businesses: email each one an invitation to claim its free page', false),
@@ -43,7 +45,7 @@ create table app.supply_business (
   lat             numeric(5, 2),                    -- about a kilometre: never the exact place
   lng             numeric(6, 2),
   website         text check (website ~ '^https?://[^\s<>"]{3,250}$'),
-  status          text not null default 'listed' check (status in ('listed', 'held', 'removed')),
+  status          text not null default 'listed' check (status in ('listed', 'held', 'blocked', 'removed')),   -- held: not sure it is real; blocked: hidden by staff, and no job shows it again
   offers          text[] not null default '{}',
   about           text check (length(about) <= 4000),    -- the business's own words, only after it claims its page
   -- private: never in a public read
@@ -57,8 +59,6 @@ create table app.supply_business (
   release         text,
   customer_id     uuid references app.customer (id) on delete set null,
   claimed_at      timestamptz,
-  claim_hash      text unique,
-  claim_expires_at timestamptz,
   invited_at      timestamptz,
   removed_reason  text,
   created_at      timestamptz not null default now(),
@@ -66,10 +66,21 @@ create table app.supply_business (
   unique (source, source_id)
 );
 create index supply_business_place on app.supply_business (region, town_slug) where status = 'listed';
+create index supply_business_near on app.supply_business (lat, lng) where status = 'listed';
 create index supply_business_customer on app.supply_business (customer_id);
 create index supply_business_site on app.supply_business (site_checked_at nulls first) where website is not null and customer_id is null;
 create index supply_business_email on app.supply_business (contact_email) where contact_email is not null;
 create trigger supply_business_touch before update on app.supply_business for each row execute function app.touch_updated_at();
+
+-- One row for each emailed claim link: a new one never ends an older one, and the account is made for the address it went to.
+create table app.supply_link (
+  token_hash  text primary key,
+  business_id uuid not null references app.supply_business (id) on delete cascade,
+  email       text not null check (email = lower(email)),
+  expires_at  timestamptz not null,
+  created_at  timestamptz not null default now()
+);
+create index supply_link_business on app.supply_link (business_id);
 
 create table app.supply_item (
   id           uuid primary key default gen_random_uuid(),
@@ -87,7 +98,7 @@ create table app.supply_item (
   single       boolean not null default false,      -- one booking at a time: an accepted request takes its dates
   details      jsonb not null default '{}'::jsonb,
   photos       text[] not null default '{}',        -- addresses on the home site, for an item from Ajar
-  status       text not null default 'live' check (status in ('live', 'review', 'hidden', 'removed')),
+  status       text not null default 'live' check (status in ('live', 'review', 'declined', 'hidden', 'removed')),   -- declined: staff asked for a change; hidden: the owner's own choice
   share_ok     boolean not null default false,      -- a car: the owner agreed to it going to the partner
   shared_at    timestamptz,
   created_at   timestamptz not null default now(),
@@ -107,6 +118,8 @@ create table app.supply_photo (
   sort         integer not null default 0,
   created_at   timestamptz not null default now()
 );
+-- the files of dropped photos, for the job that deletes them from the store
+create table app.supply_file_gone (storage_key text primary key, created_at timestamptz not null default now());
 create index supply_photo_item on app.supply_photo (item_id, sort);
 
 create table app.supply_request (
@@ -122,6 +135,7 @@ create table app.supply_request (
   guests      integer check (guests between 1 and 500),
   message     text check (length(message) <= 2000),
   status      text not null default 'open' check (status in ('open', 'accepted', 'none', 'cancelled')),
+  told_at     timestamptz,                          -- the visitor was told that nobody could
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
   check (to_date >= from_date)
@@ -138,6 +152,7 @@ create table app.supply_ask (
   answer      text check (answer in ('yes', 'no', 'late', 'taken')),
   note        text check (length(note) <= 1000),
   asked_at    timestamptz not null default now(),
+  mailed_at   timestamptz,                          -- the business was told (or staff got a To do); empty: tried again
   answered_at timestamptz,
   unique (request_id, item_id)
 );
@@ -157,7 +172,7 @@ create index supply_hold_request on app.supply_hold (request_id);
 do $$
 declare t text;
 begin
-  foreach t in array array['supply_business', 'supply_item', 'supply_photo', 'supply_request', 'supply_ask', 'supply_hold'] loop
+  foreach t in array array['supply_business', 'supply_link', 'supply_file_gone', 'supply_item', 'supply_photo', 'supply_request', 'supply_ask', 'supply_hold'] loop
     execute format('alter table app.%I enable row level security', t);
     execute format('revoke all on app.%I from public, anon, authenticated', t);
   end loop;
@@ -181,7 +196,14 @@ end $$;
 create function app.supply_mailable(b app.supply_business) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
   select b.contact_email is not null and b.email_url is not null and b.email_seen_at > now() - interval '180 days' and not b.no_solicit and b.status = 'listed'
      and not exists (select 1 from app.email_suppression s where s.address = b.contact_email)
-     and not exists (select 1 from app.contact_consent c where c.email = b.contact_email and c.brand_id = 'boook' and c.channel = 'email' and c.status = 'withdrawn') $$;
+     and not exists (select 1 from app.contact_consent c where c.email = b.contact_email and c.brand_id = 'boook' and c.channel = 'email' and c.status = 'withdrawn')
+     -- a no from any address we wrote to at this business is the business's no
+     and not exists (select 1 from app.supply_link l where l.business_id = b.id and (exists (select 1 from app.email_suppression s where s.address = l.email)
+       or exists (select 1 from app.contact_consent c where c.email = l.email and c.brand_id = 'boook' and c.channel = 'email' and c.status = 'withdrawn'))) $$;
+create function app.supply_link_new(p_business uuid, p_email text, p_for interval) returns text language plpgsql security definer set search_path = app, pg_temp as $$
+declare v text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+begin insert into app.supply_link (token_hash, business_id, email, expires_at) values (app.token_hash(v), p_business, lower(p_email), now() + p_for); return v; end $$;
+create function app.supply_host(p text) returns text language sql immutable set search_path = app, pg_temp as $$ select regexp_replace(lower(substring(p from '^https?://([^/:?#]+)')), '^www\.', '') $$;
 -- The switch for every email to a business that has no account yet.
 create function app.supply_mail_on() returns boolean language sql stable security definer set search_path = app, pg_temp as $$
   select app.setting_bool('supply_invites_on') and length(coalesce(app.setting_text('supply_mail_address'), '')) >= 10 $$;
@@ -190,7 +212,7 @@ create function app.supply_photo_urls(i app.supply_item) returns text[] language
 
 -- ------------------------------------------------------------------ the import (server job, one province or all)
 -- p = {release, regions, rows: [LocalBusiness of the kit]}, called in batches; then app.supply_import_done. An unclaimed business is
--- refreshed; a claimed or removed one is never touched.
+-- refreshed; a claimed, removed or staff-hidden one is never touched.
 create function app.supply_import(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare r jsonb; b app.supply_business; v_new integer := 0; v_same integer := 0; v_skip integer := 0; k text; v_kinds text[]; v_email text; v_status text;
 begin
@@ -200,7 +222,7 @@ begin
     v_status := case when (r ->> 'listed')::boolean then 'listed' else 'held' end; v_email := lower(nullif(r ->> 'email', ''));
     select * into b from app.supply_business where source = 'overture' and source_id = r ->> 'id' for update;
     if found then
-      if b.customer_id is not null or b.status = 'removed' then v_skip := v_skip + 1; update app.supply_business set release = p ->> 'release' where id = b.id; continue; end if;
+      if b.customer_id is not null or b.status in ('removed', 'blocked') then v_skip := v_skip + 1; update app.supply_business set release = p ->> 'release' where id = b.id; continue; end if;
       update app.supply_business set name = r ->> 'name', style = r ->> 'style', region = r ->> 'region', town = nullif(r ->> 'town', ''), town_slug = nullif(app.supply_slug(r ->> 'town'), ''),
         lat = (r ->> 'lat')::numeric, lng = (r ->> 'lng')::numeric, website = nullif(r ->> 'website', ''), contact_phone = nullif(r ->> 'phone', ''), release = p ->> 'release',
         -- a dead or sold address keeps it hidden until its own site answers again
@@ -239,7 +261,7 @@ create function app.supply_counts() returns jsonb language sql stable security d
 -- the next sites to read, and what was read (the kit's readSite)
 create function app.supply_sites_due(p_regions text[], p_limit integer) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'website', website, 'kind', kinds[1])), '[]'::jsonb) from (
-    select id, website, kinds from app.supply_business where website is not null and customer_id is null and status <> 'removed' and region = any (p_regions) and source = 'overture'
+    select id, website, kinds from app.supply_business where website is not null and customer_id is null and status in ('listed', 'held') and region = any (p_regions) and source = 'overture'
       and (site_checked_at is null or site_checked_at < now() - interval '60 days') order by status = 'listed' desc, site_checked_at nulls first, id limit least(p_limit, 500)) x $$;
 create function app.supply_site_result(p jsonb) returns integer language plpgsql security definer set search_path = app, pg_temp as $$
 declare r jsonb; n integer := 0; v_ok boolean;
@@ -328,23 +350,26 @@ create function app.supply_feed(p_cursor text default null) returns jsonb langua
     'next', case when (select count(*) from pg) > 500 then (select max(id collate "C") from pg500) end) $$;
 -- Ajar's own members' stays, boats, jet skis and chauffeurs, shown here and booked there. p = every item of a complete read.
 create function app.supply_ajar_sync(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare r jsonb; v_b uuid; n integer := 0; v_gone integer;
+declare r jsonb; v_b uuid; n integer := 0; v_gone integer; v_bad integer := 0;
 begin
   for r in select * from jsonb_array_elements(p) loop
     if r ->> 'home' is distinct from 'ajar' or r ->> 'url' !~ '^https://ajar\.rent/' or r ->> 'kind' not in ('stay', 'boat', 'jet_ski', 'chauffeur') or r ->> 'region' !~ '^[A-Z]{2}$' then continue; end if;
+    begin     -- one odd item is left out, never the whole read
     insert into app.supply_business (source, source_id, slug, name, kinds, region, town, town_slug, lat, lng)
       values ('ajar', r ->> 'id', app.supply_new_slug('ajar ' || (r ->> 'title'), r ->> 'town'), r ->> 'business', array[r ->> 'kind'], r ->> 'region', nullif(r ->> 'town', ''), nullif(app.supply_slug(r ->> 'town'), ''), (r ->> 'lat')::numeric, (r ->> 'lng')::numeric)
       on conflict (source, source_id) do update set name = excluded.name, kinds = excluded.kinds, region = excluded.region, town = excluded.town, town_slug = excluded.town_slug, lat = excluded.lat, lng = excluded.lng,
-        status = case when app.supply_business.status = 'removed' then 'removed' else 'listed' end returning id into v_b;
+        status = case when app.supply_business.status in ('removed', 'blocked') then app.supply_business.status else 'listed' end returning id into v_b;
     insert into app.supply_item (business_id, source_id, url, kind, title, price_cents, price_unit, photos) values (v_b, r ->> 'id', r ->> 'url', r ->> 'kind', r ->> 'title',
         case when r ->> 'price_unit' in ('night', 'hour', 'day', 'week', 'trip') then (r ->> 'price_cents')::integer end, case when r ->> 'price_unit' in ('night', 'hour', 'day', 'week', 'trip') and r ->> 'price_cents' is not null then r ->> 'price_unit' end,
         array(select jsonb_array_elements_text(coalesce(r -> 'photos', '[]'::jsonb))))
       on conflict (source_id) do update set url = excluded.url, kind = excluded.kind, title = excluded.title, price_cents = excluded.price_cents, price_unit = excluded.price_unit, photos = excluded.photos, status = 'live';
     n := n + 1;
+    exception when check_violation or not_null_violation or numeric_value_out_of_range or invalid_text_representation then v_bad := v_bad + 1;
+    end;
   end loop;
   update app.supply_business set status = 'held' where source = 'ajar' and status = 'listed' and source_id not in (select x ->> 'id' from jsonb_array_elements(p) x);
   get diagnostics v_gone = row_count;
-  return jsonb_build_object('shown', n, 'hidden', v_gone);
+  return jsonb_build_object('shown', n, 'hidden', v_gone, 'odd', v_bad);
 end $$;
 
 -- ------------------------------------------------------------------ invitations
@@ -367,54 +392,63 @@ begin
       and exists (select 1 from app.supply_item i where i.business_id = x.id and i.status = 'live')
       order by cardinality(x.offers) desc, x.id limit least(v_left, p_limit) for update skip locked loop
     if exists (select 1 from app.supply_business o where o.contact_email = b.contact_email and o.invited_at is not null) then continue; end if;
-    v_token := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
-    update app.supply_business set claim_hash = app.token_hash(v_token), claim_expires_at = now() + interval '180 days', invited_at = now() where id = b.id;
+    v_token := app.supply_link_new(b.id, b.contact_email, interval '180 days');
+    update app.supply_business set invited_at = now() where id = b.id;
     v_out := v_out || jsonb_build_object('id', b.id, 'to', b.contact_email, 'name', b.name, 'slug', b.slug, 'token', v_token, 'kind', b.kinds[1], 'region', b.region, 'seen_url', b.email_url);
   end loop;
   return v_out;
 end $$;
+-- the email could not be queued: the business waits for a later run
+create function app.supply_invite_undo(p_business uuid) returns void language sql security definer set search_path = app, pg_temp as $$ update app.supply_business set invited_at = null where id = p_business and customer_id is null $$;
 
 -- ------------------------------------------------------------------ claim or remove
 -- The link in an email: what it opens. Reading it changes nothing.
 create function app.supply_claim_view(p_token text) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
-  select jsonb_build_object('name', b.name, 'slug', b.slug, 'town', b.town, 'region', b.region, 'claimed', b.customer_id is not null, 'removed', b.status = 'removed') from app.supply_business b where b.claim_hash = app.token_hash(p_token) and b.claim_expires_at > now() $$;
--- The button on that page. The link went to the business's own published address, so holding it proves who they are.
+  select jsonb_build_object('name', b.name, 'slug', b.slug, 'town', b.town, 'region', b.region, 'claimed', b.customer_id is not null, 'removed', b.status = 'removed') from app.supply_link l join app.supply_business b on b.id = l.business_id where l.token_hash = app.token_hash(p_token) and l.expires_at > now() $$;
+-- The button on that page. The link went to the business's own address, so holding it proves who they are: the account is for that
+-- address, whatever the page holds by now.
 create function app.supply_claim_use(p_token text, p_via text default 'web') returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare b app.supply_business; v_c uuid; v_session text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+declare b app.supply_business; v_c uuid; v_email text; v_session text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
 begin
-  select * into b from app.supply_business where claim_hash = app.token_hash(p_token) and claim_expires_at > now() for update;
-  if not found or b.contact_email is null then raise exception 'This link has ended. Ask for a new one on the business page.'; end if;
+  select b2.* into b from app.supply_business b2 where b2.id = (select l.business_id from app.supply_link l where l.token_hash = app.token_hash(p_token) and l.expires_at > now()) for update;
+  select l.email into v_email from app.supply_link l where l.token_hash = app.token_hash(p_token);
+  if b.id is null or v_email is null then raise exception 'This link has ended. Ask for a new one on the business page.'; end if;
   if b.status = 'removed' then raise exception 'This page was removed at your request. Write to us to bring it back.'; end if;
+  if b.status = 'blocked' then raise exception 'Our team is checking this page. Write to us and we help you.'; end if;
   if b.customer_id is not null then raise exception 'This page is already claimed. Sign in with your email address.'; end if;
-  insert into app.customer (kind, name, email, email_verified) values ('partner', b.name, b.contact_email, true) on conflict (email) where email is not null and deleted_at is null do update set email_verified = true returning id into v_c;
-  update app.supply_business set customer_id = v_c, claimed_at = now(), claim_hash = null, status = 'listed' where id = b.id;
+  insert into app.customer (kind, name, email, email_verified) values ('partner', b.name, v_email, true) on conflict (email) where email is not null and deleted_at is null do update set email_verified = true returning id into v_c;
+  update app.supply_business set customer_id = v_c, claimed_at = now(), status = 'listed', removed_reason = null where id = b.id;
+  delete from app.supply_link where business_id = b.id;
   insert into app.customer_session (token_hash, customer_id, expires_at, via) values (app.token_hash(v_session), v_c, now() + interval '30 days', case when p_via = 'app' then 'app' else 'web' end);
   perform app.alert_raise('supply_claim', b.name || ' claimed its page', 'Say hello and help them add photos and prices.', '/staff/supply', 'claim:' || b.id);
   return jsonb_build_object('session', v_session, 'business_id', b.id);
 end $$;
 create function app.supply_remove_use(p_token text) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare b app.supply_business;
+declare b app.supply_business; v_email text;
 begin
-  update app.supply_business set status = 'removed', removed_reason = 'asked by the business' where claim_hash = app.token_hash(p_token) and claim_expires_at > now() and customer_id is null returning * into b;
+  select l.email into v_email from app.supply_link l where l.token_hash = app.token_hash(p_token) and l.expires_at > now();
+  update app.supply_business set status = 'removed', removed_reason = 'asked by the business' where id = (select l.business_id from app.supply_link l where l.token_hash = app.token_hash(p_token) and l.expires_at > now()) and customer_id is null returning * into b;
   if not found then raise exception 'This link has ended. Ask for a new one on the business page.'; end if;
-  if b.contact_email is not null then perform app.unsubscribe(b.contact_email); end if;
+  perform app.unsubscribe(v_email);
+  if b.contact_email is distinct from v_email and b.contact_email is not null then perform app.unsubscribe(b.contact_email); end if;
   return jsonb_build_object('name', b.name);
 end $$;
 -- "Is this your business?" on its page. An address on the business's own domain, or the one it publishes, gets the link at once;
 -- any other goes to staff. The answer on screen is the same, so nobody learns which address we hold.
 create function app.supply_claim_ask(p_slug text, p_email text, p_why text, p_rate_key text) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare b app.supply_business; v_email text := lower(trim(p_email)); v_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); v_host text;
+declare b app.supply_business; v_email text := lower(trim(p_email)); v_host text;
 begin
   if v_email !~ '^[^\s@]+@[^\s@]+\.[a-z]{2,}$' then raise exception 'Type your email address.'; end if;
   if not app.rate_limit('supply-claim:' || coalesce(p_rate_key, 'none'), 6, interval '1 hour') then raise exception 'That is a lot of tries. Wait an hour, then try again.' using errcode = 'P0429'; end if;
   select * into b from app.supply_business where slug = p_slug and source <> 'ajar' for update;
   if not found then raise exception 'That page was not found.'; end if;
   if b.customer_id is not null then return null; end if;
-  v_host := regexp_replace(lower(substring(b.website from '^https?://([^/:]+)')), '^www\.', '');
+  v_host := app.supply_host(b.website);
+  -- a web address that several businesses share (a chain, a web host) proves nothing about this one
+  if b.website ~ '~' or exists (select 1 from app.supply_business o where o.id <> b.id and app.supply_host(o.website) = v_host) then v_host := null; end if;
   if (v_email = b.contact_email and b.email_url is not null) or (v_host is not null and split_part(v_email, '@', 2) = v_host and b.site_state = 'ok') then
-    if not app.rate_limit('supply-claim-to:' || b.id, 4, interval '1 day') then return null; end if;
-    update app.supply_business set claim_hash = app.token_hash(v_token), claim_expires_at = now() + interval '2 days', contact_email = v_email where id = b.id;
-    return jsonb_build_object('token', v_token, 'email', v_email, 'name', b.name);
+    if not app.rate_limit('supply-claim-to:' || b.id || ':' || v_email, 4, interval '1 day') then return null; end if;
+    return jsonb_build_object('token', app.supply_link_new(b.id, v_email, interval '2 days'), 'email', v_email, 'name', b.name);
   end if;
   perform app.todo_open('supply', case when p_why = 'remove' then 'Check a removal request: ' else 'Check a claim: ' end || b.name, v_email || ' says this is their business. Call the number on its own website before you say yes.', 'sales', '/staff/supply?q=' || b.slug, 'supply-claim:' || b.id || ':' || v_email, 2, current_date + 1);
   return null;
@@ -444,7 +478,7 @@ declare v uuid := app.supply_need(p_session);
 begin
   return jsonb_build_object(
     'businesses', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'slug', b.slug, 'name', b.name, 'town', b.town, 'region', b.region, 'website', b.website, 'about', b.about, 'status', b.status,
-      'items', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'kind', i.kind, 'title', i.title, 'description', i.description, 'price_cents', i.price_cents, 'price_unit', i.price_unit, 'capacity', i.capacity, 'single', i.single, 'status', i.status, 'details', i.details, 'share_ok', i.share_ok,
+      'items', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'kind', i.kind, 'title', i.title, 'description', i.description, 'price_cents', i.price_cents, 'price_unit', i.price_unit, 'capacity', i.capacity, 'single', i.single, 'status', case when b.status = 'blocked' and i.status = 'live' then 'blocked' else i.status end, 'details', i.details, 'share_ok', i.share_ok,
           'photos', (select coalesce(jsonb_agg(jsonb_build_object('id', ph.id) order by ph.sort, ph.created_at), '[]'::jsonb) from app.supply_photo ph where ph.item_id = i.id),
           'holds', (select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'from', lower(h.during), 'to', upper(h.during) - 1, 'booked', h.request_id is not null) order by h.during), '[]'::jsonb) from app.supply_hold h where h.item_id = i.id and upper(h.during) >= current_date)) order by i.created_at desc), '[]'::jsonb)
         from app.supply_item i where i.business_id = b.id and i.status <> 'removed')) order by b.created_at desc), '[]'::jsonb) from app.supply_business b where b.customer_id = v and b.status <> 'removed'),
@@ -453,6 +487,15 @@ begin
         'contact', case when a.answer = 'yes' then jsonb_build_object('name', r.name, 'email', r.email, 'phone', r.phone) end) order by a.asked_at desc), '[]'::jsonb)
       from (select a2.* from app.supply_ask a2 join app.supply_item i2 on i2.id = a2.item_id join app.supply_business b2 on b2.id = i2.business_id where b2.customer_id = v order by a2.asked_at desc limit 200) a
       join app.supply_request r on r.id = a.request_id join app.supply_item i on i.id = a.item_id));
+end $$;
+-- staff look at a new listing, and again after its owner made the change they asked for
+create function app.supply_review(p_item uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
+declare i app.supply_item; b app.supply_business;
+begin
+  select * into i from app.supply_item where id = p_item; select * into b from app.supply_business where id = i.business_id;
+  update app.todo set done_at = null, closed_note = null where ref = 'supply-item:' || i.id and done_at is not null;
+  perform app.todo_open('supply', case when i.kind = 'car' then 'Send an owner''s car to the partner: ' else 'Review a new listing: ' end || i.title, b.name || ', ' || coalesce(b.town, b.region) || '. Check that it is real, then publish it or say what to change.', 'sales', '/staff/supply', 'supply-item:' || i.id, 1, current_date);
+  perform app.alert_raise('supply_post', 'New listing to review', i.title || ' in ' || coalesce(b.town, b.region) || '.', '/staff/supply', 'supply-item:' || i.id);
 end $$;
 -- p = {id?, business_id?, business, website, kind, town, region, title, description, price_cents, price_unit, capacity, single, share_ok, details}
 create function app.supply_item_save(p_session text, p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
@@ -464,7 +507,8 @@ begin
   if p ->> 'id' is not null then
     i := app.supply_mine_item(p_session, (p ->> 'id')::uuid);
     update app.supply_item set title = left(v_title, 160), description = nullif(left(trim(p ->> 'description'), 4000), ''), price_cents = v_price, price_unit = v_unit, price_url = null, price_seen_at = null, capacity = (p ->> 'capacity')::integer,
-      single = coalesce((p ->> 'single')::boolean, false), details = coalesce(p -> 'details', details) where id = i.id returning * into i;
+      single = coalesce((p ->> 'single')::boolean, false), details = coalesce(p -> 'details', details), status = case when status = 'declined' then 'review' else status end where id = i.id returning * into i;
+    if i.status = 'review' then perform app.supply_review(i.id); end if;
   else
     if v_kind not in ('stay', 'boat', 'jet_ski', 'chauffeur', 'car') or v_kind is null then raise exception 'Pick what you are listing.'; end if;
     if v_kind = 'car' and not coalesce((p ->> 'share_ok')::boolean, false) then raise exception 'Cars on this site are rented through our partner CarmaCars.ca. Tick the box to agree that we send them your car for approval.'; end if;
@@ -485,8 +529,7 @@ begin
     insert into app.supply_item (business_id, kind, title, description, price_cents, price_unit, capacity, single, share_ok, details, status)
       values (b.id, v_kind, left(v_title, 160), nullif(left(trim(p ->> 'description'), 4000), ''), v_price, v_unit, (p ->> 'capacity')::integer, coalesce((p ->> 'single')::boolean, true), v_kind = 'car', coalesce(p -> 'details', '{}'::jsonb), 'review') returning * into i;
     v_new := true;
-    perform app.todo_open('supply', case when v_kind = 'car' then 'Send an owner''s car to the partner: ' else 'Review a new listing: ' end || i.title, b.name || ', ' || b.town || '. Check that it is real, then publish it or say what to change.', 'sales', '/staff/supply', 'supply-item:' || i.id, 1, current_date);
-    perform app.alert_raise('supply_post', 'New listing to review', i.title || ' in ' || b.town || '.', '/staff/supply', 'supply-item:' || i.id);
+    perform app.supply_review(i.id);
   end if;
   return jsonb_build_object('id', i.id, 'new', v_new, 'status', i.status, 'kind', i.kind);
 end $$;
@@ -502,7 +545,7 @@ end $$;
 create function app.supply_item_state(p_session text, p_item uuid, p_do text) returns void language plpgsql security definer set search_path = app, pg_temp as $$
 declare i app.supply_item := app.supply_mine_item(p_session, p_item);
 begin
-  if p_do = 'show' and i.status <> 'hidden' then raise exception 'We are still checking this listing.'; end if;
+  if p_do = 'show' and i.status <> 'hidden' then raise exception '%', case i.status when 'declined' then 'Make the change we asked for and save it: then we look again.' else 'We are still checking this listing.' end; end if;
   if p_do not in ('hide', 'show', 'remove') then raise exception 'That action is not available.'; end if;
   if p_do = 'hide' and i.status <> 'live' then raise exception 'This listing is not on the site now.'; end if;
   update app.supply_item set status = case p_do when 'hide' then 'hidden' when 'show' then 'live' else 'removed' end where id = i.id;
@@ -528,11 +571,19 @@ begin
   update app.supply_item set updated_at = now() where id = i.id;
   return jsonb_build_object('id', v);
 end $$;
-create function app.supply_photo_drop(p_session text, p_photo uuid) returns text language plpgsql security definer set search_path = app, pg_temp as $$
-declare v uuid := app.supply_need(p_session); v_key text;
+create function app.supply_photo_gone() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
+begin insert into app.supply_file_gone (storage_key) values (old.storage_key) on conflict do nothing; return old; end $$;
+create trigger supply_photo_gone after delete on app.supply_photo for each row execute function app.supply_photo_gone();
+-- the files to delete from the store now; p_done are the ones deleted since the last call
+create function app.supply_files_gone(p_done text[] default '{}') returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 begin
-  delete from app.supply_photo ph using app.supply_item i, app.supply_business b where ph.id = p_photo and i.id = ph.item_id and b.id = i.business_id and b.customer_id = v returning ph.storage_key into v_key;
-  return v_key;
+  delete from app.supply_file_gone where storage_key = any (p_done);
+  return (select coalesce(jsonb_agg(storage_key), '[]'::jsonb) from (select storage_key from app.supply_file_gone order by created_at limit 50) x);
+end $$;
+create function app.supply_photo_drop(p_session text, p_photo uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
+declare v uuid := app.supply_need(p_session);
+begin
+  delete from app.supply_photo ph using app.supply_item i, app.supply_business b where ph.id = p_photo and i.id = ph.item_id and b.id = i.business_id and b.customer_id = v;
 end $$;
 -- public once the listing is live; before that for its owner and staff
 create function app.supply_photo_get(p_id uuid, p_session text default null, p_staff uuid default null) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
@@ -541,21 +592,29 @@ create function app.supply_photo_get(p_id uuid, p_session text default null, p_s
   where ph.id = p_id and ((i.status = 'live' and b.status = 'listed' and i.kind <> 'car') or (b.customer_id = app.account_who(p_session)) or exists (select 1 from app.staff s where s.id = p_staff and s.active)) $$;
 
 -- ------------------------------------------------------------------ requests
--- One business is asked at a time. Who gets the email: the account, or the published address when emails to businesses are on.
-create function app.supply_ask_mail(p_ask uuid) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+-- One business is asked at a time. Who gets the email: the account, or the published address when emails to businesses are on
+-- (p_open: the server has their sending address). A business with no account gets at most 5 a day; staff call it about the rest.
+create function app.supply_ask_mail(p_ask uuid, p_open boolean default true) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare a app.supply_ask; r app.supply_request; i app.supply_item; b app.supply_business; v_token text; v_to text;
 begin
   select * into a from app.supply_ask where id = p_ask; select * into r from app.supply_request where id = a.request_id; select * into i from app.supply_item where id = a.item_id; select * into b from app.supply_business where id = i.business_id for update;
   if b.customer_id is not null then select email into v_to from app.customer where id = b.customer_id and deleted_at is null;
-  elsif app.supply_mail_on() and app.supply_mailable(b) then
-    v_to := b.contact_email; v_token := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
-    update app.supply_business set claim_hash = app.token_hash(v_token), claim_expires_at = now() + interval '180 days', invited_at = coalesce(invited_at, now()) where id = b.id;
+  elsif p_open and app.supply_mail_on() and app.supply_mailable(b) and app.rate_limit('supply-ask-to:' || b.id, 5, interval '1 day') then
+    v_to := b.contact_email; v_token := app.supply_link_new(b.id, v_to, interval '180 days');
+    update app.supply_business set invited_at = coalesce(invited_at, now()) where id = b.id;
   end if;
   if v_to is null then
     perform app.todo_open('supply', 'Call ' || b.name || ' about request ' || r.number, 'They have no account and no email we may use. Dates: ' || r.from_date || ' to ' || r.to_date || '. Find the number on their website.', 'sales', '/staff/supply?q=' || b.slug, 'supply-ask:' || a.id, 1, current_date);
+    update app.supply_ask set mailed_at = now() where id = a.id;
     return null;
   end if;
   return jsonb_build_object('ask_id', a.id, 'to', v_to, 'name', b.name, 'claimed', b.customer_id is not null, 'token', v_token, 'item', i.title, 'number', r.number, 'from', r.from_date, 'to_date', r.to_date, 'guests', r.guests, 'message', case when b.customer_id is not null then r.message end, 'seen_url', b.email_url, 'region', b.region);
+end $$;
+-- the email is in the outbox: it is not tried again
+create function app.supply_mailed(p_id uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  update app.supply_ask set mailed_at = now() where id = p_id;
+  if not found then update app.supply_request set told_at = now() where id = p_id; end if;
 end $$;
 create function app.supply_request_new(p jsonb, p_rate_key text) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare i app.supply_item; b app.supply_business; r app.supply_request; v_c uuid; v_ask uuid; v_email text := lower(trim(p ->> 'email')); v_from date; v_to date;
@@ -601,34 +660,40 @@ begin
 end $$;
 -- Every few minutes: an unanswered or refused request goes to the next nearest business of the same kind, up to the limit; then the
 -- visitor is told that nobody could.
-create function app.supply_chase() returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare r app.supply_request; v_last app.supply_ask; v_first app.supply_business; v_next uuid; v_ask uuid; v_asks jsonb := '[]'::jsonb; v_none jsonb := '[]'::jsonb; v_hours integer := greatest(1, app.setting_int('supply_answer_hours'));
+create function app.supply_chase(p_open boolean default true) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+declare r app.supply_request; v_last app.supply_ask; v_first app.supply_business; c record; v_next uuid; v_hours integer := greatest(1, app.setting_int('supply_answer_hours')); v_max integer := app.setting_int('supply_ask_max');
+  v_open boolean := p_open and app.supply_mail_on(); v_today date := (now() at time zone 'America/Toronto')::date;
 begin
-  for r in select * from app.supply_request where status = 'open' order by created_at limit 100 for update skip locked loop
+  for r in select q.* from app.supply_request q where q.status = 'open' and not exists (select 1 from app.supply_ask a where a.request_id = q.id and a.answer is null and a.asked_at > now() - make_interval(hours => v_hours))
+      order by q.created_at limit 20 for update skip locked loop
     select * into v_last from app.supply_ask where request_id = r.id order by asked_at desc, id limit 1;
-    if v_last.answer is null and v_last.asked_at > now() - make_interval(hours => v_hours) then continue; end if;
     update app.supply_ask set answer = 'late' where id = v_last.id and answer is null;       -- a late yes still counts while the request is open
     v_next := null;
-    if r.from_date >= (now() at time zone 'America/Toronto')::date and (select count(*) from app.supply_ask where request_id = r.id) < app.setting_int('supply_ask_max') then
+    if r.from_date >= v_today and (select count(*) from app.supply_ask where request_id = r.id) < v_max then
       select b.* into v_first from app.supply_ask a join app.supply_item i on i.id = a.item_id join app.supply_business b on b.id = i.business_id where a.request_id = r.id order by a.asked_at, a.id limit 1;
-      select i.id into v_next from app.supply_item i join app.supply_business b on b.id = i.business_id
-        where i.kind = r.kind and i.status = 'live' and i.url is null and b.status = 'listed' and b.lat between v_first.lat - 0.9 and v_first.lat + 0.9 and b.lng between v_first.lng - 1.3 and v_first.lng + 1.3
-          and (b.customer_id is not null or (app.supply_mail_on() and app.supply_mailable(b))) and b.id not in (select i3.business_id from app.supply_ask a3 join app.supply_item i3 on i3.id = a3.item_id where a3.request_id = r.id)
-          and not (i.single and exists (select 1 from app.supply_hold h where h.item_id = i.id and h.during && daterange(r.from_date, r.to_date, '[]')))
-          and (r.guests is null or i.capacity is null or i.capacity >= r.guests)
-        order by app.km_between(v_first.lat::double precision, v_first.lng::double precision, b.lat::double precision, b.lng::double precision), b.customer_id is not null desc, i.id limit 1;
+      -- nearest first, and the email rules are read one business at a time until one may be asked
+      for c in select i.id, b as biz from app.supply_item i join app.supply_business b on b.id = i.business_id
+          where i.kind = r.kind and i.status = 'live' and i.url is null and b.status = 'listed' and b.lat between v_first.lat - 0.9 and v_first.lat + 0.9 and b.lng between v_first.lng - 1.3 and v_first.lng + 1.3
+            and (b.customer_id is not null or (v_open and b.email_url is not null and not b.no_solicit)) and b.id not in (select i3.business_id from app.supply_ask a3 join app.supply_item i3 on i3.id = a3.item_id where a3.request_id = r.id)
+            and not (i.single and exists (select 1 from app.supply_hold h where h.item_id = i.id and h.during && (case when i.kind = 'stay' then daterange(r.from_date, r.to_date) else daterange(r.from_date, r.to_date, '[]') end)))
+            and (r.guests is null or i.capacity is null or i.capacity >= r.guests)
+          order by app.km_between(v_first.lat::double precision, v_first.lng::double precision, b.lat::double precision, b.lng::double precision), b.customer_id is not null desc, i.id loop
+        if (c.biz).customer_id is not null or app.supply_mailable(c.biz) then v_next := c.id; exit; end if;
+      end loop;
     end if;
-    if v_next is not null then
-      insert into app.supply_ask (request_id, item_id) values (r.id, v_next) returning id into v_ask;
-      v_asks := v_asks || to_jsonb(v_ask);
-    elsif r.from_date < (now() at time zone 'America/Toronto')::date or v_last.asked_at < now() - make_interval(hours => v_hours) or v_last.answer = 'no' then
+    if v_next is not null then insert into app.supply_ask (request_id, item_id, asked_at) values (r.id, v_next, clock_timestamp());
+    else
       update app.supply_request set status = 'none' where id = r.id;
-      v_none := v_none || jsonb_build_object('to', r.email, 'name', r.name, 'number', r.number, 'kind', r.kind);
       perform app.todo_open('supply', 'Nobody could take request ' || r.number, 'Dates: ' || r.from_date || ' to ' || r.to_date || '. Help the visitor find another one.', 'sales', '/staff/supply', 'supply-none:' || r.id, 1, current_date);
     end if;
   end loop;
-  return jsonb_build_object('asks', v_asks, 'none', v_none);
+  -- what to email now: the new ones, and any earlier one whose email could not be queued
+  return jsonb_build_object(
+    'asks', (select coalesce(jsonb_agg(x.id), '[]'::jsonb) from (select a.id from app.supply_ask a join app.supply_request q on q.id = a.request_id where a.mailed_at is null and a.answer is null and q.status = 'open' and (a.asked_at >= now() or a.asked_at < now() - interval '2 minutes') order by a.asked_at limit 40) x),
+    'none', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'to', x.email, 'name', x.name, 'number', x.number, 'kind', x.kind)), '[]'::jsonb) from (select * from app.supply_request where status = 'none' and told_at is null order by created_at limit 40) x));
 end $$;
+create index supply_ask_unmailed on app.supply_ask (asked_at) where mailed_at is null;
+create index supply_request_untold on app.supply_request (created_at) where status = 'none' and told_at is null;
 
 -- ------------------------------------------------------------------ staff desk
 create function app.s_supply(p jsonb) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp as $$
@@ -649,7 +714,7 @@ begin
   perform app.need_role('admin', 'sales', 'operations');
   if p ->> 'do' = 'decline' and v_note is null then raise exception 'Tell the owner what to change, in a sentence.'; end if;
   if p ->> 'do' not in ('publish', 'decline') then raise exception 'That action is not available.'; end if;
-  update app.supply_item set status = case p ->> 'do' when 'publish' then 'live' else 'hidden' end where id = (p ->> 'id')::uuid and status = 'review' returning * into i;
+  update app.supply_item set status = case p ->> 'do' when 'publish' then 'live' else 'declined' end where id = (p ->> 'id')::uuid and status = 'review' returning * into i;
   if not found then raise exception 'That listing is already answered.'; end if;
   select * into b from app.supply_business where id = i.business_id;
   update app.todo set done_at = now(), closed_note = p ->> 'do' where ref = 'supply-item:' || i.id and done_at is null;
@@ -657,21 +722,24 @@ begin
 end $$;
 -- p = {id, do: hide | show | remove | link, email}
 create function app.d_supply_business(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare b app.supply_business; v_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); v_email text := lower(nullif(trim(p ->> 'email'), ''));
+declare b app.supply_business; v_email text := lower(nullif(trim(p ->> 'email'), ''));
 begin
   perform app.need_role('admin', 'sales', 'operations');
   select * into b from app.supply_business where id = (p ->> 'id')::uuid for update;
   if not found then raise exception 'That business was not found.'; end if;
   case p ->> 'do'
-    when 'hide' then update app.supply_business set status = 'held', removed_reason = 'hidden by staff' where id = b.id;
-    when 'show' then update app.supply_business set status = 'listed', removed_reason = null where id = b.id;
+    when 'hide' then
+      if b.status = 'removed' then raise exception 'This page is already off the site.'; end if;
+      update app.supply_business set status = 'blocked', removed_reason = 'hidden by staff' where id = b.id;
+    when 'show' then
+      if b.status = 'removed' and b.removed_reason is distinct from 'removed by staff' then raise exception 'The business asked us to take this page off. It stays off.'; end if;
+      update app.supply_business set status = 'listed', removed_reason = null where id = b.id;
     when 'remove' then update app.supply_business set status = 'removed', removed_reason = 'removed by staff' where id = b.id; if b.contact_email is not null and b.customer_id is null then perform app.unsubscribe(b.contact_email); end if;
     when 'link' then
       -- staff spoke to the business and it asked for the link: sent to the address it gave
       if b.customer_id is not null then raise exception 'This page is already claimed.'; end if;
       if v_email is null or v_email !~ '^[^\s@]+@[^\s@]+\.[a-z]{2,}$' then raise exception 'Type the email address the business gave you.'; end if;
-      update app.supply_business set claim_hash = app.token_hash(v_token), claim_expires_at = now() + interval '7 days', contact_email = v_email where id = b.id;
-      return jsonb_build_object('token', v_token, 'email', v_email, 'name', b.name);
+      return jsonb_build_object('token', app.supply_link_new(b.id, v_email, interval '7 days'), 'email', v_email, 'name', b.name);
     else raise exception 'That action is not available.';
   end case;
   return jsonb_build_object('id', b.id);
@@ -684,6 +752,8 @@ create function app.supply_owner_gone() returns trigger language plpgsql securit
 begin
   if new.deleted_at is not null and old.deleted_at is null then
     update app.supply_business set status = 'removed', removed_reason = 'account deleted', contact_email = null, contact_phone = null, about = null where customer_id = new.id;
+    update app.supply_item set status = 'removed', title = 'Deleted', description = null, details = '{}' where business_id in (select id from app.supply_business where customer_id = new.id);
+    delete from app.supply_photo where item_id in (select i.id from app.supply_item i join app.supply_business b on b.id = i.business_id where b.customer_id = new.id);
     update app.supply_request set name = 'Deleted', email = 'deleted@deleted.invalid', phone = null, message = null, status = case when status = 'open' then 'cancelled' else status end where customer_id = new.id;
   end if;
   return new;

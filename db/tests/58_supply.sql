@@ -23,9 +23,13 @@ select test.ok('a rich page and its town are in the sitemap', app.supply_sitemap
 -- the feed
 select test.ok('the feed sends only our own, never a car', (select bool_and(x ->> 'home' = 'boook' and x ->> 'kind' <> 'car') from jsonb_array_elements(app.supply_feed() -> 'items') x) and jsonb_array_length(app.supply_feed() -> 'items') >= 6);
 select test.eq('the last page says so', app.supply_feed() -> 'next', 'null'::jsonb);
-select test.eq('an item from Ajar is shown', app.supply_ajar_sync('[{"id":"a9","home":"ajar","url":"https://ajar.rent/i/9","kind":"boat","title":"Ski boat","business":"Kim","region":"ON","town":"Huntsville","lat":45.3,"lng":-79.2,"price_cents":30000,"price_unit":"day","photos":[]},{"id":"bad","home":"ajar","url":"https://evil.example.test/","kind":"boat","title":"x","business":"x","region":"ON"}]') ->> 'shown', '1');
+select test.eq('an item from Ajar is shown', app.supply_ajar_sync('[{"id":"a9","home":"ajar","url":"https://ajar.rent/i/9","kind":"boat","title":"Ski boat","business":"Kim","region":"ON","town":"Huntsville","lat":45.3,"lng":-79.2,"price_cents":30000,"price_unit":"day","photos":[]},{"id":"bad","home":"ajar","url":"https://evil.example.test/","kind":"boat","title":"x","business":"x","region":"ON"},{"id":"odd","home":"ajar","url":"https://ajar.rent/i/10","kind":"boat","title":"Yacht","business":"Kim","region":"ON","price_cents":90000000,"price_unit":"day","photos":[]}]') - 'hidden', '{"shown": 1, "odd": 1}'::jsonb);
 select test.ok('and never sent back', app.supply_feed()::text not like '%Ski boat%');
 select test.throws('a request for it is made on Ajar, not here', $$select app.supply_request_new(jsonb_build_object('item_id', (select id from app.supply_item where source_id = 'a9'), 'from', current_date + 3, 'name', 'Vera', 'email', 'vera@example.test'), 'k')$$, 'not available');
+update app.supply_business set status = 'blocked' where source_id = 'a9';
+select app.supply_ajar_sync('[{"id":"a9","home":"ajar","url":"https://ajar.rent/i/9","kind":"boat","title":"Ski boat","business":"Kim","region":"ON","photos":[]}]');
+select test.eq('what staff hid stays hidden', (select status from app.supply_business where source_id = 'a9'), 'blocked');
+update app.supply_business set status = 'listed' where source_id = 'a9';
 select test.eq('gone from the feed: hidden', app.supply_ajar_sync('[]') ->> 'hidden', '1');
 -- invitations
 select test.eq('off by default', jsonb_array_length(app.supply_invites_take(10)), 0);
@@ -49,8 +53,30 @@ select test.eq('an import never changes a claimed page', (select name from app.s
 select test.eq('a stranger''s claim goes to staff', app.supply_claim_ask('elm-cabins-huntsville', 'someone@other.example.test', 'claim', 'k1'), null::jsonb);
 select test.eq('with a To do', (select count(*) from app.todo where ref like 'supply-claim:%'), 1::bigint);
 select test.eq('an address on its own domain gets the link', app.supply_claim_ask('elm-cabins-huntsville', 'boss@elm.example.test', 'claim', 'k1') ->> 'email', 'boss@elm.example.test');
+select test.eq('a claim request never changes the address we may write to', (select contact_email from app.supply_business where source_id = 'elm'), 'info@elm.example.test');
+create temp table links as select app.supply_claim_ask('oak-inn-huntsville', 'boss@oak.example.test', 'claim', 'k2') ->> 'token' as boss;
+select test.eq('a new link does not end the one before it', app.supply_claim_view(pg_temp.tok('Oak Inn')) ->> 'name', 'Oak Inn');
+select test.throws('Sales hides a page and its link waits too', format($$select app.door(%L, 'aal2', 'staff_do', 'supply_business', jsonb_build_object('id', (select id from app.supply_business where source_id = 'oak'), 'do', 'hide')), app.supply_claim_use(%L)$$, test.id('staff:Sela'), (select boss from links)), 'is checking');
+select app.door(test.id('staff:Sela'), 'aal2', 'staff_do', 'supply_business', jsonb_build_object('id', (select id from app.supply_business where source_id = 'oak'), 'do', 'hide'));
+select app.supply_import(jsonb_build_object('release', 'r2', 'rows', jsonb_build_array(pg_temp.biz('oak', 'Oak Inn', '{stay}'))));
+select test.eq('an import does not bring it back', app.supply_page('oak-inn-huntsville'), null::jsonb);
+select app.door(test.id('staff:Sela'), 'aal2', 'staff_do', 'supply_business', jsonb_build_object('id', (select id from app.supply_business where source_id = 'oak'), 'do', 'show'));
 select test.eq('remove takes it off at once', app.supply_remove_use(pg_temp.tok('Oak Inn')) ->> 'name', 'Oak Inn');
 select test.eq('and it stays off', (app.supply_import(jsonb_build_object('release', 'r3', 'rows', jsonb_build_array(pg_temp.biz('oak', 'Oak Inn', '{stay}')))) ->> 'skipped') || coalesce(app.supply_page('oak-inn-huntsville')::text, ''), '1');
+select test.throws('nor can staff bring back what its business took off', format($$select app.door(%L, 'aal2', 'staff_do', 'supply_business', jsonb_build_object('id', (select id from app.supply_business where source_id = 'oak'), 'do', 'show'))$$, test.id('staff:Sela')), 'stays off');
+-- the account is for the address the link went to; one no is the whole business's no
+select app.supply_import(jsonb_build_object('release', 'r1', 'rows', jsonb_build_array(pg_temp.biz('ash', 'Ash Lodge', '{stay}', 'Barrie'), pg_temp.biz('fir', 'Fir Lodge', '{stay}', 'Barrie'))));
+select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@' || source_id || '.example.test', 'emailUrl', 'https://' || source_id || '.example.test/', 'noSolicit', false, 'offers', '[]'::jsonb, 'price', null)) from app.supply_business where source_id in ('ash', 'fir')));
+update app.supply_business set lat = 60 where source_id in ('ash', 'fir');   -- far from the businesses of the requests below
+create temp table ash as select app.supply_claim_ask('ash-lodge-barrie', 'boss@ash.example.test', 'claim', 'k3') ->> 'token' t;
+update app.supply_business set contact_email = 'desk@elsewhere.example.test' where source_id = 'ash';
+select app.supply_claim_use((select t from ash));
+select test.eq('the account is for the address the link went to', (select c.email from app.supply_business b join app.customer c on c.id = b.customer_id where b.source_id = 'ash'), 'boss@ash.example.test');
+select test.ok('it may be written to', (select app.supply_mailable(b) from app.supply_business b where source_id = 'fir'));
+select app.supply_claim_ask('fir-lodge-barrie', 'boss@fir.example.test', 'claim', 'k4'); select app.unsubscribe('boss@fir.example.test');
+select test.ok('until any of its people says no', (select not app.supply_mailable(b) from app.supply_business b where source_id = 'fir'));
+update app.supply_business set website = 'https://fir.example.test/two' where source_id = 'elm';
+select test.eq('a web address that two businesses share proves nothing', app.supply_claim_ask('fir-lodge-barrie', 'other@fir.example.test', 'claim', 'k4'), null::jsonb);
 -- posting
 select test.throws('no account, no listing', $$select app.supply_item_save('nope', '{"title":"My boat","kind":"boat"}')$$, 'Sign in');
 select test.throws('a car needs the owner''s yes to share', format($$select app.supply_item_save(%L, '{"title":"2020 Sample Sedan","kind":"car","business":"Pat","town":"Huntsville","region":"ON"}')$$, (select pine from s)), 'CarmaCars');
@@ -58,6 +84,10 @@ create temp table it as select (app.supply_item_save((select pine from s), '{"ti
 select test.eq('a new listing waits for staff', (select status from app.supply_item where id = (select id from it)), 'review');
 select test.throws('its owner cannot publish it', format($$select app.supply_item_state(%L, %L, 'show')$$, (select pine from s), (select id from it)), 'still checking');
 select test.throws('Finance cannot either', format($$select app.door(%L, 'aal2', 'staff_do', 'supply_item', jsonb_build_object('id', %L, 'do', 'publish'))$$, test.id('staff:Finn'), (select id from it)));
+select app.door(test.id('staff:Sela'), 'aal2', 'staff_do', 'supply_item', jsonb_build_object('id', (select id from it), 'do', 'decline', 'note', 'Add the length.'));
+select test.throws('its owner cannot publish what staff sent back', format($$select app.supply_item_state(%L, %L, 'show')$$, (select pine from s), (select id from it)), 'Make the change');
+select app.supply_item_save((select pine from s), jsonb_build_object('id', (select id from it), 'title', 'Lake pontoon, 22 feet', 'price_cents', 25000, 'price_unit', 'hour', 'single', true, 'capacity', 8));
+select test.ok('the change comes back to staff', (select status = 'review' from app.supply_item where id = (select id from it)) and exists (select 1 from app.todo where ref = 'supply-item:' || (select id from it) and done_at is null));
 select test.eq('Sales publishes it', app.door(test.id('staff:Sela'), 'aal2', 'staff_do', 'supply_item', jsonb_build_object('id', (select id from it), 'do', 'publish')) ->> 'published', 'true');
 select app.supply_item_save((select pine from s), '{"title":"2020 Sample Sedan","kind":"car","business":"Pat","town":"Huntsville","region":"ON","share_ok":true}');
 select test.ok('a posted car is on no public page, even published', (select app.door(test.id('staff:Sela'), 'aal2', 'staff_do', 'supply_item', jsonb_build_object('id', id, 'do', 'publish')) is not null from app.supply_item where kind = 'car')
@@ -77,14 +107,22 @@ select app.supply_import(jsonb_build_object('release', 'r2', 'rows', jsonb_build
 select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@birch.example.test', 'emailUrl', 'https://birch.example.test/', 'noSolicit', false, 'offers', '[]'::jsonb, 'price', null)) from app.supply_business where source_id = 'birch'));
 create temp table c as select pg_temp.ask((select i.id from app.supply_item i join app.supply_business b on b.id = i.business_id where b.source_id = 'pine'), 20, 22, 'cleo@example.test') a;
 select test.eq('nobody else is asked at once', jsonb_array_length(app.supply_chase() -> 'asks'), 0);
+update app.supply_ask set asked_at = now() - interval '5 minutes' where id = (select a from c);
+select test.ok('an email that could not be queued is given again', app.supply_chase() -> 'asks' ? (select a::text from c));
+select app.supply_mailed((select a from c));
+select test.ok('until it is', not app.supply_chase() -> 'asks' ? (select a::text from c));
 update app.supply_ask set asked_at = now() - interval '25 hours' where id = (select a from c);
 create temp table c2 as select (app.supply_chase() -> 'asks' ->> 0)::uuid a;
 select test.eq('after a day the next nearest is asked', (select b.name from app.supply_ask a join app.supply_item i on i.id = a.item_id join app.supply_business b on b.id = i.business_id where a.id = (select a from c2)), 'Birch Lodge');
+select test.eq('without our sending address staff call instead', app.supply_ask_mail((select a from c2), false), null::jsonb);
 select test.ok('its email carries a claim link and not the visitor', (app.supply_ask_mail((select a from c2)) ->> 'token') is not null and app.supply_ask_mail((select a from c2))::text !~ 'cleo@|Cleo');
 select test.eq('a late yes still wins', app.supply_answer((select pine from s), (select a from c), true, null) ->> 'yes', 'true');
 select test.eq('and the other one is told it is taken', (select answer from app.supply_ask where id = (select a from c2)), 'taken');
 update app.supply_ask set answer = 'no' where id = (select b from q);
-select test.eq('nobody left: the visitor is told', jsonb_array_length(app.supply_chase() -> 'none'), 1);
+create temp table n1 as select app.supply_chase() -> 'none' x;
+select test.eq('nobody left: the visitor is told', jsonb_array_length((select x from n1)), 1);
+select app.supply_mailed(((select x from n1) #>> '{0,id}')::uuid);
+select test.eq('once', jsonb_array_length(app.supply_chase() -> 'none'), 0);
 -- invitations stop themselves
 insert into app.email_suppression (address, reason) values ('info@pine.example.test', 'complaint') on conflict (address) do update set reason = 'complaint';
 select app.supply_invites_take(1);
@@ -93,5 +131,8 @@ select test.eq('the desk opens for Sales', (app.door(test.id('staff:Sela'), 'aal
 select test.throws('not for Finance', format($$select app.door(%L, 'aal2', 'staff_read', 'supply')$$, test.id('staff:Finn')));
 select test.eq('not in the newest map: hidden', app.supply_import_done('r2', array['BC']) ->> 'hidden_now', '1');
 -- a deleted account
+create temp table ph as select app.supply_photo_add((select pine from s), jsonb_build_object('item_id', (select id from it), 'key', 'supply/x/1.jpg', 'content_type', 'image/jpeg', 'bytes', 10));
 update app.customer set deleted_at = now(), email = null, phone = '+15555550199' where email = 'info@pine.example.test';
-select test.eq('takes its pages off', (select count(*) from app.supply_business where status <> 'removed' and customer_id is not null), 0::bigint);
+select test.eq('takes its pages off', (select count(*) from app.supply_business where status <> 'removed' and customer_id is not null and source_id is distinct from 'ash'), 0::bigint);
+select test.ok('its words and photos go too', not exists (select 1 from app.supply_item i join app.supply_business b on b.id = i.business_id where b.customer_id is not null and b.name like 'Pine%' and (i.title <> 'Deleted' or i.description is not null)) and app.supply_files_gone() ? 'supply/x/1.jpg');
+select test.eq('and the file is deleted once', app.supply_files_gone(array['supply/x/1.jpg']), '[]'::jsonb);

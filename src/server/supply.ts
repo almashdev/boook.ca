@@ -3,6 +3,7 @@ import { readFeed } from '@almash/kit/supply';
 import { rpc } from '@/lib/db/repo';
 import type { Kind, PublicKind } from '@/features/supply/words';
 import { env, origin } from './env';
+import { removeFiles } from './files';
 import { queueMail, unsubscribeUrl } from './mail';
 import { cached } from './page-cache';
 
@@ -54,18 +55,21 @@ export const claimMail = (r: { token: string; email: string; name: string }) => 
 // ---------------------------------------------------------------- the emails of each moment
 interface Ask { ask_id: string; to: string; name: string; claimed: boolean; token: string | null; item: string; number: string; from: string; to_date: string; guests: number | null; message: string | null; seen_url: string | null; region: string }
 const mailAddress = async (): Promise<string> => (await rpc<string | null>('setting_text', { p_key: 'supply_mail_address' })) ?? '';
+/** Emails to a business with no account leave only from their own sending address, with a signed unsubscribe link: a complaint never touches booking emails. */
+const openMail = (): boolean => !!env('EMAIL_FROM_LISTINGS') && !!env('LINK_SIGNING_KEY');
 /** Tells the business that is asked now. With no account and no address we may use, the database makes a Sales To do instead. */
 export async function askMail(ask: string): Promise<void> {
-  const a = await rpc<Ask | null>('supply_ask_mail', { p_ask: ask });
+  const a = await rpc<Ask | null>('supply_ask_mail', { p_ask: ask, p_open: openMail() });
   if (!a) return;
   const d = { name: a.name, item: a.item, number: a.number, from: a.from, to: a.to_date, guests: a.guests, message: a.message };
   if (a.claimed) await queueMail(a.to, 'supply_ask', { ...d, url: '/account/listings#requests' }, a.ask_id);
   else await queueMail(a.to, 'supply_ask_open', { ...d, url: `/claim/${a.token}`, seenUrl: a.seen_url, address: await mailAddress() }, a.ask_id, unsubscribeUrl(a.to));
+  await rpc('supply_mailed', { p_id: a.ask_id });
 }
 interface Answered { yes: boolean; number: string; to: string; name: string; item: string; business: string; website: string | null; slug: string; from: string; to_date: string; guests: number | null; note: string | null; business_email: string }
-/** The business answered. Yes: the visitor learns who it is and how to go on, and the business has the visitor's details in its account. No: the next business is asked by the job. */
+/** The business answered. Yes: the visitor learns who it is and how to go on, and the business has the visitor's details in its account. No: the job asks the next business within five minutes. */
 export async function answered(r: Answered): Promise<void> {
-  if (!r.yes) { await chase(); return; }
+  if (!r.yes) return;
   const d = { name: r.name, number: r.number, item: r.item, business: r.business, from: r.from, to: r.to_date, guests: r.guests, note: r.note };
   await queueMail(r.to, 'supply_request_accepted', { ...d, website: r.website, url: `/find/b/${r.slug}` }, r.number);
   await queueMail(r.business_email, 'supply_booked', { ...d, name: r.business, url: '/account/listings#requests' }, r.number);
@@ -83,17 +87,28 @@ export async function decidedMail(r: Record<string, unknown>): Promise<void> {
 export async function linkMail(r: Record<string, unknown>): Promise<void> { if (typeof r.token === 'string') await claimMail({ token: r.token, email: String(r.email), name: String(r.name) }); }
 
 // ---------------------------------------------------------------- jobs of the minute tick
-export async function chase(): Promise<void> {
-  const r = await rpc<{ asks: string[]; none: Array<{ to: string; name: string; number: string; kind: PublicKind }> }>('supply_chase');
-  for (const a of r.asks) await askMail(a);
-  for (const n of r.none) await queueMail(n.to, 'supply_request_none', { name: n.name, number: n.number, kind: n.kind }, n.number);
+/** One email that fails never holds back the others: the database gives it again at the next run. */
+async function each<T>(rows: T[], send: (r: T) => Promise<void>, undo?: (r: T) => Promise<unknown>): Promise<void> {
+  let failed = 0;
+  for (const r of rows) { try { await send(r); } catch { failed++; await undo?.(r); } }
+  if (failed) throw new Error(`${failed} of ${rows.length} emails to businesses or visitors could not be queued`);
 }
-/** Invitations leave only from their own sending address (EMAIL_FROM_LISTINGS), so a complaint never touches booking emails. */
+export async function chase(): Promise<void> {
+  const r = await rpc<{ asks: string[]; none: Array<{ id: string; to: string; name: string; number: string; kind: PublicKind }> }>('supply_chase', { p_open: openMail() });
+  const none = r.none.map((n) => async () => { await queueMail(n.to, 'supply_request_none', { name: n.name, number: n.number, kind: n.kind }, n.number); await rpc('supply_mailed', { p_id: n.id }); });
+  await each([...r.asks.map((a) => () => askMail(a)), ...none], (send) => send());
+}
 export async function invites(): Promise<void> {
-  if (!env('EMAIL_FROM_LISTINGS') || !env('LINK_SIGNING_KEY')) return;
+  if (!openMail()) return;
   const due = await rpc<Array<{ id: string; to: string; name: string; slug: string; token: string; kind: Kind; region: string; seen_url: string | null }>>('supply_invites_take', { p_limit: 5 });
   const address = due.length ? await mailAddress() : '';
-  for (const b of due) await queueMail(b.to, 'supply_invite', { name: b.name, page: `/find/b/${b.slug}`, url: `/claim/${b.token}`, seenUrl: b.seen_url, address, french: b.region === 'QC' }, b.id, unsubscribeUrl(b.to));
+  await each(due, (b) => queueMail(b.to, 'supply_invite', { name: b.name, page: `/find/b/${b.slug}`, url: `/claim/${b.token}`, seenUrl: b.seen_url, address, french: b.region === 'QC' }, b.id, unsubscribeUrl(b.to)),
+    (b) => rpc('supply_invite_undo', { p_business: b.id }));
+}
+/** The files of dropped photos leave the store. */
+export async function purgePhotos(): Promise<void> {
+  const keys = await rpc<string[]>('supply_files_gone', { p_done: [] });
+  if (keys.length) { await removeFiles(keys); await rpc('supply_files_gone', { p_done: keys }); }
 }
 /** Ajar members' stays, boats, jet skis and chauffeurs, shown here and booked there. A read that fails changes nothing. */
 export async function syncAjar(): Promise<void> {

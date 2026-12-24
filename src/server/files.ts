@@ -7,6 +7,7 @@ import { imageSniff, isPdf } from '@almash/kit/security';
 import { putChecked, s3Store, safeKey, type Store } from '@almash/kit/storage';
 import { rpc } from '@/lib/db/repo';
 import { env, isProduction } from './env';
+import { plainJpeg } from './photo-edit-image';
 
 // Stored files (turnover photos, guest ID). On the server: the storage service of the slim Supabase set over its S3
 // API (STORAGE_ENDPOINT, STORAGE_BUCKET, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY). Outside production with
@@ -37,18 +38,23 @@ export interface Saved { key: string; content_type: string; bytes: number }
 export const CUSTOMER_UPLOADS_PER_HOUR = 60;
 /**
  * One uploaded file: size cap, type read from the bytes (JPG or PNG, and PDF where allowed), key made here. A customer's
- * upload names the customer, and counts against their hourly limit on the shared limiter (fails closed).
+ * upload names the customer (`forPublic`: made again as a plain JPG of at most 2400 pixels, so the place and phone that a camera
+ * writes into the file never go public), and counts against their hourly limit on the shared limiter (fails closed).
  */
-export async function saveUpload(file: File, prefix: string, allowPdf = false, customerId?: string): Promise<Saved> {
+export async function saveUpload(file: File, prefix: string, allowPdf = false, customerId?: string, forPublic = false): Promise<Saved> {
   const s = fileStore();
   if (!s) throw new UploadProblem('Uploads are not switched on yet. Please try again later.');
   if (customerId && !(await rpc<boolean>('rate_check', { p_key: `upload:${customerId}`, p_max: CUSTOMER_UPLOADS_PER_HOUR, p_window: '1 hour' }).catch(() => false)))
     throw new UploadProblem('That is a lot of uploads in a short time. Please wait an hour and try again.');
   if (file.size === 0) throw new UploadProblem('The file is empty.');
   if (file.size > MAX_UPLOAD_BYTES) throw new UploadProblem('That file is too large. Use one under 12 MB.');
-  const body = new Uint8Array(await file.arrayBuffer());
+  let body = new Uint8Array(await file.arrayBuffer());
   const img = imageSniff(body);
-  const type = img.jpg ? 'image/jpeg' : img.png ? 'image/png' : allowPdf && isPdf(body) ? 'application/pdf' : null;
+  if (forPublic && (img.jpg || img.png)) {
+    const sharp = (await import('sharp')).default;
+    try { body = await plainJpeg(sharp, body); } catch { throw new UploadProblem('That photo could not be read. Try another one.'); }
+  }
+  const type = forPublic && (img.jpg || img.png) ? 'image/jpeg' : img.jpg ? 'image/jpeg' : img.png ? 'image/png' : allowPdf && isPdf(body) ? 'application/pdf' : null;
   if (!type) throw new UploadProblem(allowPdf ? 'Use a photo (JPG or PNG) or a PDF.' : 'Use a photo (JPG or PNG).');
   const key = safeKey(`${prefix}/${randomUUID()}.${type === 'image/png' ? 'png' : type === 'application/pdf' ? 'pdf' : 'jpg'}`);
   const r = await putChecked(s, key, body, type);

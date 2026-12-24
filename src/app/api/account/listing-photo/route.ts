@@ -18,7 +18,7 @@ export async function POST(req: Request): Promise<Response> {
   for (const p of photos) {
     let saved: Saved | null = null;
     try {
-      saved = await saveUpload(p, `supply/${id}`, false, g.id);
+      saved = await saveUpload(p, `supply/${id}`, false, g.id, true);
       await rpc('supply_photo_add', { p_session: g.session, p: { item_id: id, ...saved } });
     } catch (e) {
       if (saved) await removeFiles([saved.key]);

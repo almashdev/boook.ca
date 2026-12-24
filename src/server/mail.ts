@@ -40,8 +40,9 @@ export async function sendOutbox(): Promise<{ due: number; sent: number }> {
     sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: !!ses,
     quiet: { ...due.quiet, offsetMinutes: -300 }
   };
-  const outcomes = [...(await runOutbox(due.rows.filter((r) => !LISTING_MAIL.has(r.template)), from, senders, options)),
-    ...(await runOutbox(due.rows.filter((r) => LISTING_MAIL.has(r.template)), env('EMAIL_FROM_LISTINGS') ?? from, senders, options))];
+  const outcomes = await runOutbox(due.rows.filter((r) => !LISTING_MAIL.has(r.template)), from, senders, options);
+  // the first part counts against the day's cap before the second starts
+  outcomes.push(...await runOutbox(due.rows.filter((r) => LISTING_MAIL.has(r.template)), env('EMAIL_FROM_LISTINGS') ?? from, senders, { ...options, sesUsedToday: due.ses_today + outcomes.filter((o) => o.status === 'sent').length }));
   await rpc('outbox_result', { p: outcomes });
   return { due: due.rows.length, sent: outcomes.filter((o) => o.status === 'sent').length };
 }

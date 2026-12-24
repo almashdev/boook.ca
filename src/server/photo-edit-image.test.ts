@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { editImage } from './photo-edit-image.ts';
+import { editImage, plainJpeg } from './photo-edit-image.ts';
 
 test('photo edits: turn, crop to 4:3 by position, brighten, and the source is not changed', async () => {
   const sharp = (await import('sharp')).default;
@@ -19,4 +19,14 @@ test('photo edits: turn, crop to 4:3 by position, brighten, and the source is no
   assert.equal(await red(end), false);
   assert.deepEqual(await size(await editImage(sharp, src, 'light')), [1600, 600, 'jpeg']);
   assert.equal(Buffer.from(src).toString('base64'), before);
+});
+
+test('a photo for a public page loses the camera data and stands upright', async () => {
+  const sharp = (await import('sharp')).default;
+  const src = new Uint8Array(await sharp({ create: { width: 3000, height: 1000, channels: 3, background: '#208020' } })
+    .withExif({ IFD0: { Make: 'Phone' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '45/1 20/1 0/1' } }).withMetadata({ orientation: 6 }).jpeg().toBuffer());
+  assert.ok((await sharp(src).metadata()).exif);
+  const m = await sharp(await plainJpeg(sharp, src)).metadata();
+  assert.equal(m.exif, undefined);
+  assert.deepEqual([m.width, m.height, m.format], [800, 2400, 'jpeg']);
 });
