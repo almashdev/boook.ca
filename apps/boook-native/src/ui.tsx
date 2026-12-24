@@ -22,6 +22,8 @@ const say = (x: ReactNode): ReactNode => (typeof x === 'string' ? nice(x) : Arra
 export const H1 = (p: { children: ReactNode }) => <Kit.H1>{say(p.children)}</Kit.H1>;
 export const H2 = (p: { children: ReactNode }) => <Kit.H2>{say(p.children)}</Kit.H2>;
 /** `exact`: an agreement or another legal text is shown letter for letter, as it is signed. */
+/** A bold line on its own: it takes the theme's text colour (a bare <Text> is black in dark mode too). */
+export function Strong({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text style={{ color: c.text, fontSize: 16, fontWeight: '700' }}>{say(children)}</Text>; }
 export const P = (p: { children: ReactNode; quiet?: boolean; exact?: boolean }) => <Kit.P quiet={p.quiet}>{p.exact ? p.children : say(p.children)}</Kit.P>;
 export const Note = (p: { kind: 'ok' | 'warn' | 'bad'; children: ReactNode }) => <Kit.Note kind={p.kind}>{say(p.children)}</Kit.Note>;
 export const Badge = (p: { children: ReactNode; kind?: 'accent' | 'ok' | 'warn' | 'bad' }) => <Kit.Badge kind={p.kind}>{say(p.children)}</Kit.Badge>;

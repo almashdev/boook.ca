@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
-import { Button, Card, Field, H2, P, useTheme } from '../../ui';
+import { View } from 'react-native';
+import { Button, Card, Field, H2, P, useTheme, Strong } from '../../ui';
 import { space } from '../../theme';
 import type { ExtendQuote, GuestGuide, StayAsk, StayMoreView } from '../../api-account';
 import { account } from './store';
@@ -52,7 +52,7 @@ export function ChangeStay({ number, checkOut, v, reload }: { number: string; ch
     <Section title="Stay longer or change the time">
       {p.asks.map((a) => (
         <Card key={a.id}>
-          <Text style={{ fontWeight: '700' }}>{a.what}</Text>
+          <Strong>{a.what}</Strong>
           {a.staff_note ? <P>{`BOOOK: ${a.staff_note}`}</P> : null}
           {a.status === 'approved' ? <>
             <Lines lines={a.lines} label="To pay" total={a.amount_cents} />
@@ -83,7 +83,7 @@ export const GUIDE_PARTS = [['parking', 'Parking', 'The spot, the pass, where vi
 /** The house guide, read from the server each time it is opened and never kept on the phone. */
 export function HouseGuide({ number, on, start = false }: { number: string; on: boolean; start?: boolean }) {
   const [g, setG] = useState<GuestGuide | null>(null); const [msg, setMsg, note] = useMsg();
-  const open = async () => { const r = await account.houseGuide(number); if (r.ok) { setG(r.data); setMsg(null); } else setMsg({ kind: 'bad', text: r.error }); };
+  const open = () => account.houseGuide(number).then((r) => { if (r.ok) { setG(r.data); setMsg(null); } else setMsg({ kind: 'bad', text: r.error }); });
   useEffect(() => { if (start && on) void open(); }, [start, on]); // eslint-disable-line react-hooks/exhaustive-deps -- once, for a link that names the guide
   if (!on) return null;
   const v = g?.guide;

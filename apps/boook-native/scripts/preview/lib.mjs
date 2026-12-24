@@ -126,6 +126,16 @@ export function look() {
   // a bar or button on top of a scrolling page hides what is under it: only words both on top count
   const top = (a) => { const x = (a[0] + a[2]) / 2, y = (a[1] + a[3]) / 2, hit = document.elementFromPoint(x, y); return !hit || a[4].contains(hit) || hit.contains(a[4]); };
   const on = words.filter((a) => a[3] > 0 && a[1] < innerHeight && top(a));
+  // words must stand out from what is behind them (3 to 1 at least; a switched off button is allowed to be faint)
+  const rgb = (v) => { const m = v.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return [m[0], m[1], m[2], m[3] ?? 1]; };
+  const lum = (v) => { const [r, g, b] = v.map((x) => { const y = x / 255; return y <= 0.04 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  for (const a of on) {
+    const e = a[4]; let faint = false, img = false; const under = [];
+    for (let p = e; p; p = p.parentElement) { const cs = getComputedStyle(p); if (Number(cs.opacity) < 0.95 || p.getAttribute('aria-disabled') === 'true') faint = true; if (cs.backgroundImage !== 'none' || p.querySelector(':scope > img')) img = true; const b = rgb(cs.backgroundColor); if (b[3] > 0) under.push(b); if (b[3] === 1) break; }
+    if (faint || img || !under.length || under.at(-1)[3] !== 1) continue;
+    const mix = (f, b) => [0, 1, 2].map((i) => f[i] * f[3] + b[i] * (1 - f[3])), bg = under.slice(0, -1).reduceRight((b, f) => mix(f, b), under.at(-1).slice(0, 3)), fg = mix(rgb(getComputedStyle(e).color), bg);
+    const [x, y] = [lum(fg), lum(bg)].sort((m, n) => n - m); if ((x + 0.05) / (y + 0.05) < 3) out.push(`hard to read (${((x + 0.05) / (y + 0.05)).toFixed(1)} to 1): "${a[5]}"`);
+  }
   for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) if (on[i][4] !== on[j][4] && !on[i][4].contains(on[j][4]) && !on[j][4].contains(on[i][4]) && over(on[i], on[j])) out.push(`words on words: "${on[i][5]}" and "${on[j][5]}"`);
   return [...new Set(out)];
 }

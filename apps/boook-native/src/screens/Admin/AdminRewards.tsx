@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { AdminProps } from './kit';
-import { Button, Flag, Line, ListPage, N, Note, P, Say, Section, T, M, useAct, useForm } from './kit';
+import { Button, Flag, H2, Line, ListPage, N, Note, P, Say, Section, T, M, useAct, useForm } from './kit';
 import { adjustOk, matches, when, words } from './logic';
 import { space } from '../../theme';
 
@@ -12,7 +12,7 @@ export function Rewards({ api }: AdminProps) {
         <Section title="Tiers and perks">{d.tiers.map((t) => <TierForm key={t.code} api={api} t={t} reload={reload} />)}</Section>
         <Section title="Ways to earn">{d.actions.map((x) => <ActionForm key={x.code} api={api} x={x} reload={reload} />)}</Section>
         <Adjust api={api} reload={reload} />
-        <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '600' }}>Members</Text>
+        <H2>Members</H2>
         {d.members.length === 0 ? <P quiet>No member has points yet.</P> : null}
       </View>)}
       build={(d, q) => [
