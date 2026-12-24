@@ -27,8 +27,8 @@ export function routeFor(href: string | null | undefined): To | null {
   if (path === '/break-glass') return { name: 'BreakGlass' };
   const account = parseAccountLink(path);
   if (account) {
-    if (account.portal === 'guest' && account.screen === 'stay') return { name: 'Stay', params: { number: account.number, ...(new URLSearchParams(query).get('tipped') ? { tipped: '1' } : {}) } };
-    return { name: 'Portal', params: { ...account }, ...(account.portal === 'partner' ? {} : { tab: `${account.portal}:${account.screen}` }) };
+    if (account.portal === 'guest' && account.screen === 'stay') return { name: 'Stay', params: { number: account.number, ...(account.at ? { at: account.at } : {}), ...(new URLSearchParams(query).get('tipped') ? { tipped: '1' } : {}) } };
+    return { name: 'Portal', params: { ...account }, ...(account.portal === 'partner' || ('at' in account && account.at) ? {} : { tab: `${account.portal}:${account.screen}` }) };
   }
   if (s[0] === 'staff' && s[1] !== 'app-handoff') return { name: 'StaffPage', params: { path: query ? `${path}?${query}` : path }, ...(query ? {} : { tab: `staff:${path}` }) };
   if (s[0] === 'admin') { const a = adminPageFor(path); return a ? { name: 'AdminPage', params: a } : { name: 'StaffPage', params: { path: '/staff' } }; }

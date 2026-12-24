@@ -86,7 +86,7 @@ function Main() {
         <S.Screen name="Tabs" options={{ headerShown: false }} component={Tabs} />
         <S.Screen name="Home">{({ navigation }) => safe('/', <ContentHome navigation={navigation as unknown as Nav} />)}</S.Screen>
         <S.Screen name="Page">{(x) => safe(String(x.route.params?.path), <ContentPage route={x.route as never} navigation={x.navigation as unknown as Nav} />)}</S.Screen>
-        <S.Screen name="Stay">{({ route }) => safe('/account/stays', <AccountScreen target={{ portal: 'guest', screen: 'stay', number: String(route.params?.number) }} />)}</S.Screen>
+        <S.Screen name="Stay">{({ route }) => safe('/account/stays', <AccountScreen target={{ portal: 'guest', screen: 'stay', number: String(route.params?.number), at: (route.params as { at?: 'guide' } | undefined)?.at }} />)}</S.Screen>
         <S.Screen name="Portal">{({ route }) => safe(`portal ${String(route.params?.screen)}`, <AccountScreen target={targetOf(route.params)} />)}</S.Screen>
         <S.Screen name="StaffPage">{({ route }) => safe(String(route.params?.path).split('?')[0]!, <StaffPage path={String(route.params?.path ?? '/staff')} />)}</S.Screen>
         <S.Screen name="AdminPage">{({ route }) => safe(`/admin ${String(route.params?.page)}`, <AdminPage page={(route.params?.page ?? 'listings') as PageKey} arg={route.params?.arg as string | undefined} />)}</S.Screen>

@@ -9,6 +9,13 @@ const ID = '11111111-2222-4333-8444-555555555555', KEY = 'a'.repeat(64);
 const fill = (p: string) => p.replace('[id]/[key]', `${ID}/${KEY}`).replace('stays/[number]', 'stays/BK-10001').replace('[id]', ID).replace('[slug]', 'loft-one').replace('[token]', 'b'.repeat(40)).replace('[...slug]', 'one/two').replace('[type]', 'loft').replace('[place]', 'toronto');
 const parity = JSON.parse(String(readFileSync(fileURLToPath(new URL('../../parity.json', import.meta.url).href)))) as Record<string, string>;
 
+test('a link to the guide or the figures opens that part', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  assert.deepEqual(routeFor('/account/stays/BK-10001/guide'), { name: 'Stay', params: { number: 'BK-10001', at: 'guide' } });
+  assert.deepEqual(routeFor('/owner/performance'), { name: 'Portal', params: { portal: 'owner', screen: 'home', at: 'performance' } });
+  assert.deepEqual(routeFor(`/owner/properties/${id}/guide`), { name: 'Portal', params: { portal: 'owner', screen: 'property', id, at: 'guide' } });
+});
+
 test('every page of the site has a link that opens its own native screen', () => {
   for (const [path, screen] of Object.entries(parity)) {
     if (screen.startsWith('none')) continue;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Card, Field, H2, P, useTheme } from '../../ui';
 import { space } from '../../theme';
@@ -81,12 +81,15 @@ export function ChangeStay({ number, checkOut, v, reload }: { number: string; ch
 export const GUIDE_PARTS = [['parking', 'Parking', 'The spot, the pass, where visitors park.'], ['heating', 'Heating and cooling', 'Where the thermostat is and how to set it.'], ['garbage', 'Garbage day', 'The day, what goes in which bin, where the bins go.'],
   ['appliances', 'Appliances', 'Washer, dryer, dishwasher, stove, coffee maker, TV.'], ['shutoffs', 'Emergency shut-offs', 'Water, gas and the breaker panel; the fire extinguisher.'], ['nearby', 'Nearby', 'Groceries, coffee, transit, a place you like.']] as const;
 /** The house guide, read from the server each time it is opened and never kept on the phone. */
-export function HouseGuide({ number, on }: { number: string; on: boolean }) {
-  const [g, setG] = useState<GuestGuide | null>(null); const [msg, setMsg, note] = useMsg(); if (!on) return null;
+export function HouseGuide({ number, on, start = false }: { number: string; on: boolean; start?: boolean }) {
+  const [g, setG] = useState<GuestGuide | null>(null); const [msg, setMsg, note] = useMsg();
+  const open = async () => { const r = await account.houseGuide(number); if (r.ok) { setG(r.data); setMsg(null); } else setMsg({ kind: 'bad', text: r.error }); };
+  useEffect(() => { if (start && on) void open(); }, [start, on]); // eslint-disable-line react-hooks/exhaustive-deps -- once, for a link that names the guide
+  if (!on) return null;
   const v = g?.guide;
   return (
     <Section title="House guide">
-      {!g ? <><P quiet>Wifi, parking, heating, garbage day, appliances and what is nearby.</P>{msg ? note : null}<Button title="Open the house guide" onPress={async () => { const r = await account.houseGuide(number); if (r.ok) { setG(r.data); setMsg(null); } else setMsg({ kind: 'bad', text: r.error }); }} /></> : <>
+      {!g ? <><P quiet>Wifi, parking, heating, garbage day, appliances and what is nearby.</P>{msg ? note : null}<Button title="Open the house guide" onPress={open} /></> : <>
         {v?.wifi_name ? <KV k="Wifi network" v={v.wifi_name} /> : null}{v?.wifi_password ? <KV k="Wifi password" v={v.wifi_password} /> : null}
         {GUIDE_PARTS.map(([k, label]) => v?.[k] ? <View key={k} style={{ gap: 2 }}><H2>{label}</H2><P>{v[k]!}</P></View> : null)}
         <H2>In an emergency</H2><P>Fire, a gas smell or someone hurt: leave if you need to and call 911 first. Then tell us from this screen.</P>

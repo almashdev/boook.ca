@@ -34,7 +34,7 @@ function Steps({ t }: { t: Track }) {
 }
 
 // One property (site: /owner/properties/[id]): steps to go live, the details form, photos, calendar, own stays, take offline.
-export function OwnerProperty({ id }: { id: string }) {
+export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
   const { c } = useTheme(); const { go, ext, back } = useNav();
   const [v, setV] = useState<PropertyView | null>(null); const [err, setErr] = useState<string | null>(null); const [f, setF] = useState<PropertyForm | null>(null);
   const [m, setM, note] = useMsg(); const { busy, run: act } = useAction(setM);
@@ -65,6 +65,7 @@ export function OwnerProperty({ id }: { id: string }) {
       <P quiet>{`${p.address}. ${OWNER_WORDS[p.status === 'live' ? 'live' : p.review] ?? p.review}.`}</P>
       {err ? <Note kind="warn">{`${err} Showing what we had last.`}</Note> : null}
       {at('top')}
+      {start === 'guide' ? <GuideEditor id={id} start /> : null}
       {p.review === 'changes' && p.review_note ? <Card><P>{`Our team asked for changes: ${p.review_note}`}</P></Card> : null}
       {v.steps && v.steps.stage ? <Steps t={v.steps as unknown as Track} /> : null}
       {p.status !== 'live' ? (
@@ -109,7 +110,7 @@ export function OwnerProperty({ id }: { id: string }) {
           </View>))}
         <PhotoPicker files={files} setFiles={setFiles} label="Add photos" /><Button kind="accent" title="Upload the photos" busy={busy} onPress={addPhotos} />{at('photos')}
       </Section>
-      <GuideEditor id={id} />
+      {start === 'guide' ? null : <GuideEditor id={id} />}
       {p.status === 'live' ? <MonthView id={id} tick={v} /> : null}
       <Section title="Calendar">
         {p.calendar.length === 0 ? <P quiet>Nothing booked or blocked ahead.</P> : p.calendar.map((e, i) => (

@@ -116,8 +116,8 @@ export function qrRuns(rows: string[]): Array<{ y: number; x: number; w: number 
 }
 
 /** Where a link into the app goes. */
-export type AccountTarget = { portal: 'guest'; screen: 'stays' | 'stay' | 'updates' | 'profile' | 'rewards' | 'notifications' | 'more'; number?: string }
-  | { portal: 'owner'; screen: 'home' | 'stays' | 'statements' | 'statement' | 'payouts' | 'documents' | 'updates' | 'profile' | 'property' | 'new' | 'sign' | 'more'; id?: string }
+export type AccountTarget = { portal: 'guest'; screen: 'stays' | 'stay' | 'updates' | 'profile' | 'rewards' | 'notifications' | 'more'; number?: string; at?: 'guide' }
+  | { portal: 'owner'; screen: 'home' | 'stays' | 'statements' | 'statement' | 'payouts' | 'documents' | 'updates' | 'profile' | 'property' | 'new' | 'sign' | 'more'; id?: string; at?: 'guide' | 'performance' }
   | { portal: 'investor'; screen: 'home' | 'documents' | 'updates' | 'link'; token?: string }
   | { portal: 'partner'; id: string; key: string };
 export function parseAccountLink(url: string): AccountTarget | null {
@@ -125,17 +125,18 @@ export function parseAccountLink(url: string): AccountTarget | null {
   const s = path.split('/');
   if (s[0] === 'account') {
     if (s.length === 1) return { portal: 'guest', screen: 'stays' };
-    if (s[1] === 'stays' && /^BK-\d{4,9}$/.test(s[2] ?? '')) return { portal: 'guest', screen: 'stay', number: s[2] };
+    if (s[1] === 'stays' && /^BK-\d{4,9}$/.test(s[2] ?? '')) return { portal: 'guest', screen: 'stay', number: s[2], ...(s[3] === 'guide' ? { at: 'guide' as const } : {}) };
     if (['updates', 'profile', 'rewards', 'notifications'].includes(s[1]!) && s.length === 2) return { portal: 'guest', screen: s[1] as 'updates' };
     if (s[1] === 'house' && s.length === 3) return { portal: 'guest', screen: 'stays' }; // the code inside a property: the house guide is on the stay
   }
   if (s[0] === 'owner') {
     const uuid = /^[0-9a-f-]{36}$/;
-    if (s.length === 1 || (s.length === 2 && s[1] === 'performance')) return { portal: 'owner', screen: 'home' }; // the figures are on the home screen
+    if (s.length === 1) return { portal: 'owner', screen: 'home' };
+    if (s.length === 2 && s[1] === 'performance') return { portal: 'owner', screen: 'home', at: 'performance' }; // the figures are on the home screen, open
     if (s.length === 2 && ['stays', 'statements', 'payouts', 'documents', 'updates', 'profile'].includes(s[1]!)) return { portal: 'owner', screen: s[1] as 'stays' };
     if (s[1] === 'statements' && uuid.test(s[2] ?? '') && s.length === 3) return { portal: 'owner', screen: 'statement', id: s[2] };
     if (s[1] === 'properties' && s[2] === 'new' && s.length === 3) return { portal: 'owner', screen: 'new' };
-    if (s[1] === 'properties' && uuid.test(s[2] ?? '')) return s.length === 3 ? { portal: 'owner', screen: 'property', id: s[2] } : s.length === 4 && s[3] === 'sign' ? { portal: 'owner', screen: 'sign', id: s[2] } : s.length === 4 && s[3] === 'guide' ? { portal: 'owner', screen: 'property', id: s[2] } : null; // the house guide is a part of the property screen
+    if (s[1] === 'properties' && uuid.test(s[2] ?? '')) return s.length === 3 ? { portal: 'owner', screen: 'property', id: s[2] } : s.length === 4 && s[3] === 'sign' ? { portal: 'owner', screen: 'sign', id: s[2] } : s.length === 4 && s[3] === 'guide' ? { portal: 'owner', screen: 'property', id: s[2], at: 'guide' } : null; // the house guide is a part of the property screen
   }
   if (s[0] === 'investor') {
     if (s.length === 1) return { portal: 'investor', screen: 'home' };
@@ -149,11 +150,11 @@ export function parseAccountLink(url: string): AccountTarget | null {
 export function accountPath(t: AccountTarget): string {
   if (t.portal === 'partner') return `/partners/portal/${t.id}/${t.key}`;
   if (t.portal === 'investor') return t.screen === 'link' ? `/investor/in/${t.token ?? ''}` : t.screen === 'home' ? '/investor' : `/investor/${t.screen}`;
-  if (t.portal === 'guest') return t.screen === 'stays' || t.screen === 'more' ? '/account' : t.screen === 'stay' ? `/account/stays/${t.number ?? ''}` : `/account/${t.screen}`;
+  if (t.portal === 'guest') return t.screen === 'stays' || t.screen === 'more' ? '/account' : t.screen === 'stay' ? `/account/stays/${t.number ?? ''}${t.at ? '/guide' : ''}` : `/account/${t.screen}`;
   switch (t.screen) {
-    case 'home': case 'more': return '/owner';
+    case 'home': case 'more': return t.at === 'performance' ? '/owner/performance' : '/owner';
     case 'statement': return `/owner/statements/${t.id ?? ''}`;
-    case 'property': return `/owner/properties/${t.id ?? ''}`;
+    case 'property': return `/owner/properties/${t.id ?? ''}${t.at === 'guide' ? '/guide' : ''}`;
     case 'sign': return `/owner/properties/${t.id ?? ''}/sign`;
     case 'new': return '/owner/properties/new';
     default: return `/owner/${t.screen}`;

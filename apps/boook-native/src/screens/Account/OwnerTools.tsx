@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Field, H2, P, useTheme } from '../../ui';
 import { space } from '../../theme';
@@ -12,8 +12,8 @@ import { day, money, month, monthDays, plural, shiftMonth } from './logic';
 const pct = (v: number | null) => (v === null ? 'none yet' : `${Math.round(v * 100)}%`), cash = (v: number | null) => (v === null ? 'none yet' : money(v));
 
 /** Occupancy, rates and revenue by month, from real nights. One bar a month, with last year as the thin line. */
-export function Performance() {
-  const { c } = useTheme(); const [open, setOpen] = useState(false); const [property, setProperty] = useState('');
+export function Performance({ start = false }: { start?: boolean }) {
+  const { c } = useTheme(); const [open, setOpen] = useState(start); const [property, setProperty] = useState('');
   const l = useLoad(() => account.performance(property), [property]);
   if (!open) return <Section title="Performance"><P quiet>Occupancy, average nightly rate and revenue by month, counted from your real stays.</P><Button kind="quiet" title="See the numbers" onPress={() => setOpen(true)} /></Section>;
   return (
@@ -54,13 +54,15 @@ export function MonthView({ id, tick }: { id: string; tick: unknown }) {
 
 const EMPTY: HouseGuideFields = { wifi_name: '', wifi_password: '', parking: '', heating: '', garbage: '', appliances: '', shutoffs: '', nearby: '' };
 /** The owner writes the house guide; a guest reads it only while their check-in details are open. */
-export function GuideEditor({ id }: { id: string }) {
+export function GuideEditor({ id, start = false }: { id: string; start?: boolean }) {
   const [f, setF] = useState<HouseGuideFields | null>(null); const [msg, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg);
   const set = (k: keyof HouseGuideFields) => (x: string) => setF((v) => ({ ...(v ?? EMPTY), [k]: x }));
+  const open = async () => { const r = await account.ownerGuide(id); if (!r.ok) return setMsg({ kind: 'bad', text: r.error }); const g = r.data.guide; setF(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, g?.[k as keyof HouseGuideFields] ?? ''])) as unknown as HouseGuideFields); };
+  useEffect(() => { if (start) void open(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, for a link that names the guide
   return (
     <Section title="House guide">
       <P quiet>What your guests need to know: wifi, parking, heating, garbage day. A guest sees it only while their check-in details are open. Keep the wifi password here, never in the description.</P>
-      {!f ? <Button kind="quiet" title="Write or change the guide" onPress={async () => { const r = await account.ownerGuide(id); if (!r.ok) return setMsg({ kind: 'bad', text: r.error }); const g = r.data.guide; setF(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, g?.[k as keyof HouseGuideFields] ?? ''])) as unknown as HouseGuideFields); }} /> : <>
+      {!f ? <Button kind="quiet" title="Write or change the guide" onPress={open} /> : <>
         <Field label="Wifi name" value={f.wifi_name ?? ''} onChangeText={set('wifi_name')} maxLength={100} autoCapitalize="none" /><Field label="Wifi password" value={f.wifi_password ?? ''} onChangeText={set('wifi_password')} maxLength={100} autoCapitalize="none" autoCorrect={false} />
         {GUIDE_PARTS.map(([k, label, help]) => <Field key={k} label={`${label}. ${help}`} value={f[k] ?? ''} onChangeText={set(k)} multiline maxLength={k === 'appliances' || k === 'nearby' ? 4000 : 2000} />)}
         <Button title="Save the house guide" busy={busy} onPress={() => run(() => account.ownerGuideSave(id, f), 'Saved.')} /><Button kind="quiet" title="Close" onPress={() => setF(null)} /></>}
