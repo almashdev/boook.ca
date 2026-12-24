@@ -1,34 +1,46 @@
-# Store listing for the Boook app
+# Store listing for the BOOOK app
 
-The text lives in `apps/boook/store/ios/en-CA` and `apps/boook/store/android/en-CA` and is checked against the stores' limits by `npm run check:app`. This page is the rest of what the stores ask.
+The pack is in `apps/boook-native/store` and is checked by `node node_modules/@almash/kit/bin/native-store-check.mjs`: the texts for each store, the icons, the review notes, `screenshots.json` and the pictures. This page is the rest of what the stores ask. `apps/boook/store` belongs to the old shell and is not used.
 
 | Item | Value |
 |---|---|
-| App name | Boook |
+| App name | BOOOK |
 | Bundle and package id | `ca.boook.app` |
-| Category | Travel |
-| Age rating | 4+ (App Store), Everyone (Google Play): no user content shown to others, no purchases of digital goods |
-| Price | Free. Stays are real-world services paid on the site's payment page, so store billing does not apply |
-| Sign-in | A link sent by email. Reviewers use the demo account below |
+| Category | Travel. Second category on the App Store: Lifestyle |
+| Price | Free. Stays are real-world services paid by card, so store billing does not apply |
+| Sign-in | A link sent by email. The accounts for the review are made before each submission (below) |
 | Support, privacy, marketing | `https://boook.ca/contact`, `https://boook.ca/privacy`, `https://boook.ca` |
+| Devices | iPhone and iPad, upright and sideways, split view; Android phones, tablets and foldables |
 
-## Privacy labels (App Store) and data safety (Google Play)
+## Age rating answers
 
-- Collected and linked to the person: name, email, phone (to run their stay), payment history (amounts only; cards stay with the payment provider), photos they add (ID and place photos, from R3).
-- Device token for alerts, only after the person allows alerts.
-- Not collected: location, contacts, browsing in other apps. No tracking, no advertising identifiers, no third-party analytics.
-- Data can be deleted in the app: Your stays, Delete my account.
+No violence, no sexual content, no gambling, no drugs, no medical content, no open web browser inside the app. People can write: yes, a guest who finished a stay can post a review, shown with a first name and one letter, and staff can hide it; messages go only to our team. Expected result: 4+ on the App Store, Everyone on Google Play.
 
-## Review notes
+## Privacy answers (App Store privacy, Google Play data safety)
 
-- The app is the Boook site with native alerts, the camera for photo fields, Face ID or fingerprint lock, links that open in the app and an offline screen.
-- Demo account: create a guest with an `example.test` address on the staging site before submitting and paste a fresh sign-in link in the review notes (links work once, for 30 minutes), or give the reviewer the staging inbox.
-- Check-in details (address, access code) show only for a signed, paid stay inside the check-in window; the demo stay is set up that way.
+Checked against the code on 2026-12-24. Everything travels over HTTPS, and an account can be deleted in the app (Account, Your profile). No data is sold or used for tracking or advertising.
 
-## Screenshots (plan)
+| Data | Collected | Linked to the person | Why | Where in the code |
+|---|---|---|---|---|
+| Name, email, phone | Yes | Yes | To run the stay and the account | `Flows/RequestForm.tsx`, `Account/AccountProfile.tsx` |
+| Street address | Owners only: the property's | Yes | To manage the property | `Account/OwnerPropertyNew.tsx` |
+| Payment details (card) | Typed in the payment provider's sheet; BOOOK gets the result, the card brand and last four digits | Yes | To pay for a stay | `Flows/cardSheet.ts` |
+| Bank account | Owners only, kept encrypted, last four digits shown | Yes | To pay the owner | `Account/OwnerPayouts.tsx` |
+| Purchases (stays and payments) | Yes | Yes | Receipts | `Account/AccountStay.tsx` |
+| Photos | Yes: photo ID, place, problem and turnover photos the person picks | Yes | To check who is staying; to fix problems | `Account/StayParts.tsx`, `Staff/photos.ts` |
+| Messages, problem reports, reviews | Yes | Yes | Support | `Account/StayParts.tsx` |
+| Date of birth | Only if a member adds it for birthday points | Yes | Rewards | `Account/AccountRewards.tsx` |
+| Signature drawing | Yes, when signing | Yes | The agreement | `Flows/parts.tsx` |
+| Device id (the token for alerts) | Only after the person turns alerts on | Yes | Alerts | `src/push.ts` |
+| Crash data | Yes: the screen and the error words, with ids taken out | No | To fix faults | `src/report.ts` |
+| Location, contacts, browsing, advertising id, audio, health | No | | | |
 
-Phone at 375 wide and one tablet set: places to book, a place with the full price, the offer with sign and pay, the stay with check-in details, alerts on the lock screen. Taken from the staging site inside the app once the first TestFlight build is installed.
+Photo ID photos are deleted after the stay (setting `guest_id_purge_days`).
 
-## Not yet in the app
+## Accounts for the review
 
-Owner pages (R4) and crew pages (R3) reach the app with the site releases that build them; the listing text names only what exists.
+Make two accounts on the site used for the review, never with real people: a guest with one signed, paid stay that is inside the check-in window, and an owner with one property and one sent statement. Use a mailbox made for the review and put its address and sign-in in the stores' own sign-in fields. Staff sign-in needs the hub and a second step: see decision 2 in `staff-signin.md`.
+
+## Screenshots
+
+`npm run preview:shots` in `apps/boook-native` makes the set in `store/screenshots`: iPhone 6.9 inch (1290 x 2796), iPad 13 inch (2064 x 2752) and an Android phone (1080 x 2400). They are the app's own screens with local test data, and the test place has no photos. Take them again on a phone from the first test build with a real place and its real photos before the listing goes public.

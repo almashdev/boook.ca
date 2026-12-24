@@ -1,6 +1,7 @@
 // Store screenshots at the sizes the stores ask for, from the app itself: node scripts/preview/shots.mjs --hold <smoke hold file>.
 // The list and the captions are in store/screenshots.json. The place, the guest and the owner are the local test data, never
-// a customer. The test place gets a plain name while the pictures are taken and its own name back after.
+// a customer. The test place gets a plain name while the pictures are taken and its own name back after,
+// and the reviews written by the tests are out of the picture: a store picture never shows a review nobody wrote.
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,8 @@ const VIEW = { 'iphone-6.9': [430, 932, 3, 'ios'], 'ipad-13': [1032, 1376, 2, 'i
 const url = (p) => p.replace(/\{(\w+)\}/g, (_, k) => i[k] ?? '');
 await build(bundle);
 const was = w.sql(`select title from app.listing where id = '${i.listing}'`), title = (t) => w.sql(`update app.listing set title = '${t.replaceAll("'", "''")}' where id = '${i.listing}'`);
-title('Two bedroom loft, King West');
+const reviews = (show) => w.sql(show ? `update app.review set status = 'published', hidden_reason = null where hidden_reason = 'store pictures'` : `update app.review set status = 'hidden', hidden_reason = 'store pictures' where status = 'published' and listing_id = '${i.listing}'`);
+title('Two bedroom loft, King West'); reviews(false);
 const site = await serve({ bundle, target: w.hold.base }), b = await browser(site.base, () => w.sql('delete from app.rate_limit_hits'));
 try {
   for (const [device, [width, height, scale, os]] of Object.entries(VIEW)) {
@@ -28,4 +30,4 @@ try {
     }
     console.log(`${device}: ${list.shots.length} pictures, ${width * scale} x ${height * scale}`);
   }
-} finally { title(was); await b.close(); site.close(); }
+} finally { title(was); reviews(true); await b.close(); site.close(); }

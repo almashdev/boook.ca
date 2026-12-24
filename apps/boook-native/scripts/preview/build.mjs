@@ -2,7 +2,7 @@
 // replaced by the small stand-ins in ./stubs. Nothing here is part of the app that ships.
 import esbuild from 'esbuild';
 import path from 'node:path';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), app = path.resolve(here, '../..');
@@ -18,6 +18,8 @@ export async function build(outfile) {
     plugins: [{ name: 'phone', setup(b) {
       // links open screens the phone's way (Linking), not through the browser's address bar
       b.onResolve({ filter: /^\.\/useLinking(\.js)?$/ }, (a) => ({ path: path.join(a.resolveDir, 'useLinking.native.js') }));
+      // the browser draws a switch's knob green when no colour is set; the phone's is white
+      b.onLoad({ filter: /react-native-web\/dist\/exports\/Switch\/index\.js$/ }, (a) => ({ contents: readFileSync(a.path, 'utf8').replace('#009688', '#FFFFFF'), loader: 'jsx' }));
       b.onResolve({ filter: /^[^./]/ }, (a) => {
         if (a.kind === 'entry-point') return null;
         if (a.path === 'react-native') return { path: path.join(here, 'stubs/react-native.js') };
