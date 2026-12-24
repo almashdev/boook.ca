@@ -4,7 +4,7 @@ import type { PhotoOp } from '../lib/photo-edit.ts';
 type Sharp = typeof import('sharp').default;
 export async function editImage(sharp: Sharp, body: Uint8Array, op: PhotoOp): Promise<Uint8Array> {
   // upright first (the camera's own turn flag), so the turn and the crop act on what the person sees
-  const up = await sharp(body, { failOn: 'error', limitInputPixels: 80_000_000 }).rotate().resize(2400, 2400, { fit: 'inside', withoutEnlargement: true })
+  const up = await sharp(body, { failOn: 'error', limitInputPixels: 50_000_000 }).rotate().resize(2400, 2400, { fit: 'inside', withoutEnlargement: true })
     .flatten({ background: '#ffffff' }).png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true });
   let img = sharp(up.data);
   const { width: w, height: h } = up.info;

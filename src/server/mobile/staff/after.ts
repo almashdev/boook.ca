@@ -1,6 +1,7 @@
 import 'server-only';
 import { queueMail } from '../../mail';
 import { captureCharge } from '../../operations';
+import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../../files';
 import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../../stays';
 
@@ -55,6 +56,6 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
     case 'chat_close':
       if (typeof r.email === 'string') await queueMail(r.email, 'chat_transcript', { name: r.name as string | null, lines: r.messages as Array<[string, string]> }, `transcript:${String(r.id)}`);
       return '/staff/inbox';
-    case 'photo_change': await removeFiles([r.removed_key, r.removed_edit].filter((k): k is string => typeof k === 'string')); return;
+    case 'photo_change': await removeFiles(unusedFiles(r)); return;
   }
 }

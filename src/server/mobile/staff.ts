@@ -1,7 +1,7 @@
 import 'server-only';
 import { photoOp } from '@/lib/photo-edit';
 import { editListingPhoto } from '../photo-edit';
-import { DbRefusal } from '@/lib/db/repo';
+import { DbRefusal, rpc } from '@/lib/db/repo';
 import { learnError } from '@almash/kit/learn';
 import { requestHubCall } from '@almash/kit/comms';
 import { randomBytes } from 'node:crypto';
@@ -172,7 +172,9 @@ export const HANDLERS: Record<string, Handler> = {
   'GET /staff/file/:id': async ({ req, id }) => {
     const s = await need(req); if (!s) return AUTH();
     if (!id || !UUID.test(id)) return fail('not_found', 'Not found.', 404);
-    const f = await door<{ key: string; content_type: string } | null>(s, 'staff_read', 'file', { id }).catch((e) => { if (e instanceof DbRefusal) return null; throw e; });
+    // a property photo is not a staff file: the same read as the site's /api/photos, for a place that is not live yet too
+    const f = await (new URL(req.url).searchParams.get('of') === 'photo' ? rpc<{ key: string; content_type: string } | null>('photo_get', { p_id: id, p_staff: s.id })
+      : door<{ key: string; content_type: string } | null>(s, 'staff_read', 'file', { id })).catch((e) => { if (e instanceof DbRefusal) return null; throw e; });
     const obj = f ? await fileStore()?.get(f.key) : null;
     if (!f || !obj) return fail('not_found', 'Not found.', 404);
     return new Response(obj.body as BodyInit, { headers: { 'content-type': f.content_type, 'cache-control': 'private, no-store', 'content-disposition': 'inline', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" } });

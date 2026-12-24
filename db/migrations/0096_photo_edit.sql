@@ -65,7 +65,7 @@ select pg_temp.patch_fn('app.photo_change(uuid,uuid,text)'::regprocedure, $o$if 
   if p_action in ('original', 'standard') then$n$);
 select pg_temp.patch_fn('app.photo_change(uuid,uuid,text)'::regprocedure, $o$return jsonb_build_object('ok', true);$o$, $n$return jsonb_build_object('ok', true, 'removed_key', v_key);$n$);
 select pg_temp.patch_fn('app.photo_change(uuid,uuid,text)'::regprocedure, $o$return jsonb_build_object('removed_key', v_key);
-end$o$, $n$return jsonb_build_object('removed_key', v_key, 'removed_edit', case when p_action = 'remove' then f.edit_key end);
+end$o$, $n$return jsonb_build_object('removed_key', v_key, 'removed_edit', case when p_action = 'remove' then f.edit_key end, 'removed_std', case when p_action = 'remove' then f.std_key end);
 end$n$);
 
 create or replace function app.photo_get(p_id uuid, p_session text default null, p_staff uuid default null) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$

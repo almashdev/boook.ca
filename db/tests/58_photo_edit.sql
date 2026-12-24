@@ -29,7 +29,8 @@ select test.eq('staff edit again and the earlier edit is handed back to delete',
 select test.eq('undo hands back the edit', app.owner_photo_change((select mine from s), jsonb_build_object('listing_id', (select id from l), 'photo_id', pg_temp.ph(), 'action', 'undo')) ->> 'removed_key', 'listings/' || (select id from l) || '/edit-two.jpg');
 select test.eq('undo shows the original again', pg_temp.shown(), 'listings/edit-test/a.jpg');
 select app.owner_photo_edit((select mine from s), pg_temp.arg(pg_temp.shown(), 'three'));
-select test.eq('removing an edited photo hands back both files',
-  (select (j ->> 'removed_key') || ' ' || (j ->> 'removed_edit') from (select app.owner_photo_change((select mine from s), jsonb_build_object('listing_id', (select id from l), 'photo_id', pg_temp.ph(), 'action', 'remove')) as j) x),
-  'listings/edit-test/a.jpg listings/' || (select id from l) || '/edit-three.jpg');
+update app.listing_photo set std_key = 'listings/edit-test/std.jpg' where id = pg_temp.ph();
+select test.eq('removing an edited photo hands back every file it had',
+  (select (j ->> 'removed_key') || ' ' || (j ->> 'removed_edit') || ' ' || (j ->> 'removed_std') from (select app.owner_photo_change((select mine from s), jsonb_build_object('listing_id', (select id from l), 'photo_id', pg_temp.ph(), 'action', 'remove')) as j) x),
+  'listings/edit-test/a.jpg listings/' || (select id from l) || '/edit-three.jpg listings/edit-test/std.jpg');
 select test.eq('and no image link is left', (select images from app.listing where id = (select id from l)), '[]'::jsonb);

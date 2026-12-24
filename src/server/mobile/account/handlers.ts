@@ -1,5 +1,5 @@
 import type { Ctx, Handler } from '../kit.ts';
-import { photoOp, type PhotoOp } from '../../../lib/photo-edit.ts';
+import { photoOp, unusedFiles, type PhotoOp } from '../../../lib/photo-edit.ts';
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
 import { BIRTHDAY, CHARGE, INVESTOR_TOKEN, investorBearer, investorLinkToken, accountDigits, PARTNER_KEY, Problem, STAY, str, text, UUID } from './pure.ts';
 
@@ -257,8 +257,8 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
       const id = listing(c); if (!id) return BAD_ID();
       const b = await json(c.req), action = str(b, 'action', 10);
       if (!['cover', 'up', 'down', 'remove', 'undo'].includes(action)) return no('bad_request', 'What would you like to do with the photo?', 400);
-      const r = await d.rpc<{ removed_key?: string | null; removed_edit?: string | null }>('owner_photo_change', { ...S(c), p: { listing_id: id, photo_id: str(b, 'photo_id', 40), action } });
-      const gone = [r?.removed_key, r?.removed_edit].filter((k): k is string => !!k);
+      const r = await d.rpc<{ removed_key?: string | null; removed_edit?: string | null; removed_std?: string | null }>('owner_photo_change', { ...S(c), p: { listing_id: id, photo_id: str(b, 'photo_id', 40), action } });
+      const gone = unusedFiles(r);
       if (gone.length) await d.removeFiles(gone);
       return ok({});
     },
