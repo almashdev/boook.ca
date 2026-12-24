@@ -47,7 +47,7 @@ export function AccountStay({ number }: { number: string }) {
           {s.payments.length > 0 ? <><P>Receipts</P>{s.payments.map((p) => <KV key={p.at + p.kind} k={`${PAYMENT_KIND[p.kind] ?? p.kind}, ${dayClock(p.at)}${p.status !== 'succeeded' ? `, ${p.status}` : ''}`} v={`${p.kind === 'refund' ? '-' : ''}${money(p.amount_cents)}`} />)}</> : null}
         </Section>) : null}
       {s.agreement ? (
-        <Section title="Your signed agreement"><P quiet>{`Signed by ${s.agreement.signer_name} on ${dayClock(s.agreement.signed_at)}.`}</P>
+        <Section title="Your signed agreement"><P quiet>{`Signed by ${s.agreement.signer_name} on ${dayClock(s.agreement.signed_at)}`}</P>
           <Button kind="quiet" title={agreement ? 'Hide it' : 'Read it'} onPress={() => setAgreement((v) => !v)} />{agreement ? <P>{s.agreement.document}</P> : null}</Section>) : null}
       {sec.secondContact ? <SecondContact s={s} reload={load} /> : null}
       {sec.cancel ? <CancelStay s={s} reload={load} /> : null}

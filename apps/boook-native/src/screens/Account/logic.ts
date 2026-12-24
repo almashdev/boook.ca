@@ -159,7 +159,7 @@ export function stayIcs(s: { number: string; check_in: string; check_out: string
 /** Days left to answer a charge, as words. */
 export function answerWords(c: { status: string; answered_at: string | null; decided_at: string | null; created_at: string; answer_by: string | null; collected_cents: number }): string {
   if (c.status === 'captured') return `Charged ${dayClock(c.decided_at ?? c.created_at)}${c.collected_cents ? `, ${money(c.collected_cents)} from your deposit hold` : ''}.`;
-  return c.answered_at ? 'Your answer is in. Finance decides next and we email you.' : `You can answer until ${dayClock(c.answer_by ?? c.created_at)}.`;
+  return c.answered_at ? 'Your answer is in. Finance decides next and we email you.' : `You can answer until ${dayClock(c.answer_by ?? c.created_at)}`;
 }
 export const tipAmount = (base: number, pct: number) => Math.round((base * pct) / 100);
 
