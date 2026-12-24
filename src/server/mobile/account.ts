@@ -8,6 +8,8 @@ import { normalisePhone } from '@almash/kit/track';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { foldEmail } from '@/features/mobile/contract';
 import { kitPdf } from '@/features/charges/kit';
+import { agreementPdf, receiptPdf, statementPdf, yearCsv, yearPdf, type OwnerYear, type PaperStay } from '@/features/documents/papers';
+import type { Statement } from '@/features/owner/StatementView';
 import { qrAddress } from '@/lib/cross-sell';
 import { env, origin, rateIp } from '../env';
 import { fileStore, removeFiles, saveUpload, UploadProblem } from '../files';
@@ -33,6 +35,15 @@ const deps: Deps = {
   chargeKit: async (session, charge) => {
     const k = await rpc<Parameters<typeof kitPdf>[0] | null>('account_charge_kit', { p_session: session, p_charge: charge });
     return k ? { name: `boook-dispute-kit-${charge}.pdf`, b64: b64(await kitPdf(k)) } : null;
+  },
+  paper: {
+    stay: async (stay, kind, who, balance) => {
+      const s = stay as PaperStay;
+      if (kind === 'agreement') return s.agreement ? { name: `boook-agreement-${s.number}.pdf`, b64: b64(await agreementPdf(s)) } : null;
+      return { name: `boook-receipt-${s.number}.pdf`, b64: b64(await receiptPdf(s, who, balance)) };
+    },
+    statement: async (s) => ({ name: `boook-statement-${(s as Statement).period.slice(0, 7)}.pdf`, b64: b64(await statementPdf(s as Statement)) }),
+    year: async (y, csv) => { const v = y as OwnerYear; return csv ? { name: `boook-${v.year}.csv`, content_type: 'text/csv', b64: Buffer.from(yearCsv(v)).toString('base64') } : { name: `boook-${v.year}.pdf`, content_type: 'application/pdf', b64: b64(await yearPdf(v)) }; }
   },
   evidence: async (session, id) => {
     const f = await rpc<{ key: string; content_type: string } | null>('account_evidence_file', { p_session: session, p_evidence: id });

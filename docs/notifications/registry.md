@@ -74,6 +74,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `partner_payout_failed` | partner | transactional | A partner payout failed (urgent: texted too) | yes |
 | `stay_checked_in` | guest | transactional | The guest presses I have arrived on their stay page | yes |
 | `stay_checked_out` | guest | transactional | The guest presses I have left, or staff check the stay out | yes |
+| `stay_ask_answer` | guest | transactional | Staff answer a guest who asked to stay longer, come in earlier or leave later | yes |
 | `stay_issue_received` | guest | transactional | The guest reports a problem during the stay | yes |
 | `stay_issue_update` | guest | transactional | Staff answer a reported problem or mark it fixed (the first answer to an urgent one is texted too) | yes |
 | `damage_claim` | guest | transactional | Finance sends a damage claim beyond the deposit hold | yes |
@@ -99,6 +100,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `push_stopped` | guest | transactional | The guest's phone stopped taking alerts: turn them on again | yes |
 | `notice_digest` | guest | transactional | The daily or weekly summary for people who chose one (locked notices still come at once) | yes |
 | `payment_reminder` | guest | transactional | A signed stay is still unpaid after the reminder hours | yes |
+| `balance_overdue` | guest | transactional | A stay still has money left to pay after the reminder hours: a part payment, a change or added nights | yes |
 | `owner_fix_details` | owner | transactional | Staff send the owner the details to fix on their account (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `guest_fix_details` | guest | transactional | Staff send the guest the details to fix before their stay (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `dates_open` | customer | transactional | Nights a visitor asked to be told about are free again: one email, one-click stop; a signed-in guest also gets the update in the account ("Rewards and news" choice) | yes (db/migrations/0100_saved_places_dates_open.sql, tick job dates-open) |
@@ -109,7 +111,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 ## Gaps against the CarmaCars standard
 
 - n/a: account_security_notice and password reset: guests have no password, they sign in by emailed link (src/server/guest.ts:7).
-- Open: balance_overdue: stays can carry a balance after accepting (db/migrations/0020_r2_stays.sql:961); a reminder needs a migration and tick step, not built yet.
+- `balance_overdue`: reminders on the hours in the setting `balance_reminders`, then one staff To do; stops when paid or cancelled (db/migrations/0102_card_money.sql).
+- `stay_ask` (staff alert): a guest asks to change their stay (db/migrations/0103_stay_asks.sql).
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.

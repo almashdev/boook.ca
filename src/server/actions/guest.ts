@@ -81,6 +81,31 @@ export async function checkinPick(f: FormData) {
   try { await rpc('account_checkin_pick', { p_session: g.session, p_number: number, p_visit: s(f, 'visit'), p_at: s(f, 'at') }); } catch (e) { fail(back, e); }
   redirect(`${back}?ok=1`);
 }
+/** More nights, an earlier check-in or a later check-out: asked here, answered by staff, added by the guest's own yes. */
+export async function stayAsk(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  try { await rpc('account_ask', { p_session: g.session, p_number: number, p: { kind: s(f, 'kind'), check_out: s(f, 'check_out'), time: s(f, 'time'), note: s(f, 'note') } }); } catch (e) { fail(back, e); }
+  redirect(`${back}?asked=1#change`);
+}
+export async function stayAskWithdraw(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  const id = /^[0-9a-f-]{36}$/.test(s(f, 'id')) ? s(f, 'id') : null;
+  if (!id) redirect(back);
+  try { await rpc('account_ask_withdraw', { p_session: g.session, p_number: number, p_id: id }); } catch (e) { fail(back, e); }
+  redirect(`${back}?ok=1#change`);
+}
+export async function stayAskAccept(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  const id = /^[0-9a-f-]{36}$/.test(s(f, 'id')) ? s(f, 'id') : null;
+  if (!id) redirect(back);
+  let url = `${back}?ok=1#change`;
+  try {
+    const r = await rpc<{ offer_token: string | null; amount_cents: number }>('account_ask_accept', { p_session: g.session, p_number: number, p_id: id });
+    // the change is on the stay now; if the payment page cannot open, the offer page still has the button
+    if (r.offer_token && r.amount_cents > 0) url = await startPayment(r.offer_token).then((x) => x.url, () => `/offer/${r.offer_token}`);
+  } catch (e) { fail(back, e); }
+  redirect(url);
+}
 export async function askCancel(f: FormData) {
   const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
   try {

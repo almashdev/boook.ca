@@ -68,7 +68,7 @@ async function main() {
   const sessionSecret = randomBytes(32).toString('hex');
   server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
     DATABASE_URL: `postgres://boook_app:local-only@${PG.PGHOST}:${PG.PGPORT}/${DB}`, HUB_PUBLIC_URL: hubSrv.url, HUB_INTERNAL_URL: hubSrv.url, SESSION_SECRET: sessionSecret, SSO_AUDIENCE: 'boook',
-    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}` } });
+    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', FIELD_KEY_1: randomBytes(32).toString('base64'), INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}` } });
   for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
 
   // ---------------------------------------------------------------- health and headers
@@ -278,7 +278,7 @@ async function main() {
   const asGuest = (path: string) => get(path, { headers: { cookie: guestCookie } });
   check('the account sends a visitor to sign-in', await redirectsTo(await get('/account'), '/account/sign-in'));
   const acct = await (await asGuest('/account')).text(); const stayHtml = await (await asGuest(`/account/stays/${rj.number}`)).text();
-  check('the guest sees the stay, the receipt and the signed agreement', acct.includes(rj.number!) && stayHtml.includes('Your signed agreement') && stayHtml.includes('Receipts'));
+  check('the guest sees the stay, the receipt and the signed agreement', acct.includes(rj.number!) && stayHtml.includes('Your signed agreement') && stayHtml.includes('Download my receipt'));
   check('before the check-in window the account shows no address and no code', !/Hidden Mews|7788#|Side door/.test(stayHtml) && stayHtml.includes('appear here and arrive by email'));
   sql(`update app.setting set value = '2400' where key in ('address_reveal_hours', 'deposit_hold_hours')`);
   // the R3 guest ID step is tested in db/tests/10_r3_operations.sql; this release 2 check reads the window alone

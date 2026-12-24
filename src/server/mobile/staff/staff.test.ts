@@ -71,10 +71,10 @@ test('writes: only listed keys reach the door, types are enforced, role and mone
   for (const [k, s] of Object.entries(ACTIONS)) { assert.ok(['staff_do', 'admin_do'].includes(s.call), k); if (s.call === 'admin_do') assert.deepEqual(s.roles, ['admin'], k); }
 });
 test('reader mapping: every read is a door read name the site pages use', () => {
-  const SITE = new Set(['accounting', 'activity', 'alerts', 'approvals', 'availability', 'bug_reports', 'calendar', 'charges', 'checkin_queue', 'checkin_visit', 'commissions', 'company', 'deposits', 'expenses', 'id_queue', 'inbox', 'issue', 'issues', 'lead', 'leads', 'listing_review', 'listings', 'maintenance', 'money', 'my_pay', 'now', 'owner', 'owner_board', 'owners', 'partners', 'payouts', 'payroll', 'referrals', 'requests', 'reviews', 'scripts', 'search', 'occupancy', 'social', 'statement', 'statements', 'stay', 'tasks', 'thread', 'tips', 'today', 'turnover', 'turnovers', 'unanswered', 'visitors', 'drive_imports', 'lead_hold', 'lead_call', 'data_checks']);
+  const SITE = new Set(['stay_asks', 'house_guide', 'accounting', 'activity', 'alerts', 'approvals', 'availability', 'bug_reports', 'calendar', 'charges', 'checkin_queue', 'checkin_visit', 'commissions', 'company', 'deposits', 'expenses', 'id_queue', 'inbox', 'issue', 'issues', 'lead', 'leads', 'listing_review', 'listings', 'maintenance', 'money', 'my_pay', 'now', 'owner', 'owner_board', 'owners', 'partners', 'payouts', 'payroll', 'referrals', 'requests', 'reviews', 'scripts', 'search', 'occupancy', 'social', 'statement', 'statements', 'stay', 'tasks', 'thread', 'tips', 'today', 'turnover', 'turnovers', 'unanswered', 'visitors', 'drive_imports', 'lead_hold', 'lead_call', 'data_checks']);
   const c = { role: 'admin' as Role, id: '11111111-1111-1111-1111-111111111111', q: { in: '2026-01-01', out: '2026-01-03' }, me: 'me' };
   for (const [pattern, page] of Object.entries(REGISTRY)) for (const r of page.reads(c)) assert.ok(SITE.has(r.name), `${pattern} reads ${r.name}`);
-  assert.deepEqual(REGISTRY['/staff/requests/[id]']!.reads(c).map((r) => r.name), ['stay', 'charges', 'listings']);
+  assert.deepEqual(REGISTRY['/staff/requests/[id]']!.reads(c).map((r) => r.name), ['stay', 'charges', 'listings', 'stay_asks']);
   assert.deepEqual(REGISTRY['/staff/requests/[id]']!.reads({ ...c, role: 'finance' }).map((r) => r.name), ['stay', 'charges']);
   assert.deepEqual(REGISTRY['/staff/requests']!.reads({ ...c, q: { status: 'confirmed' } })[0], { key: 'r', name: 'requests', p: { status: 'confirmed' } });
   assert.deepEqual(REGISTRY['/staff/requests']!.reads({ ...c, q: { status: 'bogus' } })[0]!.p, {});
@@ -120,4 +120,11 @@ test('screen logic: turnover checklist buttons only while started; crew sees no 
   const started = run('started', 'crew'); assert.ok(acts(started).some((a) => a.do === 'turnover_check') && acts(started).some((a) => a.do === 'turnover_done'));
   const json = JSON.stringify(started.blocks); assert.ok(!json.includes('/staff/requests/'));
   assert.ok(JSON.stringify(run('started', 'operations').blocks).includes('/staff/requests/b'));
+});
+
+test('a guest who asks for more nights is answered on the stay page', () => {
+  const ask = { id: 'a1', kind: 'extend', want_date: '2026-02-06', want_time: null, note: 'Two more please', status: 'asked', lines: [{ label: '2 nights', amount_cents: 20000 }], amount_cents: 20000, staff_note: null, asked_at: '2026-01-05T12:00:00Z', free: true, can_undo: false };
+  const d = REGISTRY['/staff/requests/[id]']!.build({ role: 'operations', id: 'x', q: {}, me: 'me' }, { r: stay('confirmed', 'operations'), ch: null, l: [], as: { balance_cents: 0, asks: [ask] } });
+  const mine = acts(d).filter((a) => a.do === 'stay_ask');
+  assert.deepEqual(mine.map((a) => a.p?.action), ['approve', 'decline']); assert.ok(JSON.stringify(d).includes('Stay to Feb 6, 2026')); assert.ok(roleOk(ACTIONS.stay_ask!, 'operations') && !roleOk(ACTIONS.stay_ask!, 'sales'));
 });

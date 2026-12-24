@@ -1,3 +1,5 @@
+import { clock12, day } from '../../src/lib/dates.ts';
+import { dayClock as when } from '../../src/lib/clock.ts';
 import { layout, plain, type Block, type Ctx } from './theme.ts';
 
 // Every email BOOOK sends, by code (emails/catalogue.json lists when each goes out). Data in, subject + html + text out.
@@ -21,7 +23,6 @@ export interface AdminDigestData { name?: string | null; items: Array<{ line: st
 export interface DigestData { name?: string | null; weekly: boolean; items: Array<[string, string]> }
 
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
-const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const stayFacts = (d: StayData): Array<[string, string]> => [['Request', d.number], ['Place', d.listing], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)], ['Guests', String(d.guests)],
   ...(d.estimate ? [['Estimate', `${d.estimate} before taxes and fees`] as [string, string]] : [])];
 const WHY_GUEST = 'You are getting this email because you sent a stay request on boook.ca.';
@@ -30,8 +31,8 @@ const WHY_STAFF = 'You are getting this email because your role at BOOOK answers
 const WHY_ADMIN = 'You are getting this email because you are a BOOOK Admin.';
 
 const WHY_STAY = 'You are getting this email because you have a stay with BOOOK.';
-const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
 const stayRows = (d: StayMail): Array<[string, string]> => [['Stay', d.number], ['Place', d.listing], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)], ['Guests', String(d.guests)]];
+const at = (d: StayMail) => (d.time ? clock12(d.time) : null);
 const go = (d: { url: string }, c: Ctx, label: string) => ({ label, href: `${c.origin}${d.url}` });
 
 type Builder<T> = (d: T, c: Ctx) => { subject: string; category: Category; block: Block };
@@ -42,6 +43,8 @@ const WHY_REWARDS = 'You are getting this email because you are a member of BOOO
 /** One notice email: the moment's own words, its facts, and the button to the page in the account. */
 const notice = (label: string, why: string, fallback = '/owner') => ((d, c) => ({ subject: d.title, category: 'transactional', block: {
   heading: d.title, lines: [hi(d.name), d.body], quote: d.note ?? d.reason ?? null, facts: d.facts, button: { label, href: `${c.origin}${d.url ?? fallback}` }, why } })) as Builder<NoticeData>;
+// a partner's page opens with their own private link, which only their welcome email holds
+const partnerNotice = ((d, c) => { const m = notice('See the programme', WHY_PARTNER, '/partners')(d, c); return { ...m, block: { ...m.block, lines: [...m.block.lines, 'See it on your partner page: open it with the button in your welcome email. Lost it? Reply to this email and we send it again.'] } }; }) as Builder<NoticeData>;
 const mine = (d: StayData, c: Ctx) => ({ label: 'See my request', href: `${c.origin}/my-request/${d.token}` });
 
 export const TEMPLATES = {
@@ -79,14 +82,16 @@ export const TEMPLATES = {
     heading: 'Your payment did not go through', lines: [hi(d.name), `Your card was not charged for ${d.listing}. Please try again with the same or another card. Your dates are held while the offer is open.`], facts: stayRows(d), button: go(d, c, 'Try the payment again'), why: WHY_STAY } })) as Builder<StayMail>,
   payment_reminder: ((d, c) => ({ subject: `Pay to confirm your stay: ${d.number}`, category: 'transactional', block: {
     heading: 'One step left to confirm your stay', lines: [hi(d.name), `You signed the agreement for ${d.listing}, and the payment is still open. Pay to confirm your stay. Your dates are held while the offer is open.`], facts: stayRows(d), button: go(d, c, 'Pay to confirm the stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  balance_overdue: ((d, c) => ({ subject: `${d.amount} is still open on your stay: ${d.number}`, category: 'transactional', block: {
+    heading: 'A balance is open on your stay', lines: [hi(d.name), `Your stay at ${d.listing} has ${d.amount} left to pay. Pay it on your stay's payment page. If you have already sent it by e-Transfer, reply to this email and we will look for it.`], facts: [...stayRows(d), ['Left to pay', d.amount ?? '']], button: go(d, c, 'Pay the balance'), why: WHY_STAY } })) as Builder<StayMail>,
   check_in_details: ((d, c) => ({ subject: `How to get in: ${d.listing}`, category: 'transactional', block: {
-    heading: 'Your check-in details', lines: [hi(d.name), `Here is everything you need to arrive at ${d.listing}. Check-in is from ${d.time ?? 'the time in your offer'}. Please keep these details to the guests on your stay.`],
+    heading: 'Your check-in details', lines: [hi(d.name), `Here is everything you need to arrive at ${d.listing}. Check-in is from ${at(d) ?? 'the time in your offer'}. Please keep these details to the guests on your stay.`],
     facts: [...stayRows(d), ...(d.address ? [['Address', d.address] as [string, string]] : []), ...(d.accessCode ? [['Access code', d.accessCode] as [string, string]] : []), ...(d.accessNotes ? [['Getting in', d.accessNotes] as [string, string]] : [])],
     button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   check_in_soon: ((d, c) => ({ subject: `Your stay starts soon: ${d.listing}`, category: 'transactional', block: {
-    heading: 'See you soon', lines: [hi(d.name), `Your stay at ${d.listing} starts on ${day(d.checkIn)}, from ${d.time ?? 'the check-in time'}. Your check-in details are in your account.`], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+    heading: 'See you soon', lines: [hi(d.name), `Your stay at ${d.listing} starts on ${day(d.checkIn)}, from ${at(d) ?? 'the check-in time'}. Your check-in details are in your account.`], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   check_out_due: ((d, c) => ({ subject: `Check-out today: ${d.listing}`, category: 'transactional', block: {
-    heading: 'Check-out is today', lines: [hi(d.name), `We hope you enjoyed ${d.listing}. Check-out is by ${d.time ?? 'the check-out time'} today. Leave the keys as you found them and close the door behind you.`], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+    heading: 'Check-out is today', lines: [hi(d.name), `We hope you enjoyed ${d.listing}. Check-out is by ${at(d) ?? 'the check-out time'} today. Leave the keys as you found them and close the door behind you.`], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   stay_cancelled_by_us: ((d, c) => ({ subject: `We had to cancel your stay ${d.number}`, category: 'transactional', block: {
     heading: 'We are sorry: we had to cancel your stay', lines: [hi(d.name), `We cannot host your stay at ${d.listing} on these dates.${d.amount ? ` Everything you paid, ${d.amount}, is being refunded to your card.` : ''} Reply to this email and we will find you another place.`],
     quote: d.reason, facts: stayRows(d), button: { label: 'Browse places', href: `${c.origin}/book` }, why: WHY_STAY } })) as Builder<StayMail>,
@@ -103,7 +108,7 @@ export const TEMPLATES = {
     heading: 'We kept part of your deposit hold', lines: [hi(d.name), `After your stay at ${d.listing} our team checked the place. We have taken ${d.amount} from the damage deposit hold on your card for the reason below. The rest of the hold is released; your bank may take a few days to show it.`, 'If you have a question about this charge, reply to this email.'],
     quote: d.reason, facts: [...stayRows(d), ['Charged', d.amount ?? '']], button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   late_check_out_notice: ((d, c) => ({ subject: `Check-out time has passed: ${d.listing}`, category: 'transactional', block: {
-    heading: 'Check-out time has passed', lines: [hi(d.name), `Check-out at ${d.listing} was at ${d.time ?? 'the time in your agreement'}. Our cleaning team is on the way to get the place ready for the next guests. Please leave as soon as you can, or reply to this email if something is wrong.`,
+    heading: 'Check-out time has passed', lines: [hi(d.name), `Check-out at ${d.listing} was at ${at(d) ?? 'the time in your agreement'}. Our cleaning team is on the way to get the place ready for the next guests. Please leave as soon as you can, or reply to this email if something is wrong.`,
       ...(d.amount ? [`A late check-out fee of ${d.amount} applies if you stay longer, as set out in your agreement.`] : [])], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   late_check_out_fee: ((d, c) => ({ subject: `Late check-out fee: ${d.number}`, category: 'transactional', block: {
     heading: 'A late check-out fee was added', lines: [hi(d.name), `You were still at ${d.listing} well after check-out, so a late check-out fee of ${d.amount} was added to your stay. It is taken from your damage deposit hold. Reply to this email if you think this is a mistake.`],
@@ -156,13 +161,14 @@ export const TEMPLATES = {
     heading: 'You are a BOOOK referral partner', lines: [hi(d.name), 'Your partner page shows your link, the people you referred and what you have earned. First, read and sign the short partner agreement there.',
       `Share your own link: ${c.origin}${d.link}`, 'Keep the partner page link to yourself: anyone with it can see your page. If it gets out, ask us for a new one.'],
     button: { label: 'Open my partner page', href: `${c.origin}${d.portal}` }, why: WHY_PARTNER } })) as Builder<PartnerLinks>,
-  partner_commission_earned: notice('See the programme', WHY_PARTNER, '/partners'),
-  partner_commission_approved: notice('See the programme', WHY_PARTNER, '/partners'),
-  partner_payout_sent: notice('See the programme', WHY_PARTNER, '/partners'),
-  partner_payout_setup: notice('See the programme', WHY_PARTNER, '/partners'),
-  partner_payout_failed: notice('See the programme', WHY_PARTNER, '/partners'),
+  partner_commission_earned: partnerNotice,
+  partner_commission_approved: partnerNotice,
+  partner_payout_sent: partnerNotice,
+  partner_payout_setup: partnerNotice,
+  partner_payout_failed: partnerNotice,
   stay_checked_in: notice('Open my stay', WHY_STAY, '/account'),
   stay_checked_out: notice('Open my stay', WHY_STAY, '/account'),
+  stay_ask_answer: notice('Open my stay', WHY_STAY, '/account'),
   stay_issue_received: notice('See my report', WHY_STAY, '/account'),
   stay_issue_update: notice('See the answer', WHY_STAY, '/account'),
   damage_claim: notice('Read and answer the claim', WHY_STAY, '/account'),
@@ -185,7 +191,7 @@ export const TEMPLATES = {
   text_failed: notice('Check my number', WHY_STAY, '/account/notifications'),
   push_stopped: notice('Turn alerts back on', WHY_STAY, '/account/notifications'),
   notice_digest: ((d, c) => ({ subject: d.weekly ? 'Your week at BOOOK' : 'Your day at BOOOK', category: 'transactional', block: {
-    heading: d.weekly ? 'What happened this week' : 'What happened today', lines: [hi(d.name), 'You asked for your updates together. Here they are. Locked notices (money, bookings, agreements, security) still come at once.'],
+    heading: d.weekly ? 'What happened this week' : 'What happened today', lines: [hi(d.name), 'You asked for your updates together. Here they are. Emails about money, bookings, agreements and security still come at once.'],
     facts: d.items.map(([t, u]) => [t, u] as [string, string]), button: { label: 'Change how I get these', href: `${c.origin}/account/notifications` }, why: WHY_STAY } })) as Builder<DigestData>,
   chat_reply_visitor: ((d, c) => ({ subject: 'A reply from BOOOK', category: 'transactional', block: {
     heading: 'We replied to your message', lines: [hi(d.name), 'Here is our answer to the message you sent in the chat on boook.ca. Reply to this email or open the chat on the site to keep talking.'],
@@ -221,10 +227,11 @@ export const NOTICE_CODES = ['owner_agreement_ready', 'owner_agreement_signed', 
   'checkin_visit_due', 'checkin_visit_followup', 'checkin_visit_booked', 'owner_stay_new', 'owner_stay_changed',
   'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided', 'owner_fix_details', 'guest_fix_details',
   'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',
-  'stay_checked_in', 'stay_checked_out', 'stay_issue_received', 'stay_issue_update', 'damage_claim', 'damage_claim_settled', 'review_request', 'review_replied', 'chat_reply',
+  'stay_checked_in', 'stay_checked_out', 'stay_ask_answer', 'stay_issue_received', 'stay_issue_update', 'damage_claim', 'damage_claim_settled', 'review_request', 'review_replied', 'chat_reply',
   'owner_issue_reported', 'owner_maintenance', 'owner_review', 'rewards_earned', 'rewards_tier_up', 'rewards_code', 'rewards_expiring',
   'stay_charge_proposed', 'stay_charge_decided', 'tip_invite', 'tip_receipt', 'birthday_credit', 'text_failed', 'push_stopped'] as const satisfies readonly Code[];
 export function render<K extends Code>(code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], c: Ctx): Mail {
   const b = (TEMPLATES[code] as Builder<unknown>)(data, c);
-  return { subject: b.subject, category: b.category, html: layout(b.block, c), text: plain(b.block, c) };
+  const one = (s: string) => s.replace(/\b([ap]\.m\.)\./g, '$1'); // "4:00 p.m.", then the sentence's own full stop
+  return { subject: one(b.subject), category: b.category, html: one(layout(b.block, c)), text: one(plain(b.block, c)) };
 }

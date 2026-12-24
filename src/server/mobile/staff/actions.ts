@@ -26,6 +26,8 @@ export const ACTIONS: Record<string, Spec> = {
   lead_merge: S('lead_merge', 'keep:s,other:s', { roles: NOCREW }),
   todo_close: S('todo_close', 'id:s,note:s', { roles: NOCREW }),
   todo_snooze: S('todo_snooze', 'id:s', { roles: NOCREW }),
+  stay_ask: S('stay_ask', 'ask_id:s,action:s,amount:s,note:s', { roles: ['admin', 'guest_support', 'operations'] }),
+  house_guide: S('house_guide', 'listing_id:s,wifi_name:s,wifi_password:s,parking:s,heating:s,garbage:s,appliances:s,shutoffs:s,nearby:s', { roles: ['admin', 'guest_support', 'operations'] }),
   alerts_read: S('alerts_read', 'id:s'),
   bug_report: S('bug_report', 'page:s,body:s'),
   bug_close: D('bug_close', 'id:s,status:s'),

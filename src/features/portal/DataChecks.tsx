@@ -1,7 +1,6 @@
 import '@almash/kit/data-checks/data-checks.css';
 import { readIssues, type DataIssue } from '@almash/kit/data-checks';
 import { DataCheckPopup } from '@almash/kit/data-checks/popup';
-import { dataCheckLater } from '@/server/actions/owner';
 import { dataCheckAnswer, dataCheckRemind } from '@/server/actions/staff';
 import { btn2, input } from './ui';
 
@@ -24,10 +23,4 @@ export function StaffDataChecks({ issues, who, subject, subjectId, back }: { iss
   if (!list.length) return null;
   const answers = Object.fromEntries(list.map((i) => [i.key, <AnswerForms key={i.key} issue={i} subjectId={subjectId} back={back} />]));
   return <DataCheckPopup issues={list} who={who} answers={answers}><RemindForm subject={subject} subjectId={subjectId} back={back} label={`Email ${subject === 'owner' ? 'the owner' : 'the guest'} what to fix`} /></DataCheckPopup>;
-}
-export function OwnerDataChecks({ issues, back }: { issues: unknown; back: string }) {
-  const list = readIssues(issues);
-  if (!list.length) return null;
-  const answers = Object.fromEntries(list.map((i) => [i.key, <form key={i.key} action={dataCheckLater}><input type="hidden" name="key" value={i.key} /><input type="hidden" name="back" value={back} /><button className={btn2}>Remind me later</button></form>]));
-  return <DataCheckPopup issues={list} who="your owner account" answers={answers}><a className="underline text-sm" href="/owner/profile">Open your profile to fix these details</a></DataCheckPopup>;
 }

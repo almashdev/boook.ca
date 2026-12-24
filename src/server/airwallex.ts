@@ -29,7 +29,7 @@ export const airwallexSecret = (): string | null => env('AIRWALLEX_WEBHOOK_SECRE
 export async function startAirwallex(a: AirwallexAdapter, p: { payment_id: string; amount_cents: number; to: string | null; name: string | null; party: string; what: string }): Promise<Intent> {
   const customer = p.to ? (await a.createCustomer({ email: p.to, name: p.name ?? p.to, partyId: p.party, idempotencyKey: `customer:${p.party}` })).id : '';
   const i = await a.createIntent({ amountCents: p.amount_cents, customerId: customer, capture: 'automatic', saveCard: true, description: p.what,
-    metadata: { payment_id: p.payment_id }, idempotencyKey: `pay:${p.payment_id}` });
+    metadata: { payment_id: p.payment_id, brand: 'boook' }, idempotencyKey: `pay:${p.payment_id}` });
   await rpc('payment_ref_set', { p_payment: p.payment_id, p_ref: i.id, p_provider: 'airwallex' });
   return i;
 }
@@ -40,11 +40,4 @@ export async function airwallexFor(a: AirwallexAdapter, paymentId: string): Prom
   return ref ? a.retrieveIntent(ref) : null;
 }
 
-/** What Airwallex says about a payment, as the app.payment_event of Stripe's words (paid or failed); null: nothing yet. */
-export function paymentEventOf(i: Intent, eventId?: string): { event_id: string; type: 'paid' | 'failed'; payment_id: string | null; provider_ref: string; payment_intent: string; customer: string | null } | null {
-  const pid = i.metadata?.payment_id;
-  const base = { payment_id: pid && /^[0-9a-f-]{36}$/.test(pid) ? pid : null, provider_ref: i.id, payment_intent: i.id, customer: i.customerId || null };
-  if (i.status === 'succeeded') return { ...base, event_id: eventId ?? `airwallex:${i.id}:paid`, type: 'paid' };
-  if (i.lastError) return { ...base, event_id: eventId ?? `airwallex:${i.id}:failed:${Date.now()}`, type: 'failed' };
-  return null;
-}
+export { airwallexNotice, paymentEventOf } from '@/lib/card-money';

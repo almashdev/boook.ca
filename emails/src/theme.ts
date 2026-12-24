@@ -13,7 +13,7 @@ const wordmark = `<span style="font-weight:800;letter-spacing:6px;font-size:22px
 
 export function layout(b: Block, c: Ctx): string {
   const facts = b.facts?.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;border-top:1px solid ${THEME.sand};">${b.facts.map(([k, v]) =>
-    `<tr><td style="padding:10px 0;border-bottom:1px solid ${THEME.sand};color:${THEME.soft};font-size:13px;width:40%;">${esc(k)}</td><td style="padding:10px 0;border-bottom:1px solid ${THEME.sand};font-size:14px;font-weight:600;">${esc(v)}</td></tr>`).join('')}</table>` : '';
+    `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid ${THEME.sand};color:${THEME.soft};font-size:13px;width:40%;">${esc(k)}</td><td style="padding:10px 0;border-bottom:1px solid ${THEME.sand};font-size:14px;font-weight:600;">${/^https?:\/\/\S+$/.test(v) ? `<a href="${esc(v)}" style="color:${THEME.black};">Open</a>` : esc(v)}</td></tr>`).join('')}</table>` : '';
   const quote = b.quote ? `<div style="margin:20px 0;padding:14px 16px;background:${THEME.muted};border-left:3px solid ${THEME.gold};font-size:14px;line-height:1.6;white-space:pre-wrap;">${esc(b.quote)}</div>` : '';
   const button = b.button ? `<p style="margin:28px 0 8px;"><a href="${esc(b.button.href)}" style="display:inline-block;background:${THEME.gold};color:${THEME.black};text-decoration:none;font-weight:700;font-size:14px;letter-spacing:1px;padding:14px 26px;">${esc(b.button.label)}</a></p>` : '';
   return `<!doctype html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(b.heading)}</title></head>`

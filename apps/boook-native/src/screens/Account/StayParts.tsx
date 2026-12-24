@@ -31,7 +31,7 @@ export function CheckinDetails({ s }: { s: StayFull }) {
   const rows: Array<[string, string | null | undefined]> = s.checkin ? [['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', s.checkin.check_in_time], ['Check-out by', s.checkin.check_out_time]] : [];
   return (
     <Section title="Check-in details">
-      {s.checkin ? rows.filter(([, v]) => v).map(([k, v]) => <KV key={k} k={k} v={v!} />) : <P quiet>{`The address and how to get in appear here and arrive by email from ${dayClock(s.checkin_opens_at)}.`}</P>}
+      {s.checkin ? rows.filter(([, v]) => v).map(([k, v]) => <KV key={k} k={k} v={v!} />) : <P quiet>{`The address and how to get in appear here and arrive by email ${new Date(s.checkin_opens_at) <= new Date() ? 'once the steps above are done' : `from ${dayClock(s.checkin_opens_at)}`}`}</P>}
       <Said node={m ? note : null} />
     </Section>
   );
@@ -48,7 +48,7 @@ export function MonthlyCheckin({ ci, number, reload }: { ci: CheckinVisits; numb
   return (
     <Section title="Monthly check-in">
       <P quiet>{`You are with us a while, so our team looks in about every ${ci.settings.interval_days} days to check all is well and fix anything that needs it. It takes about 15 minutes and costs nothing.`}</P>
-      {n ? (n.slot_at ? <P>{`Booked: ${dayClock(n.slot_at)}. You can change it below.`}</P> : <P>{`Your next check-in is due around ${n.due_on}. Pick a time that suits you.`}</P>) : null}
+      {n ? (n.slot_at ? <P>{`Booked: ${dayClock(n.slot_at)} (you can change it below)`}</P> : <P>{`Your next check-in is due around ${n.due_on}. Pick a time that suits you.`}</P>) : null}
       {n && n.slots.length > 0 ? <><Chips label="A time" value={at} options={n.slots.map((t) => [t, dayClock(t)] as [string, string])} onChange={setAt} />{msg ? note : null}
         <Button title={n.slot_at ? 'Change the time' : 'Book this time'} busy={busy} onPress={() => run(() => account.checkinPick(number, n.id, at), 'Saved.', reload)} /></> : null}
       {n && n.slots.length === 0 ? <P quiet>Times open five days before the visit is due. Reply to our email if you would like another day.</P> : null}

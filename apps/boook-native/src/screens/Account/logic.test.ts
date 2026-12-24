@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accountRoles, checkBank, checkChargeAnswer, checkDelete, checkDates, checkIssue, checkOffline, checkPhone, checkPrices, checkRedeem, checkReview, day, matches, money, parseAccountLink, propertyEditable, propertyForm, propertyPayload, qrRuns, redeemRange, staySections, month } from './logic.ts';
+import { accountRoles, checkBank, checkChargeAnswer, checkDelete, checkDates, checkIssue, checkOffline, checkPhone, checkPrices, checkRedeem, checkReview, day, matches, money, monthDays, nextNights, shiftMonth, parseAccountLink, propertyEditable, propertyForm, propertyPayload, qrRuns, redeemRange, staySections, month } from './logic.ts';
 import type { Property } from '../../api-account.ts';
 
 const P = (o: Partial<Property> = {}): Property => ({ id: 'i', title: 'Loft', status: 'draft', review: 'draft', review_note: null, slug: 'loft', address: '1 King', description: null, bedrooms: 2, beds: 3, baths: 1.5, max_guests: 4, amenities: ['Wifi', 'Pool'], house_rules: null,
@@ -51,7 +51,8 @@ test('stay sections follow the status', () => {
   assert.deepEqual(staySections('offered', { more: true, ops: true, checkin: false }), { offer: true, checkin: false, messages: true, secondContact: true, cancel: true, visits: false });
   assert.equal(staySections('completed', { more: true, ops: true, checkin: false }).cancel, false);
   assert.equal(staySections('confirmed', { more: false, ops: false, checkin: true }).checkin, true);
-  assert.equal(staySections('requested', { more: true, ops: true, checkin: false }).messages, false);
+  assert.equal(staySections('requested', { more: true, ops: true, checkin: false }).messages, true);
+  assert.equal(staySections('declined', { more: true, ops: true, checkin: false }).messages, false);
 });
 test('search narrows a list', () => { assert.deepEqual(matches([{ t: 'Loft' }, { t: 'Cabin' }], ' lo', (r) => r.t), [{ t: 'Loft' }]); assert.equal(matches([1, 2], '', String).length, 2); });
 test('QR rows become runs', () => { assert.deepEqual(qrRuns(['110', '011']), [{ y: 0, x: 0, w: 2 }, { y: 1, x: 1, w: 2 }]); assert.deepEqual(qrRuns(['000']), []); });
@@ -86,4 +87,12 @@ test('investor words', () => {
   assert.equal(versionLine({ version: 2, updated_on: '2026-11-24' }), 'Version 2, updated November 24, 2026');
   assert.equal(fileSize(2 * 1024 * 1024), '2.0 MB'); assert.equal(fileSize(500), '1 KB'); assert.equal(fileSize(null), '');
   assert.deepEqual(shownKinds([{ items: [] }, { items: [1] }]), [{ items: [1] }]);
+});
+
+test('more nights and the month grid', () => {
+  const n = nextNights('2027-01-30', '2027-02-02');
+  assert.deepEqual(n.map(([d]) => d), ['2027-01-31', '2027-02-01', '2027-02-02']);
+  assert.match(n[1]![1], /Feb 1.*\(\+2\)/);
+  const g = monthDays('2027-01'); assert.equal(g.indexOf('2027-01-01'), 5); assert.equal(g.at(-1), '2027-01-31');
+  assert.equal(shiftMonth('2027-01', -1), '2026-12'); assert.equal(month('2026-12'), month('2026-12-01'));
 });

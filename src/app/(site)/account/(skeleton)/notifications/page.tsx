@@ -23,10 +23,10 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       {sp.ok && <SaidOnce text="Saved." params={['ok']} />}
       {sp.error && <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm">{sp.error}</p>}
       <form action={notifySave} className="grid gap-6">
-        <section className="bg-white border border-gray-200 p-5 overflow-x-auto"><h2 className="text-xl font-bold mb-3">What and where</h2>
-          <table className="w-full text-sm min-w-[22rem]"><thead><tr className="text-left"><th className="py-2 pr-2">Kind</th><th className="py-2 px-2">Email</th><th className="py-2 px-2">Phone alert</th><th className="py-2 px-2">Text</th></tr></thead>
+        <section className="bg-white border border-gray-200 p-4 sm:p-5"><h2 className="text-xl font-bold mb-3">What and where</h2>
+          <table className="w-full text-sm"><thead><tr className="text-left"><th className="py-2 pr-2">Kind</th><th className="py-2 px-1 text-center w-12">Email</th><th className="py-2 px-1 text-center w-12">App</th><th className="py-2 px-1 text-center w-12">Text</th></tr></thead>
             <tbody className="divide-y divide-gray-100">{p.types.map((t) => <tr key={t.code}><td className="py-3 pr-2"><input type="hidden" name="type" value={t.code} /><span className="font-medium">{t.label}</span>{t.locked && <span className="ml-1 text-xs text-gray-600">(always on)</span>}<span className="block text-gray-600 break-words">{t.help}</span></td>
-              {(['email', 'push', 'text'] as const).map((ch) => <td key={ch} className="py-3 px-2 text-center"><input type="checkbox" name={`${t.code}:${ch}`} defaultChecked={t[ch]} disabled={t.locked} aria-label={`${t.label} by ${ch === 'push' ? 'phone alert' : ch}`} className="h-5 w-5" /></td>)}</tr>)}</tbody></table>
+              {(['email', 'push', 'text'] as const).map((ch) => <td key={ch} className="py-3 px-1 text-center"><input type="checkbox" name={`${t.code}:${ch}`} defaultChecked={t[ch]} disabled={t.locked} aria-label={`${t.label} by ${ch === 'push' ? 'phone alert' : ch}`} className="h-5 w-5" /></td>)}</tr>)}</tbody></table>
           {!p.has_phone && <p className="text-xs text-gray-600 mt-2">Texts need a phone number on your account.</p>}
           {!p.has_app && <p className="text-xs text-gray-600 mt-1">Phone alerts need the BOOOK app with alerts turned on.</p>}</section>
         <section className="bg-white border border-gray-200 p-5"><h2 className="text-xl font-bold mb-3">When</h2>

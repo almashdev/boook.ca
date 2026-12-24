@@ -32,7 +32,7 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
   return (
     <Loaded s={s} lines={8}>{(o) => {
       const typed = name ?? o.guest_name ?? '';
-      const done = o.paid && o.signed, action = offerAction(o);
+      const done = o.paid && o.signed && o.due_cents <= 0, due = o.signed && o.due_cents > 0 ? o.due_cents : o.total_cents, action = offerAction(o);
       return (
         <Screen>
           <P quiet>{`Stay ${o.number}`}</P>
@@ -58,7 +58,7 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
               <Fact k="Total" v={dollars(o.total_cents, true)} strong />
             </Card>
             {o.deposit_cents > 0 ? <P quiet>{`Damage deposit: a hold of ${dollars(o.deposit_cents, true)} is placed on your card before check-in. It is not a charge and is released after check-out.`}</P> : null}
-            {!o.signed && !o.expired ? <P quiet>{`This offer is open until ${o.expires_label}.`}</P> : null}
+            {!o.signed && !o.expired ? <P quiet>{`This offer is open until ${o.expires_label}`}</P> : null}
           </Section>
           <Section title="Stay agreement and house rules"><Card><P>{o.agreement}</P></Card></Section>
           {action === 'sign' ? (
@@ -80,8 +80,8 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
           {action === 'pay' ? (
             <Card>
               <H2>Pay to confirm</H2>
-              <P>Your agreement is signed. Pay the total to confirm the stay.</P>
-              <Button busy={busy} title={`Pay ${dollars(o.total_cents, true)}`} onPress={payAgain} />
+              <P>{due < o.total_cents ? 'This is what is left for your stay.' : 'Your agreement is signed. Pay the total to confirm the stay.'}</P>
+              <Button busy={busy} title={`Pay ${dollars(due, true)}`} onPress={payAgain} />
             </Card>) : null}
         </Screen>);
     }}</Loaded>

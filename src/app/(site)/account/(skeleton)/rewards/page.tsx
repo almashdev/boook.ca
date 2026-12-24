@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { rpc } from '@/lib/db/repo';
 import { dollars } from '@/lib/money';
+import { torontoDay as day } from '@/lib/toronto-day';
 import { rewardsBirthday, rewardsCancel, rewardsRedeem } from '@/server/actions/guest';
+import { day as calendarDate } from '@/lib/dates';
 import { requireGuest } from '@/server/guest';
 
 export const metadata = { title: 'Your rewards', robots: { index: false, follow: false } };
@@ -9,8 +11,8 @@ type Tier = { code: string; name: string; min_points: number; perks: string[]; o
 type Data = { on: boolean; balance: number; points_12m: number; tier: Tier; next: { name: string; needs: number } | null; ladder: Tier[]; ways: Array<{ label: string; points: number }>;
   rules: { points_per_dollar: number; cents_per_100: number; min_redeem: number; code_days: number; expire_months: number }; birthday: string | null;
   codes: Array<{ code: string; value_cents: number; kind: string; status: string; expires_at: string }>; history: Array<{ kind: string; points: number; label: string; at: string }> };
+const birthday = (iso: string) => calendarDate(iso).replace(/, \d{4}$/, '');
 const n = (v: number) => v.toLocaleString('en-CA');
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'America/Toronto' });
 const CODE: Record<string, string> = { open: 'Ready to use', used: 'Used on a stay', ended: 'Ended, points given back', cancelled: 'Given back' };
 const btn = 'btn btn--ghost rounded-none! px-4 py-2 border border-[#0A0A0A] text-sm font-medium bg-white';
 
@@ -47,7 +49,7 @@ export default async function MyRewards({ searchParams }: { searchParams: Promis
       </section>
       <section className="bg-white border border-gray-200 p-4 mb-4">
         <h2 className="text-xl font-semibold mb-2">Your birthday</h2>
-        {d.birthday ? <p className="text-sm text-gray-700">On file: {d.birthday.slice(5)}. You get birthday points on the day{d.ladder.some((t) => t.occasion_pct > 0) ? ', and from Platinum a discount on a stay over your birthday' : ''}.</p> : (
+        {d.birthday ? <p className="text-sm text-gray-700">On file: {birthday(d.birthday)}. You get birthday points on the day{d.ladder.some((t) => t.occasion_pct > 0) ? ', and from Platinum a discount on a stay over your birthday' : ''}.</p> : (
           <form action={rewardsBirthday} className="flex flex-wrap gap-2 items-end"><label className="text-sm">Date of birth<input name="birthday" type="date" required className="block border border-gray-300 p-2 mt-1" /></label><button className={btn}>Save my birthday</button>
             <p className="text-xs text-gray-600 w-full">Used only for your birthday points and savings. It can be set once.</p></form>)}
       </section>

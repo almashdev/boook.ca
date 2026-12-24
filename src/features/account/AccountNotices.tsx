@@ -13,7 +13,9 @@ export async function AccountNotices({ back }: { back: string }) {
   const g = await currentGuest();
   if (!g) return null;
   const [terms, checks] = await Promise.all([rpc<Terms>('account_terms_pending', { p_session: g.session }).catch(() => null), rpc<Check[]>('account_data_checks', { p_session: g.session }).catch(() => [])]);
-  const sorted = [...(checks ?? [])].sort((a, b) => (a.level === b.level ? 0 : a.level === 'block' ? -1 : 1));
+  // the owner account has its own one To do list (owner home); a stay's own page already leads with its photo ID
+  const mine = (checks ?? []).filter((c) => !back.startsWith('/owner') && !['agreement', 'payout_account', 'address_region'].includes(c.code) && !(c.url && back.startsWith(c.url)));
+  const sorted = mine.sort((a, b) => (a.level === b.level ? 0 : a.level === 'block' ? -1 : 1));
   if (!terms && !sorted.length) return null;
   return (<div className="bg-[#F5F3F0] pt-24"><div className="container mx-auto px-4 max-w-3xl">
     {terms && <div className="fixed inset-0 z-50 bg-[rgb(0_0_0/0.5)] flex items-end sm:items-center justify-center p-4 overscroll-contain" data-testid="terms-popup">

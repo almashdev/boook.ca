@@ -51,7 +51,7 @@ async function payFor(token: string): Promise<{ step: PayStep } | { error: strin
 }
 
 interface Offer { offer_token: string; status: string; expired: boolean; expires_at: string; quote: { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number }; total_cents: number; deposit_cents: number;
-  message: string | null; number: string; booking_status: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; paid: boolean; booking_token: string; agreement: string; agreement_reviewed: boolean;
+  message: string | null; number: string; booking_status: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; due_cents: number; paid: boolean; booking_token: string; agreement: string; agreement_reviewed: boolean;
   listing: { title: string; location: string; slug: string }; payments_enabled: boolean }
 
 async function cardView(c: Ctx) {
@@ -140,9 +140,10 @@ export const HANDLERS: Record<string, Handler> = {
     if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
     const o = await rpc<Offer | null>('offer_view', { p_token: c.id });
     if (!o) return fail('not_found', NOT_FOUND, 404);
+    if (['cancelled', 'declined', 'completed'].includes(o.booking_status)) o.due_cents = 0;
     // cards off (or sent here to pay by e-Transfer): the steps instead of the card button
-    const cfg = !o.paid && (c.url.searchParams.get('pay') === 'etransfer' || !payProvider()) ? await settings() : null;
-    const etransfer = cfg ? { steps: eTransferSteps({ email: cfg.etransfer_email, reference: o.number, amountCents: o.total_cents })?.steps ?? null, help: cfg.contact_email } : null;
+    const cfg = o.due_cents > 0 && (c.url.searchParams.get('pay') === 'etransfer' || !payProvider()) ? await settings() : null;
+    const etransfer = cfg ? { steps: eTransferSteps({ email: cfg.etransfer_email, reference: o.number, amountCents: o.signed ? o.due_cents : o.total_cents })?.steps ?? null, help: cfg.contact_email } : null;
     return json({ ok: true, data: { ...o, expires_label: dayClock(o.expires_at), etransfer, ics_url: `${origin()}/api/booking-ics/${o.booking_token}` } });
   },
   'POST /offers/:id/sign': async (c) => {

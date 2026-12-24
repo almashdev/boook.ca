@@ -142,13 +142,13 @@ export function requestWords(status: string, replyPromise: string | null): { tit
   return { title, line: `${line} ${status === 'requested' && replyPromise ? `${replyPromise}.` : ''}`.trim() };
 }
 
-export function offerTitle(o: { paid: boolean; signed: boolean }): string { return o.paid && o.signed ? 'Your stay is confirmed' : o.signed ? 'One step left: payment' : 'Your offer'; }
+export function offerTitle(o: { paid: boolean; signed: boolean; due_cents?: number }): string { return o.paid && o.signed ? (o.due_cents ? 'One payment is left' : 'Your stay is confirmed') : o.signed ? 'One step left: payment' : 'Your offer'; }
 export const offerLead = (o: { listing: { title: string; location: string }; check_in: string; check_out: string; quote: { nights: number }; guests: number }): string =>
   `${o.listing.title}, ${o.listing.location}. ${calendarDay(o.check_in)} to ${calendarDay(o.check_out)}, ${plural(o.quote.nights, 'night')}, ${plural(o.guests, 'guest')}.`;
 /** Which of the three states the offer's action area is in. */
-export function offerAction(o: { signed: boolean; paid: boolean; expired: boolean; status: string; etransfer: unknown }): 'sign' | 'etransfer' | 'pay' | 'none' {
+export function offerAction(o: { signed: boolean; paid: boolean; due_cents?: number; expired: boolean; status: string; etransfer: unknown }): 'sign' | 'etransfer' | 'pay' | 'none' {
   if (!o.signed && !o.expired && o.status === 'sent') return 'sign';
-  if (o.signed && !o.paid) return o.etransfer ? 'etransfer' : 'pay';
+  if (o.signed && (!o.paid || (o.due_cents ?? 0) > 0)) return o.etransfer ? 'etransfer' : 'pay';
   return 'none';
 }
 

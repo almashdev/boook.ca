@@ -7,6 +7,7 @@ import type { PropertyForm, PropertyView } from '../../api-account';
 import { account } from './store';
 import { addFile, type Picked } from './media';
 import { PhotoPicker } from './StayParts';
+import { GuideEditor, MonthView } from './OwnerTools';
 import { KV, Section, useAction, useMsg, useNav } from './common';
 import { OWNER_WORDS, checkDates, checkOffline, checkPrices, day, money, propertyEditable, propertyForm, propertyPayload } from './logic';
 
@@ -23,7 +24,7 @@ function Steps({ t }: { t: Track }) {
   return (
     <Section title="Your steps to go live">
       <P><Text style={{ fontWeight: '700' }}>{waitsOn(t.actor, 'owner', 'BOOOK')}</Text>{`. ${progressWords(t)}${cur && t.days_in_stage > 0 ? `, ${t.days_in_stage} day${t.days_in_stage === 1 ? '' : 's'} at this step` : ''}.`}</P>
-      {action ? <P>{`${action}${cur?.where ? `. Where: ${cur.where}` : ''}${cur?.expected ? `. About: ${cur.expected.toLowerCase()}` : ''}.`}</P> : null}
+      {action ? <P>{`${action}${cur?.where ? `. Where: ${cur.where}` : ''}${cur?.expected ? `. Time: ${cur.expected.toLowerCase()}` : ''}.`}</P> : null}
       {cur && cur.blockers.length > 0 ? cur.blockers.map((b) => <P key={b} quiet>{`• ${b}`}</P>) : null}
       {t.stages.map((s, i) => <KV key={s.code} k={`${i + 1}. ${s.label}`} v={`${STATE_WORDS[s.state]}${s.override ? ` (${s.override.note})` : ''}`} />)}
     </Section>
@@ -35,7 +36,7 @@ export function OwnerProperty({ id }: { id: string }) {
   const { c } = useTheme(); const { go, ext, back } = useNav();
   const [v, setV] = useState<PropertyView | null>(null); const [err, setErr] = useState<string | null>(null); const [f, setF] = useState<PropertyForm | null>(null);
   const [m, setM, note] = useMsg(); const { busy, run } = useAction(setM);
-  const [files, setFiles] = useState<Picked[]>([]); const [editing, setEditing] = useState<string | null>(null); const [own, setOwn] = useState({ check_in: '', check_out: '', guests: '1' }); const [off, setOff] = useState({ from: '', to: '', reason: '' });
+  const [files, setFiles] = useState<Picked[]>([]); const [editing, setEditing] = useState<string | null>(null); const [own, setOwn] = useState({ check_in: '', check_out: '', guests: '1', reason: '' }); const [off, setOff] = useState({ from: '', to: '', reason: '' });
   const load = useCallback(async () => { const r = await account.property(id); if (r.ok) { setV(r.data); setErr(null); setF((x) => x ?? propertyForm(r.data.property)); } else setErr(r.error); }, [id]);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
   if (!v || !f) return <Screen>{back ? <Button title="Back" kind="quiet" onPress={back} /> : null}{err ? <Card><Note kind="bad">{err}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={6} />}</Screen>;
@@ -102,6 +103,8 @@ export function OwnerProperty({ id }: { id: string }) {
           </View>))}
         <PhotoPicker files={files} setFiles={setFiles} label="Add photos" /><Button kind="accent" title="Upload the photos" busy={busy} onPress={addPhotos} />
       </Section>
+      <GuideEditor id={id} />
+      {p.status === 'live' ? <MonthView id={id} tick={v} /> : null}
       <Section title="Calendar">
         {p.calendar.length === 0 ? <P quiet>Nothing booked or blocked ahead.</P> : p.calendar.map((e, i) => (
           <View key={i} style={{ gap: space.xs }}><P>{`${day(e.from)} to ${day(e.to)}: ${e.what}`}</P>
@@ -110,7 +113,7 @@ export function OwnerProperty({ id }: { id: string }) {
           <H2>Block your own stay</H2><P quiet>Your own nights cost nothing and are not on your statement. Pick nights that are free.</P>
           <Field label="First night (year-month-day)" value={own.check_in} onChangeText={(x) => setOwn({ ...own, check_in: x })} placeholder={today} maxLength={10} />
           <Field label="Day you leave (year-month-day)" value={own.check_out} onChangeText={(x) => setOwn({ ...own, check_out: x })} maxLength={10} />
-          <Field label="Guests" value={own.guests} onChangeText={(x) => setOwn({ ...own, guests: x })} keyboardType="number-pad" />
+          <Field label="Guests" value={own.guests} onChangeText={(x) => setOwn({ ...own, guests: x })} keyboardType="number-pad" /><Field label="What for (optional, our team sees it)" value={own.reason} onChangeText={(x) => setOwn({ ...own, reason: x })} maxLength={200} />
           <Button kind="quiet" title="Block my stay" busy={busy} onPress={() => { const d = checkDates(own.check_in, own.check_out); return d.ok ? run(() => account.ownStay(id, { ...own, guests: Number(own.guests) || 1 }), 'Saved.', refresh) : setM({ kind: 'bad', text: d.error }); }} /></> : null}
       </Section>
       {p.status === 'live' ? (
