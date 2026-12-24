@@ -190,14 +190,18 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
       if (SKIP.has(k.tag) || hidden(k)) continue;
       if (k.tag === 'br') { acc.push({ t: ' ' }); continue; }
       if (k.tag === 'img') continue;
+      // two parts of a row drawn as blocks (a car's name, its facts, its price) go on their own lines, not run together
+      const apart = BLOCKISH.has(k.tag) || baseTokens(k).some((t) => t === 'block' || t === 'flex' || t === 'grid');
+      if (apart && acc.length) acc.push({ t: '\n' });
       runs(k, acc, k.tag === 'a' ? href(k.attrs.href) ?? link : link, { ...fl, ...flags(k.tag) });
+      if (apart) acc.push({ t: '\n' });
     }
     return acc;
   };
   const tidy = (rs: Run[]): Run[] => {
     const o: Run[] = [];
     for (const r of rs) { const last = o[o.length - 1]; if (last && sameRun(last, r)) last.t += r.t; else o.push({ ...r }); }
-    const joined = o.map((r) => ({ ...r, t: r.t.replace(/\s+/g, ' ') })).filter((r) => r.t !== '');
+    const joined = o.map((r) => ({ ...r, t: r.t.replace(/\s*\n\s*/g, '\n').replace(/[^\S\n]+/g, ' ') })).filter((r) => r.t !== '');
     if (joined.length) { joined[0]!.t = joined[0]!.t.trimStart(); joined[joined.length - 1]!.t = joined[joined.length - 1]!.t.trimEnd(); }
     let len = 0;
     return joined.filter((r) => r.t.trim() !== '' || r.href === undefined).map((r) => { const t = r.t.slice(0, Math.max(0, MAX_TEXT - len)); len += t.length; return { ...r, t }; }).filter((r) => r.t !== '');

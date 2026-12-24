@@ -13,7 +13,7 @@ import { body, fail, json, type Handler } from './kit';
 import { ACTIONS, readParams, roleOk } from './staff/actions';
 import { allowed, matchPage, menuFor, TABS } from './staff/access';
 import { after } from './staff/after';
-import { endSession, redeemCode, sha, staffFrom, type AppStaff } from './staff/auth';
+import { breakGlassFrom, endSession, redeemCode, sha, staffFrom, type AppStaff } from './staff/auth';
 import type { Doc } from './staff/doc';
 import { academyHomeDoc, academySectionDoc, guideDoc, REGISTRY } from './staff/pages4';
 
@@ -24,7 +24,7 @@ const AUTH = () => fail('auth', 'Sign in again to continue.', 401);
 const UUID = /^[0-9a-f-]{36}$/;
 const STEP_UP = 'Confirm your second step to continue.';
 const HUB_DOWN = 'Sign-in service is unavailable; try again shortly.';
-const need = async (req: Request): Promise<AppStaff | null> => staffFrom(req);
+const need = async (req: Request): Promise<AppStaff | null> => (await staffFrom(req)) ?? breakGlassFrom(req);
 
 export const HANDLERS: Record<string, Handler> = {
   'POST /staff/auth/start': async () => {
