@@ -50,9 +50,10 @@ create function app.nights_free(p_listing uuid, p_in date, p_out date, p_except 
   select not exists (select from jsonb_array_elements(app.date_conflicts(p_listing, p_in, p_out, p_except)) e where e ->> 'kind' = 'block' or e ->> 'status' in ('accepted', 'confirmed', 'checked_in')) $$;
 
 -- The added nights at the place's own price, by the one quote function. The place is cleaned once, so the cleaning fee
--- (and the tax on it) comes off; each tax is taken again on the nights alone, by its own rule.
+-- (and the tax on it) comes off; each tax is taken again on the nights alone, by its own rule. A tax for short stays only
+-- (max_nights) looks at the whole stay, so a guest here for a month pays none of it on the nights added.
 create function app.extension_quote(k app.booking, p_out date, p_discount integer default 0) returns jsonb language plpgsql stable security definer set search_path = app, pg_temp as $$
-declare q jsonb := app.price_quote(k.listing_id, k.check_out, p_out, k.guests, p_discount, 'Discount'); l jsonb; v_lines jsonb := '[]'::jsonb; v_nights integer := (q ->> 'nights_cents')::integer; v_tax integer := 0; v_cents integer; v_bps integer; v_city text;
+declare q jsonb := app.price_quote(k.listing_id, k.check_out, p_out, k.guests, p_discount, 'Discount'); l jsonb; v_lines jsonb := '[]'::jsonb; v_nights integer := (q ->> 'nights_cents')::integer; v_tax integer := 0; v_cents integer; v_bps integer; v_max integer; v_city text;
   v_when text := to_char(k.check_out, 'Mon FMDD') || ' to ' || to_char(p_out, 'Mon FMDD');
 begin
   select city_id into v_city from app.listing where id = k.listing_id;
@@ -60,8 +61,9 @@ begin
     continue when l ->> 'code' = 'cleaning';
     v_cents := (l ->> 'amount_cents')::integer;
     if coalesce((l ->> 'tax')::boolean, false) then
-      select rate_bps into v_bps from app.tax_rule x where x.active and 'tax_' || x.code = l ->> 'code' and (x.city_id is null or x.city_id = v_city) order by x.city_id nulls last limit 1;
-      v_cents := round(v_nights * v_bps / 10000.0)::integer; v_tax := v_tax + v_cents;
+      select rate_bps, max_nights into v_bps, v_max from app.tax_rule x where x.active and 'tax_' || x.code = l ->> 'code' and (x.city_id is null or x.city_id = v_city) order by x.city_id nulls last limit 1;
+      continue when p_out - k.check_in > v_max;
+      v_cents := round(v_nights::numeric * v_bps / 10000.0)::integer; v_tax := v_tax + v_cents;
     end if;
     if v_cents <> 0 then v_lines := v_lines || (l || jsonb_build_object('label', v_when || ': ' || (l ->> 'label'), 'amount_cents', v_cents)); end if;
   end loop;

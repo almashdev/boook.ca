@@ -40,6 +40,11 @@ select test.throws('another guest cannot price or ask on this stay', $$select ap
 select test.throws('no session, no answer', $$select app.account_ask('nobody', number, '{"kind":"extend"}') from A$$, 'not found');
 select test.throws('the day must be after check-out', $$select app.account_ask(s, number, jsonb_build_object('kind', 'extend', 'check_out', check_out)) from A$$, 'after your check-out');
 
+-- a tax for short stays only (27 nights here) is not taken on nights that make the whole stay longer than that
+create temp table LT as select app.extension_quote(k, k.check_in + 30) as long, app.extension_quote(k, k.check_in + 27) as short from app.booking k where id = (select id from A);
+select test.ok('short stay tax: not once the whole stay is past its limit', (select not exists (select from jsonb_array_elements(long -> 'lines') l where l ->> 'code' = 'tax_mat') and (long ->> 'total_cents')::integer = (select sum((l ->> 'amount_cents')::integer) from jsonb_array_elements(long -> 'lines') l) from LT));
+select test.ok('and still taken up to it', (select exists (select from jsonb_array_elements(short -> 'lines') l where l ->> 'code' = 'tax_mat') from LT));
+
 -- asking
 create temp table R as select app.account_ask(s, number, jsonb_build_object('kind', 'extend', 'check_out', check_out + 2, 'note', 'Our flight moved')) as j from A;
 select test.eq('staff get one To do for it', (select count(*) from app.todo where ref = 'stayask:' || (select j ->> 'id' from R) and role = 'guest_support' and done_at is null), 1::bigint);
