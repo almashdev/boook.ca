@@ -21,7 +21,7 @@ export function PlaceCard({ l, query = '', level: H = 'h2' }: { l: Card; query?:
         <p className="text-gray-600 text-xs mb-2 first-letter:uppercase">{size}</p>
         <p className="text-sm text-gray-600 mb-4 flex-1 line-clamp-2">{l.description}</p>
         <p className="font-bold text-[#0A0A0A] mb-4">{dollars(l.price_cents)} <span className="font-normal text-gray-600 text-sm">/ {unitLabel(l.price_unit)}</span></p>
-        <Link href={`/book/${l.slug}${query}#request`} aria-label={`${l.is_sample ? 'Ask about a place like' : 'Check dates for'} ${l.title}`} className="block w-full py-3 bg-[#0A0A0A] text-white text-center text-sm font-medium hover:bg-[#0A0A0A]/85 transition-colors">{l.is_sample ? 'Ask about a place like this' : 'Check dates'}</Link>
+        <Link href={`/book/${l.slug}${query}#request`} aria-label={`${l.is_sample ? 'Ask about one like' : 'Check dates for'} ${l.title}`} className="block w-full py-3 bg-[#0A0A0A] text-white text-center text-sm font-medium hover:bg-[#0A0A0A]/85 transition-colors">{l.is_sample ? 'Ask about one like this' : 'Check dates'}</Link>
       </div>
     </article>
   );

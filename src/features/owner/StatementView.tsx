@@ -14,7 +14,7 @@ export function StatementView({ s, back }: { s: Statement; back: string }) {
   const partial = s.first_period && s.first_signed && s.first_signed.slice(0, 7) === s.period.slice(0, 7);
   return (
     <article className="bg-white border border-gray-200 p-6 print:border-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-6 print:hidden"><Link href={back} className="underline text-sm">Back</Link><span className="flex gap-2">{back.startsWith('/owner') && <a href={`/owner/statements/${s.id}/pdf`} className="px-4 py-2 border border-[#0A0A0A] bg-white text-sm font-medium">Download PDF</a>}<PrintButton /></span></div>
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-6 print:hidden"><Link href={back} className="underline text-sm">Back</Link><span className="flex gap-2">{back.startsWith('/owner') && <a href={`/owner/statements/${s.id}/pdf`} className="inline-flex items-center justify-center text-center px-4 py-2 border border-[#0A0A0A] bg-white text-sm font-medium">Download PDF</a>}<PrintButton /></span></div>
       <header className="flex flex-wrap justify-between gap-4 border-b border-gray-200 pb-4 mb-4">
         <div><p className="font-bold tracking-[0.3em]">BOO<span className="text-[#C9A84C]">O</span>K</p><p className="text-sm text-gray-600">Owner statement</p></div>
         <div className="text-sm text-right"><p className="font-semibold">{s.owner}{s.company ? `, ${s.company}` : ''}</p><p>{month(s.period)}</p>{s.sent_at && <p>Sent {torontoDay(s.sent_at)}</p>}</div>

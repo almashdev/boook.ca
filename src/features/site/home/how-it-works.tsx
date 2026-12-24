@@ -33,12 +33,11 @@ export function HowItWorks() {
           {steps.map((step) => (
             <div
               key={step.number}
-              className="relative"
             >
-              <span className="text-8xl font-bold text-white/8 absolute -top-4 -left-2 select-none">
+              <span className="block text-6xl font-bold leading-none text-[#C9A84C] select-none" aria-hidden="true">
                 {step.number}
               </span>
-              <div className="relative pt-10">
+              <div className="pt-4">
                 <h3 className="text-2xl font-semibold text-white mb-4">
                   {step.title}
                 </h3>

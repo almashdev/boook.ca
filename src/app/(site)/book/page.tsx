@@ -21,7 +21,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         <div className="container mx-auto text-center">
           <h1 className="text-3xl md:text-5xl font-bold text-white mb-3">Book an Experience</h1>
           <p className="text-white/70 text-lg">Properties, vehicles, boats, clubs, and events across the GTA. <a className="underline" href="/cars-for-rent">Cars for rent</a>, booked through CarmaCars.ca.</p>
-          {cards.some((c) => c.is_sample) && <p className="text-white/70 text-sm mt-3">Listings marked Sample show the kind of place we arrange. Ask about one and we match you with a real one.</p>}
+          {cards.some((c) => c.is_sample) && <p className="text-white/70 text-sm mt-3">Listings marked Sample show the kind of listing we arrange. Ask about one and we match you with a real one.</p>}
         </div>
       </div>
       <Marketplace listings={cards} categories={s.categories} initial={f} initialTaken={taken} />

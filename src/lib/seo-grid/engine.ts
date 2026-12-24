@@ -84,6 +84,10 @@ function placeBlock(ctx: Ctx, p: Place): { sections: Section[]; sentence: string
   return { sections, sentence: sv.line, faq: { question: sv.served ? `Does ${brand.name} work in ${p.name}?` : `Is ${brand.name} available in ${p.name}?`, answer: sv.line }, facts: rows.length + 1 };
 }
 
+/** "What should I know about condos?", "How does it work with parking?", "What should I know about studio apartments?" */
+const ask = (fam: Family | undefined, sel: Item[], it: Item): string => (/^(for|by|in|with|on|at|from|to|near|without|that)\b/.test(it.text) ? `How does it work ${it.text}?`
+  : `What should I know about ${fam?.slug === 'stays' && it !== sel[0] ? `${it.text} ${sel[0]!.text}` : it.text}?`);
+
 function build(ctx: Ctx): GridPage {
   const { brand, kind, fam, sel, group, uc, place, basePath, alias } = ctx;
   const phrase = kind === 'family' ? fam!.phrase(sel) : `${sel[0]!.text} or ${sel[1]!.text}`;
@@ -99,7 +103,7 @@ function build(ctx: Ctx): GridPage {
     `${cap(subject)}${place ? ` in ${placeLabel(place)}` : ''}${uc ? ` for ${uc.audience}` : ''}: ${sel.map((i) => i.blurb).filter(Boolean).slice(0, 2).join(' ')}`, ucLead + (pb ? pb.sentence : brand.about)
   ].join(' '), 700);
   if (alias) faqs.push({ question: `Is ${alias.text} the same as ${alias.item.name.toLowerCase()}?`, answer: `Yes. ${cap(alias.text)} is another name for ${alias.item.name.toLowerCase()}. ${alias.item.blurb}` });
-  for (const it of sel) { if (!it.blurb) continue; sections.push({ h: cap(it.name), p: [it.blurb], ul: it.tips.length ? it.tips : undefined }); facts += 1 + it.tips.length + it.facts.length; faqs.push({ question: `What should I know about ${it.text}?`, answer: `${it.blurb}${it.tips[0] ? ` ${it.tips[0]}` : ''}` }); }
+  for (const it of sel) { if (!it.blurb) continue; sections.push({ h: cap(it.name), p: [it.blurb], ul: it.tips.length ? it.tips : undefined }); facts += 1 + it.tips.length + it.facts.length; faqs.push({ question: ask(fam, sel, it), answer: `${it.blurb}${it.tips[0] ? ` ${it.tips[0]}` : ''}` }); }
   if (uc) { sections.push({ h: `Planning this for ${uc.audience}`, p: [uc.blurb], ul: uc.tips }); facts += 1 + uc.tips.length; faqs.push({ question: `Is this a good fit for ${uc.audience}?`, answer: `${uc.blurb} ${uc.tips[0] ?? ''}`.trim() }); }
   if (pb) { sections.push(...pb.sections); faqs.push(pb.faq); facts += pb.facts; }
   let table: GridPage['table'];

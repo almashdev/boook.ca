@@ -63,7 +63,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
         l.is_sample ? null : product(SITE, { name: l.title, path: `/book/${l.slug}`, description: l.description, images: l.images, priceCents: l.price_cents, currency: 'CAD', inStock: l.available, rating: rated })]} />
       <div className="container mx-auto px-6">
         <nav aria-label="Breadcrumb" className="text-sm text-gray-600 mb-6"><Link href="/" className="hover:text-[#0A0A0A]">Home</Link> / <Link href="/book" className="hover:text-[#0A0A0A]">Book</Link> / <span className="text-[#0A0A0A]">{l.title}</span></nav>
-        {l.is_sample && <p className="mb-6 bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-4 text-sm"><strong>Sample listing.</strong> This shows the kind of place we arrange, with a stock photo. Ask about it and we match you with a real place like it.</p>}
+        {l.is_sample && <p className="mb-6 bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-4 text-sm"><strong>Sample listing.</strong> This shows the kind of listing we arrange, with a stock photo. Ask about it and we match you with a real one like it.</p>}
         <div className="grid lg:grid-cols-[1.4fr_1fr] gap-10">
           <div>
             <Gallery images={l.images} alt={l.is_sample ? `${l.title}, sample photo` : l.title} />
@@ -93,10 +93,10 @@ export default async function ListingPage({ params, searchParams }: Props) {
           <aside className="lg:sticky lg:top-24 self-start border border-gray-200">
             <div className="p-6 border-b border-gray-100">
               <p className="text-2xl font-bold text-[#0A0A0A]">{dollars(l.price_cents)} <span className="text-base font-normal text-gray-600">/ {unitLabel(l.price_unit)}</span></p>
-              <p className="text-sm text-gray-600">{l.is_sample ? 'Typical price for a place like this' : 'Send a request. Nothing is charged at this step.'}</p>
+              <p className="text-sm text-gray-600">{l.is_sample ? 'Typical price for one like this' : 'Send a request. Nothing is charged at this step.'}</p>
             </div>
             <RequestForm listing={{ slug: l.slug, title: l.title, price_cents: l.price_cents, price_unit: l.price_unit, max_guests: l.max_guests, is_sample: l.is_sample, taken: l.taken, min_nights: l.min_nights }} dateFrom={dated ? want.from : ''} dateTo={dated ? want.to : ''} guests={Math.min(want.guests, l.max_guests)} />
-            <LineButtons className="p-6 pt-0" label={false} />
+            <LineButtons className="px-4 sm:px-6 pb-6 *:grow *:text-center" label={false} />
             {l.category === 'property' && !l.is_sample && (
               <section aria-labelledby="qr-h" className="mt-6 border-t border-gray-100 p-6" data-testid="listing-qr">
                 <h2 id="qr-h" className="text-base font-bold text-[#0A0A0A] mb-2">Add more to your stay</h2>
@@ -106,7 +106,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
             )}
           </aside>
         </div>
-        {similar.length > 0 && <section aria-labelledby="similar-h" className="mt-12"><h2 id="similar-h" className="text-2xl font-bold text-[#0A0A0A] mb-4">Similar places</h2>
+        {similar.length > 0 && <section aria-labelledby="similar-h" className="mt-12"><h2 id="similar-h" className="text-2xl font-bold text-[#0A0A0A] mb-4">You may also like</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">{similar.map((x) => <PlaceCard key={x.slug} l={toCard(x)} level="h3" />)}</div></section>}
       </div>
     </div>

@@ -46,7 +46,7 @@ export function FlowsBookList(p: { from?: string; to?: string; guests?: string; 
     <View style={{ gap: space.m, paddingBottom: space.m }}>
       <H1>Book an experience</H1>
       <P quiet>Properties, vehicles, boats, clubs, and events across the GTA.</P>
-      {d?.has_samples ? <P quiet>Listings marked Sample show the kind of place we arrange. Ask about one and we match you with a real one.</P> : null}
+      {d?.has_samples ? <P quiet>Listings marked Sample show the kind of listing we arrange. Ask about one and we match you with a real one.</P> : null}
       <Button kind="quiet" title="Saved places" onPress={() => go('/saved')} />
       {q !== null ? <Field label="Search places" value={q} onChangeText={setQ} autoFocus returnKeyType="search" /> : null}
       <View style={{ flexDirection: 'row', gap: space.m }}>

@@ -25,9 +25,9 @@ export default async function OwnerGuide({ params, searchParams }: { params: Pro
       <Box title="What guests need to know"><GuideForm g={g} action={houseGuideSave} back={`/owner/properties/${id}/guide`} field={field} button={btn} />
         {g.guide && <p className="text-sm text-gray-600 mt-3">Last saved {torontoDay(g.guide.updated_at)} by {g.guide.updated_by === 'owner' ? 'you' : 'our team'}.</p>}</Box>
       <Box title="The code for the property"><p className="text-sm text-gray-700 mb-3">Print this sign and leave it inside. The code opens the guide only for the guest who is staying, signed in. Nothing secret is on the sign.</p>
-        <div className="w-fit border border-gray-300 p-2 mb-3" dangerouslySetInnerHTML={{ __html: svg }} /><PrintButton /></Box>
+        <div className="w-fit max-w-full border border-gray-300 p-2 mb-3 [&_svg]:max-w-full [&_svg]:h-auto" dangerouslySetInnerHTML={{ __html: svg }} /><PrintButton /></Box>
     </OwnerPage></div>
-    <div className="hidden print:block text-center p-8"><h1 className="text-4xl font-bold mb-2">Welcome</h1><p className="text-xl mb-6">Scan for wifi, heating, garbage day and more.</p><div className="mx-auto w-fit" dangerouslySetInnerHTML={{ __html: svg }} />
+    <div className="hidden print:block text-center p-8"><p className="text-4xl font-bold mb-2">Welcome</p><p className="text-xl mb-6">Scan for wifi, heating, garbage day and more.</p><div className="mx-auto w-fit" dangerouslySetInnerHTML={{ __html: svg }} />
       <p className="mt-6 text-lg">Sign in with the email address you booked with.</p><p className="mt-2 text-sm">{g.listing}, with BOOOK</p></div>
   </>);
 }
