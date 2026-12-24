@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { clock12 } from '../../../lib/dates.ts';
 import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block } from './doc.ts';
 import { A, chips, day, doc, fin, link, money, nv, UUID, type Page } from './pages.ts';
 
@@ -13,19 +14,21 @@ export const PAGE_B: Record<string, Page> = {
   '/staff/calendar': {
     reads: (c) => {
       const from = day.test(c.q.from ?? '') ? c.q.from! : iso(new Date()); const listing = UUID.test(c.q.listing ?? '') ? c.q.listing! : undefined;
-      return [{ key: 'c', name: 'calendar', p: { from, to: addDays(from, 42), ...(listing ? { listing } : {}) } }, ...(day.test(c.q.in ?? '') && day.test(c.q.out ?? '') ? [{ key: 'a', name: 'availability', p: { from: c.q.in, to: c.q.out }, soft: null }] : [])];
+      return [{ key: 'c', name: 'calendar', p: { from, to: addDays(from, 42), ...(listing ? { listing } : {}) } }, { key: 'o', name: 'occupancy', soft: null }, ...(day.test(c.q.in ?? '') && day.test(c.q.out ?? '') ? [{ key: 'a', name: 'availability', p: { from: c.q.in, to: c.q.out }, soft: null }] : [])];
     },
     build: (c, d) => {
       const from = d.c.from as string; const listing = UUID.test(c.q.listing ?? '') ? c.q.listing! : null; const q = listing ? `&listing=${listing}` : '';
       const days = Array.from({ length: 42 }, (_, i) => addDays(from, i));
-      return doc('/staff/calendar', 'Calendar', { lead: `${from} to ${d.c.to}. Gold: open request. Black: confirmed stay. Grey: block. Red outline: clash.` },
+      return doc('/staff/calendar', 'Calendar', { lead: `${from} to ${d.c.to}. Gold: open request. Black: stay. Grey: block. Red outline: clash.` },
         chips([{ label: 'Earlier', go: `/staff/calendar?from=${addDays(from, -28)}${q}` }, { label: 'Later', go: `/staff/calendar?from=${addDays(from, 28)}${q}` }, ...(listing ? [{ label: 'All places', go: `/staff/calendar?from=${from}` }] : [])]),
+        d.o ? card(`Today, ${d.o.day}`, { t: 'stats', items: [{ k: 'Check-ins', v: String(d.o.arrivals.length), go: '/staff/now' }, { k: 'Check-outs', v: String(d.o.departures.length), go: '/staff/now' }, { k: 'In house', v: String(d.o.in_house.length), go: '/staff/now' }, { k: 'Free tonight', v: `${d.o.free.length} of ${d.o.places}` }] },
+          d.o.free.length ? text(`Free tonight: ${(d.o.free as J[]).map((x) => x.place).join(', ')}.`, true) : null) : null,
         card('Which places are free', form([f('in', 'Check-in', 'date', { required: true, value: c.q.in ?? '' }), f('out', 'Check-out', 'date', { required: true, value: c.q.out ?? '' })], { do: 'go:/staff/calendar', label: 'Show', p: { from } }),
           d.a ? list('', (d.a as J[]).map((x) => ({ key: x.id, title: x.title, sub: x.free ? 'Free' : `Not free: ${WHY[x.reason ?? ''] ?? x.reason}${x.next_free ? `, free next from ${x.next_free}` : ', not in the next 120 days'}`, badges: x.free ? [badge('Free', 'dark')] : [] }))) : null),
         d.c.listings.length === 0 ? text('The calendar shows real listings. Add the first one in Admin, Listings.', true) : null,
         ...(d.c.listings as J[]).map((l): Block => card(l.title, { t: 'nights', days, rows: [{ key: l.id, title: `Nights for ${l.title}: ${l.stays.length} stays, ${l.blocks.length} blocks`, cells: days.map((x) => {
           const stays = l.stays.filter((s: J) => s.from <= x && x < s.to); const stay = stays[0]; const block = l.blocks.find((b: J) => b.from <= x && x < b.to);
-          return ((stay && block) || stay?.clash || stays.length > 1 ? 'clash' : stay ? (stay.status === 'confirmed' ? 'confirmed' : 'stay') : block ? 'block' : '') as '' | 'stay' | 'confirmed' | 'block' | 'clash'; }) }] },
+          return ((stay && block) || stay?.clash || stays.length > 1 ? 'clash' : stay ? (['confirmed', 'checked_in', 'checked_out', 'completed'].includes(stay.status) ? 'confirmed' : 'stay') : block ? 'block' : '') as '' | 'stay' | 'confirmed' | 'block' | 'clash'; }) }] },
           list('', [...l.stays.map((s: J) => ({ key: s.id, title: `${s.number} ${words(s.status)}, ${s.from} to ${s.to}${s.clash ? ' (clash)' : ''}`, go: `/staff/requests/${s.id}` })),
             ...l.blocks.map((b: J) => ({ key: b.id, title: `Block: ${b.reason}, ${b.from} to ${b.to}`, acts: [A('block_remove', 'Remove block', { id: b.id }, { tone: 'quiet', confirm: 'Remove this block?' })] }))]),
           form([f('from', 'First night', 'date', { required: true }), f('to', 'Free again on', 'date', { required: true }), f('reason', 'Reason', 'text', { max: 200, hint: 'Owner stay, deep clean, held for a guest' })], A('block_add', 'Block nights', { listing_id: l.id })))));
@@ -101,7 +104,7 @@ export const PAGE_B: Record<string, Page> = {
     reads: (c) => [{ key: 't', name: 'turnover', p: { id: c.id } }],
     build: (_c, d) => {
       const t = d.t; const id = t.id; const ticked = t.checklist.filter((x: J) => x.done).length; const checkouts = t.photos.filter((p: J) => p.kind === 'checkout_photo').length;
-      return doc(`/staff/turnovers/${id}`, t.listing, { lead: `${t.location}. Ready by ${when(t.due_at)}. Guests of ${t.number} leave on ${t.check_out} by ${t.check_out_time}.`, badges: [badge(words(t.status), t.status === 'started' ? 'gold' : t.status === 'done' ? 'dark' : 'plain')] },
+      return doc(`/staff/turnovers/${id}`, t.listing, { lead: `${t.location}. Ready by ${when(t.due_at)}. Guests of ${t.number} leave on ${t.check_out} by ${clock12(t.check_out_time)}.`, badges: [badge(words(t.status), t.status === 'started' ? 'gold' : t.status === 'done' ? 'dark' : 'plain')] },
         card('Getting in', kv([['Address', t.address], ['Access code', t.access_code], ['How to get in', t.access_notes], ['Crew', t.assignee ?? 'Nobody yet']]), t.role !== 'crew' ? link(`Open the stay ${t.number}`, `/staff/requests/${t.booking_id}`) : null),
         t.crew && t.status !== 'done' ? card('Give the job', form([f('staff_id', 'Crew', 'select', { options: [{ value: '', label: 'Nobody' }, ...t.crew.map((x: J) => ({ value: x.id, label: x.name }))], value: t.assignee_staff_id ?? '' })], A('turnover_assign', 'Save', { id }, { tone: 'quiet' })), text('The crew member gets an email with the place and the time.', true)) : null,
         t.status === 'open' ? card('Start', acts(A('turnover_start', 'Start the turnover', { id })), text('Start once the guests have left. It checks the stay out if nobody has yet.', true)) : null,

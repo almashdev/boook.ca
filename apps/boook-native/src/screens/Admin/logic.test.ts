@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adjustOk, auditLine, dollars, feedUrlOk, filterListings, healCounts, healSections, healthFacts, kpiShow, kpiTarget, listingBody, listingForm, listingLead, matches, optionsOk, passPctOk, payTermLine, scenesText, settingJsonError, slideLines, taxBody, taxCodeOk, termsOk, weekBefore, when, words, crawlerVerdict } from './logic.ts';
+import { adjustOk, auditLine, dollars, feedUrlOk, filterListings, healCounts, healSections, healthFacts, kpiShow, kpiTarget, listingBody, listingForm, listingLead, matches, optionsOk, passPctOk, payTermLine, scenesText, settingPart, settingStart, settingTick, slideLines, taxBody, taxCodeOk, termsOk, weekBefore, when, words, crawlerVerdict } from './logic.ts';
 import { ADMIN_LINKS, ADMIN_PAGES, adminTabs } from './pages.ts';
 import { createAdminApi } from '../../api-admin.ts';
 
@@ -35,8 +35,10 @@ test('the listing form fills as the site does and posts the same fields', () => 
 });
 test('feed addresses must be https', () => { assert.ok(feedUrlOk('https://x.test/a.ics')); assert.ok(!feedUrlOk('http://x.test/a.ics')); assert.ok(!feedUrlOk('')); });
 test('a setting must be JSON, with the site\'s own message', () => {
-  assert.equal(settingJsonError('fee', '{"a":1}'), null); assert.equal(settingJsonError('fee', '12'), null);
-  assert.equal(settingJsonError('fee', 'abc'), 'fee: the value must be valid JSON (text goes in "quotes").');
+  const cs = [{ name: 'v.0.a', label: 'A', kind: 'text' as const, value: 'x', group: 'Step 1', row: 0 }, { name: 'v.0.b', label: 'B', kind: 'switch' as const, value: true, group: 'Step 1', row: 0 }, { name: 'v.1.a', label: 'A', kind: 'text' as const, value: '', group: 'Add a step', row: 1 }, { name: 'v.2.a', label: 'A', kind: 'text' as const, value: '', group: 'Add a step', row: 2 }];
+  assert.deepEqual(settingStart(cs), { 'v.0.a': 'x', 'v.0.b': true, 'v.1.a': '', 'v.2.a': '' });
+  assert.deepEqual(cs.map((_, i) => settingPart(cs, i)), ['Step 1', null, 'Add a step', 'Add a step']);
+  assert.deepEqual(settingTick(['a'], 'b'), ['a', 'b']); assert.deepEqual(settingTick(['a', 'b'], 'a'), ['b']);
 });
 test('audit lines and health facts use the site\'s words', () => {
   assert.deepEqual(auditLine({ action: 'setting_set', subject: 'setting', target: '1234567890', via: 'portal', actor: 'Gina', at: '2026-11-08T20:05:00Z' }), { title: 'Gina: setting set', detail: 'setting, 12345678, portal, Nov 8, 2026, 3:05 p.m.' });

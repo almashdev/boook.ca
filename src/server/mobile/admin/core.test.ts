@@ -8,7 +8,7 @@ function setup(staff: StaffLike | null) {
   const seen: Seen[] = [], rpcs: Array<{ fn: string; args?: Record<string, unknown> }> = [], forms: Array<{ op: string; f: FormData }> = [];
   const d: AdminDeps = {
     staff: async () => staff,
-    door: async <T,>(_s: StaffLike, call: string, name: string, p?: Record<string, unknown>) => { seen.push({ call, name, p }); return (name === 'listing' ? { listing: { id: 'x' }, cities: [], areas: [], types: [] } : { id: 'new-id' }) as T; },
+    door: async <T,>(_s: StaffLike, call: string, name: string, p?: Record<string, unknown>) => { seen.push({ call, name, p }); return (name === 'settings' ? [{ key: 'fee', value: { on: true, limit_cents: 500 }, label: 'Fee', is_public: false }] : name === 'listing' ? { listing: { id: 'x' }, cities: [], areas: [], types: [] } : { id: 'new-id' }) as T; },
     rpc: async <T,>(fn: string, args?: Record<string, unknown>) => { rpcs.push({ fn, args }); return {} as T; },
     cacheStats: () => ({ memory: 1 }),
     deck: () => ({ deck: { slides: [] }, updates: [] }),
@@ -85,7 +85,7 @@ test('a listing: bad ids are 404, new is allowed, feeds and owners come with it'
 test('writes call the same door name and call type as the site action, and ignore any person in the body', async () => {
   const site: Record<string, string> = {
     'POST /admin/listings/save': 'admin_do:listing_save', 'POST /admin/listings/owner': 'admin_do:listing_owner', 'POST /admin/listings/feeds/add': 'staff_do:feed_add', 'POST /admin/listings/feeds/remove': 'staff_do:feed_remove',
-    'POST /admin/settings/set': 'admin_do:setting_set', 'POST /admin/staff/pay': 'admin_do:staff_pay_set', 'POST /admin/taxes/save': 'admin_do:tax_save', 'POST /admin/terms/publish': 'admin_do:terms_publish',
+    'POST /admin/staff/pay': 'admin_do:staff_pay_set', 'POST /admin/taxes/save': 'admin_do:tax_save', 'POST /admin/terms/publish': 'admin_do:terms_publish',
     'POST /admin/rewards/tier': 'admin_do:rewards_tier', 'POST /admin/rewards/action': 'admin_do:rewards_action', 'POST /admin/rewards/adjust': 'admin_do:rewards_adjust',
     'POST /admin/payouts/switch': 'admin_do:payout_switch', 'POST /admin/payouts/bank-verify': 'admin_do:payout_bank_verify', 'POST /admin/payouts/approve': 'admin_do:payout_approve',
     'POST /admin/seo/city': 'admin_do:city_set', 'POST /admin/seo/facts': 'admin_do:place_facts', 'POST /admin/seo/disconnect': 'admin_do:gsc_disconnect',
@@ -107,14 +107,20 @@ test('listing save reads booleans like the form: only an on switch is true', asy
   const p = seen[0]!.p!;
   assert.equal(p.title, 'Loft'); assert.equal(p.price, '120'); assert.equal(p.available, true); assert.equal(p.is_sample, false); assert.equal(p.featured, false);
 });
-test('a setting must be JSON, as on the site, and nothing is saved otherwise', async () => {
+test('a setting is read from its controls, as on the site; a wrong value saves nothing; an older app still sends JSON', async () => {
   const { h, seen } = setup({ id: 'a1', role: 'admin' });
-  const bad = await h['POST /admin/settings/set']!(post('/admin/settings/set', { key: 'fee', value: 'text without quotes' }));
-  assert.equal(bad.status, 400);
-  assert.match(((await bad.json()) as { error: string }).error, /valid JSON/);
-  assert.equal(seen.length, 0);
-  await h['POST /admin/settings/set']!(post('/admin/settings/set', { key: 'fee', value: '{"a":1}' }));
-  assert.deepEqual(seen[0]!.p, { key: 'fee', value: { a: 1 } });
+  const page = (await (await h['GET /admin/settings']!(get('/admin/settings'))).json()) as { data: { rows: Array<{ form: { controls: Array<{ name: string; kind: string; value: unknown }> } }> } };
+  assert.deepEqual(page.data.rows[0]!.form.controls.map((c) => [c.name, c.kind, c.value]), [['v.on', 'switch', true], ['v.limit_cents', 'money', '5.00']]);
+  seen.length = 0;
+  const set = (body: unknown) => h['POST /admin/settings/set']!(post('/admin/settings/set', body));
+  const bad = await set({ key: 'fee', fields: { 'v.on': true, 'v.limit_cents': 'lots' } });
+  assert.equal(bad.status, 400); assert.match(((await bad.json()) as { error: string }).error, /write a number/);
+  assert.equal((await set({ key: 'nope', fields: {} })).status, 400); assert.equal((await set({ key: 'fee', value: 'no quotes' })).status, 400);
+  assert.ok(!seen.some((x) => x.name === 'setting_set'));
+  await set({ key: 'fee', fields: { 'v.on': false, 'v.limit_cents': '7.50' } });
+  assert.deepEqual(seen.pop(), { call: 'admin_do', name: 'setting_set', p: { key: 'fee', value: { on: false, limit_cents: 750 } } });
+  await set({ key: 'fee', value: '{"a":1}' });
+  assert.deepEqual(seen.pop()!.p, { key: 'fee', value: { a: 1 } });
 });
 test('rewards and payouts: numbers and switches read as the site reads them', async () => {
   const { h, seen } = setup({ id: 'a1', role: 'admin' });

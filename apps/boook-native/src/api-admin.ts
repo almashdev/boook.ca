@@ -1,5 +1,6 @@
 // Typed calls for the admin slice on the kit client (server: src/server/mobile/admin.ts). Pure TypeScript, no React
 // Native import. Shapes are the ones the site's /admin pages read through the database door.
+import type { SettingForm } from '../../../src/lib/settings-form';
 import { query, seg, type Answer } from '@almash/kit/native-app/api-core';
 import type { ReplyChannelRow } from '@almash/kit/reply-watch/model';
 import type { LensOverview } from './screens/Admin/AdminLens';
@@ -28,7 +29,7 @@ export interface Seo { facts: Array<{ slug: string; name: string; population: nu
 export interface Gsc { link: { status: string; account_email: string | null; property: string | null; last_sync_at: string | null; last_error: string | null; window_start: string | null; window_end: string | null; clicks: number; impressions: number; ctr: number | null; position: number | null; sitemap_at: string | null; inspected_last: number }; vault: boolean;
   pages: Array<{ path: string; clicks: number; impressions: number; ctr: number | null; position: number | null }>; queries: Array<{ query: string; page: string; clicks: number; impressions: number; position: number | null }>; coverage: Record<string, number>; not_indexed: Array<{ path: string; state: string; inspected_at: string }>; rewrite: Array<{ path: string; reason: string; impressions: number; position: number | null; queries: Array<{ query: string }> }> }
 export interface SeoPage { seo: Seo; gsc: Gsc }
-export interface Setting { key: string; value: unknown; label: string; is_public: boolean; updated_at: string }
+export interface Setting { key: string; value: unknown; label: string; is_public: boolean; updated_at: string; form: SettingForm }
 export interface EmailRule { template: string; label: string | null; default: 'now' | 'digest' | 'off'; mine: 'now' | 'digest' | 'off' | null; locked: boolean }
 export interface SettingsPage { rows: Setting[]; email_rules: EmailRule[] }
 export interface StaffRow { id: string; name: string; role: string; owner: boolean; active: boolean; last_sign_in_at: string | null }
@@ -84,7 +85,7 @@ export function createAdminApi(c: Client, up?: Upload) {
     gscConnect: () => c.post<{ url: string }>(`${A}/seo/connect`, {}),
     gscDisconnect: () => c.post<Msg>(`${A}/seo/disconnect`, {}),
     settings: () => c.get<SettingsPage>(`${A}/settings`),
-    setSetting: (key: string, value: string) => c.post<Msg>(`${A}/settings/set`, { key, value }),
+    setSetting: (key: string, fields: Record<string, string | boolean | string[]>) => c.post<Msg>(`${A}/settings/set`, { key, fields }),
     setEmailRule: (template: string, mode: string) => c.post<Msg>(`${A}/settings/email-rule`, { template, mode }),
     staff: () => c.get<StaffPage>(`${A}/staff`),
     savePay: (b: Record<string, string>) => c.post<Msg>(`${A}/staff/pay`, b),

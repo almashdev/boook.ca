@@ -2,6 +2,7 @@
 // (src/server/mobile/admin.ts wires the real ones). Every handler asks for an Admin first; every read and write goes
 // through the same door names as the site's /admin pages and actions (src/server/actions/staff.ts and heal.ts).
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
+import { readSetting, settingForm, type SettingRow } from '../../../lib/settings-form.ts';
 
 export type StaffLike = { id: string; role: string; aal?: string };
 type Code = 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app';
@@ -72,9 +73,6 @@ export const WRITES: Record<string, Write> = {
   'POST /admin/listings/owner': { call: 'admin_do', name: 'listing_owner', params: (b) => pick(b, ['listing_id', 'owner_id']) },
   'POST /admin/listings/feeds/add': { call: 'staff_do', name: 'feed_add', params: (b) => pick(b, ['listing_id', 'name', 'url']) },
   'POST /admin/listings/feeds/remove': { call: 'staff_do', name: 'feed_remove', params: (b) => pick(b, ['id']) },
-  'POST /admin/settings/set': { call: 'admin_do', name: 'setting_set', params: (b) => {
-    try { return { key: s(b, 'key'), value: JSON.parse(s(b, 'value')) }; } catch { return `${s(b, 'key')}: the value must be valid JSON (text goes in "quotes").`; }
-  } },
   'POST /admin/staff/pay': { call: 'admin_do', name: 'staff_pay_set', params: (b) => pick(b, ['staff_id', 'salary', 'hourly', 'currency', 'commission_pct', 'reason']) },
   'POST /admin/taxes/save': { call: 'admin_do', name: 'tax_save', params: (b) => ({ ...pick(b, ['id', 'city_id', 'code', 'label', 'rate', 'base', 'max_nights']), active: on(b, 'active') }) },
   'POST /admin/terms/publish': { call: 'admin_do', name: 'terms_publish', params: (b) => pick(b, ['audience', 'url', 'title', 'summary']) },
@@ -125,7 +123,21 @@ export function makeAdminHandlers(d: AdminDeps): Record<string, AdminHandler> {
     'GET /admin/health': admin(async (_c, st) => { const [health, stuck] = await Promise.all([d.door(st, 'admin_read', 'health'), d.door(st, 'admin_read', 'help_stuck')]); return ok({ health, stuck, cache: d.cacheStats() }); }),
     'GET /admin/kpis': admin(async (c, st) => { const w = c.url.searchParams.get('week') ?? ''; return ok(await d.door(st, 'admin_read', 'kpis', { week: /^\d{4}-\d{2}-\d{2}$/.test(w) ? w : '' })); }),
     'GET /admin/seo': admin(async (_c, st) => { const [seo, gsc] = await Promise.all([d.door(st, 'admin_read', 'seo'), d.door(st, 'admin_read', 'gsc')]); return ok({ seo, gsc }); }),
-    'GET /admin/settings': admin(async (_c, st) => { const [rows, email_rules] = await Promise.all([d.door(st, 'admin_read', 'settings'), d.rpc('admin_email_rules_read', { p_by: st.id })]); return ok({ rows, email_rules }); }),
+    'GET /admin/settings': admin(async (_c, st) => { const [rows, email_rules] = await Promise.all([d.door(st, 'admin_read', 'settings'), d.rpc('admin_email_rules_read', { p_by: st.id })]); return ok({ rows: (rows as SettingRow[]).map((r) => ({ ...r, form: settingForm(r) })), email_rules }); }),
+    // the same controls and the same reading as the site (lib/settings-form.ts); `value` in JSON is what app versions before this one send
+    'POST /admin/settings/set': admin(async (c, st) => {
+      const b = await readBody(c.req), key = s(b, 'key');
+      const row = (await d.door<SettingRow[]>(st, 'admin_read', 'settings')).find((r) => r.key === key);
+      if (!row) return refuse('bad_request', 'That setting does not exist.', 400);
+      let value: unknown;
+      if (b.fields && typeof b.fields === 'object') {
+        const fields = b.fields as Record<string, string | boolean | string[]>;
+        const got = readSetting(row, (name) => fields[name]);
+        if ('error' in got) return refuse('bad_request', got.error, 400);
+        value = got.value;
+      } else { try { value = JSON.parse(s(b, 'value')); } catch { return refuse('bad_request', 'Update the app to change this setting.', 400); } }
+      return ok(await d.door(st, 'admin_do', 'setting_set', { key, value }));
+    }),
     'GET /admin/listings/:id': admin(async (c, st) => {
       const id = c.id ?? '';
       const isNew = id === 'new';
