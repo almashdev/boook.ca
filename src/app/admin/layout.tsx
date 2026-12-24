@@ -7,5 +7,5 @@ export const metadata = { title: 'BOOOK admin', robots: { index: false, follow: 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const path = (await headers()).get('x-path') ?? '/admin';
   const staff = await requireAdmin(path);
-  return <Shell role={staff.role} current={path}><StaffTerms staff={staff} back={path} />{children}</Shell>;
+  return <Shell role={staff.role}><StaffTerms staff={staff} back={path} />{children}</Shell>;
 }

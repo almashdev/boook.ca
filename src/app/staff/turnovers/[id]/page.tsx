@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when, words } from '@/features/portal/ui';
 import { maintAdd, turnoverAssign, turnoverCheck, turnoverDone, turnoverStart } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
+import { clock12, day } from '@/lib/dates';
 
 type Detail = { id: string; status: string; due_at: string; checklist: Array<{ item: string; done: boolean; charge?: string; problem?: boolean; note?: string }>; damage_found: boolean; notes: string | null; started_at: string | null; done_at: string | null;
   assignee_staff_id: string | null; assignee: string | null; booking_id: string; number: string; booking_status: string; check_out: string; check_out_time: string; listing: string; location: string;
@@ -20,7 +21,7 @@ export default async function TurnoverPage({ params, searchParams }: { params: P
   const ticked = t.checklist.filter((c) => c.done).length;
   const checkouts = t.photos.filter((p) => p.kind === 'checkout_photo').length;
   return (<>
-    <Head title={t.listing} lead={`${t.location}. Ready by ${when(t.due_at)}. Guests of ${t.number} leave on ${t.check_out} by ${t.check_out_time}.`}><Badge tone={t.status === 'started' ? 'gold' : t.status === 'done' ? 'dark' : 'plain'}>{words(t.status)}</Badge></Head>
+    <Head title={t.listing} lead={`${t.location}. Guests of ${t.number} leave ${day(t.check_out)}, ${clock12(t.check_out_time)} Ready by ${when(t.due_at)}`}><Badge tone={t.status === 'started' ? 'gold' : t.status === 'done' ? 'dark' : 'plain'}>{words(t.status)}</Badge></Head>
     <Flash sp={await searchParams} />
     <Card title="Getting in">
       <dl className="text-sm divide-y divide-[var(--line)]">{([['Address', t.address], ['Access code', t.access_code], ['How to get in', t.access_notes], ['Crew', t.assignee ?? 'Nobody yet']] as Array<[string, string | null]>)

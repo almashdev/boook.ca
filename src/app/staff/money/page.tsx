@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Badge, Card, Empty, Head, Table, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { door, requireStaff } from '@/server/session';
@@ -10,7 +9,6 @@ const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', r
 // Payments view (Finance and Admin). Deposit holds are listed, and are never part of the money received.
 export default async function MoneyPage() {
   const staff = await requireStaff('/staff/money');
-  if (staff.role !== 'finance' && staff.role !== 'admin') redirect('/staff');
   const m = await door<Money>(staff, 'staff_read', 'money');
   return (<>
     <Head title="Money" lead="Payments, refunds and deposit holds, newest first. A hold is not money received." />

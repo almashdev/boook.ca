@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Badge, btn2, Card, Empty, Flash, Head, input, Table, when } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { statementBuild } from '@/server/actions/staff';
@@ -11,7 +10,6 @@ const amt = (c: number) => (c < 0 ? `-${dollars(-c, true)}` : dollars(c, true));
 // and sent here, which queues its payout.
 export default async function Statements({ searchParams }: { searchParams: Promise<{ period?: string; error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/statements');
-  if (staff.role !== 'finance' && staff.role !== 'admin') redirect('/staff');
   const sp = await searchParams;
   const period = /^\d{4}-\d{2}-01$/.test(sp.period ?? '') ? sp.period : undefined;
   const d = await door<List>(staff, 'staff_read', 'statements', period ? { period } : {});

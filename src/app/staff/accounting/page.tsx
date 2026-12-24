@@ -4,6 +4,8 @@ import { DbRefusal } from '@/lib/db/repo';
 import { VIEWS, isDay, isView, ledgerTables } from '@/features/staff/ledger';
 import { ledgerEntry, ledgerPeriod } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
+import { day } from '@/lib/dates';
+import { monthName } from '@/lib/clock';
 
 // Accounting (the in-house ledger, @almash/ledger): every money event is posted as a balanced entry within a minute,
 // once. Finance and Admin read the trial balance, P&L, balance sheet, general ledger, GST/HST return and payouts owed,
@@ -52,9 +54,9 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
       <Card title="Close a month">
         <p className="text-sm text-[var(--text-2)] mb-3">A closed month takes no manual entries; anything posted for it lands on the first open day after. Close a month once the bank and card statements match.</p>
         <form action={ledgerPeriod} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="back" value={back} /><label className="text-sm">Month (any day in it)<input type="date" name="month" required className={input} /></label><button className={btn2}>Close the month</button></form>
-        {periods.length > 0 && <ul className="text-sm mt-3">{periods.map((p) => <li key={p.month}>{String(p.month).slice(0, 7)} closed {String(p.closed_at).slice(0, 10)}{p.by ? ` by ${p.by}` : ''}</li>)}</ul>}
+        {periods.length > 0 && <ul className="text-sm mt-3">{periods.map((p) => <li key={p.month}>{monthName(String(p.month))} closed {day(String(p.closed_at))}{p.by ? ` by ${p.by}` : ''}</li>)}</ul>}
         {st.role === 'admin' && periods.length ? <form action={ledgerPeriod} className="flex flex-wrap gap-2 items-end mt-3"><input type="hidden" name="action" value="reopen" /><input type="hidden" name="back" value={back} />
-          <label className="text-sm">Reopen<select name="month" className={input}>{periods.map((p) => <option key={p.month} value={p.month}>{String(p.month).slice(0, 7)}</option>)}</select></label><button className={btn2}>Reopen</button></form> : null}
+          <label className="text-sm">Reopen<select name="month" className={input}>{periods.map((p) => <option key={p.month} value={p.month}>{monthName(String(p.month))}</option>)}</select></label><button className={btn2}>Reopen</button></form> : null}
       </Card></> : null}
   </>);
 }

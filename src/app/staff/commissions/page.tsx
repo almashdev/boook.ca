@@ -1,8 +1,8 @@
-import { redirect } from 'next/navigation';
 import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { commissionApprove, commissionPay } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
+import { monthName } from '@/lib/clock';
 
 type Row = { id: string; staff_id: string; staff: string; number: string; listing: string; check_out: string; kind: string; nights: number; base_cents: number; bps: number; amount_cents: number; status: string; paid_method: string | null; paid_ref: string | null };
 type Person = { staff_id: string; name: string; nights: number | null; accrued: number | null; approved: number | null; paid: number | null };
@@ -12,7 +12,6 @@ type Data = { month: string; ended: boolean; rows: Row[]; people: Person[] };
 // payment made outside the pay run. Everything else is on the pay run.
 export default async function Commissions({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; month?: string }> }) {
   const staff = await requireStaff('/staff/commissions');
-  if (!['admin', 'finance'].includes(staff.role)) redirect('/staff');
   const sp = await searchParams;
   const month = sp.month && /^\d{4}-\d{2}(-\d{2})?$/.test(sp.month) ? sp.month.slice(0, 7) + '-01' : '';
   const d = await door<Data>(staff, 'staff_read', 'commissions', { month });
@@ -23,7 +22,7 @@ export default async function Commissions({ searchParams }: { searchParams: Prom
   return (<>
     <Head title="Commissions" lead="Sales earn on the nights of completed stays paid in full, by the month's tier. Support, operations, finance and crews are thanked in Helped instead." />
     <Flash sp={sp} />
-    <p className="text-sm mb-3"><a className="underline" href={`/staff/commissions?month=${prev.toISOString().slice(0, 10)}`}>Earlier month</a> · <strong>{d.month.slice(0, 7)}</strong> · <a className="underline" href={`/staff/commissions?month=${next.toISOString().slice(0, 10)}`}>Later month</a></p>
+    <p className="text-sm mb-3"><a className="underline" href={`/staff/commissions?month=${prev.toISOString().slice(0, 10)}`}>Earlier month</a> · <strong>{monthName(d.month)}</strong> · <a className="underline" href={`/staff/commissions?month=${next.toISOString().slice(0, 10)}`}>Later month</a></p>
     <Card title="By person">{d.people.length === 0 ? <Empty>No commission in this month.</Empty> : (
       <Table head={['Person', 'Nights', 'Counting', 'Approved', 'Paid', '']}>{d.people.map((p) => <tr key={p.staff_id} className="border-b border-[var(--line)]">
         <td className="p-3">{p.name}</td><td className="p-3">{p.nights ?? 0}</td><td className="p-3">{dollars(p.accrued ?? 0, true)}</td><td className="p-3">{dollars(p.approved ?? 0, true)}</td><td className="p-3">{dollars(p.paid ?? 0, true)}</td>

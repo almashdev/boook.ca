@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Badge, btn2, Card, Empty, Flash, Head, input, Table, when } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { payoutHold, payoutManual } from '@/server/actions/staff';
@@ -10,10 +9,9 @@ type Row = { id: string; reference: string; party: { kind: string; name: string;
 // transfer and the reference recorded here.
 export default async function Payouts({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/payouts');
-  if (staff.role !== 'finance' && staff.role !== 'admin') redirect('/staff');
   const [sp, rows] = await Promise.all([searchParams, door<Row[]>(staff, 'staff_read', 'payouts')]);
   return (<>
-    <Head title="Payouts" lead="Owner statements and partner commissions. The tick sends each one to its payout account when its hold ends." />
+    <Head title="Payouts to owners" lead="Owner statements and partner commissions. The tick sends each one to its payout account when its hold ends." />
     <Flash sp={sp} />
     <Card>{rows.length === 0 ? <Empty>No payouts yet.</Empty> : (
       <Table head={['For', 'Amount', 'State', 'Due', 'Account', 'Action']}>{rows.map((y) => (

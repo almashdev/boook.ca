@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/portal/ui';
 import { issueUpdate, maintAdd } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
+import { dayRange } from '@/lib/dates';
 
 type Issue = { id: string; booking_id: string; number: string; listing_id: string; listing: string; guest: string | null; phone: string | null; email: string | null; check_in: string; check_out: string; label: string; urgent: boolean;
   on_arrival: boolean; status: string; body: string; reply: string | null; at: string; resolved_at: string | null; by: string | null; photos: string[]; repair: { id: string; status: string } | null };
@@ -16,7 +17,7 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
   if (!i) notFound();
   const back = `/staff/issues/${i.id}`;
   return (<>
-    <Head title={i.label} lead={`${i.listing}, stay ${i.number} (${i.check_in} to ${i.check_out}). Reported ${when(i.at)}${i.on_arrival ? ', found on arrival' : ''}.`}>{i.urgent && <Badge tone="warn">urgent</Badge>}<Badge>{i.status}</Badge></Head>
+    <Head title={i.label} lead={`${i.listing}, stay ${i.number} (${dayRange(i.check_in, i.check_out)}). Reported ${when(i.at)}${i.on_arrival ? ', found on arrival' : ''}.`}>{i.urgent && <Badge tone="warn">urgent</Badge>}<Badge>{i.status}</Badge></Head>
     <Flash sp={await searchParams} />
     <Card title="What the guest wrote"><p className="text-sm whitespace-pre-line">{i.body}</p>
       {i.photos.length > 0 && <ul className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-3">{i.photos.map((p) => <li key={p}><a href={`/api/files/${p}`} target="_blank" rel="noopener"><Image unoptimized width={240} height={240} src={`/api/files/${p}`} alt="Photo from the guest" loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a></li>)}</ul>}

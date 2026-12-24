@@ -10,7 +10,7 @@ export const GUIDE_PATH: Record<HelpPortal, string> = { staff: '/staff/guide?por
 
 // /staff pages (the staff guide); a page an Admin or a crew member uses has its own guide below
 export const STAFF: Record<string, string> = {
-  '': 'today', now: 'today', requests: 'requests', 'requests/[id]': 'requests', 'requests/new': 'requests', calendar: 'calendar', verify: 'guest-id', money: 'money',
+  '': 'today', search: 'today', 'no-access': 'getting-started', now: 'today', requests: 'requests', 'requests/[id]': 'requests', 'requests/new': 'requests', calendar: 'calendar', verify: 'guest-id', money: 'money',
   unanswered: 'leads', tasks: 'today', deposits: 'money', referrals: 'partners', leads: 'leads', 'leads/[id]': 'leads', phone: 'leads', visitors: 'visitors', activity: 'today', alerts: 'today', bug: 'trouble', 'bug-reports': 'trouble', guide: 'getting-started', academy: 'getting-started',
   'academy/[slug]': 'getting-started', owners: 'owners', 'owners/[id]': 'owners', 'owners/listing/[id]': 'owners', approvals: 'money', statements: 'statements', 'statements/[id]': 'statements',
   payouts: 'statements', expenses: 'statements', partners: 'partners', issues: 'guest-care', 'issues/[id]': 'guest-care', inbox: 'guest-care', 'inbox/[id]': 'guest-care',

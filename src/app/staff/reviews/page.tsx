@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation';
 import { Badge, btn, btn2, Card, Empty, Flash, Head, input, when } from '@/features/portal/ui';
 import { reviewAdd, reviewHide, reviewReply } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
@@ -11,7 +10,6 @@ const SRC: Record<string, string> = { boook: 'BOOOK', google: 'Google', airbnb: 
 // published; an Admin hides one only when it breaks the rules, with the reason.
 export default async function Reviews({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/reviews');
-  if (!['admin', 'guest_support', 'operations', 'sales'].includes(staff.role)) redirect('/staff');
   const [sp, d] = await Promise.all([searchParams, door<Data>(staff, 'staff_read', 'reviews', {})]);
   const can = staff.role === 'guest_support' || staff.role === 'admin', back = '/staff/reviews';
   return (<>
