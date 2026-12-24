@@ -2,6 +2,7 @@
 // `next build`): a fresh database, a fake hub, the real server on PORT, then every R1 acceptance item over HTTP.
 //   npm run build && npm run test:smoke
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
@@ -14,7 +15,7 @@ import { newSession, seal } from '@almash/kit/src/sso/session.ts';
 
 const PORT = Number(process.env.SMOKE_PORT ?? 3106), BASE = `http://localhost:${PORT}`;
 const PG = { PGHOST: process.env.PGHOST ?? '127.0.0.1', PGPORT: process.env.PGPORT ?? '55406', PGUSER: process.env.PGUSER ?? 'postgres' };
-const DB = 'boook_smoke';
+const DB = process.env.SMOKE_DB ?? 'boook_smoke';
 const sql = (q: string): string => execFileSync('psql', ['-Atq', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', q], { env: { ...process.env, ...PG }, encoding: 'utf8' }).trim();
 const results: Array<{ name: string; ok: boolean; detail?: string }> = [];
 const check = (name: string, ok: boolean, detail?: string) => { results.push({ name, ok, detail: ok ? undefined : detail }); if (!ok) console.log(`FAIL ${name}${detail ? `  (${detail})` : ''}`); };
@@ -453,6 +454,15 @@ async function main() {
     check('Report a bug: a report is stored and shown on Bug reports', r.status === 200 && j.ok === true && sql(`select count(*) from app.bug_report where page_path = '/staff/requests' and portal = 'staff'`) === '1'
       && (await get('/staff/bug-reports', { headers: { cookie: ck } })).status === 200, `${r.status}`);
     check('Report a bug: a visitor with no session is refused', (await fetch(`${BASE}/api/bug-report`, { method: 'POST', headers: { origin: BASE }, body: fd })).status === 401); }
+  // SMOKE_HOLD=<file>: stop here with the seeded server up, for checks by hand or with a browser script. The file gets a signed-in cookie for every
+  // role, the guest and the owner, and the ids of the seeded stay. Ctrl+C ends it.
+  if (process.env.SMOKE_HOLD) {
+    const now = Math.floor(Date.now() / 1000), cookies: Record<string, string> = { guest: guestCookie, owner: ownerCookie };
+    for (const role of ['admin', 'sales', 'guest_support', 'operations', 'finance', 'crew']) cookies[role] = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: sql(`select id from app.staff where email = '${role}.widgets@example.test'`), role, functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
+    writeFileSync(process.env.SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB, tick, cookies, booking: bookingId, stay: rj.number, listing: listingId, property: prop.id, lead: leadId }, null, 1));
+    console.log(`smoke: held at ${BASE}, session file ${process.env.SMOKE_HOLD}`);
+    await new Promise(() => { setInterval(() => undefined, 60_000); });
+  }
   // revoke
   await signed('POST', '/internal/v1/staff/revoke', { sid });
   check('a session the hub revoked is refused at once', (await as('/staff')).status === 307);
