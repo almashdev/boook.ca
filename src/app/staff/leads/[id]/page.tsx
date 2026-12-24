@@ -27,17 +27,17 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       <Card title="The person">
         <dl className="text-sm divide-y divide-gray-100">{([['Email', l.email ?? ''], ['Phone', l.phone ?? ''], ['They are', words(l.role_hint)], ['City or market', l.market ?? ''], ['Sent from', l.path ?? ''], ['Message', l.message ?? ''],
           ...Object.entries(l.detail ?? {}).filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean').map(([k, v]) => [words(k), String(v)] as [string, string])] as Array<[string, string]>)
-          .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600 capitalize">{k}</dt><dd className="font-medium text-right whitespace-pre-line break-words max-w-[70%]">{v}</dd></div>)}</dl>
+          .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600 first-letter:uppercase">{k}</dt><dd className="font-medium text-right whitespace-pre-line break-words max-w-[70%]">{v}</dd></div>)}</dl>
         {l.booking_id && <p className="mt-3 text-sm"><Link href={`/staff/requests/${l.booking_id}`} className="underline">Open stay request {l.booking_number}</Link></p>}
         {l.phone && <form action={leadCall} className="mt-3"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} /><button className={btn} data-testid="call-shared-line">Call on the shared line</button></form>}
       </Card>
       <Card title="Work it">
         <form action={leadAssign} className="flex flex-wrap items-end gap-2 mb-4"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} />
-          <label className="text-xs flex-1">Owner<select name="staff_id" defaultValue={l.owner_id ?? staff.id} className={input}>{l.staff.map((s) => <option key={s.id} value={s.id}>{s.name} ({words(s.role)})</option>)}</select></label>
+          <label className="text-xs flex-1 min-w-[12rem]">Owner<select name="staff_id" defaultValue={l.owner_id ?? staff.id} className={input}>{l.staff.map((s) => <option key={s.id} value={s.id}>{s.name} ({words(s.role)})</option>)}</select></label>
           <button className={btn}>{l.owner_id ? 'Change owner' : 'Take or assign'}</button></form>
         <form action={leadStatus} className="flex flex-wrap items-end gap-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} />
-          <label className="text-xs">Status<select name="status" defaultValue={l.status} className={input}>{STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
-          <label className="text-xs flex-1">Next step<input name="next_step" defaultValue={l.next_step ?? ''} maxLength={200} className={input} /></label>
+          <label className="text-xs">Status<select name="status" defaultValue={l.status} className={input}>{STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}</select></label>
+          <label className="text-xs flex-1 min-w-[12rem]">Next step<input name="next_step" defaultValue={l.next_step ?? ''} maxLength={200} className={input} /></label>
           <button className={btn2}>Save</button></form>
       </Card>
     </div>

@@ -76,3 +76,8 @@
   .pt td[colspan], .pt td:not([data-label]) { display: block; }
   .pt td:first-child { font-size: 1rem; }
 }
+
+/* a switch's button keeps its two words on one line beside a long sentence, and the sound switch looks like the other tools */
+.portal-main form > button { flex: none; white-space: nowrap; }
+.pn .fx-mute.pn__tool { inline-size: auto; block-size: auto; border: 0; border-radius: 0; opacity: 1; }
+@media (max-width: 47.99rem) { .portal-main .rw__table { min-width: 34rem; } .portal-main .rw { max-height: none; height: auto; } }

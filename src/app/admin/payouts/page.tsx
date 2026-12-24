@@ -1,5 +1,6 @@
 import { btn2, Card, Flash, Head } from '@/features/portal/ui';
 import { payoutApprove, payoutBankVerify, payoutSwitch } from '@/server/actions/staff';
+import { dollars } from '@/lib/money';
 import { door, requireAdmin } from '@/server/session';
 
 type Data = {
@@ -8,7 +9,7 @@ type Data = {
   failed: Array<{ id: string; reference: string; amount_cents: number; error: string | null }>;
   on: boolean;
 };
-const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+const money = (c: number) => dollars(c, true);
 // Owner payouts through Airwallex (REQ-088). An owner's bank account is verified here first; each payout is approved here
 // before the job sends it. A payout with no approval, or whose owner has no verified account, is paid by hand (an Admin To do).
 export default async function PayoutsPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {

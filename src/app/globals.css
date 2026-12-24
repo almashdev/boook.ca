@@ -265,3 +265,18 @@ body:has(.ckbar) .bk-bar { display: none; }
   /* the corner buttons wait while the cookie bar has the foot of a phone */
   body:has(.ckbar) [data-ak-float] { visibility: hidden; }
 }
+
+/* Kit parts that need a hand (kit files are never edited). Two line chips keep air above and below, and the "All" row
+   does not touch the last chip; a guide's step number sits beside its words, and a list in a guide keeps its bullets. */
+:root .vz-chips a { padding-block: 0.5rem; }
+:root .vz-chips + .vz-more { margin-top: 1rem; }
+:root .gd .gd-ol { list-style: none; margin-left: 0; }
+:root .gd .gd-ol > li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.6rem; margin-bottom: 0.6rem; }
+:root .gd .gd-n { width: 1.5rem; min-width: 1.5rem; height: 1.5rem; margin-right: 0; align-self: start; }
+:root .gd .gd-pcap { display: flex; gap: 0.6rem; }
+:root .gd .gd-ul, :root .lr-points, :root .lr ul:not([class]) { list-style: disc; padding-left: 0; }
+:root .lr-toc ol, :root .lr-scenes { list-style: decimal; }
+:root .lr-q legend { float: left; width: 100%; padding: 0 0 0.4rem; }
+:root .lr-q legend + * { clear: both; }
+/* a link or a photo's "Edit" drawn as a button: its word sits in the middle */
+:is(a, summary).btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; }

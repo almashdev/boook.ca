@@ -2,6 +2,7 @@
 import { useActionState } from 'react';
 import Link from 'next/link';
 import { dayClock } from '@/lib/clock';
+import { day, dayRange } from '@/lib/dates';
 import { dollars } from '@/lib/money';
 import { STATUSES, type Found, type RecordKind, type Records, type Row } from '@/lib/records';
 import { recordsFind } from '@/server/actions/backoffice';
@@ -13,9 +14,9 @@ const w = (v: unknown) => t(v).replace(/_/g, ' ');
 const HEAD: Record<RecordKind, string[]> = { stays: ['Stay', 'Guest', 'Dates', 'Total', 'Received', 'Status'], payments: ['Date', 'Stay', 'Guest', 'Type', 'Amount', 'Status'], guests: ['Guest', 'Contact', 'Stays', 'Last check-out', 'Paid'] };
 function cells(kind: RecordKind, r: Row): React.ReactNode[] {
   const c = (k: string) => { const n = Number(r[k] ?? 0); return `${n < 0 ? '-' : ''}${dollars(Math.abs(n), true)}`; };
-  if (kind === 'stays') return [<><Link key="l" className="underline font-medium" href={`/staff/requests/${t(r.id)}`}>{t(r.number)}</Link><span key="p" className="block text-xs text-[var(--text-2)]">{t(r.place)}</span></>, t(r.guest), <span key="d" className="whitespace-nowrap">{t(r.check_in)} to {t(r.check_out)}</span>, c('total_cents'), c('received_cents'), w(r.status)];
-  if (kind === 'payments') return [<span key="a" className="whitespace-nowrap">{r.at ? dayClock(t(r.at)) : ''}</span>, <><Link key="l" className="underline font-medium" href={`/staff/requests/${t(r.id)}`}>{t(r.number)}</Link><span key="p" className="block text-xs text-[var(--text-2)]">{t(r.place)}</span></>, t(r.guest), `${w(r.kind)}, ${w(r.method)}`, c('amount_cents'), w(r.status)];
-  return [r.latest_id ? <Link key="l" className="underline font-medium" href={`/staff/requests/${t(r.latest_id)}`}>{t(r.name) || 'Guest'}</Link> : t(r.name) || 'Guest', <span key="c" className="whitespace-nowrap">{[t(r.email), t(r.phone)].filter(Boolean).join(', ')}</span>, t(r.stays), t(r.last_out), c('spent_cents')];
+  if (kind === 'stays') return [<><Link key="l" className="underline font-medium whitespace-nowrap" href={`/staff/requests/${t(r.id)}`}>{t(r.number)}</Link><span key="p" className="block text-xs text-[var(--text-2)]">{t(r.place)}</span></>, t(r.guest), <span key="d" className="whitespace-nowrap">{dayRange(t(r.check_in), t(r.check_out))}</span>, c('total_cents'), c('received_cents'), w(r.status)];
+  if (kind === 'payments') return [<span key="a" className="whitespace-nowrap">{r.at ? dayClock(t(r.at)) : ''}</span>, <><Link key="l" className="underline font-medium whitespace-nowrap" href={`/staff/requests/${t(r.id)}`}>{t(r.number)}</Link><span key="p" className="block text-xs text-[var(--text-2)]">{t(r.place)}</span></>, t(r.guest), `${w(r.kind)}, ${w(r.method)}`, c('amount_cents'), w(r.status)];
+  return [r.latest_id ? <Link key="l" className="underline font-medium" href={`/staff/requests/${t(r.latest_id)}`}>{t(r.name) || 'Guest'}</Link> : t(r.name) || 'Guest', <span key="c">{[t(r.email), t(r.phone)].filter(Boolean).join(', ')}</span>, t(r.stays), day(t(r.last_out)), c('spent_cents')];
 }
 export function RecordSearch({ kind, first }: { kind: RecordKind; first: Records }) {
   const [found, find, busy] = useActionState<Found | null, FormData>(recordsFind, null);
@@ -30,8 +31,8 @@ export function RecordSearch({ kind, first }: { kind: RecordKind; first: Records
     {found?.error && <p role="alert" className="mb-4 border-l-4 border-[var(--destructive)] bg-[var(--bg)] p-3 text-sm">{found.error}</p>}
     {d && <><div className="flex flex-wrap items-center justify-between gap-3 mb-3"><p className="text-sm" role="status">{d.total === 0 ? 'Nothing found.' : `${d.total} found${d.total > 50 ? `, page ${page} of ${Math.ceil(d.total / 50)}` : ''}.`}</p>
       {first.may_export && d.total > 0 && <form action="/api/staff/export" method="post">{keep}<button className={btn}>Take this list as a file (CSV)</button></form>}</div>
-      {d.rows.length > 0 && <div className="overflow-x-auto bg-[var(--bg)] border border-[var(--line)]"><table className="w-full text-sm"><thead><tr className="text-left border-b border-[var(--line)] bg-[var(--grey-50)]">{HEAD[kind].map((h) => <th key={h} scope="col" className="p-3 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead>
-        <tbody>{d.rows.map((r) => <tr key={t(r.payment_id ?? r.id)} className="border-b border-[var(--line)] align-top">{cells(kind, r).map((c, i) => <td key={i} className="p-3">{c}</td>)}</tr>)}</tbody></table></div>}
+      {d.rows.length > 0 && <div className="overflow-x-auto bg-[var(--bg)] border border-[var(--line)]"><table role="table" className="pt"><thead><tr role="row" className="text-left border-b border-[var(--line)] bg-[var(--grey-50)]">{HEAD[kind].map((h) => <th key={h} role="columnheader" scope="col" className="p-3 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead>
+        <tbody>{d.rows.map((r) => <tr key={t(r.payment_id ?? r.id)} role="row" className="border-b border-[var(--line)] align-top">{cells(kind, r).map((c, i) => <td key={i} role="cell" data-label={HEAD[kind][i]} data-empty={c === '' ? '' : undefined}><span className="pt__v">{c}</span></td>)}</tr>)}</tbody></table></div>}
       {d.total > 50 && <div className="flex gap-2 mt-3">{page > 1 && <form action={find}>{keep}<input type="hidden" name="page" value={page - 1} /><button className={btn} disabled={busy}>Newer</button></form>}{page * 50 < d.total && <form action={find}>{keep}<input type="hidden" name="page" value={page + 1} /><button className={btn} disabled={busy}>Older</button></form>}</div>}</>}
   </>);
 }

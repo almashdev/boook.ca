@@ -21,7 +21,7 @@ import { SaidOnce } from '@almash/kit/ui/said';
 export function Shell({ role, children }: { role: Role; children: ReactNode }) {
   return (
     <div className="portal min-h-dvh bg-[var(--surface)] text-[var(--text)]">
-      <PortalNav home={homeOf(role)} role={ROLE_LABEL[role]} groups={groupsFor(role)} you={youFor(role)} bar={barFor(role)} search={role !== 'crew'} tools={<><MuteButton /><WhatsNew /><BugReport /><StaffGuide role={role} /></>} />
+      <PortalNav home={homeOf(role)} role={ROLE_LABEL[role]} groups={groupsFor(role)} you={youFor(role)} bar={barFor(role)} search={role !== 'crew'} tools={<><MuteButton className="pn__tool pn__tool--icon" /><WhatsNew /><BugReport /><StaffGuide role={role} /></>} />
       <main className="portal-main mx-auto max-w-7xl px-4 py-6">{children}</main>
       <VoiceEnhancer buttonClass="min-h-9 rounded border border-[var(--border)] px-3 text-sm font-semibold" />
       <LiveRefresh />
@@ -34,7 +34,7 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
 export const TILE_GRID = 'grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-3 md:grid-cols-5';
 export { btn, btn2, input } from './styles';
 export function Head({ title, lead, children }: { title: string; lead?: string; children?: ReactNode }) {
-  return (<div className="flex flex-wrap items-end justify-between gap-3 mb-5"><div><h1 className="text-2xl md:text-3xl font-bold">{title}</h1>{lead && <p className="text-sm text-[var(--text-2)] mt-1">{lead}</p>}</div><div className="flex flex-wrap gap-2">{children}</div></div>);
+  return (<div className="flex flex-wrap items-end justify-between gap-3 mb-5"><div><h1 className="text-2xl md:text-3xl font-bold">{title}</h1>{lead && <p className="text-sm text-[var(--text-2)] mt-1">{lead.replace(/\b([ap]\.m\.)\./g, '$1')}</p>}</div><div className="flex flex-wrap gap-2">{children}</div></div>);
 }
 export function Flash({ sp }: { sp: { error?: string; ok?: string } }) {
   if (sp.error) return <p role="alert" className="mb-4 border-l-4 border-[var(--destructive)] bg-[var(--bg)] p-3 text-sm"><strong>Not done.</strong> {sp.error}</p>;
