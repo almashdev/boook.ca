@@ -2,7 +2,7 @@
 // `next build`): a fresh database, a fake hub, the real server on PORT, then every R1 acceptance item over HTTP.
 //   npm run build && npm run test:smoke
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { createServer, type Server } from 'node:http';
+import { createServer, get as httpGet, type Server } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { runConformance } from '@almash/kit/src/internal/conformance.ts';
@@ -154,6 +154,11 @@ async function main() {
     && sql(`select count(*) from app.lens_view v join app.lens_session s on s.id = v.session_id where v.path = '/stays' and s.channel = 'chatgpt' and v.clicks = 1`) === '1');
   check('Lens refuses a booking page', (await lens({ sid: randomUUID(), pv: randomUUID(), path: '/book/x', start: true })).status === 400);
   check('Lens staff reads need a staff session', (await get('/api/staff/lens?what=lens_overview')).status === 401);
+  // node:http, because fetch adds a Sec-Fetch header by itself
+  { const as = (ua: string, h: Record<string, string> = {}) => new Promise<{ status: number; cookie: string }>((ok, no) => { httpGet(`${BASE}/boats/no-such-page`, { headers: { 'user-agent': ua, ...h } }, (r) => { r.resume(); ok({ status: r.statusCode ?? 0, cookie: String(r.headers['set-cookie'] ?? '') }); }).on('error', no); });
+    const chrome = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36', flood = await Promise.all(Array.from({ length: 80 }, () => as(chrome))), told = flood.find((x) => x.status === 429);
+    check('crowd: a program posing as a browser is told to wait; a real browser, an old one on its next try, and Google go on', !!told?.cookie && (await as(chrome, { 'sec-fetch-dest': 'document' })).status === 404 && (await as(chrome, { cookie: told.cookie.split(';')[0]! })).status === 404
+      && (await as('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')).status === 404, String(flood.filter((x) => x.status === 429).length)); }
   check('tick is closed without the secret', (await fetch(`${BASE}/api/tick`, { method: 'POST' })).status === 404);
   const t = await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } });
   check('tick runs the jobs with the secret', t.status === 200 && ((await t.json()) as { ran: Array<{ ok: boolean }> }).ran.every((j) => j.ok));
