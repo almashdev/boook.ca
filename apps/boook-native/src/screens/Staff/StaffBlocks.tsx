@@ -119,9 +119,10 @@ function ItemRow({ it, run }: { it: Item; run: Run }) {
 }
 
 function Files({ ids, alt, base }: { ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' }) {
+  const { c } = useTheme();
   const [src, setSrc] = useState<Record<string, { uri: string; headers?: Record<string, string> }>>({});
   useEffect(() => { let live = true; Promise.all(ids.map(async (id) => [id, await staffApi.fileSource(id, base)] as const)).then((e) => { if (live) setSrc(Object.fromEntries(e)); }); return () => { live = false; }; }, [ids, base]);
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{ids.map((id, i) => src[id] ? <Image key={id} source={src[id]} accessibilityLabel={`${alt} ${i + 1}`} alt={`${alt} ${i + 1}`} style={{ width: 160, height: 160, borderRadius: 0 }} /> : <View key={id} style={{ width: 160, height: 160 }} />)}</ScrollView>;
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{ids.map((id, i) => src[id] ? <Image key={id} source={src[id]} accessibilityLabel={`${alt} ${i + 1}`} alt={`${alt} ${i + 1}`} style={{ width: 160, height: 160, backgroundColor: c.line }} /> : <View key={id} style={{ width: 160, height: 160, backgroundColor: c.line }} />)}</ScrollView>;
 }
 
 /** Makes the file on the phone and opens the share sheet. */

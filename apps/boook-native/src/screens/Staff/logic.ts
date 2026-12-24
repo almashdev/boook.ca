@@ -1,4 +1,4 @@
-import type { Act, Field, Item, Val } from '../../../../../src/server/mobile/staff/doc.ts';
+import type { Act, Block, Field, Item, Val } from '../../../../../src/server/mobile/staff/doc.ts';
 
 // Screen logic with no React Native import, so node --test runs it.
 export type Values = Record<string, Val>;
@@ -15,6 +15,12 @@ export function fieldError(f: Field, v: Val | undefined): string | null {
   if (f.kind === 'number') { const n = Number(v); if (!Number.isFinite(n)) return 'Type a number.'; if (f.min !== undefined && n < f.min) return `Use ${f.min} or more.`; if (f.max !== undefined && n > f.max) return `Use ${f.max} or less.`; }
   if (f.kind !== 'number') { if (f.min !== undefined && v.length < f.min) return `Write at least ${f.min} characters.`; if (f.max !== undefined && v.length > f.max) return `Write at most ${f.max} characters.`; }
   return null;
+}
+/** Cards that follow each other share the width of a tablet; every other block keeps the full width. */
+export function rowsFor(blocks: Block[]): Block[][] {
+  const out: Block[][] = [];
+  for (const b of blocks) { const last = out.at(-1); if (b.t === 'card' && last?.[0]?.t === 'card') last.push(b); else out.push([b]); }
+  return out;
 }
 export const firstError = (fields: Field[], values: Values): string | null => { for (const f of fields) { const e = fieldError(f, values[f.name]); if (e) return e; } return null; };
 /** What the button sends: its fixed values, then what was typed. */

@@ -5,10 +5,10 @@ import { openOutside } from '../../links';
 import { niceDoc } from '../../words';
 import type { Act, Block, Doc } from '../../../../../src/server/mobile/staff/doc.ts';
 import { staffApi } from '../../api-staff';
-import { Badge, Button, Empty, Enter, Field, H1, Note, P, Sheet, Skeleton, Screen, PullActionsList } from '../../ui';
+import { Badge, Button, Empty, Enter, Field, H1, Note, P, Sheet, Skeleton, Screen, PullActionsList, Columns, useWide } from '../../ui';
 import { space } from '../../theme';
 import { BlockView, type Run } from './StaffBlocks';
-import { bodyFor, matches, type Values } from './logic';
+import { bodyFor, matches, rowsFor, type Values } from './logic';
 
 type Props = { path: string; open: (path: string) => void; onAuth: () => void; onStepUp: () => Promise<boolean> };
 const filterBlocks = (bs: Block[], q: string): Block[] => bs.map((b) => (b.t === 'list' ? { ...b, items: b.items.filter((i) => matches(i, q)) } : b.t === 'card' ? { ...b, body: filterBlocks(b.body, q) } : b));
@@ -21,6 +21,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
   const [stepUp, setStepUp] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const live = useRef(true);
+  const { columns } = useWide();
 
   const load = useCallback(async () => {
     const r = await staffApi.screen(path);
@@ -61,7 +62,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
   return (
     <>
       <PullActionsList
-        data={blocks} keyExtractor={(_b, i) => String(i)} contentContainerStyle={{ padding: space.l, gap: space.m }}
+        roomy data={columns > 1 ? rowsFor(blocks) : blocks.map((b) => [b])} keyExtractor={(_b, i) => String(i)} contentContainerStyle={{ padding: space.l, gap: space.m }}
         actions={pull} hasSearch={!!doc.search} onSearch={() => setSearching((s) => !s)} onRefresh={load}
         onAction={(id) => { const p = doc.pull?.find((x) => x.id === id); if (p?.go) open(p.go); else if (p?.act) run.act(p.act, {}); }}
         header={(
@@ -75,7 +76,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
           </View>
         )}
         ListEmptyComponent={<Empty title="Nothing here" />}
-        renderItem={({ item, index }) => <Enter i={Math.min(index, 8)}><BlockView b={item} run={run} /></Enter>}
+        renderItem={({ item, index }) => <Enter i={Math.min(index, 8)}>{item.length > 1 ? <Columns>{item.map((b, i) => <BlockView key={i} b={b} run={run} />)}</Columns> : <BlockView b={item[0]!} run={run} />}</Enter>}
       />
       <Sheet open={stepUp} onClose={() => setStepUp(false)} title="Confirm your second step">
         <View style={{ gap: space.m }}>

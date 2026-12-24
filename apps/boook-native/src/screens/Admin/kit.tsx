@@ -5,6 +5,8 @@ import type { Answer } from '@almash/kit/native-app/api-core';
 import type { AdminApi } from '../../api-admin';
 import { Badge as KitBadge, Button, Card, Choose, Empty, Field, H1, H2, Note, P, Screen, Skeleton, success, useTheme, useWide, PullActionsList } from '../../ui';
 import { HIT, space } from '../../theme';
+import { nice } from '../../words';
+import { rowsOf } from './logic';
 
 export { Button, Card, Empty, Field, H1, H2, Note, P, Screen, Skeleton, success, useTheme, KitBadge as Badge };
 
@@ -45,7 +47,7 @@ export function Line({ k, v, badge, tone }: { k?: string; v: string; badge?: str
   return (
     <View style={{ gap: 2, paddingVertical: space.xs }}>
       {k ? <Text style={{ fontSize: 13, color: c.text2 }}>{k}</Text> : null}
-      <Text style={{ fontSize: 16, color: c.text }}>{v}</Text>
+      <Text style={{ fontSize: 16, color: c.text }}>{nice(v)}</Text>
       {badge ? <View style={{ alignSelf: 'flex-start' }}><KitBadge kind={tone ?? 'accent'}>{badge}</KitBadge></View> : null}
     </View>
   );
@@ -102,9 +104,9 @@ export function ListPage<D>({ title, lead, load, build, header, searchable = fal
   if (loading) return <View style={{ flex: 1, backgroundColor: c.bg }}><View style={{ padding: space.l, gap: space.m }}><H1>{title}</H1><Skeleton lines={5} /></View></View>;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <PullActionsList<Block>
-        data={blocks} keyExtractor={(b) => b.key} renderItem={({ item }) => <>{item.node}</>}
-        header={head} columns={columns} onRefresh={reload} hasSearch={searchable} onSearch={() => setShowSearch(true)}
+      <PullActionsList<Block[]>
+        roomy data={rowsOf(blocks, columns)} keyExtractor={(r) => r[0]!.key} renderItem={({ item }) => <View style={{ flexDirection: 'row', gap: space.m }}>{item.map((b) => <View key={b.key} style={{ flex: 1 }}>{b.node}</View>)}{columns > 1 && item.length === 1 && !item[0]!.key.startsWith('h-') ? <View style={{ flex: 1 }} /> : null}</View>}
+        header={head} onRefresh={reload} hasSearch={searchable} onSearch={() => setShowSearch(true)}
         ListEmptyComponent={data && !err ? <View><Empty title={q ? 'Nothing matches' : emptyTitle} body={q ? 'Try other words.' : emptyBody} /></View> : null}
         keyboardShouldPersistTaps="handled" />
     </View>

@@ -82,7 +82,7 @@ export function look() {
   const out = [], W = innerWidth, text = document.body.innerText, seen = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
   if (text.replace(/\s/g, '').length < 25) out.push('empty screen');
   if (/could not be shown/.test(text)) out.push('error screen (boundary)');
-  for (const m of text.match(/\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b|Invalid Date|\{\{|\d{4}-\d\d-\d\d(T[\d:]+)?/g) ?? []) out.push(`text "${m}"`);
+  for (const m of text.match(/\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b|Invalid Date|\{\{|(?<![\/\w-])\d{4}-\d\d-\d\d(T[\d:]+)?/g) ?? []) out.push(`text "${m}"`);
   if (document.querySelector('iframe')) out.push('a web page inside the app');
   if ([...document.querySelectorAll('[aria-label="Loading"]')].some(seen)) out.push('still loading');
   const scrolls = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if ((s.overflowX === 'auto' || s.overflowX === 'scroll') && p.scrollWidth > p.clientWidth + 2) return true; } return false; };

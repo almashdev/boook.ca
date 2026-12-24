@@ -27,12 +27,13 @@ export const Note = (p: { kind: 'ok' | 'warn' | 'bad'; children: ReactNode }) =>
 export const Badge = (p: { children: ReactNode; kind?: 'accent' | 'ok' | 'warn' | 'bad' }) => <Kit.Badge kind={p.kind}>{say(p.children)}</Kit.Badge>;
 export { Icon };
 
-/** The space a screen has: two columns from an open foldable (600 points) up. */
+/** The space a screen has: the side tab bar from an open foldable (600 points) up, two columns
+ *  when it is that tall too: turning a phone never moves a half filled form into another column, which would empty it. */
 export function useWide() {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const cls = widthClass(width);
   const wide = width >= 600;
-  return { width, wide, columns: wide ? 2 : 1, max: contentMax(cls) };
+  return { width, wide, columns: wide && height >= 600 ? 2 : 1, max: contentMax(cls) };
 }
 /** Content centred on wide screens, never stretched across a tablet. */
 const capped = (max: number | undefined) => (max ? ({ width: '100%', maxWidth: max, alignSelf: 'center' } as const) : null);
@@ -176,12 +177,12 @@ export function Choose<T extends string>({ value, options, onChange, label }: { 
   </>);
 }
 
-type ListProps<T> = Omit<FlatListProps<T>, 'onRefresh' | 'refreshing' | 'ListHeaderComponent' | 'numColumns'> & { header?: ReactNode; actions?: PullAction[]; onAction?: (id: string) => void; onRefresh: () => unknown; hasSearch?: boolean; onSearch?: () => void; columns?: number };
+type ListProps<T> = Omit<FlatListProps<T>, 'onRefresh' | 'refreshing' | 'ListHeaderComponent' | 'numColumns'> & { header?: ReactNode; actions?: PullAction[]; onAction?: (id: string) => void; onRefresh: () => unknown; hasSearch?: boolean; onSearch?: () => void; columns?: number; /** Up to 960 points on a tablet although the list itself is one column. */ roomy?: boolean };
 /**
  * A list that pulls to refresh, with its search and actions as buttons under the heading, so nobody has to know a hidden
  * gesture. `columns` puts cards side by side on wide screens.
  */
-export function PullActionsList<T>({ header, actions = [], onAction, onRefresh, hasSearch, onSearch, columns = 1, renderItem, contentContainerStyle, data, ...p }: ListProps<T>) {
+export function PullActionsList<T>({ header, actions = [], onAction, onRefresh, hasSearch, onSearch, columns = 1, roomy = false, renderItem, contentContainerStyle, data, ...p }: ListProps<T>) {
   const { c } = useTheme();
   const { max } = useWide();
   const [busy, refresh] = useRefresh(onRefresh);
@@ -189,7 +190,7 @@ export function PullActionsList<T>({ header, actions = [], onAction, onRefresh, 
   return (
     <FlatList<T> {...p} data={data} key={`c${columns}`} numColumns={columns} columnWrapperStyle={columns > 1 ? { gap: space.m } : undefined} style={[{ flex: 1, backgroundColor: c.bg }, p.style]}
       renderItem={columns > 1 && renderItem ? (x) => <View style={{ flex: 1, maxWidth: `${100 / columns}%` }}>{renderItem(x)}</View> : renderItem}
-      contentContainerStyle={[{ padding: space.l, gap: space.m, paddingBottom: space.xxl }, contentContainerStyle, capped(max && columns > 1 ? Math.max(max, 960) : max)]}
+      contentContainerStyle={[{ padding: space.l, gap: space.m, paddingBottom: space.xxl }, contentContainerStyle, capped(max && (columns > 1 || roomy) ? Math.max(max, 960) : max)]}
       keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
       refreshControl={<RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.text2} />}
       ListHeaderComponent={<View style={{ gap: space.m }}>{header}<Bar items={bar} /></View>} />

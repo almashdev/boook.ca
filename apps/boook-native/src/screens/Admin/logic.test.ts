@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adjustOk, auditLine, dollars, feedUrlOk, filterListings, healCounts, healSections, healthFacts, kpiShow, kpiTarget, listingBody, listingForm, listingLead, matches, optionsOk, passPctOk, payTermLine, scenesText, settingJsonError, slideLines, taxBody, taxCodeOk, termsOk, weekBefore, when, words, crawlerVerdict } from './logic.ts';
+import { adjustOk, auditLine, dollars, feedUrlOk, filterListings, healCounts, healSections, healthFacts, kpiShow, kpiTarget, listingBody, listingForm, listingLead, matches, optionsOk, passPctOk, rowsOf, payTermLine, scenesText, settingJsonError, slideLines, taxBody, taxCodeOk, termsOk, weekBefore, when, words, crawlerVerdict } from './logic.ts';
 import { ADMIN_LINKS } from './pages.ts';
 import { findPages, menuGroups } from '../Staff/menu.ts';
 import { menuFor, TABS } from '../../../../../src/server/mobile/staff/access.ts';
@@ -99,4 +99,8 @@ test('the staff menu: at most seven groups of at most seven for every role, ever
   assert.deepEqual(findPages(admin, 'tax').map((e) => e.path), ['/admin/taxes']);
   assert.ok(findPages(admin, 'site health').some((e) => e.path === '/admin/health'));
   assert.deepEqual(findPages(admin, '  '), []);
+});
+test('a heading keeps its own row on a tablet and every block its place on a phone', () => {
+  const b = ['a', 'b', 'c', 'h-x', 'd', 'e'].map((key) => ({ key })), keys = (n: number) => rowsOf(b, n).map((r) => r.map((x) => x.key).join('+'));
+  assert.deepEqual(keys(2), ['a+b', 'c', 'h-x', 'd+e']); assert.equal(keys(1).length, 6);
 });

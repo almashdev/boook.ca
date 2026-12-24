@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Badge, Button, Card, Empty, Enter, Field, H1, Note, P, Photo, Skeleton, useTheme, PullActionsList } from '../../ui';
+import { Badge, Button, Card, Empty, Enter, Field, H1, Note, P, Photo, Skeleton, useTheme, useWide, PullActionsList } from '../../ui';
 import { space, type } from '../../theme';
 import type { Card as PlaceCard } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
@@ -10,7 +10,7 @@ import { RequestForm } from './RequestForm';
 
 // /book: the marketplace. Same filters, tabs and cards as the site; Check Availability opens the request form in a sheet.
 export function FlowsBookList() {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { columns } = useWide();
   const go = useGo();
   const list = useLoad(() => flows.book());
   const site = useLoad(() => flows.site());
@@ -46,7 +46,7 @@ export function FlowsBookList() {
   const clear = () => { setQ(null); setTab('all'); setCity('all'); setGuests(1); setFrom(''); setTo(''); };
   return (
     <View style={{ flex: 1 }}>
-      <PullActionsList<PlaceCard>
+      <PullActionsList<PlaceCard> columns={columns}
         data={d ? rows : []} keyExtractor={(l) => l.slug} contentContainerStyle={{ padding: space.l, gap: space.l }} header={header}
         actions={[{ id: 'filters', label: 'Clear filters' }, { id: 'dates', label: 'Send dates' }, { id: 'rewards', label: 'Rewards' }]}
         onAction={(id) => (id === 'filters' ? clear() : id === 'dates' ? go('/contact') : go('/rewards'))}
