@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import { Button, Field, H1, Note, P, Screen, success } from '../ui';
-import { api, setToken } from '../session';
+import { api, goNext, setToken } from '../session';
 
 // Sign-in is the same as on the site: an emailed link. On this phone the link opens the app (a universal link on
 // boook.ca/account-link/...), which trades it for a session kept in the Keychain or Keystore.
@@ -14,6 +14,8 @@ export function SignIn({ onDone, link }: { onDone: () => void; link?: string | n
     const r = await api.link(url);
     setBusy(false);
     if (!r.ok) { setMsg({ kind: 'bad', text: r.error }); return; }
+    const next = Linking.parse(url).queryParams?.next;
+    goNext(typeof next === 'string' ? next : null);
     await setToken(r.data.token); success(); onDone();
   }
   useEffect(() => {

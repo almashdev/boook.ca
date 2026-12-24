@@ -4,7 +4,7 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { createClient, query, type Answer } from '@almash/kit/native-app/api-core';
 import type { Act, Doc, Val } from '../../../../../src/server/mobile/staff/doc.ts';
 import { Button, Enter, H1, Note, P, Screen, Skeleton } from '../../ui';
-import { getToken, setToken } from '../../session';
+import { getToken, goNext, signIn } from '../../session';
 import { goto } from '../../nav/router';
 import { BlockView, type Files, type Run } from '../Staff/StaffBlocks';
 import { bodyFor } from '../Staff/logic';
@@ -55,20 +55,20 @@ export function FlowsListing({ path }: { path: string }) {
       if (what.startsWith('claim:')) {
         const r = await client.post<{ token?: string }>('/listings/claim', { token: p.token, remove: what === 'claim:remove' });
         if (!r.ok) return r.error;
-        if (r.data.token) { await setToken(r.data.token); open('/account/listings'); }
+        if (r.data.token) { await signIn(r.data.token); open('/account/listings'); }
         else { setDoc((d) => (d ? { ...d, title: 'Your page is off the site', lead: 'We will not write to you again. If you change your mind, you can add your business yourself at any time.', blocks: [] } : d)); }
         return null;
       }
       const r = await client.post<{ go?: string }>('/listings/act', { do: what, p });
       if (!r.ok) return r.error;
-      if (r.data.go) open(r.data.go); else { setNotice('Saved.'); load(); }
+      if (r.data.go) open(r.data.go); else { setNotice('Saved.'); await load(); }
       return null;
     }
   }), [open, load, path]);
 
   if (!doc) return (
     <Screen>{!err ? <Skeleton lines={6} /> : err.code === 'auth'
-      ? <><H1>Your listings</H1><P>Sign in with your email to see them.</P><Button title="Sign in" onPress={() => open(`/account/sign-in?next=${encodeURIComponent(path)}`)} /><Button kind="quiet" title="Post a listing" onPress={() => open('/post-a-listing')} /></>
+      ? <><H1>Your listings</H1><P>Sign in with your email to see them.</P><Button title="Sign in" onPress={() => { goNext(path); open('/account'); }} /><Button kind="quiet" title="Post a listing" onPress={() => open('/post-a-listing')} /></>
       : <><Note kind="bad">{err.text}</Note><Button title="Try again" onPress={load} /></>}</Screen>);
   return (
     <Screen>
