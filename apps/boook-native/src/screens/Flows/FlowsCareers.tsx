@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { Button, Card, Empty, Enter, H1, H2, P, Skeleton, Note, useTheme, PullActionsList } from '../../ui';
 import { space } from '../../theme';
 import type { Role } from '../../api-flows';
@@ -20,11 +20,11 @@ export function FlowsCareers() {
       {s.error && !d ? <Note kind="bad">{s.error.code === 'offline' ? 'You are offline. Pull down to try again.' : s.error.text}</Note> : null}
     </>);
   const footer = d ? (
-    <>
+    <View style={{ gap: space.m }}>
       {d.roles.length === 0 ? <Callout>Roles for BOOOK and the shared customer service, operations and sales roles are posted on the central careers page. Applications are read by a person.</Callout> : null}
       <Button title="See every open role at Almash" onPress={() => linkOut(d.central)} />
       <Button kind="quiet" title="Contact BOOOK" onPress={() => go('/contact')} />
-    </>) : null;
+    </View>) : null;
   return (
     <PullActionsList<Role>
       data={d?.roles ?? []} keyExtractor={(r) => r.id} contentContainerStyle={{ padding: space.l, gap: space.m }} header={header} ListFooterComponent={footer}

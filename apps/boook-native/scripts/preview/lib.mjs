@@ -109,7 +109,7 @@ export function look() {
     if (own) for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) {
       // what of these words shows, inside every part that cuts them off
       const g = document.createRange(); g.selectNodeContents(n);
-      for (const q of g.getClientRects()) { let [l, t, rr, b] = [q.left, q.top, q.right, q.bottom]; for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { const c = p.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); b = Math.min(b, c.bottom); } if (rr - l > 3 && b - t > 3) words.push([l, t, rr, b, e, n.textContent.trim().slice(0, 30)]); }
+      for (const q of g.getClientRects()) { let [l, t, rr, b] = [q.left, q.top, q.right, q.bottom]; for (let p = e; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { const c = p.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); b = Math.min(b, c.bottom); } if (rr - l > 3 && b - t > 3) words.push([l, t, rr, b, e, n.textContent.trim().slice(0, 30)]); }
     }
     if (own && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'visible' && getComputedStyle(e).display !== 'inline') out.push(`text overflows: "${e.textContent.slice(0, 40)}"`);
     if (e.type === 'checkbox' || e.querySelector(':scope > input[type=checkbox]')) continue; // the phone draws its own switch
