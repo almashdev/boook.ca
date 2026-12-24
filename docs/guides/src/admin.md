@@ -8,7 +8,7 @@ sort: 2
 > kind: start
 > blurb: What only an Admin does.
 
-An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log**, **Settings**, **Staff**, **Site health**, **Academy setup** and **Investor deck**.
+An Admin has every staff page. The **Admin** group of the menu adds **Settings**, **Staff**, **Team KPIs**, **Terms updates**, **Academy setup**, **Reply channels**, **Email log**, **SEO**, **Lens**, **Site health**, **Self-healing** and **Logs**. **Listings**, **Investors** and **Investor deck** are under **Owners**; **Taxes** and **Payout approvals** are under **Money**.
 
 ## Add and edit a listing {#listings}
 > blurb: The places guests can request.
@@ -17,6 +17,7 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 2. Fill in the title, the description and the search copy, the photo addresses (real photos only for a real listing), the price, the monthly price, the weekend night, the cleaning fee and the damage deposit hold.
 3. The exact address and the access code are private: never on the site. A guest sees them only with a paid, signed stay.
 4. Press **Save**.
+5. **Waiting for dates** counts the people who asked to be told when taken nights open. Open the listing to see which dates. Free those nights and each person gets one email by itself.
 
 > Watch out: A sample listing shows a stock photo and says so. Never present a sample as a real place.
 
@@ -30,9 +31,18 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 ## Owner payouts {#payouts}
 > blurb: Verify a bank account, approve a payout.
 
-1. Open **Payouts**. Under **Bank accounts to verify**, check the account with the owner, then press **Verified with the owner**.
+1. Open **Payout approvals**. Under **Bank accounts to verify**, check the account with the owner, then press **Verified with the owner**.
 2. Under **Payouts to approve**, press **Approve** on each payout you have checked. Nothing is sent without it.
 3. Airwallex sends an approved payout when its hold has passed. An owner with no verified account is paid by hand from the To do list. **Turn off** stops all sending.
+
+## Pricing rules {#pricing}
+> blurb: Seasons, weekends, longer stays, last minute and gaps.
+
+1. Open **Pricing** and pick a place. Under **Add a rule**, choose the kind, give it a name (guests read it beside the price) and press **Add the rule**. A rule can be for one place or for every place.
+2. Look at the coming nights with every rule, the ones that are off too, before you switch anything on.
+3. Press **Switch the rules on** when the prices look right. **Switch the rules off** goes back to the listing prices at once.
+4. A price never goes outside the owner's limits, and an offer already sent keeps its price.
+5. Under the suggestions, **Apply** makes the change it describes.
 
 ## Search pages {#seo}
 > blurb: Place pages and the facts behind them.
@@ -44,13 +54,13 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 ## Settings, staff, health and logs {#settings}
 > blurb: Values without a release, and what the site does by itself.
 
-1. **Settings**: change a value and press **Save**.
+1. **Settings**: pick a topic, or type a word in **Find a setting** (deposit, check-in, chat). Each setting says in plain words what it does and has its own **Save**. Type amounts in dollars and shares in percent.
 2. **Staff**: people and roles are managed in the Almash hub. Ending someone there ends their access here at once.
 3. **Site health**: the database schema, the email queue, the shared phone line, scheduled jobs and problem reports. Trouble here also raises an alert for Admins.
 4. **Email log**: every email in BOOOK's own design, its state and any last problem. Addresses and bodies are not shown.
 5. **Logs**: every sign-in and every change, newest first. Rows cannot be changed or removed.
 
-**Where people got stuck** on Site health lists the pages where the "Stuck?" help offered the guide, and how often it was opened. A page high on the list needs clearer words or a better guide section. The `stuck_help` setting turns it off or changes the minutes and the errors.
+**Where people got stuck** on Site health lists the pages where the "Stuck?" help offered the guide, and how often it was opened. A page high on the list needs clearer words or a better guide section. The setting **Help offered to a person who is stuck** turns it off or changes the minutes and the errors.
 
 ## Approvals and owner terms {#approvals}
 > blurb: What only an Admin decides.
@@ -59,13 +69,13 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 2. A refund: press **Approve and send**, or write why and press **Decline**. You cannot decide a refund you asked for; another Admin does.
 3. An offline request shows the stays on those dates. Press **Approve** to block the dates (or hide the place when there is no end date); each stay gets a To do to move or cancel it. Or write why and press **Decline**; the owner reads it.
 4. On an owner's page, **Terms and notes (Admin)** sets a fee for that owner with a reason, the status and staff notes. On a listing, **Owner and photos** puts the place under an owner.
-5. In **Settings**: `owner_fee_pct`, `owner_cleaning_fee_to`, `owner_damage_to_owner`, `owner_statement_day`, `owner_payout_hold_days`, `refund_finance_limit_cents`, `partner_guest_pct`, `partner_owner_bounty_cents` and `notice_texts`.
+5. In **Settings**, **Owners and payouts** has the management fee, who keeps the cleaning fee, damage charges, the statement day and the payout wait. **Prices, deposits and fees** has the refund limit for Finance, **Partners and links** the partner's share and reward, and **Emails, texts and alerts** the texts for urgent notices.
 
 ## Terms updates and charge settings {#terms}
 > blurb: Tell people the terms changed; the money defaults of the stay set.
 
 1. **Terms updates**: choose who it is for, the page with the full text, a title and what changed in plain words, then **Publish**. Each person sees it once and confirms with one click; the count shows here.
-2. Charge amounts, the owner split of each kind, the answer days, the hold days, tips and the birthday credit are in **Settings** (`charge_answer_days`, `deposit_hold_days`, `deposit_reauth_days`, `tips`, `birthday_credit`, `turnover_checks`, `photo_standard`).
+2. Charge amounts, the owner split of each kind, the answer days and the hold days are in **Settings** under **Prices, deposits and fees**. Tips and the birthday credit are under **Rewards, games and tips**. The checklist lines that propose a charge and the photo look are under **Turnovers and repairs**.
 3. Photos: every new listing photo is brought to the standard (4:3, levelled, no location data). On a property, **Use the original** keeps the photo as it was taken.
 
 ## Self-healing {#self-healing}
@@ -86,13 +96,18 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 ## Emails to you {#emails-to-you}
 > blurb: Which staff emails come at once.
 
-Staff emails to an Admin come in one daily email at 07:00, except the kinds you set to come at once (at most 3 an hour). Set each kind under **Settings**, **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
+Staff emails to an Admin come in one daily email at 07:00, except the kinds you set to come at once (at most 3 an hour). Set each kind in **Settings**, topic **Emails, texts and alerts**, under **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
 
 ## The academy and the investor deck {#academy}
 > blurb: Training and investors.
 
 1. **Academy setup** sets the pass mark (80% by default) and the gate, shows everyone's **Progress** and lets you edit a lesson or a question (**Save lesson**, **Save question**).
 2. **Investor deck** shows the slides and the **Investor updates** written from each release note.
+
+## Admin in the app {#app}
+> blurb: The same pages on your phone.
+
+In the BOOOK app every Admin page is under **Menu**, in groups. Type in **Find a page** to go straight to one. **Settings** has the same words as the site, with a search. A photo of a listing has one button, **Edit photo**.
 
 ## If something goes wrong {#trouble}
 > kind: reference
@@ -103,4 +118,5 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 | A city has no place pages | It needs 3 real, live properties of a type |
 | **Site health** shows the phone line is not provided | The hub has not set the shared line yet; the buttons stay hidden |
 | An email shows a problem in **Email log** | Read the last problem; the minute job tries again |
+| A setting is hard to find | Type any word of it in **Find a setting**; the old names work too |
 | Someone left the team | End their access in the Almash hub |

@@ -8,14 +8,22 @@ sort: 10
 > kind: start
 > blurb: Pick a place and your dates. Nothing is charged at this step.
 
-1. Find a place and open it. Read the details, the amenities and the house rules.
-2. Choose your **Check In** and **Check Out** dates and the number of guests.
-3. Fill in your full name and email (and your phone if you like), then send the request.
-4. We check the calendar and reply by email. If the dates are free and the place allows it, you can sign and pay right away.
+1. Search from the home page with your dates, guests and city, or open the list of places and narrow it with **Filters**: price, bedrooms and what the place must have.
+2. Open a place. Read the details, what is included and the house rules.
+3. Pick your dates on the calendar: taken nights are marked. Choose the number of guests. The full price shows before you send anything.
+4. Fill in your full name and email (and your phone if you like), then send the request.
+5. We check the calendar and reply by email. If the dates are free and the place allows it, you can sign and pay right away.
 
-> Tip: Some of your nights already taken? Send the request anyway and we suggest the closest free dates.
+> Tip: Some of your nights already taken? The page shows free dates of the same length. Or type your email under **Tell me when these dates open** and press **Tell me**: we email you once if every night opens. One click in that email stops it.
 
 > Tip: When 1 to 3 more nights reach the weekly stay price, the price shows a tip with an **Add nights** button. An Apple Hide My Email address may not get our messages: use your real email.
+
+## Saved places {#saved}
+> blurb: Keep the places you like and compare them.
+
+1. Press the heart on any place. It is kept in **Saved places** on this device, and on your account when you are signed in.
+2. **Saved places** shows them side by side: price, size and what each one has.
+3. Press **Share this list** to send it to the people you travel with. They see your list and can save it as their own.
 
 ## Sign and pay {#offer}
 > blurb: One page: the price, the agreement, the payment.
@@ -29,10 +37,19 @@ sort: 10
 > blurb: Sign in with a link by email. No password.
 
 1. Open Your stays, type the email address you used and press **Email me a sign-in link**. The link works once, for 30 minutes.
-2. Open a stay to see the check-in details, the price and payments, your receipts and your signed agreement.
+2. Open a stay. The top shows the step you are on and the one next thing to do. Below are the check-in details, the price and payments and your signed agreement.
 3. Press **Add the stay to my calendar** to keep the dates.
-4. Add **A second contact** we may call if we cannot reach you, and press **Save**.
-5. Need to cancel? Press **Ask to cancel**. A person on our team confirms it by email.
+4. **Download my receipt (PDF)** is under **Price and payments**. **Download it (PDF)** under **Your signed agreement** saves your copy.
+5. Add **A second contact** we may call if we cannot reach you, and press **Save**.
+6. Need to cancel? Press **Ask to cancel**. A person on our team confirms it by email.
+
+## Stay longer or change the time {#change}
+> blurb: Ask from your stay page. Nothing is charged until you say yes.
+
+1. Open your stay and **Stay longer or change the time**.
+2. For more nights, pick your new check-out day and press **See the price** (the app shows it at once), then **Ask for these nights**.
+3. For another time, use **Ask to check in earlier** or **Ask to check out later**. It depends on the guests before and after you.
+4. Our team answers on your stay page and by email. When it is a yes, press **Accept and pay** or **No thank you**. You can **Take it back** while you wait.
 
 ## Monthly check-in on a long stay {#checkin-visit}
 > blurb: About once a month, a short visit to check all is well.
@@ -44,11 +61,12 @@ sort: 10
 > blurb: Tell us you are in, and tell us when you go.
 
 1. Open your stay on the check-in day. Once your photo ID is approved, the address and how to get in show here.
-2. No ID yet? Under **Your photo ID**, add the **Front** (and the **Back** if it has one) and press **Send my ID**.
-3. When you are inside, press **I have arrived**. Under **Photos on arrival**, add a few photos and press **Save the photos**: if anything is already broken or dirty, they show it was not you. Report it before you unpack.
-4. When you leave, close the windows, leave the keys as you found them, lock the door and press **I have left**.
-5. Our crew checks the place next. The damage deposit hold is let go by itself once the place is fine, at the latest 30 days after you leave.
-6. If you liked how the place was looked after, **Leave the tip** for the team: pick 10, 15 or 20 percent or write your own amount.
+2. **Open the house guide** for the wifi, parking, heating, garbage day and appliances. The code on the sign inside the place opens it too, once you are signed in. It closes after your stay.
+3. No ID yet? Under **Your photo ID**, add the **Front** (and the **Back** if it has one) and press **Send my ID**.
+4. When you are inside, press **I have arrived**. Under **Photos on arrival**, add a few photos and press **Save the photos**: if anything is already broken or dirty, they show it was not you. Report it before you unpack.
+5. When you leave, close the windows, leave the keys as you found them, lock the door and press **I have left**.
+6. Our crew checks the place next. The damage deposit hold is let go by itself once the place is fine, at the latest 30 days after you leave.
+7. If you liked how the place was looked after, **Leave the tip** for the team: pick 10, 15 or 20 percent or write your own amount.
 
 ## Report a problem {#problem}
 > blurb: Something wrong during your stay? Tell us here.
@@ -69,7 +87,7 @@ sort: 10
 4. If we find damage the deposit hold did not cover, you get a damage claim. Press **I accept the claim**, or say why you disagree and press **Send my answer**.
 5. If we find something after your stay (smoking, damage, extra cleaning, keys not returned, an overstay, extra guests, a party), you see it under **Charges after the stay** with the photos and the checklist. Pick **I agree** or **I do not agree**, say why, and press **Send my answer**. **Add it** sends your own photo or document. You have 3 days.
 6. **Download everything about this charge (PDF)** gives you the same evidence our team decides on.
-7. On any page of the site, press **Questions? Chat with us** to ask about a place before you book.
+7. On any page of the site, press **Questions? Chat with us** to ask about a place before you book. Common questions get an answer at once; for anything else, or when you want a person, our team answers.
 
 ## Notifications {#notifications}
 > blurb: Choose how we keep you posted.
@@ -90,6 +108,14 @@ sort: 10
 
 > Tip: Points end 12 months after your last stay or code. We email you a month before.
 
+## The BOOOK app {#app}
+> blurb: The same account on your phone.
+
+1. The tabs are **Home**, **Book**, **Stays**, **Updates** and **Account**. On a tablet or an open foldable they stand on the left.
+2. Sign in under **Account** with your email address, as on the site. Your stays, saved places and messages are the same in both.
+3. Press **Turn alerts on** to hear at once when something changes, and choose the kinds under **How we keep you posted**.
+4. **Unlock BOOOK with Face ID or fingerprint** keeps your stay private on your phone.
+
 ## If something goes wrong {#trouble}
 > kind: reference
 
@@ -98,6 +124,8 @@ sort: 10
 | "This offer has ended" | Reply to the offer email for a new one, or ask again for these dates |
 | "Your payment is being confirmed" | Reload the page in a moment; we email your receipt |
 | No sign-in link arrives | Check spam; the link goes only to an address with a stay |
+| The house guide is closed | It opens with your check-in details, shortly before you arrive, and closes after your stay |
+| The code in the place does not open the guide | Sign in with the email address you booked with |
 | Your ID was sent back | Read what is wrong and send it again |
 | Your points have not arrived | They arrive once the stay is complete, a few days after check-out |
 | "We could not reach the site" | Check your connection; what you typed is still there |
