@@ -8,7 +8,7 @@ import { addNights } from "@/lib/quote-nudge"
 import { sendForm, useSite } from "@/features/site/SiteContext"
 import { dollars, estimateCents, nightsBetween, nightsOverlap, unitLabel, type PriceUnit } from "@/lib/money"
 
-export interface RequestListing { slug: string; title: string; price_cents: number; price_unit: PriceUnit; max_guests: number; is_sample: boolean; taken?: Array<[string, string]>; instant_book?: boolean; min_nights?: number }
+export interface RequestListing { slug: string; title: string; price_cents: number; price_unit: PriceUnit; max_guests: number; is_sample?: boolean; taken?: Array<[string, string]>; instant_book?: boolean; min_nights?: number }
 interface Quote { nudge?: { text: string; button: string; addNights: number } | null; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; deposit_cents: number; instant_book: boolean; free: boolean }
 
 // The stay request form (the existing inquiry form, same fields): dates, guests, name, email, phone, message. It lists
