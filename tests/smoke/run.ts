@@ -399,6 +399,10 @@ async function main() {
   sql(`insert into app.calendar_block (listing_id, start_date, end_date, reason) select id, current_date + 300, current_date + 310, 'smoke' from app.listing where slug = 'smoke-loft-two'`);
   check('dates open: free nights are refused, taken nights are kept', (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(330), check_out: far(333), email: 'waiter@example.test' })).status === 422 && (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(302), check_out: far(305), email: 'waiter@example.test' })).status === 200);
   check('dates open: the marketplace leaves the taken place out', ((await (await get(`/api/open-dates?from=${far(302)}&to=${far(305)}`)).json()) as { taken: string[] }).taken.includes('smoke-loft-two') && !(await (await get(`/book?from=${far(302)}&to=${far(305)}`)).text()).includes('href="/book/smoke-loft-two?'));
+  const appGet = async (path: string) => ((await (await fetch(`${BASE}/api/m/v1${path}`, { headers: { 'x-boook-build': '99' } })).json()) as { ok: boolean; data: Record<string, unknown> }).data;
+  const appPlace = await appGet('/book/smoke-loft-two') as { images: string[]; similar: unknown[]; cancel: string };
+  check('phone app: a place has whole photo addresses, similar places and the cancel words', appPlace.images.every((u) => u.startsWith('http')) && appPlace.similar.length > 0 && appPlace.cancel.length > 0);
+  check('phone app: saved cards, taken places and the account rule', ((await appGet('/saved?s=smoke-loft-one,nope')).cards as unknown[]).length === 1 && ((await appGet(`/open-dates?from=${far(302)}&to=${far(305)}`)).taken as string[]).includes('smoke-loft-two') && (await postJson('/api/m/v1/saved', { add: ['smoke-loft-one'] })).status === 401);
   sql(`delete from app.calendar_block where reason = 'smoke'`);
   const dueWait = JSON.parse(sql(`select app.date_watch_due(50)`)) as Array<{ email: string; token: string }>;
   const stopped = await fetch(`${BASE}/api/date-watch/stop?t=${dueWait[0]?.token}`, { redirect: 'manual' });

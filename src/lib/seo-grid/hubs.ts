@@ -21,6 +21,6 @@ export const HUBS: Record<string, { h1: string; intro: string; name: string }> =
   host: { h1: 'List your property, boat or car', name: 'List with us', intro: 'Own a property, a boat, a car or an entertainment business? Pick what you own, then a topic: earnings, how to list, rules, insurance, pricing or management. Each page explains the topic and shows it for any place in Canada and for states and provinces worldwide.' },
   manage: { h1: 'For property owners', name: 'For owners', intro: 'What property management and listing help mean for each kind of home, and where BOOOK works for owners.' },
   compare: { h1: 'Comparisons', name: 'Compare', intro: 'Side-by-side pages for the choices guests and owners weigh: stay options, furnished or not, property types, boat types, car types, car models and event types.' },
-  for: { h1: 'BOOOK by use case', name: 'Use cases', intro: 'Corporate stays, relocation, insurance stays, weddings, birthdays, group getaways, game days and more: what to plan for each occasion, for stays, boats, cars, chauffeur service and tickets.' },
+  for: { h1: 'BOOOK by use case', name: 'Use cases', intro: 'Corporate stays, relocation, insurance stays, families, film crews and renovations: what to plan for each one, for stays, boats, cars, chauffeur service and tickets.' },
   in: { h1: 'BOOOK by place', name: 'Places', intro: 'BOOOK works across Toronto and the Greater Toronto Area today. Every Canadian city and neighbourhood has a page, and places we do not serve yet are marked coming soon.' }
 };
