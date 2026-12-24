@@ -176,6 +176,15 @@ async function main() {
     const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`); }
   for (const p of ['/admin/health', '/staff/bug', '/staff/bug-reports', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck']) { const r = await as(p); check(`portal ${p} answers 200`, r.status === 200 && (await r.text()).includes('<h1'), `got ${r.status}`); }
   check('the live stamp is for staff only', (await get('/api/live')).status === 404 && (await as('/api/live')).status === 200);
+  // the Live map (REQ-112): a visit with its place, a staff browser and a private page left out, the map for signed-in staff only
+  const visit = (body: unknown, headers: Record<string, string> = {}) => fetch(`${BASE}/api/visit`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.21', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36', 'cf-ipcountry': 'CA', 'cf-region-code': 'QC', 'cf-ipcity': Buffer.from('Montréal').toString('latin1'), 'cf-iplatitude': '45.5088', 'cf-iplongitude': '-73.5878', ...headers }, body: JSON.stringify(body) });
+  const stamp = async () => ((await (await as('/api/live?on=visitors')).json()) as { state: string }).state, before = await stamp();
+  await visit({ e: 'page', s: 'smoke-visit-0001', p: '/book' }); await visit({ e: 'page', s: 'smoke-visit-0002', p: '/book' }, { cookie: session }); await visit({ e: 'page', s: 'smoke-visit-0003', p: `/my-request/${'a'.repeat(40)}` });
+  check('live map: one visit is kept, with its accent and its rounded place', sql(`select string_agg(session || ' ' || path || ' ' || city || ' ' || lat, ',') from app.visit_live where session like 'smoke-visit-%'`) === 'smoke-visit-0001 /book Montréal 45.51');
+  check('live map: a visit refreshes the Visitors page', (await stamp()) !== before);
+  const mapRes = await as('/api/staff/live-map');
+  check('live map: staff read it, a visitor does not', mapRes.status === 200 && Array.isArray(((await mapRes.json()) as { pins?: unknown[] }).pins) && (await get('/api/staff/live-map')).status === 401);
+  check('live map: its files are served', (await get('/live-map/world.geojson')).status === 200);
   check('the portal reads the kit tokens (no colour typed in the shell)', /var\(--surface\)/.test(await (await as('/staff')).text()));
   // careers: the fixed feed contract; only almash.ca (or the feed host) apply links are used
   const careers = bodies.get('/careers')!;
@@ -214,6 +223,7 @@ async function main() {
     const text = body === undefined ? '' : JSON.stringify(body); const a = await actor('admin');
     return fetch(BASE + path, { method, body: text || undefined, headers: { 'content-type': 'application/json', 'x-almash-actor': a, ...signRequest({ keyId: key.id, secret: key.secret, method, pathAndQuery: path, body: text, actor: a }), ...extra } });
   };
+  check('live map: the hub reads it', Array.isArray(((await (await signed('GET', '/internal/v1/live-map')).json()) as { data?: { pins?: unknown[] } }).data?.pins));
   const orders = await (await signed('GET', '/internal/v1/orders')).json() as { data: Array<{ kind: string; status_group: string; number: string }> };
   check('contract: the stay request is an order of kind booking, group new', orders.data.some((o) => o.kind === 'booking' && o.status_group === 'new' && o.number === rj.number));
   const lookup = await signed('GET', `/internal/v1/customers/lookup?phone=${encodeURIComponent('+14165550100')}`); const lj = await lookup.json() as { data?: { open_orders: number; open_items: unknown[]; consent: { email: string } } };

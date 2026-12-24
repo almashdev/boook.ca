@@ -65,4 +65,4 @@ export async function proxy(req: NextRequest): Promise<Response> {
   return res;
 }
 
-export const config = { matcher: ['/((?!_next/static|favicon.ico|icon|apple-icon.png).*)'] };
+export const config = { matcher: ['/((?!_next/static|live-map/|favicon.ico|icon|apple-icon.png).*)'] };

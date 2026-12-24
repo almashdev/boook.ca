@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-24', date: '2026-12-24', summary: 'Visitors has a live map.',
+    items: [
+      'Sales, Guest support and Admins: open Visitors to see who is on the site now on a street map, with the leads and stays of the last 7 days.',
+      'Tap a pin for the town, the page and how the person found us. The map and the list under it update by themselves.'
+    ] },
   { release: 'p2026-12-19', date: '2026-12-19', summary: 'Guests see a tip for the weekly stay price.',
     items: [
       'While a guest prices a stay of 4 to 6 nights, a tip says how many more nights reach the weekly stay price, with an Add nights button.',

@@ -79,7 +79,8 @@ sort: 1
 ## Visitors, alerts and problems {#visitors}
 > blurb: Who is on the site, what is new, what broke.
 
-1. **Visitors** shows the last 24 hours from the site's own beacon: no cookies, no names.
+1. **Visitors** opens with the live map (Sales, Guest support and Admins): who is on the site now, and the leads and stays of the last 7 days. It updates by itself. Tap a pin or a line of the list for the town, the page and how the person found us; a lead or a stay opens from its card. **World** shows people outside Ontario. A place on the map is about a town, never an address.
+   Under it is the list of the last 24 hours from the site's own beacon: no cookies, no names.
    Sales and Admins also see **Lens** there: where people get stuck, replays, heat maps and **Live**, where **Watch page** shows the page a visitor has open now (only visitors who accept all cookies, never what they type).
 2. **Alerts** lists yours, newest first. Press **Mark all read** when you have seen them.
 3. **Activity** shows what happened, newest first, with ids and never contact details.

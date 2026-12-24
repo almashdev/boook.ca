@@ -1,6 +1,7 @@
 import { clientErrorKind } from '@almash/kit/client-error';
 import { maskPersonal } from '@almash/kit/db';
 import { addressKey } from '@almash/kit/security';
+import { geoFromHeaders } from '@almash/kit/live-map';
 import { isBot, pageField } from '@almash/kit/track';
 import { rpc } from '@/lib/db/repo';
 import { fromPhoneApp } from '@/lib/app-report';
@@ -38,7 +39,7 @@ export async function POST(req: Request): Promise<Response> {
   try { ref = typeof b.ref === 'string' && b.ref ? new URL(b.ref).hostname.slice(0, 120) : null; } catch { ref = null; }
   // the visitor's place as the proxy in front reports it (country, region, city): never the address
   const h = req.headers, place = (k: string) => { const v = h.get(k); return v && /^[\p{L}\p{N} .,'-]{1,60}$/u.test(v) ? v : undefined; };
-  const detail = h.get('cf-ipcountry') ? { country: place('cf-ipcountry'), region: place('cf-region'), city: place('cf-ipcity') } : {};
+  const detail = h.get('cf-ipcountry') ? { country: place('cf-ipcountry'), region: place('cf-region'), city: geoFromHeaders(h).city ?? undefined } : {};
   await rpc('track', { p: { visitor, kind: b.k, path: pageField(b.path), referrer: ref, utm, detail } }).catch(() => undefined);
   return done;
 }
