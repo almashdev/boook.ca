@@ -156,6 +156,9 @@ select pg_temp.patch_fn('app.account_delete(text)'::regprocedure, $o$delete from
 -- the income calculator follows the same rule as the owner's statement: who keeps the cleaning fee (it is in the agreement too)
 update app.setting set is_public = true where key = 'owner_cleaning_fee_to';
 
+-- a tax line read "HST 13.0#%" on every price: # is not a digit place in a database number format
+select pg_temp.patch_fn('app.price_quote'::regproc::regprocedure, $o$trim(to_char(t.rate_bps / 100.0, 'FM990.0#'))$o$, $n$trim_scale(t.rate_bps / 100.0)$n$);
+
 revoke all on function app.listing_taken(uuid), app.taken_slugs(date,date), app.next_open_dates(text,date,date), app.account_saved(text), app.account_saved_set(text,jsonb),
   app.date_watch_add(jsonb,text,text), app.date_watch_stop(text), app.date_watch_due(integer) from public, anon, authenticated;
 grant execute on function app.listing_taken(uuid), app.taken_slugs(date,date), app.next_open_dates(text,date,date), app.account_saved(text), app.account_saved_set(text,jsonb),

@@ -55,3 +55,5 @@ select test.throws('many alerts from one address are refused', $$select app.date
 insert into app.date_watch (listing_id, email, check_in, check_out) values (test.id('listing:sv'), 'past@example.test', pg_temp.d(-2), pg_temp.d(2));
 select app.date_watch_due();
 select test.eq('a passed wait closes', (select status from app.date_watch where email = 'past@example.test'), 'past');
+-- the tax lines of a price read as a person writes them
+select test.eq('a tax rate has no stray marks', (select string_agg(l ->> 'label', '|') from jsonb_array_elements(app.quote_public('sv-open-loft', pg_temp.d(60), pg_temp.d(62), 1) -> 'lines') l where l ->> 'label' ~ '[#]|\.0+%'), null);
