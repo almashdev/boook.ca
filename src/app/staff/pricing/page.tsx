@@ -46,7 +46,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const url = (o: { add?: string; drafts?: boolean }) => { const u = new URLSearchParams({ ...(id ? { listing: id } : {}), ...(o.drafts ?? drafts ? { drafts: '1' } : {}), ...(o.add ? { add: o.add } : {}) }).toString(); return `/staff/pricing${u ? `?${u}` : ''}`; };
   const back = url({}), here = d.listing;
   return (<>
-    <Head title="Pricing" lead="Seasons, weekends, longer stays and short gaps. Every rule starts off, and an offer already sent keeps its price." />
+    <Head title="Pricing" lead="Seasons, weekends, longer stays and short gaps. The rules start switched off, and an offer already sent keeps its price." />
     <Flash sp={sp} />
     <Card title={d.on ? 'Pricing rules are on' : 'Pricing rules are off'}>
       <p className="text-sm mb-3">{d.on ? 'New quotes on the site, in the app and in offers use the rules that are on.' : 'Every price comes from the listing alone. The preview below shows what the rules would do.'}</p>

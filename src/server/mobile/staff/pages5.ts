@@ -53,7 +53,7 @@ export const PAGE_E: Record<string, Page> = {
     reads: (c) => [{ key: 'd', name: 'pricing', p: { listing_id: UUID.test(c.q.listing ?? '') ? c.q.listing : '', drafts: String(c.q.drafts === '1'), days: '30' } }],
     build: (c, x: J) => {
       const d = x.d as Pricing, here = d.listing, drafts = c.q.drafts === '1', at = here ? `/staff/pricing?listing=${here.id}` : '/staff/pricing';
-      return doc('/staff/pricing', 'Pricing', { lead: 'Seasons, weekends, longer stays and short gaps. Every rule starts off, and an offer already sent keeps its price.' },
+      return doc('/staff/pricing', 'Pricing', { lead: 'Seasons, weekends, longer stays and short gaps. The rules start switched off, and an offer already sent keeps its price.' },
         card(d.on ? 'Pricing rules are on' : 'Pricing rules are off', text(d.on ? 'New quotes on the site, in the app and in offers use the rules that are on.' : 'Every price comes from the listing alone. The preview below shows what the rules would do.'),
           d.may_edit ? acts(A('pricing_switch', d.on ? 'Switch the rules off' : 'Switch the rules on', { on: !d.on }, { confirm: d.on ? 'Every price goes back to the listing price.' : 'New quotes use the rules that are on.' })) : text('An Admin switches the rules and changes them.', true)),
         chips(d.listings.map((l) => ({ label: l.title, go: `/staff/pricing?listing=${l.id}`, on: here?.id === l.id }))),
