@@ -20,6 +20,7 @@ select test.eq('a boat company that rents jet skis is under both', (app.supply_l
 select test.ok('the page shows price and facts', app.supply_page('pine-lake-motel-huntsville') @> '{"rich":true,"claimed":false,"offers":["wifi","pool","pets"],"items":[{"price_cents":9900,"price_unit":"night"}]}'::jsonb);
 select test.ok('no address, phone or email in any public read', (app.supply_page('pine-lake-motel-huntsville')::text || app.supply_list('{"kind":"stay"}')::text || app.supply_feed()::text) !~ '5550101|info@|contact_');
 select test.ok('a rich page and its town are in the sitemap', app.supply_sitemap()::text like '%/find/b/pine-lake-motel-huntsville%' and app.supply_sitemap()::text like '%"/find/stays/on/huntsville"%' and app.supply_sitemap()::text not like '%/find/stays/bc%');
+select test.ok('the page of a kind is in the sitemap from its first business', app.supply_sitemap()::text like '%"/find/stays"%');
 -- the feed
 select test.ok('the feed sends only our own, never a car', (select bool_and(x ->> 'home' = 'boook' and x ->> 'kind' <> 'car') from jsonb_array_elements(app.supply_feed() -> 'items') x) and jsonb_array_length(app.supply_feed() -> 'items') >= 6);
 select test.eq('the last page says so', app.supply_feed() -> 'next', 'null'::jsonb);
