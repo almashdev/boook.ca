@@ -6,8 +6,7 @@ import { amenity } from './amenities.ts';
 
 export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number;
   images: string[]; available: boolean; is_sample: boolean; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[]; min_nights?: number }
-type Full = Card & Record<string, unknown>;
-export const toCard = (l: Omit<Full, 'min_nights'> & { min_nights?: number }): Card => ({ slug: l.slug, category: l.category, title: l.title, location: l.location, market: l.market, description: l.description, price_cents: l.price_cents, price_unit: l.price_unit,
+export const toCard = (l: Card): Card => ({ slug: l.slug, category: l.category, title: l.title, location: l.location, market: l.market, description: l.description, price_cents: l.price_cents, price_unit: l.price_unit,
   max_guests: l.max_guests, images: l.images.slice(0, 1), available: l.available, is_sample: l.is_sample, bedrooms: l.bedrooms, beds: l.beds, baths: l.baths, amenities: l.amenities, min_nights: l.min_nights });
 
 export const CATEGORY_LABELS: Record<string, string> = { property: 'Property', vehicle: 'Vehicle', boat: 'Boat', club: 'Club & Lounge', event: 'Event' };

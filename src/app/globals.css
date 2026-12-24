@@ -205,3 +205,55 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
   --akal-ink: #0A0A0A; --akal-line: #E5E5E5; --akal-muted: #5C5C5C; --akal-surface: #FFFFFF; --akal-accent: #7A5F14; --akal-urgent: #B91C1C; --akal-radius: 0;
   --akld-ink: #0A0A0A; --akld-line: #E5E5E5; --akld-muted: #5C5C5C; --akld-surface: #FFFFFF; --akld-accent: #7A5F14; --akld-second: #1D4ED8; --akld-third: #15803D; --akld-radius: 0;
 }
+
+/* The public header's menu and search button, and the home hero (navbar.tsx, HeroSection.tsx). */
+.bk-menu { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; width: 100vw; max-width: none !important; height: 100dvh; max-height: none; flex-direction: column; }
+.bk-menu[open] { display: flex; }
+.bk-search .aksr-btn { min-height: 44px; min-width: 44px; justify-content: center; background: transparent; color: #fff; border-color: rgb(255 255 255 / 0.3); }
+@media (max-width: 63.99rem) { .bk-search .aksr-btn { border-color: transparent; } .bk-search :is(.aksr-btn__label, .aksr-btn__kbd) { display: none; } }
+.bk-hero { height: 160dvh; background: #0A0A0A; }
+.bk-hero__pin { position: sticky; top: 0; height: 100dvh; min-height: 34rem; overflow: hidden; padding: 4.5rem 1.25rem 7rem; display: flex; flex-direction: column; justify-content: center; gap: clamp(0.5rem, 3dvh, 2rem); }
+.bk-hero__words { --slot: clamp(3.25rem, 9vw, 7.5rem); position: relative; color: #fff; font-weight: 700; line-height: 1; font-size: clamp(2.25rem, 6vw, 5.5rem); }
+.bk-hero__line { display: flex; flex-direction: column; gap: 0.25rem; transition: opacity 250ms ease; }
+.bk-hero__reel { display: block; height: calc(var(--slot) * 3); overflow: hidden; font-size: 1.25em; }
+.bk-hero__track { display: block; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+.bk-hero__track > span { display: flex; align-items: center; height: var(--slot); opacity: 0; transition: opacity 250ms ease; }
+.bk-hero__track > [data-near="0"] { opacity: 1; }
+.bk-hero__track > [data-near="1"] { opacity: 0.28; }
+.bk-hero__name { position: absolute; inset: 0; display: grid; grid-auto-flow: column; place-content: center; align-items: center; font-size: clamp(4.5rem, 12vw, 10rem); opacity: 0; transform: scale(0.94); transition: opacity 280ms ease, transform 280ms ease; }
+.bk-hero__words[data-done] .bk-hero__line { opacity: 0; }
+.bk-hero__words[data-done] .bk-hero__name { opacity: 1; transform: none; }
+.bk-hero__search { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; width: 100%; max-width: 62rem; margin: 0 auto; padding: 0.875rem; background: rgb(10 10 10 / 0.72); border: 1px solid rgb(255 255 255 / 0.18); }
+.bk-hero__go { grid-column: 1 / -1; }
+@media (min-width: 48rem) {
+  .bk-hero__line { flex-direction: row; align-items: center; justify-content: center; gap: 0.35em; }
+  .bk-hero__reel { font-size: 1em; min-width: 3.2em; }
+  .bk-hero__search { grid-template-columns: 1.3fr 0.7fr 1fr 1fr auto; align-items: end; padding: 1.25rem; }
+  .bk-hero__go { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .bk-hero { height: auto; } .bk-hero__track, .bk-hero__name, .bk-hero__line, .bk-hero__track > span { transition: none; } }
+html[data-motion="reduced"] .bk-hero { height: auto; }
+
+/* A place's page: the photo strip, and the bar with the price that stays at the foot of a phone (RequestForm.tsx). The bar
+   gives way to the cookie bar and to an open dialog; the corner buttons sit above it. */
+.bk-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.bk-strip::-webkit-scrollbar { display: none; }
+.bk-strip > * { scroll-snap-align: center; scroll-snap-stop: always; }
+.bk-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid #0A0A0A; }
+.bk-bar[data-away] { visibility: hidden; transform: translateY(100%); transition: transform 200ms ease, visibility 0s 200ms; }
+.bk-bar { transition: transform 200ms ease; }
+@media (min-width: 64rem) { .bk-bar { display: none; } }
+body:has(.ckbar) .bk-bar { display: none; }
+@media (max-width: 63.99rem) { body:has(.bk-bar:not([data-away])):not(:has(.ckbar)) [data-ak-float] { bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px) + var(--ak-slot) * var(--ak-step, 4rem)) !important; } }
+@media (max-width: 63.99rem) { body:has(.bk-bar:not([data-away])) .ckbar-chip { bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .bk-bar, .bk-bar[data-away] { transition: none; } }
+
+/* The header search takes readable greys (our --muted is a background colour) and the whole width of a phone. */
+.aksr { --muted: #5C5C5C; --line: #D4D4D4; --surface: #FFFFFF; --soft: #F5F3F0; --brand: #7A5F14; }
+.aksr__panel { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 47.99rem) {
+  .aksr { width: 100vw; max-width: none; }
+  .bk-hero .bk-sky__moon { top: 4.75rem; right: 1.5rem; }
+  /* the corner buttons wait while the cookie bar has the foot of a phone */
+  body:has(.ckbar) [data-ak-float] { visibility: hidden; }
+}

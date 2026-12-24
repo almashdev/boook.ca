@@ -1,6 +1,3 @@
-"use client"
-
-import { motion } from "framer-motion"
 import { Home, Car, Sparkles } from "lucide-react"
 
 const services = [
@@ -26,13 +23,9 @@ export function ServicesSection() {
     <section className="py-24 px-6 bg-white">
       <div className="container mx-auto">
         <div className="grid md:grid-cols-3 gap-8">
-          {services.map((service, index) => (
-            <motion.div
+          {services.map((service) => (
+            <div
               key={service.title}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.6, delay: index * 0.1 }}
               className="p-8 border border-gray-200 bg-white"
             >
               <service.icon className="w-10 h-10 text-[#C9A84C] mb-6" />
@@ -42,7 +35,7 @@ export function ServicesSection() {
               <p className="text-gray-600">
                 {service.description}
               </p>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

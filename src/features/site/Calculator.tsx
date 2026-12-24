@@ -63,12 +63,13 @@ function useCountUp(target: number, duration = 400) {
   return display
 }
 
-function ResultRow({ label, value, negative }: { label: string; value: number; negative?: boolean }) {
+/** One line of the estimate. Money by default; a count (bookings) shows as a number, never with a dollar sign. */
+function ResultRow({ label, value, negative, count }: { label: string; value: number; negative?: boolean; count?: boolean }) {
   const display = useCountUp(value)
   return (
     <div className="flex justify-between items-center py-3 border-b border-gray-100 last:border-0">
       <span className="text-gray-600 text-sm">{label}</span>
-      <span className={`font-semibold ${negative ? "text-red-500" : "text-[#0A0A0A]"}`}>{negative ? `-${fmt(display)}` : fmt(display)}</span>
+      <span className={`font-semibold ${negative ? "text-red-700" : "text-[#0A0A0A]"}`}>{count ? display.toFixed(1) : negative ? `-${fmt(display)}` : fmt(display)}</span>
     </div>
   )
 }
@@ -85,13 +86,14 @@ function SegmentedGroup({
   mgmtPct: number
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2" role="group" aria-label="How many you own">
       {tiers.map((t) => (
         <button
           key={t.label}
           type="button"
           onClick={() => onChange(t.label)}
-          className={`relative px-4 py-2 text-sm font-medium border transition-colors ${
+          aria-pressed={value === t.label}
+          className={`relative px-4 min-h-11 text-sm font-medium border transition-colors ${
             value === t.label
               ? "bg-[#0A0A0A] text-white border-[#0A0A0A]"
               : "bg-white text-[#0A0A0A] border-gray-200 hover:border-[#0A0A0A]"
@@ -99,7 +101,7 @@ function SegmentedGroup({
         >
           {t.label}
           {value === t.label && (
-            <span className="absolute -top-2 -right-2 bg-[#C9A84C] text-white text-xs px-1.5 py-0.5 rounded-full leading-none">
+            <span className="absolute -top-2 -right-2 bg-[#C9A84C] text-[#0A0A0A] font-semibold text-xs px-1.5 py-0.5 rounded-full leading-none">
               {Math.round(mgmtPct * 100)}%
             </span>
           )}
@@ -111,7 +113,10 @@ function SegmentedGroup({
 
 function PropertyTab() {
   const MGMT_TIERS = useTiers()
-  const d = useSite().calculator.property
+  const { calculator, cleaningFeeTo } = useSite()
+  const d = calculator.property
+  const lo = d.rate_min ?? 50, hi = d.rate_max ?? 1500, occLo = d.occupancy_min ?? 50, occHi = d.occupancy_max ?? 95
+  const cleaningIsOurs = cleaningFeeTo !== "owner"   // the same rule as the owner's statement (setting owner_cleaning_fee_to)
   const [city, setCity] = useState("Toronto")
   const [propType, setPropType] = useState("1BR")
   const [nightlyRate, setNightlyRate] = useState(d.rate ?? 180)
@@ -121,19 +126,21 @@ function PropertyTab() {
 
   const mgmtPct = getMgmtPct(portfolioSize, MGMT_TIERS)
   const gross = nightlyRate * (30 * occupancy / 100)
-  const bookings = (30 * occupancy / 100) / 3.5
+  const bookings = (30 * occupancy / 100) / (d.average_stay || 3.5)
   const cleaningRev = cleaningFee * bookings
   const boookFee = gross * mgmtPct
-  const netOwner = gross + cleaningRev - boookFee
+  const netOwner = gross + (cleaningIsOurs ? 0 : cleaningRev) - boookFee
   const annual = netOwner * 12
+  const contact = `/contact?${new URLSearchParams({ role: "Property Owner", city, message: `I would like an estimate for my ${propType} in ${city}. I tried ${fmt(nightlyRate)} a night at ${occupancy}% occupancy.` })}`
 
   return (
     <div className="grid md:grid-cols-2 gap-12">
       {/* Inputs */}
       <div className="flex flex-col gap-6">
         <div>
-          <label className="block text-sm font-medium text-[#0A0A0A] mb-2">City</label>
+          <label htmlFor="cp-city" className="block text-sm font-medium text-[#0A0A0A] mb-2">City</label>
           <select
+            id="cp-city"
             value={city}
             onChange={(e) => setCity(e.target.value)}
             className="w-full border border-gray-200 p-3 text-sm bg-white"
@@ -145,8 +152,9 @@ function PropertyTab() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-[#0A0A0A] mb-2">Property Type</label>
+          <label htmlFor="cp-type" className="block text-sm font-medium text-[#0A0A0A] mb-2">Property Type</label>
           <select
+            id="cp-type"
             value={propType}
             onChange={(e) => setPropType(e.target.value)}
             className="w-full border border-gray-200 p-3 text-sm bg-white"
@@ -160,51 +168,55 @@ function PropertyTab() {
 
         <div>
           <div className="flex justify-between mb-2">
-            <label className="text-sm font-medium text-[#0A0A0A]">Avg Nightly Rate</label>
+            <label htmlFor="cp-rate" className="text-sm font-medium text-[#0A0A0A]">Avg Nightly Rate</label>
             <input
               type="number" inputMode="decimal"
+              id="cp-rate"
               value={nightlyRate}
-              min={50}
-              max={1500}
+              min={lo}
+              max={hi}
               onChange={(e) => setNightlyRate(Number(e.target.value))}
-              className="w-24 border border-gray-200 p-1 text-sm text-right"
+              className="w-24 h-11 border border-gray-300 px-2 text-sm text-right"
             />
           </div>
           <input
             type="range"
-            min={50}
-            max={1500}
+            min={lo}
+            max={hi}
+            aria-label="Average nightly rate"
             value={nightlyRate}
             onChange={(e) => setNightlyRate(Number(e.target.value))}
-            className="w-full accent-[#C9A84C]"
+            className="w-full h-8 accent-[#C9A84C]"
           />
-          <div className="flex justify-between text-xs text-gray-400 mt-1">
-            <span>$50</span><span>$1,500</span>
+          <div className="flex justify-between text-xs text-gray-600 mt-1">
+            <span>{fmt(lo)}</span><span>{fmt(hi)}</span>
           </div>
         </div>
 
         <div>
           <div className="flex justify-between mb-2">
-            <label className="text-sm font-medium text-[#0A0A0A]">Occupancy Rate</label>
-            <span className="text-sm font-semibold text-[#C9A84C]">{occupancy}%</span>
+            <label htmlFor="cp-occ" className="text-sm font-medium text-[#0A0A0A]">Occupancy Rate</label>
+            <span className="text-sm font-semibold text-[#7A5F14]">{occupancy}%</span>
           </div>
           <input
             type="range"
-            min={50}
-            max={95}
+            min={occLo}
+            max={occHi}
+            id="cp-occ"
             value={occupancy}
             onChange={(e) => setOccupancy(Number(e.target.value))}
-            className="w-full accent-[#C9A84C]"
+            className="w-full h-8 accent-[#C9A84C]"
           />
-          <div className="flex justify-between text-xs text-gray-400 mt-1">
-            <span>50%</span><span>95%</span>
+          <div className="flex justify-between text-xs text-gray-600 mt-1">
+            <span>{occLo}%</span><span>{occHi}%</span>
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-[#0A0A0A] mb-2">Cleaning Fee / Turnover</label>
+          <label htmlFor="cp-clean" className="block text-sm font-medium text-[#0A0A0A] mb-2">Cleaning Fee / Turnover</label>
           <input
             type="number" inputMode="decimal"
+            id="cp-clean"
             value={cleaningFee}
             min={0}
             onChange={(e) => setCleaningFee(Number(e.target.value))}
@@ -213,7 +225,7 @@ function PropertyTab() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-[#0A0A0A] mb-3">Portfolio Size</label>
+          <p className="block text-sm font-medium text-[#0A0A0A] mb-3">Portfolio Size</p>
           <SegmentedGroup tiers={MGMT_TIERS} value={portfolioSize} onChange={setPortfolioSize} mgmtPct={mgmtPct} />
         </div>
       </div>
@@ -223,8 +235,8 @@ function PropertyTab() {
         <div className="bg-gray-50 p-8">
           <h3 className="font-semibold text-[#0A0A0A] mb-6">Your Estimate</h3>
           <ResultRow label="Gross Monthly Revenue" value={gross} />
-          <ResultRow label="Est. Bookings / Month" value={bookings} />
-          <ResultRow label="Cleaning Revenue" value={cleaningRev} />
+          <ResultRow label="Bookings per month, about" value={bookings} count />
+          {!cleaningIsOurs && <ResultRow label="Cleaning Revenue" value={cleaningRev} />}
           <ResultRow label={`BOOOK Fee (${Math.round(mgmtPct * 100)}%)`} value={boookFee} negative />
           <ResultRow label="Net Owner Payout" value={netOwner} />
           <div className="mt-6 p-4 bg-[#0A0A0A]">
@@ -234,12 +246,13 @@ function PropertyTab() {
             </div>
           </div>
         </div>
-        <p className="mt-4 text-xs text-gray-400 leading-relaxed">
-          Estimates are illustrative. Actual results vary by market, season, and property condition.
+        {cleaningIsOurs && <p className="mt-4 text-sm text-gray-700">Guests also pay about {fmt(cleaningRev)} a month in cleaning fees. BOOOK keeps them, so they are not in your payout.</p>}
+        <p className="mt-4 text-xs text-gray-600 leading-relaxed">
+          Estimates are illustrative. They use the numbers you set, not your city or type. Actual results vary by market, season, and property condition.
         </p>
         <div className="mt-4">
           <Link
-            href="/contact"
+            href={contact}
             className="inline-block px-6 py-3 bg-[#0A0A0A] text-white text-sm font-medium hover:bg-[#0A0A0A]/90 transition-colors"
           >
             Get a Custom Estimate
@@ -253,6 +266,7 @@ function PropertyTab() {
 function VehicleTab() {
   const MGMT_TIERS = useTiers()
   const d = useSite().calculator.vehicle
+  const lo = d.rate_min ?? 20, hi = d.rate_max ?? 500, daysMax = d.days_max ?? 30
   const [vehicleType, setVehicleType] = useState("Standard")
   const [dailyRate, setDailyRate] = useState(d.rate ?? 95)
   const [daysRented, setDaysRented] = useState(d.days ?? 18)
@@ -264,13 +278,15 @@ function VehicleTab() {
   const boookFee = gross * mgmtPct
   const net = gross - boookFee - monthlyInsurance
   const annual = net * 12
+  const contact = `/contact?${new URLSearchParams({ role: "Vehicle Owner", message: `I would like an estimate for my ${vehicleType.toLowerCase()} vehicle. I tried ${fmt(dailyRate)} a day, ${daysRented} days a month.` })}`
 
   return (
     <div className="grid md:grid-cols-2 gap-12">
       <div className="flex flex-col gap-6">
         <div>
-          <label className="block text-sm font-medium text-[#0A0A0A] mb-2">Vehicle Type</label>
+          <label htmlFor="cv-type" className="block text-sm font-medium text-[#0A0A0A] mb-2">Vehicle Type</label>
           <select
+            id="cv-type"
             value={vehicleType}
             onChange={(e) => setVehicleType(e.target.value)}
             className="w-full border border-gray-200 p-3 text-sm bg-white"
@@ -284,51 +300,55 @@ function VehicleTab() {
 
         <div>
           <div className="flex justify-between mb-2">
-            <label className="text-sm font-medium text-[#0A0A0A]">Daily Rental Rate</label>
+            <label htmlFor="cv-rate" className="text-sm font-medium text-[#0A0A0A]">Daily Rental Rate</label>
             <input
               type="number" inputMode="decimal"
+              id="cv-rate"
               value={dailyRate}
-              min={20}
-              max={500}
+              min={lo}
+              max={hi}
               onChange={(e) => setDailyRate(Number(e.target.value))}
-              className="w-24 border border-gray-200 p-1 text-sm text-right"
+              className="w-24 h-11 border border-gray-300 px-2 text-sm text-right"
             />
           </div>
           <input
             type="range"
-            min={20}
-            max={500}
+            min={lo}
+            max={hi}
+            aria-label="Daily rental rate"
             value={dailyRate}
             onChange={(e) => setDailyRate(Number(e.target.value))}
-            className="w-full accent-[#C9A84C]"
+            className="w-full h-8 accent-[#C9A84C]"
           />
-          <div className="flex justify-between text-xs text-gray-400 mt-1">
-            <span>$20</span><span>$500</span>
+          <div className="flex justify-between text-xs text-gray-600 mt-1">
+            <span>{fmt(lo)}</span><span>{fmt(hi)}</span>
           </div>
         </div>
 
         <div>
           <div className="flex justify-between mb-2">
-            <label className="text-sm font-medium text-[#0A0A0A]">Days Rented / Month</label>
-            <span className="text-sm font-semibold text-[#C9A84C]">{daysRented} days</span>
+            <label htmlFor="cv-days" className="text-sm font-medium text-[#0A0A0A]">Days Rented / Month</label>
+            <span className="text-sm font-semibold text-[#7A5F14]">{daysRented} days</span>
           </div>
           <input
             type="range"
             min={0}
-            max={30}
+            max={daysMax}
+            id="cv-days"
             value={daysRented}
             onChange={(e) => setDaysRented(Number(e.target.value))}
-            className="w-full accent-[#C9A84C]"
+            className="w-full h-8 accent-[#C9A84C]"
           />
-          <div className="flex justify-between text-xs text-gray-400 mt-1">
-            <span>0</span><span>30</span>
+          <div className="flex justify-between text-xs text-gray-600 mt-1">
+            <span>0</span><span>{daysMax}</span>
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-[#0A0A0A] mb-2">Monthly Insurance</label>
+          <label htmlFor="cv-ins" className="block text-sm font-medium text-[#0A0A0A] mb-2">Monthly Insurance</label>
           <input
             type="number" inputMode="decimal"
+            id="cv-ins"
             value={monthlyInsurance}
             min={0}
             onChange={(e) => setMonthlyInsurance(Number(e.target.value))}
@@ -337,7 +357,7 @@ function VehicleTab() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-[#0A0A0A] mb-3">Fleet Size</label>
+          <p className="block text-sm font-medium text-[#0A0A0A] mb-3">Fleet Size</p>
           <SegmentedGroup tiers={MGMT_TIERS} value={portfolioSize} onChange={setPortfolioSize} mgmtPct={mgmtPct} />
         </div>
       </div>
@@ -356,12 +376,12 @@ function VehicleTab() {
             </div>
           </div>
         </div>
-        <p className="mt-4 text-xs text-gray-400 leading-relaxed">
-          Estimates are illustrative. Actual results vary by market, season, and property condition.
+        <p className="mt-4 text-xs text-gray-600 leading-relaxed">
+          Estimates are illustrative. They use the numbers you set, not your city or type. Actual results vary by market, season, and property condition.
         </p>
         <div className="mt-4">
           <Link
-            href="/contact"
+            href={contact}
             className="inline-block px-6 py-3 bg-[#0A0A0A] text-white text-sm font-medium hover:bg-[#0A0A0A]/90 transition-colors"
           >
             Get a Custom Estimate
@@ -382,7 +402,7 @@ export function Calculator() {
           <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-[#0A0A0A] mb-4">
             What could you be earning?
           </h2>
-          <p className="text-gray-500 mt-3">Estimate your monthly income from properties or vehicles.</p>
+          <p className="text-gray-600 mt-3">Estimate your monthly income from properties or vehicles.</p>
         </div>
 
         {/* Tabs */}
@@ -392,10 +412,11 @@ export function Calculator() {
               key={t}
               type="button"
               onClick={() => setTab(t)}
+              aria-pressed={tab === t}
               className={`px-8 py-3 text-sm font-medium capitalize transition-colors border-b-2 -mb-px ${
                 tab === t
                   ? "border-[#C9A84C] text-[#0A0A0A]"
-                  : "border-transparent text-gray-500 hover:text-[#0A0A0A]"
+                  : "border-transparent text-gray-600 hover:text-[#0A0A0A]"
               }`}
             >
               {t === "property" ? "Property" : "Vehicle"}

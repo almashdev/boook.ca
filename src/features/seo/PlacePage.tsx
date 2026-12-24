@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { breadcrumbs, faq } from '@almash/kit/seo';
 import { VizBoard, VizFaq, type VizSection } from '@almash/kit/seo-viz';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
+import { Photo } from '@/features/site/Photo';
 import { dollars } from '@/lib/money';
 import { SITE } from '@/lib/site-seo';
 import { gatedPages, nearby, seoPage, type SeoPage } from '@/server/public';
@@ -61,7 +61,7 @@ export async function PlacePage({ type, length, place }: { type: string; length:
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
           {p.properties.map((l) => (
             <article key={l.slug} className="border border-gray-200 flex flex-col">
-              {l.images[0] && <div className="relative aspect-video overflow-hidden"><Image src={l.images[0]} alt={l.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" /></div>}
+              <div className="relative aspect-video overflow-hidden"><Photo src={l.images[0]} alt={l.title} sizes="(max-width: 768px) 100vw, 33vw" /></div>
               <div className="p-5 flex flex-col flex-1">
                 <h3 className="font-semibold text-[#0A0A0A] mb-1"><Link href={`/book/${l.slug}`} className="hover:text-[#C9A84C]">{l.title}</Link></h3>
                 <p className="text-xs text-gray-500 mb-2">{l.location}{l.bedrooms !== null ? `, ${l.bedrooms} bedroom${l.bedrooms === 1 ? '' : 's'}` : ''}, sleeps {l.max_guests}</p>

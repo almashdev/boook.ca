@@ -1,0 +1,36 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Photo } from './Photo';
+
+// A place's photos: swipe on a phone, arrows and arrow keys everywhere, press a photo to see it large. The strip is plain
+// scroll snapping, so it works before the script does; only the first photo loads at once.
+export function Gallery({ images, alt }: { images: string[]; alt: string }) {
+  const all = images.length ? images : [''], many = all.length > 1;
+  const [at, setAt] = useState(0), [big, setBig] = useState(false);
+  const strip = useRef<HTMLDivElement>(null), full = useRef<HTMLDivElement>(null), dlg = useRef<HTMLDialogElement>(null);
+  const go = (el: HTMLDivElement | null, i: number, smooth = true) => { if (el) el.scrollTo({ left: el.clientWidth * i, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' }); };
+  const step = (n: number) => go(big ? full.current : strip.current, Math.min(all.length - 1, Math.max(0, at + n)));
+  const onScroll = (e: React.UIEvent<HTMLDivElement>) => { const el = e.currentTarget; if (el.clientWidth) setAt(Math.round(el.scrollLeft / el.clientWidth)); };
+  const open = () => { dlg.current?.showModal(); setBig(true); };
+  useEffect(() => { if (big) go(full.current, at, false); }, [big]);   // eslint-disable-line react-hooks/exhaustive-deps -- only when it opens
+  const keys = (e: React.KeyboardEvent) => { if (many && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } };
+  const nav = 'absolute top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white text-[#0A0A0A] shadow-md inline-flex items-center justify-center disabled:opacity-40';
+  const arrows = many && <>
+    <button type="button" className={`${nav} left-3`} aria-label="Photo before" disabled={at === 0} title={at === 0 ? 'This is the first photo.' : undefined} onClick={() => step(-1)}><ChevronLeft className="w-5 h-5" aria-hidden="true" /></button>
+    <button type="button" className={`${nav} right-3`} aria-label="Next photo" disabled={at === all.length - 1} title={at === all.length - 1 ? 'This is the last photo.' : undefined} onClick={() => step(1)}><ChevronRight className="w-5 h-5" aria-hidden="true" /></button></>;
+  const count = many && <p className="absolute bottom-3 right-3 bg-[#0A0A0A] text-white text-xs px-2 py-1" aria-live="polite">{at + 1} of {all.length}</p>;
+  return (
+    <section aria-label="Photos" className="mb-6" onKeyDown={keys} data-testid="gallery">
+      <div className="relative">
+        <div ref={strip} onScroll={big ? undefined : onScroll} className="bk-strip aspect-[4/3] md:aspect-video bg-[#F5F3F0]" tabIndex={many ? 0 : undefined}>
+          {all.map((src, i) => <button key={src + i} type="button" tabIndex={i === at ? 0 : -1} onClick={open} aria-label={`See photo ${i + 1} large`} className="relative shrink-0 w-full h-full"><Photo src={src} alt={many ? `${alt}, photo ${i + 1}` : alt} priority={i === 0} sizes="(max-width: 1024px) 100vw, 60vw" /></button>)}
+        </div>{arrows}{count}
+      </div>
+      <dialog ref={dlg} aria-label={`Photos of ${alt}`} onClose={() => { setBig(false); go(strip.current, at, false); }} className="bk-menu bg-[#0A0A0A] text-white">
+        <div className="flex justify-end p-2"><button type="button" onClick={() => dlg.current?.close()} aria-label="Close the photos" className="w-11 h-11 inline-flex items-center justify-center"><X className="w-6 h-6" aria-hidden="true" /></button></div>
+        <div className="relative flex-1 min-h-0">{big && <div ref={full} onScroll={onScroll} className="bk-strip h-full">{all.map((src, i) => <div key={src + i} className="relative shrink-0 w-full h-full"><Photo src={src} alt={`${alt}, photo ${i + 1}`} sizes="100vw" className="object-contain" /></div>)}</div>}{arrows}{count}</div>
+      </dialog>
+    </section>
+  );
+}
