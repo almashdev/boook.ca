@@ -13,3 +13,4 @@ create temp table t as select app.agreement_text(b, 60000, 50000) as body from a
 select test.ok('the agreement has the time agreed with this guest', (select body like '%1:00 p.m.%' from t), (select left(body, 300) from t));
 select test.ok('no 24 hour time and no double full stop', (select body !~ '\m\d{1,2}:\d{2}\M(?! [ap]\.m\.)' and body !~ 'm\.\.' from t));
 select test.ok('only the server may call it', not has_function_privilege('anon', 'app.clock_words(text)', 'execute'));
+select test.ok('no notice writes a day with a leading zero', not exists (select from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prosrc like '%notice_add(%' and p.prosrc ~ 'Mon(th)? DD'));

@@ -24,4 +24,11 @@ create or replace function app.agreement_text(k app.booking, p_total integer, p_
 select pg_temp.patch_fn('app.account_self_check(text,text,text,text)'::regprocedure, $o$coalesce(l.check_out_time, app.setting_text('check_out_time')) || '.', '/account/stays/'$o$, $n$app.clock_words(app.stay_time(k, false)), '/account/stays/'$n$);
 select pg_temp.patch_fn('app.d_charge_decide(jsonb)'::regprocedure, $o$'FMMonth FMDD HH24:MI'$o$, $n$'FMMonth FMDD, FMHH12:MI am'$n$);
 
+-- a day in a notice is "Jan 3", never "Jan 03"
+do $$ declare r record; begin
+  for r in select p.oid, pg_get_functiondef(p.oid) d from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname in ('account_issue_add', 'account_self_check', 'd_claim_send', 'd_offline_decide', 'tick_guest_ops', 'tick_rewards') loop
+    execute replace(replace(replace(r.d, $o$'Dy Mon DD, YYYY'$o$, $n$'Dy, Mon FMDD, YYYY'$n$), $o$'Mon DD'$o$, $n$'Mon FMDD'$n$), $o$'FMMonth DD, YYYY'$o$, $n$'FMMonth FMDD, YYYY'$n$);
+  end loop;
+end $$;
+
 update app.schema_marker set version = 104, applied_at = now();

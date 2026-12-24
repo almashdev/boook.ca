@@ -42,6 +42,8 @@ const WHY_REWARDS = 'You are getting this email because you are a member of BOOO
 /** One notice email: the moment's own words, its facts, and the button to the page in the account. */
 const notice = (label: string, why: string, fallback = '/owner') => ((d, c) => ({ subject: d.title, category: 'transactional', block: {
   heading: d.title, lines: [hi(d.name), d.body], quote: d.note ?? d.reason ?? null, facts: d.facts, button: { label, href: `${c.origin}${d.url ?? fallback}` }, why } })) as Builder<NoticeData>;
+// a partner's page opens with their own private link, which only their welcome email holds
+const partnerNotice = ((d, c) => { const m = notice('See the programme', WHY_PARTNER, '/partners')(d, c); return { ...m, block: { ...m.block, lines: [...m.block.lines, 'See it on your partner page: open it with the button in your welcome email. Lost it? Reply to this email and we send it again.'] } }; }) as Builder<NoticeData>;
 const mine = (d: StayData, c: Ctx) => ({ label: 'See my request', href: `${c.origin}/my-request/${d.token}` });
 
 export const TEMPLATES = {
@@ -158,11 +160,11 @@ export const TEMPLATES = {
     heading: 'You are a BOOOK referral partner', lines: [hi(d.name), 'Your partner page shows your link, the people you referred and what you have earned. First, read and sign the short partner agreement there.',
       `Share your own link: ${c.origin}${d.link}`, 'Keep the partner page link to yourself: anyone with it can see your page. If it gets out, ask us for a new one.'],
     button: { label: 'Open my partner page', href: `${c.origin}${d.portal}` }, why: WHY_PARTNER } })) as Builder<PartnerLinks>,
-  partner_commission_earned: notice('See the programme', WHY_PARTNER, '/partners'),
-  partner_commission_approved: notice('See the programme', WHY_PARTNER, '/partners'),
-  partner_payout_sent: notice('See the programme', WHY_PARTNER, '/partners'),
-  partner_payout_setup: notice('See the programme', WHY_PARTNER, '/partners'),
-  partner_payout_failed: notice('See the programme', WHY_PARTNER, '/partners'),
+  partner_commission_earned: partnerNotice,
+  partner_commission_approved: partnerNotice,
+  partner_payout_sent: partnerNotice,
+  partner_payout_setup: partnerNotice,
+  partner_payout_failed: partnerNotice,
   stay_checked_in: notice('Open my stay', WHY_STAY, '/account'),
   stay_checked_out: notice('Open my stay', WHY_STAY, '/account'),
   stay_ask_answer: notice('Open my stay', WHY_STAY, '/account'),
@@ -188,7 +190,7 @@ export const TEMPLATES = {
   text_failed: notice('Check my number', WHY_STAY, '/account/notifications'),
   push_stopped: notice('Turn alerts back on', WHY_STAY, '/account/notifications'),
   notice_digest: ((d, c) => ({ subject: d.weekly ? 'Your week at BOOOK' : 'Your day at BOOOK', category: 'transactional', block: {
-    heading: d.weekly ? 'What happened this week' : 'What happened today', lines: [hi(d.name), 'You asked for your updates together. Here they are. Locked notices (money, bookings, agreements, security) still come at once.'],
+    heading: d.weekly ? 'What happened this week' : 'What happened today', lines: [hi(d.name), 'You asked for your updates together. Here they are. Emails about money, bookings, agreements and security still come at once.'],
     facts: d.items.map(([t, u]) => [t, u] as [string, string]), button: { label: 'Change how I get these', href: `${c.origin}/account/notifications` }, why: WHY_STAY } })) as Builder<DigestData>,
   chat_reply_visitor: ((d, c) => ({ subject: 'A reply from BOOOK', category: 'transactional', block: {
     heading: 'We replied to your message', lines: [hi(d.name), 'Here is our answer to the message you sent in the chat on boook.ca. Reply to this email or open the chat on the site to keep talking.'],
