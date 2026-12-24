@@ -2,7 +2,7 @@
 // `next build`): a fresh database, a fake hub, the real server on PORT, then every R1 acceptance item over HTTP.
 //   npm run build && npm run test:smoke
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
@@ -12,6 +12,9 @@ import { runAudit } from '@almash/kit/src/seo/audit.ts';
 import { lintCopy, visibleText } from '@almash/kit/src/lint/copy-rules.ts';
 import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 import { newSession, seal } from '@almash/kit/src/sso/session.ts';
+
+import { barFor, groupsFor, homeOf, mayOpen, youFor } from '../../src/features/portal/nav.ts';
+import { ROLES } from '../../src/server/mobile/staff/doc.ts';
 
 const PORT = Number(process.env.SMOKE_PORT ?? 3106), BASE = `http://localhost:${PORT}`;
 const PG = { PGHOST: process.env.PGHOST ?? '127.0.0.1', PGPORT: process.env.PGPORT ?? '55406', PGUSER: process.env.PGUSER ?? 'postgres' };
@@ -454,6 +457,29 @@ async function main() {
     check('Report a bug: a report is stored and shown on Bug reports', r.status === 200 && j.ok === true && sql(`select count(*) from app.bug_report where page_path = '/staff/requests' and portal = 'staff'`) === '1'
       && (await get('/staff/bug-reports', { headers: { cookie: ck } })).status === 200, `${r.status}`);
     check('Report a bug: a visitor with no session is refused', (await fetch(`${BASE}/api/bug-report`, { method: 'POST', headers: { origin: BASE }, body: fd })).status === 401); }
+  // Every staff and admin page without an id, opened as all six roles (Dec 24: five pages showed the crash screen to a
+  // role that may not open them, and crew could not open their own check-ins and pay). A page of the role draws with no
+  // error panel; any other sends the person to the one refused answer; nothing raises a crash to-do.
+  {
+    const staticPages = (dir: string, base: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() && !e.name.startsWith('[') ? staticPages(`${dir}/${e.name}`, `${base}/${e.name}`) : e.name === 'page.tsx' ? [base] : []));
+    const all = [...staticPages('src/app/staff', '/staff'), ...staticPages('src/app/admin', '/admin').filter((p) => p !== '/admin')], crashes = () => sql(`select count(*) from app.todo where title like 'Website crash%'`);
+    const before = crashes(), broken = /data-testid="(error|refused)-panel"|\\"digest\\":\\"|This page did not load/;
+    for (const role of ROLES) {
+      const ck = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: sql(`select id from app.staff where email = '${role}.widgets@example.test'`), role, functions: [], aal: 'aal2', sfa: Math.floor(Date.now() / 1000), mv: 1 }), sessionSecret)}`;
+      const bad: string[] = [], queue = [...all];
+      const one = async () => { for (let p = queue.shift(); p; p = queue.shift()) {
+        const r = await get(p, { headers: { cookie: ck } }), html = await r.text(), to = r.headers.get('location') ?? '';
+        const ok = mayOpen(role, p) ? r.status === 200 && !broken.test(html) : r.status === 307 && to.includes(role === 'crew' && p === '/staff' ? '/staff/turnovers' : '/staff/no-access');
+        if (!ok) bad.push(`${p} ${r.status} ${to}`);
+      } };
+      await Promise.all(Array.from({ length: 6 }, one));
+      check(`${role}: all ${all.length} staff and admin pages open or answer "not for your role", none shows the error panel`, bad.length === 0, bad.join('; '));
+      const links = [homeOf(role), ...barFor(role).map((x) => x.href), ...groupsFor(role).flatMap((g) => g.links.map((x) => x.href)), ...youFor(role).map((x) => x.href)];
+      const home = await (await get(homeOf(role), { headers: { cookie: ck } })).text();
+      check(`${role}: every link of the menu is on the page and opens for the role`, links.every((h) => mayOpen(role, h) && all.includes(h) && home.includes(`href="${h}"`)), links.filter((h) => !mayOpen(role, h) || !home.includes(`href="${h}"`)).join(', '));
+    }
+    check('no role refusal raised a "Website crash" to-do', crashes() === before);
+  }
   // SMOKE_HOLD=<file>: stop here with the seeded server up, for checks by hand or with a browser script. The file gets a signed-in cookie for every
   // role, the guest and the owner, and the ids of the seeded stay. Ctrl+C ends it.
   if (process.env.SMOKE_HOLD) {
