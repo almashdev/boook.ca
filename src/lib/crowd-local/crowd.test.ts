@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createCrowd, GRID_PAGE, MAX_ADDRESSES, PER_ADDRESS, UNPROVEN_A_SECOND, UNPROVEN_BURST, type Visit } from './crowd.ts';
+import { createCrowd, GRID_PAGE, waitHeaders, MAX_ADDRESSES, PER_ADDRESS, UNPROVEN_A_SECOND, UNPROVEN_BURST, type Visit } from './crowd.ts';
 
 const T = 1_800_000_000_000;
 const v = (o: Partial<Visit> = {}): Visit => ({ address: '203.0.113.1', crawler: false, browser: true, secFetch: true, cookie: false, now: T, ...o });
@@ -29,6 +29,10 @@ test('a flood of addresses does not fill the memory', () => {
   const crowd = createCrowd();
   for (let i = 0; i < MAX_ADDRESSES + 5; i++) crowd(v({ address: `a${i}` }));
   for (let i = 0; i < PER_ADDRESS + 5; i++) assert.equal(crowd(v({ address: 'late' })), 'pass');
+});
+test('an old browser gets a cookie from the wait page, so its next try goes on; a flooding address gets none', () => {
+  assert.match(waitHeaders('unproven')['set-cookie']!, /^boook_seen=1;/);
+  assert.equal(waitHeaders('address')['set-cookie'], undefined);
 });
 test('only the big page trees are counted', () => {
   for (const p of ['/boats', '/boats/a/b', '/book', '/in/x']) assert.ok(GRID_PAGE.test(p), p);

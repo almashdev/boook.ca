@@ -3,7 +3,7 @@ import { cspHeader, newNonce, createShield, shieldResponse, crossSiteWriteRefuse
 import { applyCheck, cookieName, open, seal, setCookieHeader, clearCookieHeader, standing, type CheckReply } from '@almash/kit/sso';
 import { signRequest } from '@almash/kit/internal';
 import { rateAddress, clientIpFrom } from '@/lib/identity';
-import { createCrowd, GRID_PAGE, RETRY_AFTER_S } from '@/lib/crowd-local/crowd';
+import { createCrowd, GRID_PAGE, WAIT_PAGE, waitHeaders } from '@/lib/crowd-local/crowd';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '@/lib/schema-marker';
 
 // Runs before every request (Node): the cross-site write guard, the bot shield, the per-request nonce content
@@ -35,11 +35,11 @@ export async function proxy(req: NextRequest): Promise<Response> {
   const s = shield(req.method, req.url, req.headers.get('user-agent'));
   if (s.kind !== 'pass') return shieldResponse(s, base);
   // a scraper on the big page trees waits, everyone else goes on (lib/crowd-local)
-  if (GRID_PAGE.test(pathname) && (req.method === 'GET' || req.method === 'HEAD') && !req.headers.has('rsc')) {
+  if (GRID_PAGE.test(pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
     const ua = req.headers.get('user-agent') ?? '';
-    const verdict = crowd({ address: rateAddress(clientIpFrom((n) => req.headers.get(n)), process.env.APP_ENV === 'production'), crawler: isSearchCrawler(ua) || AI_CRAWLER.test(ua) || ua.startsWith('BOOOK-App/'),
-      browser: ua.startsWith('Mozilla/'), secFetch: req.headers.has('sec-fetch-mode'), cookie: req.cookies.size > 0, now: Date.now() });
-    if (verdict !== 'pass') return new Response('Too many pages at once. Please try again in a minute.', { status: 429, headers: { ...base, 'retry-after': String(RETRY_AFTER_S), 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8', 'x-boook-crowd': verdict } });
+    const verdict = crowd({ address: rateAddress(clientIpFrom((n) => req.headers.get(n)), process.env.APP_ENV === 'production'), crawler: isSearchCrawler(ua) || AI_CRAWLER.test(ua) || /^BOOOK-App\/|\bBoookApp\//.test(ua),
+      browser: ua.startsWith('Mozilla/'), secFetch: req.headers.has('sec-fetch-dest'), cookie: req.cookies.size > 0, now: Date.now() });
+    if (verdict !== 'pass') return new Response(WAIT_PAGE, { status: 429, headers: { ...base, ...waitHeaders(verdict), 'x-boook-crowd': verdict } });
   }
 
   // guest and owner pages need the guest session: no session cookie at all is a real 307 to sign-in here (the account
