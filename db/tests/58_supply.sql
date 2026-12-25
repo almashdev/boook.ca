@@ -180,6 +180,7 @@ select test.eq('one that closed is hidden, and an import does not bring it back'
 
 -- the photos of a business's own website (REQ-129): addresses only, its own upload first, and a no that lasts
 select app.supply_import(jsonb_build_object('release', 'p1', 'rows', jsonb_build_array(pg_temp.biz('rock', 'Rock Boats', '{boat}', 'Dryden'), pg_temp.biz('sand', 'Sand Boats', '{boat}', 'Dryden'), pg_temp.biz('reef', 'Reef Boats', '{boat}', 'Dryden'))));
+update app.setting set value = 'true' where key = 'supply_site_photos';
 create function pg_temp.shots(p_id text, p_n integer default 5) returns jsonb language sql as $$ select jsonb_build_object('photos', (select jsonb_agg('https://' || p_id || '.example.test/' || n || '.jpg' order by n) from generate_series(1, p_n) n), 'photos_url', 'https://' || p_id || '.example.test/fleet', 'offers', '["pontoon","jet_ski"]'::jsonb) $$;
 create function pg_temp.card(p_slug text, p_kind text default 'boat') returns jsonb language sql as $$ select x from jsonb_array_elements(app.supply_page(p_slug) -> 'items') x where x ->> 'kind' = p_kind $$;
 create function pg_temp.fed(p_name text) returns jsonb language sql as $$ select x from jsonb_array_elements(app.supply_feed() -> 'items') x where x ->> 'business' = p_name and x ->> 'kind' = 'boat' $$;
@@ -223,7 +224,9 @@ select test.eq('Remove my photos answers with the name', app.supply_site_photos_
 select test.ok('they are gone at once from page, list and feed, and the page stays', pg_temp.card('rock-boats-dryden') @> '{"photo":null,"photo_from":null,"photos":[]}' and pg_temp.fed('Rock Boats') @> '{"photos":[]}' and app.supply_list('{"kind":"boat","town":"dryden"}')::text not like '%rock.example.test%');
 select test.ok('its link still opens the page and says so', app.supply_claim_view((select l ->> 'token' from rocky)) @> '{"photos":false,"photos_off":true,"removed":false}');
 update app.supply_business set site_checked_at = null where source_id = 'rock';
-select test.ok('the reader is told not to look at its photos', app.supply_sites_due('{ON}', 500) @> '[{"website":"https://rock.example.test/","photos":false}]');
+select app.supply_import(jsonb_build_object('release', 'p3', 'rows', jsonb_build_array(pg_temp.biz('port1', 'Port One', '{stay}', 'Dryden') || '{"website":"https://portal.example.test/one"}', pg_temp.biz('port2', 'Port Two', '{stay}', 'Dryden') || '{"website":"https://www.portal.example.test/two"}')));
+select test.eq('a website of several businesses is read one page each', (select string_agg(x ->> 'shared', ' ') from jsonb_array_elements(app.supply_sites_due('{ON}', 500)) x where x ->> 'website' ~ 'portal'), 'true true');
+select test.ok('the reader is told not to look at its photos', app.supply_sites_due('{ON}', 500) @> '[{"website":"https://rock.example.test/","photos":false,"shared":false}]');
 select pg_temp.site('rock', pg_temp.shots('rock')); select app.supply_import(jsonb_build_object('release', 'p2', 'rows', jsonb_build_array(pg_temp.biz('rock', 'Rock Boats', '{boat}', 'Dryden'))));
 select test.ok('a later read and import do not bring them back', (select photos_off and site_photos = '{}' and site_photos_url is null from app.supply_business where source_id = 'rock'));
 select app.door(test.id('staff:Sela'), 'aal2', 'staff_do', 'supply_business', jsonb_build_object('id', (select id from app.supply_business where source_id = 'reef'), 'do', 'photos_off'));

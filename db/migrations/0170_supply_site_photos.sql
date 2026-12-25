@@ -22,7 +22,8 @@ alter table app.supply_business
   add constraint supply_business_photos_off check (not photos_off or site_photos = '{}');
 alter table app.supply_item add column photo_from jsonb check (jsonb_typeof(photo_from) = 'object');                       -- {name, url} of the photos of an item from Ajar
 insert into app.setting (key, value, label, is_public) values
-  ('supply_site_photos', 'true', 'Local businesses: show the photos of a business''s own website, with a credit, until it adds its own', false);
+  -- off until the pages show the credit beside them (the one list release turns it on)
+  ('supply_site_photos', 'false', 'Local businesses: show the photos of a business''s own website, with a credit, until it adds its own', false);
 update app.setting set value = '3' where key = 'supply_reader';   -- every website is read once more, now with its photos
 
 -- ------------------------------------------------------------------ which photos a listing shows
@@ -57,8 +58,19 @@ select pg_temp.patch_fn('app.supply_ajar_sync(jsonb)'::regprocedure, 'then r ->>
 select pg_temp.patch_fn('app.supply_ajar_sync(jsonb)'::regprocedure, 'photos = excluded.photos,', 'photos = excluded.photos, photo_from = excluded.photo_from,');
 
 -- ------------------------------------------------------------------ what a read of the website changes
+-- Several businesses on one website (a booking portal, a chain): the job reads only the page of each, and what an older reader took
+-- from the portal's own pages goes now: its price, its email, what it offers. Seen live on Dec 25: 13 chalets with one price.
+create index supply_business_host on app.supply_business (app.supply_host(website)) where website is not null;
+create function app.supply_site_shared(p_id uuid, p_website text) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select exists (select 1 from app.supply_business o where app.supply_host(o.website) = app.supply_host(p_website) and o.website is not null and o.id <> p_id and o.status <> 'removed') $$;
+revoke all on function app.supply_site_shared(uuid, text) from public, anon, authenticated;
+grant execute on function app.supply_site_shared(uuid, text) to service_role;
+update app.supply_item i set price_cents = null, price_unit = null, price_url = null, price_seen_at = null, updated_at = now() from app.supply_business b
+  where b.id = i.business_id and b.source = 'overture' and b.customer_id is null and i.price_url is not null and app.supply_site_shared(b.id, b.website);
+update app.supply_business b set offers = '{}', facts = '{}'::jsonb, contact_email = case when b.email_url is null then b.contact_email end, email_url = null, site_reader = 0
+  where b.source = 'overture' and b.customer_id is null and b.website is not null and app.supply_site_shared(b.id, b.website);
 select pg_temp.patch_fn('app.supply_sites_due(text[],integer)'::regprocedure, 'select id, website, kinds from', 'select id, website, kinds, photos_off from');
-select pg_temp.patch_fn('app.supply_sites_due(text[],integer)'::regprocedure, '''kind'', kinds[1])', '''kind'', kinds[1], ''photos'', not photos_off)');
+select pg_temp.patch_fn('app.supply_sites_due(text[],integer)'::regprocedure, '''kind'', kinds[1])', '''kind'', kinds[1], ''photos'', not photos_off, ''shared'', app.supply_site_shared(id, website))');
 -- An address that is not a plain https one is left out. A site that is gone, closed, sold or says no loses its photos at once; one
 -- with no answer keeps them until the second time in a row.
 select pg_temp.patch_fn('app.supply_site_result(jsonb)'::regprocedure, 'v_ok boolean;', 'v_ok boolean; v_photos text[];');
