@@ -7,7 +7,7 @@ import { KV, PullList, Section, useLoad, useNav } from './common';
 import { OWNER_WORDS, PULL, day, money, parseAccountLink, plural } from './logic';
 
 // The owner's home (site: /owner): what needs them now (sign, finish a property, set up payouts), their properties, the stays ahead.
-export function OwnerHome() {
+export function OwnerHome({ at }: { at?: string }) {
   const { c } = useTheme(); const { go, ext } = useNav();
   const l = useLoad(() => account.ownerHome());
   const open = (url: string) => { const t = parseAccountLink(url); if (t) go(t); else ext.open(url); };
@@ -19,12 +19,13 @@ export function OwnerHome() {
         <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: '700', color: c.text }}>{`Hello${h?.name ? `, ${h.name.split(' ')[0]}` : ''}`}</Text>
         {l.err ? <><P>{l.err}</P><Button title="Try again" kind="quiet" onPress={l.reload} /></> : null}
         {h ? <P quiet>{`Signed in as ${h.email}. Your management fee is ${h.fee_pct}% of nightly revenue.`}</P> : null}
+        {h && at === 'performance' ? <Performance start /> : null}
         {h && h.todo.length > 0 ? (
           <Section title="To do">{h.todo.map((t) => <View key={t.key} style={{ gap: space.xs }}><P>{t.title}</P><P quiet>{t.body}</P><Button kind={t.first ? 'accent' : 'quiet'} title={t.button} onPress={() => open(t.url)} /></View>)}</Section>) : null}
         {h ? <><Section><KV k="Earned this month so far" v={money(h.month_cents)} /><KV k="Stays ahead" v={String(h.upcoming.length)} /></Section>
           <Section title="Stays ahead">
             {h.upcoming.length === 0 ? <P quiet>No stays booked yet. We tell you by email the moment one is.</P> : h.upcoming.map((s) => <KV key={s.number} k={`${s.listing}: ${day(s.check_in)} to ${day(s.check_out)}, ${plural(s.guests, 'guest')}${s.own ? ' (your own stay)' : ''}`} v={s.own ? '$0' : `Your share ${money(s.split.owner_cents)}`} />)}
-          </Section><Performance /><Text style={{ fontSize: 20, fontWeight: '600', color: c.text }}>Your properties</Text></> : null}
+          </Section>{at === 'performance' ? null : <Performance />}<Text style={{ fontSize: 20, fontWeight: '600', color: c.text }}>Your properties</Text></> : null}
       </View>}
       render={(p) => (
         <Section>

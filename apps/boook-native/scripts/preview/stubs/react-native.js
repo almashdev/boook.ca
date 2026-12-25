@@ -29,3 +29,9 @@ FormData.prototype.append = function (k, v, n) {
   if (v && typeof v === 'object' && typeof v.uri === 'string') { const [head, b64] = v.uri.split(','); const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); return append.call(this, k, new File([bytes], v.name, { type: v.type ?? /data:([^;]+)/.exec(head)?.[1] })); }
   return n === undefined ? append.call(this, k, v) : append.call(this, k, v, n);
 };
+
+// larger text (the phone's own setting): the preview multiplies every size, as the phone does
+const K = Number(q.text) || 1, Inside = React.createContext(false);
+const grown = (p, inside) => { const f = W.StyleSheet.flatten(p.style) ?? {}, m = p.allowFontScaling === false ? 1 : Math.min(K, p.maxFontSizeMultiplier || K); return { ...(f.fontSize || !inside ? { fontSize: (f.fontSize ?? 14) * m } : {}), ...(f.lineHeight ? { lineHeight: f.lineHeight * m } : {}) }; };
+export const Text = K === 1 ? W.Text : React.forwardRef(function Text(p, ref) { const inside = React.useContext(Inside); return React.createElement(Inside.Provider, { value: true }, React.createElement(W.Text, { ...p, ref, style: [p.style, grown(p, inside)] })); });
+export const TextInput = K === 1 ? W.TextInput : React.forwardRef(function TextInput(p, ref) { return React.createElement(W.TextInput, { ...p, ref, style: [p.style, grown(p, false)] }); });

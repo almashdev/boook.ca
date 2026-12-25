@@ -6,12 +6,13 @@ What it proves: every screen opens, has content, fits, and its workflows run aga
 ## Run it
 1. Packages: `npm ci --ignore-scripts` in `apps/boook-native`, then the same in this folder. Playwright and a Chromium come from your machine (`NODE_PATH=$(npm root -g)`; `CHROMIUM=/path` when its own is missing).
 2. A seeded local site, from the repo root: `npm run build`, then `SMOKE_HOLD=/tmp/hold.json SMOKE_DB=boook_app SMOKE_PORT=3246 npm run test:smoke`. It stops at "held at". Database settings are the usual PGHOST, PGPORT, PGUSER, PGPASSWORD.
-3. `npm run preview:walk -- --hold /tmp/hold.json` opens every page of parity.json as each kind of person, takes a picture of each and fails on: a thrown error, the error screen, an empty screen, "undefined", "NaN", "[object Object]", a raw date, words off the side, a button or field under 44 points, a web page inside the app.
+3. `npm run preview:walk -- --hold /tmp/hold.json` opens every page of parity.json as each kind of person, takes a picture of each and fails on: a thrown error, the error screen, an empty screen, "undefined", "NaN", "[object Object]", a raw date, words off the side, words on top of other words, words too close in colour to what is behind them (under 3 to 1), a button or field under 44 points, a web page inside the app.
    `OFFLINE=1` skips pictures from outside the site (a sandbox that cannot reach them).
-   Options: `--who crew,admin`, `--size iphone,ipad,landscape,ipadland,fold`, `--path /owner,/staff`, `--dark`, `--os android`, `--out <folder>`.
+   Options: `--who crew,admin`, `--size iphone,ipad,landscape,ipadland,fold,duo,duoopen,duoland` (duo: iPhone Duo closed, open, and open on its side), `--path /owner,/staff`, `--dark`, `--os android`, `--text 1.3` (larger text), `--out <folder>`.
 4. `npm run preview:flows -- --hold /tmp/hold.json` does the real work of each person through the screens (request, offer, sign, photos, turnover, inbox, admin) and checks the database after each.
-5. `npm run preview:roles -- --hold /tmp/hold.json` opens every staff page as every role and lists pages that refuse or fail and buttons a role may not press.
-6. By hand: `npm run preview:open -- --hold /tmp/hold.json --who owner` prints an address to open in a browser.
+5. `npm run preview:scenes -- --hold /tmp/hold.json` opens what stands behind a button (filters, calendars, open menus, sheets, found results) with the same options and checks.
+6. `npm run preview:roles -- --hold /tmp/hold.json` opens every staff page as every role and lists pages that refuse or fail and buttons a role may not press.
+7. By hand: `npm run preview:open -- --hold /tmp/hold.json --who owner` prints an address to open in a browser.
 
 ## How it works
 - `build.mjs` bundles with esbuild. `stubs/` stands in for modules a browser lacks (camera, secure storage, push, card sheet).

@@ -1,5 +1,6 @@
 "use client"
 
+import { torontoToday } from "@/lib/toronto-day"
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
@@ -26,7 +27,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
   const [sent, setSent] = useState<{ number?: string | null; token?: string | null; offer?: string | null }>({})
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoteNote, setQuoteNote] = useState("")
-  const today = new Date().toISOString().slice(0, 10)
+  const today = torontoToday()
   const box = useRef<HTMLDivElement>(null)
   const [away, setAway] = useState(false)   // the bar at the foot steps aside while the form itself is on screen
   useEffect(() => { const el = box.current; if (!el || !("IntersectionObserver" in window)) return

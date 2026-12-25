@@ -1,3 +1,4 @@
+import { torontoToday } from '@/lib/toronto-day';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -40,7 +41,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
   const l = await listingPage((await params).slug).catch(() => null);
   if (!l) notFound();
   const q = await searchParams, want = readFilters({ get: (k) => { const v = q[k]; return (Array.isArray(v) ? v[0] : v) ?? null; } });
-  const today = new Date().toISOString().slice(0, 10), dated = want.from >= today;
+  const today = torontoToday(), dated = want.from >= today;
   const [s, all, gated, rv] = await Promise.all([settings(), catalogue().catch(() => []), l.is_sample || !l.property_type ? [] : gatedPages().catch(() => []), l.is_sample ? null : listingReviews(l.slug).catch(() => null)]);
   const rated = rv && rv.count > 0 && rv.average ? { average: Number(rv.average), count: rv.count } : undefined;
   const placeLinks = gated.filter((g) => [l.city_id, l.area_id].some((p) => p && g.path === `/rentals/${l.property_type}/${p}`));

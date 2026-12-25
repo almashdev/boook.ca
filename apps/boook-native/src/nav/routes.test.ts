@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { androidLinks, type LinkData } from './android-links.ts';
 import { isSignInLink, routeFor } from './routes.ts';
@@ -8,6 +8,13 @@ import { isSignInLink, routeFor } from './routes.ts';
 const ID = '11111111-2222-4333-8444-555555555555', KEY = 'a'.repeat(64);
 const fill = (p: string) => p.replace('[id]/[key]', `${ID}/${KEY}`).replace('stays/[number]', 'stays/BK-10001').replace('[id]', ID).replace('[slug]', 'loft-one').replace('[token]', 'b'.repeat(40)).replace('[...slug]', 'one/two').replace('[type]', 'loft').replace('[place]', 'toronto');
 const parity = JSON.parse(String(readFileSync(fileURLToPath(new URL('../../parity.json', import.meta.url).href)))) as Record<string, string>;
+
+test('a link to the guide or the figures opens that part', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  assert.deepEqual(routeFor('/account/stays/BK-10001/guide'), { name: 'Stay', params: { number: 'BK-10001', at: 'guide' } });
+  assert.deepEqual(routeFor('/owner/performance'), { name: 'Portal', params: { portal: 'owner', screen: 'home', at: 'performance' } });
+  assert.deepEqual(routeFor(`/owner/properties/${id}/guide`), { name: 'Portal', params: { portal: 'owner', screen: 'property', id, at: 'guide' } });
+});
 
 test('every page of the site has a link that opens its own native screen', () => {
   for (const [path, screen] of Object.entries(parity)) {
@@ -18,6 +25,12 @@ test('every page of the site has a link that opens its own native screen', () =>
     if (want) assert.ok(r.name.startsWith(want), `${path} (${screen}) opens ${r.name}`);
   }
 });
+test('parity.json has every page of the site', () => {
+  const dir = fileURLToPath(new URL('../../../../src/app', import.meta.url).href);
+  const pages = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /(^|\/)page\.tsx$/.test(f)).map((f) => `/${f.split('/').slice(0, -1).filter((x) => !x.startsWith('(')).join('/')}`);
+  // the app never sends anyone to the site's "not for your role" page: its menu and its errors say it in place
+  assert.deepEqual(pages.filter((p) => !(p in parity) && p !== '/staff/no-access').sort(), [], 'add them to parity/<slice>.json, then node scripts/merge-parity.mjs');
+});
 test('the address, the query and the app scheme reach the screen', () => {
   assert.deepEqual(routeFor('https://boook.ca/staff/requests?view=open'), { name: 'StaffPage', params: { path: '/staff/requests?view=open' } });
   assert.deepEqual(routeFor('boook://account/stays/BK-10001'), { name: 'Stay', params: { number: 'BK-10001' } });
@@ -26,6 +39,8 @@ test('the address, the query and the app scheme reach the screen', () => {
   assert.deepEqual(routeFor('/contact'), { name: 'FlowsContact', params: {} });
   assert.deepEqual(routeFor('/api/offers/x/ics?t=1'), { external: 'https://boook.ca/api/offers/x/ics?t=1' });
   assert.deepEqual(routeFor('/unheard-of'), { name: 'Page', params: { path: '/unheard-of' } });
+  // the code inside a property (owner/properties/[id]/guide)
+  assert.deepEqual(routeFor(`https://boook.ca/account/house/${ID}`), { name: 'Portal', params: { portal: 'guest', screen: 'stays' }, tab: 'guest:stays' });
   assert.deepEqual(routeFor('tel:+14165550100'), { external: 'tel:+14165550100' });
   for (const bad of ['', null, 'javascript:1', '//evil.test']) assert.equal(routeFor(bad), null);
 });

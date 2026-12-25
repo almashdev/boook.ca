@@ -22,6 +22,11 @@ export function calendarDay(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? `${DAY[new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)).getUTCDay()]}, ${MON[+m[2]! - 1]} ${+m[3]!}, ${m[1]}` : '';
 }
+/** Today in Toronto as a calendar date. The phone's own clock may already be on the next day. */
+export function torontoToday(now = new Date()): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
+}
 export const monthYear = (iso: string): string => { const m = /^(\d{4})-(\d{2})/.exec(iso); return m ? `${MONTHS[+m[2]! - 1]} ${m[1]}` : ''; };
 export const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}`;
 

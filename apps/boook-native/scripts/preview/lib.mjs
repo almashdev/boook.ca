@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 export const PEOPLE = ['visitor', 'guest', 'owner', 'partner', 'investor', 'sales', 'guest_support', 'operations', 'finance', 'crew', 'admin'];
-export const SIZES = { iphone: [393, 852], ipad: [1024, 1366], landscape: [852, 393], ipadland: [1366, 1024], fold: [673, 841], android: [412, 915] };
+export const SIZES = { iphone: [393, 852], ipad: [1024, 1366], landscape: [852, 393], ipadland: [1366, 1024], fold: [673, 841], duo: [466, 678], duoopen: [669, 951], duoland: [951, 669], android: [412, 915] };
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const hex = () => randomBytes(32).toString('hex');
 
@@ -49,11 +49,22 @@ export function world(holdFile) {
   return { hold, sql, store, signIn, id };
 }
 
+/** What fills the newer screens: a house guide, saved places, supplies, price rules, a guest's asks, a second crew job. Safe to run again. */
+export function fill(w) {
+  const { hold, sql } = w, twice = 'on conflict do nothing';
+  sql(`insert into app.house_guide (listing_id, wifi_name, wifi_password, parking, heating, garbage, appliances, shutoffs, nearby, updated_by)
+    select x::uuid, 'Loft Guest', 'maple-river-42', 'Spot 12 on level P1. Put the pass from the hall drawer on the dashboard. Visitors park on the street after 6 p.m.', 'The thermostat is beside the bedroom door. Please keep it between 18 and 23.', 'Tuesday morning. Blue bin for paper and cans, green bin for food. Both bins stand behind the building.', 'The washer needs its door pushed until it clicks. The coffee maker takes ground coffee.', 'The water shut-off is under the kitchen sink. The breaker panel is in the hall closet.', 'A grocery store and a coffee shop are at the corner. The streetcar stops across the street.', 'owner' from unnest(array['${hold.listing}', '${hold.property}']) x ${twice}`);
+  sql(`insert into app.saved_place (customer_id, listing_id) select k.customer_id, l.id from app.booking k, (select id from app.listing where status = 'live' and category = 'property' order by title limit 4) l where k.id = '${hold.booking}' ${twice}`);
+  sql(`insert into app.supply_item (listing_id, name, unit, count, low_at, buy_note, counted_at) values (null, 'Hand soap', 'bottles', 5, 2, 'The warehouse store, twelve in a box', now()), (null, 'Bath towels', 'pieces', 3, 6, null, now()), ('${hold.listing}', 'Dishwasher tablets', 'pieces', 14, 10, null, null) ${twice}`);
+  if (sql('select count(*) from app.price_rule') === '0') sql(`insert into app.price_rule (listing_id, kind, name, active, pct, start_date, end_date, yearly) values (null, 'season', 'Summer', false, 20, '2027-06-15', '2027-09-05', true), (null, 'weekend', 'Weekend', true, 15, null, null, false)`);
+  sql(`insert into app.stay_ask (booking_id, kind, want_time, note, status, amount_cents) values ('${hold.booking}', 'early_check_in', '13:00', 'Our flight lands at 11 and we have a small child.', 'asked', 0), ('${hold.booking}', 'late_check_out', '14:00', null, 'approved', 4500) ${twice}`);
+}
+
 /** One browser for a run; `open` gives a page as one person, at one size, on one link. */
 export async function browser(preview, onOpen) {
   const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
   const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
-  async function open({ store, path, size = 'iphone', os = 'ios', dark = false, scale = 1 }) {
+  async function open({ store, path, size = 'iphone', os = 'ios', dark = false, scale = 1, text = 1 }) {
     const [width, height] = Array.isArray(size) ? size : SIZES[size];
     onOpen?.();
     const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: 'reduce', colorScheme: dark ? 'dark' : 'light', hasTouch: true, serviceWorkers: 'block' });
@@ -64,7 +75,7 @@ export async function browser(preview, onOpen) {
     page.on('pageerror', (e) => faults.push(`thrown: ${String(e.message).slice(0, 200)}`));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|React does not recognize the|Received `%s` for a non-boolean attribute|useNativeDriver/.test(m.text())) faults.push(`console: ${m.text().slice(0, 240)}`); });
     page.on('response', (r) => { if (r.status() >= 400) faults.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}${new URL(r.url()).search}`.slice(0, 200)); });
-    await page.goto(`${preview}/__preview?os=${os}${path ? `&url=${encodeURIComponent(`https://boook.ca${path}`)}` : ''}`);
+    await page.goto(`${preview}/__preview?os=${os}${text > 1 ? `&text=${text}` : ''}${path ? `&url=${encodeURIComponent(`https://boook.ca${path}`)}` : ''}`);
     await settle(page);
     return { page, faults, close: () => ctx.close() };
   }
@@ -75,6 +86,8 @@ export async function settle(page) {
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
   await page.waitForFunction(() => !document.querySelector('[aria-label="Loading"]') || ![...document.querySelectorAll('[aria-label="Loading"]')].some((e) => e.checkVisibility()), null, { timeout: 15_000 }).catch(() => {});
   await page.waitForTimeout(150);
+  // a sheet slides in: wait until it stands
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
 }
 
 /** Runs in the page: what is wrong with the screen in front. */
@@ -86,11 +99,18 @@ export function look() {
   if (document.querySelector('iframe')) out.push('a web page inside the app');
   if ([...document.querySelectorAll('[aria-label="Loading"]')].some(seen)) out.push('still loading');
   const scrolls = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if ((s.overflowX === 'auto' || s.overflowX === 'scroll') && p.scrollWidth > p.clientWidth + 2) return true; } return false; };
-  for (const e of document.querySelectorAll('#root *')) {
+  // an open sheet is the screen in front
+  const front = [...document.querySelectorAll('[aria-modal="true"]')].filter(seen).at(-1) ?? document.getElementById('root'), words = [];
+  for (const e of front.querySelectorAll('*')) {
     if (!seen(e)) continue;
     const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
     const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (own && (r.right > W + 1 || r.left < -1) && !scrolls(e)) out.push(`off the side: "${e.textContent.slice(0, 40)}"`);
+    if (own) for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) {
+      // what of these words shows, inside every part that cuts them off
+      const g = document.createRange(); g.selectNodeContents(n);
+      for (const q of g.getClientRects()) { let [l, t, rr, b] = [q.left, q.top, q.right, q.bottom]; for (let p = e; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { const c = p.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); rr = Math.min(rr, c.right); b = Math.min(b, c.bottom); } if (rr - l > 3 && b - t > 3) words.push([l, t, rr, b, e, n.textContent.trim().slice(0, 30)]); }
+    }
     if (own && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'visible' && getComputedStyle(e).display !== 'inline') out.push(`text overflows: "${e.textContent.slice(0, 40)}"`);
     if (e.type === 'checkbox' || e.querySelector(':scope > input[type=checkbox]')) continue; // the phone draws its own switch
     if (/^(button|link|tab|radio|menuitem)$/.test(e.getAttribute('role') ?? '') || /^(BUTTON|A)$/.test(e.tagName) || (e.tabIndex === 0 && getComputedStyle(e).cursor === 'pointer')) {
@@ -102,12 +122,27 @@ export function look() {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && r.height < 43.5 && !/file|checkbox/.test(e.type)) out.push(`small field ${Math.round(r.height)}: "${e.getAttribute('aria-label') ?? e.placeholder}"`);
     if ((e.getAttribute('role') === 'button') && !(e.getAttribute('aria-label') ?? e.textContent).trim()) out.push('button with no name');
   }
+  const over = (a, b) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); return w > 3 && h > 5; };
+  // a bar or button on top of a scrolling page hides what is under it: only words both on top count
+  const top = (a) => { const x = (a[0] + a[2]) / 2, y = (a[1] + a[3]) / 2, hit = document.elementFromPoint(x, y); return !hit || a[4].contains(hit) || hit.contains(a[4]); };
+  const on = words.filter((a) => a[3] > 0 && a[1] < innerHeight && top(a));
+  // words must stand out from what is behind them (3 to 1 at least; a switched off button is allowed to be faint)
+  const rgb = (v) => { const m = v.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return [m[0], m[1], m[2], m[3] ?? 1]; };
+  const lum = (v) => { const [r, g, b] = v.map((x) => { const y = x / 255; return y <= 0.04 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  for (const a of on) {
+    const e = a[4]; let faint = false, img = false; const under = [];
+    for (let p = e; p; p = p.parentElement) { const cs = getComputedStyle(p); if (Number(cs.opacity) < 0.95 || p.getAttribute('aria-disabled') === 'true') faint = true; if (cs.backgroundImage !== 'none' || p.querySelector(':scope > img')) img = true; const b = rgb(cs.backgroundColor); if (b[3] > 0) under.push(b); if (b[3] === 1) break; }
+    if (faint || img || !under.length || under.at(-1)[3] !== 1) continue;
+    const mix = (f, b) => [0, 1, 2].map((i) => f[i] * f[3] + b[i] * (1 - f[3])), bg = under.slice(0, -1).reduceRight((b, f) => mix(f, b), under.at(-1).slice(0, 3)), fg = mix(rgb(getComputedStyle(e).color), bg);
+    const [x, y] = [lum(fg), lum(bg)].sort((m, n) => n - m); if ((x + 0.05) / (y + 0.05) < 3) out.push(`hard to read (${((x + 0.05) / (y + 0.05)).toFixed(1)} to 1): "${a[5]}"`);
+  }
+  for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) if (on[i][4] !== on[j][4] && !on[i][4].contains(on[j][4]) && !on[j][4].contains(on[i][4]) && over(on[i], on[j])) out.push(`words on words: "${on[i][5]}" and "${on[j][5]}"`);
   return [...new Set(out)];
 }
 /** Makes the page as tall as its longest list, so one picture shows all of the screen. */
 export async function whole(page, max = 2600) {
   const v = page.viewportSize();
-  const more = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#root *')].filter((e) => e.checkVisibility() && /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.scrollHeight - e.clientHeight)));
+  const more = await page.evaluate(() => Math.max(0, ...[...([...document.querySelectorAll('[aria-modal="true"]')].filter((e) => e.checkVisibility()).at(-1) ?? document.getElementById('root')).querySelectorAll('*')].filter((e) => e.checkVisibility() && /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.scrollHeight - e.clientHeight)));
   if (more > 4) { await page.setViewportSize({ width: v.width, height: Math.min(max, v.height + more) }); await page.waitForTimeout(250); }
   return () => page.setViewportSize(v);
 }

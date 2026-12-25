@@ -1,6 +1,5 @@
-import { Text } from 'react-native';
 import type { AdminProps } from './kit';
-import { Button, Choice, ListPage, P, Say, Section, T, M, useAct, useForm } from './kit';
+import { Button, Choice, ListPage, P, Say, Section, Strong, T, M, useAct, useForm } from './kit';
 import { AUDIENCES, matches, termsOk, when, words } from './logic';
 
 export function Terms({ api }: AdminProps) {
@@ -8,7 +7,7 @@ export function Terms({ api }: AdminProps) {
     <ListPage title="Terms updates" lead="Tell people the terms changed. Each person sees it once and confirms with one click." searchable load={api.terms} emptyTitle="No terms updates yet."
       header={(_r, reload) => <PublishTerms api={api} reload={reload} />}
       build={(rows, q) => rows.filter((r) => matches(q, r.title, r.summary, r.audience)).map((r) => ({ key: String(r.id), node: (
-        <Section title="Published"><Text style={{ fontWeight: '700' }}>{r.title}</Text><P>{`For ${words(r.audience)}, ${when(r.published_at)}${r.by ? ` by ${r.by}` : ''}: ${r.acks} confirmed`}</P><P quiet>{r.summary}</P></Section>) }))} />
+        <Section title="Published"><Strong>{r.title}</Strong><P>{`For ${words(r.audience)}, ${when(r.published_at)}${r.by ? ` by ${r.by}` : ''}: ${r.acks} confirmed`}</P><P quiet>{r.summary}</P></Section>) }))} />
   );
 }
 

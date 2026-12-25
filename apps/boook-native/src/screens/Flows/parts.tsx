@@ -1,3 +1,4 @@
+import { torontoToday } from './logic';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
@@ -104,7 +105,7 @@ export const FormModal = Sheet;
 /** A date field: shows the day and opens a month grid (taken nights are greyed out). */
 export function DateField({ label, value, min, taken, onChange }: { label: string; value: string; min?: string; taken?: Array<[string, string]>; onChange: (d: string) => void }) {
   const { c } = useTheme();
-  const start = value || min || new Date().toISOString().slice(0, 10);
+  const start = value || min || torontoToday();
   const [open, setOpen] = useState(false);
   const [ym, setYm] = useState<[number, number]>([+start.slice(0, 4), +start.slice(5, 7) - 1]);
   const cells = monthGrid(ym[0], ym[1]);
@@ -117,9 +118,9 @@ export function DateField({ label, value, min, taken, onChange }: { label: strin
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressy onPress={() => move(-1)} label="Previous month"><Text style={{ color: c.ink, fontSize: 24, paddingHorizontal: space.l }}>‹</Text></Pressy>
+            <Pressy onPress={() => move(-1)} label="Previous month"><Text style={{ color: c.ink, fontSize: 24, minWidth: HIT, minHeight: HIT, lineHeight: HIT, textAlign: 'center' }}>‹</Text></Pressy>
             <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{monthTitle(ym[0], ym[1])}</Text>
-            <Pressy onPress={() => move(1)} label="Next month"><Text style={{ color: c.ink, fontSize: 24, paddingHorizontal: space.l }}>›</Text></Pressy>
+            <Pressy onPress={() => move(1)} label="Next month"><Text style={{ color: c.ink, fontSize: 24, minWidth: HIT, minHeight: HIT, lineHeight: HIT, textAlign: 'center' }}>›</Text></Pressy>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <Text key={i} style={{ width: '14.28%', textAlign: 'center', color: c.text2, fontSize: type.small }}>{d}</Text>)}

@@ -1,3 +1,4 @@
+import { torontoToday } from '../Flows/logic';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
@@ -34,7 +35,7 @@ function Steps({ t }: { t: Track }) {
 }
 
 // One property (site: /owner/properties/[id]): steps to go live, the details form, photos, calendar, own stays, take offline.
-export function OwnerProperty({ id }: { id: string }) {
+export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
   const { c } = useTheme(); const { go, ext, back } = useNav();
   const [v, setV] = useState<PropertyView | null>(null); const [err, setErr] = useState<string | null>(null); const [f, setF] = useState<PropertyForm | null>(null);
   const [m, setM, note] = useMsg(); const { busy, run: act } = useAction(setM);
@@ -46,7 +47,7 @@ export function OwnerProperty({ id }: { id: string }) {
   const load = useCallback(async () => { const r = await account.property(id); if (r.ok) { setV(r.data); setErr(null); setF((x) => x ?? propertyForm(r.data.property)); } else setErr(r.error); }, [id]);
   useFresh(load);
   if (!v || !f) return <Screen>{back ? <Button title="Back" kind="quiet" onPress={back} /> : null}{err ? <Card><Note kind="bad">{err}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={6} />}</Screen>;
-  const p = v.property, editable = propertyEditable(p), today = new Date().toISOString().slice(0, 10);
+  const p = v.property, editable = propertyEditable(p), today = torontoToday();
   const set = (k: keyof PropertyForm) => (x: string) => setF({ ...f, [k]: x });
   const refresh = async () => { await load(); };
   async function save() {
@@ -65,6 +66,7 @@ export function OwnerProperty({ id }: { id: string }) {
       <P quiet>{`${p.address}. ${OWNER_WORDS[p.status === 'live' ? 'live' : p.review] ?? p.review}.`}</P>
       {err ? <Note kind="warn">{`${err} Showing what we had last.`}</Note> : null}
       {at('top')}
+      {start === 'guide' ? <GuideEditor id={id} start /> : null}
       {p.review === 'changes' && p.review_note ? <Card><P>{`Our team asked for changes: ${p.review_note}`}</P></Card> : null}
       {v.steps && v.steps.stage ? <Steps t={v.steps as unknown as Track} /> : null}
       {p.status !== 'live' ? (
@@ -109,18 +111,18 @@ export function OwnerProperty({ id }: { id: string }) {
           </View>))}
         <PhotoPicker files={files} setFiles={setFiles} label="Add photos" /><Button kind="accent" title="Upload the photos" busy={busy} onPress={addPhotos} />{at('photos')}
       </Section>
-      <GuideEditor id={id} />
+      {start === 'guide' ? null : <GuideEditor id={id} />}
       {p.status === 'live' ? <MonthView id={id} tick={v} /> : null}
       <Section title="Calendar">
         {p.calendar.length === 0 ? <P quiet>Nothing booked or blocked ahead.</P> : p.calendar.map((e, i) => (
           <View key={i} style={{ gap: space.xs }}><P>{`${day(e.from)} to ${day(e.to)}: ${e.what}`}</P>
-            {e.mine && e.id && e.from > today ? <Button kind="quiet" title="Cancel my stay" onPress={() => stay.run(() => account.ownStayCancel(id, e.id!), 'Saved.', refresh)} /> : null}</View>))}
+            {e.mine && e.id && e.from > today ? <Button kind="quiet" title="Free these nights" onPress={() => stay.run(() => account.ownStayCancel(id, e.id!), 'Saved.', refresh)} /> : null}</View>))}
         {p.status === 'live' ? <>
-          <H2>Block your own stay</H2><P quiet>Your own nights cost nothing and are not on your statement. Pick nights that are free.</P>
+          <H2>Block nights for yourself</H2><P quiet>Your own nights cost nothing and are not on your statement. Pick nights that are free. Our team sees them on the calendar.</P>
           <View style={{ flexDirection: 'row', gap: space.m }}><DateField label="First night" value={own.check_in} min={today} onChange={(x) => setOwn({ ...own, check_in: x })} />
           <DateField label="Day you leave" value={own.check_out} min={own.check_in || today} onChange={(x) => setOwn({ ...own, check_out: x })} /></View>
-          <Field label="Guests" value={own.guests} onChangeText={(x) => setOwn({ ...own, guests: x })} keyboardType="number-pad" /><Field label="What for (optional, our team sees it)" value={own.reason} onChangeText={(x) => setOwn({ ...own, reason: x })} maxLength={200} />
-          <Button kind="quiet" title="Block my stay" busy={busy} onPress={() => { const d = checkDates(own.check_in, own.check_out); return d.ok ? stay.run(() => account.ownStay(id, { ...own, guests: Number(own.guests) || 1 }), 'Saved.', refresh) : stay.bad(d.error); }} /></> : null}{at('stay')}
+          <Field label="Guests" value={own.guests} onChangeText={(x) => setOwn({ ...own, guests: x })} keyboardType="number-pad" /><Field label="Reason (optional)" value={own.reason} onChangeText={(x) => setOwn({ ...own, reason: x })} maxLength={200} />
+          <Button kind="quiet" title="Block these nights" busy={busy} onPress={() => { const d = checkDates(own.check_in, own.check_out); return d.ok ? stay.run(() => account.ownStay(id, { ...own, guests: Number(own.guests) || 1 }), 'Saved.', refresh) : stay.bad(d.error); }} /></> : null}{at('stay')}
       </Section>
       {p.status === 'live' ? (
         <Section title="Take the property offline">

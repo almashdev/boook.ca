@@ -3,12 +3,12 @@ import { Alert, Switch, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { AdminApi } from '../../api-admin';
-import { Badge as KitBadge, Button, Card, Choose, Empty, Field, H1, H2, Note, P, Screen, Skeleton, success, useTheme, useWide, PullActionsList } from '../../ui';
+import { Badge as KitBadge, Button, Card, Choose, Empty, Field, H1, H2, Note, P, Screen, Skeleton, Strong, success, useTheme, useWide, PullActionsList } from '../../ui';
 import { HIT, space } from '../../theme';
 import { nice } from '../../words';
 import { rowsOf } from './logic';
 
-export { Button, Card, Empty, Field, H1, H2, Note, P, Screen, Skeleton, success, useTheme, KitBadge as Badge };
+export { Button, Card, Empty, Field, H1, H2, Note, P, Screen, Skeleton, Strong, success, useTheme, KitBadge as Badge };
 
 /** What every Admin screen gets: the typed API, and a way to open another admin page (a key and an optional id). */
 export type AdminProps = { api: AdminApi; go: (page: string, arg?: string) => void };

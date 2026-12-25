@@ -1,10 +1,12 @@
 // The guest's whole stay, with the staff steps between: request, offer, signature, payment, ID, arrival, a problem, a message, leaving, turnover, review.
+// the day of the stay is the Toronto day, as the database counts it
+const today = "(now() at time zone 'America/Toronto')::date";
 export default ({ flow, eq, day, ctx, sql, w }) => {
   const mail = 'nora.newguest@example.test', one = (q) => sql(q.replaceAll('$b', ctx.booking));
   flow('guest asks for a stay', async (open) => {
     const v = await open('visitor', `/book/${w.id.slug}`);
     const from = 60 + 4 * Number(sql('select count(*) from app.booking')); // free dates on every run
-    await v.day('Check In', day(from)); await v.day('Check Out', day(from + 3));
+    await v.day('Check-in', day(from)); await v.day('Check-out', day(from + 3));
     await v.type('Full Name *', 'Nora Newguest'); await v.type('Email *', mail); await v.type('Phone', '+14165550177'); await v.type('Message (optional)', 'We land at 2 p.m.');
     await v.shot('guest-1-request');
     await v.tap(/^(Send stay request|Request to book)$/); await v.sees('See my request'); await v.shot('guest-2-sent');
@@ -33,7 +35,7 @@ export default ({ flow, eq, day, ctx, sql, w }) => {
   });
   flow('guest sends the photo ID and a second contact', async (open) => {
     // the same guest, signed in: the app keeps the session token, the site keeps its hash
-    ctx.guest = w.signIn(mail); sql(`update app.setting set value = 'true' where key = 'guest_id_required'`); one(`update app.booking set check_in = current_date, check_out = current_date + 2 where id = '$b'`);
+    ctx.guest = w.signIn(mail); sql(`update app.setting set value = 'true' where key = 'guest_id_required'`); one(`update app.booking set check_in = ${today}, check_out = ${today} + 2 where id = '$b'`);
     const g = await open('guest', `/account/stays/${ctx.number}`, ctx.guest);
     await g.sees('Your photo ID'); await g.shot('guest-8-stay');
     await g.tap('Send my ID'); await g.sees('Add a photo of the front of your ID.');
@@ -69,7 +71,7 @@ export default ({ flow, eq, day, ctx, sql, w }) => {
     eq('left', one(`select checked_out_at is not null or status in ('checked_out','completed') from app.booking where id = '$b'`), 't');
   });
   flow('crew does the turnover with photos', async (open) => {
-    one(`update app.booking set check_in = current_date - 2, check_out = current_date where id = '$b'`);
+    one(`update app.booking set check_in = ${today} - 2, check_out = ${today} where id = '$b'`);
     const id = one(`select id from app.turnover where booking_id = '$b'`);
     const s = await open('crew', '/staff/turnovers'); await s.shot('crew-1-list');
     await s.go(`/staff/turnovers/${id}`); await s.sees('Address'); await s.tap('Start the turnover'); await s.sees(/Checklist/); await s.shot('crew-2-started');
@@ -81,7 +83,7 @@ export default ({ flow, eq, day, ctx, sql, w }) => {
     await s.tap('The place is ready'); await s.shot('crew-5-done'); eq('turnover', sql(`select status from app.turnover where id = '${id}'`), 'done');
   });
   flow('guest reviews the stay', async (open) => {
-    one(`update app.booking set status = 'completed', check_in = current_date - 3, check_out = current_date - 1 where id = '$b'`);
+    one(`update app.booking set status = 'completed', check_in = ${today} - 3, check_out = ${today} - 1 where id = '$b'`);
     const g = await open('guest', `/account/stays/${ctx.number}`, ctx.guest);
     await g.sees('Your review'); await g.tap('Post my review'); await g.tap('5 of 5'); await g.type('A few words (optional)', 'Quiet, clean and close to everything.'); await g.shot('guest-14-review');
     await g.tap('Post my review'); await g.sees(/You gave 5 of 5 stars/); await g.shot('guest-15-reviewed');

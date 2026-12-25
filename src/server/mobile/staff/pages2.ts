@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { torontoToday } from '../../../lib/toronto-day.ts';
 import { clock12 } from '../../../lib/dates.ts';
 import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block } from './doc.ts';
 import { A, chips, day, doc, fin, link, money, nv, UUID, type Page } from './pages.ts';
@@ -13,7 +14,7 @@ const imgFor = (ids: string[], alt: string, base: 'files' | 'photos' | 'evidence
 export const PAGE_B: Record<string, Page> = {
   '/staff/calendar': {
     reads: (c) => {
-      const from = day.test(c.q.from ?? '') ? c.q.from! : iso(new Date()); const listing = UUID.test(c.q.listing ?? '') ? c.q.listing! : undefined;
+      const from = day.test(c.q.from ?? '') ? c.q.from! : torontoToday(); const listing = UUID.test(c.q.listing ?? '') ? c.q.listing! : undefined;
       return [{ key: 'c', name: 'calendar', p: { from, to: addDays(from, 42), ...(listing ? { listing } : {}) } }, { key: 'o', name: 'occupancy', soft: null }, ...(day.test(c.q.in ?? '') && day.test(c.q.out ?? '') ? [{ key: 'a', name: 'availability', p: { from: c.q.in, to: c.q.out }, soft: null }] : [])];
     },
     build: (c, d) => {

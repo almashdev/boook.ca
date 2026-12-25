@@ -1,3 +1,4 @@
+import { torontoToday } from '../Flows/logic';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { StickyCta } from './Sticky';
@@ -12,6 +13,8 @@ import { CITIES } from '../Flows/logic';
 // then BOOOK), then every section of the home page as native blocks. Under reduced motion the wheel shows the end state.
 const WORDS = ['night', 'stay', 'guest', 'day', 'km', 'smile', 'O'];
 const SLOT = 64;
+// the gold word stands on black in light and dark: the theme's ink turns gold in dark
+const BLACK = '#0A0A0A', WHITE = '#FFFFFF';
 
 function Wheel() {
   const { c, reduce } = useTheme();
@@ -30,16 +33,16 @@ function Wheel() {
   }, [step, y, reveal]);
   const done = step >= WORDS.length;
   return (
-    <View accessible accessibilityLabel="Book with an extra night, stay, guest, day, km, smile, BOOOK" style={{ backgroundColor: c.ink, borderRadius: radius.outer, paddingVertical: space.xl, paddingHorizontal: space.l, gap: space.s, overflow: 'hidden' }}>
-      <Text style={{ fontSize: type.display, fontWeight: '800', color: c.onInk }}>book</Text>
-      <Animated.Text style={{ fontSize: type.small, letterSpacing: 2, textTransform: 'uppercase', color: c.onInk, opacity: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] }) }}>with an extra</Animated.Text>
+    <View accessible accessibilityLabel="Book with an extra night, stay, guest, day, km, smile, BOOOK" style={{ backgroundColor: BLACK, borderRadius: radius.outer, paddingVertical: space.xl, paddingHorizontal: space.l, gap: space.s, overflow: 'hidden' }}>
+      <Text style={{ fontSize: type.display, fontWeight: '800', color: WHITE }}>book</Text>
+      <Animated.Text style={{ fontSize: type.small, letterSpacing: 2, textTransform: 'uppercase', color: WHITE, opacity: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] }) }}>with an extra</Animated.Text>
       <View style={{ height: SLOT, overflow: 'hidden' }}>
         <Animated.View style={{ transform: [{ translateY: y.interpolate({ inputRange: [0, WORDS.length], outputRange: [0, -SLOT * WORDS.length] }) }], opacity: reveal.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
           {WORDS.map((w) => <Text key={w} style={{ height: SLOT, fontSize: 52, lineHeight: SLOT, fontWeight: '800', color: c.accent }}>{w}</Text>)}
         </Animated.View>
         <Animated.Text style={{ position: 'absolute', fontSize: 52, lineHeight: SLOT, fontWeight: '800', color: c.accent, opacity: reveal }}>BOOOK</Animated.Text>
       </View>
-      {done ? null : <Text style={{ fontSize: type.small, color: c.onInk, opacity: 0.4 }}>BOOOK</Text>}
+      {done ? null : <Text style={{ fontSize: type.small, color: WHITE, opacity: 0.4 }}>BOOOK</Text>}
     </View>
   );
 }
@@ -47,7 +50,7 @@ function Wheel() {
 /** The home search: where, dates and guests, then the marketplace with them set. */
 function HomeSearch({ go }: { go: (href: string) => void }) {
   const [city, setCity] = useState('all'), [from, setFrom] = useState(''), [to, setTo] = useState(''), [guests, setGuests] = useState('2');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = torontoToday();
   const search = () => go(`/book?guests=${Math.max(1, Number(guests) || 1)}&city=${city}${from && to ? `&from=${from}&to=${to}` : ''}`);
   return (
     <Card>

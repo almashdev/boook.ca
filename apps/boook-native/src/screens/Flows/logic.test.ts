@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NO_FILTERS, amenityOptions, clock12, closest, compareRows, dayRange, savedList, applyMissing, calendarDay, dayPickable, dollars, estimateCents, filterListings, gridBoard, listingFacts, monthGrid, nightsBetween, nightsOverlap, offerAction, offerTitle, requestMissing, requestWords, reviewByline, rewardsFaq, DEFAULT_RULES, signed, stillNeeded, stillNeededAnd, unsubscribeParts, tabsOf } from './logic.ts';
+import { NO_FILTERS, amenityOptions, clock12, closest, compareRows, dayRange, savedList, applyMissing, calendarDay, dayPickable, dollars, estimateCents, filterListings, gridBoard, listingFacts, monthGrid, nightsBetween, nightsOverlap, offerAction, offerTitle, requestMissing, requestWords, reviewByline, rewardsFaq, DEFAULT_RULES, signed, stillNeeded, stillNeededAnd, unsubscribeParts, tabsOf, torontoToday } from './logic.ts';
 import { sessionFor } from './cardSheet.ts';
 import type { Card, Listing } from '../../api-flows.ts';
 
@@ -90,4 +90,9 @@ test('the card sheet session: amount in dollars, the card kept for the deposit h
   assert.equal(s.amount, 1234.56); assert.equal(s.type, 'RecurringWithIntent'); assert.equal(s.nextTriggeredBy, 'merchant'); assert.equal(s.autoCapture, true);
   const t = sessionFor({ ...p, sheet: { ...p.sheet, save: false, customer: null, mode: 'manual' } });
   assert.equal(t.type, 'OneOff'); assert.equal('customerId' in t, false); assert.equal(t.autoCapture, false);
+});
+
+test('today is the Toronto day, also in the evening when the world clock is a day ahead', () => {
+  assert.equal(torontoToday(new Date('2026-12-25T00:30:00Z')), '2026-12-24');
+  assert.equal(torontoToday(new Date('2026-12-25T05:30:00Z')), '2026-12-25');
 });

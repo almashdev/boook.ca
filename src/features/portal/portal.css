@@ -50,10 +50,14 @@
   .pn__tool--icon { width: 44px; padding: 0; }
   .pn__tool--icon span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   html:has(.pn__menu[open]) { overflow: hidden; }
+  .pn__row > :not(.pn__brand) { flex: none; }
   .portal-main { padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
   .portal [data-ak-card] { bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px)) !important; }
   .portal { --portal-bar: calc(56px + env(safe-area-inset-bottom, 0px)); }
 }
+/* a phone's width holds the name and five buttons, so the role word goes (screen readers keep it); the narrowest also drops Search, which tops the menu */
+@media (max-width: 28.99rem) { .pn__role { display: none; } }
+@media (max-width: 22.4rem) { .pn__row > .pn__narrow[href] { display: none; } }
 @media (min-width: 64rem) { .pn__narrow { display: none !important; } }
 @media print { .pn, .pn__bar { display: none; } }
 

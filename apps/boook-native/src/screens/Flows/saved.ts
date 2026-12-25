@@ -38,7 +38,10 @@ export async function toggleSaved(slug: string): Promise<string | null> {
   put(before, true);
   return r.error;
 }
+const watch = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+/** Whether the list is kept on the account (signed in) or only on this phone. */
+export const useSavedOnAccount = (): boolean => useSyncExternalStore(watch, () => account);
 export function useSaved(): string[] {
   useEffect(() => { syncSaved().catch(() => {}); }, []);
-  return useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => list);
+  return useSyncExternalStore(watch, () => list);
 }

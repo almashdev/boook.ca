@@ -39,15 +39,15 @@ function render(s: Screens): ReactNode {
   if ((t.portal === 'guest' || t.portal === 'owner') && !s.signedIn) return <FlowsSignIn next={t.portal === 'owner' ? '/owner' : undefined} />;
   if (t.portal === 'guest') {
     switch (t.screen) {
-      case 'stays': return <AccountHome />; case 'stay': return <AccountStay number={t.number!} />; case 'updates': return <AccountUpdates />; case 'profile': return <AccountProfile />;
+      case 'stays': return <AccountHome />; case 'stay': return <AccountStay number={t.number!} at={t.at} />; case 'updates': return <AccountUpdates />; case 'profile': return <AccountProfile />;
       case 'rewards': return <AccountRewards />; case 'notifications': return <AccountNotifications />; case 'more': return <Account />;
     }
   }
   if (t.portal === 'owner') {
     if (!s.owner) return <OwnerNotYet email={s.email} />;
     switch (t.screen) {
-      case 'home': return <OwnerHome />; case 'stays': return <OwnerStays />; case 'statements': return <OwnerStatements />; case 'statement': return <OwnerStatement id={t.id!} />; case 'payouts': return <OwnerPayouts />;
-      case 'documents': return <OwnerDocuments />; case 'updates': return <OwnerUpdates />; case 'profile': return <OwnerProfile />; case 'property': return <OwnerProperty id={t.id!} />;
+      case 'home': return <OwnerHome at={t.at} />; case 'stays': return <OwnerStays />; case 'statements': return <OwnerStatements />; case 'statement': return <OwnerStatement id={t.id!} />; case 'payouts': return <OwnerPayouts />;
+      case 'documents': return <OwnerDocuments />; case 'updates': return <OwnerUpdates />; case 'profile': return <OwnerProfile />; case 'property': return <OwnerProperty id={t.id!} at={t.at} />;
       case 'new': return <OwnerPropertyNew />; case 'sign': return <OwnerPropertySign id={t.id!} />; case 'more': return <Account />;
     }
   }

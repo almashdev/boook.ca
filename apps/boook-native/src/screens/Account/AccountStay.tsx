@@ -11,7 +11,7 @@ import { PAYMENT_KIND, STAY_WORDS, day, dayClock, money, plural, staySections, s
 
 // One stay for its guest (site: /account/stays/[number]). The address and the way in appear only for a signed, paid stay
 // inside the check-in window; they are never kept on the phone. The database decides what is open.
-export function AccountStay({ number }: { number: string }) {
+export function AccountStay({ number, at }: { number: string; at?: string }) {
   const { c } = useTheme(); const { back } = useNav();
   const [s, setS] = useState<StayFull | null>(null); const [view, setView] = useState<StayMoreView | null>(null); const [err, setErr] = useState<string | null>(null);
   const [agreement, setAgreement] = useState(false);
@@ -24,6 +24,9 @@ export function AccountStay({ number }: { number: string }) {
   if (!s) return <Screen>{back ? <Button title="Back" kind="quiet" onPress={back} /> : null}{err ? <Card><Note kind="bad">{err}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={6} />}</Screen>;
   const more = view?.more ?? null, ci = view?.checkin ?? null;
   const sec = staySections(s.status, { more: !!more, ops: !!s.ops, checkin: !!ci && ci.visits.length > 0 });
+  // a change we said yes to waits for the guest: it stands right under the words that point at it
+  const waiting = !!view?.plan?.asks.some((a) => a.status === 'approved'), change = view ? <ChangeStay number={s.number} checkOut={s.check_out} v={view} reload={load} /> : null;
+  const guide = <HouseGuide number={s.number} on={!!view?.plan?.guide} start={at === 'guide'} />;
   return (
     <Screen>
       {back ? <Button title="Back" kind="quiet" onPress={back} /> : null}
@@ -31,15 +34,16 @@ export function AccountStay({ number }: { number: string }) {
       <P quiet>{`${s.listing.location}. ${day(s.check_in)} to ${day(s.check_out)}, ${plural(s.guests, 'guest')}.`}</P>
       <Text style={{ fontWeight: '700', fontSize: 16, color: c.text }}>{STAY_WORDS[s.status] ?? s.status}</Text>
       {err ? <Note kind="warn">{`${err} Showing what we had last.`}</Note> : null}
-      {view ? <><StepLine v={view} /><NextThing v={view} number={s.number} reload={load} /><Ready v={view} /></> : null}
+      {at === 'guide' ? guide : null}
+      {view ? <><StepLine v={view} /><NextThing v={view} number={s.number} reload={load} />{waiting ? change : null}<Ready v={view} /></> : null}
       {sec.checkin ? <><CheckinDetails s={s} /><AddToCalendar s={s} ics={stayIcs(s)} /></> : null}
-      <HouseGuide number={s.number} on={!!view?.plan?.guide} />
+      {at === 'guide' ? null : guide}
       {ci && sec.visits ? <MonthlyCheckin ci={ci} number={s.number} reload={load} /> : null}
       <PhotoId s={s} reload={load} />
       {more ? <Arriving s={s} more={more} reload={load} /> : null}
       {more ? <Problems s={s} more={more} reload={load} /> : null}
       {more && sec.messages ? <Messages s={s} more={more} reload={load} /> : null}
-      {view ? <ChangeStay number={s.number} checkOut={s.check_out} v={view} reload={load} /> : null}
+      {waiting ? null : change}
       <ArrivalPhotos s={s} reload={load} />
       <Charges s={s} reload={load} />
       <Tip s={s} />

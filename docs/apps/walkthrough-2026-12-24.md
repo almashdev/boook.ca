@@ -6,6 +6,25 @@ How it was done: the app's own code, drawn in a browser at phone and tablet size
 
 ## Results
 
+The second round, after migrations 0098 to 0108. Every size opened the same 354 screens (a screen counts once for each kind of person). Contact sheets of every new screen and a sample of the rest were looked at.
+
+| Check | Command | Result |
+|---|---|---|
+| iPhone 393 x 852, light and dark | `npm run preview:walk`, `--dark` | 354 and 354 opened, 0 with a fault |
+| iPhone with larger text (1.3) | `--text 1.3` | 354 opened, 0 with a fault |
+| iPhone Duo closed 466 x 678, light and dark | `--size duo` | 354 and 354, 0 with a fault |
+| iPhone Duo open 669 x 951, light and dark | `--size duoopen` | 354 and 354; 1 false alarm of the check itself, fixed there |
+| iPhone Duo open on its side 951 x 669, light and dark | `--size duoland` | 354 and 354; 5 with one faint gold heading, fixed |
+| iPad 1024 x 1366, light and dark | `--size ipad` | 354 and 354; the same 5, fixed |
+| What stands behind buttons: 32 sheets, menus and filled lists | `npm run preview:scenes` | 0 with a fault at iPhone, iPad and the three Duo sizes, and with larger text; dark at iPhone and Duo open |
+| Visitor screens once more after the heading fix | `--who visitor --size iphone,duo,duoopen` | 157 opened, 0 with a fault |
+| Real work, start to end | `npm run preview:flows` | 28 of 28 |
+| Every button against each role's rights | `npm run preview:roles` | 385 pages, 918 buttons, 0 with a fault |
+
+The colour check was added part way: the full light runs at iPhone, Duo closed and Duo open ran before it. The visitor screens ran again there with it; the other people's screens had it in light at iPad and Duo on its side, and in dark at every size.
+
+### The first round, earlier the same day
+
 | Check | Command | Result |
 |---|---|---|
 | Every screen, iPhone 393 x 852, light | `npm run preview:walk` | 313 opened, 1 with a fault (long quiz answers ran off the side for the crew; fixed and opened again) |
@@ -40,9 +59,30 @@ The 28 pieces of work: a guest asks for a stay, follows the request, signs, pays
 | The Staff tab was shown to everyone | Each person has their own tabs: guest, owner, investor, partner, each staff role and Admin |
 | Tablets had one stretched column | Two columns, and content that stops at a readable width |
 
+## Found in the second round, and fixed
+
+This round looked at the pages added with migrations 0098 to 0107, at the iPhone Duo and at larger text.
+
+| Found | Now |
+|---|---|
+| The staff **website** on a phone: the Menu button stood off the right side at 360 for five of the six roles, and partly at 393 | The role word goes on narrow phones; Menu is on the screen from 320 up |
+| Dark mode, app home: the gold word BOOOK stood on a gold panel and could not be read | The panel is black in light and dark |
+| Dark mode: six bold lines were black on black (the ask on a stay, site health, investor files, terms, rewards members, the sign's list) | They take the theme's colour |
+| Dark mode: a guest's nights and the owner's own nights had the same colour on the owner's calendar | Black with a light edge, and gold; the staff calendar too |
+| "We said yes to your change. Accept it below": the button was five sections down | It stands right under those words |
+| A link to the house guide or to the owner's figures opened the page with that part closed, far down | It opens that part, at the top |
+| Five new staff pages were not in `parity.json`, so their links on Android opened the website | All are in it, and a test fails when one is missing |
+| The code on the sign inside a place opened a missing page | Opens the guest's stays |
+| After 7 p.m. in Toronto the staff calendar and every date field, on the site and in the app, started tomorrow | They use the Toronto day |
+| Small gold headings on the light pages (2.1 to 1) | Dark gold |
+| Month arrows of the calendar were 41 points; "To do" broke over two lines; number tiles stood ragged; two buttons touched on Careers; "-$0.00" on a statement | Fixed |
+| Saved places told signed-in people to sign in | Says the list is kept on their account |
+
+The preview now also fails when words stand on words, inside an open sheet, and when words are too close in colour to what is behind them.
+
 ## Screen by screen
 
-Four screens had no example in the test data on the last run; their rows say what was done instead.
+Four screens had no example in the test data in the first round; their rows say what was done instead. In the second round every screen below was also opened at the three iPhone Duo sizes.
 
 ### Everyone, and guests before they sign in
 
@@ -93,6 +133,7 @@ Four screens had no example in the test data on the last run; their rows say wha
 | `/rentals/[type]/[place]` | Visitor | iPhone, iPad, Android | Rows of text glued together. Fixed. |
 | `/rentals/[type]/monthly/[place]` | Visitor | iPhone, iPad, Android | Nothing beyond the points for every screen |
 | `/rewards` | Visitor | iPhone, iPad, Android | Side padding was doubled. Fixed. |
+| `/saved` | Visitor, Guest | iPhone, iPad, iPhone Duo | Words for signed-in people. Fixed. |
 | `/services` | Visitor | iPhone, iPad, Android | Nothing beyond the points for every screen |
 | `/stays` | Visitor | iPhone, iPad, Android | Nothing beyond the points for every screen |
 | `/stays/[...slug]` | Visitor | iPhone, iPad, Android | Nothing beyond the points for every screen |
@@ -106,11 +147,13 @@ Four screens had no example in the test data on the last run; their rows say wha
 | Screen | Opened as | Sizes | Found and fixed |
 |---|---|---|---|
 | `/account` | Guest | iPhone, iPad, landscape, foldable | Said "Sign in" to a signed in guest; the photo ID notice had no button. Fixed. |
+| `/account/house/[id]` | Guest | iPhone, iPad, iPhone Duo | A missing page. Now the guest's stays. |
 | `/account/notifications` | Guest | iPhone, iPad, landscape, foldable | Gold text on gold in dark. Fixed. |
 | `/account/profile` | Guest | iPhone, iPad, landscape, foldable | Export used functions the phone no longer has. Fixed. |
 | `/account/rewards` | Guest | iPhone, iPad, landscape, foldable | Points could not be cleared; birthday shown as "05-24". Fixed. |
 | `/account/sign-in` | Guest | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/account/stays/[number]` | Guest | iPhone, iPad, landscape, foldable | Tax and dates raw; sheets did not scroll. Fixed. |
+| `/account/stays/[number]/guide` | Guest | iPhone, iPad, iPhone Duo | The guide was closed and far down. Now open at the top. |
 | `/account/updates` | Guest | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/my-request/[token]` | Guest | iPhone, iPad, landscape, foldable | Raw dates. Fixed. |
 | `/offer/[token]` | Guest | iPhone, iPad, landscape, foldable | Errors from signing and paying showed far from the button; after paying the old offer came back. Fixed. Tax read "13.0#%". Cleaned. |
@@ -130,8 +173,10 @@ Four screens had no example in the test data on the last run; their rows say wha
 | `/owner/documents` | Owner | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/owner/not-yet` | Owner | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/owner/payouts` | Owner | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
+| `/owner/performance` | Owner | iPhone, iPad, iPhone Duo | The figures were closed. Now open at the top. |
 | `/owner/profile` | Owner | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/owner/properties/[id]` | Owner | iPhone, iPad, landscape, foldable | Removing a photo asked nothing; errors showed at the top. Fixed; photo editor added. |
+| `/owner/properties/[id]/guide` | Owner | iPhone, iPad, iPhone Duo | The guide was closed and far down. Now open at the top. |
 | `/owner/properties/[id]/sign` | Owner | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/owner/properties/new` | Owner | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/owner/statements` | Owner | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
@@ -154,14 +199,17 @@ Four screens had no example in the test data on the last run; their rows say wha
 | `/staff/bug` | Sales, Guest support, Operations, Finance, Crew, Admin | iPhone, iPad, landscape, foldable, Android | Nothing beyond the points for every screen |
 | `/staff/bug-reports` | Sales, Guest support, Operations, Finance, Crew, Admin | iPhone, iPad, landscape, foldable, Android | A report by someone else gave "Something went wrong". Fixed. |
 | `/staff/calendar` | Sales, Guest support, Operations, Finance, Admin | iPhone, iPad, landscape, foldable | A legend and a long form for every place, and unreadable days in dark. One legend, one button now. |
-| `/staff/checkins` | Guest support, Operations, Crew, Admin | iPhone, iPad, landscape, foldable, Android | Crew: see "Waiting on the database". |
+| `/staff/checkins` | Guest support, Operations, Crew, Admin | iPhone, iPad, landscape, foldable, Android | Crew was locked out. Fixed (0098). |
 | `/staff/checkins/[id]` | Guest support, Operations, Crew, Admin | iPhone, iPad, landscape, foldable, Android | Nothing beyond the points for every screen |
 | `/staff/commissions` | Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/company` | Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
+| `/staff/crew-plan` | Guest support, Operations, Crew, Admin | iPhone, iPad, iPhone Duo | Nothing beyond the points for every screen |
 | `/staff/data-checks` | Sales, Guest support, Operations, Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
+| `/staff/daily` | Sales, Guest support, Operations, Finance, Crew, Admin | iPhone, iPad, iPhone Duo | Nothing beyond the points for every screen |
 | `/staff/deposits` | Guest support, Operations, Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/expenses` | Operations, Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/guide` | Sales, Guest support, Operations, Finance, Crew, Admin | iPhone, iPad, landscape, foldable, Android | Nothing beyond the points for every screen |
+| `/staff/house/[id]` | Guest support, Operations, Admin | iPhone, iPad, iPhone Duo | Nothing beyond the points for every screen |
 | `/staff/inbox` | Sales, Guest support, Operations, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/inbox/[id]` | Sales, Guest support, Operations, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/issues` | Guest support, Operations, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
@@ -176,18 +224,22 @@ Four screens had no example in the test data on the last run; their rows say wha
 | `/staff/owners/listing/[id]` | Sales, Guest support, Operations, Finance, Admin | iPhone, iPad, landscape, foldable | Eleven buttons per photo, no picture beside them. Now one "Edit photo" sheet. |
 | `/staff/owners/onboarding` | Sales, Guest support, Operations, Admin | iPhone, iPad, landscape, foldable | Finance saw it in the menu but may not open it. Fixed. |
 | `/staff/partners` | Sales, Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
-| `/staff/pay` | Sales, Guest support, Operations, Finance, Crew, Admin | iPhone, iPad, landscape, foldable, Android | Raw rows. Fixed. Crew: see "Waiting on the database". |
+| `/staff/pay` | Sales, Guest support, Operations, Finance, Crew, Admin | iPhone, iPad, landscape, foldable, Android | Raw rows. Fixed. Crew was locked out. Fixed (0098). |
 | `/staff/payouts` | Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/payroll` | Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/phone` | Sales, Guest support, Operations, Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
+| `/staff/pricing` | Sales, Guest support, Operations, Finance, Admin | iPhone, iPad, iPhone Duo | Nothing beyond the points for every screen |
+| `/staff/records` | Sales, Guest support, Operations, Finance, Admin | iPhone, iPad, iPhone Duo | Nothing beyond the points for every screen |
 | `/staff/referrals` | Sales, Operations, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/requests` | Sales, Guest support, Operations, Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/requests/[id]` | Sales, Guest support, Operations, Finance, Admin | iPhone, iPad, landscape, foldable | Operations and Guest support could not add a claim. Fixed. |
 | `/staff/requests/new` | Sales, Guest support, Operations, Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/reviews` | Sales, Guest support, Operations, Admin | iPhone, iPad, landscape, foldable | Score buttons under 44 points. Fixed. |
+| `/staff/search` | Sales, Guest support, Operations, Finance, Admin | iPhone, iPad, iPhone Duo | Nothing beyond the points for every screen |
 | `/staff/social` | Sales, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/statements` | Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/statements/[id]` | Finance, Admin | iPhone, iPad, landscape, foldable | Raw rows. Fixed. |
+| `/staff/supplies` | Guest support, Operations, Crew, Admin | iPhone, iPad, iPhone Duo | Nothing beyond the points for every screen |
 | `/staff/tasks` | Sales, Guest support, Operations, Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/tips` | Finance, Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/staff/turnovers` | Guest support, Operations, Crew, Admin | iPhone, iPad, landscape, foldable, Android | Nothing beyond the points for every screen |
@@ -222,13 +274,13 @@ Four screens had no example in the test data on the last run; their rows say wha
 | `/admin/terms` | Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/break-glass` | Admin | iPhone, iPad, landscape, foldable | The sign-in it gave was refused by the app. Fixed. |
 
-## Waiting on the database
+## Still open
 
-These need a migration, so they were not changed here. The website has the same faults.
+- **The database counts days by the world clock.** About 80 functions use `current_date`, and the test database runs on UTC. From 7 p.m. in Toronto (8 p.m. in summer) the staff page said "Check-in is -1 days away" on the day of check-in. The cancellation rule uses the same count, so an evening cancellation can fall one day short of a refund step. Check the time zone of the live database first; the fix belongs in a migration.
 
-- **Crew cannot open Check-ins or My pay.** `app.door` leaves `checkin_queue`, `checkin_visit`, `checkin` and `my_pay` out of the crew list. The checks above ran with those four added to the local test database only.
-- Offers save tax as "13.0#%" (`FM990.0#` in `price_quote`). The app cleans it when it draws; emails and the website may not.
-- An owner agreement without price limits says the price is "never set below $0.00 or above $0.00". The app shows the text as it is signed.
+## Fixed in the database since
+
+Crew can open Check-ins and My pay, tax lines read "HST 13%", and an owner agreement without price limits says so in words (migrations 0098, 0099 and 0104).
 
 ## Left out on purpose
 

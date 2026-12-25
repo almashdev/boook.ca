@@ -49,7 +49,7 @@ async function at(who, link, store = w.store(who)) {
 const eq = (what, got, want) => { if (String(got) !== String(want)) throw new Error(`${what}: ${got}, not ${want}`); };
 const FLOWS = {};
 const flow = (name, run) => { FLOWS[name] = run; };
-const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const day = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
 const ctx = {};
 export { at, eq, flow, FLOWS, day, ctx, sql, w };
 
