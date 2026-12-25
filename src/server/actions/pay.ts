@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { addressKey } from '@almash/kit/security';
 import { rpc } from '@/lib/db/repo';
 import { env, rateIp } from '../env';
-import { airwallexFor, airwallexOnly, paymentEventOf } from '../airwallex';
+import { airwallexFor, airwallexOnly, cardTrouble, paymentEventOf } from '../airwallex';
 import { paymentEvent } from '../stays';
 
 /** The card window said yes: the server reads the Airwallex payment again (never the browser's word) and runs it through
@@ -22,4 +22,11 @@ export async function settleCard(paymentId: string): Promise<{ ok: boolean; mess
     await paymentEvent(e);
     return { ok: true };
   } catch { return { ok: false, message: 'The payment could not be confirmed. Nothing was charged twice; try again.' }; }
+}
+
+/** The card form did not open for the guest: staff hear of it once for each payment. The guest's page goes on whatever happens here. */
+export async function cardFormTrouble(paymentId: string): Promise<void> {
+  const key = await addressKey(rateIp(await headers()), env('VISITOR_SALT') ?? 'local');
+  if (!(await rpc<boolean>('rate_check', { p_key: `card-trouble:${key ?? 'none'}`, p_max: 10, p_window: '1 hour' }).catch(() => false)) || !/^[0-9a-f-]{36}$/.test(String(paymentId))) return;
+  try { await cardTrouble(paymentId); } catch { console.error('a card form that did not open could not be told'); }
 }
