@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS } from '@almash/kit/leads';
+import { LEAD_FORM_NAMES, leadFrom } from '../../../features/leads/words.ts';
 import { torontoToday } from '../../../lib/toronto-day.ts';
 import { clock12 } from '../../../lib/dates.ts';
 import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block } from './doc.ts';
@@ -7,6 +9,7 @@ import { A, chips, day, doc, fin, link, money, nv, UUID, type Page } from './pag
 type J = any;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (s: string, n: number) => iso(new Date(Date.parse(`${s}T00:00:00Z`) + n * 86_400_000));
+const LEADERS = ['admin', 'sales', 'guest_support'];
 const LEAD_FILTERS = ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
 const WHY: Record<string, string> = { stay: 'A stay', block: 'Blocked on the calendar', feed: 'Booked on a listing site' };
 const imgFor = (ids: string[], alt: string, base: 'files' | 'photos' | 'evidence' = 'files'): Block | null => (ids.length ? { t: 'files', ids, alt, base } : null);
@@ -36,24 +39,30 @@ export const PAGE_B: Record<string, Page> = {
     }
   },
   '/staff/leads': {
-    reads: (c) => [{ key: 'l', name: 'leads', p: LEAD_FILTERS.includes(c.q.status ?? '') ? { status: c.q.status } : {} }],
-    build: (c, d) => doc('/staff/leads', 'Leads', { lead: 'Every form, prize claim and missed call, the hottest first with the reason. Phone numbers are masked in lists.', search: true },
+    reads: (c) => [{ key: 'l', name: 'leads', p: LEAD_FILTERS.includes(c.q.status ?? '') ? { status: c.q.status } : {} }, ...(LEADERS.includes(c.role) ? [{ key: 'b', name: 'lead_box', p: {} }] : [])],
+    build: (c, d) => { const t = gateTotals(d.b ?? []); return doc('/staff/leads', 'Leads', { lead: 'Every form, also one started and not sent, phone numbers left on the photos, prize claims and missed calls. The hottest come first with the reason. Phone numbers are masked in lists.', search: true },
+      LEADERS.includes(c.role) ? acts({ do: 'lead_take', label: 'Take the next free lead' }) : null,
+      t.shown > 0 ? text(`Phone box on the photos, last 30 days: asked ${t.shown}, gave a number ${t.given}, skipped ${t.skipped}, closed ${t.closed}.`, true) : null,
       chips([{ label: 'All', go: '/staff/leads', on: !c.q.status }, ...LEAD_FILTERS.map((s) => ({ label: s, go: `/staff/leads?status=${s}`, on: c.q.status === s }))]),
-      list('No leads here yet. They arrive from the site forms, the prize wheel and missed calls.', (d.l as J[]).map((r) => ({ key: r.id, title: r.name ?? 'Caller', sub: `${[`From ${words(r.source)}`, [words(r.role_hint), r.market].filter(Boolean).join(', '), [r.has_email ? 'Email' : '', r.phone_masked ?? ''].filter(Boolean).join(', ')].filter(Boolean).join('. ')}. Arrived ${when(r.created_at)}${r.heat?.why?.length ? `. Heat ${r.heat.score}: ${r.heat.why.slice(0, 3).join(', ')}` : ''}`,
-        badges: [badge(r.status, statusTone(r.status)), ...(r.owner ? [] : [badge('No owner', 'warn')]), ...(r.held_by ? [badge(`Open with ${r.held_by}`)] : [])], meta: r.owner ?? undefined, go: `/staff/leads/${r.id}` }))))
+      list('No leads here yet. They arrive from the site forms, the phone box on the photos, the prize wheel and missed calls.', (d.l as J[]).map((r) => ({ key: r.id, title: r.name ?? 'No name yet', sub: `${[leadFrom(r), r.owner ? '' : nextLine(r) ?? '', [words(r.role_hint), r.market].filter(Boolean).join(', '), [r.has_email ? 'Email' : '', r.phone_masked ?? ''].filter(Boolean).join(', ')].filter(Boolean).join('. ')}. Arrived ${when(r.created_at)}${r.heat?.why?.length ? `. Heat ${r.heat.score}: ${r.heat.why.slice(0, 3).join(', ')}` : ''}`,
+        badges: [badge(r.status, statusTone(r.status)), ...(r.owner ? [] : [badge('Free to take', 'warn')]), ...(r.held_by ? [badge(`Open with ${r.held_by}`)] : [])], meta: r.owner ? heldLine(r) : undefined, go: `/staff/leads/${r.id}` })))); }
   },
   '/staff/leads/[id]': {
     reads: (c) => [{ key: 'l', name: 'lead', p: { id: c.id } }, { key: 'h', name: 'lead_hold', p: { id: c.id }, write: true, soft: { held: true } }],
     build: (c, d) => {
-      const l = d.l; const id = l.id; const hold = d.h ?? { held: true };
-      return doc(`/staff/leads/${id}`, l.name ?? 'Caller', { lead: `From ${words(l.source)}, ${when(l.created_at)}`, badges: [badge(l.status, statusTone(l.status))] },
+      const l = d.l; const id = l.id; const hold = d.h ?? { held: true }, next = nextLine(l), works = LEADERS.includes(c.role) && !['spam', 'merged'].includes(l.status);
+      return doc(`/staff/leads/${id}`, l.name ?? 'No name yet', { lead: `${leadFrom(l)}, ${when(l.created_at)}`, badges: [badge(l.status, statusTone(l.status))] },
         !hold.held ? warnCard(undefined, text(`${hold.held_by ?? 'A colleague'} has this lead open now. Check with them before you call or write.`)) : null,
         l.heat?.why?.length ? text(`Heat ${l.heat.score}: ${l.heat.why.join(', ')}.`) : null,
-        card('The person', kv([['Email', l.email], ['Phone', l.phone], ['They are', words(l.role_hint)], ['City or market', l.market], ['Sent from', l.path], ['Message', l.message], ...Object.entries(l.detail ?? {}).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v)).map(([k, v]): [string, string] => [words(k), String(v)])]),
+        card('The person', kv([['Email', l.email], ['Phone', l.phone], ['They are', words(l.role_hint)], ['City or market', l.market], [l.source === 'unfinished_form' ? 'They were on' : 'Sent from', l.path], ['Message', l.message], ...Object.entries(l.detail ?? {}).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v)).map(([k, v]): [string, string] => [words(k), String(v)])]),
           l.booking_id ? link(`Open stay request ${l.booking_number}`, `/staff/requests/${l.booking_id}`) : null, l.phone ? acts({ do: 'lead_call', label: 'Call on the shared line', p: { id } }) : null),
-        card('Work it', form([f('staff_id', 'Owner', 'select', { options: opts(...l.staff.map((s: J): [string, string] => [s.id, `${s.name} (${words(s.role)})`])), value: l.owner_id ?? c.me })], A('lead_assign', l.owner_id ? 'Change owner' : 'Take or assign', { id })),
+        l.typed?.length ? card('What they did on the site', list('', l.typed.map((t: J, i: number) => ({ key: String(i), title: t.form === 'photo_box' ? 'Left a number to see the photos' : `${LEAD_FORM_NAMES[t.form] ?? t.form}: ${t.sent ? 'typed and sent' : 'typed, not sent'}`, sub: `${t.about ? `On ${t.about}, ` : ''}${when(t.at)}${t.asked_at ? `; we emailed them once to finish it, ${when(t.asked_at)}` : ''}` })))) : null,
+        l.merged_into ? link('Open the lead this one was joined to', `/staff/leads/${l.merged_into}`) : null,
+        card('Who has it', text([heldLine(l), next, l.status === 'lost' && l.lost_why ? `Lost: ${lostWord(l.lost_why).toLowerCase()}` : ''].filter(Boolean).join('. ')), !works ? null : !l.owner_id ? acts(A('lead_take', 'Take this lead', { id })) : l.owner_id === l.me ? acts(A('lead_give_back', 'Give it back', { id }, { tone: 'quiet' })) : null),
+        works ? card('What happened', form([f('how', 'How you contacted them', 'select', { options: opts(...HOWS), value: 'call' }), f('result', 'What came of it', 'select', { options: opts(...RESULTS), value: 'reached' }), f('again', 'Try again', 'select', { options: opts(...AGAIN), value: '' }), f('lost_why', 'If lost, why', 'select', { options: opts(['', 'Not lost'], ...LOST), value: '' }), f('note', 'Note (optional)', 'text', { max: 1500 })], A('lead_outcome', 'Save what happened', { id }))) : null,
+        card('Work it', form([f('staff_id', 'Owner', 'select', { options: opts(...l.staff.map((s: J): [string, string] => [s.id, `${s.name} (${words(s.role)})`])), value: l.owner_id ?? c.me })], A('lead_assign', l.owner_id ? 'Change owner' : 'Assign', { id })),
           form([f('status', 'Status', 'select', { options: opts(...LEAD_FILTERS), value: l.status }), f('next_step', 'Next step', 'text', { max: 200, value: l.next_step ?? '' })], A('lead_status', 'Save', { id }, { tone: 'quiet' }))),
-        card('Notes', list('', l.notes.map((n: J, i: number) => ({ key: String(i), title: n.body, sub: `${n.author ?? 'Staff'}, ${when(n.at)}${n.via === 'hub' ? ', from the hub' : ''}` }))), form([f('text', 'Add a note (calls, what was agreed)', 'long', { required: true, max: 2000 })], A('lead_note', 'Save note', { id }, { tone: 'quiet' }))));
+        card('Notes', list('', l.notes.map((n: J, i: number) => ({ key: String(i), title: n.body, sub: `${n.author ?? (n.via === 'system' ? 'By itself' : 'Staff')}, ${when(n.at)}${n.via === 'hub' ? ', from the hub' : ''}` }))), form([f('text', 'Add a note (calls, what was agreed)', 'long', { required: true, max: 2000 })], A('lead_note', 'Save note', { id }, { tone: 'quiet' }))));
     }
   },
   '/staff/inbox': {

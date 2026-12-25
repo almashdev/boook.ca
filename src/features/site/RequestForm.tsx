@@ -3,6 +3,7 @@
 import { torontoToday } from "@/lib/toronto-day"
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
+import { CaptureForm, captureSent } from "@almash/kit/leads/capture"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { DatesOpen } from "@/features/site/DatesOpen"
 import { RangeCalendar } from "@/features/site/RangeCalendar"
@@ -66,7 +67,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     if (missing.length) { setError(`Still needed: ${missing.join(", ")}.`); return }
     setStatus("loading"); setError("")
     const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent, ...(priced?.instant_book ? { how } : {}), detail: f.heard ? { heard: f.heard } : {} })
-    if (r.ok) { forget(); setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null }); setStatus("success") }
+    if (r.ok) { captureSent("stay_request"); forget(); setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null }); setStatus("success") }
     else { setError(r.error); setStatus("idle") }
   }
 
@@ -93,7 +94,8 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
       <p className="text-sm min-w-0"><strong className="block text-base">{priced ? `${dollars(priced.total_cents)} in total` : `${dollars(listing.price_cents)} / ${unitLabel(listing.price_unit)}`}</strong><span className="text-gray-600">{chosen ? dayRange(f.check_in, f.check_out) : "Pick your dates"}</span></p>
       <a href="#request" className="shrink-0 inline-flex items-center min-h-11 px-5 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">{listing.is_sample ? "Ask about it" : chosen ? "Request these dates" : "Ask for dates"}</a>
     </div>
-    <form onSubmit={submit} className="p-4 sm:p-6 flex flex-col gap-4" noValidate>
+    <form onSubmit={submit} method="post" className="p-4 sm:p-6 flex flex-col gap-4" noValidate>
+      <CaptureForm form="stay_request" />
       <RangeCalendar from={f.check_in} to={f.check_out} taken={listing.taken ?? []} today={today} onChange={setDates} />
       <p className="text-sm" role="status" data-testid="chosen">{chosen ? <><strong>{dayRange(f.check_in, f.check_out)}</strong>, {nights} night{nights === 1 ? "" : "s"}</> : f.check_in ? "Now press your check-out day." : "Press your check-in day."}{(listing.min_nights ?? 1) > 1 ? ` Stays here are ${listing.min_nights} nights or more.` : ""}</p>
       <details><summary className="text-sm underline cursor-pointer py-3">Type the dates instead</summary>
@@ -129,15 +131,15 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
       </div>)}
       <div>
         <label htmlFor="rf-name" className="block text-sm font-medium text-[#0A0A0A] mb-1">Full Name *</label>
-        <input id="rf-name" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+        <input id="rf-name" name="name" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
       </div>
       <div>
         <label htmlFor="rf-email" className="block text-sm font-medium text-[#0A0A0A] mb-1">Email *</label>
-        <input id="rf-email" type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={field} /><AppleRelayNote inputId="rf-email" className="text-xs text-gray-600 mt-1" />
+        <input id="rf-email" name="email" type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={field} /><AppleRelayNote inputId="rf-email" className="text-xs text-gray-600 mt-1" />
       </div>
       <div>
         <label htmlFor="rf-phone" className="block text-sm font-medium text-[#0A0A0A] mb-1">Phone</label>
-        <input id="rf-phone" type="tel" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} className={field} />
+        <input id="rf-phone" name="phone" type="tel" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} className={field} />
       </div>
       <div>
         <label htmlFor="rf-msg" className="block text-sm font-medium text-[#0A0A0A] mb-1">Message (optional)</label>

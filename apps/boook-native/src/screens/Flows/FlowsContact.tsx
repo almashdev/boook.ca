@@ -4,6 +4,7 @@ import { openOutside } from '../../links';
 import { Button, Card, Field, H1, H2, Note, P, Screen, success, useTheme } from '../../ui';
 import { space } from '../../theme';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
+import { captureSent, captureTyped } from './leads';
 import { flows } from './flowsApi';
 import { LineButtons, Pills, useLoad } from './parts';
 import { CONTACT_ROLES, applyMissing, stillNeededAnd } from './logic';
@@ -16,6 +17,7 @@ export function FlowsContact(p: { role?: string; city?: string; message?: string
   const [state, setState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [problem, setProblem] = useState(''); const [tried, setTried] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+  const left = () => captureTyped('contact', { name: f.fullName, email: f.email, phone: f.phone }, '/contact');
   const missing = applyMissing({ name: f.fullName, email: f.email });
   const email = site.data?.contact_email ?? 'hello@boook.ca';
   const promise = site.data?.reply_promise ? `${site.data.reply_promise}.` : null;
@@ -25,7 +27,7 @@ export function FlowsContact(p: { role?: string; city?: string; message?: string
     setState('loading');
     const role = CONTACT_ROLES.find(([label]) => label === f.userType)?.[1] ?? '';
     const r = await flows.send('contact', { name: f.fullName, email: f.email, phone: f.phone, role, market: f.city, message: f.message, consent_marketing: false, path: '/contact' });
-    if (r.ok) { setState('success'); success(); } else { setProblem(r.code === 'offline' ? 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.' : r.error); setState('error'); }
+    if (r.ok) { captureSent('contact'); setState('success'); success(); } else { setProblem(r.code === 'offline' ? 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.' : r.error); setState('error'); }
   }
   return (
     <Screen>
@@ -38,10 +40,10 @@ export function FlowsContact(p: { role?: string; city?: string; message?: string
         <Card><H2>Message sent!</H2><P quiet>{promise ?? 'We reply by email.'}</P></Card>
       ) : (
         <View style={{ gap: space.m }}>
-          <Field label="Full Name" value={f.fullName} onChangeText={set('fullName')} placeholder="Jane Smith" autoComplete="name" textContentType="name" autoCapitalize="words" error={tried && !f.fullName.trim() ? 'Type your full name.' : undefined} />
-          <Field label="Email" value={f.email} onChangeText={set('email')} placeholder="jane@example.com" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" error={tried && missing.includes('an email address') ? 'Type an email address we can reply to.' : undefined} />
+          <Field label="Full Name" value={f.fullName} onChangeText={set('fullName')} onBlur={left} placeholder="Jane Smith" autoComplete="name" textContentType="name" autoCapitalize="words" error={tried && !f.fullName.trim() ? 'Type your full name.' : undefined} />
+          <Field label="Email" value={f.email} onChangeText={set('email')} onBlur={left} placeholder="jane@example.com" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" error={tried && missing.includes('an email address') ? 'Type an email address we can reply to.' : undefined} />
           {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
-          <Field label="Phone" value={f.phone} onChangeText={set('phone')} placeholder="+1 (416) 555-0100" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+          <Field label="Phone" value={f.phone} onChangeText={set('phone')} onBlur={left} placeholder="+1 (416) 555-0100" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
           <Pills label="I am a" value={f.userType} onChange={(v) => set('userType')(f.userType === v ? '' : v)} options={CONTACT_ROLES.map(([label]) => ({ value: label, label }))} />
           <Field label="City or town" value={f.city} onChangeText={set('city')} placeholder="For example Toronto or Barrie" />
           <Field label="Message" value={f.message} onChangeText={set('message')} placeholder="How can we help you?" multiline numberOfLines={4} style={{ minHeight: 100, textAlignVertical: 'top' }} />

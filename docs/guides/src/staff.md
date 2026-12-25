@@ -136,14 +136,16 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 > Watch out: Recording money, refunds and releasing a hold are Finance and Admin actions. The database refuses them for everyone else.
 
 ## Leads and the shared line {#leads}
-> blurb: Forms, prize claims and missed calls; greet with your own name.
+> blurb: Forms, forms not sent, phone numbers from the photos, prize claims and missed calls.
 
-1. **Leads** lists every form, prize claim and missed call, the hottest first. The number from 0 to 100 says how likely the person is to book, with the reasons under it. Press **Newest first** for the order they came in. Phone numbers are masked in lists; open the lead to see them.
-2. Open a lead and press **Take or assign** to make it yours. If a colleague has it open, check with them first.
+1. **Leads** lists every form, a form a person started and did not send, a phone number left to see the photos, every prize claim and every missed call, the hottest first. The number from 0 to 100 says how likely the person is to book, with the reasons under it. Press **Newest first** for the order they came in. Phone numbers are masked in lists; open the lead to see them.
+2. Press **Take the next free lead** (Admins, Sales and Guest support), or open a lead marked "Free to take" and press **Take this lead**. Work on it soon: a lead you took and did nothing with goes back to the list. Press **Give it back** if you cannot work on it. The lead page also shows what the person typed and the page they were on.
 3. Press **Call on the shared line**. The call opens in the Almash hub from the shared number. Greet with your own name, never a business name.
-4. Write what was agreed under **Add a note (calls, what was agreed)** and press **Save note**. Set the status and the next step and press **Save**.
-5. **Phone** shows who takes what on the shared line, the situations and quick answers.
-6. Press **Dashboard** on Leads (Sales, Finance and Admins) to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+4. After a call, text or email, fill in **What happened**: how you contacted them, what came of it and when to try again. You get a reminder at that time. A lost lead needs a reason.
+5. Write what was agreed under **Add a note (calls, what was agreed)** and press **Save note**. Set the status and the next step and press **Save**.
+6. A person who did not send a form gets one email in all to finish it, only when they may be emailed, and none after they unsubscribe.
+7. **Phone** shows who takes what on the shared line, the situations and quick answers.
+8. Press **Dashboard** on Leads (Sales, Finance and Admins) to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 ## Local businesses {#local}
 > blurb: Listings people post, business pages and their requests.

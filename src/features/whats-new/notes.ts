@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25f', date: '2026-12-25', summary: 'A form that was started and not sent is now a lead, and so is a phone number left to see the photos.',
+    items: [
+      'Admins, Sales and Guest support: when a person types an email or a phone number into a form and stops, Leads shows them after a few minutes with what they typed and the page they were on.',
+      'After the first photos of a place the visitor is asked once for a mobile number. They can skip it. A number they leave is a lead.',
+      'Press Take the next free lead, or take one from its page. Give it back if you cannot work on it.',
+      'What happened on the lead page saves the call, text or email, what came of it and when to try again. You are reminded at that time.',
+      'A person who did not finish gets one email in all. Nobody who unsubscribed gets it. The BOOOK app works the same way.'
+    ] },
   { release: 'p2026-12-25e', date: '2026-12-25', summary: 'One list for everything people can book, with filters, and a shorter menu.',
     items: [
       'Sales and Guest support: Book on the website and in the app is one list of cars, boats, jet skis, small stays and chauffeurs. A visitor filters it by kind, place, dates, type of place, bedrooms, people, price and what it has.',

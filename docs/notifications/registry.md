@@ -116,6 +116,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `balance_overdue` | guest | transactional | A stay still has money left to pay after the reminder hours: a part payment, a change or added nights | yes |
 | `owner_fix_details` | owner | transactional | Staff send the owner the details to fix on their account (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `guest_fix_details` | guest | transactional | Staff send the guest the details to fix before their stay (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
+| `finish_request` | customer | marketing | A form typed and not sent for an hour: one email in all to a person, with one-click unsubscribe; never to someone who unsubscribed | yes |
 | `dates_open` | customer | transactional | Nights a visitor asked to be told about are free again: one email, one-click stop; a signed-in guest also gets the update in the account ("Rewards and news" choice) | yes (db/migrations/0142_saved_places_dates_open.sql, tick job dates-open) |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |

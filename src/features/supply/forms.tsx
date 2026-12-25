@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { CaptureForm, captureSent } from "@almash/kit/leads/capture"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { sendForm, toView } from "@/features/site/SiteContext"
 import { dayRange } from "@/lib/dates"
@@ -28,7 +29,7 @@ export function DatesForm({ direct }: { direct: boolean }) {
     if (missing.length) return
     setState("sending"); setProblem("")
     const r = await sendForm({ form: "supply_request", listing: one.id, check_in: from, check_out: to || from, guests: Number(f.guests) || undefined, name: f.name, email: f.email, phone: f.phone || undefined, message: f.message || undefined })
-    if (r.ok) { setDone({ number: String(r.data.number ?? ""), business: String(r.data.business ?? "the business"), sent: r.data.sent === true }); setState("sent") } else { setProblem(r.error); setState("idle") }
+    if (r.ok) { captureSent("supply_request"); setDone({ number: String(r.data.number ?? ""), business: String(r.data.business ?? "the business"), sent: r.data.sent === true }); setState("sent") } else { setProblem(r.error); setState("idle") }
   }
   if (state === "sent") return (
     <div ref={toView} role="status" className="scroll-mt-24 p-6 bg-[#F5F3F0] border border-gray-200">
@@ -46,15 +47,16 @@ export function DatesForm({ direct }: { direct: boolean }) {
       <p className="text-sm min-w-0"><strong className="block text-base truncate">{one.price}</strong><span className="block text-gray-600 truncate">{from ? dayRange(from, to || from) : items.length > 1 ? one.title : "Pick your dates"}</span></p>
       <a href="#request" className="shrink-0 inline-flex items-center min-h-11 px-5 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">Ask for dates</a>
     </div>
-    <form onSubmit={submit} noValidate className="grid gap-4 p-5 bg-[#F5F3F0] border border-gray-200">
+    <form onSubmit={submit} method="post" noValidate className="grid gap-4 p-5 bg-[#F5F3F0] border border-gray-200">
+      <CaptureForm form="supply_request" />
       {items.length > 1 ? <><label className={label}>What would you like<select className={input} value={one.id} onChange={(e) => pick(e.target.value)}>{items.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}</select></label>{typed}</>
         : <><div className="bg-white border border-gray-200 p-3"><ItemCalendar id={one.id} /></div><ChosenDays /><details><summary className="text-sm underline cursor-pointer py-3">Type the dates instead</summary>{typed}</details></>}
       {clash && <p role="alert" className="text-sm text-red-700">Some of these days are taken. Pick other days.</p>}
       <div className="grid sm:grid-cols-2 gap-4">
         <label className={label}>People<input className={input} type="number" min={1} max={500} inputMode="numeric" value={f.guests} onChange={set("guests")} /></label>
-        <label className={label}>Your name<input className={input} required autoComplete="name" value={f.name} onChange={set("name")} /></label>
-        <label className={label}>Email<input id="sr-email" className={input} type="email" required autoComplete="email" value={f.email} onChange={set("email")} /></label>
-        <label className={label}>Phone (optional)<input className={input} type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
+        <label className={label}>Your name<input name="name" className={input} required autoComplete="name" value={f.name} onChange={set("name")} /></label>
+        <label className={label}>Email<input id="sr-email" name="email" className={input} type="email" required autoComplete="email" value={f.email} onChange={set("email")} /></label>
+        <label className={label}>Phone (optional)<input name="phone" className={input} type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
       </div>
       <AppleRelayNote inputId="sr-email" className="text-xs text-gray-600" />
       <label className={label}>Anything they should know (optional)<textarea className={input} rows={3} maxLength={2000} value={f.message} onChange={set("message")} /></label>
@@ -75,12 +77,13 @@ export function ClaimForm({ slug }: { slug: string }) {
     if (!okMail(email)) return
     setState("sending"); setProblem("")
     const r = await sendForm({ form: "supply_claim", listing: slug, email, role: why })
-    if (r.ok) setState("sent"); else { setProblem(r.error); setState("idle") }
+    if (r.ok) { captureSent("supply_claim"); setState("sent") } else { setProblem(r.error); setState("idle") }
   }
   if (state === "sent") return <p role="status" className="text-gray-700">Thank you. If this is an address on the business&apos;s own website, the link is in your inbox now. If not, our team checks it and answers within one business day.</p>
   return (
-    <form onSubmit={submit} noValidate className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-      <label className={label}>Your work email<input className={input} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+    <form onSubmit={submit} method="post" noValidate className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+      <CaptureForm form="supply_claim" />
+      <label className={label}>Your work email<input name="email" className={input} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
       <label className={label}>I want to<select className={input} value={why} onChange={(e) => setWhy(e.target.value)}><option value="claim">Manage this page</option><option value="remove">Remove this page</option></select></label>
       <button type="submit" disabled={state === "sending" || !okMail(email)} title={okMail(email) ? undefined : "Type your work email first."} className={dark}>{state === "sending" ? "Sending" : "Send me the link"}</button>
       {problem && <p role="alert" className="text-sm text-red-700 sm:col-span-3">{problem}</p>}
@@ -95,13 +98,14 @@ export function JoinForm() {
     if (!okMail(f.email)) return
     setState("sending"); setProblem("")
     const r = await sendForm({ form: "supply_join", name: f.name, email: f.email })
-    if (r.ok) setState("sent"); else { setProblem(r.error); setState("idle") }
+    if (r.ok) { captureSent("supply_join"); setState("sent") } else { setProblem(r.error); setState("idle") }
   }
   if (state === "sent") return <p role="status" className="p-5 bg-[#F5F3F0] border border-gray-200 text-[#0A0A0A]">Check your email. The link there opens your listing form. It works once, for 30 minutes.</p>
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4 p-5 bg-[#F5F3F0] border border-gray-200 max-w-xl">
-      <label className={label}>Your name or business<input className={input} autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-      <label className={label}>Email<input className={input} type="email" required autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+    <form onSubmit={submit} method="post" noValidate className="grid gap-4 p-5 bg-[#F5F3F0] border border-gray-200 max-w-xl">
+      <CaptureForm form="supply_join" />
+      <label className={label}>Your name or business<input name="name" className={input} autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      <label className={label}>Email<input name="email" className={input} type="email" required autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
       {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={state === "sending" || !okMail(f.email)} title={okMail(f.email) ? undefined : "Type your email address first."} className={dark}>{state === "sending" ? "Sending" : "Start my listing"}</button>

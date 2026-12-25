@@ -13,6 +13,7 @@ import { dollars } from '@/lib/money';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
+import { followLeads } from '../leads';
 import { sendDatesOpen } from '../saved';
 import { watchFleet } from '../fleet';
 import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
@@ -118,6 +119,8 @@ export const JOBS: readonly Job[] = [
   // 0148: the staff day, dates picked with nothing sent (a To do only, never an email), and the nightly look at stay data
   { name: 'staff-day', every: 15, run: () => sendStaffDay() },
   { name: 'abandoned-requests', every: 10, run: () => rpc('abandoned_requests') },
+  // 0171: forms typed and not sent, the one email to finish them, claims without contact and reminders
+  { name: 'leads', every: 5, run: () => followLeads() },
   { name: 'stay-sweep', every: 30, run: () => rpc('stay_sweep_run') },
   { name: 'reply-watch', every: 1, run: () => rpc('reply_watch') },
   // Lens (0083): recordings, clicks and frames past the keep days go once an hour

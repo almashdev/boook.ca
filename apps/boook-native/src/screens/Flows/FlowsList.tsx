@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Card, Field, H1, H2, Note, P, Screen, success, useTheme } from '../../ui';
 import { space } from '../../theme';
+import { captureSent, captureTyped } from './leads';
 import { flows, useGo } from './flowsApi';
 import { useLoad } from './parts';
 import { OWNER_FIELDS, applyMissing, stillNeededAnd } from './logic';
@@ -38,13 +39,14 @@ export function FlowsList() {
   const [f, setF] = useState<Record<string, string>>({ name: '', email: '', phone: '', message: '' });
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle'); const [problem, setProblem] = useState('');
   const missing = applyMissing({ name: f.name ?? '', email: f.email ?? '' });
+  const left = () => captureTyped('owner_application', f, '/list-your-property');
   const tiers = site.data?.fee_tiers ?? [];
   async function submit() {
     if (missing.length) return;
     setState('sending');
     const detail = Object.fromEntries(OWNER_FIELDS.map(([k]) => [k, (f[k] ?? '').slice(0, 200)]).filter(([, v]) => v));
     const r = await flows.send('owner_application', { name: f.name, email: f.email, phone: f.phone || undefined, message: f.message || undefined, detail, path: '/list-your-property' });
-    if (r.ok) { setState('sent'); success(); } else { setProblem(r.code === 'offline' ? 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.' : r.error); setState('error'); }
+    if (r.ok) { captureSent('owner_application'); setState('sent'); success(); } else { setProblem(r.code === 'offline' ? 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.' : r.error); setState('error'); }
   }
   const set = (k: string) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const link = (label: string, path: string) => <Text accessibilityRole="link" onPress={() => go(path)} style={{ color: c.text, textDecorationLine: 'underline' }}>{label}</Text>;
@@ -72,9 +74,9 @@ export function FlowsList() {
         <Card><H2>Thank you, we have your application.</H2><P>A person on our owner team calls you to talk about your property. We emailed you a copy.</P></Card>
       ) : (
         <Card>
-          <Field label="Full name" value={f.name} onChangeText={set('name')} autoComplete="name" textContentType="name" autoCapitalize="words" />
-          <Field label="Email" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" />
-          <Field label="Phone (optional)" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+          <Field label="Full name" value={f.name} onChangeText={set('name')} onBlur={left} autoComplete="name" textContentType="name" autoCapitalize="words" />
+          <Field label="Email" value={f.email} onChangeText={set('email')} onBlur={left} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" />
+          <Field label="Phone (optional)" value={f.phone} onChangeText={set('phone')} onBlur={left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
           {OWNER_FIELDS.map(([k, label]) => <Field key={k} label={label} value={f[k] ?? ''} onChangeText={set(k)} maxLength={200} />)}
           <Field label="Tell us about the property" value={f.message} onChangeText={set('message')} multiline numberOfLines={4} maxLength={4000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
           {state === 'error' ? <Note kind="bad">{problem}</Note> : null}

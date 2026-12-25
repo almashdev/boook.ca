@@ -7,11 +7,15 @@
 @import '@almash/kit/ui/pill.css';
 @import '@almash/kit/site-menu/site-menu.css';
 @import '@almash/kit/browse/browse.css';
+@import '@almash/kit/leads/leads.css';
 @import '@almash/kit/ui/button-motion.css';
 @import '@almash/kit/ui/float.css';
 @import '@almash/kit/seo-viz/viz.css';
 
 @custom-variant dark (&:is(.dark *));
+
+/* the phone box (kit leads): black, gold, square corners */
+.akpb { --akpb-radius: 0; --akpb-field: 0; --akpb-button: 0; --akpb-ink: #0A0A0A; --akpb-soft: #F5F3F0; --akpb-line: #767676; --akpb-accent: #C9A84C; --akpb-on-accent: #0A0A0A; --akpb-muted: #5C5C5C; --akpb-focus: #0A0A0A; }
 
 :root {
   /* BOOOK Brand Colors */

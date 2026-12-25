@@ -12,6 +12,7 @@ export const ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/saved', auth: 'public', perMinute: 60, what: 'The cards of a list of saved places' },
   { method: 'POST', path: '/saved', auth: 'guest', perMinute: 60, what: 'Add to or remove from the saved places of the account; answers with the list' },
   { method: 'POST', path: '/forms/:id', auth: 'public', perMinute: 6, what: 'Send the stay request, contact or owner application form' },
+  { method: 'POST', path: '/leads', auth: 'public', perMinute: 60, what: 'A contact typed into a form that is not sent yet, the form sent, and the phone box on the photos' },
   { method: 'GET', path: '/requests/:id', auth: 'public', perMinute: 60, what: 'The guest\'s own view of a request, by its private token' },
   { method: 'GET', path: '/offers/:id', auth: 'public', perMinute: 60, what: 'An offer by its private token: price lines, agreement, payment state' },
   { method: 'POST', path: '/offers/:id/sign', auth: 'public', perMinute: 6, what: 'Sign the stay agreement, then open the payment' },

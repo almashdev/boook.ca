@@ -51,6 +51,17 @@ export async function leadCall(f: FormData) {
 }
 export async function leadAssign(f: FormData) { return run(f, 'staff_do', 'lead_assign', { id: s(f, 'id'), staff_id: s(f, 'staff_id') }); }
 export async function leadNote(f: FormData) { return run(f, 'staff_do', 'lead_note', { id: s(f, 'id'), text: s(f, 'text') }); }
+export async function leadTake(f: FormData) { return run(f, 'staff_do', 'lead_take', { id: s(f, 'id') }); }
+/** The next free lead: takes it and opens it. */
+export async function leadNext() {
+  const staff = await requireStaff('/staff/leads');
+  let to = '/staff/leads';
+  try { to = `/staff/leads/${(await door<{ id: string }>(staff, 'staff_do', 'lead_take')).id}`; revalidatePath('/staff', 'layout'); }
+  catch (e) { if (!(e instanceof DbRefusal)) throw e; to += `?error=${encodeURIComponent(e.message)}`; }
+  redirect(to);
+}
+export async function leadGiveBack(f: FormData) { return run(f, 'staff_do', 'lead_give_back', { id: s(f, 'id') }); }
+export async function leadOutcome(f: FormData) { return run(f, 'staff_do', 'lead_outcome', { id: s(f, 'id'), how: s(f, 'how'), result: s(f, 'result'), lost_why: s(f, 'lost_why'), again: s(f, 'again'), note: s(f, 'note') }); }
 export async function leadStatus(f: FormData) { return run(f, 'staff_do', 'lead_status', { id: s(f, 'id'), status: s(f, 'status'), next_step: s(f, 'next_step') }); }
 export async function todoClose(f: FormData) { return run(f, 'staff_do', 'todo_close', { id: s(f, 'id'), note: s(f, 'note') }); }
 export async function todoSnooze(f: FormData) { return run(f, 'staff_do', 'todo_snooze', { id: s(f, 'id'), until: new Date(Date.now() + 86_400_000).toISOString() }); }
