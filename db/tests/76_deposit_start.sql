@@ -1,4 +1,4 @@
--- 0195: the deposit and the start of a stay. A refused hold is tried again and placed by the guest, a changed deposit
+-- 0197: the deposit and the start of a stay. A refused hold is tried again and placed by the guest, a changed deposit
 -- replaces it, damage words and open money keep it, a check-in needs a stay that is ready, the watch follows up what is
 -- open, and a refused photo ID asks for the exact fix.
 set timezone to 'America/Toronto';
@@ -92,7 +92,7 @@ select app.deposit_renewed(jsonb_build_object('payment_id', (select id from app.
 select test.ok('refused: a To do says the old hold is still there, and it is not asked every minute', exists (select from app.todo where ref like 'rehold:%:80000' and detail like '%$500.00 is still there%') and not (app.deposits_reauth_due() @> (select jsonb_build_array(jsonb_build_object('booking_id', a)) from S)));
 update app.payment set settled_at = now() - interval '7 days' where provider_ref = 'int_other_1';
 select test.eq('the old hold is still renewed, as it is', (select (e ->> 'amount_cents') || ' ' || (e ->> 'changed') from S, jsonb_array_elements(app.deposits_reauth_due()) e where e ->> 'booking_id' = S.a::text), '50000 false');
-select test.eq('a refusal that comes after a hold is there says nothing', (select (pg_temp.fail(a) -> 'mail') || ' ' || (select count(*) from app.payment x where x.booking_id = a and x.kind = 'deposit_hold' and x.status = 'failed' and x.settled_at = now()) from S), 'null 0');
+select test.eq('a refusal that comes after a hold is there says nothing', (select coalesce(pg_temp.fail(a) ->> 'mail', 'null') || ' ' || (select count(*) from app.payment x where x.booking_id = a and x.kind = 'deposit_hold' and x.status = 'failed' and x.settled_at = now()) from S), 'null 0');
 select test.eq('a hold the processor did not let go is asked again until it is', (app.hold_drops('{"ref": "int_drop_1", "provider": "airwallex"}') -> 0 ->> 'ref') || ' ' || jsonb_array_length(app.hold_drops('{"ref": "int_drop_1", "done": true}')), 'int_drop_1 0');
 select test.throws('damage words with an empty end are refused', $$update app.setting set value = '"stain|"' where key = 'deposit_words'$$, 'cannot be read');
 select test.throws('and with an open bracket', $$update app.setting set value = '"stain("' where key = 'deposit_words'$$, 'cannot be read');
