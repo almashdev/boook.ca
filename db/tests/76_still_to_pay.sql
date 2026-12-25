@@ -321,5 +321,35 @@ select pg_temp.chg(id, jsonb_build_object('op', 'remove', 'line', pg_temp.line(i
 select app.payment_event(jsonb_build_object('event_id', 'ev_sp_9', 'type', 'paid', 'payment_id', (select j ->> 'payment_id' from T1), 'provider', 'fake', 'provider_ref', 'fake_sp_9'));
 select test.eq('the old amount was paid after the price went down: one To do to refund it, nothing owed', (select pg_temp.bal(id) || ':' || (select count(*) from app.todo where ref = 'overpaid:' || (select j ->> 'payment_id' from T1) and done_at is null) from T), '0:1');
 
+-- ------------------------------------------------ goodwill, failed refunds and asks that wait beside another change
+create temp table G as select pg_temp.paid(6, current_date + 200, 5) as id union all select pg_temp.paid(7, current_date + 10, 5) union all select pg_temp.paid(8, current_date + 10, 5);
+alter table G add column n serial;
+select pg_temp.door('Olga', 'staff_do', 'refund', jsonb_build_object('id', id, 'amount', case n when 3 then '600' else '100' end)) from G;
+select pg_temp.chg(id, '{"op":"add","label":"Off","amount":"200","less":"true"}') from G;
+select test.eq('a goodwill refund, then a lower price, then a cancellation: what we still hold, not more; the rule counts without the credit',
+  (select string_agg((app.cancel_quote(id) ->> 'refund_cents') || ' of ' || (app.cancel_quote(id) ->> 'paid_cents'), ', ' order by n) from G), '58540 of 58540, 41170 of 58540, 8540 of 8540');
+create temp table G2 as select n, pg_temp.door('Pete', 'staff_do', 'stay_cancel', jsonb_build_object('id', id, 'reason', 'Guest asked')) ->> 'refund' as told from G;
+select test.eq('the guest is emailed the same', (select string_agg(told, ', ' order by n) from G2), '$585.40, $411.70, $85.40');
+create temp table F1 as select pg_temp.paid(6, current_date + 220, 5) as id;
+select pg_temp.chg(id, '{"op":"add","label":"Off","amount":"100","less":"true"}') from F1;
+insert into app.payment (booking_id, kind, method, amount_cents, status, provider) select id, 'refund', 'card', pg_temp.credit(id), 'pending', 'airwallex' from F1;
+select pg_temp.chg(id, '{"op":"add","label":"Bed","amount":"100"}') from F1;
+select app.refund_result(y.id, false) from app.payment y where y.booking_id = (select id from F1) and y.kind = 'refund';
+select test.eq('a refund that fails after the price went up again: only what is still above the price goes back', (select pg_temp.credit(id) || ':' || app.stay_over_cents(b) || ':' || (select title from app.todo where ref = 'pricecredit:' || F1.id and done_at is null) from F1 join app.booking b using (id)),
+  (select '600:600:Refund $6.00 on ' || number || ': the price went down' from app.booking where id = (select id from F1)));
+update app.setting set value = '10000' where key = 'refund_finance_limit_cents';
+create temp table A1 as select pg_temp.paid(7, current_date + 220, 5) as id;
+select pg_temp.pay(id, pg_temp.total(id)) from A1;
+select pg_temp.door('Olga', 'staff_do', 'refund', jsonb_build_object('id', id, 'amount', (pg_temp.total(id) / 100.0)::text)) from A1;
+select pg_temp.chg(id, '{"op":"add","label":"Bed","amount":"100"}') from A1;
+select test.eq('paid twice and then dearer: the ask that waits follows down', (select (pg_temp.ask(id)).amount_cents || ':' || app.stay_over_cents(b) || ':' || (select count(*) from app.todo where ref = 'refundask:' || (pg_temp.ask(A1.id)).id and title like '%$572.40%' and done_at is null) from A1 join app.booking b using (id)), '57240:57240:1');
+select pg_temp.door('Olga', 'staff_do', 'refund', jsonb_build_object('id', id, 'amount', '72.40')) from A1;
+select test.eq('a small refund sent beside it comes off the ask', (select (pg_temp.ask(id)).amount_cents || ':' || app.stay_over_cents(b) from A1 join app.booking b using (id)), '50000:50000');
+select test.throws('the amount that was on the page before is not approved', $$select pg_temp.yes('Ruth', id, '{"amount_cents":68540}') from A1$$, 'refund is now \$500.00');
+update app.setting set value = '100000000' where key = 'refund_finance_limit_cents';
+select test.eq('who changes a price, signs, answers an ask, accepts one, settles or pays a claim locks the stay first, so two of them never block each other',
+  (select string_agg(f::text, ', ') from unnest(array['app.offer_sign(text,text,boolean,text,text)', 'app.d_sign_paper(jsonb)', 'app.d_offer_withdraw(jsonb)', 'app.d_stay_ask(jsonb)', 'app.account_ask_accept(text,text,uuid)', 'app.d_claim_settle(jsonb)', 'app.account_claim_pay(text,uuid)', 'app.d_price_change(jsonb)', 'app.d_refund_decide(jsonb)']::regprocedure[]) f
+   where (regexp_match(pg_get_functiondef(f), '([^;]*?)for update'))[1] !~ 'from app.booking'), null);
+
 update app.setting s set value = k.value from keep k where k.key = s.key and s.value is distinct from k.value;
 drop table keep;

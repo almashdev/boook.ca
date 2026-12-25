@@ -78,7 +78,7 @@ begin
     -- an ask only ever goes down: more money needs an ask of its own. A cancelled stay has one To do with the whole amount
     v_less := a.credit_cents - least(a.credit_cents, case when k.status = 'cancelled' then 0 else app.stay_over_cents(k) end);
     if v_less = a.amount_cents then
-      update app.refund_ask set status = 'declined', decided_at = now(), reason = case when k.status = 'cancelled' then 'The stay was cancelled. Its refund To do has the whole amount.' else 'The price changed again, so nothing goes back.' end where id = a.id;
+      update app.refund_ask set status = 'declined', decided_at = now(), reason = case when k.status = 'cancelled' then 'The stay was cancelled. Its refund To do has the whole amount.' else 'Nothing is left to give back: the price changed again, or the money went back already.' end where id = a.id;
       update app.todo set done_at = now() where ref = 'refundask:' || a.id and done_at is null;
     elsif v_less > 0 then
       update app.refund_ask set amount_cents = amount_cents - v_less, credit_cents = credit_cents - v_less where id = a.id;
@@ -101,7 +101,7 @@ begin
   perform app.price_credit_todo(new.id);
   return null;
 end $$;
-create trigger booking_price_credit after update on app.booking for each row when (old.price_credit_cents is distinct from new.price_credit_cents) execute function app.booking_price_credit();
+create trigger booking_price_credit after update on app.booking for each row when (old.price_credit_cents is distinct from new.price_credit_cents or old.signed_at is not null and old.total_cents is distinct from new.total_cents) execute function app.booking_price_credit();
 create function app.payment_credit() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 declare k app.booking;
 begin
@@ -111,18 +111,29 @@ begin
     new.credit_cents := least(new.amount_cents - coalesce(nullif(current_setting('app.refund_goodwill', true), '')::integer, 0), app.stay_over_cents(k));
     if k.price_credit_cents > 0 and new.credit_cents > 0 then update app.booking set price_credit_cents = greatest(price_credit_cents - new.credit_cents, 0) where id = k.id; end if;
   else
-    -- it did not go through: the money is still with us (its own To do says to send it again)
-    if k.status <> 'cancelled' and exists (select from app.price_change where booking_id = k.id) then update app.booking set price_credit_cents = price_credit_cents + old.credit_cents where id = k.id; end if;
+    -- it did not go through: the money is still with us, as far as it is still above the price (which may have gone up meanwhile)
+    if k.status <> 'cancelled' and exists (select from app.price_change where booking_id = k.id) then update app.booking set price_credit_cents = least(price_credit_cents + old.credit_cents, greatest(app.stay_paid_cents(k.id) + old.credit_cents - coalesce(k.total_cents, k.estimate_cents), 0)) where id = k.id; end if;
     new.credit_cents := 0;
   end if;
   return new;
 end $$;
 create trigger payment_credit_new before insert on app.payment for each row when (new.kind = 'refund' and new.status in ('succeeded', 'pending')) execute function app.payment_credit();
+-- a refund that is saved leaves less for the ask that waits beside it
+create function app.payment_credit_ask() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  perform app.price_credit_todo(new.booking_id);
+  return null;
+end $$;
+create trigger payment_credit_ask after insert on app.payment for each row when (new.kind = 'refund' and new.status in ('succeeded', 'pending')) execute function app.payment_credit_ask();
+-- the price may have changed since it was sent, so the amount is looked at again
+select pg_temp.patch_fn('app.refund_result(uuid,boolean,text)'::regprocedure, $o$The card processor refused it. Send it again from the stay page, or pay the guest another way.$o$, $n$The card processor refused it. See on the stay page how much goes back now, then send that, or pay the guest another way.$n$);
+select pg_temp.patch_fn('app.refund_failed(text)'::regprocedure, $o$The card processor could not send it. Send it again from the stay page, or pay the guest another way.$o$, $n$The card processor could not send it. See on the stay page how much goes back now, then send that, or pay the guest another way.$n$);
 create trigger payment_credit_failed before update of status on app.payment for each row when (new.kind = 'refund' and new.status = 'failed' and old.status <> 'failed' and old.credit_cents > 0) execute function app.payment_credit();
--- refunds from before this: what went back above the price is not counted as paid (a stay paid twice). Closed stays stay as they are.
+-- refunds from before this: what went back above the price is not counted as paid (a stay paid twice).
+-- A cancelled stay too: its refund by the rule comes after. Closed stays stay as they are.
 update app.payment y set credit_cents = z.cents from (
   select r.id, least(r.amount_cents, app.stay_over_cents(k) - coalesce(sum(r.amount_cents) over (partition by k.id order by r.created_at, r.id rows between unbounded preceding and 1 preceding), 0)) as cents
-  from app.payment r join app.booking k on k.id = r.booking_id where r.kind = 'refund' and r.status in ('succeeded', 'pending') and k.signed_at is not null and k.status in ('accepted', 'confirmed', 'checked_in', 'checked_out')) z where z.id = y.id and z.cents > 0;
+  from app.payment r join app.booking k on k.id = r.booking_id where r.kind = 'refund' and r.status in ('succeeded', 'pending') and k.signed_at is not null and k.status in ('accepted', 'confirmed', 'checked_in', 'checked_out', 'cancelled')) z where z.id = y.id and z.cents > 0;
 update app.refund_ask a set credit_cents = least(a.amount_cents, app.stay_over_cents(k)) from app.booking k where k.id = a.booking_id and a.status = 'waiting';
 
 -- An ask knows how much of it is credit, so a goodwill refund never uses up a later price cut.
@@ -145,7 +156,9 @@ select pg_temp.patch_fn('app.d_refund_decide(jsonb)'::regprocedure, $o$  return 
 
 -- A cancelled stay: the credit goes back whole beside what the rule gives, named in one To do.
 select pg_temp.patch_fn('app.cancel_quote(uuid)'::regprocedure, $o$limit 1) t on true$o$, $n$limit 1) t on true
-    cross join lateral (select case when k.status = 'cancelled' then app.stay_over_cents(k) else k.price_credit_cents end as credit) z$n$);
+    cross join lateral (select least(case when k.status = 'cancelled' then app.stay_over_cents(k) else k.price_credit_cents end, greatest(app.booking_paid_cents(k.id), 0)) as credit) z$n$);
+-- the credit is part of what was paid: the rule counts on the rest, so nothing goes back twice after a goodwill refund
+select pg_temp.patch_fn('app.cancel_quote(uuid)'::regprocedure, $o$least(app.booking_paid_cents(k.id), coalesce$o$, $n$least(app.booking_paid_cents(k.id) - z.credit, coalesce$n$);
 select pg_temp.patch_fn('app.cancel_quote(uuid)'::regprocedure, $o$coalesce(t.pct, 0) / 100.0)::integer)$o$, $n$coalesce(t.pct, 0) / 100.0)::integer + z.credit, 'credit_cents', z.credit)$n$);
 select pg_temp.patch_fn('app.d_stay_cancel(jsonb)'::regprocedure, $o$cancel_reason = left(trim(p ->> 'reason'), 500) where$o$, $n$cancel_reason = left(trim(p ->> 'reason'), 500), price_credit_cents = 0 where$n$);
 select pg_temp.patch_fn('app.d_stay_cancel(jsonb)'::regprocedure, $o$      else 'By the cancellation rule: ' ||$o$, $n$      when (q ->> 'credit_cents')::integer > 0 then 'Refund ' || app.money((q ->> 'refund_cents')::integer) || ': ' || app.money((q ->> 'refund_cents')::integer - (q ->> 'credit_cents')::integer) || ' by the cancellation rule and ' || app.money((q ->> 'credit_cents')::integer) || ' because the price went down after the guest paid.'
@@ -523,6 +536,7 @@ declare c app.stay_claim; v_out text := p ->> 'outcome'; v_cents integer := roun
 begin
   perform app.need_role('finance');
   if v_out not in ('paid', 'written_off', 'withdrawn') then raise exception 'Pick paid, written off or withdrawn.'; end if;
+  perform from app.booking where id = (select booking_id from app.stay_claim where id = (p ->> 'id')::uuid) for update;   -- the stay before its claim, as a card payment does
   select * into c from app.stay_claim where id = (p ->> 'id')::uuid for update;
   if not found or c.status not in ('draft', 'sent', 'disputed') then raise exception 'That claim is settled already.'; end if;
   if v_out = 'written_off' and not v_admin then raise exception 'Only an Admin writes off a claim.'; end if;
@@ -540,6 +554,7 @@ select pg_temp.patch_fn('app.d_claim_send(jsonb)'::regprocedure, $o$Open your st
 create function app.account_claim_pay(p_session text, p_claim uuid) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare c app.stay_claim; k app.booking; y app.payment;
 begin
+  perform from app.booking where id = (select booking_id from app.stay_claim where id = p_claim) and customer_id = app.account_who(p_session) for update;
   select c2.* into c from app.stay_claim c2 join app.booking b on b.id = c2.booking_id where c2.id = p_claim and c2.status <> 'draft' and b.customer_id = app.account_who(p_session) for update of c2;
   if not found then raise exception 'That claim is not in your account.' using errcode = '42501'; end if;
   select * into k from app.booking where id = c.booking_id;
@@ -653,9 +668,22 @@ select pg_temp.patch_fn('app.account_stay_plan(text,text)'::regprocedure, $o$'in
 select pg_temp.patch_fn('app.s_now(jsonb)'::regprocedure, $o$app.booking_paid_cents(k.id) as paid_cents,$o$, $n$app.booking_paid_cents(k.id) as paid_cents, app.booking_balance_cents(k.id) as balance_cents,$n$);
 select pg_temp.patch_fn('app.s_now(jsonb)'::regprocedure, $o$where r.status in ('accepted', 'confirmed', 'checked_in') and r.paid_cents < r.total_cents)$o$, $n$where r.balance_cents > 0)$n$);
 
-revoke all on function app.stay_paid_cents(uuid), app.owed_cents(app.booking), app.refund_own(app.refund_ask), app.line_nights(jsonb), app.night_lines(jsonb,date,date,app.listing), app.night_costs(app.booking,jsonb), app.price_credit_todo(uuid), app.stay_over_cents(app.booking), app.booking_price_moved(), app.booking_price_credit(), app.payment_credit(), app.quote_change(app.booking,jsonb,integer,jsonb), app.quote_shorten(app.booking,jsonb,date),
+-- ---------------------------------------------------------------- one order of locks
+-- The stay first, then its offer or its ask, as a price change does: two people at the same moment wait for each other.
+select pg_temp.patch_fn('app.offer_sign(text,text,boolean,text,text)'::regprocedure, $o$  select * into o from app.offer where$o$, $n$  perform from app.booking where id = (select booking_id from app.offer where token = p_token and length(p_token) >= 32) for update;
+  select * into o from app.offer where$n$);
+select pg_temp.patch_fn('app.d_sign_paper(jsonb)'::regprocedure, $o$  select * into o from app.offer where$o$, $n$  perform from app.booking where id = (p ->> 'id')::uuid for update;
+  select * into o from app.offer where$n$);
+select pg_temp.patch_fn('app.d_offer_withdraw(jsonb)'::regprocedure, $o$  update app.offer set$o$, $n$  perform from app.booking where id = (p ->> 'id')::uuid for update;
+  update app.offer set$n$);
+select pg_temp.patch_fn('app.account_ask_accept(text,text,uuid)'::regprocedure, $o$  select * into a from app.stay_ask where$o$, $n$  perform from app.booking where id = k.id for update;
+  select * into a from app.stay_ask where$n$);
+select pg_temp.patch_fn('app.d_stay_ask(jsonb)'::regprocedure, $o$  select * into a from app.stay_ask where$o$, $n$  perform from app.booking where id = (select booking_id from app.stay_ask where id = (p ->> 'ask_id')::uuid) for update;
+  select * into a from app.stay_ask where$n$);
+
+revoke all on function app.payment_credit_ask(), app.stay_paid_cents(uuid), app.owed_cents(app.booking), app.refund_own(app.refund_ask), app.line_nights(jsonb), app.night_lines(jsonb,date,date,app.listing), app.night_costs(app.booking,jsonb), app.price_credit_todo(uuid), app.stay_over_cents(app.booking), app.booking_price_moved(), app.booking_price_credit(), app.payment_credit(), app.quote_change(app.booking,jsonb,integer,jsonb), app.quote_shorten(app.booking,jsonb,date),
   app.price_mail(app.booking,app.offer,text), app.d_price_change(jsonb), app.d_price_tell(jsonb), app.claim_settle(uuid,text,integer,text,text,uuid), app.account_claim_pay(text,uuid), app.claim_paid(uuid), app.account_owed(text,text), app.stay_shut(app.booking), app.offer_ask_again(text) from public, anon, authenticated;
-grant execute on function app.stay_paid_cents(uuid), app.owed_cents(app.booking), app.refund_own(app.refund_ask), app.line_nights(jsonb), app.night_lines(jsonb,date,date,app.listing), app.night_costs(app.booking,jsonb), app.price_credit_todo(uuid), app.stay_over_cents(app.booking), app.booking_price_moved(), app.booking_price_credit(), app.payment_credit(), app.quote_change(app.booking,jsonb,integer,jsonb), app.quote_shorten(app.booking,jsonb,date),
+grant execute on function app.payment_credit_ask(), app.stay_paid_cents(uuid), app.owed_cents(app.booking), app.refund_own(app.refund_ask), app.line_nights(jsonb), app.night_lines(jsonb,date,date,app.listing), app.night_costs(app.booking,jsonb), app.price_credit_todo(uuid), app.stay_over_cents(app.booking), app.booking_price_moved(), app.booking_price_credit(), app.payment_credit(), app.quote_change(app.booking,jsonb,integer,jsonb), app.quote_shorten(app.booking,jsonb,date),
   app.price_mail(app.booking,app.offer,text), app.d_price_change(jsonb), app.d_price_tell(jsonb), app.claim_settle(uuid,text,integer,text,text,uuid), app.account_claim_pay(text,uuid), app.claim_paid(uuid), app.account_owed(text,text), app.stay_shut(app.booking), app.offer_ask_again(text) to service_role;
 
 update app.schema_marker set version = 198, applied_at = now();
