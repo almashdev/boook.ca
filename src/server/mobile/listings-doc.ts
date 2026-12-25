@@ -1,6 +1,6 @@
 import { claimWords, STEP_TITLE, stepLine, type ClaimState, type ClaimView } from '@almash/kit/claim';
 import { factLines } from '@almash/kit/supply';
-import { CAR_AGREE, CREDIT, offerWord, placeText, priceText, REGIONS, statusWord, styleWord, UNITS } from '../../features/supply/words.ts';
+import { CAR_AGREE, CREDIT, factsFrom, offerWord, placeText, priceText, REGIONS, statusWord, styleWord, UNITS } from '../../features/supply/words.ts';
 import { addNights } from '../../lib/quote-nudge.ts';
 import type { MyBusiness, MyRequest, Mine } from '../../features/supply/account.tsx';
 import { bookingSteps, calendarWords, completeWords, detailValues, hostRows, itemFacts, itemName, minWords, monthChoices, needWord, priceOfItem, timeChoices } from '../../features/supply/page-words.ts';
@@ -27,7 +27,7 @@ export function businessDoc(b: BusinessPage, near: Card[], site: string): Doc {
     !many && photos(first), { t: 'share', label: 'Share this page', title: b.name, url: `${site}/find/b/${b.slug}` },
     ...(many ? b.items.map((i) => card(itemName(b, i), photos(i), ...price(i), i.description ? text(i.description) : null, kv(itemFacts(b, i)), rules(i), { t: 'month', label: `Calendar of ${itemName(b, i)}`, taken: i.taken, note: calendarWords(b, i) }))
       : [...price(first), first.description ? text(first.description) : null]),
-    (facts.length > 0 || b.offers.length > 0) && card('The details', kv(facts), b.offers.length ? kv([['What they have', b.offers.map(offerWord).join(', ')]]) : null, b.from_map && !b.claimed ? text('These facts come from their own website.', true) : null, many ? null : rules(first)),
+    (facts.length > 0 || b.offers.length > 0) && card('The details', kv(facts), b.offers.length ? kv([['What they have', b.offers.map(offerWord).join(', ')]]) : null, b.from_map && !b.claimed ? text(`These facts come from ${factsFrom(b)}.`, true) : null, many ? null : rules(first)),
     card('Who you rent from', kv(hostRows(b)), b.about ? text(b.about) : null, b.direct && b.website ? link('Visit their own website', b.website) : null),
     card('How booking works', { t: 'steps', items: bookingSteps(b) }),
     !b.direct && card(`${b.name} does not take requests on BOOOK yet`, text(`The quickest way is to contact them ${b.website ? 'on their own website' : 'by phone'}. Or send your dates here: a person on our team contacts them for you and writes to you.`), b.website ? link('Go to their website', b.website) : b.phone ? link(`Call ${b.phone}`, `tel:${b.phone}`) : null),

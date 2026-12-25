@@ -674,6 +674,7 @@ select pg_temp.patch_fn('app.supply_owner_gone()'::regprocedure, 'if new.deleted
 create index supply_business_claim_host on app.supply_business (app.biz_claim_host(website));
 create trigger supply_business_moved before update of website on app.supply_business for each row when (old.website is distinct from new.website) execute function app.supply_site_moved();
 update app.supply_business set website = null where app.biz_claim_host(website) is null and (website ~ '^(https?://)?[^/?#]*@' or position(chr(92) in website) > 0);
+select pg_temp.patch_fn('app.supply_registry_import(jsonb)'::regprocedure, $o$v_site := nullif(r ->> 'website', '');$o$, $n$if app.biz_claim_host(r ->> 'website') is null then r := r || '{"website": ""}'; end if; v_site := nullif(r ->> 'website', '');$n$);
 select pg_temp.patch_fn('app.supply_import(jsonb)'::regprocedure, $o$    v_kinds := array(select jsonb_array_elements_text(r -> 'kinds'));$o$, $n$    if app.biz_claim_host(r ->> 'website') is null then r := r || '{"website": null}'; end if;
     v_kinds := array(select jsonb_array_elements_text(r -> 'kinds'));$n$);
 -- what happened before today was not written down. The website is still the one of the first listing when no later import could have

@@ -34,7 +34,9 @@ export const CAR_STATES = ['received', 'in_review', 'live', 'closed'];
 const carWord = (partner: string | null | undefined): string => ({ in_review: 'Our car partner is checking it', live: 'On CarmaCars.ca', closed: 'Our car partner did not take it, or it is no longer listed there' } as Record<string, string>)[partner ?? ''] ?? 'With our car partner';
 export const statusWord = (s: string, kind: string, partner?: string | null): string => (kind === 'car' && s === 'live' ? carWord(partner) : ({ live: 'On the site', review: 'We are checking it', hidden: 'Hidden', declined: 'Needs a change: save it and we look again', blocked: 'Taken off by our team: write to us' } as Record<string, string>)[s] ?? s);
 /** The credit the open map data asks for, shown wherever its facts are. */
-export const CREDIT = 'Business facts from Overture Maps Foundation (overturemaps.org) and each business\'s own website.';
+export const CREDIT = 'Business facts from Overture Maps Foundation (overturemaps.org), Quebec\'s tourism registry (SIT Québec, donneesquebec.ca, CC BY 4.0, shortened by us) and each business\'s own website.';
+/** Where the facts on a page come from: the public registry, their own website, or both. */
+export const factsFrom = (b: { registry: boolean; checked_at: string | null }): string => (!b.registry ? 'their own website' : b.checked_at ? 'Quebec\'s public tourism registry and their own website' : 'Quebec\'s public tourism registry');
 
 /** A page title of 20 to 60 characters, never cut inside a word. */
 export function titleOf(...tries: string[]): string {
