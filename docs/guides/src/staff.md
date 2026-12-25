@@ -29,7 +29,7 @@ sort: 1
 > blurb: Today, My day, Now and Unanswered.
 
 1. **Today** lists what needs an answer now, newest first. Press **Done** when one is handled, or **Snooze a day**.
-2. **My day** is your own list, by role: stays, tasks and people that wait for you today. The same list comes once by email each morning; press **Stop the email** or **Send me the email** at the bottom of the page.
+2. **My day** is your own list, by role: stays, tasks and people that wait for you today. The same list comes once by email each morning; press **Stop the email** or **Send me the email** at the bottom of the page. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 3. **Now** shows arrivals and departures for today and tomorrow, guests in the house, money owed and holds to release.
 4. **Unanswered** lists everyone waiting on us, longest wait first: stay requests with no answer and new leads nobody has contacted. Work it from the top.
 
