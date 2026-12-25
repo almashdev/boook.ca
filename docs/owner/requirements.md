@@ -391,7 +391,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-050 One agent for every staff role (platform REQ-050)
 - Status: in progress (built and tested; every agent is off until an Admin switches it on)
-- Proof: db/migrations/0127_role_agents.sql, docs/agents/ (agents.json, rules.md, one brief per role), src/app/api/agent/route.ts, src/server/agent-step.ts, src/features/agents/AgentsPage.tsx (/admin/agents and /staff/agents), src/server/mobile/staff/agents.ts and apps/boook-native/src/screens/Admin/AdminAgents.tsx; kit 0.56.0
+- Proof: db/migrations/0127_role_agents.sql, db/migrations/0151_agent_guards.sql (stricter rules, app._agent_rule), docs/agents/ (agents.json, rules.md, one brief per role), src/app/api/agent/route.ts, src/server/agent-step.ts, src/features/agents/AgentsPage.tsx (/admin/agents and /staff/agents), src/server/mobile/staff/agents.ts and apps/boook-native/src/screens/Admin/AdminAgents.tsx; kit 0.56.0
 - Test: db/tests/58_role_agents.sql, src/server/agent-step.test.ts, src/server/mobile/staff/staff.test.ts, src/server/mobile/admin/core.test.ts, tests/smoke/run.ts; npm run check:agents
 - Asked: Dec 24 2026 (owner via the coordinator)
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
