@@ -174,5 +174,18 @@
       "\"Needed only\" in the cookie notice keeps nothing of a form that was not sent.",
       "A phone that another person signs in on no longer shows the alerts that waited for the person before."
     ]
+  },
+  {
+    "id": "2026-12-25-last-gaps",
+    "title": "Clearer answers for guests, and the prize games in the app (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "Small things that were still open are done: how long an answer stands, how refunds add up, and what a link in an email does.",
+    "points": [
+      "When we say yes to more nights or another time, the guest sees until when they can accept it.",
+      "The prize games are in the phone app. Every play wins a discount.",
+      "Staff see who is on the site on a live street map in the app too.",
+      "Refunds of one stay count together, so a large one always gets a second pair of eyes.",
+      "A stop link in an email asks before it stops anything."
+    ]
   }
 ]
