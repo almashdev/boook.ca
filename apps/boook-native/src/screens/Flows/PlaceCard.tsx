@@ -31,7 +31,7 @@ export function PlaceCard({ l, go, onCheck }: { l: Place; go: (path: string) => 
   return (
     <Card>
       {/* the heart and the button stay outside the link: inside it a screen reader could not reach them */}
-      {l.images[0] || !l.url ? <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={open}><Photo uri={l.images[0] ?? null} alt={l.title} ratio={16 / 9} /></Pressable> : null}
+      {l.images[0] || !l.url ? <Pressable accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={open}><Photo uri={l.images[0] ?? null} alt={l.example ? `${l.example}: ${l.title}` : l.title} ratio={16 / 9} /></Pressable> : null}
       {(l.example ?? l.credit) && l.images[0] ? <Text style={{ color: c.text2, fontSize: type.small }}>{l.example ?? `Photo: ${l.credit}`}</Text> : null}
       <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
         <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}><Badge>{l.kind ?? CATEGORY[l.category] ?? l.category}</Badge>{l.is_sample ? <Badge kind="warn">Sample listing</Badge> : null}</View>

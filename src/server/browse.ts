@@ -4,6 +4,7 @@ import { change, type BrowseState, type Filter } from '@almash/kit/browse';
 import { ask, carFacts, filtersOf, KIND_WORD, typeOfOwn, type Found, type Type } from '@/lib/browse';
 import { toCard, type ListCard } from '@/lib/cards';
 import { rpc } from '@/lib/db/repo';
+import { EXAMPLE, exampleOf } from '@/lib/examples';
 import type { PriceUnit } from '@/lib/money';
 import { torontoToday } from '@/lib/toronto-day';
 import { factWords, offerWord, placeText, styleWord } from '@/features/supply/words';
@@ -29,11 +30,11 @@ const carRow = (c: Car) => ({ id: c.id, kind: 'car', title: c.name, words: `${c.
 const ownCard = (l: Own, type: Type): ListCard => ({ ...toCard(l), kind: KIND_WORD[type] });
 /** A car of the CarmaCars fleet, with its price and photo as they are there now; its button opens the car on CarmaCars.ca. */
 const carCard = (c: Car): ListCard => ({ slug: c.id, category: 'vehicle', kind: KIND_WORD.car, title: c.name, location: carTown(c), market: 'GTA', description: `${[c.seats ? `${c.seats} seats` : null, ...carFacts(c).has.map((k) => k.replace(/_/g, ' ')), `${c.km_per_day} km a day included`].filter(Boolean).join(', ')}. ${FLEET_CREDIT}.`,
-  ...PLAIN, price_cents: Math.round(c.daily_cad * 100), price_unit: 'day', max_guests: 500, images: c.photo ? [c.photo] : [], ...(standIn(c) ? { example: 'Example photo' } : {}), url: c.book_url, cta: 'See this car on CarmaCars.ca' });
+  ...PLAIN, price_cents: Math.round(c.daily_cad * 100), price_unit: 'day', max_guests: 500, images: c.photo ? [c.photo] : [], ...(standIn(c) ? { example: EXAMPLE } : {}), url: c.book_url, cta: 'See this car on CarmaCars.ca' });
 const CATEGORY: Record<Local['kind'], string> = { stay: 'property', boat: 'boat', jet_ski: 'boat', chauffeur: 'chauffeur' };
-const localCard = (c: Local & { capacity: number | null }): ListCard => ({ slug: `local-${c.id}`, category: CATEGORY[c.kind], kind: KIND_WORD[c.kind], title: c.title, location: placeText(c.town, c.region), market: '',
+const localCard = (c: Local & { capacity: number | null }, like = c.photo ? null : exampleOf(c.id, c.kind, c.style)): ListCard => ({ slug: `local-${c.id}`, category: CATEGORY[c.kind], kind: KIND_WORD[c.kind], title: c.title, location: placeText(c.town, c.region), market: '',
   description: [c.title === c.business ? styleWord(c.style) : c.business, ...factWords(c.facts), ...c.offers.slice(0, 4).map(offerWord)].join(', '), ...PLAIN, price_cents: c.price_cents, price_unit: (c.price_unit ?? 'day') as PriceUnit, max_guests: c.capacity ?? c.facts?.max_people ?? 500,
-  images: c.photo ? [c.photo] : [], ...(c.photo && c.photo_from ? { credit: c.photo_from.name } : {}), url: c.url ?? `/find/b/${c.slug}`, cta: c.url ? 'Ask for dates on ajar.rent' : 'Ask for your dates' });
+  images: c.photo ? [c.photo] : like ? [like.src] : [], ...(like ? { example: EXAMPLE } : {}), ...(c.photo && c.photo_from ? { credit: c.photo_from.name } : {}), url: c.url ?? `/find/b/${c.slug}`, cta: c.url ? 'Ask for dates on ajar.rent' : 'Ask for your dates' });
 
 export interface Browsed { cards: ListCard[]; total: number; page: number; pages: number; taken: number; filters: Filter[]; /** with nothing found: a few of the same category */ near: ListCard[] }
 // The whole list is read for every new set of filters: two at a time, so that a crawler on the filters never takes the connections a booking needs.

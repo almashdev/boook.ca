@@ -4,6 +4,7 @@ import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
 import { Crumbs, KindTabs, FindShell } from '@/features/supply/ui';
 import { CREDIT, KINDS, REGIONS, type PublicKind } from '@/features/supply/words';
+import { EXAMPLES } from '@/lib/examples';
 import { SITE } from '@/lib/site-seo';
 import { findRegions } from '@/server/supply';
 
@@ -28,5 +29,6 @@ export default async function FindHub() {
       </section>))}</div>
     <p className="mt-10"><Link href="/post-a-listing" className="underline font-medium">Do you rent one of these out? Add your listing for free.</Link></p>
     <p className="text-xs text-gray-600 mt-10">{CREDIT}</p>
+    <details className="text-xs text-gray-600 mt-3"><summary className="cursor-pointer py-2">Who made the example pictures</summary><ul className="grid gap-1 sm:grid-cols-2">{EXAMPLES.map((e) => <li key={e.src}><a href={e.page} rel="nofollow noopener" className="underline [overflow-wrap:anywhere]">{e.src.slice(10, -4).replace('-', ' ')}: {e.by}, {e.licence}</a></li>)}</ul><p className="mt-2">From Wikimedia Commons, made smaller, with number plates blurred.</p></details>
   </FindShell>);
 }
