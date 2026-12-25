@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-statements', date: '2026-12-25', summary: 'Your pay statements are PDFs in My pay.',
+    items: [
+      'Everyone: My pay has a PDF for each approved pay statement, and shows your tips on it.',
+      'Everyone: the email about pay sent lists each part of the pay and the total.',
+      'Finance: when a guest pays a second tip on the same stay, you get a To do to refund it at the card processor.'
+    ] },
   { release: 'p2026-12-25-pay', date: '2026-12-25', summary: 'A guest who comes back to the card page later can pay.',
     items: [
       'Guest support, Finance and Admins: a guest can open their card page again at any time and pay. Send them back to their offer when they ask how.',

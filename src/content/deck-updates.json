@@ -149,6 +149,18 @@
     ]
   },
   {
+    "id": "2026-12-25-pay-statements",
+    "title": "Pay statements as a PDF (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "Each person on the team downloads their own pay statements from My pay.",
+    "points": [
+      "Every approved pay statement has a PDF with each part of the pay, the total and how it was paid.",
+      "The email about pay sent lists the same lines. It also reaches a person who has left, for their last pay.",
+      "A guest who comes back hours later pays the same payment, never a second one beside it.",
+      "A second tip on one stay is recorded, and Finance is asked to refund it."
+    ]
+  },
+  {
     "id": "2026-12-25-pay-again",
     "title": "A card page opened again still takes the payment (2026-12-25)",
     "date": "2026-12-25",
