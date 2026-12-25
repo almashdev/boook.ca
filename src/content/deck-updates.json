@@ -235,5 +235,15 @@
       "Sales, Operations, Guest support and Admins: Local businesses has a part called Claims with the proof of each claim.",
       "Admins: Undo this claim takes a page back and removes what the wrong person entered."
     ]
+  },
+  {
+    "id": "2026-12-25-agents-sooner",
+    "title": "The agents answer a live chat sooner (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "A guest or visitor no longer waits ten minutes for the first answer. Change record: docs/changes/2026-12-25-agents-answer-sooner.md.",
+    "points": [
+      "An agent answers a live chat after about two minutes when nobody on the team has it.",
+      "Open the chat, or answer it, and it is yours for ten minutes. The agent helps only after that."
+    ]
   }
 ]

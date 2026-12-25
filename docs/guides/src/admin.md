@@ -95,7 +95,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 
 1. Every agent is off at first. Switch one on when its card says **Off: ready to switch on**: it has its key and it passed the academy of its role. When a lesson changes, it stops by itself until it passes again.
 2. **Ask an agent** takes a request in your own words. The answer shows under **What the agents did**, with each step it took.
-3. An agent takes its own work too: a person who waits over 10 minutes for an answer, an open To do of its role that nobody took, and one daily round when there is something to check.
+3. An agent takes its own work too: a live chat nobody answered for about 2 minutes (10 when a person has the chat), another question that waits over 10 minutes, an open To do of its role that nobody took, and one daily round when there is something to check.
 4. **Needs a person** means the agent stopped for a decision. The same words are in a To do of that role. Do it, or press **Run again**.
 5. **Extra instructions** adds up to 2,000 characters that the agent reads before every item.
 
