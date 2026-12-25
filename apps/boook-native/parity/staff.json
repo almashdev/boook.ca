@@ -50,5 +50,6 @@
   "/staff/turnovers/[id]": "StaffScreen",
   "/staff/unanswered": "StaffScreen",
   "/staff/verify": "StaffScreen",
-  "/staff/visitors": "StaffScreen"
+  "/staff/visitors": "StaffScreen",
+  "/staff/supply": "StaffScreen"
 }

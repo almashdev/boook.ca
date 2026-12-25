@@ -49,13 +49,13 @@ export const HEARD = ['Google or another search', 'A friend or family', 'Instagr
 export const CONTACT_ROLES: Array<[string, string]> = [['Property Owner', 'property_owner'], ['Vehicle Owner', 'vehicle_owner'], ['Investor', 'investor'], ['Guest', 'guest'], ['Traveler', 'guest']];
 export const OWNER_FIELDS: Array<[string, string]> = [['city', 'City of the property'], ['properties', 'How many properties'], ['listed', 'Listed anywhere now? (Airbnb, VRBO, none)']];
 export const CITIES = [{ value: 'all', label: 'All Cities' }, { value: 'Toronto', label: 'Toronto' }, { value: 'GTA', label: 'GTA' }, { value: 'USA', label: 'USA' }];
-export const CATEGORY: Record<string, string> = { property: 'Property', vehicle: 'Vehicle', boat: 'Boat', club: 'Club & Lounge', event: 'Event' };
+export const CATEGORY: Record<string, string> = { property: 'Property', vehicle: 'Vehicle', boat: 'Boat', club: 'Club & Lounge', event: 'Event', chauffeur: 'Chauffeur' };
 
 /** The marketplace filters: category tab, city and guests. */
-export function filterListings(all: Card[], f: { tab: string; city: string; guests: number }): Card[] {
+export function filterListings<T extends Pick<Card, 'category' | 'market' | 'max_guests'>>(all: T[], f: { tab: string; city: string; guests: number }): T[] {
   return all.filter((l) => (f.tab === 'all' || l.category === f.tab) && (f.city === 'all' || l.market === f.city) && (f.guests <= 1 || l.max_guests >= f.guests));
 }
-export function tabsOf(all: Card[], categories: Array<{ id: string; label: string }>): Array<{ value: string; label: string }> {
+export function tabsOf(all: Array<Pick<Card, 'category'>>, categories: Array<{ id: string; label: string }>): Array<{ value: string; label: string }> {
   return [{ value: 'all', label: 'All' }, ...categories.filter((c) => all.some((l) => l.category === c.id)).map((c) => ({ value: c.id, label: c.label }))];
 }
 

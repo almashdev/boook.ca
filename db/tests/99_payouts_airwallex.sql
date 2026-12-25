@@ -30,7 +30,7 @@ set role anon;
 select test.throws('a browser role cannot save a bank account', $$select app.owner_bank_save('x', '{}')$$, 'permission denied');
 reset role;
 
--- 0100: what fits in the wallet goes, a failed transfer gets a new request id
+-- 0123: what fits in the wallet goes, a failed transfer gets a new request id
 \set pl '00000000-0000-4000-8000-0000000050f9'
 select app.payout_bank_submit(:'pl', '{"account_holder":"Example Homes Ltd.","institution_no":"004","transit_no":"12345","account_no":"v1.aaa.bbb","account_last4":"4567"}');
 select app.payout_bank_verify(test.id('staff:pwadmin'), (select id from app.payout_bank where party_id = :'pl'));

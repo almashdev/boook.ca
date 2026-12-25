@@ -3,9 +3,9 @@ import { Text, View } from 'react-native';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
 import { Badge, Button, Card, Empty, Enter, Field, H1, Note, P, Photo, Skeleton, useTheme } from '../../ui';
 import { space, type } from '../../theme';
-import type { Card as PlaceCard } from '../../api-flows';
+import type { Card as OwnCard, ListCard as PlaceCard } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
-import { DateField, FormModal, Pills, useLoad } from './parts';
+import { DateField, FormModal, linkOut, Pills, useLoad } from './parts';
 import { CATEGORY, CITIES, dollars, filterListings, tabsOf, unitLabel } from './logic';
 import { RequestForm } from './RequestForm';
 
@@ -18,7 +18,7 @@ export function FlowsBookList() {
   const [from, setFrom] = useState(''); const [to, setTo] = useState('');
   const [tab, setTab] = useState('all'); const [city, setCity] = useState('all'); const [guests, setGuests] = useState(1);
   const [q, setQ] = useState<string | null>(null);
-  const [sel, setSel] = useState<PlaceCard | null>(null);
+  const [sel, setSel] = useState<OwnCard | null>(null);
   const today = new Date().toISOString().slice(0, 10);
   const d = list.data;
   const rows = useMemo(() => {
@@ -30,7 +30,7 @@ export function FlowsBookList() {
   const header = (
     <View style={{ gap: space.m, paddingBottom: space.m }}>
       <H1>Book an Experience</H1>
-      <P quiet>Properties, vehicles, boats, clubs, and events across the GTA.</P>
+      <P quiet>Cars from CarmaCars.ca, and stays, boats and chauffeurs from local businesses across the GTA.</P>
       {d?.has_samples ? <P quiet>Listings marked Sample show the kind of place we arrange. Ask about one and we match you with a real one.</P> : null}
       {q !== null ? <Field label="Search places" value={q} onChangeText={setQ} autoFocus returnKeyType="search" /> : null}
       <View style={{ flexDirection: 'row', gap: space.m }}>
@@ -56,8 +56,8 @@ export function FlowsBookList() {
           <View style={{ gap: space.m }}><Empty title="Tell us what you are looking for." body="Widen the filters, or send us your dates and we will match you with a place." /><Button title="Send us your dates" onPress={() => go('/contact')} /></View>) : null}
         renderItem={({ item, index }) => (
           <Enter i={index}>
-            <Card onPress={() => go(`/book/${item.slug}`)}>
-              <Photo uri={item.images[0] ?? null} alt={item.title} ratio={16 / 9} />
+            <Card onPress={() => (item.url ? linkOut(item.url) : go(`/book/${item.slug}`))}>
+              {item.images[0] || !item.url ? <Photo uri={item.images[0] ?? null} alt={item.title} ratio={16 / 9} /> : null}
               <View style={{ flexDirection: 'row', gap: space.s, flexWrap: 'wrap' }}>
                 <Badge>{CATEGORY[item.category] ?? item.category}</Badge>
                 {item.is_sample ? <Badge kind="warn">Sample listing</Badge> : null}
@@ -66,10 +66,10 @@ export function FlowsBookList() {
               <Text style={{ color: c.text2, fontSize: type.small }}>{item.location}</Text>
               <Text numberOfLines={2} style={{ color: c.text2, fontSize: 15 }}>{item.description}</Text>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{dollars(item.price_cents)}<Text style={{ fontWeight: '400', color: c.text2 }}>{` / ${unitLabel(item.price_unit)}`}</Text></Text>
-                <Badge kind={item.available ? 'ok' : 'warn'}>{item.available ? 'Available' : 'Inquire'}</Badge>
+                <Text style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{item.price_cents === null ? 'Ask for the price' : <>{dollars(item.price_cents)}<Text style={{ fontWeight: '400', color: c.text2 }}>{` / ${unitLabel(item.price_unit)}`}</Text></>}</Text>
+                {item.price_cents !== null ? <Badge kind={item.available ? 'ok' : 'warn'}>{item.available ? 'Available' : 'Inquire'}</Badge> : null}
               </View>
-              <Button title="Check Availability" onPress={() => setSel(item)} />
+              <Button title={item.cta ?? 'Check Availability'} onPress={() => { if (item.url) linkOut(item.url); else setSel({ ...item, price_cents: item.price_cents ?? 0 }); }} />
             </Card>
           </Enter>)} />
       <FormModal open={!!sel} onClose={() => setSel(null)} title={sel ? `Request ${sel.title}` : ''} subtitle={sel?.location}>

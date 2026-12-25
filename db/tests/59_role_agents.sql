@@ -1,4 +1,4 @@
--- REQ-050: one agent for every staff role (0098). The kit's own check first, then BOOOK's cases: who waits goes to one role,
+-- REQ-050: one agent for every staff role (0122). The kit's own check first, then BOOOK's cases: who waits goes to one role,
 -- each agent finishes one real item through app.agent_op, and an agent's account is never treated as a person.
 select test.suite('role agents');
 select set_config('agents.roles', 'admin,crew,finance,guest_support,operations,sales', false);

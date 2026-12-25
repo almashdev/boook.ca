@@ -1,4 +1,4 @@
--- 0100 Payouts as the first real ones taught (@almash/kit 0.50.0, REQ-088): the kit's sql/airwallex-payout-proven.sql.tmpl as it
+-- 0123 Payouts as the first real ones taught (@almash/kit 0.50.0, REQ-088): the kit's sql/airwallex-payout-proven.sql.tmpl as it
 -- is, but the payment check reads this build's payment statuses (as 0071 does). It goes out with the kit bump of REQ-050: the kit's payout job calls app.payout_awx_fit. Test: db/tests/99_payouts_airwallex.sql.
 
 -- What the first real payouts of the reference platform taught (kit 0.50.0). Apply right after
@@ -138,4 +138,4 @@ create trigger payout_todos_over after update of status, awx_status, transfer_id
 revoke all on function app.payout_awx_fit(jsonb), app.payout_awx_refused(uuid), app.payout_awx_watch(), app.payout_awx_blocked(uuid), app.payout_todos_close(uuid), app.payout_todos_over() from public, anon, authenticated;
 grant execute on function app.payout_awx_fit(jsonb), app.payout_awx_refused(uuid), app.payout_awx_watch(), app.payout_awx_blocked(uuid), app.payout_todos_close(uuid) to service_role;
 
-update app.schema_marker set version = 100, applied_at = now();
+update app.schema_marker set version = 123, applied_at = now();

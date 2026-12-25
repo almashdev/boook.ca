@@ -13,5 +13,11 @@
   "/pay/card/[id]": "FlowsPayCard",
   "/pay/test/[id]": "FlowsPayTest",
   "/rewards": "FlowsRewards",
-  "/unsubscribe": "FlowsUnsubscribe"
+  "/unsubscribe": "FlowsUnsubscribe",
+  "/post-a-listing": "FlowsListing",
+  "/find/b/[slug]": "FlowsListing",
+  "/claim/[token]": "FlowsListing",
+  "/account/listings": "FlowsListing",
+  "/account/listings/new": "FlowsListing",
+  "/account/listings/[id]": "FlowsListing"
 }
