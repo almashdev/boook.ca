@@ -287,7 +287,7 @@ function One({ b, go }: { b: Block; go: Go }) {
         </View>
       );
     case 'hero': return <Hero b={b} />;
-    case 'eyebrow': return <Text style={{ fontSize: type.small, fontWeight: '600', letterSpacing: 2, textTransform: 'uppercase', color: GOLD }}>{b.text}</Text>;
+    case 'eyebrow': return <Text style={{ fontSize: type.small, fontWeight: '600', letterSpacing: 2, textTransform: 'uppercase', color: k.accent }}>{b.text}</Text>;
     case 'heading': return b.level === 2 ? <Text accessibilityRole="header" style={{ fontSize: type.h1, fontWeight: '800', color: k.text }}>{b.text}</Text> : <Text accessibilityRole="header" style={{ fontSize: type.h3, fontWeight: '700', color: k.text }}>{b.text}</Text>;
     case 'paragraph': return <Runs runs={b.runs} go={go} tone={b.tone} />;
     case 'list':
@@ -354,7 +354,7 @@ function One({ b, go }: { b: Block; go: Go }) {
         </View>
       );
     case 'stats':
-      return <View style={{ gap: space.m }}>{b.title ? <Text accessibilityRole="header" style={{ fontSize: type.small, fontWeight: '700', letterSpacing: 2, textTransform: 'uppercase', color: GOLD }}>{b.title}</Text> : null}<StatTiles items={b.items} tone={b.tone} /></View>;
+      return <View style={{ gap: space.m }}>{b.title ? <Text accessibilityRole="header" style={{ fontSize: type.small, fontWeight: '700', letterSpacing: 2, textTransform: 'uppercase', color: k.accent }}>{b.title}</Text> : null}<StatTiles items={b.items} tone={b.tone} /></View>;
     case 'board': return <BoardCard b={b.board} go={go} tone={b.tone} />;
     case 'ticker':
       return (

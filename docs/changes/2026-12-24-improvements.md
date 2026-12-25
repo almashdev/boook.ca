@@ -24,6 +24,7 @@ Migrations 0098 to 0108. Everything works on the site and in the phone app unles
 - The calendar opens with today: check-ins, check-outs, guests in house, places free tonight.
 - Leads show the hottest first, with the reasons.
 - Search and files: find stays, payments and guests, and save the list as a spreadsheet file (the file on the site only).
+- The Menu button of the staff site is on the screen on every phone. On narrow phones it stood off the right side.
 - Crew plan with working times, and Supplies with a To do when something runs low.
 - Crews can open Check-ins and My pay again.
 
@@ -38,6 +39,8 @@ Migrations 0098 to 0108. Everything works on the site and in the phone app unles
 - Tax lines read "HST 13%".
 
 ## The phone app
+- iPhone Duo closed, open and on its side, larger text, and dark mode are checked on every screen.
+- A yes to a stay change stands at the top of the stay, with its button.
 - One tab bar for each kind of person. Tablets, an open foldable and a phone on its side work.
 - Every link and alert opens its own screen, also the code on the sign inside a place.
 - Every screen was opened and looked at: docs/apps/walkthrough-2026-12-24.md.
