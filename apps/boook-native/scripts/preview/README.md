@@ -17,6 +17,13 @@ What it proves: every screen opens, has content, fits, and its workflows run aga
 
 ## How it works
 - `build.mjs` bundles with esbuild. `stubs/` stands in for modules a browser lacks (camera, secure storage, push, card sheet).
+- `screens.mjs` names every screen of each person, from parity.json, the staff roles and the tabs. The Simulator look uses the same list.
 - `server.mjs` serves the page and passes /api to the site. It sends no Origin and no cookie, as a phone does.
 - `lib.mjs` signs a person in the way the app stores it: the same secure-storage keys, and session rows in the local database. It refuses any site that is not local.
 - The browser's own back button in the header is a stand-in; the phone draws its own.
+
+## The real app on a Simulator
+`.github/workflows/simulator-look.yml` (by hand, no secrets) builds the app for the Simulator and opens every screen of every role on an iPhone, an iPad and an iPhone Duo, against a demo site on the same Mac. The pictures are the look-<device> artifacts. The scripts are in `../sim`:
+- `demo.mjs` starts the seeded site (the held smoke run, database boook_sim) and says who signs in and which screens they have. It also runs on Linux.
+- `prepare.mjs` points a throwaway checkout at the demo site; `index.tsx` is the entry that signs the made-up person in.
+- `look.mjs` opens each screen by its boook:// address, waits until the app asks nothing more, and takes the picture.
