@@ -2,6 +2,7 @@ import 'server-only';
 import { airwallexAdapter, airwallexApi, cardSetupFromEnv, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
 import { rpc } from '@/lib/db/repo';
 import { env, isProduction } from './env';
+import { readFresh } from '@/lib/card-open';
 
 // Card payments on Airwallex (REQ-064, owner: cards run on Airwallex, one joint Almash account).
 // Airwallex is on only with AIRWALLEX_CLIENT_ID and AIRWALLEX_API_KEY (AIRWALLEX_WEBHOOK_SECRET for the webhook);
@@ -16,7 +17,7 @@ export function airwallexOnly(): AirwallexAdapter | null {
     try {
       const s = cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), AIRWALLEX_CLIENT_ID: env('AIRWALLEX_CLIENT_ID'), AIRWALLEX_API_KEY: env('AIRWALLEX_API_KEY'),
         AIRWALLEX_WEBHOOK_SECRET: env('AIRWALLEX_WEBHOOK_SECRET'), AIRWALLEX_ENV: env('AIRWALLEX_ENV'), ALMASH_ENV: isProduction() ? 'production' : 'development' },
-      (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'BOOOK', brand: 'BOOOK', customerPrefix: 'BK' }));
+      (c) => airwallexAdapter(airwallexApi(c, readFresh), { env: c.env, descriptor: 'BOOOK', brand: 'BOOOK', customerPrefix: 'BK' }));
       g.__boookAirwallex = s.provider === 'airwallex' ? s : null;
     } catch { g.__boookAirwallex = null; }
   }
@@ -32,6 +33,17 @@ export async function startAirwallex(a: AirwallexAdapter, p: { payment_id: strin
     metadata: { payment_id: p.payment_id }, idempotencyKey: `pay:${p.payment_id}` });
   await rpc('payment_ref_set', { p_payment: p.payment_id, p_ref: i.id, p_provider: 'airwallex' });
   return i;
+}
+
+/** A new Airwallex payment for the same app.payment, after its old one was closed (same request key, so asking twice gives
+ *  one). Null: the database is not waiting for this payment any more, and the new one is closed at once. */
+export async function renewAirwallex(a: AirwallexAdapter, paymentId: string, old: Intent): Promise<Intent | null> {
+  const i = await a.createIntent({ amountCents: old.amountCents, currency: old.currency, customerId: old.customerId ?? '', capture: 'automatic', saveCard: true, description: old.metadata.description ?? 'BOOOK payment',
+    metadata: { ...old.metadata, payment_id: paymentId }, idempotencyKey: `pay:${paymentId}` });
+  await rpc('payment_ref_set', { p_payment: paymentId, p_ref: i.id, p_provider: 'airwallex' });
+  if (i.status === 'succeeded' || (await rpc<string | null>('payment_ref_get', { p_payment: paymentId })) === i.id) return i;
+  await a.cancelIntent(i.id, `closed:${i.id}`);
+  return null;
 }
 
 /** The Airwallex payment of an app.payment, with a live card form while it is open (null: none was started). */
