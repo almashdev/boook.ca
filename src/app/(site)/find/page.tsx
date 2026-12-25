@@ -23,7 +23,7 @@ export default async function FindHub() {
     <KindTabs />
     <div className="grid gap-6 md:grid-cols-2">{kinds.map((k, i) => (
       <section key={k} className="border border-gray-200 p-5"><h2 className="text-xl font-semibold mb-1"><Link href={`/find/${KINDS[k].path}`} className="underline">{KINDS[k].plural}</Link></h2><p className="text-sm text-gray-600 mb-4">{KINDS[k].lead}.</p>
-        {counts[i]!.length ? <ul className="grid grid-cols-2 gap-2 text-sm">{counts[i]!.filter((r) => REGIONS[r.region]).map((r) => <li key={r.region}><Link href={`/find/${KINDS[k].path}/${r.region.toLowerCase()}`} className="underline">{REGIONS[r.region]}</Link> <span className="text-gray-600">{r.n.toLocaleString('en-CA')}</span></li>)}</ul>
+        {counts[i]!.length ? <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-2 text-sm">{counts[i]!.filter((r) => REGIONS[r.region]).map((r) => <li key={r.region}><Link href={`/find/${KINDS[k].path}/${r.region.toLowerCase()}`} className="underline">{REGIONS[r.region]}</Link> <span className="text-gray-600">{r.n.toLocaleString('en-CA')}</span></li>)}</ul>
           : <p className="text-sm text-gray-600">The first ones are being added.</p>}
       </section>))}</div>
     <p className="mt-10"><Link href="/post-a-listing" className="underline font-medium">Do you rent one of these out? Add your listing for free.</Link></p>

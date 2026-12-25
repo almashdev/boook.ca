@@ -23,8 +23,8 @@ export const leadsDeps = (h: Headers, who: Pick<LeadsDeps, 'account' | 'staff'>)
 
 /** Every 5 minutes: forms left alone become leads, one "finish your request" email in all to a person, claims and reminders. */
 export async function followLeads(): Promise<{ leads: number; emails: number }> {
-  const r = await rpc<{ new: Array<{ id: string; form: string }>; finish: Array<{ to: string; name: string | null; form: string; about: string | null }> }>('lead_follow');
+  const r = await rpc<{ new: Array<{ id: string; form: string }>; finish: Array<{ to: string; form: string; about: string | null }> }>('lead_follow');
   for (const l of r.new) await tellTeam(l.id, l.form).catch(() => console.error('a new lead could not be emailed to the team'));
-  for (const m of r.finish) await queueMail(m.to, 'finish_request', { name: m.name, form: LEAD_FORM_NAMES[m.form] ?? 'request', url: m.about ?? LEAD_FORMS[m.form]?.at ?? '/book' }, 'once', unsubscribeUrl(m.to)).catch(() => console.error('a finish email could not be queued'));
+  for (const m of r.finish) await queueMail(m.to, 'finish_request', { form: LEAD_FORM_NAMES[m.form] ?? 'request', url: m.about ?? LEAD_FORMS[m.form]?.at ?? '/book' }, 'once', unsubscribeUrl(m.to)).catch(() => console.error('a finish email could not be queued'));
   return { leads: r.new.length, emails: r.finish.length };
 }

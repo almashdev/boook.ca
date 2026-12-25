@@ -221,9 +221,9 @@ export const TEMPLATES = {
     facts: [['Place', d.listing], ['Where', d.location], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)]], button: go(d, c, 'See the place and request it'), stop: { label: 'Stop these date alerts', href: `${c.origin}${d.stopUrl}` },
     why: 'You are getting this one email because you asked us on boook.ca to tell you when these dates open.' } })) as Builder<DatesOpenMail>,
   finish_request: ((d, c) => ({ subject: 'Your request at BOOOK is not sent yet', category: 'marketing', block: {
-    heading: 'You can finish it in a minute', lines: [hi(d.name), `You started a form on our website (${d.form.charAt(0).toLowerCase() + d.form.slice(1)}) and it has not reached us as a request yet. The button opens the same page.`,
+    heading: 'You can finish it in a minute', lines: [`You started a form on our website (${d.form.charAt(0).toLowerCase() + d.form.slice(1)}) and it has not reached us as a request yet. The button opens the same page.`,
       'Would you rather have a person help you? Reply to this email. This is the only email we send about it.'],
-    button: go(d, c, 'Finish my request'), why: 'You are getting this one email because you typed your address into a form on boook.ca.' } })) as Builder<{ name?: string | null; form: string; url: string }>,
+    button: go(d, c, 'Finish my request'), why: 'You are getting this one email because you typed your address into a form on boook.ca.' } })) as Builder<{ form: string; url: string }>,
   staff_note: ((d, c) => ({ subject: d.title, category: 'staff', block: { heading: d.title, lines: [d.line], button: { label: 'Open it', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffNote>,
   staff_stay_request_new: ((d, c) => ({ subject: `New stay request ${d.number ?? ''}`.trim(), category: 'staff', block: {
     heading: 'New stay request', lines: ['A guest asked for dates. Open it to check the calendar and answer.'],

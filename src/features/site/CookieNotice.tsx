@@ -2,6 +2,7 @@
 
 import "@almash/kit/ui/cookie-bar.css"
 import { CookieBar } from "@almash/kit/ui/cookie-bar"
+import { forgetUnsent } from "@almash/kit/leads/capture"
 import { track } from "@/features/site/Beacon"
 
 // The cookie notice is the kit's one compact bar (REQ-096). This site sets no advertising or third-party cookies; the
@@ -12,6 +13,6 @@ const read = () => { try { return window.localStorage.getItem(KEY) } catch { ret
 export function CookieNotice() {
   return <CookieBar text="We use what is needed to run the site and our own visit counts. No advertising cookies."
     decided={() => read() !== null}
-    onChoice={(c) => { try { window.localStorage.setItem(KEY, c === "all" ? "all" : "essential") } catch { /* fine */ } track("cookie_choice", { choice: c === "all" ? "all" : "essential" }); window.dispatchEvent(new Event("almash:consent")) }}
+    onChoice={(c) => { try { window.localStorage.setItem(KEY, c === "all" ? "all" : "essential") } catch { /* fine */ } track("cookie_choice", { choice: c === "all" ? "all" : "essential" }); window.dispatchEvent(new Event("almash:consent")); if (c !== "all") forgetUnsent() }}
     privacyHref="/privacy" />
 }

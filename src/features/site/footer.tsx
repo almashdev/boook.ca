@@ -76,7 +76,7 @@ export function Footer() {
   const { contactEmail } = useSite()
   return (
     <footer className="bg-[#0A0A0A] text-white">
-      <div className="container mx-auto px-6 py-10 md:py-16">
+      <div className="container mx-auto px-6 pt-10 pb-24 md:pt-16">
         <div className="mb-10 web-only">
           <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 mb-6 md:mb-10">
             <Link href="/" className="text-2xl font-bold tracking-tight flex items-baseline"><span>BOO</span><span className="text-[#C9A84C]">O</span><span>K</span></Link>

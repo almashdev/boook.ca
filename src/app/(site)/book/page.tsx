@@ -48,7 +48,7 @@ export default async function BookPage({ searchParams }: Props) {
             {r.near.length > 0 && <><h2 className="text-lg font-bold mb-4">Without your other filters</h2><div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">{r.near.map((l) => <PlaceCard key={l.slug} l={l} query={query} level="h3" />)}</div></>}
           </div>}
       </Browse>
-      <p className="mt-12 text-gray-700">Rent one of these out? <Link href="/post-a-listing" className="underline font-medium">Add your listing for free</Link>. Browse by town: <Link href="/find" className="underline">local businesses in Canada</Link>.</p>
+      <p className="mt-12 text-gray-700">Rent one of these out? <Link href="/post-a-listing" className="underline font-medium">Add your listing for free</Link>. Browse by town: <Link href="/find" className="underline">local businesses in Canada</Link> or <Link href="/cars-for-rent" className="underline">cars for rent in Toronto</Link>.</p>
       <p className="text-xs text-gray-600 mt-6">{CREDIT}</p>
     </div></div>
   );

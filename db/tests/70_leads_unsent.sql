@@ -56,7 +56,10 @@ select pg_temp.d('lu_kim', 'lead_outcome', jsonb_build_object('id', pg_temp.lead
 select test.eq('an outcome: contacted, the To do closed, a time to try again', (select status || '|' || (follow_up_at > now() + interval '59 minutes') from app.lead where id = pg_temp.lead('ann70@example.test')) || '|' || (select done_at is not null from app.todo where ref = 'lead:' || pg_temp.lead('ann70@example.test')), 'contacted|true|true');
 select app.lead_follow(now() + interval '61 minutes');
 select test.eq('and then the same To do opens again for its owner', (select title || '|' || (done_at is null) || '|' || (assignee_staff_id = test.id('staff:lu_kim')) from app.todo where ref = 'lead:' || pg_temp.lead('ann70@example.test')), 'Contact this lead again: Ann Typed|true|true');
+insert into app.agent_item (id, role, source, source_ref, title, status, claimed_at) values (test.id('item:lu70'), 'sales', 'inbox', 'lead:' || pg_temp.lead('ann70@example.test') || '@1', 'agents: unsent form', 'running', now());
+select set_config('app.agent_item', test.id('item:lu70')::text, false);
 select test.throws('the Sales agent does not email them', format($$select app._agent_own(test.id('staff:lu_adm'), 'lead_reply', '{"id": "%s", "body": "Hello, may we help you with your dates?"}')$$, pg_temp.lead('ann70@example.test')), 'did not send their form');
+select set_config('app.agent_item', '', false);
 
 -- sent after all: the lead of the form takes over
 select pg_temp.typed(8, '{"email": "bea70@example.test", "name": "Bea"}'); select app.lead_follow(now() + interval '11 minutes');
@@ -70,6 +73,22 @@ select pg_temp.typed(9, '{"email": "cat70@example.test"}'); select app.capture('
 select test.eq('sent on another device: no second lead', (select string_agg(source, ',') from app.lead where email = 'cat70@example.test'), 'contact_form');
 select pg_temp.typed(10, '{"email": "own70@example.test", "form": "owner_application"}'); select app.lead_follow(now() + interval '11 minutes');
 select test.ok('an application not sent is not in the applications', app.door(test.id('staff:lu_adm'), 'aal2', 'staff_read', 'owners', '{}')::text not like '%' || pg_temp.lead('own70@example.test') || '%');
+
+-- one browser, two people: the second contact never mixes with the first; a visitor who chooses the least takes it back
+select pg_temp.typed(20, '{"email": "one70@example.test", "phone": "+15550107020", "name": "One"}'); select app.lead_follow(now() + interval '11 minutes');
+select pg_temp.typed(20, '{"email": "two70@example.test"}'); select app.lead_follow(now() + interval '11 minutes');
+select test.eq('the second person has their own lead, without the first one''s name or number', (select coalesce(name, '-') || coalesce(phone, '-') from app.lead where id = pg_temp.lead('two70@example.test')), '--');
+select test.eq('and the first one keeps theirs', (select name || phone from app.lead where id = pg_temp.lead('one70@example.test')), 'One+15550107020');
+select pg_temp.typed(21, '{"email": "least70@example.test"}'); select app.lead_forget(jsonb_build_object('browser', pg_temp.b(21)));
+select test.eq('chose the least: what was typed is gone', (select count(*) from app.lead_capture where browser = pg_temp.b(21)::uuid), 0::bigint);
+create temp table g70 as select pg_temp.lead('two70@example.test') as id;
+select app.lead_todo((select id from g70), 'Contact a new lead: Two'); update app.lead_capture set lead_id = null where lead_id = (select id from g70); delete from app.lead_note where lead_id = (select id from g70); delete from app.lead where id = (select id from g70);
+select app.lead_todo((select id from g70), null);
+select test.eq('a lead that is gone takes its To do with it', (select count(*) from app.todo where ref = 'lead:' || (select id from g70)), 0::bigint);
+
+select pg_temp.typed(22, '{"email": "old70@example.test"}'); select app.lead_follow(now() + interval '11 minutes');
+update app.lead set created_at = now() - interval '200 days' where email = 'old70@example.test'; update app.lead_capture set typed_at = now() - interval '200 days' where email = 'old70@example.test'; select app.lead_follow();
+select test.eq('after half a year a lead nobody contacted is deleted with what was typed', (select count(*) from app.lead where email = 'old70@example.test') + (select count(*) from app.lead_capture where email = 'old70@example.test'), 0::bigint);
 
 -- the phone box
 create temp table p70 as select app.lead_phone(jsonb_build_object('browser', pg_temp.b(11), 'kind', 'photos', 'phone', '+15550107011', 'about', '/book/x', 'visitor', 'v70', 'offers', true)) as r;

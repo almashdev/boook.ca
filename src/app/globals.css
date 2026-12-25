@@ -251,6 +251,14 @@ input[type='file']::file-selector-button { margin-right: .75rem; padding: .5rem 
 }
 @media (prefers-reduced-motion: reduce) { .bk-hero { height: auto; } .bk-hero__track, .bk-hero__name, .bk-hero__line, .bk-hero__track > span { transition: none; } }
 html[data-motion="reduced"] .bk-hero { height: auto; }
+/* A short window (a phone on its side, a small phone, large text): the page scrolls past the words and the search, nothing covers anything. */
+@media (max-height: 40rem) {
+  .bk-hero { height: auto; }
+  .bk-hero__pin { position: relative; height: auto; min-height: 100dvh; padding: 5.5rem 1.25rem 5rem; }
+  .bk-hero__words { --slot: clamp(3rem, 7vw, 4.5rem); font-size: clamp(1.9rem, 5vw, 3.25rem); }
+  .bk-hero__reel { height: var(--slot); } .bk-hero__track { margin-top: calc(var(--slot) * -1); }
+}
+.bk-hero__search :is(input, select, button):focus-visible { outline: 3px solid #C9A84C; outline-offset: 2px; }
 
 /* A place's page: the photo strip, and the bar with the price that stays at the foot of a phone (RequestForm.tsx). The bar
    gives way to the cookie bar and to an open dialog; the corner buttons sit above it. */
