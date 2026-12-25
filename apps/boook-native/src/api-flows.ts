@@ -1,5 +1,6 @@
 // The flows slice of the BOOOK API (server: src/server/mobile/flows.ts, routes: src/features/mobile/routes/flows.ts).
 // Pure TypeScript on the kit's client, so it runs under node --test.
+import { hrefOf, type BrowseState, type Choice, type Filter } from '@almash/kit/browse';
 import { query, seg, type Answer } from '@almash/kit/native-app/api-core';
 
 type Client = { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: string, body?: unknown) => Promise<Answer<T>> };
@@ -8,14 +9,15 @@ export type PriceUnit = 'night' | 'day' | 'evening' | 'person' | 'half-day' | 'h
 export interface SiteFacts { contact_email: string; phone: string | null; reply_promise: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>; categories: Array<{ id: string; label: string }>; brand: string }
 export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number; images: string[]; available: boolean; is_sample: boolean; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[]; min_nights?: number }
 /** A card of the list. With `url` it opens there: a car on CarmaCars.ca, or a local business's own page. */
-export interface ListCard extends Omit<Card, 'price_cents'> { price_cents: number | null; url?: string; cta?: string; credit?: string }
+export interface ListCard extends Omit<Card, 'price_cents'> { price_cents: number | null; url?: string; cta?: string; kind?: string; credit?: string; example?: string }
 export interface DateRange { from: string; to: string }
-export interface BookList { listings: ListCard[]; categories: Array<{ id: string; label: string }>; has_samples: boolean }
+/** The one list: a page of cards, and the filters with their counts as the site shows them. */
+export interface BookList { cards: ListCard[]; near: ListCard[]; total: number; page: number; pages: number; taken: number; filters: Filter[]; state: BrowseState; sorts: Choice[]; noun: [string, string] }
 export interface Review { rating: number; body: string | null; author: string; stayed_on: string | null; source: string; reply: string | null; at: string }
 export interface Listing extends Card {
   search_copy: string | null; city: string | null; property_type: string | null; property_type_label: string | null; cleaning_fee_cents?: number | null; cancel?: string; similar?: Card[];
   house_rules: string | null; check_in_time: string | null; check_out_time: string | null; monthly_price_cents: number | null; taken?: Array<[string, string]>; instant_book?: boolean;
-  reviews: { count: number; average: number | null; items: Review[] } | null; place_links: Array<{ path: string; title: string }>; reply_promise: string | null; contact_email: string; phone: string | null; add_ons: boolean }
+  reviews: { count: number; average: number | null; items: Review[] } | null; place_links: Array<{ path: string; title: string }>; /** who the visitor rents from, and the first steps of a booking: label and words */ host: Array<[string, string]>; steps: Array<[string, string]>; reply_promise: string | null; contact_email: string; phone: string | null; add_ons: boolean }
 export interface Quote { nudge?: { text: string; button: string; addNights: number } | null; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; deposit_cents: number; instant_book: boolean; free: boolean; /** when nights are taken: the next free dates of the same length */ open?: DateRange[] }
 export interface Sent { ok: true; number: string | null; token: string | null; is_sample: boolean; offer_token: string | null; estimate_cents: number | null }
 export type RequestView = { number: string; status: string; check_in: string; check_out: string; guests: number; estimate_cents: number; staff_reply: string | null; offer_token: string | null;
@@ -25,8 +27,6 @@ export interface Offer { offer_token: string; status: string; expired: boolean; 
   etransfer: { steps: string[] | null; help: string } | null; ics_url: string }
 export type PayStep = { kind: 'paid' } | { kind: 'etransfer' } | { kind: 'card'; payment_id: string } | { kind: 'test'; payment_id: string };
 export interface CardPay { amount_cents: number; currency: string; kind: 'stay' | 'tip'; done: boolean; sheet: { env: 'prod' | 'demo'; intent: string; secret: string; currency: string; customer: string | null; save: boolean; mode: 'auto' | 'manual' | 'preauth' } | null; offer: string | null; back: string | null }
-export interface GridPage { path: string; h1: string; lead: string; trail: Array<[string, string?]>; sections: Array<{ h: string; p?: string[]; ul?: string[] }>; table?: { caption: string; head: string[]; rows: string[][] } | null;
-  faqs: Array<{ question: string; answer: string }>; links: Array<{ title: string; links: Array<{ href: string; label: string }> }>; cta: { label: string; href: string }; credit: string | null }
 export interface Rewards { on: boolean; ladder: Array<{ name: string; min_points: number; perks: string[]; occasion_pct: number }>; ways: Array<{ label: string; points: number }>;
   rules: { points_per_dollar: number; cents_per_100: number; min_redeem: number; code_days: number; expire_months: number; black_credit_cents: number } }
 export interface Role { id: string; title: string; summary: string; type: string | null; location: string | null; applyUrl: string }
@@ -39,10 +39,9 @@ export type FormId = 'stay_request' | 'contact' | 'owner_application' | 'supply_
 export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknown) => Promise<Answer<unknown>>) {
   return {
     site: () => c.get<SiteFacts>('/flows/site'),
-    book: () => c.get<BookList>('/book?all=1'),
+    book: (s: BrowseState) => c.get<BookList>(hrefOf('/book', s)),
     listing: (slug: string) => c.get<Listing>(`/book/${seg(slug)}`),
     quote: (slug: string, checkIn: string, checkOut: string, guests: number) => c.get<Quote>(`/book/${seg(slug)}/quote${query({ check_in: checkIn, check_out: checkOut, guests })}`),
-    takenBetween: (from: string, to: string) => c.get<{ taken: string[] }>(`/open-dates${query({ from, to })}`),
     dateWatch: (listing: string, checkIn: string, checkOut: string, email: string) => c.post<unknown>('/date-watch', { listing, check_in: checkIn, check_out: checkOut, email }),
     savedCards: (slugs: string[]) => c.get<{ cards: Card[] }>(`/saved${query({ s: slugs.join(',') })}`),
     saveOnAccount: (b: { add?: string[]; remove?: string[] }) => c.post<{ slugs: string[] }>('/saved', b),
@@ -57,7 +56,6 @@ export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknow
     testPay: (id: string, where: { offer?: string | null; back?: string | null }, outcome: 'paid' | 'fail') => c.post<{ paid: boolean }>(`/pay/test/${seg(id)}`, { ...where, outcome }),
     unsubscribe: (e: string, t: string) => c.post<Record<string, never>>('/unsubscribe', { e, t }),
     careers: () => c.get<{ roles: Role[]; live: boolean; central: string }>('/careers'),
-    grid: (path: string) => c.get<GridPage>(`/grid${query({ path })}`),
     rewards: () => c.get<Rewards | null>('/rewards'),
     agreement: (token: string) => c.get<OwnerAgreement>(`/agreements/${seg(token)}`),
     signAgreement: (token: string, s: Signing & { sha256: string }) => c.post<{ signed: true }>(`/agreements/${seg(token)}/sign`, s)

@@ -5,10 +5,9 @@ import type { MobileRoute } from '../contract.ts';
 // the owner agreement needs the owner's session.
 export const ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/flows/site', auth: 'public', perMinute: 60, what: 'Contact address, phone line, reply promise, fee tiers, categories' },
-  { method: 'GET', path: '/book', auth: 'public', perMinute: 60, what: 'The booking list: every place card and the categories' },
+  { method: 'GET', path: '/book', auth: 'public', perMinute: 60, what: 'The one list of everything to book: a page of cards, the filters with their counts, the order' },
   { method: 'GET', path: '/book/:id', auth: 'public', perMinute: 120, what: 'One place: gallery, details, taken nights, reviews' },
   { method: 'GET', path: '/book/:id/quote', auth: 'public', perMinute: 60, what: 'The price for dates, line by line' },
-  { method: 'GET', path: '/open-dates', auth: 'public', perMinute: 30, what: 'The places with a taken night between two dates' },
   { method: 'POST', path: '/date-watch', auth: 'public', perMinute: 6, what: 'Tell me when these dates open: an email for a place and dates that are taken' },
   { method: 'GET', path: '/saved', auth: 'public', perMinute: 60, what: 'The cards of a list of saved places' },
   { method: 'POST', path: '/saved', auth: 'guest', perMinute: 60, what: 'Add to or remove from the saved places of the account; answers with the list' },
@@ -23,7 +22,6 @@ export const ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/pay/test/:id', auth: 'public', perMinute: 20, what: 'Pay or refuse a test payment (outside production only)' },
   { method: 'POST', path: '/unsubscribe', auth: 'public', perMinute: 10, what: 'One-click unsubscribe from a signed email link' },
   { method: 'GET', path: '/careers', auth: 'public', perMinute: 30, what: 'Open roles' },
-  { method: 'GET', path: '/grid', auth: 'public', perMinute: 60, what: 'A /manage guide page (or its hub) as sections' },
   { method: 'GET', path: '/rewards', auth: 'public', perMinute: 30, what: 'BOOOK Rewards: ladder, ways to earn, rules' },
   { method: 'GET', path: '/agreements/:id', auth: 'guest', perMinute: 60, what: 'An owner agreement by its token' },
   { method: 'POST', path: '/agreements/:id/sign', auth: 'guest', perMinute: 6, what: 'Sign an owner agreement' }

@@ -13,7 +13,7 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { guest } = await requireOwner(`/owner/properties/${id}/sign`);
   const p = await rpc<{ title: string; slug: string; status: string }>('owner_property', { p_session: guest.session, p: { id } }).catch((e) => { if (e instanceof DbRefusal) notFound(); throw e; });
-  const svg = qrSvg(qrAddress(origin(), p.slug), { label: `Scan to add a car, a boat, tickets or a chauffeur to your stay at ${p.title}`, size: 320 });
+  const svg = qrSvg(qrAddress(origin(), p.slug), { label: `Scan to add a car, a boat or a chauffeur to your stay at ${p.title}`, size: 320 });
   return (
     <div className="min-h-dvh bg-white pt-24 pb-16 print:pt-0">
       <div className="container mx-auto px-6 max-w-2xl text-center">

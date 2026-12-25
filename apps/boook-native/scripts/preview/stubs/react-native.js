@@ -13,6 +13,7 @@ export const Alert = { alert(title, body, buttons = [{ text: 'OK' }]) {
 } };
 export const Linking = { openURL: async (u) => { (window.__opened ??= []).push(u); }, canOpenURL: async () => true, getInitialURL: async () => q.url ?? null, openSettings: async () => {}, addEventListener: (_k, f) => { const h = (e) => f({ url: e.detail }); window.addEventListener('app-url', h); return { remove: () => window.removeEventListener('app-url', h) }; } };
 export const Share = { share: async (c) => { (window.__shared ??= []).push(c); return { action: 'sharedAction' }; } };
+export const TurboModuleRegistry = { get: () => null, getEnforcing: () => ({}) };
 export const ToastAndroid = { show() {}, SHORT: 0, LONG: 1 };
 export const ActionSheetIOS = { showActionSheetWithOptions() {} };
 

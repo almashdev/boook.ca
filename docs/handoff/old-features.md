@@ -7,17 +7,17 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (`main` 
 | Old item | Kind | Status | Current path (Kept) or reason (Dropped) |
 |---|---|---|---|
 | Home `/`: hero word reel and BOOOK reveal | page | Kept | `src/app/(site)/page.tsx`, `src/features/site/HeroSection.tsx` |
-| Home: services (property, vehicle, concierge) | page part | Kept | `src/features/site/home/services-section.tsx` |
-| Home: guest experience (4 perks) | page part | Kept | `src/features/site/home/guest-experience.tsx` |
-| Home: social proof marquee | page part | Kept | `src/features/site/home/social-proof.tsx` |
-| Home: income calculator, anchor calculator | page part | Kept | `src/features/site/Calculator.tsx` |
-| Home: how it works (You list, We manage, You earn) | page part | Kept | `src/features/site/home/how-it-works.tsx` |
+| Home: services (property, vehicle, concierge) | page part | Dropped | Owner, Dec 24 2026: Boook does cars, boats, jet skis, small stays and chauffeurs only |
+| Home: guest experience (4 facts) | page part | Kept | `src/features/site/home/guest-experience.tsx` |
+| Home: social proof marquee | page part | Dropped | Claims with no proof (years of experience, US markets); requirements, Dec 24 2026 |
+| Income calculator, now on `/owners#calculator` (property only) | page part | Kept | `src/features/site/Calculator.tsx` |
+| Home: how it works (You list, We manage, You earn) | page part | Dropped | It sold management; `/list-your-property` has the owner's steps |
 | Home: CTA banner (For Owners, Browse and Book) | page part | Kept | `src/features/site/home/cta-banner.tsx` |
 | Home: testimonials (3 quotes) | page part | Dropped | Invented reviews with no source (EXISTING.md quality note 4); removed until real reviews exist |
-| `/book` marketplace with five categories and filters | page | Kept | `src/app/(site)/book/page.tsx`, `src/features/site/Marketplace.tsx` |
+| `/book` marketplace with five categories and filters | page | Kept | `src/app/(site)/book/page.tsx`, `src/server/browse.ts` |
 | One page per listing | page | Kept | `src/app/(site)/book/[slug]/page.tsx` |
-| `/owners` with property, vehicle, investor and concierge partner sections | page | Kept | `src/app/(site)/owners/page.tsx`, `src/features/site/pages/OwnersPage.tsx` |
-| `/contact` with about, contact details and form | page | Kept | `src/app/(site)/contact/page.tsx`, `src/features/site/pages/ContactPage.tsx` |
+| `/owners`, now for owners of small stays (vehicle, investor and concierge sections removed Dec 25 2026) | page | Kept | `src/app/(site)/owners/page.tsx`, `src/features/site/pages/OwnersPage.tsx` |
+| `/contact` with contact details and form | page | Kept | `src/app/(site)/contact/page.tsx`, `src/features/site/pages/ContactPage.tsx` |
 | `/terms` | page | Kept | `src/app/(site)/terms/page.tsx` |
 | `/privacy` | page | Kept | `src/app/(site)/privacy/page.tsx` |
 | `/admin` listings and inquiries tabs behind a browser password | portal | Kept | `src/app/admin/listings/page.tsx`, `src/app/staff/leads/page.tsx` |
@@ -34,7 +34,7 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (`main` 
 
 | Old item | Kind | Status | Current path (Kept) or reason (Dropped) |
 |---|---|---|---|
-| Stay inquiry modal (dates, guests, estimate, contact) | form | Kept | `src/features/site/Marketplace.tsx`, `src/app/api/capture/route.ts` |
+| Stay inquiry modal (dates, guests, estimate, contact) | form | Kept | `src/app/(site)/book/[slug]/page.tsx`, `src/app/api/capture/route.ts` |
 | Concierge partner form | form | Kept | `src/features/site/pages/OwnersPage.tsx` |
 | Contact form (I am a: owner, investor, guest and the rest) | form | Kept | `src/features/site/pages/ContactPage.tsx` |
 
@@ -60,7 +60,8 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (`main` 
 | Old item | Kind | Status | Current path (Kept) or reason (Dropped) |
 |---|---|---|---|
 | `claude/review-boook-project-SmWPu` and `v0/info-b03afaa7` | branches | Dropped | Already in `main` at the snapshot; nothing of their own to port |
-| `boook-site-changes`: split CTA banner, marquee, how it works, services cards | page parts | Kept | `src/features/site/home/cta-banner.tsx`, `src/features/site/home/social-proof.tsx`, `src/features/site/home/services-section.tsx` |
+| `boook-site-changes`: split CTA banner | page part | Kept | `src/features/site/home/cta-banner.tsx` |
+| `boook-site-changes`: marquee, how it works, services cards | page parts | Dropped | Unproven claims and management selling; requirements, Dec 24 2026 |
 | `boook-site-changes`: WhatsApp button with tooltip, footer anchor links | page parts | Kept | `src/features/site/whatsapp-button.tsx`, `src/features/site/footer.tsx` |
 | `boook-site-changes`: older word reel hero | page part | Dropped | Superseded by the current hero with the same reel |
 | `boook-site-changes`: new named testimonials | page part | Dropped | Invented reviews (EXISTING.md quality note 4) |

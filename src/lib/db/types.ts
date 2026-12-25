@@ -343,6 +343,7 @@ export interface Functions {
   booking_paid_cents: { p_booking: unknown };
   booking_settle: { p_booking: unknown };
   booking_status_group: { p_status: unknown };
+  browse: { p: unknown };
   bug_report_create: { p_by: unknown; p: unknown };
   bug_report_row: { b: unknown; p_full: unknown };
   bug_report_staff: { p_by: unknown };
@@ -1026,6 +1027,7 @@ export interface Functions {
   stock_todo: { p_id: unknown };
   supply_ajar_sync: { p: unknown };
   supply_answer: { p_session: unknown; p_ask: unknown; p_yes: unknown; p_note: unknown };
+  supply_answers: { p_business: unknown };
   supply_ask_mail: { p_ask: unknown; p_open?: unknown };
   supply_business_save: { p_session: unknown; p: unknown };
   supply_car_answer: { p_id: unknown; p_state: unknown; p_refused?: unknown };
@@ -1035,7 +1037,9 @@ export interface Functions {
   supply_claim_ask: { p_slug: unknown; p_email: unknown; p_why: unknown; p_rate_key: unknown };
   supply_claim_use: { p_token: unknown; p_via?: unknown };
   supply_claim_view: { p_token: unknown };
+  supply_complete: { i: unknown; b: unknown };
   supply_counts: {  };
+  supply_details: { p: unknown; p_kind: unknown };
   supply_direct: { b: unknown };
   supply_feed: { p_cursor?: unknown };
   supply_feed_photos: { p_item: unknown };
@@ -1043,9 +1047,11 @@ export interface Functions {
   supply_has_site_photos: { b: unknown };
   supply_hold_add: { p_session: unknown; p_item: unknown; p_from: unknown; p_to: unknown };
   supply_hold_drop: { p_session: unknown; p_hold: unknown };
+  supply_homes: { p_kind: unknown; p_style: unknown; p_facts: unknown };
   supply_host: { p: unknown };
   supply_import: { p: unknown };
   supply_import_done: { p_release: unknown; p_regions: unknown };
+  supply_in_season: { p_details: unknown; p_first: unknown; p_last: unknown };
   supply_invite_cap: {  };
   supply_invite_undo: { p_business: unknown };
   supply_invites_take: { p_limit?: unknown };
@@ -1072,6 +1078,7 @@ export interface Functions {
   supply_photos_ok: { p: unknown };
   supply_photos_stop: { p_business: unknown };
   supply_places: { p_kind: unknown; p_region?: unknown };
+  supply_prices: { p_kind: unknown; p_region?: unknown; p_town?: unknown };
   supply_public_phone: { b: unknown };
   supply_remove_use: { p_token: unknown };
   supply_request_new: { p: unknown; p_rate_key: unknown };

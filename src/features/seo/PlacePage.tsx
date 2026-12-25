@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { breadcrumbs, faq } from '@almash/kit/seo';
 import { VizBoard, VizFaq, type VizSection } from '@almash/kit/seo-viz';
 import { JsonLd } from '@/features/seo/JsonLd';
@@ -8,7 +8,9 @@ import { meta } from '@/features/seo/meta';
 import { Photo } from '@/features/site/Photo';
 import { amenities } from '@/lib/amenities';
 import { dollars } from '@/lib/money';
+import { LARGE_STAYS } from '@/lib/offer';
 import { SITE } from '@/lib/site-seo';
+import { KindBar } from '@/features/site/KindBar';
 import { gatedPages, nearby, seoPage, type SeoPage } from '@/server/public';
 
 // Place pages: "<type> for rent in <place>" and the monthly version. Generated on demand from one database function
@@ -17,7 +19,7 @@ import { gatedPages, nearby, seoPage, type SeoPage } from '@/server/public';
 const fact = (p: SeoPage, label: string) => { const v = p.facts.find(([k]) => k === label)?.[1]; return v === undefined ? null : value(label, v); };
 // the database writes $3800 and amenity codes: here they read as on every other page
 const value = (k: string, v: string) => (/amenit/i.test(k) ? amenities(v.split(/,\s*/)).map((a) => a.label).join(', ') : v.replace(/\$(\d{4,})(?=\D|$)/g, (_m, n: string) => `$${Number(n).toLocaleString('en-CA')}`));
-const heading = (p: SeoPage) => (p.length === 'monthly' ? `Monthly ${p.type.plural.toLowerCase()} in ${p.place.name}` : `${p.type.plural} for rent in ${p.place.name}`);
+const heading = (p: SeoPage) => (p.length === 'monthly' ? `Monthly ${p.type.label.toLowerCase()} rentals in ${p.place.name}` : `${p.type.plural} for rent in ${p.place.name}`);
 
 function questions(p: SeoPage): Array<{ question: string; answer: string }> {
   const plural = p.type.plural.toLowerCase(), where = p.place.name, q: Array<{ question: string; answer: string }> = [];
@@ -38,6 +40,7 @@ export async function placeMetadata(type: string, length: 'monthly' | null, plac
 }
 
 export async function PlacePage({ type, length, place }: { type: string; length: 'monthly' | null; place: string }) {
+  if (LARGE_STAYS.has(type)) permanentRedirect('/rentals');   // not a small stay (lib/offer.ts, REQ-030)
   const p = await seoPage(type, length, place).catch(() => null);
   if (!p) notFound();
   const [all, near] = await Promise.all([gatedPages().catch(() => []), nearby(p.place.id)]);
@@ -59,6 +62,7 @@ export async function PlacePage({ type, length, place }: { type: string; length:
         <nav aria-label="Breadcrumb" className="text-sm text-gray-500 mb-6"><Link href="/" className="hover:text-[#0A0A0A]">Home</Link> / <Link href="/rentals" className="hover:text-[#0A0A0A]">Rentals</Link> / <span className="text-[#0A0A0A]">{h}</span></nav>
         <h1 className="text-4xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{h}</h1>
         <p className="text-lg text-gray-700 mb-8 max-w-3xl">BOOOK has {p.count} {p.type.plural.toLowerCase()} in {p.place.name}{p.place.kind === 'area' ? `, ${p.place.city}` : ''}, {p.place.region}{p.length === 'monthly' ? ' that take monthly stays' : ''}. Every figure on this page comes from these listings and their calendars.</p>
+        <KindBar />
         <div className="mb-10"><VizBoard sections={sections} /></div>
         <h2 className="text-2xl font-bold text-[#0A0A0A] mb-4">The places</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
@@ -75,7 +79,7 @@ export async function PlacePage({ type, length, place }: { type: string; length:
         </div>
         <div className="mb-10"><VizFaq items={qa} /></div>
         <div className="mb-10"><VizBoard sections={relatedBoard} idPrefix="vzr" /></div>
-        <p><Link href="/book" className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">Browse every stay and experience</Link></p>
+        <p><Link href="/book" className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">See everything you can book</Link></p>
       </div>
     </div>
   );

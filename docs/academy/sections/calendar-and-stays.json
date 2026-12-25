@@ -107,6 +107,17 @@
           }
         }
       ]
+    },
+    {
+      "title": "Late check-out",
+      "scenes": [
+        {
+          "caption": "A guest asks for a later check-out on their stay page. Guest support or Operations approve it with a price, or free, and the guest accepts."
+        },
+        {
+          "caption": "A guest who stays past the time without that gets a notice, then a late check-out fee that Finance takes or drops."
+        }
+      ]
     }
   ],
   "questions": [

@@ -76,7 +76,7 @@ export const TEMPLATES = {
     button: { label: 'Browse places', href: `${c.origin}/book` }, why: WHY_GUEST } })) as Builder<StayData>,
   enquiry_received: ((d, c) => ({ subject: 'We have your message', category: 'transactional', block: {
     heading: 'We have your message', lines: [hi(d.name), `Thanks for writing to BOOOK${d.about ? ` about ${d.about}` : ''}. A person on our team reads every message.${c.replyPromise ? ` ${c.replyPromise}.` : ''}`],
-    button: { label: 'Browse stays and experiences', href: `${c.origin}/book` }, why: WHY_FORM } })) as Builder<EnquiryData>,
+    button: { label: 'See everything you can book', href: `${c.origin}/book` }, why: WHY_FORM } })) as Builder<EnquiryData>,
   prize_code: ((d, c) => ({ subject: `Your BOOOK prize: ${d.prize}`, category: 'transactional', block: {
     heading: 'Your prize is saved', lines: [hi(d.name), `You won ${d.prize}. Add the code to your stay request message, or tell us on the phone, and we apply it to your offer.`],
     facts: [['Code', d.code], ['Valid until', day(d.expires)]], button: { label: 'Pick a place', href: `${c.origin}/book` }, why: 'You are getting this email because you claimed a prize on boook.ca.' } })) as Builder<PrizeData>,

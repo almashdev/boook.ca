@@ -7,9 +7,9 @@ import { botToken } from "@/features/site/bot-check"
 // What the public pages read from settings: the desk address, the shared phone line (empty hides the buttons) and the
 // reply promise. Set once by the site layout.
 export interface FeeTier { from: number; to: number | null; pct: number }
-export interface SiteFacts { contactEmail: string; phone: string | null; replyPromise: string | null; feeTiers: FeeTier[]; calculator: { property: Record<string, number>; vehicle: Record<string, number> }; cleaningFeeTo: string }
+export interface SiteFacts { contactEmail: string; phone: string | null; replyPromise: string | null; feeTiers: FeeTier[]; calculator: { property: Record<string, number> }; cleaningFeeTo: string }
 export const tierLabel = (t: FeeTier): string => (t.to === null ? `${t.from}+` : t.to === t.from ? String(t.from) : `${t.from} to ${t.to}`)
-const Ctx = createContext<SiteFacts>({ contactEmail: "hello@boook.ca", phone: null, replyPromise: null, feeTiers: [], calculator: { property: {}, vehicle: {} }, cleaningFeeTo: "boook" })
+const Ctx = createContext<SiteFacts>({ contactEmail: "hello@boook.ca", phone: null, replyPromise: null, feeTiers: [], calculator: { property: {} }, cleaningFeeTo: "boook" })
 export const useSite = () => useContext(Ctx)
 export function SiteProvider({ value, children }: { value: SiteFacts; children: ReactNode }) { return <Ctx.Provider value={value}>{children}</Ctx.Provider> }
 
@@ -50,6 +50,9 @@ export function visitOrigin(): Record<string, string> {
     return o
   } catch { return {} }
 }
+
+/** The answer takes the form's place and the page gets shorter: this ref keeps the answer on the screen. */
+export const toView = (el: HTMLElement | null) => { el?.scrollIntoView({ block: "center" }) }
 
 /** Posts one of the public forms with a fresh bot check answer. Returns the server's own words on a refusal. */
 export async function sendForm(body: Record<string, unknown>): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {

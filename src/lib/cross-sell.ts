@@ -1,9 +1,8 @@
-// The four cross-sell choices behind a property's QR code (REQ-026). One list, used by the landing page, the redirect, the
+// The three cross-sell choices behind a property's QR code (REQ-026). One list, used by the landing page, the redirect, the
 // printable sign and the reports.
 export const SERVICES = [
   { id: 'cars', title: 'Car rentals', line: 'Pick up a car for your stay, by the day or the week.' },
   { id: 'boats', title: 'Boat and jet ski rentals', line: 'Get out on the water: boats, jet skis, kayaks and more.' },
-  { id: 'tickets', title: 'Tickets', line: 'Concerts, games, shows and attractions, ordered through us.' },
   { id: 'chauffeur', title: 'Chauffeur service', line: 'Airport rides, nights out and events with a driver.' }
 ] as const;
 export type ServiceId = (typeof SERVICES)[number]['id'];

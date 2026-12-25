@@ -283,6 +283,16 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/guides/boat-and-jet-ski-licence-ontario"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/guides/toronto-short-term-rental-rules"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/host"
             },
             {
@@ -324,11 +334,6 @@
               "scheme": "https",
               "host": "boook.ca",
               "path": "/list-your-property"
-            },
-            {
-              "scheme": "https",
-              "host": "boook.ca",
-              "path": "/manage"
             },
             {
               "scheme": "https",
@@ -678,11 +683,6 @@
             {
               "scheme": "https",
               "host": "boook.ca",
-              "path": "/tickets"
-            },
-            {
-              "scheme": "https",
-              "host": "boook.ca",
               "path": "/unsubscribe"
             },
             {
@@ -769,11 +769,6 @@
               "scheme": "https",
               "host": "boook.ca",
               "pathPrefix": "/investor/in/"
-            },
-            {
-              "scheme": "https",
-              "host": "boook.ca",
-              "pathPrefix": "/manage/"
             },
             {
               "scheme": "https",
@@ -889,11 +884,6 @@
               "scheme": "https",
               "host": "boook.ca",
               "pathPrefix": "/stays/"
-            },
-            {
-              "scheme": "https",
-              "host": "boook.ca",
-              "pathPrefix": "/tickets/"
             },
             {
               "scheme": "https",
@@ -1123,6 +1113,16 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/guides/boat-and-jet-ski-licence-ontario"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/guides/toronto-short-term-rental-rules"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/host"
             },
             {
@@ -1164,11 +1164,6 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "path": "/list-your-property"
-            },
-            {
-              "scheme": "https",
-              "host": "www.boook.ca",
-              "path": "/manage"
             },
             {
               "scheme": "https",
@@ -1518,11 +1513,6 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
-              "path": "/tickets"
-            },
-            {
-              "scheme": "https",
-              "host": "www.boook.ca",
               "path": "/unsubscribe"
             },
             {
@@ -1609,11 +1599,6 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "pathPrefix": "/investor/in/"
-            },
-            {
-              "scheme": "https",
-              "host": "www.boook.ca",
-              "pathPrefix": "/manage/"
             },
             {
               "scheme": "https",
@@ -1729,11 +1714,6 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "pathPrefix": "/stays/"
-            },
-            {
-              "scheme": "https",
-              "host": "www.boook.ca",
-              "pathPrefix": "/tickets/"
             }
           ],
           "category": [
@@ -1752,11 +1732,8 @@
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "static",
-            "forceStaticLinking": [
-              "RNFBApp",
-              "RNFBMessaging"
-            ]
+            "useFrameworks": "dynamic",
+            "deploymentTarget": "16.4"
           }
         }
       ],
@@ -1773,6 +1750,15 @@
           "icon": "../boook/assets/notification/drawable-xxxhdpi/ic_stat_boook.png",
           "color": "#C9A84C",
           "defaultChannel": "alerts"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "../boook/assets/icon-foreground.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0A0A0A"
         }
       ],
       [

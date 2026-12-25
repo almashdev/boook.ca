@@ -20,8 +20,8 @@ export const CLAIM_WORDS: Record<string, string> = { sent: 'Waiting for you', di
 export const CODE_WORDS: Record<string, string> = { open: 'Ready to use', used: 'Used on a stay', ended: 'Ended, points given back', cancelled: 'Given back' };
 export const ISSUE_KINDS: Array<[string, string]> = [['access', 'I cannot get in'], ['heating_cooling', 'Heating or cooling'], ['plumbing', 'Water or plumbing'], ['safety', 'Safety'], ['appliance', 'An appliance is not working'], ['wifi', 'Wifi'],
   ['cleanliness', 'Not clean'], ['damage', 'Something is damaged'], ['noise', 'Noise or neighbours'], ['other', 'Something else']];
-export const PROPERTY_TYPES: Array<[string, string]> = [['condo', 'Condo'], ['house', 'House'], ['townhouse', 'Townhouse'], ['loft', 'Loft'], ['studio', 'Studio'], ['penthouse', 'Penthouse'], ['basement-apartment', 'Basement apartment'],
-  ['suite', 'Suite'], ['cottage', 'Cottage'], ['cabin', 'Cabin'], ['chalet', 'Chalet'], ['villa', 'Villa']];
+export const PROPERTY_TYPES: Array<[string, string]> = [['condo', 'Condo'], ['house', 'House'], ['townhouse', 'Townhouse'], ['loft', 'Loft'], ['studio', 'Studio'], ['basement-apartment', 'Basement apartment'],
+  ['suite', 'Suite'], ['cottage', 'Cottage'], ['cabin', 'Cabin'], ['chalet', 'Chalet']];
 export const EVIDENCE_WORDS: Record<string, string> = { checkin_photo: 'Check-in photos', checkout_photo: 'Check-out photos', checklist: 'Cleaner checklist', timeline: 'Stay timeline', document: 'A document (invoice, notice)', upload: 'A photo or document', note: 'Note' };
 export const isPhoto = (e: { key: string | null; content_type: string | null }) => !!e.key && (e.content_type === 'image/jpeg' || e.content_type === 'image/png');
 

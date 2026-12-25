@@ -3,19 +3,19 @@ import 'server-only';
 import { addressKey } from '@almash/kit/security';
 import { eTransferSteps, readDropInToken } from '@almash/kit/payments';
 import { DbRefusal, rpc } from '@/lib/db/repo';
+import { firstSteps, ownHost } from '@/features/site/booking-steps';
 import { cancelWords } from '@/features/site/chat-answers';
 import { amenities } from '@/lib/amenities';
-import { cleanSlugs, similarTo, toCard, type Card } from '@/lib/cards';
+import { cleanSlugs, similarTo, toCard, type Card, type ListCard } from '@/lib/cards';
 import { dayClock } from '@/lib/clock';
 import { nudgeFor, weekEnd, type QuoteLines } from '@/lib/quote-nudge';
-import { resolveFor } from '@/lib/seo-grid/routes';
-import { HUBS, hubGroups } from '@/lib/seo-grid/hubs';
 import { airwallexFor, airwallexOnly } from '../airwallex';
 import { capture, cleanInput, FormProblem } from '../capture';
 import { openRoles, CENTRAL } from '../careers';
 import { clientIp, env, isProduction, origin, rateIp } from '../env';
 import { unsubscribeValid } from '../mail';
-import { bookCards } from '../book-cards';
+import { nounOf, readBrowse, SORTS } from '@/lib/browse';
+import { browse } from '../browse';
 import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
 import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from '../stays';
 import { savedCards, saveForGuest } from '../saved';
@@ -24,7 +24,7 @@ import { foldEmail } from '@/features/mobile/contract';
 import type { Ctx, Handler } from './kit';
 import { body, fail, json, parseBody, S } from './kit';
 import { attestOn, proofOk, REFUSED } from './attest';
-import { agreementTokenOk, bodyUpTo, dayOk, formOk, gridPath, offerTokenOk, paymentIdOk, payStep, readSign, slugOk, tipBackOk, type PayStep } from './flows/rules';
+import { agreementTokenOk, bodyUpTo, dayOk, formOk, offerTokenOk, paymentIdOk, payStep, readSign, slugOk, tipBackOk, type PayStep } from './flows/rules';
 
 // Native API handlers for the flows slice, keyed 'METHOD /path' like the routes in src/features/mobile/routes/flows.ts.
 // Every rule is the site's: the same database functions and server helpers the pages and actions call. The guest flows
@@ -71,13 +71,12 @@ export const HANDLERS: Record<string, Handler> = {
     const s = await settings();
     return json({ ok: true, data: { contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name } });
   },
-  // /book: the same list the page gives the marketplace (one photo a card)
-  // `all=1`: an app that opens a card's own link, so it gets the local businesses and the car fleet too
+  // /book: the one list of the page, with the same filters in the address (src/lib/browse.ts)
   'GET /book': async ({ url }) => {
-    const b = await bookCards().catch(() => null);
-    if (!b) return fail('refused', 'The places could not be loaded. Pull down to try again.', 503);
-    const cards = b.cards.filter((l) => !l.url || url.searchParams.get('all') === '1').map((l) => (l.url ? { ...l, images: l.images.map(abs), url: abs(l.url) } : phoneCard(l as Card)));
-    return json({ ok: true, data: { listings: cards, categories: b.categories, has_samples: false } });
+    const state = readBrowse(url.searchParams), r = await browse(state).catch(() => null);
+    if (!r) return fail('refused', 'The list could not be loaded. Pull down to try again.', 503);
+    const card = (l: ListCard) => (l.url ? { ...l, images: l.images.map(abs), url: abs(l.url) } : { ...phoneCard(l as Card), kind: l.kind });
+    return json({ ok: true, data: { ...r, cards: r.cards.map(card), near: r.near.map(card), state, sorts: SORTS, noun: nounOf(state) } });
   },
   'GET /book/:id': async ({ id }) => {
     if (!slugOk(id)) return fail('not_found', 'This place is not available.', 404);
@@ -85,7 +84,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (!l) return fail('not_found', 'This place is not available.', 404);
     const [all, gated, reviews, s] = await Promise.all([catalogue().catch(() => []), l.is_sample || !l.property_type ? [] : gatedPages().catch(() => []), l.is_sample ? null : listingReviews(l.slug).catch(() => null), settings()]);
     const place_links = gated.filter((g) => [l.city_id, l.area_id].some((p) => p && g.path === `/rentals/${l.property_type}/${p}`)).map((g) => ({ path: g.path, title: g.title }));
-    return json({ ok: true, data: { ...l, images: (l.images.length ? l.images : [NO_PHOTO]).map(abs), amenities: amenities(l.amenities).map((a) => a.label), cancel: l.category === 'property' ? cancelWords(s.cancellation_tiers).trim() : '', similar: similarTo(l, all).map(phoneCard), reviews, place_links, reply_promise: s.reply_promise, contact_email: s.contact_email, phone: s.phone_e164, add_ons: l.category === 'property' && !l.is_sample } });
+    return json({ ok: true, data: { ...l, images: (l.images.length ? l.images : [NO_PHOTO]).map(abs), amenities: amenities(l.amenities).map((a) => a.label), cancel: l.category === 'property' ? cancelWords(s.cancellation_tiers).trim() : '', similar: similarTo(l, all).map(phoneCard), reviews, place_links, host: ownHost(l, s.reply_promise), steps: firstSteps(), reply_promise: s.reply_promise, contact_email: s.contact_email, phone: s.phone_e164, add_ons: l.category === 'property' && !l.is_sample } });
   },
   'GET /book/:id/quote': async (c) => {
     const q = c.url.searchParams, a = q.get('check_in') ?? '', b = q.get('check_out') ?? '', guests = Number(q.get('guests') ?? '1');
@@ -101,12 +100,6 @@ export const HANDLERS: Record<string, Handler> = {
       if (r && r.free === false) r.open = await rpc('next_open_dates', { p_slug: c.id, p_in: a, p_out: b }).catch(() => []);
       return r ? json({ ok: true, data: r }) : fail('not_found', 'This place is not available.', 404);
     } catch (e) { return fail('bad_request', e instanceof DbRefusal ? e.message : 'The price could not be worked out. Please try again.', 400); }
-  },
-  'GET /open-dates': async (c) => {
-    const a = c.url.searchParams.get('from') ?? '', b = c.url.searchParams.get('to') ?? '';
-    if (!dayOk(a) || !dayOk(b)) return fail('bad_request', 'Pick your dates.', 400);
-    try { return json({ ok: true, data: { taken: await rpc<string[]>('taken_slugs', { p_in: a, p_out: b }) } }); }
-    catch (e) { return fail('bad_request', e instanceof DbRefusal ? e.message : 'The calendars could not be read. Please try again.', 400); }
   },
   'POST /date-watch': async (c) => {
     const b = await body(c.req), str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
@@ -189,18 +182,6 @@ export const HANDLERS: Record<string, Handler> = {
     return json({ ok: true, data: {} });
   },
   'GET /careers': async () => { const { roles, live } = await openRoles(); return json({ ok: true, data: { roles, live, central: CENTRAL } }); },
-  'GET /grid': async (c) => {
-    const parts = gridPath(c.url.searchParams.get('path'));
-    if (!parts) return fail('not_found', 'This page does not exist.', 404);
-    if (parts.length === 0) {
-      const h = HUBS['manage']!;
-      return json({ ok: true, data: { path: '/manage', h1: h.h1, lead: h.intro, trail: [['Home', '/'], [h.name]], sections: [], faqs: [], links: hubGroups('manage'), cta: { label: 'Browse stays', href: '/book' }, credit: null } });
-    }
-    const r = resolveFor('manage', parts);
-    if (!r) return fail('not_found', 'This page does not exist.', 404);
-    const p = r.page;
-    return json({ ok: true, data: { path: p.path, h1: p.h1, lead: p.lead, trail: p.trail, sections: p.sections, table: p.table ?? null, faqs: p.faqs, links: p.links, cta: p.cta, credit: p.credit } });
-  },
   'GET /rewards': async () => json({ ok: true, data: await rpc('rewards_public', {}).catch(() => null) }),
   'GET /agreements/:id': async (c) => {
     if (!agreementTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);

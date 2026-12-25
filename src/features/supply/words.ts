@@ -1,3 +1,4 @@
+import { factLines, type Facts } from '@almash/kit/supply';
 import { dollars } from '../../lib/money.ts';
 
 // The words for local businesses and people's own listings (REQ-119). The database keeps keys; every page, email and form
@@ -15,10 +16,15 @@ export const REGIONS: Record<string, string> = { ON: 'Ontario', QC: 'Quebec', BC
 const OFFERS: Record<string, string> = { wifi: 'Wi-Fi', hot_tub: 'Hot tub', bbq: 'Barbecue', suv: 'SUV', jet_ski: 'Jet skis', kayak: 'Kayaks', canoe: 'Canoes', pontoon: 'Pontoon boats', fishing_boat: 'Fishing boats', speedboat: 'Speedboats', paddleboard: 'Paddleboards', sedan: 'Sedans', stretch: 'Stretch limousines', sprinter: 'Sprinter vans',
   airport: 'Airport rides', wedding: 'Weddings', corporate: 'Business travel', pets: 'Pets welcome', waterfront: 'On the water', parking: 'Free parking' };
 const sentence = (k: string) => { const t = k.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
-export const offerWord = (k: string): string => OFFERS[k] ?? sentence(k);
+export const offerWord = (k: string): string => (Object.hasOwn(OFFERS, k) ? OFFERS[k]! : sentence(k));
+/** The same word inside a sentence: "hot tub", but "SUV", "EV charging" and "Wi-Fi" keep their capitals. */
+export const offerInText = (k: string): string => offerWord(k).split(' ').map((w) => (/^[A-Z][a-z]+$/.test(w) ? w.toLowerCase() : w)).join(' ');
 export const styleWord = (k: string): string => (k === 'owner' ? 'Listed by its owner' : k === 'bed_and_breakfast' ? 'Bed and breakfast' : sentence(k));
 export const UNITS = ['night', 'hour', 'day', 'week', 'trip'] as const;
 export const priceText = (cents: number | null, unit: string | null): string | null => (cents ? `From ${dollars(cents)} ${unit === 'hour' ? 'an' : 'a'} ${unit ?? 'day'}` : null);
+const upper = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+/** "From $90 to $200 a night, in the 14 listings here that show a nightly price." */
+export const rangeText = (r: { unit: string; n: number; low: number; high: number }): string => upper(`${r.low === r.high ? dollars(r.low) : `from ${dollars(r.low)} to ${dollars(r.high)}`} ${r.unit === 'hour' ? 'an' : 'a'} ${r.unit}, in the ${r.n.toLocaleString('en-CA')} listings here that show a price by the ${r.unit}.`);
 export const placeText = (town: string | null, region: string): string => [town, REGIONS[region] ?? region].filter(Boolean).join(', ');
 /** The state of a person's own listing. */
 /** What the owner of a car agrees to when they post it; the same words go to the partner with the car. */
@@ -43,3 +49,5 @@ export function descriptionOf(t: string): string {
   const cut = t.slice(0, 160), end = cut.lastIndexOf('. ');
   return end >= 70 ? cut.slice(0, end + 1) : `${t.slice(0, 158).replace(/[\s,.]+\S*$/, '')}.`;
 }
+/** The facts that help to choose, short enough for a card: kinds of home, bedrooms, the season. */
+export const factWords = (f: Facts | null | undefined): string[] => factLines(f).filter(([k]) => ['Kinds of place', 'Bedrooms', 'Open'].includes(k)).map(([k, v]) => (k === 'Bedrooms' ? `${v} ${v === '1' ? 'bedroom' : 'bedrooms'}` : k === 'Open' ? `open ${v.charAt(0).toLowerCase() === 'a' ? 'all year' : v}` : v.toLowerCase()));

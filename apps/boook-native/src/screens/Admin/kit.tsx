@@ -3,7 +3,7 @@ import { Alert, Switch, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { AdminApi } from '../../api-admin';
-import { Badge as KitBadge, Button, Card, Choose, Empty, Field, H1, H2, Note, P, Screen, Skeleton, Strong, success, useTheme, useWide, PullActionsList } from '../../ui';
+import { Badge as KitBadge, Button, Card, Choose, Empty, Field, H1, H2, Note, P, Screen, Skeleton, Strong, success, useTheme, useWide, Pair, PullActionsList } from '../../ui';
 import { HIT, space } from '../../theme';
 import { nice } from '../../words';
 import { rowsOf } from './logic';
@@ -88,7 +88,7 @@ export function ListPage<D>({ title, lead, load, build, header, searchable = fal
   searchable?: boolean; emptyTitle?: string; emptyBody?: string; controls?: ReactNode;
 }) {
   const { c } = useTheme();
-  const { data, err, reload, loading } = useLoad(load); const { columns } = useWide();
+  const { data, err, reload, loading } = useLoad(load); const { columns } = useWide(); const side = columns > 1;
   const [q, setQ] = useState(''); const [showSearch, setShowSearch] = useState(false);
   const blocks = data ? build(data, q, reload) : [];
   const head = (
@@ -105,10 +105,9 @@ export function ListPage<D>({ title, lead, load, build, header, searchable = fal
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <PullActionsList<Block[]>
-        roomy data={rowsOf(blocks, columns)} keyExtractor={(r) => r[0]!.key} renderItem={({ item }) => <View style={{ flexDirection: 'row', gap: space.m }}>{item.map((b) => <View key={b.key} style={{ flex: 1 }}>{b.node}</View>)}{columns > 1 && item.length === 1 && !item[0]!.key.startsWith('h-') ? <View style={{ flex: 1 }} /> : null}</View>}
+        roomy data={rowsOf(blocks, 2)} keyExtractor={(r) => r[0]!.key} renderItem={({ item }) => <Pair side={side}>{item.map((b) => <View key={b.key} style={side ? { flex: 1 } : undefined}>{b.node}</View>)}{side && item.length === 1 && !item[0]!.key.startsWith('h-') ? <View key="none" style={{ flex: 1 }} /> : null}</Pair>}
         header={head} onRefresh={reload} hasSearch={searchable} onSearch={() => setShowSearch(true)}
-        ListEmptyComponent={data && !err ? <View><Empty title={q ? 'Nothing matches' : emptyTitle} body={q ? 'Try other words.' : emptyBody} /></View> : null}
-        keyboardShouldPersistTaps="handled" />
+        ListEmptyComponent={data && !err ? <View><Empty title={q ? 'Nothing matches' : emptyTitle} body={q ? 'Try other words.' : emptyBody} /></View> : undefined} />
     </View>
   );
 }

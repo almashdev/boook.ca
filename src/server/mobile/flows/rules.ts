@@ -46,11 +46,3 @@ export async function bodyUpTo(req: Request, max: number): Promise<Record<string
   const v: unknown = t ? JSON.parse(t) : {};
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 }
-
-/** Only an /manage path of the guide pages, as a list of segments (null: not one). */
-export function gridPath(v: unknown): string[] | null {
-  if (typeof v !== 'string' || v.length > 200) return null;
-  const parts = v.split('/').filter(Boolean);
-  if (parts[0] !== 'manage' || parts.length > 6 || !parts.every((p) => /^[a-z0-9][a-z0-9-]{0,80}$/.test(p))) return null;
-  return parts.slice(1);
-}

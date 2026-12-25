@@ -29,6 +29,9 @@ export function ChatBox() {
     if (r?.ok) setSt(await r.json());
   }, []);
   useEffect(() => { if (!open) return; const t = setInterval(read, 8000); return () => clearInterval(t); }, [open, read]);
+  // opened: the message box has the focus; closed (the button or Escape): the button that opened it
+  const box = useRef<HTMLElement>(null), opener = useRef<HTMLButtonElement>(null), was = useRef(false);
+  useEffect(() => { if (open) box.current?.querySelector<HTMLElement>('textarea, a, button')?.focus({ preventScroll: true }); else if (was.current) opener.current?.focus(); was.current = open; }, [open]);
   useEffect(() => { list.current?.lastElementChild?.scrollIntoView({ block: 'end' }); }, [st.messages.length]);
   if (HIDE.some((p) => path === p || path.startsWith(`${p}/`))) return null;
   const first = st.messages.length === 0;
@@ -46,9 +49,9 @@ export function ChatBox() {
   }
   return (
     <div className="web-only">
-      {!open && <button type="button" onClick={() => { setOpen(true); void read(); }} data-ak-float="br" data-ak-slot="1" className="bg-[#0A0A0A] text-white px-4 min-h-11 text-sm font-semibold shadow-lg border-b-2 border-[#C9A84C]" aria-haspopup="dialog" aria-label="Questions? Chat with us"><span className="hidden sm:inline">Questions? Chat with us</span><span className="sm:hidden">Chat</span></button>}
+      {!open && <button ref={opener} type="button" onClick={() => { setOpen(true); void read(); }} data-ak-float="br" data-ak-slot="1" className="bg-[#0A0A0A] text-white px-4 min-h-11 text-sm font-semibold shadow-lg border-b-2 border-[#C9A84C]" aria-haspopup="dialog" aria-label="Questions? Chat with us"><span className="hidden sm:inline">Questions? Chat with us</span><span className="sm:hidden">Chat</span></button>}
       {open && (
-        <section role="dialog" data-ak-panel="" aria-label="Chat with BOOOK" className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-[9999] bg-white border border-[#0A0A0A] shadow-2xl flex flex-col max-h-[80dvh]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <section ref={box} role="dialog" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }} data-ak-panel="" aria-label="Chat with BOOOK" className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-[9999] bg-white border border-[#0A0A0A] shadow-2xl flex flex-col max-h-[80dvh]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <header className="flex items-center justify-between bg-[#0A0A0A] text-white px-4 py-3">
             <h2 className="font-semibold text-sm">Chat with BOOOK</h2>
             <button type="button" onClick={() => setOpen(false)} className="min-h-11 px-2 -mr-2 text-sm underline">Close</button>

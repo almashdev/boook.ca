@@ -6,7 +6,7 @@ import { meta } from '@/features/seo/meta';
 import { SITE } from '@/lib/site-seo';
 import { settings } from '@/server/public';
 
-export const metadata = meta({ title: 'List Your Property with BOOOK in Toronto', path: '/list-your-property', description: 'Short-term and monthly rental management in Toronto and the GTA: listing, pricing within your limits, guests, cleaning, monthly statements and payouts.' });
+export const metadata = meta({ title: 'List Your Property with BOOOK in Toronto', path: '/list-your-property', description: 'List a condo, basement apartment, cottage or house in Toronto and the GTA: pricing within your limits, guests, cleaning, monthly statements and payouts.' });
 export const revalidate = 3600;
 
 const QA = [
@@ -23,8 +23,8 @@ export default async function Page() {
   const s = await settings();
   const tiers = s.fee_tiers;
   return (
-    <ContentPage path="/list-your-property" title="List your property with BOOOK" lead="Short-term and monthly stays in Toronto and the GTA, run for you from listing to payout. You keep the say on price; we do the rest."
-      nodes={[service(SITE, { name: 'Short-term rental management', path: '/list-your-property', serviceType: 'Vacation rental management', areaServed: ['Toronto', 'Mississauga', 'Brampton', 'Vaughan', 'Markham'], description: 'Listing, pricing, guests, cleaning, statements and payouts for property owners.' }), faq(QA)]}>
+    <ContentPage path="/list-your-property" title="List your property with BOOOK" lead="For owners of small stays in Toronto and the GTA: a studio, condo, basement apartment, townhouse, cottage or house. You keep the say on price; we look after the guests and the place."
+      nodes={[service(SITE, { name: 'Listing your small stay', path: '/list-your-property', serviceType: 'Vacation rental management', areaServed: ['Toronto', 'Mississauga', 'Brampton', 'Vaughan', 'Markham'], description: 'Listing, pricing, guests, cleaning, statements and payouts for property owners.' }), faq(QA)]}>
       <h2>How it works</h2>
       <ol className="list-decimal pl-6 space-y-2 text-muted-foreground">
         <li><strong>Apply.</strong> Tell us about the property below. A person on our owner team calls you.</li>
@@ -33,6 +33,7 @@ export default async function Page() {
         <li><strong>We review and publish.</strong> Our team checks the details and photos, then the property goes live and guests can book.</li>
         <li><strong>Stays, statements and payouts.</strong> We email you about every stay. Each month you get a statement checked by our Finance team, and the money goes to your payout account.</li>
       </ol>
+      <p>In the City of Toronto a stay of less than 28 days has rules of its own: read <Link href="/guides/toronto-short-term-rental-rules">Toronto&apos;s short-term rental rules</Link> before you apply. For a car, a boat, a jet ski or a chauffeur service, <Link href="/post-a-listing">post a listing</Link> instead.</p>
       <h2>What is included</h2>
       <ul>
         <li>A listing page on BOOOK and calendars kept in step with the listing sites you use.</li>
@@ -46,7 +47,7 @@ export default async function Page() {
         <table className="w-full max-w-md text-sm border border-border"><thead><tr><th scope="col" className="p-2 text-left">Properties with BOOOK</th><th scope="col" className="p-2 text-left">Fee on nightly revenue</th></tr></thead>
           <tbody>{tiers.map((t) => <tr key={t.from} className="border-t border-border"><td className="p-2">{t.to === null ? `${t.from} or more` : t.to === t.from ? String(t.from) : `${t.from} to ${t.to}`}</td><td className="p-2">{t.pct}%</td></tr>)}</tbody></table>
       ) : <p>The fee depends on how many properties you list with us. We tell you the exact percent on the call, and it is written in your agreement.</p>}
-      <p>Work out what your place could earn with the <Link href="/#calculator">income calculator</Link>.</p>
+      <p>Work out what your place could earn with the <Link href="/owners#calculator">income calculator</Link>.</p>
       <h2>Questions owners ask</h2>
       {QA.map((q) => <section key={q.question}><h3 className="font-semibold text-foreground mt-4">{q.question}</h3><p>{q.answer}</p></section>)}
       <h2 id="apply">Apply to list your property</h2>

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { recoverInBrowser } from '@/lib/client-error/recover.ts';
+import { recoverInBrowser } from '@almash/kit/client-error';
 import { REFUSED_DIGEST } from '@/lib/db/refused';
 
 // The panel a portal page shows when it could not be drawn: the menu stays, so the person can go on. A page the database

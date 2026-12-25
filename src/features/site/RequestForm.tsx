@@ -9,7 +9,7 @@ import { RangeCalendar } from "@/features/site/RangeCalendar"
 import { dayRange } from "@/lib/dates"
 import { useKept } from "@almash/kit/forms/keep"
 import { addNights } from "@/lib/quote-nudge"
-import { sendForm, useSite } from "@/features/site/SiteContext"
+import { sendForm, toView, useSite } from "@/features/site/SiteContext"
 import { dollars, estimateCents, nightsBetween, nightsOverlap, unitLabel, type PriceUnit } from "@/lib/money"
 
 export interface RequestListing { slug: string; title: string; price_cents: number; price_unit: PriceUnit; max_guests: number; is_sample: boolean; taken?: Array<[string, string]>; instant_book?: boolean; min_nights?: number }
@@ -75,7 +75,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
   const nightsTaken = chosen && (clash || priced?.free === false)
 
   if (status === "success") return (
-    <div className="p-8 text-center" role="status">
+    <div ref={toView} className="p-8 text-center" role="status">
       <div className="text-5xl mb-4 text-[#C9A84C]" aria-hidden="true">✓</div>
       <p className="text-xl font-bold text-[#0A0A0A] mb-2">{sent.number ? `Request ${sent.number} sent.` : "Message sent."}</p>
       <p className="text-gray-600 mb-6">{listing.is_sample ? "This is a sample listing, so we will match you with a real one like it." : "We are checking the calendar. Nothing is charged at this step."} {replyPromise ? `${replyPromise}.` : ""} A copy is on its way to your email.</p>
@@ -91,7 +91,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     <div ref={box} id="request" className="scroll-mt-20">
     <div className="bk-bar web-only" data-away={away || undefined} data-testid="sticky-bar">
       <p className="text-sm min-w-0"><strong className="block text-base">{priced ? `${dollars(priced.total_cents)} in total` : `${dollars(listing.price_cents)} / ${unitLabel(listing.price_unit)}`}</strong><span className="text-gray-600">{chosen ? dayRange(f.check_in, f.check_out) : "Pick your dates"}</span></p>
-      <a href="#request" className="shrink-0 inline-flex items-center min-h-11 px-5 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">{listing.is_sample ? "Ask about it" : "Request these dates"}</a>
+      <a href="#request" className="shrink-0 inline-flex items-center min-h-11 px-5 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">{listing.is_sample ? "Ask about it" : chosen ? "Request these dates" : "Ask for dates"}</a>
     </div>
     <form onSubmit={submit} className="p-4 sm:p-6 flex flex-col gap-4" noValidate>
       <RangeCalendar from={f.check_in} to={f.check_out} taken={listing.taken ?? []} today={today} onChange={setDates} />

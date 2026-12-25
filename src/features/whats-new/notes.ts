@@ -2,6 +2,30 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25e', date: '2026-12-25', summary: 'One list for everything people can book, with filters, and a shorter menu.',
+    items: [
+      'Sales and Guest support: Book on the website and in the app is one list of cars, boats, jet skis, small stays and chauffeurs. A visitor filters it by kind, place, dates, type of place, bedrooms, people, price and what it has.',
+      'A fact a business has not given is never guessed. The list says how many have not told us, and a visitor can show those too.',
+      'You can send a visitor the address of the page with the filters set: it opens the same list.',
+      'Everyone: the menu has at most 7 groups of 7 links. Pages that belong together share one link and a row of buttons on top. My day is under You.'
+    ] },
+  { release: 'p2026-12-25d', date: '2026-12-25', summary: 'Every listing page shows the price, a calendar, who you rent from and how booking works.',
+    items: [
+      'Sales and Guest support: the page of a local business has large photos, the price with where we saw it, a month calendar, who they are and how they answer. When we do not know something, the page says so.',
+      'Our own listings say who the visitor rents from and how booking works. On a phone, a bar at the foot goes to the dates.',
+      'A person who posts a listing reads how complete the page is and what to add: photos, price, times, house rules, a few words about them. Tell them so when they call.',
+      'A request is refused with the reason when it is shorter than the shortest stay, has too many people or falls on a closed day. The BOOOK app has all of it.'
+    ] },
+  { release: 'p2026-12-25c', date: '2026-12-25', summary: 'Local businesses, posted listings, requests and invitations, a photo editor and a lead dashboard.',
+    items: [
+      'Visitors find small stays, boats, jet skis and chauffeurs from other businesses across Canada and ask for dates. One business is asked at a time; with no answer in 24 hours the next nearest is asked.',
+      'Admins, Sales and Operations: Local businesses holds the listings people post. Publish them or ask for a change. Guest support can read the page.',
+      'Anyone can post a listing for free. A car goes to our car rental partner by itself when that connection is set up; if not, Sales gets a To do.',
+      'A request to a business we cannot reach tells the visitor so, and Sales gets a To do. Invitations to claim a page start once our mailing address is in Settings: 25 a day, building up to the limit.',
+      'Operations and Admins: Edit under a property photo turns, brightens or crops it, and Undo edit brings it back. Owners have the same.',
+      'Admins, Sales and Finance: Leads has a Dashboard with where people come from and what became of them.',
+      'The guides and the academy have new pages and lessons for all of this.'
+    ] },
   { release: 'p2026-12-25b', date: '2026-12-25', summary: 'A shorter menu, a search box, your own list for the day, and guests who change their stay themselves.',
     items: [
       'Everyone: the menu has up to 7 groups. On a phone your four main pages sit in a bar at the bottom. The search box finds a stay, guest, place, owner or lead.',

@@ -29,8 +29,9 @@ async function at(who, link, store = w.store(who)) {
     async last(name) { const l = seen(p.getByRole('button', { name, exact: true })); await l.first().waitFor({ timeout: 8000 }); await l.last().click(); await settle(p); return me; },
     async type(label, value, nth = 0) { const l = seen(p.getByLabel(label, { exact: true })); await l.first().waitFor({ timeout: 8000 }).catch(() => { throw new Error(`no field "${label}"`); }); await l.nth(nth).fill(String(value)); return me; },
     async tick(name) { await seen(p.getByRole('checkbox', { name })).first().click(); return me; },
+    /** A day in a date field (its label), or in the calendar on the page (no label). */
     async day(label, iso) {
-      await me.tap(new RegExp(`^${label}: `));
+      if (label) await me.tap(new RegExp(`^${label}: `));
       const d = new Date(`${iso}T12:00:00Z`), f = (o) => d.toLocaleDateString('en-US', { timeZone: 'UTC', ...o }), title = f({ month: 'long', year: 'numeric' }), name = `${f({ weekday: 'short' })}, ${f({ month: 'short' })} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
       for (let i = 0; i < 24 && !(await seen(p.getByText(title, { exact: true })).count()); i++) await me.tap('Next month');
       return me.tap(name);

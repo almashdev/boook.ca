@@ -51,9 +51,10 @@ export function FlowsList() {
   return (
     <Screen>
       <H1>List your property with BOOOK</H1>
-      <P quiet>Short-term and monthly stays in Toronto and the GTA, run for you from listing to payout. You keep the say on price; we do the rest.</P>
+      <P quiet>For owners of small stays in Toronto and the GTA: a studio, condo, basement apartment, townhouse, cottage or house. You keep the say on price; we look after the guests and the place.</P>
       <H2>How it works</H2>
       {STEPS.map(([b, t], i) => <Text key={b} style={{ color: c.text, fontSize: 16, lineHeight: 23 }}>{`${i + 1}. `}<Text style={{ fontWeight: '700' }}>{b}</Text>{` ${t}`}</Text>)}
+      <Text style={{ color: c.text, fontSize: 16, lineHeight: 23 }}>In the City of Toronto a stay of less than 28 days has rules of its own: read {link("Toronto's short-term rental rules", '/guides/toronto-short-term-rental-rules')} before you apply. For a car, a boat, a jet ski or a chauffeur service, {link('post a listing', '/post-a-listing')} instead.</Text>
       <H2>What is included</H2>
       {INCLUDED.map((t) => <P key={t}>{`• ${t}`}</P>)}
       <H2>The management fee</H2>
@@ -63,7 +64,7 @@ export function FlowsList() {
           {tiers.map((t) => <View key={t.from} style={{ flexDirection: 'row', gap: space.l, paddingTop: space.s }}><Text style={{ flex: 1, color: c.text }}>{t.to === null ? `${t.from} or more` : t.to === t.from ? String(t.from) : `${t.from} to ${t.to}`}</Text><Text style={{ flex: 1, color: c.text }}>{`${t.pct}%`}</Text></View>)}
         </Card>
       ) : <P>The fee depends on how many properties you list with us. We tell you the exact percent on the call, and it is written in your agreement.</P>}
-      <Text style={{ color: c.text, fontSize: 16 }}>Work out what your place could earn with the {link('income calculator', '/')}.</Text>
+      <Text style={{ color: c.text, fontSize: 16 }}>Work out what your place could earn with the {link('income calculator', '/owners')}.</Text>
       <H2>Questions owners ask</H2>
       {QA.map((q) => <View key={q.question} style={{ gap: space.xs }}><Text accessibilityRole="header" style={{ color: c.text, fontWeight: '600', fontSize: 16 }}>{q.question}</Text><P quiet>{q.answer}</P></View>)}
       <H2>Apply to list your property</H2>

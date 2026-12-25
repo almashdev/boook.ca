@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NO_FILTERS, amenityOptions, clock12, closest, compareRows, dayRange, savedList, applyMissing, calendarDay, dayPickable, dollars, estimateCents, filterListings, gridBoard, listingFacts, monthGrid, nightsBetween, nightsOverlap, offerAction, offerTitle, requestMissing, requestWords, reviewByline, rewardsFaq, DEFAULT_RULES, signed, stillNeeded, stillNeededAnd, unsubscribeParts, tabsOf, torontoToday } from './logic.ts';
+import { clock12, compareRows, dayRange, savedList, applyMissing, calendarDay, dayPickable, dollars, estimateCents, listingFacts, monthGrid, nightsBetween, nightsOverlap, offerAction, offerTitle, requestMissing, requestWords, reviewByline, rewardsFaq, DEFAULT_RULES, signed, stillNeeded, stillNeededAnd, unsubscribeParts, torontoToday } from './logic.ts';
 import { sessionFor } from './cardSheet.ts';
 import type { Card, Listing } from '../../api-flows.ts';
 
@@ -26,16 +26,6 @@ test('money and nights match the site', () => {
   assert.equal(calendarDay('2026-11-08'), 'Sun, Nov 8, 2026');
 });
 const mk = (slug: string, category: string, market: string, max: number, more: Partial<Card> = {}): Card => ({ slug, category, title: slug, location: market, market, description: '', price_cents: 10000, price_unit: 'night', max_guests: max, images: [], available: true, is_sample: false, bedrooms: null, beds: null, baths: null, amenities: [], ...more });
-test('marketplace filters, order, closest matches and tabs', () => {
-  const all = [mk('a', 'property', 'Toronto', 2, { bedrooms: 0, amenities: ['Wi-Fi'] }), mk('b', 'boat', 'GTA', 8, { price_cents: 50000 }), mk('c', 'property', 'GTA', 6, { price_cents: 20000, bedrooms: 3, amenities: ['Wi-Fi', 'Pool'] })];
-  const got = (f: Partial<typeof NO_FILTERS>, taken?: Set<string>) => filterListings(all, { ...NO_FILTERS, ...f }, taken).map((l) => l.slug);
-  assert.deepEqual(got({ tab: 'property' }), ['a', 'c']); assert.deepEqual(got({ city: 'GTA', guests: 7 }), ['b']); assert.deepEqual(got({ beds: 2 }), ['c']);
-  assert.deepEqual(got({ min: 150, max: 300 }), ['c']); assert.deepEqual(got({ am: ['Wi-Fi', 'Pool'] }), ['c']); assert.deepEqual(got({ sort: 'high' }), ['b', 'c', 'a']);
-  assert.deepEqual(got({}, new Set(['c'])), ['a', 'b']);
-  assert.deepEqual(closest(all, { ...NO_FILTERS, tab: 'property', city: 'GTA', beds: 5 }).map((l) => l.slug), ['c', 'a']);
-  assert.deepEqual(amenityOptions(all), ['Wi-Fi', 'Pool']);
-  assert.deepEqual(tabsOf(all, [{ id: 'property', label: 'Properties' }, { id: 'vehicle', label: 'Vehicles' }]), [{ value: 'all', label: 'All' }, { value: 'property', label: 'Properties' }]);
-});
 test('saved places: the compare rows and the list the phone keeps', () => {
   const rows = new Map(compareRows([mk('a', 'property', 'Toronto', 2, { bedrooms: 0 }), mk('c', 'property', 'GTA', 6, { beds: 4, amenities: ['Pool'] })]));
   assert.deepEqual(rows.get('Bedrooms'), ['Studio', 'Not listed']); assert.deepEqual(rows.get('Beds'), ['Not listed', '4']); assert.deepEqual(rows.get('Pool'), ['Not listed', 'Yes']); assert.deepEqual(rows.get('Price'), ['$100 / night', '$100 / night']);
@@ -67,12 +57,6 @@ test('rewards sentences carry the database numbers', () => {
   assert.match(q[2]!.answer, /Turn 750 points or more into a code of your own in your account: 100 points are \$1\./);
   assert.match(q[2]!.answer, /A code lasts 60 days/);
   assert.match(q[3]!.answer, /Points end 12 months/);
-});
-test('guide pages: population and distance lines become figures and every sentence stays', () => {
-  const b = gridBoard({ sections: [{ h: 'About Oakville', p: ['Intro.'], ul: ['Population: 213,759 people (GeoNames).', 'Toronto is about 35 km away.', 'Burlington is about under 1 km away.', 'Plain line.'] }] });
-  assert.deepEqual(b[0]!.stats, [{ value: '213,759', label: 'people (GeoNames)' }]);
-  assert.deepEqual(b[0]!.bars.map((x) => x.value), [35, 0.5]);
-  assert.equal(b[0]!.paras.length, 5);
 });
 test('the date picker grid and which days can be picked', () => {
   const g = monthGrid(2027, 1); // February 2027 starts on a Monday and has 28 days

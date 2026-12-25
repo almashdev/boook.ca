@@ -337,8 +337,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-030 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
 - Status: in progress
-- Proof: src/lib/seo-grid/retired.ts, src/lib/seo-grid/routes.ts (pageFor redirects before notFound, so every grid family: stays, boats, cars, car-models, chauffeur, tickets, host, manage, compare, for, in); kit 0.32.1 removed-pages
-- Test: src/lib/seo-grid/retired.test.ts (a Canadian neighbourhood outside the grid goes to a served place, a foreign town to Canada, served and unknown slugs untouched, no chains)
+- Proof: src/lib/seo-grid/retired.ts, src/lib/seo-grid/routes.ts (pageFor redirects before notFound, so every grid family: stays, boats, cars, car-models, chauffeur, host, compare, for, in), the whole /tickets and /manage trees (goneTree) and the large stay types; kit 0.32.1 removed-pages
+- Test: src/lib/seo-grid/retired.test.ts (a Canadian neighbourhood outside the grid goes to a served place, a foreign town to Canada, served and unknown slugs untouched, removed kinds and sizes, no chains)
 - Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
 - Owner: "Make sure that's done every single time from now on"
 - Rule: a place the 5B cap cut (REQ-028: everything outside Canada, its provinces and the 2,600 grid places) answers a permanent redirect (Next.js sends 308) to the same page on its nearest served place; a place with no served parent goes to Canada; redirected addresses are never in a sitemap (sitemaps list grid places only); no chains. Any later cut ships with its redirect.
@@ -397,3 +397,39 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
 - Rule: each of the six staff roles (admin, sales, guest_support, operations, finance, crew) has one agent. It works through the same door as a person of its role, previews each change first, and never moves money, access or settings. Its account is not a person: no mail, no leads, no credit, no pay, not in a list of staff. A new staff role ships with its agent.
 - Done when: merged, deployed, each agent has its key and passed its academy, an Admin switched it on and it finished one real item.
+
+### REQ-125 One list with filters for everything you can book (platform REQ-125)
+- Status: in progress
+- Proof: db/migrations/0158_browse.sql, src/lib/browse.ts, src/server/browse.ts, src/app/(site)/book/page.tsx, apps/boook-native/src/screens/Flows/FlowsBookList.tsx; kit 0.62.0 browse
+- Test: db/tests/69_browse.sql, src/lib/browse.test.ts, tests/smoke/run.ts
+- Asked: Dec 25 2026, 03:03Z
+- Owner: "The book stuff is just laid out really weirdly. It shows cars as one section, and then it shows vehicles or like boats and jet skis and stays all as one other section, all grouped together. It's just not the right workflow. You should have everything together, all under one section, with filters allowing you to filter out by what you would like to book exactly. Like by category, and then by like location, or by like by like condo or house, like stuff like that, like just, you know, accurate filters. And maybe like by bedroom, or by like just as many relevant filters as you can think of."
+- Rule: cars, boats, jet skis, stays and chauffeurs are one list on the site and in the app, filtered by category, place, type of place, bedrooms, guests, price, dates and what each one offers. A fact nobody gave is never guessed: the filter says how many have not told us.
+- Done when: live on boook.ca/book and in the app code, each filter changes the list, and the counts are the list's own.
+
+### Only cars, boats, jet skis, small stays and chauffeurs, with nothing claimed that is not proven (platform REQ-119)
+- Status: in progress
+- Proof: src/lib/offer.ts (the five things and the large stay types), src/features/site/KindBar.tsx, src/features/site/menu.ts, src/lib/seo-grid/retired.ts, src/lib/seo-grid/twins.ts, src/app/(site)/guides, db/migrations/0156_supply_prices.sql
+- Test: src/lib/offer.test.ts, src/lib/seo-grid/{grid,retired,twins}.test.ts, src/features/site/menu.test.ts, db/tests/65_supply_prices.sql, tests/smoke/run.ts
+- Asked: Dec 24 2026, 21:44Z
+- Owner: "Book.ca can only do boat, jet ski, vehicles, chauffeur, and small stays."
+- Rule: the menus, the home page, the sitemaps, the search pages and the app promote cars, boats, jet skis, small stays and chauffeurs only. Tickets, clubs, events, villas, penthouses, mansions, stays of 5 bedrooms or more, and property or vehicle management as a service are not promoted; their addresses answer one permanent redirect to the nearest live page (REQ-030) and no data is deleted. No claim without proof: no years of experience, no US markets, no "verified" or "hand-picked". One page a query: a page with real listings or businesses wins over a grid page for the same words.
+- Done when: live, and the smoke finds no removed word in the menus, the home page or a sitemap, and each removed address answers one 308.
+
+### REQ-122 Every listing page is complete (platform REQ-122)
+- Status: in progress
+- Proof: src/app/(site)/find/b/[slug]/page.tsx, src/app/(site)/book/[slug]/page.tsx, apps/boook-native/src/screens/Flows/FlowsBookDetail.tsx, db/migrations/0154_full_pages.sql, docs/changes/0154-full-pages.md; done when live
+- Test: db/tests/67_full_pages.sql, src/features/supply/page-words.test.ts, tests/smoke/run.ts (local)
+- Asked: Dec 25 2026, 02:58Z
+- Owner: "Boook and ajar need pricing, calendar, info about the person, photos, details, everything. Make it more complete and build it more like CarmaCars"
+- Rule: a listing page shows the price, a live calendar, who you rent from, photos and the details, like a CarmaCars car page. What is not known is said plainly ("Ask for the price"), never guessed.
+- Done when: live on the site and in the app code for our own listings, local businesses and posted listings.
+
+### REQ-123 An unfinished form becomes a lead, and photos ask for a phone number (platform REQ-123)
+- Status: in progress
+- Proof: added with the work
+- Test: added with the work
+- Asked: Dec 25 2026, 03:00Z
+- Owner: "And the unfinished form stuff should be exactly like karma cars as well, right? They turn into a lead and they get added into that whole system of what a lead is, how to get contacted, stuff like that. And the same thing with photos. When the photos get looked at, it should, ask you what your phone number is. And any other features that you think should exist there should, exist as well."
+- Rule: the CarmaCars way, shared in the kit: what a visitor typed is kept as a lead with its follow-up steps, opening the photos asks for a phone number, and consent rules, quiet hours and STOP are kept.
+- Done when: live on the site and in the app code, and a test form left half way shows as a lead with its next step.

@@ -6,8 +6,6 @@
   "/careers": "FlowsCareers",
   "/contact": "FlowsContact",
   "/list-your-property": "FlowsList",
-  "/manage": "FlowsManage",
-  "/manage/[...slug]": "FlowsManage",
   "/my-request/[token]": "FlowsMyRequest",
   "/offer/[token]": "FlowsOffer",
   "/owner/agreements/[token]": "FlowsAgreement",

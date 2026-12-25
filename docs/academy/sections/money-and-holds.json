@@ -94,6 +94,28 @@
           }
         }
       ]
+    },
+    {
+      "title": "Deposits, refunds and late check-out",
+      "scenes": [
+        {
+          "caption": "Deposits lists every hold still on a card. Ready to release means the guest left, the turnover is done and no charge is open. Finance releases it on the stay."
+        },
+        {
+          "caption": "A hold and a refund go through the card company that took the payment. A refused refund becomes a To do for Finance.",
+          "points": [
+            "A refund above the Finance limit waits for another Admin",
+            "A clean turnover with nothing open lets the hold go by itself a day later"
+          ]
+        },
+        {
+          "caption": "A guest still in after check-out gets a notice after 30 minutes. After 2 hours a late check-out fee is proposed for Finance to take or drop.",
+          "points": [
+            "An agreed later time moves both",
+            "These times and the fee are settings"
+          ]
+        }
+      ]
     }
   ],
   "questions": [

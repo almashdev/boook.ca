@@ -62,10 +62,11 @@ async function indexNowGrid(): Promise<void> {
   const key = env('INDEXNOW_KEY');
   if (!key) return;
   const { indexNowWindow } = await import('@/lib/seo-grid/engine');
+  const { ownPages } = await import('@/server/one-page');
   const { BOOOK } = await import('@/lib/seo-grid/defs');
   const host = new URL(origin()).host;
   await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(20_000),
-    body: JSON.stringify({ host, key, keyLocation: `${origin()}/indexnow.txt`, urlList: indexNowWindow(BOOOK, Math.floor(Date.now() / 86_400_000)).map((p) => origin() + p) }) });
+    body: JSON.stringify({ host, key, keyLocation: `${origin()}/indexnow.txt`, urlList: (await ownPages(indexNowWindow(BOOOK, Math.floor(Date.now() / 86_400_000)))).map((p) => origin() + p) }) });
 }
 
 /** Search Console, once a day (the database holds the gate): the pages inspected are this site's own sitemap paths. */

@@ -60,6 +60,8 @@
   "/for/[...slug]": "PageScreen",
   "/guide": "PageScreen",
   "/guides": "PageScreen",
+  "/guides/boat-and-jet-ski-licence-ontario": "PageScreen",
+  "/guides/toronto-short-term-rental-rules": "PageScreen",
   "/host": "PageScreen",
   "/host/[...slug]": "PageScreen",
   "/how-it-works": "PageScreen",
@@ -71,8 +73,6 @@
   "/investor/updates": "InvestorUpdates",
   "/link-expired": "PageScreen",
   "/list-your-property": "FlowsList",
-  "/manage": "FlowsManage",
-  "/manage/[...slug]": "FlowsManage",
   "/my-request/[token]": "FlowsMyRequest",
   "/notes": "PageScreen",
   "/notes/[slug]": "PageScreen",
@@ -172,7 +172,5 @@
   "/stays": "PageScreen",
   "/stays/[...slug]": "PageScreen",
   "/terms": "PageScreen",
-  "/tickets": "PageScreen",
-  "/tickets/[...slug]": "PageScreen",
   "/unsubscribe": "FlowsUnsubscribe"
 }

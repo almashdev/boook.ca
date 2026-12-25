@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateSync } from 'node:zlib';
-import { agreementTokenOk, dayOk, formOk, gridPath, offerTokenOk, payStep, readSign, slugOk, tipBackOk } from './rules.ts';
+import { agreementTokenOk, dayOk, formOk, offerTokenOk, payStep, readSign, slugOk, tipBackOk } from './rules.ts';
 import { enough, readStrokes, strokesToPng, type Stroke } from './signature.ts';
 import { MOBILE_ROUTES, matchRoute } from '../../../features/mobile/contract.ts';
 
@@ -54,11 +54,6 @@ test('the PNG is one the database accepts (app.drawn_ok) and holds the ink', () 
   assert.equal(raw.length, (600 * 4 + 1) * 180);
   let ink = 0; for (let i = 4; i < raw.length; i += 4) if (raw[i] === 255 && raw[i - 3] === 10) ink++;
   assert.ok(ink > 200);
-});
-test('only guide pages under /manage can be asked for', () => {
-  assert.deepEqual(gridPath('/manage'), []);
-  assert.deepEqual(gridPath('/manage/short-term/toronto'), ['short-term', 'toronto']);
-  for (const p of ['/stays', '/manage/../admin', '/manage/A', null, 'x'.repeat(300)]) assert.equal(gridPath(p), null);
 });
 test('the flows routes are matched with the right auth', () => {
   const m = (method: string, path: string) => matchRoute(method, path)?.route;

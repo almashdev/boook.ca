@@ -206,8 +206,8 @@ export const PAGE_C: Record<string, Page> = {
   },
   '/staff/referrals': {
     reads: () => [{ key: 'r', name: 'referrals' }],
-    build: (_c, d) => doc('/staff/referrals', 'QR referrals', { lead: 'Which property sent guests to cars, boats, tickets and chauffeur, in the last 30 days.', search: true },
-      card(`Properties (${d.r.length})`, list('No scans yet. They appear once a guest scans a property code.', (d.r as J[]).map((r) => ({ key: r.slug, title: r.title, sub: `Scans ${r.scans}, clicks ${r.clicks}, cars ${r.cars}, boats ${r.boats}, tickets ${r.tickets}, chauffeur ${r.chauffeur}` })))))
+    build: (_c, d) => doc('/staff/referrals', 'QR referrals', { lead: 'Which property sent guests to cars, boats and chauffeurs, in the last 30 days.', search: true },
+      card(`Properties (${d.r.length})`, list('No scans yet. They appear once a guest scans a property code.', (d.r as J[]).map((r) => ({ key: r.slug, title: r.title, sub: `Scans ${r.scans}, clicks ${r.clicks}, cars ${r.cars}, boats ${r.boats}, chauffeur ${r.chauffeur}` })))))
   },
   '/staff/supply': {
     reads: (c) => [{ key: 's', name: 'supply', p: { q: c.q.q ?? '' } }],
