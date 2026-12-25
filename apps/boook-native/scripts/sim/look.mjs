@@ -3,7 +3,7 @@
 // .github/workflows/simulator-look.yml with the demo stack (demo.mjs) already up on this Mac:
 //   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3271 --out <folder> [--only guest,admin]
 // The iPhone Duo is walked folded and open, and folded and turned with a screen up; duoctl (DUOCTL) does that, Apple's simctl
-// cannot. Dark mode: the tabs of every role. The run fails when the app stopped, threw an error, was refused an answer by the
+// cannot. Dark mode: the tabs of every role, a form, a list and a public page (DARK below). The run fails when the app stopped, threw an error, was refused an answer by the
 // demo site, did not sign the person in, a fold was refused or a picture is missing. The log names screens, never what is on them.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -57,12 +57,18 @@ sim('install', id, app);
 spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', 'com.apple.launchservices.schemeapproval', `com.apple.CoreSimulator.CoreSimulatorBridge-->${SCHEME}`, BUNDLE]);
 sim('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100');
 
-/** Signs one made-up person in, then opens the first tab and each of their screens. */
-async function tour(who, shape, pick = () => true) {
+/** Signs one made-up person in, then opens the first tab and each of the screens given. */
+async function tour(who, shape, screens = people[who]) {
   await fetch(`${demo}/__person?who=${who}`);
   launch(); await sleep(6000); await picture(`${who}-${shape}-tab_first`);
-  for (const { route, url } of people[who].filter(pick)) { sim('openurl', id, `${SCHEME}://${url.slice(1)}`); await sleep(900); await picture(`${who}-${shape}-${route.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home'}`); }
+  for (const { route, url } of screens) { sim('openurl', id, `${SCHEME}://${url.slice(1)}`); await sleep(900); await picture(`${who}-${shape}-${route.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home'}`); }
 }
+/** Dark mode beyond the tabs: a form and a list of each role (a partner and an investor have one page of their own each). */
+const DARK = {
+  visitor: ['/contact', '/book'], guest: ['/account/profile', '/account/listings'], owner: ['/owner/profile', '/owner/statements'], partner: ['/partners/portal/[id]/[key]'], investor: ['/investor/documents'],
+  sales: ['/staff/requests/new', '/staff/leads'], guest_support: ['/staff/issues/[id]', '/staff/issues'], operations: ['/staff/turnovers/[id]', '/staff/turnovers'], finance: ['/staff/expenses', '/staff/payouts'], crew: ['/staff/turnovers/[id]', '/staff/turnovers'], admin: ['/admin/settings', '/staff/requests']
+};
+const dark = (w) => [...people[w].filter((s) => s.route.startsWith('tab ')), ...(DARK[w] ?? []).flatMap((route) => { const s = people[w].find((x) => x.route === route); if (!s) fault(`dark: ${w} has no screen ${route}`); return s ? [s] : []; }), { route: '/about', url: '/about' }];
 const who = Object.keys(people).filter((w) => !only.length || only.includes(w));
 const step = async (name, run) => { try { await run(); } catch (e) { fault(`${name}: ${why(e)}`); } };
 for (const w of who) {
@@ -71,6 +77,6 @@ for (const w of who) {
   await step(`${w} opened with the last screen up`, async () => { duo('open', '--duration', 1); await sleep(2500); await picture(`${w}-opened-same_screen`); });
   await step(`${w} open`, async () => { duo('rotate', 'landscape'); await sleep(1500); await tour(w, 'open'); duo('rotate', 'portrait'); await sleep(2000); await picture(`${w}-turned-same_screen`); });
 }
-await step('dark', async () => { sim('ui', id, 'appearance', 'dark'); for (const w of who) await tour(w, 'dark', (s) => s.route.startsWith('tab ')); });
+await step('dark', async () => { sim('ui', id, 'appearance', 'dark'); for (const w of who) await tour(w, 'dark', dark(w)); });
 writeFileSync(join(out, 'result.json'), JSON.stringify({ kind, pictures, faults }, null, 1));
 console.log(`${pictures.length} pictures, ${faults.length} faults`); process.exit(faults.length ? 1 : 0);

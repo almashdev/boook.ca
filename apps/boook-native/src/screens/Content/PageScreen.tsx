@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { StickyCta } from './Sticky';
-import { Button, Empty, Note, Skeleton, useKeepPlace, useTheme } from '../../ui';
+import { Button, Empty, Note, Skeleton, useKeepPlace, useTheme, useTopSpace } from '../../ui';
 import { space } from '../../theme';
 import type { PageDoc } from '../../api-content';
 import { contentApi } from './contentApi';
@@ -28,12 +28,13 @@ export function usePage(path: string) {
 
 export function PageScreen({ path, go }: { path: string; go: (href: string) => void }) {
   const { c } = useTheme();
+  const top = useTopSpace();
   const { doc, err, busy, load } = usePage(path);
   const [away, setAway] = useState(false);
   const box = useRef<ScrollViewInstance>(null); const keep = useKeepPlace((y) => box.current?.scrollTo({ y, animated: false }));
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-    <ScrollView ref={box} scrollEventThrottle={64} onContentSizeChange={keep.onContentSizeChange} onScroll={(e) => { keep.onScroll(e); const a = e.nativeEvent.contentOffset.y > 240; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.l, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
+    <ScrollView ref={box} scrollEventThrottle={64} onContentSizeChange={keep.onContentSizeChange} onScroll={(e) => { keep.onScroll(e); const a = e.nativeEvent.contentOffset.y > 240; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, paddingTop: top, gap: space.l, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
       {err && doc ? <Note kind="warn">{err.offline ? 'No connection. Showing the copy saved on this phone.' : err.text}</Note> : null}
       {!doc && !err ? <View style={{ gap: space.xl }}><Skeleton lines={2} /><Skeleton lines={4} /><Skeleton lines={3} /></View> : null}
       {!doc && err ? (

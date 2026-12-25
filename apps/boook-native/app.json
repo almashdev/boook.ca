@@ -1736,6 +1736,7 @@
         }
       ],
       "expo-quick-actions",
+      "@maplibre/maplibre-react-native",
       "./plugins/with-firebase-manifest-merge.js",
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",

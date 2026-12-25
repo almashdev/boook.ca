@@ -7,9 +7,9 @@ import { MOBILE_ROUTES, matchRoute } from '../../../features/mobile/contract.ts'
 
 const line: Stroke = Array.from({ length: 30 }, (_, i) => [0.1 + i * 0.02, 0.5 + Math.sin(i / 3) * 0.2] as [number, number]);
 
-test('only the three public forms are open to the app', () => {
-  assert.ok(formOk('stay_request') && formOk('contact') && formOk('owner_application') && formOk('supply_request') && formOk('supply_claim') && formOk('supply_join'));
-  for (const f of ['game_claim', 'partner_application', 'concierge_partner', '', 5, null]) assert.equal(formOk(f), false);
+test('only the public forms are open to the app', () => {
+  assert.ok(formOk('stay_request') && formOk('contact') && formOk('owner_application') && formOk('supply_request') && formOk('supply_claim') && formOk('supply_join') && formOk('game_claim'));
+  for (const f of ['partner_application', 'concierge_partner', '', 5, null]) assert.equal(formOk(f), false);
 });
 test('tokens, ids and days are checked by shape', () => {
   assert.ok(offerTokenOk('a'.repeat(32)) && !offerTokenOk('a'.repeat(31)) && !offerTokenOk('A'.repeat(40)));
@@ -62,6 +62,7 @@ test('the flows routes are matched with the right auth', () => {
   assert.equal(m('POST', `/offers/${'a'.repeat(40)}/sign`)?.auth, 'public');
   assert.equal(m('POST', `/agreements/${'a'.repeat(64)}/sign`)?.auth, 'guest');
   assert.equal(m('GET', `/agreements/${'a'.repeat(64)}`)?.auth, 'guest');
+  assert.equal(m('POST', '/game')?.auth, 'public');
   assert.equal(m('GET', '/pay/card/0f0f0f0f-0f0f-0f0f-0f0f-0f0f0f0f0f0f')?.method, 'GET');
   assert.equal(m('POST', '/pay/card/0f0f0f0f-0f0f-0f0f-0f0f-0f0f0f0f0f0f')?.method, 'POST');
   assert.equal(MOBILE_ROUTES.filter((r) => r.path === '/unsubscribe').length, 1);

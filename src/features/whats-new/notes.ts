@@ -2,12 +2,21 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2026-12-25j', date: '2026-12-25', summary: 'Businesses claim their page by themselves, with a link to the email on their website.',
+  { release: 'p2026-12-25k', date: '2026-12-25', summary: 'Businesses claim their page by themselves, with a link to the email on their website.',
     items: [
       'Sales, Operations, Guest support and Admins: every business page without an owner shows Claim this business, on the website and in the app.',
       'The business checks its details and signs the terms. Requests that were waiting are in its account at once.',
       'Local businesses, part Claims, shows each claim and the proof. Needs a check means: call the number on the website of the business, never one the person gives you. If the claim says that the website changed, take the number from another source.',
       'Only an Admin can undo a claim. The page is unclaimed again and what the wrong person entered is removed.'
+      ] },
+  { release: 'p2026-12-25j', date: '2026-12-25', summary: 'A yes to a guest now has an end, and refunds count together for one stay.',
+    items: [
+      'Guest support and Operations: when you approve more nights or another time, the guest has 48 hours to accept. After that it closes and the guest is told.',
+      'Finance: the refund limit is for all refunds of one stay together. A stay that grows past 27 nights gives you a To do about the short-stay tax charged before.',
+      'Admins: To dos about the site itself, such as a crash or a bug report, show to Admins only.',
+      'Admins, Sales and Guest support: Visitors in the app has the live street map.',
+      'Everyone: a button your role may not use is no longer shown. Turnovers are started and finished by the crew and Operations.',
+      'Guests can play the prize games in the app. Someone who books with an address we know under another name gets the links by email, not on the screen.'
     ] },
   { release: 'p2026-12-25i', date: '2026-12-25', summary: 'A local business with no picture of its own shows an example, marked as one.',
     items: [

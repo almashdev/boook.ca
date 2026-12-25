@@ -20,9 +20,9 @@ export const ActionSheetIOS = { showActionSheetWithOptions() {} };
 // pictures behind the bearer session (staff files): a browser <img> sends no headers, so fetch and hand over the bytes
 import React from 'react';
 export const Image = Object.assign(React.forwardRef(function Image(p, ref) {
-  const h = p.source?.headers, uri = p.source?.uri; const [got, set] = React.useState(null);
+  const sent = p.source?.headers, h = sent && Object.keys(sent).some((k) => /^authorization$/i.test(k)) ? sent : null, uri = p.source?.uri; // the Referer of a public photo is not asked for here const [got, set] = React.useState(null);
   React.useEffect(() => { if (!h || !uri) return; let live = true; fetch(uri, { headers: h }).then(async (r) => { if (!r.ok) { console.error(`picture ${r.status} ${uri}`); return; } const b = URL.createObjectURL(await r.blob()); if (live) set(b); }); return () => { live = false; }; }, [uri]);
-  return React.createElement(W.Image, { ...p, ref, source: h ? (got ? { uri: got } : undefined) : p.source });
+  return React.createElement(W.Image, { ...p, ref, source: h ? (got ? { uri: got } : undefined) : sent ? { uri } : p.source });
 }), { getSize: W.Image.getSize, prefetch: W.Image.prefetch });
 // React Native's FormData takes { uri, name, type }; a browser wants the bytes
 const append = FormData.prototype.append;

@@ -11,7 +11,7 @@ import { getInitialNotification, getMessaging, onNotificationOpenedApp } from '@
 import { ThemeProvider } from '@almash/kit/native-app/theme';
 import { ScreenGuard, setHere } from '@almash/kit/native-app/problem';
 import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
-import { Button, H1, P, Screen, Sides, Skeleton, success, useTheme } from './src/ui';
+import { Button, H1, P, Screen, Sides, Skeleton, success, UnderHeader, useTheme } from './src/ui';
 import { api, goNext, onSignIn, setToken, takeNext, unlock } from './src/session';
 import { isOffline, onOffline } from './src/net';
 import { refreshAlerts, showWhileOpen } from './src/push';
@@ -102,7 +102,7 @@ function Main() {
   return (
     <NavigationContainer ref={navRef} onReady={() => setReady(true)} onStateChange={() => setHere(navRef.getCurrentRoute()?.name ?? '/')} linking={linking as never} documentTitle={{ enabled: false }} theme={{ ...base, colors: { ...base.colors, primary: c.text, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <SignInLinks ready={ready} />
-      <S.Navigator screenLayout={({ children, route }) => <ScreenGuard>{route.name === 'Tabs' ? children : <Sides>{children}</Sides>}</ScreenGuard>} screenOptions={{ title: '', headerBackTitle: 'Back', headerTintColor: c.text, headerShadowVisible: false, headerStyle: { backgroundColor: c.bg } }}>
+      <S.Navigator screenLayout={({ children, route }) => <ScreenGuard>{route.name === 'Tabs' ? children : <UnderHeader.Provider value><Sides>{children}</Sides></UnderHeader.Provider>}</ScreenGuard>} screenOptions={{ title: '', headerBackTitle: 'Back', headerTintColor: c.text, headerShadowVisible: false, headerStyle: { backgroundColor: c.bg } }}>
         <S.Screen name="Tabs" options={{ headerShown: false }} component={Tabs} />
         <S.Screen name="Home">{({ navigation }) => <ContentHome navigation={navigation as unknown as Nav} />}</S.Screen>
         <S.Screen name="Page">{(x) => <ContentPage route={x.route as never} navigation={x.navigation as unknown as Nav} />}</S.Screen>

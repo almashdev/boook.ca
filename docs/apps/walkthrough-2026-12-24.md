@@ -284,7 +284,7 @@ Crew can open Check-ins and My pay, tax lines read "HST 13%", and an owner agree
 
 ## Left out on purpose
 
-- The website's prize games: they would change the age rating in both stores.
+- The website's prize games: they would change the age rating in both stores. Added on December 25 (REQ-120): the new answers are in `store-listing.md`.
 
 ## Run it again
 
