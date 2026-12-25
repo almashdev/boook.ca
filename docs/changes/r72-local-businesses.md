@@ -13,7 +13,7 @@ Rules that hold in the database:
 - One home a listing: price, calendar and requests are only here. The sister site shows it from `/api/public/supply` and sends the visitor to this site. One accepted request closes the days (an exclusion constraint), so nothing is booked twice.
 - One business is asked at a time. No answer in `supply_answer_hours`, or a no: the next nearest one is asked, up to `supply_ask_max`. The visitor's name, email and phone are shown only to the business that said yes.
 - Public reads never carry an address, phone or email. An unclaimed page says that it is made from public facts.
-- Emails to businesses with no account are off (`supply_invites_on`) and need our mailing address (`supply_mail_address`), their own sender (`EMAIL_FROM_LISTINGS`) and `LINK_SIGNING_KEY`. Only a published address with no note against it, with one-click unsubscribe, a daily cap, and a stop by itself after bounces or one complaint. Until then a request to an unclaimed business makes a Sales To do.
+- Emails to businesses with no account are off (`supply_invites_on`) and need our mailing address (`supply_mail_address`), their own sender (the setting `supply_mail_from`) and `LINK_SIGNING_KEY`. Only a published address with no note against it, with one-click unsubscribe, a daily cap, and a stop by itself after bounces or one complaint. Until then a request to an unclaimed business makes a Sales To do.
 - What staff hide (`blocked`) or a business takes off (`removed`) stays off through every import.
 - A live listing's owner may change it without a new review; a listing that staff sent back returns to review when it is saved.
 
@@ -30,3 +30,8 @@ Cars and Ajar listings refresh by themselves (REQ-121): the CarmaCars list is re
 - A page knows whether a request reaches the business by itself: it has an account, or we may email it. If not, the page says so, its own website (or its public phone when it has no website) comes first, and the form asks our team to contact them.
 - The visitor's email says the same (`supply_request_by_team`). Sales gets a To do for each such request, as before.
 - The "no answer" email no longer says that we asked businesses we could not reach.
+
+## 0125: invitations build up (REQ-119)
+
+- The owner said yes on Dec 25 to at most 200 a day. The job starts at 25 a day and doubles every 5 days up to that. They leave from `hello@listings.boook.ca`; an answer comes to our desk.
+- Nothing goes out until `supply_mail_address` holds our mailing address. More than 3 in 100 bounces or one spam complaint switches them off and tells the Admins.

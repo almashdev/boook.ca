@@ -38,14 +38,17 @@ select test.eq('what staff hid stays hidden', (select status from app.supply_bus
 update app.supply_business set status = 'listed' where source_id = 'a9';
 select test.eq('gone from the feed: hidden', app.supply_ajar_sync('[]') ->> 'hidden', '1');
 -- invitations
-select test.eq('off by default', jsonb_array_length(app.supply_invites_take(10)), 0);
-update app.setting set value = 'true' where key = 'supply_invites_on';
+select test.ok('on, from their own address, at most 200 a day', app.setting_bool('supply_invites_on') and app.setting_text('supply_mail_from') like '%@listings.boook.ca>' and app.setting_int('supply_invite_daily') = 200);
 select test.eq('none without our mailing address', jsonb_array_length(app.supply_invites_take(10)), 0);
 update app.setting set value = '"100 Example Street, Toronto ON"' where key = 'supply_mail_address'; update app.setting set value = '1' where key = 'supply_invite_daily';
 create temp table inv as select x from jsonb_array_elements(app.supply_invites_take(10)) x;
+select test.eq('the first day is 1 when the setting says 1', app.supply_invite_cap(), 1);
 select test.eq('the daily cap holds', (select count(*) from inv), 1::bigint);
 select test.eq('no more today', jsonb_array_length(app.supply_invites_take(10)), 0);
-update app.setting set value = '50' where key = 'supply_invite_daily';
+update app.setting set value = '200' where key = 'supply_invite_daily';
+select test.eq('it starts at 25 a day', app.supply_invite_cap(), 25);
+create function pg_temp.cap_after(p integer) returns integer language plpgsql as $$ declare v integer; begin update app.supply_business set invited_at = invited_at - make_interval(days => p) where invited_at is not null; v := app.supply_invite_cap(); update app.supply_business set invited_at = invited_at + make_interval(days => p) where invited_at is not null; return v; end $$;
+select test.eq('and doubles every 5 days up to the setting', array[pg_temp.cap_after(4), pg_temp.cap_after(5), pg_temp.cap_after(10), pg_temp.cap_after(15), pg_temp.cap_after(40)], array[25, 50, 100, 200, 200]);
 insert into inv select x from jsonb_array_elements(app.supply_invites_take(10)) x;
 select test.eq('only published addresses in the chosen provinces, never one that said no', (select string_agg(x ->> 'name', ',' order by x ->> 'name') from inv), 'Oak Inn,Pine Lake Motel');
 -- claim

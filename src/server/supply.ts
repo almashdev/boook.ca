@@ -59,7 +59,7 @@ export const claimMail = (r: { token: string; email: string; name: string }) => 
 interface Ask { ask_id: string; to: string; name: string; claimed: boolean; token: string | null; item: string; number: string; from: string; to_date: string; guests: number | null; message: string | null; seen_url: string | null; region: string }
 const mailAddress = async (): Promise<string> => (await rpc<string | null>('setting_text', { p_key: 'supply_mail_address' })) ?? '';
 /** Emails to a business with no account leave only from their own sending address, with a signed unsubscribe link: a complaint never touches booking emails. */
-const openMail = (): boolean => !!env('EMAIL_FROM_LISTINGS') && !!env('LINK_SIGNING_KEY');
+const openMail = (): boolean => !!env('LINK_SIGNING_KEY');
 /** Tells the business that is asked now; false when nobody was told but our own team. With no account and no address we may use, the database makes a Sales To do instead. */
 export async function askMail(ask: string): Promise<boolean> {
   const a = await rpc<Ask | null>('supply_ask_mail', { p_ask: ask, p_open: openMail() });
