@@ -9,9 +9,9 @@ const css = readFileSync(new URL('../../src/app/globals.css', import.meta.url), 
 const walk = (dir) => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : /\.tsx$/.test(f) ? [p] : []; });
 const tsx = walk(new URL('../../src', import.meta.url).pathname).map((p) => ({ p, text: readFileSync(p, 'utf8') }));
 
-test('full-height sections use dvh, never vh or min-h-screen', () => {
+test('full-height sections use dvh; vh stands only right before it, for browsers that do not know dvh', () => {
   assert.deepEqual(tsx.filter((f) => /\b100vh\b|\bmin-h-screen\b|\bh-screen\b/.test(f.text)).map((f) => f.p), []);
-  assert.doesNotMatch(css, /\b100vh\b/);
+  assert.doesNotMatch(css.replace(/((?:min-)?height): 100vh; \1: 100dvh;/g, ''), /\b100vh\b/);
 });
 test('inputs are at least 16px so phones do not zoom; taps have no grey flash or delay', () => {
   assert.match(css, /input, select, textarea \{ font-size: max\(16px, 1rem\); \}/);

@@ -1,5 +1,6 @@
 import { pageField } from '@almash/kit/track';
 import 'server-only';
+import { leadOp } from '@almash/kit/leads/server';
 import { addressKey } from '@almash/kit/security';
 import { eTransferSteps, readDropInToken } from '@almash/kit/payments';
 import { DbRefusal, rpc } from '@/lib/db/repo';
@@ -18,6 +19,7 @@ import { nounOf, readBrowse, SORTS } from '@/lib/browse';
 import { browse } from '../browse';
 import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
 import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from '../stays';
+import { leadsDeps } from '../leads';
 import { savedCards, saveForGuest } from '../saved';
 import { settleCard } from '../actions/pay';
 import { foldEmail } from '@/features/mobile/contract';
@@ -69,7 +71,7 @@ async function cardView(c: Ctx) {
 export const HANDLERS: Record<string, Handler> = {
   'GET /flows/site': async () => {
     const s = await settings();
-    return json({ ok: true, data: { contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name } });
+    return json({ ok: true, data: { contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name, phone_box: s.phone_box } });
   },
   // /book: the one list of the page, with the same filters in the address (src/lib/browse.ts)
   'GET /book': async ({ url }) => {
@@ -125,6 +127,11 @@ export const HANDLERS: Record<string, Handler> = {
     const input = cleanInput({ ...b, form: c.id, path: pageField(b.path), origin: { utm_source: 'boook_app', landing: pageField(b.path, 120) ?? 'app' } });
     try { return json({ ok: true, data: await capture(input, { ip: c.ip, visitor: null }, { app: true }) }); }
     catch (e) { if (e instanceof FormProblem) return fail('bad_request', e.message, 400); throw e; }
+  },
+  // kit leads (REQ-123), the same rules as the site's /api/leads
+  'POST /leads': async (c) => {
+    const r = await leadOp(leadsDeps(c.req.headers, { account: async () => c.me?.id ?? null }), await body(c.req));
+    return r.status >= 400 ? fail(r.status === 429 ? 'rate' : 'bad_request', String(r.body.message ?? 'That could not be saved.'), r.status) : json({ ok: true, data: {} });
   },
   'GET /requests/:id': async ({ id }) => {
     if (!offerTokenOk(id)) return fail('not_found', NOT_FOUND, 404);

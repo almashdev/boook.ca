@@ -8,6 +8,7 @@ import { getToken, goNext, signIn } from '../../session';
 import { goto } from '../../nav/router';
 import { BlockView, type Files, type Run } from '../Staff/StaffBlocks';
 import { bodyFor } from '../Staff/logic';
+import { captureSent, captureTyped } from './leads';
 import { flows } from './flowsApi';
 import type { FormId } from '../../api-flows';
 
@@ -47,11 +48,12 @@ export function FlowsListing({ path }: { path: string }) {
 
   const run: Run = useMemo(() => ({
     ...files, open, refresh: () => { load(); },
+    about: path, left: (a, v) => { if (a.do.startsWith('form:')) captureTyped(a.do.slice(5), { name: String(v.name ?? ''), email: String(v.email ?? ''), phone: String(v.phone ?? '') }, path); },
     act: async (a: Act, v: Record<string, Val>) => {
       const { do: what, p } = bodyFor(a, v); setNotice(null); setAt(null);
       if (what.startsWith('form:')) {
         const id = what.slice(5), r = await flows.send(id as FormId, { ...p, guests: Number(p.guests) || undefined, check_out: p.check_out || p.check_in || undefined, path });
-        if (r.ok) { setNotice(SENT[id] ?? 'Sent.'); setAt(a.do); }
+        if (r.ok) { captureSent(id); setNotice(SENT[id] ?? 'Sent.'); setAt(a.do); }
         return r.ok ? null : r.error;
       }
       if (what === 'claim_photos') {

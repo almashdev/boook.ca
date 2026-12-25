@@ -14,6 +14,7 @@ sort: 3
 
 4. On a phone, **Turnovers**, **Check-ins**, **Alerts** and **My pay** are in the bar at the bottom.
 5. The BOOOK app has the same pages: open **Account**, then **Staff sign-in**. The camera opens right from the job.
+6. Add the **BOOOK** widget to your Home Screen: it shows your next turnover and when it must be ready. On an iPhone, a card with a timer runs on the Lock Screen from the start of a turnover until you finish it, for up to 8 hours.
 
 ## Your week {#crew-plan}
 > blurb: Which places, when, and how long they take.

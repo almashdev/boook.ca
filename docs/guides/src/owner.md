@@ -97,6 +97,7 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 1. Sign in under **Account** with the email address of your owner account. The tabs are **Overview**, **Stays**, **Statements**, **Payouts** and **Account**.
 2. A photo can be taken right from the phone. **Edit** turns, crops or brightens it.
 3. If you are a guest too, **Switch to** under **Account** changes between your stays and your property.
+4. Add the **BOOOK** widget to your Home Screen or Lock Screen: it shows the next arrival or departure at your places and what waits for you. It never shows a guest's name or an amount.
 
 ## If something goes wrong {#trouble}
 > kind: reference

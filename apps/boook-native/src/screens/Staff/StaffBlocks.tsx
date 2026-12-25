@@ -12,7 +12,8 @@ import { shareFile } from '../Account/media';
 import { CELL, firstError, goTarget, initialValues, isUpload, type UploadKind, type Values } from './logic';
 import { pickPhotos, photosAvailable } from './photos';
 
-export type Run = { open: (path: string) => void; act: (a: Act, v: Values) => Promise<string | null>; refresh: () => void } & Files;
+export type Run = { open: (path: string) => void; act: (a: Act, v: Values) => Promise<string | null>; refresh: () => void;
+  /** A person left a field of a form (public pages only), and the page the photos are of. */ left?: (a: Act, v: Values) => void; about?: string } & Files;
 type Picture = { uri: string; headers?: Record<string, string> };
 /** Where photos go and come from: the staff API, or the account's own for a person's listing. */
 export type Files = { upload: (kind: UploadKind, id: string, files: Array<{ uri: string; name: string; type: string }>, damage?: boolean) => Promise<Answer<{ added: number }>>; picture: (id: string, base: FileBase) => Promise<Picture> };
@@ -25,7 +26,7 @@ function Badges({ items }: { items?: B[] }) {
 }
 
 /** One field: text, number, date (a calendar), select (tap a choice), switch, or checks. */
-function FieldInput({ f, v, set, error }: { f: Field; v: Values[string]; set: (x: Values[string]) => void; error?: string | null }) {
+function FieldInput({ f, v, set, error, onLeft }: { f: Field; v: Values[string]; set: (x: Values[string]) => void; error?: string | null; onLeft?: () => void }) {
   const { c } = useTheme();
   if (f.kind === 'switch') return <Pressy role="button" label={f.label} onPress={() => set(!(v === true))}><View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', minHeight: HIT }}><View style={{ width: 26, height: 26, borderWidth: 2, borderColor: c.ink, backgroundColor: v === true ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{v === true ? <Text style={{ color: c.onInk, fontSize: 16, lineHeight: 20, fontWeight: '700' }}>✓</Text> : null}</View><Text style={{ color: c.text, flex: 1 }}>{f.label}</Text></View></Pressy>;
   if (f.kind === 'date') return <View style={{ gap: space.xs }}><DateField label={f.label} value={String(v ?? '')} onChange={set} />{v && !f.required && f.value === undefined ? <Button title="No date" kind="quiet" onPress={() => set('')} /> : null}{error ? <Note kind="bad">{error}</Note> : null}</View>;
@@ -44,7 +45,7 @@ function FieldInput({ f, v, set, error }: { f: Field; v: Values[string]; set: (x
     );
   }
   const keyboard = f.kind === 'number' ? 'decimal-pad' : f.kind === 'email' ? 'email-address' : f.kind === 'phone' ? 'phone-pad' : f.kind === 'url' ? 'url' : 'default';
-  return <Input label={f.label} value={String(v ?? '')} onChangeText={set} keyboardType={keyboard} multiline={f.kind === 'long'} autoCapitalize={f.kind === 'text' || f.kind === 'long' ? 'sentences' : 'none'} placeholder={f.hint} maxLength={f.max && f.kind !== 'number' ? f.max : undefined} error={error ?? undefined} />;
+  return <Input label={f.label} value={String(v ?? '')} onChangeText={set} onBlur={onLeft} keyboardType={keyboard} multiline={f.kind === 'long'} autoCapitalize={f.kind === 'text' || f.kind === 'long' ? 'sentences' : 'none'} placeholder={f.hint} maxLength={f.max && f.kind !== 'number' ? f.max : undefined} error={error ?? undefined} />;
 }
 
 /** A field of two days: the live calendar of the thing chosen above it. */
@@ -97,7 +98,7 @@ function FormFields({ fields, act, run, onDone, hint }: FormProps) {
         {act.do === 'upload:turnover' ? <FieldInput f={{ name: 'damage', label: 'These show damage', kind: 'switch' }} v={values.damage} set={(x) => setValues({ ...values, damage: x })} /> : null}
         {picked ? <Note kind="ok">{`${picked} photo${picked === 1 ? '' : 's'} added.`}</Note> : null}
         {!photosAvailable() ? <Note kind="warn">Photos need the camera on this phone. Update BOOOK to the newest build.</Note> : null}
-      </View>) : fields.map((f) => f.kind === 'range' ? <Range key={f.name} f={f} values={values} set={(x) => setValues({ ...values, ...x })} /> : <FieldInput key={f.name} f={f} v={values[f.name]} set={(x) => setValues({ ...values, [f.name]: x })} />)}
+      </View>) : fields.map((f) => f.kind === 'range' ? <Range key={f.name} f={f} values={values} set={(x) => setValues({ ...values, ...x })} /> : <FieldInput key={f.name} f={f} v={values[f.name]} set={(x) => setValues({ ...values, [f.name]: x })} onLeft={run.left ? () => run.left!(act, values) : undefined} />)}
       {err ? <Note kind="bad">{err}</Note> : null}
       {up ? null : <Button title={act.label} kind={act.tone === 'quiet' ? 'quiet' : 'primary'} onPress={send} busy={busy} />}
     </View>
@@ -166,7 +167,7 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
     case 'acts': return <View style={{ gap: space.s }}>{b.items.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View>;
     case 'files': return <Pictures ids={b.ids} alt={b.alt} base={b.base} picture={run.picture} />;
     case 'file': return <FileButton b={b} />;
-    case 'gallery': return <PhotoGallery urls={b.urls} alt={(i) => `${b.alt}, photo ${i + 1}`} icon={b.icon} empty={b.empty} inset={0} credit={b.credit} onCredit={b.go ? () => run.open(b.go!) : undefined} />;
+    case 'gallery': return <PhotoGallery urls={b.urls} alt={(i) => `${b.alt}, photo ${i + 1}`} icon={b.icon} empty={b.empty} inset={0} credit={b.credit} onCredit={b.go ? () => run.open(b.go!) : undefined} about={run.about} />;
     case 'month': return <View style={{ gap: space.xs }}><MonthDays label={b.label} from="" min={torontoToday()} taken={b.taken} /><P quiet>{b.note}</P></View>;
     case 'steps': return <StepList items={b.items} />;
     case 'share': return <ShareButton label={b.label} title={b.title} url={b.url} />;

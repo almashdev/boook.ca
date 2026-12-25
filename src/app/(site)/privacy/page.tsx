@@ -9,12 +9,14 @@ export const metadata = meta({ title: 'Privacy Policy for BOOOK', path: '/privac
 export default async function Page() {
   const s = await settings();
   return (
-    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated December 24, 2026. How BOOOK collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
+    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated December 25, 2026. How BOOOK collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
       <h2>What we collect</h2>
       <ul>
         <li>What you give us: your name, email, phone, the dates and guests of a request, messages, and for owners the details of the property or vehicle.</li>
         <li>Photo ID for a stay, so we know who is staying. It is seen only by the team members who approve it and deleted after the stay, unless a charge is still open.</li>
         <li>Payments: your card is handled by our payment processor; we receive a confirmation, the card brand and its last four digits, never the full number.</li>
+        <li>A form you start and do not send: the name, email or phone you typed, so our team can help you finish. Nothing else you type is kept until you send it. We email you about it once at most. It is not kept when you choose only what is needed in the cookie notice or your browser sends Global Privacy Control. We delete it after {s.lead_keep_days} days; the note our team makes to contact you is kept like any other enquiry, until you ask us to delete it.</li>
+        <li>Your mobile number, when you give it to see more photos of a place. We call or text about what you looked at. Offers by text come only if you tick the box, and you can reply STOP at any time.</li>
         <li>How you use the site: the pages you view and the forms you start, measured by our own analytics on our own server. We use no advertising trackers.</li>
         <li>The area a visit comes from: about a town, worked out from the network connection, so our team can see on a map where visits come from. We keep it for 8 days, never the network address.</li>
         <li>If you accept all cookies: where you click and how far you scroll on our public pages, and for some visits a copy of the page that hides anything you type, emails and phone numbers. Our team uses it to fix pages that confuse people and may view the page you have open to help you. Account, booking, payment, sign-in and form pages are never recorded. While you are signed in, we keep only your clicks and scrolling on public pages: no copy of the page, and nobody views it live. It is deleted after {s.lens_keep_days} days.</li>

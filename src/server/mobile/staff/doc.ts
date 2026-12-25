@@ -65,7 +65,7 @@ export const list = (empty: string, items: Item[]): Block => ({ t: 'list', empty
 export const form = (fields: Field[], act: Act, title?: string): Block => ({ t: 'form', ...(title ? { title } : {}), fields, act });
 export const acts = (...items: Array<Act | null | false | undefined>): Block => ({ t: 'acts', items: items.filter(Boolean) as Act[] });
 export const f = (name: string, label: string, kind: FieldKind = 'text', o: Partial<Field> = {}): Field => ({ name, label, kind, ...o });
-export const opts = (...pairs: Array<string | [string, string]>): Opt[] => pairs.map((x) => (typeof x === 'string' ? { value: x, label: words(x) } : { value: x[0], label: x[1] }));
+export const opts = (...pairs: Array<string | readonly [string, string]>): Opt[] => pairs.map((x) => (typeof x === 'string' ? { value: x, label: words(x) } : { value: x[0], label: x[1] }));
 export const ok = (path: string) => `/staff/${path}`.replace(/\/+$/, '');
 /** A block with every date its people read in words ("Jan 3 to 6, 2027"). Field values, ids and links keep the stored form. */
 export function inWords(b: Block): Block {

@@ -43,7 +43,7 @@ const future = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString(
 let server: ChildProcess | null = null;
 let hubClose: (() => Promise<void>) | null = null;
 let feed: Server | null = null;
-const FEED_PORT = PORT + 400;
+const FEED_PORT = Number(process.env.SMOKE_FEED_PORT ?? PORT + 400);
 // the central feeds (careers roles and the shared phone line) as almash.ca would serve them
 const feedState: { line: string | null; up: boolean; ics: string; cars: Array<Record<string, unknown>>; fleet: Array<[string, number]> } = { line: null, up: true, ics: '', cars: [], fleet: [['Sample Sedan', 81], ['Sample Wagon', 92]] };
 async function main() {
@@ -644,6 +644,31 @@ async function main() {
   sql(`insert into app.supply_file_gone (storage_key) values ('supply/smoke/gone.jpg')`);
   const purge = await (await fetch(`${BASE}/api/tick?job=supply-photos`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ ok: boolean }> };
   check('the files of dropped listing photos are deleted', purge.ran[0]?.ok === true && sql(`select count(*) from app.supply_file_gone where storage_key = 'supply/smoke/gone.jpg'`) === '0', JSON.stringify(purge));
+  // ---- forms not sent and the phone box (REQ-123): one lead, one email in all, and staff see it
+  const leadPost = (mark: string, o: Record<string, unknown>) => fetch(`${BASE}/api/leads`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.123', 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36' }, body: JSON.stringify({ mark, ...o }) });
+  const leadTick = async () => { const r = await (await fetch(`${BASE}/api/tick?job=leads`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ ok: boolean }> }; return r.ran[0]?.ok === true; };
+  const older = (min: number) => sql(`update app.lead_capture set created_at = created_at - interval '${min} minutes', typed_at = typed_at - interval '${min} minutes' where sent_at is null`);
+  const leadsOf = (e: string) => sql(`select count(*) || '|' || coalesce(min(source), '') from app.lead where email = '${e}' and merged_into is null`), finishTo = (e: string) => sql(`select count(*) from app.notification_outbox where template = 'finish_request' and to_address = '${e}'`);
+  const una = randomUUID(), typed123 = await leadPost(una, { op: 'typed', form: 'contact', about: '/contact', name: 'Una Unsent', email: 'una123@example.test' });
+  await leadPost(una, { op: 'typed', form: 'contact', about: '/contact', name: 'Una Unsent', email: 'una123@example.test', phone: '+1 555 010 1231' });
+  const sentMark = randomUUID(); await leadPost(sentMark, { op: 'typed', form: 'contact', about: '/contact', email: 'sent123@example.test' }); await leadPost(sentMark, { op: 'sent', form: 'contact' });
+  sql(`select app.unsubscribe('never123@example.test')`); await leadPost(randomUUID(), { op: 'typed', form: 'contact', about: '/contact', email: 'never123@example.test' });
+  older(11); const lead1 = await leadTick(), lead2 = await leadTick();
+  check('leads: a form typed and not sent becomes one lead', typed123.status === 204 && lead1 && lead2 && leadsOf('una123@example.test') === '1|unfinished_form', `${typed123.status} ${leadsOf('una123@example.test')}`);
+  check('leads: a form that was sent leaves no second lead', leadsOf('sent123@example.test') === '0|', leadsOf('sent123@example.test'));
+  older(60); await leadTick(); older(60); await leadTick();
+  check('leads: one email in all, and none to a person who unsubscribed', finishTo('una123@example.test') === '1' && finishTo('never123@example.test') === '0' && finishTo('sent123@example.test') === '0' && leadsOf('never123@example.test') === '1|unfinished_form', `${finishTo('una123@example.test')} ${finishTo('never123@example.test')}`);
+  const box = randomUUID(), badPhone = await leadPost(box, { op: 'phone', kind: 'photos', phone: '12', about: '/book/smoke-loft-one' }), okPhone = await leadPost(box, { op: 'phone', kind: 'photos', phone: '(555) 010-1232', about: '/book/smoke-loft-one', offers: false });
+  check('leads: a number in the phone box is a lead at once, a wrong one is refused in words', badPhone.status === 400 && !!((await badPhone.json()) as { message?: string }).message && okPhone.status === 200 && sql(`select count(*) from app.lead where source = 'phone_box' and phone = '+15550101232'`) === '1', `${badPhone.status} ${okPhone.status}`);
+  await leadPost(box, { op: 'count', kind: 'photos', e: 'shown' });
+  const skips = await leadPost(randomUUID(), { op: 'count', kind: 'photos', e: 'skipped' });
+  check('leads: skip is counted and makes no lead', skips.status === 204 && sql(`select skipped from app.lead_box_day`) === '1' && sql(`select count(*) from app.lead where source = 'phone_box'`) === '1');
+  const appLead = await fetch(`${BASE}/api/m/v1/leads`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.124' }, body: JSON.stringify({ mark: randomUUID(), op: 'phone', kind: 'photos', phone: '5550101233', about: '/book/smoke-loft-one' }) }), appBad = await fetch(`${BASE}/api/m/v1/leads`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.124' }, body: JSON.stringify({ mark: randomUUID(), op: 'phone', kind: 'photos', phone: '12' }) });
+  check('leads: the app sends the same, a wrong number is refused', appLead.status === 200 && appBad.status === 400 && sql(`select count(*) from app.lead where source = 'phone_box' and phone = '+15550101233'`) === '1', `${appLead.status} ${await appLead.text()} ${appBad.status}`);
+  check('leads: a post from another site is refused', (await fetch(`${BASE}/api/leads`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://other.example.test' }, body: JSON.stringify({ mark: box, op: 'typed', form: 'contact', email: 'evil123@example.test' }) })).status >= 400 && leadsOf('evil123@example.test') === '0|');
+  const unaId = sql(`select id from app.lead where email = 'una123@example.test'`), leadDesk = { headers: { cookie: `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: sql(`select id from app.staff where email = 'guest_support.widgets@example.test'`), role: 'guest_support', functions: [], aal: 'aal2', sfa: Math.floor(Date.now() / 1000), mv: 1 }), sessionSecret)}` } },
+    leadList = await (await get('/staff/leads', leadDesk)).text(), leadPage = await (await get(`/staff/leads/${unaId}`, leadDesk)).text();
+  check('leads: the staff list and the lead page say what happened', leadList.includes('Una Unsent') && leadList.includes('Free to take') && leadList.includes('data-testid="box-report"') && leadPage.includes('data-testid="typed"') && leadPage.includes('una123@example.test') && leadPage.includes('Take this lead'));
   const watch = await (await fetch(`${BASE}/api/tick?job=fleet-watch`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ ok: boolean }> };
   check('cars: the watch agrees that the pages show the feed', watch.ran[0]?.ok === true, JSON.stringify(watch));
   const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],

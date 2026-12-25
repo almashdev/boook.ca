@@ -68,7 +68,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
         <nav aria-label="Breadcrumb" className="text-sm text-gray-600 mb-6"><Link href="/" className="hover:text-[#0A0A0A]">Home</Link> / <Link href="/book" className="hover:text-[#0A0A0A]">Book</Link> / <span className="text-[#0A0A0A]">{l.title}</span></nav>
         {l.is_sample && <p className="mb-6 bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-4 text-sm"><strong>Sample listing.</strong> This shows the kind of listing we arrange, with a stock photo. Ask about it and we match you with a real one like it.</p>}
         <div className="grid lg:grid-cols-[1.4fr_1fr] gap-10">
-          <div>
+          <div className="min-w-0">
             <Gallery images={l.images} alt={l.is_sample ? `${l.title}, sample photo` : l.title} />
             <h1 className="text-3xl md:text-4xl font-bold text-[#0A0A0A] mb-2">{l.title}</h1>
             <p className="text-gray-600 mb-4">{l.location}</p>

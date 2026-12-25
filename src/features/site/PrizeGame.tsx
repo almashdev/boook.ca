@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useState } from "react"
+import { CaptureForm, captureSent } from "@almash/kit/leads/capture"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { sendForm } from "@/features/site/SiteContext"
 import { track } from "@/features/site/Beacon"
@@ -80,7 +81,7 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
     setBusy(true); setError("")
     const r = await sendForm({ form: "game_claim", name: f.name, email: f.email, consent_marketing: f.consent, detail: { play_id: play!.play_id, game } })
     setBusy(false)
-    if (r.ok) { setCode(String(r.data.code ?? "")); setStage("claimed"); window.sessionStorage.setItem("bk-game", "1") } else setError(r.error)
+    if (r.ok) { captureSent("game_claim"); setCode(String(r.data.code ?? "")); setStage("claimed"); window.sessionStorage.setItem("bk-game", "1") } else setError(r.error)
   }
   if (stage === "hidden") return null
   const Game = COMPONENTS[game]
@@ -105,11 +106,12 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
           </Suspense></GameTheme>
         )}
         {stage === "won" && play && (
-          <form onSubmit={claim} className="bkg-form" noValidate>
+          <form onSubmit={claim} method="post" className="bkg-form" noValidate>
+            <CaptureForm form="game_claim" />
             <p className="bkg-prize">You won <strong>{play.prize.label}</strong></p>
             <p className="bkg-fine">Tell us where to send your code.</p>
-            <label className="bkg-field">First name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="given-name" /></label>
-            <label className="bkg-field">Email<input id="pg-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" /></label>
+            <label className="bkg-field">First name<input name="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="given-name" /></label>
+            <label className="bkg-field">Email<input id="pg-email" name="email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" /></label>
             <AppleRelayNote inputId="pg-email" className="bkg-note" />
             <label className="bkg-check"><input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} /> Send me BOOOK offers by email. Unsubscribe any time.</label>
             {error && <p role="alert" className="bkg-err">{error}</p>}

@@ -19,7 +19,7 @@ const Logo = ({ onClick }: { onClick?: () => void }) => (
     <span>BOO</span><span className="text-[#C9A84C]">O</span><span>K</span>
   </Link>
 )
-const SavedLink = () => <Link href="/saved" aria-label="Saved places" title="Saved places" className="flex items-center justify-center w-11 h-11 text-white"><Heart className="w-5 h-5" aria-hidden="true" /></Link>
+const SavedLink = () => <Link href="/saved" aria-label="Saved places" title="Saved places" className="flex items-center justify-center w-[44px] h-[44px] text-white"><Heart className="w-5 h-5" aria-hidden="true" /></Link>
 
 export function Navbar() {
   const menu = useRef<HTMLDialogElement>(null)
@@ -34,13 +34,13 @@ export function Navbar() {
         <div className="flex items-center gap-1 text-white bk-search">
           <SiteSearch brand="BOOOK" groups={GROUPS} navigate={(h) => router.push(h)} placeholder="A place, a city, a question" hint="Try Toronto, parking or deposit." />
           <SavedLink />
-          <button type="button" onClick={() => menu.current?.showModal()} className="lg:hidden flex items-center justify-center w-11 h-11 text-white" aria-label="Open menu" aria-haspopup="dialog" data-testid="menu-button"><Menu className="w-6 h-6" /></button>
+          <button type="button" onClick={() => menu.current?.showModal()} className="lg:hidden flex items-center justify-center w-[44px] h-[44px] text-white" aria-label="Open menu" aria-haspopup="dialog" data-testid="menu-button"><Menu className="w-6 h-6" /></button>
         </div>
       </nav>
       <dialog ref={menu} aria-label="Menu" className="bk-menu bg-[#0A0A0A] text-white">
         <div className="flex items-center justify-between px-4 sm:px-6 h-16 border-b border-white/10">
           <Logo onClick={close} />
-          <button type="button" onClick={close} className="flex items-center justify-center w-11 h-11 text-white" aria-label="Close menu"><X className="w-6 h-6" /></button>
+          <button type="button" onClick={close} className="flex items-center justify-center w-[44px] h-[44px] text-white" aria-label="Close menu"><X className="w-6 h-6" /></button>
         </div>
         <div className="px-6 py-6 overflow-y-auto" style={menuVars}><SiteMenu items={MENU} variant="stack" onNavigate={close} /></div>
       </dialog>

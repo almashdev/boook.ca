@@ -95,6 +95,7 @@
   {"code": "owner_fix_details", "to": "owner", "category": "transactional", "when": "Staff send the owner the details to fix on their account (data checks, once a day at most)"},
   {"code": "guest_fix_details", "to": "guest", "category": "transactional", "when": "Staff send the guest the details to fix before their stay (data checks, once a day at most)"},
   {"code": "dates_open", "to": "customer", "category": "transactional", "when": "Nights a visitor asked to be told about are free again (one email, with a one-click stop)"},
+  {"code": "finish_request", "to": "customer", "category": "marketing", "when": "A form typed and not sent for an hour (one email in all to a person, with one-click unsubscribe; never to someone who unsubscribed)"},
   {"code": "supply_invite", "to": "business", "category": "marketing", "when": "Invitation to claim the free page of a business found in open map data (off until an Admin turns it on; one per address, daily cap, own sending address)"},
   {"code": "supply_ask_open", "to": "business", "category": "marketing", "when": "A visitor asks a business with no account yet for dates (only when emails to businesses are on)"},
   {"code": "supply_ask", "to": "business", "category": "transactional", "when": "A visitor asks a business with an account for dates"},

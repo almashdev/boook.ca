@@ -134,7 +134,7 @@ function PropertyEstimate() {
   const contact = `/contact?${new URLSearchParams({ role: "Property Owner", city, message: `I would like an estimate for my ${propType} in ${city}. I tried ${fmt(nightlyRate)} a night at ${occupancy}% occupancy.` })}`
 
   return (
-    <div className="grid md:grid-cols-2 gap-12">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
       {/* Inputs */}
       <div className="flex flex-col gap-6">
         <div>

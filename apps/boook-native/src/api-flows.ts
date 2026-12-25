@@ -6,7 +6,7 @@ import { query, seg, type Answer } from '@almash/kit/native-app/api-core';
 type Client = { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: string, body?: unknown) => Promise<Answer<T>> };
 
 export type PriceUnit = 'night' | 'day' | 'evening' | 'person' | 'half-day' | 'hour';
-export interface SiteFacts { contact_email: string; phone: string | null; reply_promise: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>; categories: Array<{ id: string; label: string }>; brand: string }
+export interface SiteFacts { contact_email: string; phone: string | null; reply_promise: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>; categories: Array<{ id: string; label: string }>; brand: string; phone_box: { photos: boolean; free: number; skip: boolean } }
 export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number; images: string[]; available: boolean; is_sample: boolean; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[]; min_nights?: number }
 /** A card of the list. With `url` it opens there: a car on CarmaCars.ca, or a local business's own page. */
 export interface ListCard extends Omit<Card, 'price_cents'> { price_cents: number | null; url?: string; cta?: string; kind?: string; credit?: string; example?: string }
@@ -46,6 +46,7 @@ export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknow
     savedCards: (slugs: string[]) => c.get<{ cards: Card[] }>(`/saved${query({ s: slugs.join(',') })}`),
     saveOnAccount: (b: { add?: string[]; remove?: string[] }) => c.post<{ slugs: string[] }>('/saved', b),
     send: (form: FormId, body: Record<string, unknown>): Promise<Answer<Sent>> => (sendForm ?? c.post)(`/forms/${form}`, body) as Promise<Answer<Sent>>,
+    lead: (b: Record<string, unknown>) => c.post<Record<string, never>>('/leads', b),
     request: (token: string) => c.get<RequestView>(`/requests/${seg(token)}`),
     offer: (token: string, pay?: 'etransfer') => c.get<Offer>(`/offers/${seg(token)}${query({ pay })}`),
     sign: (token: string, s: Signing) => c.post<{ signed: true; pay: PayStep }>(`/offers/${seg(token)}/sign`, s),

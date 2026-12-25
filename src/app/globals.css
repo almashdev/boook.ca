@@ -7,11 +7,15 @@
 @import '@almash/kit/ui/pill.css';
 @import '@almash/kit/site-menu/site-menu.css';
 @import '@almash/kit/browse/browse.css';
+@import '@almash/kit/leads/leads.css';
 @import '@almash/kit/ui/button-motion.css';
 @import '@almash/kit/ui/float.css';
 @import '@almash/kit/seo-viz/viz.css';
 
 @custom-variant dark (&:is(.dark *));
+
+/* the phone box (kit leads): black, gold, square corners */
+.akpb { --akpb-radius: 0; --akpb-field: 0; --akpb-button: 0; --akpb-ink: #0A0A0A; --akpb-soft: #F5F3F0; --akpb-line: #767676; --akpb-accent: #C9A84C; --akpb-on-accent: #0A0A0A; --akpb-muted: #5C5C5C; --akpb-focus: #0A0A0A; }
 
 :root {
   /* BOOOK Brand Colors */
@@ -220,12 +224,12 @@ input[type='file']::file-selector-button { margin-right: .75rem; padding: .5rem 
 }
 
 /* The public header's menu and search button, and the home hero (navbar.tsx, HeroSection.tsx). */
-.bk-menu { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; width: 100vw; max-width: none !important; height: 100dvh; max-height: none; flex-direction: column; }
+.bk-menu { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; width: 100vw; max-width: none !important; height: 100vh; height: 100dvh; max-height: none; flex-direction: column; }
 .bk-menu[open] { display: flex; }
 .bk-search .aksr-btn { min-height: 44px; min-width: 44px; justify-content: center; background: transparent; color: #fff; border-color: rgb(255 255 255 / 0.3); }
 @media (max-width: 63.99rem) { .bk-search .aksr-btn { border-color: transparent; } .bk-search :is(.aksr-btn__label, .aksr-btn__kbd) { display: none; } }
-.bk-hero { height: 160dvh; background: #0A0A0A; }
-.bk-hero__pin { position: sticky; top: 0; height: 100dvh; min-height: 34rem; overflow: hidden; padding: 4.5rem 1.25rem 7rem; display: flex; flex-direction: column; justify-content: center; gap: clamp(0.5rem, 3dvh, 2rem); }
+.bk-hero { height: 160vh; height: 160dvh; background: #0A0A0A; }
+.bk-hero__pin { position: sticky; top: 0; height: 100vh; height: 100dvh; min-height: 34rem; overflow: hidden; padding: 4.5rem 1.25rem 7rem; display: flex; flex-direction: column; justify-content: center; gap: clamp(0.5rem, 3dvh, 2rem); }
 .bk-hero__words { --slot: clamp(3.25rem, 9vw, 7.5rem); position: relative; color: #fff; font-weight: 700; line-height: 1; font-size: clamp(2.25rem, 6vw, 5.5rem); }
 .bk-hero__line { display: flex; flex-direction: column; gap: 0.25rem; transition: opacity 250ms ease; }
 .bk-hero__reel { display: block; height: calc(var(--slot) * 3); overflow: hidden; font-size: 1.25em; }
@@ -247,6 +251,14 @@ input[type='file']::file-selector-button { margin-right: .75rem; padding: .5rem 
 }
 @media (prefers-reduced-motion: reduce) { .bk-hero { height: auto; } .bk-hero__track, .bk-hero__name, .bk-hero__line, .bk-hero__track > span { transition: none; } }
 html[data-motion="reduced"] .bk-hero { height: auto; }
+/* A short window (a phone on its side, a small phone, large text): the page scrolls past the words and the search, nothing covers anything. */
+@media (max-height: 40rem) {
+  .bk-hero { height: auto; }
+  .bk-hero__pin { position: relative; height: auto; min-height: 100vh; min-height: 100dvh; padding: 5.5rem 1.25rem 5rem; }
+  .bk-hero__words { --slot: clamp(3rem, 7vw, 4.5rem); font-size: clamp(1.9rem, 5vw, 3.25rem); }
+  .bk-hero__reel { height: var(--slot); } .bk-hero__track { margin-top: calc(var(--slot) * -1); }
+}
+.bk-hero__search :is(input, select, button):focus-visible { outline: 3px solid #C9A84C; outline-offset: 2px; }
 
 /* A place's page: the photo strip, and the bar with the price that stays at the foot of a phone (RequestForm.tsx). The bar
    gives way to the cookie bar and to an open dialog; the corner buttons sit above it. */

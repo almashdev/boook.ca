@@ -3,7 +3,7 @@
     "name": "BOOOK",
     "slug": "boook",
     "scheme": "boook",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "../boook/assets/icon-only.png",
     "userInterfaceStyle": "automatic",
@@ -1725,6 +1725,17 @@
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [
+      [
+        "@almash/kit/native-app/glance-plugin",
+        {
+          "name": "BOOOK",
+          "description": "Your next stay and what needs you.",
+          "symbol": "bed.double.fill",
+          "brand": "#C9A84C",
+          "back": "#1A1917"
+        }
+      ],
+      "expo-quick-actions",
       "./plugins/with-firebase-manifest-merge.js",
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",

@@ -7,6 +7,11 @@ const say = (v: boolean) => { if (v === offline) return; offline = v; for (const
 export const isOffline = () => offline;
 export function onOffline(l: Listener): () => void { listeners.add(l); return () => { listeners.delete(l); }; }
 
+type Sent = (url: string, body: unknown) => void;
+const sentTo = new Set<Sent>();
+/** Told after a write the site took (the widget and the card follow it, src/glance.ts). */
+export function onSent(l: Sent): () => void { sentTo.add(l); return () => { sentTo.delete(l); }; }
+
 /** Photos may take a while on a weak signal; everything else answers in 25 seconds or counts as no connection. */
 export const waitFor = (body: unknown): number => (typeof body === 'string' || body == null ? 25_000 : 180_000);
 
@@ -16,6 +21,7 @@ export async function netFetch(url: string, init: { method?: string; headers?: R
   try {
     const r = await f(url, { ...(init as RequestInit), signal: stop.signal });
     say(false);
+    if (init.method === 'POST' && r.ok) for (const l of sentTo) l(url, init.body);
     return r;
   } catch (e) { say(true); throw e; } finally { clearTimeout(t); }
 }

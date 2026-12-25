@@ -24,7 +24,7 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
       <Screen ask={{ title: `${dollars(l.price_cents)} / ${unitLabel(l.price_unit)}`, sub: 'Pick your dates', label: l.is_sample ? 'Ask about it' : 'Ask for dates' }}>
         {l.is_sample ? <Callout title="Sample listing." text="This shows the kind of listing we arrange, with a stock photo. Ask about it and we match you with a real one like it." /> : null}
         {l.images.length > 0 ? (
-          <PhotoGallery urls={l.images} alt={(i) => (i ? `${l.title}, photo ${i + 1}` : l.is_sample ? `${l.title}, sample photo` : l.title)} />) : null}
+          <PhotoGallery urls={l.images} alt={(i) => (i ? `${l.title}, photo ${i + 1}` : l.is_sample ? `${l.title}, sample photo` : l.title)} about={`/book/${l.slug}`} />) : null}
         <H1>{l.title}</H1>
         <P quiet>{l.location}</P>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}><Heart slug={l.slug} title={l.title} words />

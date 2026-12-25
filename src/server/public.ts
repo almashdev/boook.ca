@@ -20,11 +20,13 @@ export interface Settings {
   cancellation_tiers: Array<{ days_before: number; refund_pct: number }>; owner_cleaning_fee_to: string;
   deposit_rule: string | null; cancellation_rule: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>;
   calculator: { property: Record<string, number> }; categories: Array<{ id: string; label: string }>;
-  samples_visible: boolean; game_enabled: boolean; game_code_days: number; game_trigger_seconds: number; game_kinds: string[];
+  samples_visible: boolean; phone_box: { photos: boolean; free: number; skip: boolean }; game_enabled: boolean; game_code_days: number; game_trigger_seconds: number; game_kinds: string[];
   /** The Interac e-Transfer email an offer shows while card payments are off (0058). */
   etransfer_email: string;
   /** Days Lens keeps clicks and page copies (app.lens_setting, 0085), for the privacy page. */
   lens_keep_days: number;
+  /** Days a contact typed into an unsent form is kept (setting leads_unsent), for the privacy page. */
+  lead_keep_days: number;
 }
 export interface SeoPage { type: { id: string; label: string; plural: string }; place: { id: string; kind: 'city' | 'area'; name: string; city_id: string; city: string; region: string };
   length: 'monthly' | null; count: number; facts: Array<[string, string]>; properties: Listing[]; lastmod: string; indexable: boolean; path: string }
@@ -32,7 +34,7 @@ export interface SeoPage { type: { id: string; label: string; plural: string }; 
 const shared = <T>(key: string, load: () => Promise<T>): Promise<T> => cached(key, load);
 
 const FALLBACK: Settings = { brand_name: 'BOOOK', contact_email: 'hello@boook.ca', phone_e164: null, reply_promise: null, check_in_time: '16:00', check_out_time: '11:00', cancellation_tiers: [], owner_cleaning_fee_to: 'boook', deposit_rule: null, cancellation_rule: null,
-  fee_tiers: [], calculator: { property: {} }, categories: [], samples_visible: false, game_enabled: false, game_code_days: 7, game_trigger_seconds: 15, game_kinds: [], etransfer_email: '', lens_keep_days: 30 };
+  fee_tiers: [], calculator: { property: {} }, categories: [], samples_visible: false, phone_box: { photos: false, free: 4, skip: true }, game_enabled: false, game_code_days: 7, game_trigger_seconds: 15, game_kinds: [], etransfer_email: '', lens_keep_days: 30, lead_keep_days: 180 };
 export const settings = (): Promise<Settings> => shared('settings', async () => ({ ...FALLBACK, ...(await rpc<Partial<Settings>>('public_settings')) })).catch(() => FALLBACK);
 // Only real listings (owner, Dec 24): the samples that filled the early site are on no page, whatever the old setting says. Their rows and
 // any request made about one are kept.

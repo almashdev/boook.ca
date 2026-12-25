@@ -3,7 +3,9 @@
 Source: this repo's email catalogue plus the kit investor emails. Reference: the CarmaCars alert matrix. Email goes through the notification outbox (Amazon SES).
 
 - Portals: public site, guest account, owner portal, partners, staff, admin, investor, native app
-- Push: FCM (src/server/push.ts)
+- Push: FCM (src/server/push.ts), for guests and owners. Staff, partners and investors have none
+- Widget, Lock Screen and Dynamic Island card: db/migrations/0174_glance.sql, src/features/mobile/glance-view.ts
+- What each event shows on a phone and the page a tap opens: map.json, checked by `npm run check:notifications`
 - SMS: text_outbox through the hub gateway (src/integrations/hub-text; app.notice_add)
 - In-app: account notifications page; no rule table
 
@@ -116,6 +118,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `balance_overdue` | guest | transactional | A stay still has money left to pay after the reminder hours: a part payment, a change or added nights | yes |
 | `owner_fix_details` | owner | transactional | Staff send the owner the details to fix on their account (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `guest_fix_details` | guest | transactional | Staff send the guest the details to fix before their stay (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
+| `finish_request` | customer | marketing | A form typed and not sent for an hour: one email in all to a person, with one-click unsubscribe; never to someone who unsubscribed | yes |
 | `dates_open` | customer | transactional | Nights a visitor asked to be told about are free again: one email, one-click stop; a signed-in guest also gets the update in the account ("Rewards and news" choice) | yes (db/migrations/0142_saved_places_dates_open.sql, tick job dates-open) |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |

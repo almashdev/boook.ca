@@ -7,9 +7,9 @@
       "title": "Leads",
       "scenes": [
         {
-          "caption": "Leads lists every form, prize claim and missed call. Numbers are masked in lists; open the lead to see them.",
+          "caption": "Leads lists every form, also one started and not sent, phone numbers left on the photos, prize claims and missed calls. Numbers are masked in lists; open the lead to see them.",
           "points": [
-            "Take or assign to make it yours",
+            "Press Take the next free lead, or Take this lead on its page","After each call press Save what happened: a next try reminds you",
             "A colleague has it open: check first"
           ]
         },

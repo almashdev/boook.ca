@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { Button, Card, Field, H2, Note, P, success, useTheme } from '../../ui';
 import { space, type } from '../../theme';
 import type { Quote, Sent } from '../../api-flows';
+import { captureSent, captureTyped } from './leads';
 import { flows, useGo } from './flowsApi';
 import { RangeDays, Fact, Pills, Tick } from './parts';
 import { DatesOpen } from './DatesOpen';
@@ -25,6 +26,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
   const [quote, setQuote] = useState<{ key: string; q: Quote } | null>(null);
   const [quoteNote, setQuoteNote] = useState('');
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const left = () => captureTyped('stay_request', f, `/book/${listing.slug}`);
   const nights = nightsBetween(f.check_in, f.check_out);
   const total = estimateCents(listing.price_cents, listing.price_unit, nights, f.guests);
   const clash = !!f.check_in && !!f.check_out && (listing.taken ?? []).some(([a, b]) => nightsOverlap(f.check_in, f.check_out, a, b));
@@ -46,7 +48,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
     const r = await flows.send('stay_request', { listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message,
       consent_marketing: f.consent, ...(priced?.instant_book ? { how } : {}), detail: f.heard ? { heard: f.heard } : {}, path: `/book/${listing.slug}` });
     setBusy(false);
-    if (r.ok) { setSent(r.data); success(); } else setError(r.code === 'offline' ? 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.' : r.error);
+    if (r.ok) { captureSent('stay_request'); setSent(r.data); success(); } else setError(r.code === 'offline' ? 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.' : r.error);
   }
 
   if (sent) return (
@@ -91,10 +93,10 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>{dollars(total)}</Text>
           </View>
         </Card>)}
-      <Field label="Full Name *" value={f.name} onChangeText={(t) => set('name', t)} autoComplete="name" textContentType="name" autoCapitalize="words" />
-      <Field label="Email *" value={f.email} onChangeText={(t) => set('email', t)} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" />
+      <Field label="Full Name *" value={f.name} onChangeText={(t) => set('name', t)} onBlur={left} autoComplete="name" textContentType="name" autoCapitalize="words" />
+      <Field label="Email *" value={f.email} onChangeText={(t) => set('email', t)} onBlur={left} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" />
       {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
-      <Field label="Phone" value={f.phone} onChangeText={(t) => set('phone', t)} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+      <Field label="Phone" value={f.phone} onChangeText={(t) => set('phone', t)} onBlur={left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       <Field label="Message (optional)" value={f.message} onChangeText={(t) => set('message', t)} multiline numberOfLines={3} placeholder="Purpose of the stay, arrival time, a prize code..." style={{ minHeight: 80, textAlignVertical: 'top' }} />
       <Pills label="How did you hear about us? (optional)" value={f.heard} onChange={(v) => set('heard', f.heard === v ? '' : v)} options={HEARD.map((x) => ({ value: x, label: x }))} />
       <Tick on={f.consent} onChange={(v) => set('consent', v)}>Email me BOOOK offers and new places. Optional. Unsubscribe with one click at any time.</Tick>

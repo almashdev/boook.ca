@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useKept } from "@almash/kit/forms/keep"
+import { CaptureForm, captureSent } from "@almash/kit/leads/capture"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { LineButtons, sendForm, useSite } from "@/features/site/SiteContext"
 
@@ -26,7 +27,7 @@ export default function ContactPage({ prefill = {} }: { prefill?: { role?: strin
     setStatus("loading")
     const r = await sendForm({ form: "contact", name: formData.fullName, email: formData.email, phone: formData.phone, role: ROLES[formData.userType] ?? "",
       market: formData.city, message: formData.message, consent_marketing: false })
-    if (r.ok) { forget(); setStatus("success") }
+    if (r.ok) { captureSent("contact"); forget(); setStatus("success") }
     else { setProblem(r.error); setStatus("error") }
   }
 
@@ -65,11 +66,13 @@ export default function ContactPage({ prefill = {} }: { prefill?: { role?: strin
                   <p className="text-gray-600">{replyPromise ? `${replyPromise}.` : "We reply by email."}</p>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                <form onSubmit={handleSubmit} method="post" className="flex flex-col gap-5">
+                  <CaptureForm form="contact" />
                   <div>
                     <label htmlFor="ct-name" className="block text-sm font-medium text-[#0A0A0A] mb-1">Full Name</label>
                     <input
                       id="ct-name"
+                      name="name"
                       autoComplete="name"
                       required
                       value={formData.fullName}
@@ -83,6 +86,7 @@ export default function ContactPage({ prefill = {} }: { prefill?: { role?: strin
                     <input
                       autoComplete="email"
                       id="ct-email"
+                      name="email"
                       type="email"
                       required
                       value={formData.email}
@@ -96,6 +100,7 @@ export default function ContactPage({ prefill = {} }: { prefill?: { role?: strin
                     <label htmlFor="ct-phone" className="block text-sm font-medium text-[#0A0A0A] mb-1">Phone</label>
                     <input
                       id="ct-phone"
+                      name="phone"
                       autoComplete="tel"
                       type="tel"
                       value={formData.phone}
