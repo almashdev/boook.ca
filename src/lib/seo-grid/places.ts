@@ -6,7 +6,9 @@ import path from 'node:path';
 import { GTA } from './defs.ts';
 import { loadWorldPlaces, type WorldPlace } from '@almash/kit/world-places';
 
-export type Place = WorldPlace & { regionName: string; countryName: string; parent: string | null };
+export type Place = WorldPlace & { regionName: string; countryName: string; parent: string | null;
+  /** set when another place of the province has the same name: the nearest larger city, so each page says which one it is about */
+  near?: string };
 /** How many places the grid serves: Canada, its provinces and the cities that matter most. */
 export const GRID_PLACES = 2600;
 export interface PlaceIndex {
@@ -77,11 +79,23 @@ export function placeIndex(): PlaceIndex {
       return found.sort((a, b) => a.km - b.km || (a.name < b.name ? -1 : 1)).slice(0, n);
     }
   };
-  for (const p of core) if ((p.feature === 'city' || p.feature === 'neighbourhood') && p.population !== null && index.nearby(p, 3).length + index.around(p, 3).length >= 3) index.local.add(p.slug);
+  // Quebec has three places called Saint-Isidore: each is told apart by the larger city it is near. A second entry within
+  // 10 km is the same town, listed twice by the source: only the larger one is indexed.
+  const named = new Map<string, Place[]>();
+  for (const p of core) if (p.lat !== null && p.lng !== null) { const k = `${p.regionName}|${p.name}`; (named.get(k) ?? named.set(k, []).get(k)!).push(p); }
+  const said = new Set<string>(); // one city tells one place apart: a title may have room for the city only
+  for (const same of named.values()) if (same.length > 1) for (const p of same) {
+    if (same.some((q) => q !== p && km(p, q) < 10 && (q.population ?? 0) > (p.population ?? 0))) { index.coreSet.delete(p.slug); continue; }
+    const by = all.filter((q) => q.lat !== null && q.name !== p.name && q.feature === 'city' && (q.population ?? 0) > Math.max(p.population ?? 0, 5000));
+    p.near = by.filter((q) => km(p, q) <= 80 && !said.has(q.name)).sort((x, y) => km(p, x) - km(p, y))[0]?.name;
+    if (p.near) said.add(p.near);
+  }
+  index.core = core.filter((p) => index.coreSet.has(p.slug));
+  for (const p of index.core) if ((p.feature === 'city' || p.feature === 'neighbourhood') && p.population !== null && index.nearby(p, 3).length + index.around(p, 3).length >= 3) index.local.add(p.slug);
   return (cache = index);
 }
 export const placeBySlug = (s: string): Place | null => placeIndex().bySlug.get(s) ?? null;
 /** The place an address of the grid is about: the last two parts of "/boats/pontoon/in/canada-ontario-barrie". */
 export const placeOf = (path: string): Place | null => { const slug = /\/in\/([^/]+)$/.exec(path)?.[1]; return slug ? placeBySlug(slug) : null; };
 /** The label of a place in running text: "Toronto, Ontario", "Ontario, Canada", "Canada". */
-export const placeLabel = (p: Place): string => (p.feature === 'country' ? p.name : p.feature === 'region' ? `${p.name}, ${p.countryName}` : `${p.name}, ${p.regionName || p.countryName}`);
+export const placeLabel = (p: Place): string => (p.feature === 'country' ? p.name : p.feature === 'region' ? `${p.name}, ${p.countryName}` : `${p.name}${p.near ? ` near ${p.near}` : ''}, ${p.regionName || p.countryName}`);

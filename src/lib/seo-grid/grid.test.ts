@@ -94,3 +94,16 @@ test('titles: unique, whole words, say rental on a stay, and nothing Boook does 
   }
   assert.ok(seen.size > 1000);
 });
+
+test('places with the same name do not share a title: the city nearby or the province says which one it is', () => {
+  const core = placeIndex().core.map((p) => p.slug); let pages = 0, shared = 0;
+  for (const b of ['/stays/apartment/4-bedroom', '/cars/cargo-van/hourly', '/car-models/dodge-grand-caravan/monthly', '/compare/car-models/bmw-x5-vs-chevrolet-silverado']) {
+    const seen = new Set<string>();
+    for (const p of core) { const r = get(`${b}/in/${p}`); if (!r?.index) continue; pages++; if (seen.has(r.page.title)) shared++; seen.add(r.page.title); assert.ok(r.page.title.length <= 60, r.page.title); }
+  }
+  assert.ok(pages > 8_000 && shared <= pages / 1000, `${shared} of ${pages}`);
+  const two = placeIndex().core.filter((p) => p.name === 'Sainte-Catherine'); assert.equal(two.length, 2); assert.equal(new Set(two.map((p) => p.near)).size, 2);
+  assert.match(get(`/car-models/ford-escape/in/${two[0]!.slug}`)!.page.title, /^Ford Escape rentals in Sainte-Catherine near /);
+  // the same town listed twice, a few km apart: only the larger entry is indexed
+  assert.equal(placeIndex().core.filter((p) => p.name === 'Red Lake').length, 1);
+});
