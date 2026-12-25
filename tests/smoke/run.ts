@@ -1,6 +1,7 @@
 // The smoke, contract, SEO and end-to-end run against the built server (the local stand-in for the CI steps after
 // `next build`): a fresh database, a fake hub, the real server on PORT, then every R1 acceptance item over HTTP.
 //   npm run build && npm run test:smoke
+import { ACTIONS } from '../../src/server/mobile/staff/actions.ts';
 import { signAirwallexWebhook } from '@almash/kit/payments';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -161,12 +162,30 @@ async function main() {
   const homeNow = bodies.get('/')!, five = ['car', 'boat', 'jet_ski', 'stay', 'chauffeur'];
   check('home: the bar and the search offer the five things and nothing Boook stopped doing', homeNow.includes('data-testid="kind-bar"') && five.every((k) => homeNow.includes(`href="/book?type=${k}"`) && homeNow.includes(`<option value="${k}"`)) && !/ticket|penthouse|villa|US market|Concierge|years|verified|hand-picked/i.test(visibleText(homeNow)));
   check('no removed address is in the sitemap', !/\/tickets|\/manage|\/rentals\/(villa|penthouse|mansion)/.test(bodies.get('/sitemap.xml')! + await (await get('/sitemaps/hubs.xml')).text()));
+  // the buttons follow the database: who may do what in src/server/mobile/staff/actions.ts equals need_role in app.d_<name>
+  const need = Object.fromEntries(sql(`select proname || '~' || (regexp_match(prosrc, 'need_role\\(([^)]*)\\)'))[1] from pg_proc where pronamespace = 'app'::regnamespace and proname like 'd\\_%' and prosrc like '%need_role(%'`).split('\n').map((l) => l.split('~') as [string, string]));
+  const differ = Object.values(ACTIONS).filter((a) => need[`d_${a.name}`] !== undefined && a.roles && [...new Set(['admin', ...need[`d_${a.name}`]!.matchAll(/'(\w+)'/g)].map((m) => (typeof m === 'string' ? m : m[1])))].sort().join() !== [...a.roles].sort().join()).map((a) => a.name);
+  check('every staff button shows to the roles the database lets press it', Object.keys(need).length > 50 && differ.length === 0, differ.join());
   // prize game
   const g = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', 'x-real-ip': '203.0.113.9', 'user-agent': 'smoke' }, body: JSON.stringify({ game: 'scratch' }) }); const gj = await g.json() as { play_id?: string; game?: string; games?: string[]; prize?: { label: string; short: string }; prizes?: unknown[] };
   check('prize game: the server draws a prize for the game asked for', g.status === 200 && !!gj.play_id && gj.game === 'scratch' && /off/.test(gj.prize?.label ?? '') && gj.prizes?.length === 3, JSON.stringify(gj).slice(0, 200));
   check('prize game: twelve games are on', gj.games?.length === 12);
   const claim = await post({ form: 'game_claim', name: 'Wynn', email: 'wynn@example.test', detail: { play_id: gj.play_id } }, { 'x-real-ip': '203.0.113.9', 'user-agent': 'smoke' });
   check('prize claim returns a code and queues the branded email', claim.status === 200 && /^BOOOK-/.test(((await claim.json()) as { code: string }).code) && sql(`select count(*) from app.notification_outbox where to_address = 'wynn@example.test' and subject like 'Your BOOOK prize%'`) === '1');
+  // the same games in the phone app: the same draw and claim, and only the visitor that played may claim
+  {
+    const phone = (path: string, b: unknown, agent = 'BOOOK app') => fetch(`${BASE}/api/m/v1${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.19', 'user-agent': agent }, body: JSON.stringify(b) });
+    const appFacts = (await (await get('/api/m/v1/flows/site')).json()) as { data: { game: { kinds: string[]; code_days: number } | null } };
+    const ag = (await (await phone('/game', { game: 'coin' })).json()) as { ok: boolean; data: { play_id: string; game: string; prize: { label: string } } }, again = (await (await phone('/game', { game: 'dice' })).json()) as typeof ag;
+    check('phone app: a prize game is drawn by the server, and a prize not yet claimed is shown again, not drawn again', appFacts.data.game?.kinds.length === 9 && ag.ok && ag.data.game === 'coin' && again.data.play_id === ag.data.play_id && again.data.prize.label === ag.data.prize.label);
+    const appClaim = (agent?: string) => phone('/forms/game_claim', { name: 'Wren', email: 'wren@example.test', detail: { play_id: ag.data.play_id, game: 'coin' } }, agent);
+    const other = await appClaim('another phone'), mine = await appClaim(), twice = await appClaim();
+    check('phone app: the claim gives a code once, to the phone that played', other.status === 422 && mine.status === 200 && /^BOOOK-/.test(((await mine.json()) as { data: { code: string } }).data.code) && twice.status === 422 && sql(`select count(*) from app.notification_outbox where to_address = 'wren@example.test' and subject like 'Your BOOOK prize%'`) === '1', `${other.status} ${mine.status} ${twice.status}`);
+    sql(`update app.setting set value = 'false' where key = 'game_enabled'`);
+    const closed = await phone('/game', {});
+    sql(`update app.setting set value = 'true' where key = 'game_enabled'`);
+    check('phone app: no play while the prize games are off', closed.status === 404);
+  }
   // beacon, tick, unsubscribe
   await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify({ k: 'page_view', path: '/book', ref: 'https://www.google.com/search?q=x' }) });
   const beacon = (body: unknown) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify(body) });
@@ -372,7 +391,8 @@ async function main() {
   const ownerSession = ownerCookie.split('=')[1]!;
   const prop = JSON.parse(sql(`select app.owner_property_add('${ownerSession}', '{"address":"5 Smoke Owner Lane Unit 2","city_id":"toronto","property_type":"condo"}')`)) as { id: string };
   sql(`select app.owner_property_save('${ownerSession}', '{"id":"${prop.id}","title":"Smoke Owner Condo","description":"A bright two bedroom condo with a long view of the lake, a full kitchen and a quiet desk.","bedrooms":"2","beds":"2","baths":"1","max_guests":"4","price":"210"}')`);
-  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
+  // a real picture: the app and the look on a Simulator show these (REQ-120)
+  const jpg = new Uint8Array(readFileSync(new URL('../../public/examples/cabin-2.jpg', import.meta.url)));
   const fd = new FormData(); fd.set('listing_id', prop.id); for (let i = 0; i < 5; i++) fd.append('photos', new Blob([jpg], { type: 'image/jpeg' }), `p${i}.jpg`);
   const up = await fetch(`${BASE}/api/owner/photo`, { method: 'POST', redirect: 'manual', headers: { cookie: ownerCookie, origin: BASE }, body: fd });
   check('the owner uploads photos: checked by their bytes and stored', up.status === 303 && (up.headers.get('location') ?? '').includes('ok=1') && sql(`select count(*) from app.listing_photo where listing_id = '${prop.id}'`) === '5', up.headers.get('location') ?? '');
@@ -452,7 +472,9 @@ async function main() {
   sql(`delete from app.calendar_block where reason = 'smoke'`);
   const dueWait = JSON.parse(sql(`select app.date_watch_due(50)`)) as Array<{ email: string; token: string }>;
   const stopped = await fetch(`${BASE}/api/date-watch/stop?t=${dueWait[0]?.token}`, { redirect: 'manual' });
-  check('dates open: the freed nights are due once and one click stops them', dueWait.length === 1 && dueWait[0]!.email === 'waiter@example.test' && sql(`select jsonb_array_length(app.date_watch_due(50))`) === '0' && stopped.status === 303 && (stopped.headers.get('location') ?? '').endsWith('/unsubscribe?done=dates'));
+  const pressed = await fetch(`${BASE}/api/date-watch/stop?t=${dueWait[0]?.token}`, { method: 'POST', redirect: 'manual', headers: { origin: BASE }, body: new URLSearchParams({ page: '1' }) });
+  check('a stop link only asks when it is opened; its button stops the alerts', stopped.status === 303 && (stopped.headers.get('location') ?? '').includes('/unsubscribe?ask=dates&t=') && pressed.status === 303 && (pressed.headers.get('location') ?? '').endsWith('done=dates'));
+  check('dates open: the freed nights are due once', dueWait.length === 1 && dueWait[0]!.email === 'waiter@example.test' && sql(`select jsonb_array_length(app.date_watch_due(50))`) === '0');
   const found = ((await (await get('/api/search/index')).json()) as { items: Array<{ h: string; g: string }> }).items;
   check('header search: listings, pages, questions and places are in it', ['places', 'pages', 'areas', 'guides', 'help'].every((g) => found.some((i) => i.g === g)) && found.some((i) => i.h === '/book/smoke-loft-one'));
   check('another device does not see that chat', ((await (await get('/api/chat')).json()) as { messages: unknown[] }).messages.length === 0);
@@ -556,6 +578,14 @@ async function main() {
       check(`${role}: every link of the menu is on the page and opens for the role`, links.every((h) => mayOpen(role, h) && all.includes(h) && home.includes(`href="${h}"`)), links.filter((h) => !mayOpen(role, h) || !home.includes(`href="${h}"`)).join(', '));
     }
     check('no role refusal raised a "Website crash" to-do', crashes() === before);
+  }
+  // the app's Visitors screen (REQ-112, REQ-120): the Live map above the list for the roles that see it on the site
+  for (const [role, sees] of [['sales', true], ['operations', false]] as const) {
+    const t = randomBytes(32).toString('hex');
+    sql(`insert into app.staff_app_session (token_hash, staff_id, sid, role, aal, sfa, mv, checked_at, device, expires_at) select '${createHash('sha256').update(t).digest('hex')}', id, '${randomUUID()}', '${role}', 'aal2', extract(epoch from now())::bigint, 1, now(), 'smoke', now() + interval '1 hour' from app.staff where email = '${role}.widgets@example.test'`);
+    const r = await fetch(`${BASE}/api/m/v1/staff/screen?path=/staff/visitors`, { headers: { authorization: `Bearer ${t}` } }), j = await r.json() as { data?: { blocks: Array<{ t: string; data?: { pins?: unknown[] } }> } };
+    const map = j.data?.blocks.find((b) => b.t === 'livemap');
+    check(`${role}: the app's Visitors ${sees ? 'has the live map' : 'is the list only'}`, r.status === 200 && (sees ? Array.isArray(map?.data?.pins) : !map), `${r.status} ${JSON.stringify(j).slice(0, 200)}`);
   }
   // no text over text, cut off, under 12 px or off the side, on one page of every kind, at 375 and 1440 (scripts/check-text-fit.mjs)
   { const uid = sql(`select id from app.staff where email = 'admin.widgets@example.test'`), now = Math.floor(Date.now() / 1000);

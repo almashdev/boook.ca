@@ -8,6 +8,9 @@ What to try as a guest
 2. Stays: open the stay that is set up for you. It shows the address and the way in, because it is signed and paid and close to check-in. Report a problem with a photo, write to the team, add the stay to your calendar.
 3. Account: turn phone alerts on and send a test alert, choose alerts and quiet hours, turn on Face ID or fingerprint unlock, export your data, delete the account.
 
+Prize game (Account, Prize game)
+A free game that gives a discount code for a stay. No money or purchase is involved, every play wins, and our server picks the prize before the game starts. The conditions are on the same screen: BOOOK runs it, and Apple is not a sponsor.
+
 What to try as an owner
 Properties, a property's photos (turn, crop, brighten, undo), price limits, statements, payouts.
 

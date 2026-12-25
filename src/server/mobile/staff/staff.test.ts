@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ACTIONS, MONEY_ACTIONS, readParams, roleOk } from './actions.ts';
+import { ACTIONS, MONEY_ACTIONS, pressable, readParams, roleOk } from './actions.ts';
 import { rowsOf } from './pages.ts';
 import { allowed, matchPage, menuFor, openable, PAGES, TABS } from './access.ts';
 import { ROLES, type Act, type Block, type Doc, type Role } from './doc.ts';
@@ -166,8 +166,10 @@ test('nobody sees a button their role may not press: stay, turnover and its repa
     const ch = { charges: [{ id: 'c1', number: 'CH-1', kind_label: 'Late check-out', reason: 'r', amount_cents: 5000, status: 'proposed', answered_at: null, answer_by: '2026-02-05T12:00:00Z', evidence: [], missing: [] }], types: [], capture_limit_cents: 0 };
     const pages = [...(role === 'crew' ? [] : ['confirmed', 'checked_out', 'requested'].map((x) => REGISTRY['/staff/requests/[id]']!.build({ role, id: 'x', q: {}, me: 'me' }, { r: stay(x, role), ch, l: [] }))),
       ...(['admin', 'operations', 'guest_support', 'crew'].includes(role) ? [REGISTRY['/staff/turnovers/[id]']!.build({ role, id: 'u', q: {}, me: 'm' }, { t: { id: 'u', status: 'started', due_at: '2026-02-01T12:00:00Z', checklist: [{ item: 'Bins', done: false }, { item: 'Smoke', done: false, charge: 'smoke' }], damage_found: false, notes: null, photos: [], min_photos: 4, role, crew: null, address: 'a', listing: 'Loft', location: 'l', number: 'BK-1', check_out: '2026-02-01', check_out_time: '11:00', booking_id: 'b' } })] : [])];
-    for (const a of pages.flatMap(acts)) if (!SPECIAL.has(a.do) && !a.do.startsWith('upload:')) assert.ok(ACTIONS[a.do] && roleOk(ACTIONS[a.do]!, role), `${role}: ${a.do} ${a.label}`);
+    for (const a of pages.map((p) => pressable(p, role)).flatMap(acts)) if (!SPECIAL.has(a.do) && !a.do.startsWith('upload:')) assert.ok(ACTIONS[a.do] && roleOk(ACTIONS[a.do]!, role), `${role}: ${a.do} ${a.label}`);
   }
+  const support = pressable(REGISTRY['/staff/turnovers/[id]']!.build({ role: 'guest_support', id: 'u', q: {}, me: 'm' }, { t: { id: 'u', status: 'open', due_at: '2026-02-01T12:00:00Z', checklist: [], photos: [], min_photos: 4, role: 'guest_support', crew: [], address: 'a', listing: 'Loft', location: 'l', number: 'BK-1', check_out: '2026-02-01', check_out_time: '11:00', booking_id: 'b' } }), 'guest_support');
+  assert.deepEqual(acts(support), []); assert.deepEqual(support.blocks.map((b) => (b.t === 'card' ? b.title : b.t)), ['Getting in']);
   // only a line that can end in a charge can be marked a problem (the database refuses the others)
   assert.ok(roleOk(ACTIONS.maint_add!, 'crew') && roleOk(ACTIONS.claim_add!, 'operations'));
 });

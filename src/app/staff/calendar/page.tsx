@@ -1,3 +1,4 @@
+import { mayDo } from '@/server/mobile/staff/actions';
 import { torontoToday } from '@/lib/toronto-day';
 import Link from 'next/link';
 import { btn, btn2, Card, Empty, Flash, Head, input, words } from '@/features/portal/ui';
@@ -20,7 +21,7 @@ const WHY: Record<string, string> = { stay: 'A stay', block: 'Blocked on the cal
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ from?: string; listing?: string; error?: string; ok?: string; in?: string; out?: string }> }) {
   const sp = await searchParams;
-  const staff = await requireStaff('/staff/calendar');
+  const staff = await requireStaff('/staff/calendar'), may = mayDo(staff.role, 'block_add');
   const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? '') ? sp.from! : torontoToday();
   const to = addDays(from, 42);
   const listing = /^[0-9a-f-]{36}$/.test(sp.listing ?? '') ? sp.listing! : null;
@@ -62,15 +63,15 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         <ul className="text-sm mt-3 space-y-1">
           {l.stays.map((s) => <li key={s.id}><Link href={`/staff/requests/${s.id}`} className="underline font-medium">{s.number}</Link> {words(s.status)}, {dayRange(s.from, s.to)}{s.clash ? <strong className="text-[var(--accent-text)]"> (clash)</strong> : ''}</li>)}
           {l.blocks.map((b) => <li key={b.id} className="flex flex-wrap items-center gap-2">Block: {b.reason}, {dayRange(b.from, b.to)}
-            <form action={blockRemove}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="back" value={back} /><button className="underline text-sm min-h-10">Remove block</button></form></li>)}
+            {may && <form action={blockRemove}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="back" value={back} /><button className="underline text-sm min-h-10">Remove block</button></form>}</li>)}
         </ul>
-        <details className="mt-3"><summary className="cursor-pointer underline text-sm min-h-10 inline-flex items-center">Block nights</summary><form action={blockAdd} className="mt-1 flex flex-wrap items-end gap-2">
+        {may && <details className="mt-3"><summary className="cursor-pointer underline text-sm min-h-10 inline-flex items-center">Block nights</summary><form action={blockAdd} className="mt-1 flex flex-wrap items-end gap-2">
           <input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="back" value={back} />
           <label className="text-xs">First night<input type="date" name="from" required className={input} /></label>
           <label className="text-xs">Free again on<input type="date" name="to" required className={input} /></label>
           <label className="text-xs">Reason<input name="reason" maxLength={200} placeholder="Owner stay, deep clean, held for a guest" className={input} /></label>
           <button className={btn}>Block nights</button>
-        </form></details>
+        </form></details>}
       </Card>))}
   </>);
 }

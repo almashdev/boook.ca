@@ -26,7 +26,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
   // r50 (3900): on a property with instant book the guest chooses Book instantly or Request to book
   const [how, setHow] = useState<"instant" | "request">("instant")
   const [error, setError] = useState("")
-  const [sent, setSent] = useState<{ number?: string | null; token?: string | null; offer?: string | null }>({})
+  const [sent, setSent] = useState<{ number?: string | null; token?: string | null; offer?: string | null; byEmail?: boolean }>({})
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoteNote, setQuoteNote] = useState("")
   const today = torontoToday()
@@ -67,7 +67,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     if (missing.length) { setError(`Still needed: ${missing.join(", ")}.`); return }
     setStatus("loading"); setError("")
     const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent, ...(priced?.instant_book ? { how } : {}), detail: f.heard ? { heard: f.heard } : {} })
-    if (r.ok) { captureSent("stay_request"); forget(); setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null }); setStatus("success") }
+    if (r.ok) { captureSent("stay_request"); forget(); setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null, byEmail: r.data.by_email === true }); setStatus("success") }
     else { setError(r.error); setStatus("idle") }
   }
 
@@ -79,7 +79,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     <div ref={toView} className="p-8 text-center" role="status">
       <div className="text-5xl mb-4 text-[#C9A84C]" aria-hidden="true">✓</div>
       <p className="text-xl font-bold text-[#0A0A0A] mb-2">{sent.number ? `Request ${sent.number} sent.` : "Message sent."}</p>
-      <p className="text-gray-600 mb-6">{listing.is_sample ? "This is a sample listing, so we will match you with a real one like it." : "We are checking the calendar. Nothing is charged at this step."} {replyPromise ? `${replyPromise}.` : ""} A copy is on its way to your email.</p>
+      <p className="text-gray-600 mb-6">{listing.is_sample ? "This is a sample listing, so we will match you with a real one like it." : "We are checking the calendar. Nothing is charged at this step."} {replyPromise ? `${replyPromise}.` : ""} {sent.byEmail ? "Open the link in the email we just sent you to follow it." : "A copy is on its way to your email."}</p>
       <div className="flex flex-wrap gap-3 justify-center">
         {sent.offer && <Link href={`/offer/${sent.offer}`} className="px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">These dates are free: sign and pay now</Link>}
         {sent.token && <Link href={`/my-request/${sent.token}`} className="px-6 py-3 bg-[#0A0A0A] text-white font-medium">See my request</Link>}

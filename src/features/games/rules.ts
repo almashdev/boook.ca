@@ -10,6 +10,9 @@ export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plin
 
 /** The games this browser has shown in the current round, with one more: once every game on was shown, a new round
  *  starts with the one just shown (so the next is never the same twice in a row). */
+/** The games the phone app shows. Blackjack, slots and the wheel stay on the website: Google Play takes no casino-style game
+ *  that gives prizes, and Apple rates an app with one 18+. */
+export const appGames = (on: readonly string[]): GameKind[] => GAMES.filter((g) => on.includes(g) && g !== 'blackjack' && g !== 'slots' && g !== 'wheel');
 export function addSeen(seen: GameKind[] | undefined, g: GameKind, on: GameKind[] = GAMES): GameKind[] {
   const s = (seen ?? []).filter((x) => on.includes(x));
   const next = s.includes(g) ? s : [...s, g];

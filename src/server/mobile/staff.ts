@@ -6,11 +6,12 @@ import { learnError } from '@almash/kit/learn';
 import { requestHubCall } from '@almash/kit/comms';
 import { randomBytes } from 'node:crypto';
 import { env, origin } from '../env';
+import { liveMap, MAP_ROLES } from '../live-map';
 import { fileStore, saveUpload, removeFiles, UploadProblem, type Saved } from '../files';
 import { door } from '../session';
 import { learn } from '@/features/learn/server';
 import { body, fail, json, type Handler } from './kit';
-import { ACTIONS, readParams, roleOk } from './staff/actions';
+import { ACTIONS, pressable, readParams, roleOk } from './staff/actions';
 import { allowed, matchPage, openable, menuFor, TABS } from './staff/access';
 import { after } from './staff/after';
 import { breakGlassFrom, endSession, redeemCode, sha, staffFrom, type AppStaff } from './staff/auth';
@@ -75,13 +76,18 @@ export const HANDLERS: Record<string, Handler> = {
         }));
         if (reads.length > 0 && (data[reads[0]!.key] === null || data[reads[0]!.key] === undefined) && !('soft' in reads[0]!)) return fail('not_found', 'This page is not available.', 404);
         out = page.build(ctx, data);
+        // the site's Live map above the list, for the same roles (REQ-112); it renews itself like the page on the site
+        if (m.rule.pattern === '/staff/visitors' && MAP_ROLES.includes(s.role)) {
+          const map = await liveMap.read(s).catch(() => undefined);
+          out = { ...out, refresh_s: 20, blocks: [{ t: 'livemap', data: map ?? null }, ...out.blocks] };
+        }
       }
     } catch (e) {
       if (e instanceof DbRefusal) return fail('refused', e.message, 422);
       if (m.rule.pattern.startsWith('/staff/academy') || m.rule.pattern === '/staff/guide') return fail('refused', learnError(e), 422);
       throw e;
     }
-    return json({ ok: true, data: { ...openable(out, s.role), path: want.pathname + want.search } });
+    return json({ ok: true, data: { ...openable(pressable(out, s.role), s.role), path: want.pathname + want.search } });
   },
   'POST /staff/act': async ({ req }) => {
     const s = await need(req); if (!s) return AUTH();

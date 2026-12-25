@@ -2,6 +2,15 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25j', date: '2026-12-25', summary: 'A yes to a guest now has an end, and refunds count together for one stay.',
+    items: [
+      'Guest support and Operations: when you approve more nights or another time, the guest has 48 hours to accept. After that it closes and the guest is told.',
+      'Finance: the refund limit is for all refunds of one stay together. A stay that grows past 27 nights gives you a To do about the short-stay tax charged before.',
+      'Admins: To dos about the site itself, such as a crash or a bug report, show to Admins only.',
+      'Admins, Sales and Guest support: Visitors in the app has the live street map.',
+      'Everyone: a button your role may not use is no longer shown. Turnovers are started and finished by the crew and Operations.',
+      'Guests can play the prize games in the app. Someone who books with an address we know under another name gets the links by email, not on the screen.'
+    ] },
   { release: 'p2026-12-25-pay', date: '2026-12-25', summary: 'A guest who comes back to the card page later can pay.',
     items: [
       'Guest support, Finance and Admins: a guest can open their card page again at any time and pay. Send them back to their offer when they ask how.',

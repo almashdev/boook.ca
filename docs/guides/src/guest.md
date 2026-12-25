@@ -14,7 +14,7 @@ sort: 10
 4. Fill in your full name and email (and your phone if you like), then send the request.
 5. We check the calendar and reply by email. If the dates are free and the place allows it, you can sign and pay right away.
 
-> Tip: Some of your nights already taken? The page shows free dates of the same length. Or type your email under **Tell me when these dates open** and press **Tell me**: we email you once if every night opens. One click in that email stops it.
+> Tip: Some of your nights already taken? The page shows free dates of the same length. Or type your email under **Tell me when these dates open** and press **Tell me**: we email you once if every night opens. The stop link in that email ends it.
 
 > Tip: When 1 to 3 more nights reach the weekly stay price, the price shows a tip with an **Add nights** button. An Apple Hide My Email address may not get our messages: use your real email.
 
@@ -65,7 +65,7 @@ sort: 10
 1. Open your stay and **Stay longer or change the time**.
 2. For more nights, pick your new check-out day and press **See the price** (the app shows it at once), then **Ask for these nights**.
 3. For another time, use **Ask to check in earlier** or **Ask to check out later**. It depends on the guests before and after you.
-4. Our team answers on your stay page and by email. When it is a yes, press **Accept and pay** or **No thank you**. You can **Take it back** while you wait.
+4. Our team answers on your stay page and by email. When it is a yes, press **Accept and pay** or **No thank you**. The page says until when you can accept. You can **Take it back** while you wait.
 
 ## Monthly check-in on a long stay {#checkin-visit}
 > blurb: About once a month, a short visit to check all is well.

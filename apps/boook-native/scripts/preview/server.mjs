@@ -1,4 +1,4 @@
-// Serves the preview page and passes /api and picture requests to the seeded site (one origin, so no CORS setting is touched; a phone sends no Origin or cookie, so neither does this).
+// Serves the preview page and passes /api and picture requests to the seeded site (one origin, so no CORS setting is touched; a phone sends no Origin or cookie, so neither does this; the front door names the phone's address, so this names one).
 // `own(req, res, url)` may answer a request itself (true).
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ export function serve({ bundle, target, port = 0, own }) {
     // the card form needs the real payment company; the demo shows its page with a made-up amount, and its button pays nothing
     if (req.method === 'GET' && u.pathname.startsWith('/api/m/v1/pay/card/')) { res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify({ ok: true, data: CARD })); }
     if (u.pathname === '/app.js') { res.setHeader('content-type', 'text/javascript'); return res.end(readFileSync(bundle)); }
-    const p = http.request({ host: '127.0.0.1', port: t.port, path: req.url, method: req.method, headers: { ...Object.fromEntries(Object.entries(req.headers).filter(([k]) => !/^(origin|referer|cookie|sec-)/.test(k))), host: t.host } }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
+    const p = http.request({ host: '127.0.0.1', port: t.port, path: req.url, method: req.method, headers: { ...Object.fromEntries(Object.entries(req.headers).filter(([k]) => !/^(origin|referer|cookie|sec-)/.test(k))), host: t.host, 'x-real-ip': '203.0.113.200' } }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
     p.on('error', () => res.writeHead(502).end()); req.pipe(p);
   });
   return new Promise((ok) => srv.listen(port, '127.0.0.1', () => ok({ base: `http://127.0.0.1:${srv.address().port}`, close: () => srv.close() })));
