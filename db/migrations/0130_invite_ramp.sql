@@ -23,4 +23,4 @@ create function app.supply_invite_cap() returns integer language sql stable secu
 revoke all on function app.supply_invite_cap() from public, anon, authenticated;
 grant execute on function app.supply_invite_cap() to service_role;
 select pg_temp.patch_fn('app.supply_invites_take(integer)'::regprocedure, 'app.setting_int(''supply_invite_daily'')', 'app.supply_invite_cap()');
-update app.schema_marker set version = 125, applied_at = now();
+update app.schema_marker set version = 130, applied_at = now();

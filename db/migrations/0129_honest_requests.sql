@@ -21,4 +21,4 @@ revoke all on function app.supply_direct(app.supply_business), app.supply_public
 grant execute on function app.supply_direct(app.supply_business), app.supply_public_phone(app.supply_business) to service_role;
 select pg_temp.patch_fn('app.supply_page(text)'::regprocedure, '''claimed'', b.customer_id is not null, ''rich''', '''claimed'', b.customer_id is not null, ''direct'', app.supply_direct(b), ''phone'', app.supply_public_phone(b), ''rich''');
 select pg_temp.patch_fn('app.supply_request_new(jsonb,text)'::regprocedure, '''ask_id'', v_ask)', '''ask_id'', v_ask, ''website'', b.website, ''phone'', app.supply_public_phone(b))');
-update app.schema_marker set version = 124, applied_at = now();
+update app.schema_marker set version = 129, applied_at = now();
