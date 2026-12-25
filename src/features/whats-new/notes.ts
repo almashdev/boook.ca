@@ -2,6 +2,16 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25c', date: '2026-12-25', summary: 'Local businesses, posted listings, requests and invitations, a photo editor and a lead dashboard.',
+    items: [
+      'Visitors find small stays, boats, jet skis and chauffeurs from other businesses across Canada and ask for dates. One business is asked at a time; with no answer in 24 hours the next nearest is asked.',
+      'Admins, Sales and Operations: Local businesses holds the listings people post. Publish them or ask for a change. Guest support can read the page.',
+      'Anyone can post a listing for free. A car goes to our car rental partner by itself when that connection is set up; if not, Sales gets a To do.',
+      'A request to a business we cannot reach tells the visitor so, and Sales gets a To do. Invitations to claim a page start once our mailing address is in Settings: 25 a day, building up to the limit.',
+      'Operations and Admins: Edit under a property photo turns, brightens or crops it, and Undo edit brings it back. Owners have the same.',
+      'Admins, Sales and Finance: Leads has a Dashboard with where people come from and what became of them.',
+      'The guides and the academy have new pages and lessons for all of this.'
+    ] },
   { release: 'p2026-12-25b', date: '2026-12-25', summary: 'A shorter menu, a search box, your own list for the day, and guests who change their stay themselves.',
     items: [
       'Everyone: the menu has up to 7 groups. On a phone your four main pages sit in a bar at the bottom. The search box finds a stay, guest, place, owner or lead.',

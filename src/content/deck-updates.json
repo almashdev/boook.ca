@@ -1,5 +1,19 @@
 [
   {
+    "id": "r72",
+    "title": "Better accounts, a shorter staff menu and safer deposits (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "Guests, owners and staff get simpler pages, and the phone app has every page of the site.",
+    "points": [
+      "Guests: search by dates, save and compare places, hear when dates open, ask for more nights or another time, read the house guide, and download the receipt and the agreement.",
+      "Property owners: a month calendar, how the property performs, a year summary, and a house guide with a printed code.",
+      "Staff: a menu of up to seven groups, one search box, a list for the day, a crew plan and supplies.",
+      "Money: a deposit hold and a refund go through the card company that took the payment, and what fails becomes a task for a person.",
+      "Local businesses: the page of a business shows what its own website says, such as check-in times and the season.",
+      "The phone app has every page of the site and is ready for its first test build."
+    ]
+  },
+  {
     "id": "r48",
     "title": "Release 48 port (2026-11-20)",
     "date": "2026-11-20",
@@ -106,20 +120,6 @@
       "Break-glass admin: /break-glass: one local account with a password and a six-digit code that works only while the hub cannot be reached. Five wrong tries lock it for 15 minutes, a code works once,...",
       "Generated database types: npm run db:types writes src/lib/db/types.ts (every table and every callable function with its argument names); rpc() is checked against it and npm run check:types fails...",
       "Portal look: The portal reads the kit's tokens (@almash/kit/ui/tokens.css) with BOOOK's values set once in globals.css. No colour is typed in the portal shell."
-    ]
-  },
-  {
-    "id": "2026-12-25",
-    "title": "Better accounts, a shorter staff menu and safer deposits (2026-12-25)",
-    "date": "2026-12-25",
-    "summary": "Guests, owners and staff get simpler pages, and the phone app has every page of the site. Full list: docs/changes/2026-12-24-improvements.md.",
-    "points": [
-      "Guests: search by dates, save and compare places, hear when dates open, ask for more nights or another time, read the house guide, and download the receipt and the agreement.",
-      "Property owners: a month calendar, how the property performs, a year summary, and a house guide with a printed code.",
-      "Staff: a menu of up to seven groups, one search box, a list for the day, a crew plan and supplies.",
-      "Money: a deposit hold and a refund go through the card company that took the payment, and what fails becomes a task for a person.",
-      "Local businesses: the page of a business shows what its own website says, such as check-in times and the season.",
-      "The phone app has every page of the site and is ready for its first test build."
     ]
   }
 ]

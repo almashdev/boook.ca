@@ -18,6 +18,21 @@ sort: 10
 
 > Tip: When 1 to 3 more nights reach the weekly stay price, the price shows a tip with an **Add nights** button. An Apple Hide My Email address may not get our messages: use your real email.
 
+## Cars for rent {#cars}
+> blurb: Pick a car here and book it on CarmaCars.ca.
+
+1. Open the cars for rent page from **Book**, or look through the cars in the list there.
+2. Each car shows its price a day. The cars are booked through CarmaCars.ca, not on boook.ca.
+3. Press "See this car on CarmaCars.ca" and finish the booking there.
+
+## Local stays, boats and chauffeurs {#local}
+> blurb: Ask small businesses across Canada for your dates.
+
+1. Open the local businesses page at boook.ca/find, pick what you need and your province.
+2. Open a business, pick your dates and press **Ask for these dates** (or **Ask our team** when the page says the business does not take requests here yet). Asking is free.
+3. If the business says yes, you get an email from us. If it says no or does not answer, we may ask a similar one nearby.
+4. You agree on payment with the business directly.
+
 ## Saved places {#saved}
 > blurb: Keep the places you like and compare them.
 
@@ -42,6 +57,7 @@ sort: 10
 4. **Download my receipt (PDF)** is under **Price and payments**. **Download it (PDF)** under **Your signed agreement** saves your copy.
 5. Add **A second contact** we may call if we cannot reach you, and press **Save**.
 6. Need to cancel? Press **Ask to cancel**. A person on our team confirms it by email.
+7. If we need your phone number or full name, a box at the top of your account asks for it: type it and press **Save**.
 
 ## Stay longer or change the time {#change}
 > blurb: Ask from your stay page. Nothing is charged until you say yes.

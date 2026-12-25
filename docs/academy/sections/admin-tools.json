@@ -106,6 +106,32 @@
           }
         }
       ]
+    },
+    {
+      "title": "Agents",
+      "scenes": [
+        {
+          "caption": "Agents lists six: Admin, Sales, Guest support, Operations, Finance and Crew. Each is off until you switch it on. It needs its key and the academy of its role.",
+          "points": [
+            "A changed lesson stops it until it passes again",
+            "The Admin agent only reads and prepares"
+          ]
+        },
+        {
+          "caption": "Read What the agents did in the first days. Run again retries an item. Switch an agent off when an answer is wrong."
+        }
+      ]
+    },
+    {
+      "title": "Lens and the live map",
+      "scenes": [
+        {
+          "caption": "Lens shows rage clicks, dead clicks, replays, heat maps and a live visitor's page. Its Settings tab turns it off or changes what is kept."
+        },
+        {
+          "caption": "Visitors has the live map of who is on the site now, with the leads and stays of the last 7 days."
+        }
+      ]
     }
   ],
   "questions": [
