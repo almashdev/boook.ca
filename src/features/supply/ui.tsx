@@ -18,6 +18,7 @@ export function LocalCard({ c }: { c: Card }) {
       {price && <span className="text-sm font-semibold text-[#0A0A0A]">{price}</span>}
       {c.offers.length > 0 && <span className="text-sm text-gray-600">{c.offers.slice(0, 4).map(offerWord).join(', ')}</span>}
       {c.url && <span className="text-xs text-gray-600">Booked on ajar.rent</span>}
+      {c.photo && c.photo_from && <span className="text-xs text-gray-600 [overflow-wrap:anywhere]">Photo: {c.photo_from.name}</span>}
     </span></>);
   const box = 'block h-full bg-white border border-gray-200 hover:border-[#0A0A0A] transition-colors duration-150';
   return c.url ? <a href={c.url} className={box}>{inside}</a> : <Link href={`/find/b/${c.slug}`} prefetch={false} className={box}>{inside}</Link>;

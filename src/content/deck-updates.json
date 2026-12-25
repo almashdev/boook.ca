@@ -148,5 +148,19 @@
       "People who list: the page says how complete it is and what to add. New fields for check-in and check-out times, the season, the shortest stay and house rules. Days are closed by pressing them in a...",
       "What we do not know is said in plain words. Nothing is guessed."
     ]
+  },
+  {
+    "id": "2026-12-25-leads",
+    "title": "Unfinished forms and photo viewers become leads (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "A person who starts a form and stops, or who looks through the photos of a place, is now a lead with a next step.",
+    "points": [
+      "A name with an email or phone number that is typed into a form and not sent becomes one lead after ten minutes.",
+      "After the first four photos of a place the visitor is asked once for a mobile number. They can skip it.",
+      "One email in all asks the person to finish. Nobody who unsubscribed gets it.",
+      "Staff take the next free lead, save what happened, and are reminded when it is time to try again.",
+      "\"Needed only\" in the cookie notice keeps nothing of a form that was not sent.",
+      "Phones with an old browser now get the full design."
+    ]
   }
 ]

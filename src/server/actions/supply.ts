@@ -26,6 +26,12 @@ export async function claimRemove(f: FormData) {
   try { await rpc('supply_remove_use', { p_token: t }); } catch (e) { fail(back, e); }
   redirect('/claim/removed');
 }
+/** "Remove my photos" on the emailed page: the photos of its own website go at once, the page stays. */
+export async function removeSitePhotos(f: FormData) {
+  const t = s(f, 'token'), back = `/claim/${/^[a-f0-9]{64}$/.test(t) ? t : 'x'}`;
+  try { await rpc('supply_site_photos_off', { p_token: t }); } catch (e) { fail(back, e); }
+  redirect(back);
+}
 
 export async function listingSaveMine(f: FormData) {
   const id = s(f, 'id'), back = id ? `${MINE}/${uuid(id)}` : `${MINE}/new`;
@@ -60,6 +66,11 @@ export async function daysFree(f: FormData) {
 export async function photoDropMine(f: FormData) {
   const id = uuid(s(f, 'id')), g = await requireGuest(`${MINE}/${id}`);
   try { await rpc('supply_photo_drop', { p_session: g.session, p_photo: uuid(s(f, 'photo')) }); } catch (e) { fail(`${MINE}/${id}`, e); }
+  redirect(`${MINE}/${id}?ok=1`);
+}
+export async function sitePhotosOffMine(f: FormData) {
+  const id = uuid(s(f, 'id')), g = await requireGuest(`${MINE}/${id}`);
+  try { await rpc('supply_my_photos_off', { p_session: g.session, p_item: id }); } catch (e) { fail(`${MINE}/${id}`, e); }
   redirect(`${MINE}/${id}?ok=1`);
 }
 export async function requestAnswer(f: FormData) {

@@ -1,4 +1,5 @@
 import { csvFile } from '@/lib/csv';
+import { torontoToday } from '@/lib/toronto-day';
 import { COLUMNS, isKind, type Records } from '@/lib/records';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { currentStaff, door } from '@/server/session';
@@ -16,7 +17,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!(await rpc<boolean>('rate_check', { p_key: `export:${staff.id}`, p_max: 30, p_window: '1 hour' }).catch(() => false))) return no('That is a lot of files in a short time. Please wait an hour.', 429);
   try {
     const d = await door<Records>(staff, 'staff_do', 'records_export', { kind, q: v('q'), status: v('status'), from: v('from'), to: v('to') });
-    const cols = COLUMNS[kind], day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+    const cols = COLUMNS[kind], day = torontoToday();
     return new Response(csvFile([cols.map(([h]) => h), ...d.rows.map((r) => cols.map(([, get]) => get(r)))]), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="boook-${kind}-${day}.csv"`, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   } catch (e) { if (e instanceof DbRefusal) return no(e.message, 403); throw e; }
 }

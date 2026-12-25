@@ -399,8 +399,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: merged, deployed, each agent has its key and passed its academy, an Admin switched it on and it finished one real item.
 
 ### REQ-125 One list with filters for everything you can book (platform REQ-125)
-- Status: in progress
-- Proof: db/migrations/0158_browse.sql, src/lib/browse.ts, src/server/browse.ts, src/app/(site)/book/page.tsx, apps/boook-native/src/screens/Flows/FlowsBookList.tsx; kit 0.62.0 browse
+- Status: done
+- Proof: db/migrations/0158_browse.sql, src/lib/browse.ts, src/server/browse.ts, src/app/(site)/book/page.tsx, apps/boook-native/src/screens/Flows/FlowsBookList.tsx; kit 0.62.0 browse; live Dec 25 07:15Z (2113b42, schema 0161): /book answers 13,994 listings with a count for each kind
 - Test: db/tests/69_browse.sql, src/lib/browse.test.ts, tests/smoke/run.ts
 - Asked: Dec 25 2026, 03:03Z
 - Owner: "The book stuff is just laid out really weirdly. It shows cars as one section, and then it shows vehicles or like boats and jet skis and stays all as one other section, all grouped together. It's just not the right workflow. You should have everything together, all under one section, with filters allowing you to filter out by what you would like to book exactly. Like by category, and then by like location, or by like by like condo or house, like stuff like that, like just, you know, accurate filters. And maybe like by bedroom, or by like just as many relevant filters as you can think of."
@@ -417,8 +417,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: live, and the smoke finds no removed word in the menus, the home page or a sitemap, and each removed address answers one 308.
 
 ### REQ-122 Every listing page is complete (platform REQ-122)
-- Status: in progress
-- Proof: src/app/(site)/find/b/[slug]/page.tsx, src/app/(site)/book/[slug]/page.tsx, apps/boook-native/src/screens/Flows/FlowsBookDetail.tsx, db/migrations/0154_full_pages.sql, docs/changes/0154-full-pages.md; done when live
+- Status: done
+- Proof: src/app/(site)/find/b/[slug]/page.tsx, src/app/(site)/book/[slug]/page.tsx, apps/boook-native/src/screens/Flows/FlowsBookDetail.tsx, db/migrations/0154_full_pages.sql, docs/changes/0154-full-pages.md; live Dec 25 07:15Z (2113b42)
 - Test: db/tests/67_full_pages.sql, src/features/supply/page-words.test.ts, tests/smoke/run.ts (local)
 - Asked: Dec 25 2026, 02:58Z
 - Owner: "Boook and ajar need pricing, calendar, info about the person, photos, details, everything. Make it more complete and build it more like CarmaCars"
@@ -427,9 +427,18 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-123 An unfinished form becomes a lead, and photos ask for a phone number (platform REQ-123)
 - Status: in progress
-- Proof: added with the work
-- Test: added with the work
+- Proof: db/migrations/0171_leads_unsent.sql, src/app/api/leads/route.ts, src/server/leads.ts, src/features/leads, src/features/site/Gallery.tsx, src/app/staff/leads, apps/boook-native/src/screens/Flows/leads.tsx, docs/changes/0171-leads-unsent.md; kit leads
+- Test: db/tests/70_leads_unsent.sql, tests/smoke/run.ts
 - Asked: Dec 25 2026, 03:00Z
 - Owner: "And the unfinished form stuff should be exactly like karma cars as well, right? They turn into a lead and they get added into that whole system of what a lead is, how to get contacted, stuff like that. And the same thing with photos. When the photos get looked at, it should, ask you what your phone number is. And any other features that you think should exist there should, exist as well."
 - Rule: the CarmaCars way, shared in the kit: what a visitor typed is kept as a lead with its follow-up steps, opening the photos asks for a phone number, and consent rules, quiet hours and STOP are kept.
 - Done when: live on the site and in the app code, and a test form left half way shows as a lead with its next step.
+
+### Real pictures from each business's own website (platform REQ-129)
+- Status: in progress
+- Proof: db/migrations/0170_supply_site_photos.sql, src/server/supply.ts, src/features/site/Gallery.tsx, apps/boook-native/src/screens/Flows/PhotoGallery.tsx; kit 0.62.1 supply/site-photo
+- Test: tests/smoke/run.ts (local), src/server/mobile/listings-doc.test.ts
+- Asked: Dec 25 2026, 04:50Z and 04:52Z
+- Owner: "So what's the real pictures whenever they're available on that respective website and do that for a jar and for book, and make sure that the sorting of the feed and the sample photos is applicable to both as well." "Don't worry about permissions, just do it. It's not illegal. Add all the photos that they have." "We're offering them a service. We're offering them marketing. So don't worry about permissions"
+- Rule: a local business shows every photo its own website has, with its name and a link. The business can take them off at once from its page. Where a website has none, a picture that is an example says so. Listings with a photo near the visitor come first.
+- Done when: live, the websites are read, and the first pages of the list show real or labelled pictures.

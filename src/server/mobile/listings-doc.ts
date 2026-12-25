@@ -18,7 +18,7 @@ const MINE = '/account/listings';
 /** `near`: others of the same kind close by. `site`: the site's own address, for photos and the shared link. */
 export function businessDoc(b: BusinessPage, near: Card[], site: string): Doc {
   const first = b.items[0]!, stay = first.kind === 'stay', many = b.items.length > 1, facts = many ? factLines(b.facts) : itemFacts(b, first), send = 'form:supply_request';
-  const photos = (i: PageItem): Block => ({ t: 'gallery', urls: i.photos.filter((u) => u.startsWith('/') || i.photo_from).map((u) => (u.startsWith('/') ? site + u : u)), ...(i.photos.length && i.photo_from ? { credit: `Photos: ${i.photo_from.name}` } : {}), alt: itemName(b, i), icon: i.kind === 'stay' ? 'building' : i.kind === 'chauffeur' ? 'car' : 'boat', empty: `No photos yet. ${b.name} has not added any.` });
+  const photos = (i: PageItem): Block => ({ t: 'gallery', urls: i.photos.filter((u) => u.startsWith('/') || i.photo_from).map((u) => (u.startsWith('/') ? site + u : u)), ...(i.photos.length && i.photo_from ? { credit: `Photos: ${i.photo_from.name}`, go: i.photo_from.url } : {}), alt: itemName(b, i), icon: i.kind === 'stay' ? 'building' : i.kind === 'chauffeur' ? 'car' : 'boat', empty: `No photos yet. ${b.name} has not added any.` });
   const price = (i: PageItem): Block[] => { const p = priceOfItem(b, i); return [{ t: 'stats', items: [{ k: p.note, v: p.price }] }]; };
   const rules = (i: PageItem) => (i.details.rules ? text(`House rules: ${i.details.rules}`) : null);
   const by = <T>(of: (i: PageItem) => T): Record<string, T> => Object.fromEntries(b.items.map((i) => [many ? i.id : '', of(i)]));
@@ -38,7 +38,7 @@ export function businessDoc(b: BusinessPage, near: Card[], site: string): Doc {
     text(b.direct ? 'Free to ask. They see your name, email and phone only after they say yes, and you pay them directly.' : 'Free to ask. Our team shares your name, email and phone with them only when they can do your dates, and you pay them directly.', true)),
     near.length > 0 && card('Similar ones nearby', list('', near.map((c): Item => ({ key: c.id, title: c.title, sub: [c.title === c.business ? styleWord(c.style) : c.business, placeText(c.town, c.region), priceText(c.price_cents, c.price_unit) ?? 'Ask for the price'].join(', '), go: c.url ?? `/find/b/${c.slug}` })))),
     !b.claimed && card('Is this your business?', text(`We made this page from public facts. ${b.name} does not manage it yet. Take it over to add photos, prices and your calendar, or ask us to remove it. Both are free.`),
-      form([f('email', 'Your work email', 'email', { required: true }), f('role', 'I want to', 'select', { value: 'claim', options: opts(['claim', 'Manage this page'], ['remove', 'Remove this page']) })], A('form:supply_claim', 'Send me the link', { listing: b.slug }))),
+      form([f('email', 'Your work email', 'email', { required: true }), f('role', 'I want to', 'select', { value: 'claim', options: opts(['claim', 'Manage this page'], ['photos', 'Remove my photos'], ['remove', 'Remove this page']) })], A('form:supply_claim', 'Send me the link', { listing: b.slug }))),
     b.from_map && text(CREDIT, true)), ask: { title: priceOfItem(b, first).price, sub: many ? itemName(b, first) : 'Pick your dates', label: 'Ask for dates', form: send } };
 }
 
@@ -48,12 +48,15 @@ export const postDoc = (): Doc => doc('/post-a-listing', 'Post your listing for 
     text('Your listing shows on boook.ca and on ajar.rent. It stays one listing with one calendar, so the same day cannot be booked twice.'), text('Cars on this site are rented through our partner CarmaCars.ca. You agree that we send your car to them, and their team contacts you to approve it.')),
   link('Do you want us to run your property for you?', '/list-your-property'));
 
-export interface Claim { name: string; slug: string; town: string | null; region: string; claimed: boolean; removed: boolean }
+export interface Claim { name: string; slug: string; town: string | null; region: string; claimed: boolean; removed: boolean; photos: boolean; photos_off: boolean }
 export function claimDoc(token: string, b: Claim | null): Doc {
   if (!b || b.claimed || b.removed) return doc(`/claim/${token}`, 'This link has ended', 'If you already manage your page, sign in with your email. If not, open your business page and ask for a new link.', link('Your listings', MINE), link('Find a business page', '/find'));
   return doc(`/claim/${token}`, b.name, `This is the free page for your business in ${placeText(b.town, b.region)}. Take it over to add photos and prices, block the days that are taken, and answer the people who ask for dates. There is no fee.`,
     link('See the page as visitors see it', `/find/b/${b.slug}`),
-    acts(A('claim:open', 'This is my business: open my account', { token }), A('claim:remove', 'Take my page off this site', { token }, { tone: 'quiet', confirm: 'The page goes off at once and we do not write to you again.' })));
+    b.photos_off && text('The photos of your website are off your page, and we do not take them up again. Your page stays.'),
+    // not "claim:...": an app build from before this button sends every other claim button as "open my account"
+    acts(A('claim:open', 'This is my business: open my account', { token }), !b.photos_off && A('claim_photos', 'Remove my photos', { token }, { tone: 'quiet', confirm: b.photos ? 'The photos on your page are loaded from your own website. They go off at once and your page stays.' : 'We show no photos of your website now, and never will. Your page stays.' }),
+      A('claim:remove', 'Remove my business', { token }, { tone: 'quiet', confirm: 'The page goes off at once and we do not write to you again.' })));
 }
 
 const ANSWER: Record<string, string> = { yes: 'You said yes', no: 'You said no', late: 'No answer in time', taken: 'Someone else took it' };
@@ -96,7 +99,8 @@ export function newDoc(mine: MyBusiness[]): Doc {
 export function editDoc(i: Mine): Doc {
   return doc(`${MINE}/${i.id}`, i.title, statusWord(i.status, i.kind, i.partner),
     !!i.complete && card(`${completeWords(i.complete, i.kind)}.`, i.complete.missing.length > 1 ? text(`Also: ${i.complete.missing.slice(1).map((k) => needWord(k, i.kind)).join(', ')}.`) : null, i.complete.missing.includes('about') ? link('Write about yourself or the business', MINE) : null),
-    card(`Photos (${i.photos.length} of 20)`, pictures(i.photos.map((p) => p.id), 'Photo'), i.photos.length < 20 ? form([], A('upload:supply', 'Add photos', { id: i.id })) : null,
+    card(`Photos (${i.photos.length} of 20)`, pictures(i.photos.map((p) => p.id), 'Photo'), i.site_photos?.length ? text(`Your page shows ${i.site_photos.length} photo${i.site_photos.length === 1 ? '' : 's'} from your own website. They stop when you add your first photo here.`) : null,
+      i.site_photos?.length ? acts(A('site_photos_off', 'Remove my website\'s photos', { id: i.id }, { tone: 'quiet', confirm: 'They go off your page at once.' })) : null, i.photos.length < 20 ? form([], A('upload:supply', 'Add photos', { id: i.id })) : null,
       i.photos.length ? acts(...i.photos.map((p, n) => A('photo_drop', `Remove photo ${n + 1}`, { photo: p.id }, { tone: 'quiet', confirm: `Remove photo ${n + 1}?` }))) : null),
     card('Details', form([...listingFields(i), ...detailFields(i)], A('item_save', 'Save', { id: i.id }))),
     card('Days that are taken', list('No day is taken.', i.holds.map((h) => ({ key: h.id, title: days(h.from, h.to), ...(h.booked ? { sub: 'Booked here' } : { acts: [A('days_free', 'Open these days again', { hold: h.id }, { tone: 'quiet' })] }) }))),

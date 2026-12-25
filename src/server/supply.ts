@@ -54,15 +54,18 @@ export async function supplyForm(f: SupplyForm, rateKey: string | null): Promise
     return { number: r.number, business: r.business, sent, website: r.website, phone: r.phone };
   }
   if (f.form === 'supply_claim') {
-    const r = await rpc<{ token: string; email: string; name: string } | null>('supply_claim_ask', { p_slug: f.listing ?? '', p_email: f.email ?? '', p_why: f.role === 'remove' ? 'remove' : 'claim', p_rate_key: rateKey });
-    if (r) await claimMail(r);
+    const r = await rpc<ClaimLink | null>('supply_claim_ask', { p_slug: f.listing ?? '', p_email: f.email ?? '', p_why: f.role === 'remove' || f.role === 'photos' ? f.role : 'claim', p_rate_key: rateKey });
+    if (r) await claimMail({ ...r, why: f.role === 'photos' ? 'photos' : undefined });
     return { sent: true };
   }
   const r = await rpc<{ token: string; email: string; name: string | null } | null>('supply_join', { p_email: f.email ?? '', p_name: f.name ?? '', p_rate_key: rateKey });
   if (r) await queueMail(r.email, 'account_sign_in', { name: r.name, url: `/account-link/${r.token}?next=${encodeURIComponent('/account/listings/new')}` });
   return { sent: true };
 }
-export const claimMail = (r: { token: string; email: string; name: string }) => queueMail(r.email, 'supply_claim_link', { name: r.name, url: `/claim/${r.token}` });
+interface ClaimLink { token: string; email: string; name: string; /** its page shows photos of its own website now */ photos: boolean; /** it asked for the link to remove its photos */ why?: 'photos' }
+/** The claim page with "Remove my photos" first. */
+export const photosPath = (token: string): string => `/claim/${token}?do=photos`;
+export const claimMail = (r: ClaimLink) => queueMail(r.email, 'supply_claim_link', { name: r.name, url: r.why ? photosPath(r.token) : `/claim/${r.token}`, photosUrl: r.photos && !r.why ? photosPath(r.token) : null, photos: !!r.why });
 
 // ---------------------------------------------------------------- the emails of each moment
 interface Ask { ask_id: string; to: string; name: string; claimed: boolean; token: string | null; item: string; number: string; from: string; to_date: string; guests: number | null; message: string | null; seen_url: string | null; region: string }
@@ -97,7 +100,7 @@ export async function decidedMail(r: Record<string, unknown>): Promise<void> {
     url: ok && !car ? `/find/b/${String(r.slug)}` : '/account/listings' }).catch(() => console.error('a listing email could not be queued'));
 }
 /** Staff sent a business its page link (the other choices send nothing). */
-export async function linkMail(r: Record<string, unknown>): Promise<void> { if (typeof r.token === 'string') await claimMail({ token: r.token, email: String(r.email), name: String(r.name) }); }
+export async function linkMail(r: Record<string, unknown>): Promise<void> { if (typeof r.token === 'string') await claimMail({ token: r.token, email: String(r.email), name: String(r.name), photos: r.photos === true }); }
 
 // ---------------------------------------------------------------- jobs of the minute tick
 /** One email that fails never holds back the others: the database gives it again at the next run. */
@@ -117,9 +120,9 @@ export async function invites(): Promise<void> {
     if (await rpc<string | null>('setting_text', { p_key: 'supply_invites_on' }) === 'true') throw new Error('invitations are on, but LINK_SIGNING_KEY is not set');
     return;
   }
-  const due = await rpc<Array<{ id: string; to: string; name: string; slug: string; token: string; kind: Kind; region: string; seen_url: string | null }>>('supply_invites_take', { p_limit: 5 });
+  const due = await rpc<Array<{ id: string; to: string; name: string; slug: string; token: string; kind: Kind; region: string; seen_url: string | null; photos: boolean }>>('supply_invites_take', { p_limit: 5 });
   const address = due.length ? await mailAddress() : '';
-  await each(due, (b) => queueMail(b.to, 'supply_invite', { name: b.name, page: `/find/b/${b.slug}`, url: `/claim/${b.token}`, seenUrl: b.seen_url, address, french: b.region === 'QC' }, b.id, unsubscribeUrl(b.to)),
+  await each(due, (b) => queueMail(b.to, 'supply_invite', { name: b.name, page: `/find/b/${b.slug}`, url: `/claim/${b.token}`, photosUrl: b.photos ? photosPath(b.token) : null, seenUrl: b.seen_url, address, french: b.region === 'QC' }, b.id, unsubscribeUrl(b.to)),
     (b) => rpc('supply_invite_undo', { p_business: b.id }));
 }
 /** The files of dropped photos leave the store. */
