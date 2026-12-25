@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { FlatList, Share, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, Share, Text, View, type FlatListInstance } from 'react-native';
 import { Badge, Button, Card, H1, H2, P, Photo, Screen, useTheme } from '../../ui';
 import { space, SITE } from '../../theme';
 import { useGo } from './flowsApi';
@@ -15,23 +15,31 @@ function Know({ title, children }: { title: string; children: string }) {
   const { c } = useTheme();
   return <View style={{ gap: space.xs }}><Text style={{ color: c.text, fontSize: 16, fontWeight: '600' }}>{title}</Text><P>{children}</P></View>;
 }
+/** The photos, one at a time, as wide as the page. Opening or folding the phone keeps the photo that was in view. */
+function Gallery({ images, alt }: { images: string[]; alt: (i: number) => string }) {
+  const { c } = useTheme();
+  const [at, setAt] = useState(0); const [width, setWidth] = useState(0);
+  const box = useRef<FlatListInstance>(null); const now = useRef(0);
+  useEffect(() => { if (width && now.current) box.current?.scrollToOffset({ offset: now.current * width, animated: false }); }, [width]);
+  return (
+    <View style={{ gap: space.s, marginHorizontal: -space.l }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {width ? <FlatList ref={box} data={images} extraData={width} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(u) => u} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+        onMomentumScrollEnd={(e) => { now.current = Math.round(e.nativeEvent.contentOffset.x / width); setAt(now.current); }}
+        renderItem={({ item, index }) => <View style={{ width, paddingHorizontal: space.l }}><Photo uri={item} alt={alt(index)} ratio={16 / 9} /></View>} /> : null}
+      {images.length > 1 ? <Text accessibilityLiveRegion="polite" style={{ color: c.text2, textAlign: 'center' }}>{`Photo ${at + 1} of ${images.length}`}</Text> : null}
+    </View>
+  );
+}
 export function FlowsBookDetail({ slug }: { slug: string }) {
   const { c } = useTheme();
   const go = useGo();
-  const { width } = useWindowDimensions();
   const s = useLoad(() => flows.listing(slug), [slug]);
-  const [at, setAt] = useState(0);
   return (
     <Loaded s={s} lines={8}>{(l) => (
       <Screen>
         {l.is_sample ? <Callout title="Sample listing." text="This shows the kind of listing we arrange, with a stock photo. Ask about it and we match you with a real one like it." /> : null}
         {l.images.length > 0 ? (
-          <View style={{ gap: space.s }}>
-            <FlatList data={l.images.slice(0, 7)} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(u) => u} style={{ marginHorizontal: -space.l }}
-              onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / width))}
-              renderItem={({ item, index }) => <View style={{ width, paddingHorizontal: space.l }}><Photo uri={item} alt={index === 0 ? (l.is_sample ? `${l.title}, sample photo` : l.title) : `${l.title}, photo ${index + 1}`} ratio={16 / 9} /></View>} />
-            {l.images.length > 1 ? <Text accessibilityLiveRegion="polite" style={{ color: c.text2, textAlign: 'center' }}>{`Photo ${at + 1} of ${Math.min(l.images.length, 7)}`}</Text> : null}
-          </View>) : null}
+          <Gallery images={l.images.slice(0, 7)} alt={(i) => (i ? `${l.title}, photo ${i + 1}` : l.is_sample ? `${l.title}, sample photo` : l.title)} />) : null}
         <H1>{l.title}</H1>
         <P quiet>{l.location}</P>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}><Heart slug={l.slug} title={l.title} words />

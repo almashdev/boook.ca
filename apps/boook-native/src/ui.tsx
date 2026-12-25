@@ -1,8 +1,8 @@
 // The app's shared parts. Colours, motion, type and most components are the kit's (@almash/kit/native-app); the ones
 // below are BOOOK's own because the kit cannot be set for them yet: the brand's square corners (as on the site), sheets that
 // scroll and stay above the keyboard, lists with reachable search and actions, wide layouts, and the error boundary.
-import { useCallback, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type FlatListProps, type TextInputProps } from 'react-native';
+import { Children, createContext, isValidElement, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type FlatListInstance, type FlatListProps, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type TextInputProps, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { contentMax, widthClass } from '@almash/kit/native-app/layout';
@@ -29,13 +29,66 @@ export const Badge = (p: { children: ReactNode; kind?: 'accent' | 'ok' | 'warn' 
 export { Icon };
 
 /** The space a screen has: the side tab bar from an open foldable (600 points) up, two columns
- *  when it is that tall too: turning a phone never moves a half filled form into another column, which would empty it. */
+ *  when it is that tall too. The phone's side bar (iPhone Duo, 84 points) is not space for content. */
 export function useWide() {
-  const { width, height } = useWindowDimensions();
+  const { width: full, height } = useWindowDimensions(); const { left, right } = useSafeAreaInsets();
+  const width = full - left - right;
   const cls = widthClass(width);
   const wide = width >= 600;
   return { width, wide, columns: wide && height >= 600 ? 2 : 1, max: contentMax(cls) };
 }
+/** Keeps a screen clear of what the phone draws at its sides: the side bar of a folded or open iPhone Duo, the camera of a phone on its side. */
+export function Sides({ children, left: useLeft = true }: { children: ReactNode; /** False beside the side tab bar, which covers the left edge itself. */ left?: boolean }) {
+  const { c } = useTheme(); const { left, right } = useSafeAreaInsets();
+  return <View style={{ flex: 1, backgroundColor: c.bg, paddingLeft: useLeft ? left : 0, paddingRight: right }}>{children}</View>;
+}
+
+/** Folding, turning or sharing the screen changes the width, and so how long a page is: it stays on the same part, not on the same number of points. */
+export function useKeepPlace(scrollTo: (y: number) => void) {
+  const at = useRef({ share: 0, width: 0, height: 0 });
+  return {
+    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { contentOffset, contentSize } = e.nativeEvent;
+      // a scroll that the new width itself causes is not the person's
+      if (contentSize.height > 0 && Math.abs(contentSize.width - at.current.width) < 1) at.current.share = contentOffset.y / contentSize.height;
+    },
+    onContentSizeChange: (width: number, height: number) => {
+      const was = at.current; at.current = { share: was.share, width, height };
+      if (was.width && Math.abs(was.width - width) >= 1 && was.share > 0) scrollTo(was.share * height);
+    }
+  };
+}
+
+/** The same for a list, which learns how tall its rows are only as they show: it holds on to the row, and the card in it, at the top of the screen. */
+type Place = { y: number; height: number };
+const RowPlace = createContext<(index: number, place: Place) => void>(() => {});
+const CardPlace = createContext<(card: string, place: Place) => void>(() => {});
+type CellProps = ViewProps & { index: number };
+function Cell({ index, onLayout, children, style }: CellProps) {
+  const tell = useContext(RowPlace); const at = useRef<{ row: Place | null; cards: Map<string, Place> }>({ row: null, cards: new Map() });
+  // a row is known by its cards when it has any: side by side they start at the same height, one under the other they do not
+  const say = () => { const { row, cards } = at.current; if (!row) return; tell(index, row); for (const [k, p] of cards) tell(index + Number(k) / 100, { y: row.y + p.y, height: p.height }); };
+  return <View style={style} onLayout={(e) => { onLayout?.(e); at.current.row = e.nativeEvent.layout; say(); }}><CardPlace.Provider value={(k, p) => { at.current.cards.set(k, p); say(); }}>{children}</CardPlace.Provider></View>;
+}
+const HEAD = -1;
+function useKeepRow(scrollTo: (y: number) => void) {
+  const at = useRef({ rows: new Map<number, Place>(), top: HEAD, share: 0, width: 0, until: 0 });
+  const hold = () => { const s = at.current, row = s.rows.get(s.top); if (row && Date.now() < s.until) scrollTo(row.y + s.share * row.height); };
+  return {
+    row: (index: number, place: Place) => { at.current.rows.set(index, place); if (index === at.current.top) hold(); },
+    list: {
+      onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+        const s = at.current, y = e.nativeEvent.contentOffset.y;
+        if (Date.now() < s.until || Math.abs(e.nativeEvent.contentSize.width - s.width) >= 1) return; // moved by the new width, not by the person
+        // the last that fits is the closest: a row is told before its cards
+        for (const [i, r] of s.rows) if (y >= r.y && y < r.y + r.height + space.l) { s.top = i; s.share = Math.min(1, (y - r.y) / r.height); }
+      },
+      onContentSizeChange: (width: number) => { const s = at.current; if (s.width && Math.abs(s.width - width) >= 1 && (s.top !== HEAD || s.share > 0)) s.until = Date.now() + 800; s.width = width; hold(); },
+      onScrollBeginDrag: () => { at.current.until = 0; }
+    }
+  };
+}
+
 /** Content centred on wide screens, never stretched across a tablet. */
 const capped = (max: number | undefined) => (max ? ({ width: '100%', maxWidth: max, alignSelf: 'center' } as const) : null);
 
@@ -68,10 +121,11 @@ export function Screen({ children, scroll = true, pad = true, onRefresh }: { chi
   const { c } = useTheme();
   const { max } = useWide();
   const [busy, refresh] = useRefresh(onRefresh);
+  const box = useRef<ScrollViewInstance>(null); const keep = useKeepPlace((y) => box.current?.scrollTo({ y, animated: false }));
   const inner = { padding: pad ? space.l : 0, gap: space.m };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, inner]}>{children}</View>;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[inner, { paddingBottom: space.xxl }, capped(max)]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
+    <ScrollView ref={box} {...keep} scrollEventThrottle={64} style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[inner, { paddingBottom: space.xxl }, capped(max)]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
       refreshControl={onRefresh ? <RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.text2} /> : undefined}>{children}</ScrollView>
   );
 }
@@ -120,14 +174,14 @@ export function Photo({ uri, alt, ratio = 4 / 3 }: { uri: string | null; alt: st
 /** A bottom sheet for forms, pickers and confirmations. Long forms scroll, the keyboard never covers them, and it opens in landscape too. */
 export function Sheet({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
   const { c } = useTheme();
-  const { bottom } = useSafeAreaInsets();
+  const { bottom, left, right } = useSafeAreaInsets();
   const { wide } = useWide();
   const { height } = useWindowDimensions();
   return (
     <Modal visible={open} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={onClose} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']} statusBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center' }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', ...(wide ? { paddingLeft: left, paddingRight: right } : null) }}>
         <Pressable accessibilityLabel="Close" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]} onPress={onClose} />
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: wide ? 560 : undefined, maxHeight: height * 0.88, flexShrink: 1, backgroundColor: c.bg }}>
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: wide ? 560 : undefined, maxHeight: height * 0.88, flexShrink: 1, backgroundColor: c.bg, ...(wide ? null : { paddingLeft: left, paddingRight: right }) }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: space.l, paddingRight: space.s, paddingVertical: space.s, gap: space.m, borderBottomWidth: 1, borderBottomColor: c.line }}>
             <View style={{ flex: 1 }}><H2>{title}</H2>{subtitle ? <Text style={{ color: c.text2, fontSize: type.small }}>{subtitle}</Text> : null}</View>
             <Pressy onPress={onClose} label="Close"><View style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" color={c.text2} /></View></Pressy>
@@ -178,31 +232,49 @@ export function Choose<T extends string>({ value, options, onChange, label }: { 
   </>);
 }
 
-type ListProps<T> = Omit<FlatListProps<T>, 'onRefresh' | 'refreshing' | 'ListHeaderComponent' | 'numColumns'> & { header?: ReactNode; actions?: PullAction[]; onAction?: (id: string) => void; onRefresh: () => unknown; hasSearch?: boolean; onSearch?: () => void; columns?: number; /** Up to 960 points on a tablet although the list itself is one column. */ roomy?: boolean };
+type ListProps<T> = Pick<FlatListProps<T>, 'contentContainerStyle' | 'ListEmptyComponent' | 'ListFooterComponent'> & {
+  data: readonly T[]; keyExtractor: (item: T, index: number) => string; renderItem: (x: { item: T; index: number }) => ReactNode; header?: ReactNode; actions?: PullAction[]; onAction?: (id: string) => void; onRefresh: () => unknown; hasSearch?: boolean; onSearch?: () => void;
+  columns?: number; /** Up to 960 points on a tablet although the list itself is one column. */ roomy?: boolean };
 /**
  * A list that pulls to refresh, with its search and actions as buttons under the heading, so nobody has to know a hidden
- * gesture. `columns` puts cards side by side on wide screens.
+ * gesture. A list that may show two cards side by side passes `columns`: its cards stand in pairs, and a pair turns from
+ * one under the other to side by side when the phone is opened, so the list and what was typed in it stay as they were.
  */
-export function PullActionsList<T>({ header, actions = [], onAction, onRefresh, hasSearch, onSearch, columns = 1, roomy = false, renderItem, contentContainerStyle, data, ...p }: ListProps<T>) {
+export function PullActionsList<T>({ header, actions = [], onAction, onRefresh, hasSearch, onSearch, columns, roomy = false, renderItem, keyExtractor, contentContainerStyle, data, ListEmptyComponent, ListFooterComponent }: ListProps<T>) {
   const { c } = useTheme();
   const { max } = useWide();
   const [busy, refresh] = useRefresh(onRefresh);
+  const box = useRef<FlatListInstance>(null); const { row, list } = useKeepRow((y) => box.current?.scrollToOffset({ offset: y, animated: false }));
+  const per = columns === undefined ? 1 : 2, side = (columns ?? 1) > 1, rows: T[][] = [];
+  for (let i = 0; i < data.length; i += per) rows.push(data.slice(i, i + per));
   const bar = [...(hasSearch ? [{ id: 'search', label: 'Search', icon: 'search' as IconName, press: () => onSearch?.() }] : []), ...actions.filter((a) => !(hasSearch && a.id === 'search')).map((a) => ({ id: a.id, label: a.label, press: () => onAction?.(a.id) }))];
-  return (
-    <FlatList<T> {...p} data={data} key={`c${columns}`} numColumns={columns} columnWrapperStyle={columns > 1 ? { gap: space.m } : undefined} style={[{ flex: 1, backgroundColor: c.bg }, p.style]}
-      renderItem={columns > 1 && renderItem ? (x) => <View style={{ flex: 1, maxWidth: `${100 / columns}%` }}>{renderItem(x)}</View> : renderItem}
-      contentContainerStyle={[{ padding: space.l, gap: space.m, paddingBottom: space.xxl }, contentContainerStyle, capped(max && (columns > 1 || roomy) ? Math.max(max, 960) : max)]}
+  return (<RowPlace.Provider value={row}>
+    <FlatList<T[]> ref={box} {...list} CellRendererComponent={Cell} scrollEventThrottle={64} data={rows} keyExtractor={(r, i) => keyExtractor(r[0]!, i * per)} style={{ flex: 1, backgroundColor: c.bg }}
+      renderItem={({ item, index }) => <Pair side={side}>{item.map((x, k) => <View key={keyExtractor(x, index * per + k)} style={side ? { flex: 1 } : undefined}>{renderItem({ item: x, index: index * per + k })}</View>)}{side && item.length === 1 ? <View key="none" style={{ flex: 1 }} /> : null}</Pair>}
+      contentContainerStyle={[{ padding: space.l, gap: space.m, paddingBottom: space.xxl }, contentContainerStyle, capped(max && (side || roomy) ? Math.max(max, 960) : max)]}
       keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
       refreshControl={<RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.text2} />}
-      ListHeaderComponent={<View style={{ gap: space.m }}>{header}<Bar items={bar} /></View>} />
-  );
+      ListHeaderComponent={<View onLayout={(e) => row(HEAD, { y: 0, height: e.nativeEvent.layout.height })} style={{ gap: space.m }}>{header}<Bar items={bar} /></View>} ListEmptyComponent={ListEmptyComponent} ListFooterComponent={ListFooterComponent} />
+  </RowPlace.Provider>);
 }
+/** Two cards, side by side or one under the other. The cards keep their place in the tree, so a form in one keeps its words. */
+export function Pair({ side, children }: { side: boolean; children: ReactNode }) { return <View style={{ flexDirection: side ? 'row' : 'column', gap: space.m }}>{children}</View>; }
 
-/** Splits cards into two columns on wide screens, one under the other on a phone. */
-export function Columns({ children }: { children: ReactNode[] }) {
-  const { columns } = useWide();
-  if (columns === 1) return <View style={{ gap: space.m }}>{children}</View>;
-  return <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>{[0, 1].map((k) => <View key={k} style={{ flex: 1, gap: space.m }}>{children.filter((_, i) => i % 2 === k)}</View>)}</View>;
+/** Cards in two columns on wide screens, one under the other on a phone. Every card stays the same card when that changes
+ *  (a card that moved to another column would start again, empty): in two columns each stands at the height of those above it. */
+export function Columns({ children }: { children: ReactNode }) {
+  const { columns } = useWide(); const two = columns > 1;
+  const [tall, setTall] = useState<Record<string, number>>({}); const tell = useContext(CardPlace);
+  const cards = Children.toArray(children), keys = cards.map((x, i) => String((isValidElement(x) ? x.key : null) ?? i));
+  const measured = two && keys.every((k) => tall[k] !== undefined), end = [0, 0];
+  const tops = keys.map((k, i) => { const col = i % 2, top = end[col]!; end[col] = top + (tall[k] ?? 0) + space.m; return top; });
+  return (
+    <View style={two ? { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.m, alignItems: 'flex-start', height: measured ? Math.max(...end) - space.m : undefined } : { gap: space.m }}>
+      {cards.map((x, i) => (
+        <View key={keys[i]} onLayout={(e) => { const h = e.nativeEvent.layout.height, k = keys[i]!; tell(String(i + 1), e.nativeEvent.layout); setTall((t) => (Math.abs((t[k] ?? -1) - h) < 0.5 ? t : { ...t, [k]: h })); }}
+          style={two ? { width: '50%', paddingLeft: i % 2 ? space.m / 2 : 0, paddingRight: i % 2 ? 0 : space.m / 2, ...(measured ? { position: 'absolute', top: tops[i], left: i % 2 ? '50%' : 0 } : null) } : undefined}>{x}</View>))}
+    </View>
+  );
 }
 
 const s = StyleSheet.create({
