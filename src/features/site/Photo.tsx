@@ -14,5 +14,5 @@ export function Photo({ src, alt, sizes, priority, plain, note, className = 'obj
   // eslint-disable-next-line @next/next/no-img-element -- already sized by its own website, and never copied to ours
   const img = plain && shown !== NO_PHOTO ? <img key={shown} ref={look} src={shown} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" referrerPolicy="strict-origin-when-cross-origin" className={`absolute inset-0 w-full h-full ${className}`} onError={bad} />
     : <Image key={shown} ref={look} src={shown} alt={shown === NO_PHOTO ? `${alt}: photos coming soon` : alt} fill sizes={sizes} priority={priority} className={className} onError={bad} />;
-  return <>{img}{note && shown !== NO_PHOTO && <span className="absolute bottom-0 right-0 max-w-full truncate bg-[#0A0A0A]/80 text-white text-xs px-2 py-1">{note}</span>}</>;
+  return <>{img}{note && shown !== NO_PHOTO && <span data-note className="absolute bottom-0 right-0 max-w-full truncate bg-[#0A0A0A]/80 text-white text-xs px-2 py-1">{note}</span>}</>;
 }

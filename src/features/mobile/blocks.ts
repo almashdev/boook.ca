@@ -224,7 +224,9 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
     const p = find(a, 'p');
     const im = find(a, 'img');
     // a card drawn with spans has no heading: its first line is the name, the others stand below it
-    const [first = '', ...rest] = h || p ? [plain(h ?? a)] : linesOf(a);
+    // (words that lie on the picture, "Example picture", go last: they are not the name)
+    const on = all(a, (x) => x.attrs['data-note'] !== undefined)[0], note = on ? plain(on) : '';
+    const [first = '', ...rest] = h || p ? [plain(h ?? a)] : [...linesOf(a).filter((l) => l !== note), ...(note ? [note] : [])];
     const title = first.slice(0, 200);
     if (!title) return;
     const text = p ? plain(p).slice(0, 400) : rest.length ? rest.join('\n').slice(0, 400) : undefined;
@@ -301,15 +303,16 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
     };
   };
 
-  /** A grid of sections each with a heading: steps when every one starts with a number, otherwise feature cards. */
+  /** A grid of sections each with a heading: steps when they are numbered 1, 2, 3, otherwise feature cards. Sections with a list
+   *  of their own (places to choose from) are drawn whole, one after the other. */
   const grid = (k: El): boolean => {
     if (!/(^|\s)grid(\s|$)/.test(k.attrs.class ?? '')) return false;
     const items = kidsEl(k);
-    if (items.length < 2 || !items.every((i) => ['h2', 'h3', 'h4', 'h5'].some((t) => find(i, t))) || items.some((i) => find(i, 'img'))) return false;
+    if (items.length < 2 || !items.every((i) => ['h2', 'h3', 'h4', 'h5'].some((t) => find(i, t))) || items.some((i) => find(i, 'img') || find(i, 'ul'))) return false;
     const head = (i: El) => plain(['h2', 'h3', 'h4', 'h5'].map((t) => find(i, t)).find(Boolean)!).slice(0, 200);
     const body = (i: El) => { const p = find(i, 'p'); const t = p ? plain(p).slice(0, 400) : ''; return t ? { text: t } : {}; };
     const nums = items.map((i) => { const sp = all(i, (x) => x.tag === 'span').find((x) => /^\d{1,2}$/.test(plain(x))); return sp ? plain(sp) : null; });
-    if (nums.every(Boolean)) push({ type: 'steps', items: items.map((i, n) => ({ n: nums[n]!, title: head(i), ...body(i) })) });
+    if (nums.every((x, n) => Number(x) === n + 1)) push({ type: 'steps', items: items.map((i, n) => ({ n: nums[n]!, title: head(i), ...body(i) })) });
     else push({ type: 'features', variant: items.every((i) => has(i, 'border') || baseTokens(i).some((t) => t.startsWith('border'))) ? 'card' : 'plain', cols: cols(k),
       items: items.map((i) => { const a = i.tag === 'a' ? i : find(i, 'a'); const link = a ? href(a.attrs.href) : null; const ic = lucide(i); return { ...(ic ? { icon: ic } : {}), title: head(i), ...body(i), ...(link ? { href: link } : {}) }; }) });
     return true;
