@@ -32,7 +32,7 @@ export function hrefFor(go: Go | ListItem['go'], token: string | null): string |
     case 'offer': return token ? `/offer/${token}` : null;
     case 'browse': return '/book';
     case 'phone': return '/account/profile';
-    case 'id': return '#guest-id'; case 'arrive': return '#arrive'; case 'leave': return '#leave'; case 'review': return '#review'; case 'change': return '#change'; case 'details': return '#checkin'; case 'contact': return '#contact';
+    case 'id': return '#guest-id'; case 'arrive': return '#arrive'; case 'leave': return '#leave'; case 'review': return '#review'; case 'change': return '#change'; case 'details': return '#checkin'; case 'contact': return '#contact'; case 'deposit': return '#deposit';
     default: return null;
   }
 }

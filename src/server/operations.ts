@@ -8,17 +8,22 @@ import { captureChecked } from '@almash/kit/payments';
 // R3 operations on the server side: the database decides (turnovers, charges, late check-out, guest ID) and hands back
 // what to email or what to do at the payment provider and in the file store.
 
-type OpsMail = MailRow & { mail: 'late_check_out_notice' | 'late_check_out_fee' | 'guest_id_needed'; fee?: string | null; amount?: string };
+type OpsMail = MailRow & { mail: 'late_check_out_notice' | 'late_check_out_fee' | 'guest_id_needed' | 'guest_id_refused'; fee?: string | null; amount?: string };
 /** Late check-out notices and fee, ID reminders, turnover deadlines and late turnovers (minute tick). */
 export async function operationsMoments(): Promise<{ mails: number }> {
   const r = await rpc<{ mails: OpsMail[] }>('tick_operations');
   for (const m of r.mails) {
     if (m.mail === 'late_check_out_notice') await stayMail('late_check_out_notice', m, `late:${m.booking_id}`, { amount: m.fee ?? null });
     else if (m.mail === 'late_check_out_fee') await stayMail('late_check_out_fee', m, `latefee:${m.booking_id}`, { amount: m.amount ?? null });
+    else if (m.mail === 'guest_id_refused') await stayMail('guest_id_refused', m, `idagain:${m.booking_id}`);   // a day later, the same exact fix once more
     else await stayMail('guest_id_needed', m, `idneeded:${m.booking_id}`);
   }
   return { mails: r.mails.length };
 }
+
+/** A stay that starts soon and is not ready, a guest at the door, what nobody recorded and a deposit that waits to be read:
+ *  To dos that open, alert and close by themselves (minute tick). */
+export const watchStays = () => rpc<Record<string, unknown>>('tick_watch');
 
 /** Guest ID photos past their keeping time: deleted from the store, then marked in the database. */
 export async function purgeIds(): Promise<{ purged: number }> {

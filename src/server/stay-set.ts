@@ -22,7 +22,7 @@ export async function releaseDeposits(): Promise<{ released: number }> {
 }
 
 /** A card hold lapses at the provider after about 7 days. One still needed is renewed: a new hold on the same card, then
- *  the old one let go. A refusal becomes a To do for Finance (decide any charge before the old hold lapses). */
+ *  the old one let go. A deposit that was changed is replaced the same way, with the new amount. A refusal becomes a To do for Finance (decide any charge before the old hold lapses). */
 export async function renewDeposits(): Promise<{ renewed: number }> {
   const due = await rpc<Array<{ payment_id: string; booking_id: string; number: string; amount_cents: number; provider: string; payment_intent: string | null; customer: string | null }>>('deposits_reauth_due');
   let n = 0;
@@ -36,13 +36,13 @@ export async function renewDeposits(): Promise<{ renewed: number }> {
         const customer = old.customerId ?? d.customer;
         if (old.paymentMethodId && customer) {
           let hold = await adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: customer, paymentMethodId: old.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number} (renewed)`,
-            metadata: { booking_id: d.booking_id, kind: 'deposit_hold' }, idempotencyKey: `rehold:${d.payment_id}` });
+            metadata: { booking_id: d.booking_id, kind: 'deposit_hold' }, idempotencyKey: `rehold:${d.payment_id}:${d.amount_cents}` });
           if (hold.status === 'processing') hold = await adapter.retrieveIntent(hold.id);   // a repeat gives the first answer again
           ok = hold.status === 'requires_capture'; ref = ok ? hold.id : null;
         }
       } catch { console.error(`deposit hold ${d.payment_id} could not be renewed`); }
     }
-    const r = await rpc<{ ok: boolean; old_intent?: string | null } | null>('deposit_renewed', { p: { payment_id: d.payment_id, ok, ref } });
+    const r = await rpc<{ ok: boolean; old_intent?: string | null } | null>('deposit_renewed', { p: { payment_id: d.payment_id, ok, ref, amount_cents: d.amount_cents } });
     if (r?.ok) {
       n++;
       if (adapter && r.old_intent) await adapter.cancelIntent(r.old_intent, `release:${r.old_intent}`).catch(() => console.error('an old hold could not be let go; it lapses by itself'));

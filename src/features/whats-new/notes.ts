@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-ready', date: '2026-12-25', summary: 'Every stay says Good to go or Not yet, and a deposit waits when somebody wrote about damage.',
+    items: [
+      'Guest support, Operations and Admins: a stay shows Good to go, or Not yet with what is missing, before check-in. If the guest goes in anyway, write why.',
+      'Guest support and Operations: when you ask for an ID again, pick what is wrong. The guest reads the exact fix, and the To do opens again when the new photo is in.',
+      'Finance, Operations and Admins: a deposit hold waits for a claim, damage found, words about damage or money owed. Read the words on the stay and press Not damage to charge with the reason. Only an Admin can release it anyway.',
+      'Guest support: a guest whose card refused the hold can use another card on their stay page. You get an alert when a stay starts within a day and is not ready, and when a guest is there and nobody has answered.',
+      'Operations and crew: a check-in, a check-out or a turnover that nobody recorded comes back as a reminder once a day.'
+      ] },
   { release: 'p2026-12-25-photos', date: '2026-12-25', summary: 'Pick many photos at once and carry on while they are sent.',
     items: [
       'Crew, Operations and Guest support: on a turnover or a check-in visit, Choose photos opens your camera roll and takes as many as you pick. Press the last button and go to the next job: it is saved when the last photo is in.',

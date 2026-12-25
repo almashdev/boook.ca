@@ -130,6 +130,24 @@ test('a guest who asks for more nights is answered on the stay page', () => {
   const mine = acts(d).filter((a) => a.do === 'stay_ask');
   assert.deepEqual(mine.map((a) => a.p?.action), ['approve', 'decline']); assert.ok(JSON.stringify(d).includes('Stay to Feb 6, 2026')); assert.ok(roleOk(ACTIONS.stay_ask!, 'operations') && !roleOk(ACTIONS.stay_ask!, 'sales'));
 });
+test('a stay says Good to go or Not yet, and a hold what it waits for', () => {
+  const ready = [{ key: 'sign', label: 'Agreement signed', done: true }, { key: 'id', label: 'Photo ID approved', done: false, hint: 'It is sent from the stay page.', who: 'the guest' }];
+  const waits = [{ kind: 'words', label: 'Words about damage', text: 'I broke the lamp', at: '2026-02-01T12:00:00Z', source: 'chat:1' }, { kind: 'owed', label: '$50 is owed' }];
+  const draw = (role: Role, status: string, ops: object) => { const r = stay(status, role) as { ops: object; payments: object[] };
+    return REGISTRY['/staff/requests/[id]']!.build({ role, id: 'x', q: {}, me: 'me' }, { r: { ...r, payments: [{ id: 'p1', kind: 'deposit_hold', status: 'held', method: 'card', amount_cents: 50000, created_at: '2026-01-01T12:00:00Z' }], ops: { ...r.ops, ...ops } }, ch: null, l: [] }); };
+  const before = draw('operations', 'confirmed', { ready, hold_waits: [] });
+  assert.match(JSON.stringify(before), /Not yet/); assert.equal(acts(before).find((a) => a.do === 'check_in')?.fields?.[0]?.name, 'reason');
+  const good = draw('operations', 'confirmed', { ready: [ready[0]], hold_waits: [] });
+  assert.match(JSON.stringify(good), /Good to go/); assert.equal(acts(good).find((a) => a.do === 'check_in')?.fields, undefined);
+  const fin = draw('finance', 'completed', { ready: null, hold_waits: waits });
+  assert.equal(acts(fin).filter((a) => a.do === 'deposit_clear').length, 1); assert.equal(acts(fin).some((a) => a.do === 'deposit_release'), false);
+  assert.equal(acts(draw('admin', 'completed', { ready: null, hold_waits: waits })).find((a) => a.do === 'deposit_release')?.fields?.[0]?.name, 'reason');
+  assert.equal(acts(draw('guest_support', 'completed', { ready: null, hold_waits: waits })).some((a) => a.do === 'deposit_clear'), false);
+  assert.equal(acts(draw('finance', 'completed', { ready: null, hold_waits: [] })).some((a) => a.do === 'deposit_release'), true);
+  const row = { payment_id: 'p1', booking_id: 'b', number: 'BK-1', listing: 'Loft', check_out: '2026-02-01', amount_cents: 50000, held_at: '2026-01-30T12:00:00Z', turnover: 'done', damage_found: false, open_charges: 0, past_check_out: true };
+  const list = (blockers: object[]) => JSON.stringify(REGISTRY['/staff/deposits']!.build({ role: 'finance', id: null, q: {}, me: 'me' }, { d: [{ ...row, blockers }] }));
+  assert.match(list(waits), /Waits for: Words about damage/); assert.match(list([]), /Ready to release/);
+});
 test('the new back office screens draw for the roles that may open them, and use only known writes', () => {
   const pricing = { on: false, may_edit: true, listings: [{ id: 'l1', title: 'Loft', status: 'live', rules: 1 }], listing: { id: 'l1', title: 'Loft', price_cents: 20000, weekend_price_cents: null, weekly_discount_pct: 0, monthly_discount_pct: 0, min_nights: 1, owner_min_cents: null, owner_max_cents: null, by_night: true },
     rules: [{ id: 'r1', listing_id: null, listing: null, kind: 'season', name: 'Summer', active: false, words: 'Jul 1 to Aug 31. 20% more', start_date: '2026-07-01', end_date: '2026-08-31', yearly: true, pct: 20, price_cents: null, min_nights: null, nights_from: null, days: null, gap_nights: null, floor_cents: null, ceiling_cents: null }],

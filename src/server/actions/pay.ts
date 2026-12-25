@@ -6,6 +6,7 @@ import { rpc } from '@/lib/db/repo';
 import { env, rateIp } from '../env';
 import { airwallexFor, airwallexOnly, cardTrouble, paymentEventOf } from '../airwallex';
 import { paymentEvent } from '../stays';
+import { settleHold } from '../deposit-hold';
 
 /** The card window said yes: the server reads the Airwallex payment again (never the browser's word) and runs it through
  *  app.payment_event, as Airwallex's webhook does; the database keeps the event id, so the two never count twice. */
@@ -17,6 +18,7 @@ export async function settleCard(paymentId: string): Promise<{ ok: boolean; mess
   try {
     const i = await airwallexFor(aw, paymentId);
     if (!i || i.metadata?.payment_id !== paymentId) return { ok: false, message: 'This payment was not found. Start again from your offer.' };
+    if (i.metadata.kind === 'deposit_hold') return (await settleHold(i)) ? { ok: true } : { ok: false, message: i.lastError ?? 'The hold is not confirmed yet. Try again in a moment.' };
     const e = paymentEventOf(i);
     if (!e || e.type !== 'paid') return { ok: false, message: i.lastError ?? 'The payment is not confirmed yet. Try again in a moment.' };
     await paymentEvent(e);
