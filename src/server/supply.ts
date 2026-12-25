@@ -124,21 +124,18 @@ export async function sendCars(): Promise<void> {
   const key = env('CARS_PARTNER_KEY');
   if (!key) return;
   const url = `${env('CARS_PARTNER_BASE') ?? 'https://carmacars.ca'}/api/channel/v1/cars`, headers = { authorization: `Bearer ${key}`, 'content-type': 'application/json' };
-  let failed = 0;
   for (const c of await rpc<DueCar[]>('supply_cars_due', { p_limit: 10 })) {
     let state: string | null = null, refused: string | null = null;
-    try {
-      const res = c.state ? await fetch(`${url}?ref=${c.id}`, { headers, signal: AbortSignal.timeout(15_000) })
-        : await fetch(url, { method: 'POST', headers, signal: AbortSignal.timeout(15_000), body: JSON.stringify({ ref: c.id, title: c.title, note: c.note, town: c.town, owner: { name: c.name, email: c.email, phone: c.phone }, agreed_text: CAR_AGREE, agreed_at: c.agreed_at }) });
-      const r = await res.json().catch(() => null) as { data?: { status?: unknown }; message?: unknown } | null;
-      if (res.ok && CAR_STATES.includes(r?.data?.status as string)) state = r!.data!.status as string;
-      else if (res.status === 400 && typeof r?.message === 'string') refused = r.message;
-      else failed++;
-    } catch { failed++; }
+    // their site is down, busy or does not take our key: stop, nothing is counted against a car, and the job's failure is seen
+    const res = c.state ? await fetch(`${url}?ref=${c.id}`, { headers, signal: AbortSignal.timeout(15_000) })
+      : await fetch(url, { method: 'POST', headers, signal: AbortSignal.timeout(15_000), body: JSON.stringify({ ref: c.id, title: c.title, note: c.note, town: c.town, owner: { name: c.name, email: c.email, phone: c.phone }, agreed_text: CAR_AGREE, agreed_at: c.agreed_at }) });
+    const r = await res.json().catch(() => null) as { data?: { status?: unknown }; message?: unknown } | null;
+    if (res.ok && CAR_STATES.includes(r?.data?.status as string)) state = r!.data!.status as string;
+    else if (res.status === 400 && typeof r?.message === 'string' && !r.message.startsWith('Too many')) refused = r.message;
+    else throw new Error(`the car partner answered ${res.status}`);
     const sent = await rpc<Record<string, unknown> | null>('supply_car_answer', { p_id: c.id, p_state: state, p_refused: refused });
     if (sent) await decidedMail(sent);
   }
-  if (failed) throw new Error(`the car partner did not answer for ${failed} cars`);
 }
 export const priceOf = (dollarsText: string): number | null => { const n = Number(dollarsText.replace(/[$,\s]/g, '')); return dollarsText.trim() && Number.isFinite(n) ? Math.round(n * 100) : null; };
 
