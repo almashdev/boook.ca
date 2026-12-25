@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { torontoToday } from '@/lib/toronto-day';
+import { torontoToday } from '../../../lib/toronto-day.ts';
 import { clock12 } from '../../../lib/dates.ts';
 import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block } from './doc.ts';
 import { A, chips, day, doc, fin, link, money, nv, UUID, type Page } from './pages.ts';
