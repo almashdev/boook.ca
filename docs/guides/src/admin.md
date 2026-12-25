@@ -78,6 +78,21 @@ An Admin has every staff page plus **Listings**, **Taxes**, **SEO**, **Email log
 
 **Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. Answer the guest, and the row is good again.
 
+## Agents {#agents}
+> blurb: One agent for every staff role: switch it on, ask it, read what it did.
+
+**Agents** lists six agents: Admin, Sales, Guest support, Operations, Finance and Crew. Each does the desk work of its role with a short list of steps, the same rules as a person in that role, and nothing more.
+
+1. Every agent is off at first. Switch one on when its card says **Off: ready to switch on**: it has its key and it passed the academy of its role. When a lesson changes, it stops by itself until it passes again.
+2. **Ask an agent** takes a request in your own words. The answer shows under **What the agents did**, with each step it took.
+3. An agent takes its own work too: a person who waits over 10 minutes for an answer, an open To do of its role that nobody took, and one daily round when there is something to check.
+4. **Needs a person** means the agent stopped for a decision. The same words are in a To do of that role. Do it, or press **Run again**.
+5. **Extra instructions** adds up to 2,000 characters that the agent reads before every item.
+
+An agent never moves money, takes a charge, changes access or a setting, or deletes anything. The Admin agent changes nothing at all: it reads and prepares. An agent gets no email, no leads, no credit and no pay, and it is not in the list of staff.
+
+> Watch out: An agent writes to guests as BOOOK. Read what it did in the first days, and switch it off when an answer is wrong.
+
 ## Lens {#lens}
 > blurb: Where people click and get stuck, replays, heat maps and a live visitor's page.
 

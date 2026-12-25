@@ -12,8 +12,8 @@
       "kind": "start",
       "title": "Getting started",
       "blurb": "Your jobs on your phone.",
-      "body_md": "1. Sign in through the Almash hub. You see **Turnovers**, **Alerts**, **Guide** and **Academy**.\n2. When a job is given to you, you get an email with the place and the time.\n3. Open **Turnovers**: each job shows the place, when it must be ready, the checklist, the photos and the crew.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Sign in through the Almash hub. You see <b class=\"gd-ui\">Turnovers</b>, <b class=\"gd-ui\">Alerts</b>, <b class=\"gd-ui\">Guide</b> and <b class=\"gd-ui\">Academy</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">When a job is given to you, you get an email with the place and the time.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Turnovers</b>: each job shows the place, when it must be ready, the checklist, the photos and the crew.</div></li></ol></div>"
+      "body_md": "1. Sign in through the Almash hub. You see **Turnovers**, **Check-ins**, **Alerts**, **My pay**, **Agents**, **Guide** and **Academy**.\n2. When a job is given to you, you get an email with the place and the time.\n3. Open **Turnovers**: each job shows the place, when it must be ready, the checklist, the photos and the crew.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Sign in through the Almash hub. You see <b class=\"gd-ui\">Turnovers</b>, <b class=\"gd-ui\">Check-ins</b>, <b class=\"gd-ui\">Alerts</b>, <b class=\"gd-ui\">My pay</b>, <b class=\"gd-ui\">Agents</b>, <b class=\"gd-ui\">Guide</b> and <b class=\"gd-ui\">Academy</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">When a job is given to you, you get an email with the place and the time.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Turnovers</b>: each job shows the place, when it must be ready, the checklist, the photos and the crew.</div></li></ol></div>"
     },
     {
       "slug": "turnover",
@@ -38,6 +38,14 @@
       "blurb": "Something broken? Send it to Operations from the job.",
       "body_md": "1. On your turnover, under **Report a repair**, say what needs fixing.\n2. Pick how urgent it is: urgent when the next guests cannot use it.\n3. Press **Send to Operations**. They book the repair and the owner is told.",
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">On your turnover, under <b class=\"gd-ui\">Report a repair</b>, say what needs fixing.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Pick how urgent it is: urgent when the next guests cannot use it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Send to Operations</b>. They book the repair and the owner is told.</div></li></ol></div>"
+    },
+    {
+      "slug": "agents",
+      "kind": "chapter",
+      "title": "The Crew agent",
+      "blurb": "It does the desk side: reminders, notes and repairs.",
+      "body_md": "1. When a turnover is late or a photo is missing, you may get a message that says what is needed. Open the job and finish it, or tell Operations now when you cannot go.\n2. Open **Agents** to ask it something, for example which places are due tomorrow. Say what you need and press **Ask**.\n3. It never ticks a line for you, and it does not know the address or the access code. Those are on the job.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">When a turnover is late or a photo is missing, you may get a message that says what is needed. Open the job and finish it, or tell Operations now when you cannot go.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Agents</b> to ask it something, for example which places are due tomorrow. Say what you need and press <b class=\"gd-ui\">Ask</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">It never ticks a line for you, and it does not know the address or the access code. Those are on the job.</div></li></ol></div>"
     },
     {
       "slug": "trouble",

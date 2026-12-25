@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider } from '@almash/kit/native-app/theme';
+import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { useTheme, Screen, H1, Button, Skeleton } from './src/ui';
 import { api, getToken, onSignIn, setToken, takeNext, unlock } from './src/session';
 import { refreshAlerts } from './src/push';
@@ -41,9 +42,9 @@ function Main({ signedIn, signedOut, refresh, link }: { signedIn: boolean; signe
   const base = c.bg === BRAND.dark.bg ? DarkTheme : DefaultTheme;
   return (
     <NavigationContainer ref={nav} onReady={onward} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-      <S.Navigator>
+      <S.Navigator screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>}>
         <S.Screen name="Tabs" options={{ headerShown: false }}>{({ navigation }) => (
-          <T.Navigator screenOptions={{ tabBarActiveTintColor: c.ink, tabBarLabelStyle: { fontSize: 12 } }}>
+          <T.Navigator screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>} screenOptions={{ tabBarActiveTintColor: c.ink, tabBarLabelStyle: { fontSize: 12 } }}>
             <T.Screen name="Home" options={{ title: 'Home', headerShown: false }}>{() => <ContentHome navigation={navigation} />}</T.Screen>
             <T.Screen name="Places" options={{ title: 'Book' }} component={FlowsBookList} />
             <T.Screen name="Stays" options={{ title: 'Account', headerShown: false }}>{() => signedIn ? <AccountTab navigation={navigation} signedOut={signedOut} /> : <SignIn onDone={refresh} link={link} />}</T.Screen>
@@ -90,5 +91,5 @@ function Root() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider theme={BRAND}><StatusBar style="auto" /><Root /></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider theme={BRAND}><StatusBar style="auto" /><ScreenGuard><Root /></ScreenGuard></ThemeProvider></SafeAreaProvider>;
 }

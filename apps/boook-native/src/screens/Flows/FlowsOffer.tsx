@@ -38,8 +38,8 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
           <P quiet>{`Stay ${o.number}`}</P>
           <H1>{offerTitle(o)}</H1>
           <P>{offerLead(o)}</P>
-          {error ? <Callout kind="bad">{error}</Callout> : null}
-          {paid && !o.paid ? <Callout>Your payment is being confirmed. This page updates in a moment: pull down to reload it, and we will email your receipt.</Callout> : null}
+          {error ? <Callout kind="bad" text={error} /> : null}
+          {paid && !o.paid ? <Callout text="Your payment is being confirmed. This page updates in a moment: pull down to reload it, and we will email your receipt." /> : null}
           {done ? (
             <Callout title="Signed and paid. Thank you.">
               <P>The address and how to get in arrive by email before check-in.</P>
@@ -52,7 +52,7 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
               <Button kind="quiet" title="Ask again for these dates" onPress={() => go(`/book/${o.listing.slug}`)} />
             </Callout>) : null}
           <Section title="The price">
-            {o.message ? <Callout>{o.message}</Callout> : null}
+            {o.message ? <Callout text={o.message} /> : null}
             <Card>
               {o.quote.lines.map((l) => <Fact key={l.code + l.label} k={l.label} v={signed(l.amount_cents)} />)}
               <Fact k="Total" v={dollars(o.total_cents, true)} strong />

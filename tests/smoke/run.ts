@@ -3,7 +3,7 @@
 //   npm run build && npm run test:smoke
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createServer, get as httpGet, type Server } from 'node:http';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { runConformance } from '@almash/kit/src/internal/conformance.ts';
 import { signRequest } from '@almash/kit/src/internal/sign.ts';
@@ -186,6 +186,15 @@ async function main() {
     const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`); }
   for (const p of ['/admin/health', '/staff/bug', '/staff/bug-reports', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck']) { const r = await as(p); check(`portal ${p} answers 200`, r.status === 200 && (await r.text()).includes('<h1'), `got ${r.status}`); }
   check('the live stamp is for staff only', (await get('/api/live')).status === 404 && (await as('/api/live')).status === 200);
+  // the Live map (REQ-112): a visit with its place, a staff browser and a private page left out, the map for signed-in staff only
+  const visit = (body: unknown, headers: Record<string, string> = {}) => fetch(`${BASE}/api/visit`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.21', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36', 'cf-ipcountry': 'CA', 'cf-region-code': 'QC', 'cf-ipcity': Buffer.from('Montréal').toString('latin1'), 'cf-iplatitude': '45.5088', 'cf-iplongitude': '-73.5878', ...headers }, body: JSON.stringify(body) });
+  const stamp = async () => ((await (await as('/api/live?on=visitors')).json()) as { state: string }).state, before = await stamp();
+  await visit({ e: 'page', s: 'smoke-visit-0001', p: '/book' }); await visit({ e: 'page', s: 'smoke-visit-0002', p: '/book' }, { cookie: session }); await visit({ e: 'page', s: 'smoke-visit-0003', p: `/my-request/${'a'.repeat(40)}` });
+  check('live map: one visit is kept, with its accent and its rounded place', sql(`select string_agg(session || ' ' || path || ' ' || city || ' ' || lat, ',') from app.visit_live where session like 'smoke-visit-%'`) === 'smoke-visit-0001 /book Montréal 45.51');
+  check('live map: a visit refreshes the Visitors page', (await stamp()) !== before);
+  const mapRes = await as('/api/staff/live-map');
+  check('live map: staff read it, a visitor does not', mapRes.status === 200 && Array.isArray(((await mapRes.json()) as { pins?: unknown[] }).pins) && (await get('/api/staff/live-map')).status === 401);
+  check('live map: its files are served', (await get('/live-map/world.geojson')).status === 200);
   check('the portal reads the kit tokens (no colour typed in the shell)', /var\(--surface\)/.test(await (await as('/staff')).text()));
   // careers: the fixed feed contract; only almash.ca (or the feed host) apply links are used
   const careers = bodies.get('/careers')!;
@@ -224,6 +233,7 @@ async function main() {
     const text = body === undefined ? '' : JSON.stringify(body); const a = await actor('admin');
     return fetch(BASE + path, { method, body: text || undefined, headers: { 'content-type': 'application/json', 'x-almash-actor': a, ...signRequest({ keyId: key.id, secret: key.secret, method, pathAndQuery: path, body: text, actor: a }), ...extra } });
   };
+  check('live map: the hub reads it', Array.isArray(((await (await signed('GET', '/internal/v1/live-map')).json()) as { data?: { pins?: unknown[] } }).data?.pins));
   const orders = await (await signed('GET', '/internal/v1/orders')).json() as { data: Array<{ kind: string; status_group: string; number: string }> };
   check('contract: the stay request is an order of kind booking, group new', orders.data.some((o) => o.kind === 'booking' && o.status_group === 'new' && o.number === rj.number));
   const lookup = await signed('GET', `/internal/v1/customers/lookup?phone=${encodeURIComponent('+14165550100')}`); const lj = await lookup.json() as { data?: { open_orders: number; open_items: unknown[]; consent: { email: string } } };
@@ -452,9 +462,20 @@ async function main() {
     const sid = randomUUID(), uid = randomUUID(), now = Math.floor(Date.now() / 1000);
     sql(`insert into app.staff (id, email, name, role) values ('${uid}', '${role}.widgets@example.test', 'Widget ${role}', '${role}')`);
     const cookie = `__Host-boook_staff=${await seal(newSession({ sid, sub: uid, role, functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
-    const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/portal-widgets-width.mjs', '--page', role === 'crew' ? '/staff/turnovers' : '/staff'], { env: { ...process.env, BASE_URL: BASE, PORTAL_COOKIE: cookie, NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    const width = (page: string) => new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/portal-widgets-width.mjs', '--page', page], { env: { ...process.env, BASE_URL: BASE, PORTAL_COOKIE: cookie, NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    const o = await width(role === 'crew' ? '/staff/turnovers' : '/staff');
     check(`${role}: What's new and Report a bug fit at 360 and 1440 (almash-portal-widgets-width, REQ-055)`, o.code === 0, o.out.slice(0, 2500));
+    // the Agents page (REQ-050): every role opens it and sees its own agent, an Admin sees all six; it fits a phone
+    const at = role === 'admin' ? '/admin/agents' : '/staff/agents', ag = await get(at, { headers: { cookie } }), agBody = await ag.text(), cards = (agBody.match(/data-testid="agent-[a-z_]+"/g) ?? []);
+    check(`${role}: Agents opens and shows ${role === 'admin' ? 'every agent' : 'the agent of the role only'}`, ag.status === 200 && cards.length === (role === 'admin' ? 6 : 1) && agBody.includes(`data-testid="agent-${role}"`), `${ag.status} ${cards.join(' ')}`);
+    if (role === 'admin' || role === 'crew') { const w = await width(at); check(`${role}: Agents fits at 360 and 1440`, w.code === 0, w.out.slice(0, 2500)); }
   }
+  // the runner's address (REQ-050): an agent's own key only, off until an Admin switches it on
+  { const key = `agk_${'a1'.repeat(32)}`, step = (op: string, k = key) => fetch(`${BASE}/api/agent`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${k}` }, body: JSON.stringify({ op }) });
+    check('/api/agent refuses an unknown key', (await step('alive')).status === 401);
+    sql(`select app._agent_setup_make(jsonb_build_object('sales', '${createHash('sha256').update(key).digest('hex')}'))`);
+    const alive = await step('alive'), j = await alive.json() as { role?: string; enabled?: boolean };
+    check('/api/agent knows the Sales agent by its key, and it is off', alive.status === 200 && j.role === 'sales' && j.enabled === false && (await step('next')).status === 403, `${alive.status} ${JSON.stringify(j)}`); }
   // a report sent from the dialog: the kit route stores it through the door and lists it for its reporter
   { const uid = sql(`select id from app.staff where email = 'sales.widgets@example.test'`), now = Math.floor(Date.now() / 1000);
     const ck = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'sales', functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;

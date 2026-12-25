@@ -5,6 +5,7 @@ import { DbRefusal, rpc } from '@/lib/db/repo';
 import type { DbFn } from '@/lib/db/types';
 import { APP_VERSION, SCHEMA_MARKER } from '@/lib/schema-marker';
 import { env, SLUG } from './env';
+import { liveMap } from './live-map';
 import { ROLE_LABEL } from './session';
 
 // The hub contract (/internal/v1, spec section 7). The kit checks the signature, the actor and the rate; each route is
@@ -60,6 +61,8 @@ const routes: Record<string, Route> = {
     if (c.actor?.role === 'sales' && owner && owner !== c.actor.staff_id) throw new ApiFailure(404, 'not_found', 'Not found.');
     return r;
   } },
+  // the Live map as the hub shows it: counts, towns and pages, no person's name
+  'GET /live-map': { actor: true, roles: ['admin'], handle: async () => ({ data: await liveMap.read(null) }) },
   'GET /orders': { handle: list('api_orders', ['status', 'from', 'to', 'q', 'customer_id']) },
   'GET /orders/:id': { handle: (c) => one('api_order', c.params.id!) },
   'GET /money/summary': { actor: true, roles: ['admin', 'finance'], handle: async (c) => ({ data: await rpc('api_money_summary', { p_from: day(c, 'from'), p_to: day(c, 'to') }) }) },

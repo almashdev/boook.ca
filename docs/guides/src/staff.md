@@ -91,7 +91,8 @@ sort: 1
 ## Visitors, alerts and problems {#visitors}
 > blurb: Who is on the site, what is new, what broke.
 
-1. **Visitors** shows the last 24 hours from the site's own beacon: no cookies, no names.
+1. **Visitors** opens with the live map (Sales, Guest support and Admins): who is on the site now, and the leads and stays of the last 7 days. It updates by itself. Tap a pin or a line of the list for the town, the page and how the person found us; a lead or a stay opens from its card. **World** shows people outside Ontario. A place on the map is about a town, never an address.
+   Under it is the list of the last 24 hours from the site's own beacon: no cookies, no names.
    Sales and Admins also see **Lens** there: where people get stuck, replays, heat maps and **Live**, where **Watch page** shows the page a visitor has open now (only visitors who accept all cookies, never what they type).
 2. **Alerts** lists yours, newest first. Press **Mark all read** when you have seen them.
 3. **Activity** shows what happened, newest first, with ids and never contact details.
@@ -190,6 +191,16 @@ sort: 1
 3. **Accounting** (Finance and Admin) shows the books: every payment, charge, refund, tip, commission and payout is posted by itself within a minute. **Download CSV** or **Download PDF** for the accountant; **Post the entry** for a bank fee or a bill; **Close the month** once the statements match.
 4. On **Leads**, possible duplicates (the same email or phone) are listed first: **Merge into the first** keeps the notes and where each came from.
 5. **Ask** (bottom right on every page) answers from this guide. Press **Yes** or **No** under the answer so the guide gets better.
+
+## The agent of your role {#agents}
+> blurb: Ask it for desk work, and take over what it gives back.
+
+1. Open **Agents**. You see the agent of your role and whether it is on. An Admin switches it.
+2. Under **Ask an agent**, say what it should do and press **Ask**. Name the stay, the lead or the place. The answer shows under **Your requests**.
+3. The agent also answers people who wait over 10 minutes, takes open To dos that nobody took, and does a daily round. Answer a guest or take a To do yourself and it leaves it to you.
+4. A To do that starts with AG- and says "needs a person" is what it could not finish: what it found, and the one step for you.
+
+The agent never moves money, checks an ID, sends an agreement, cancels a stay or gives a discount. Those stay with you.
 
 ## If something goes wrong {#trouble}
 > kind: reference
