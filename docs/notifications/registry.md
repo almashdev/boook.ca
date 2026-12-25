@@ -17,7 +17,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `supply_ask_open` | business | marketing | A visitor asks a business with no account yet for dates (only when emails to businesses are on) | yes |
 | `supply_ask` | business | transactional | A visitor asks a business with an account for dates | yes |
 | `supply_booked` | business | transactional | The business said yes to a request | yes |
-| `supply_claim_link` | business | transactional | The business asks for the link to its page, or staff send it | yes |
+| `supply_claim_link` | business | transactional | The business asks for the link to claim its page or take it off, or staff send it; only to an address that proves the business, or after a person checked | yes |
+| `supply_claim_reminder` | business | transactional | An unfinished claim of a page, day 2, 5 and 10 (settings); stops when it is claimed, stopped, unsubscribed or removed | yes |
+| `supply_claim_refused` | business | transactional | Staff could not confirm a claim of a page | yes |
+| `supply_claim_told` | business | transactional | To the address on the website when another address claimed the page | yes |
 | `supply_listing_decided` | business | transactional | Staff publish a posted listing or say what to change | yes |
 | `supply_request_received` | customer | transactional | A visitor asks a local business for dates | yes |
 | `supply_request_by_team` | customer | transactional | A visitor asks for a business that we cannot reach by email: our team contacts it | yes |

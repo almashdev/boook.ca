@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
@@ -84,7 +85,7 @@ export default async function BusinessPage({ params }: Props) {
     </div>
     </AskProvider>
     {near.length > 0 && <section className="mb-12"><h2 className="text-2xl font-bold mb-4">Similar ones nearby</h2><CardGrid items={near} /></section>}
-    {!b.claimed && <section className="border border-gray-200 p-5 mb-8"><h2 className="text-xl font-semibold mb-1">Is this your business?</h2><p className="text-gray-700 mb-4">We made this page from public facts. {b.name} does not manage it yet. Take it over to add photos, prices and your calendar, or ask us to remove it. Both are free.</p><ClaimForm slug={b.slug} /></section>}
+    {!b.claimed && <section className="border border-gray-200 p-5 mb-8"><h2 className="text-xl font-semibold mb-1">Is this your business?</h2><p className="text-gray-700 mb-4">We made this page from public facts. {b.name} does not manage it yet. Claim it to add photos, prices and your calendar, and to answer the people who ask for dates. It is free and takes about 3 minutes.</p><p className="mb-4"><Link href={`/claim?b=${b.slug}`} rel="nofollow" className="inline-flex items-center min-h-11 px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">Claim this business</Link></p><details><summary className="cursor-pointer underline py-2">Remove my photos or this page</summary><div className="pt-3"><ClaimForm slug={b.slug} /></div></details></section>}
     {b.from_map && <p className="text-xs text-gray-600">{CREDIT}{b.checked_at ? ` Checked ${day(b.checked_at)}.` : ''}</p>}
   </div></div>);
 }

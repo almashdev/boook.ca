@@ -2,6 +2,8 @@ import 'server-only';
 import { readFeed, type Facts } from '@almash/kit/supply';
 import { rpc } from '@/lib/db/repo';
 import { CAR_AGREE, CAR_STATES, type Kind, type PublicKind } from '@/features/supply/words';
+import type { ClaimMail } from '@almash/kit/claim';
+import { later, sendClaimMail, startClaim } from './claim';
 import { env, origin } from './env';
 import { removeFiles, saveUpload } from './files';
 import { queueMail, unsubscribeUrl } from './mail';
@@ -54,8 +56,9 @@ export async function supplyForm(f: SupplyForm, rateKey: string | null): Promise
     return { number: r.number, business: r.business, sent, website: r.website, phone: r.phone };
   }
   if (f.form === 'supply_claim') {
-    const r = await rpc<ClaimLink | null>('supply_claim_ask', { p_slug: f.listing ?? '', p_email: f.email ?? '', p_why: f.role === 'remove' || f.role === 'photos' ? f.role : 'claim', p_rate_key: rateKey });
-    if (r) await claimMail({ ...r, why: f.role === 'photos' ? 'photos' : undefined });
+    if (f.role !== 'remove' && f.role !== 'photos') return { sent: true, ...(await startClaim({ slug: f.listing ?? '', email: f.email ?? '', name: f.name }, rateKey)) };
+    const r = await rpc<ClaimLink | null>('supply_claim_ask', { p_slug: f.listing ?? '', p_email: f.email ?? '', p_why: f.role, p_rate_key: rateKey });
+    if (r) later(() => claimMail({ ...r, why: f.role === 'photos' ? 'photos' : undefined }));
     return { sent: true };
   }
   const r = await rpc<{ token: string; email: string; name: string | null } | null>('supply_join', { p_email: f.email ?? '', p_name: f.name ?? '', p_rate_key: rateKey });
@@ -99,8 +102,8 @@ export async function decidedMail(r: Record<string, unknown>): Promise<void> {
     body: ok ? (car ? `We sent ${title} to our car rental partner. Their team contacts you to approve it.` : `${title} is live. We email you each time someone asks for dates.`) : `Please change this in ${title}, then reply to this email and we look again.`,
     url: ok && !car ? `/find/b/${String(r.slug)}` : '/account/listings' }).catch(() => console.error('a listing email could not be queued'));
 }
-/** Staff sent a business its page link (the other choices send nothing). */
-export async function linkMail(r: Record<string, unknown>): Promise<void> { if (typeof r.token === 'string') await claimMail({ token: r.token, email: String(r.email), name: String(r.name), photos: r.photos === true }); }
+/** Staff sent a business its link, or refused a claim (the other choices send nothing). */
+export const linkMail = (r: Record<string, unknown>): Promise<void> => sendClaimMail(r.send as ClaimMail | null | undefined);
 
 // ---------------------------------------------------------------- jobs of the minute tick
 /** One email that fails never holds back the others: the database gives it again at the next run. */

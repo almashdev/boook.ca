@@ -428,6 +428,12 @@ async function main() {
   for (const p of ['/staff/owners', `/staff/owners/${own.id}`, `/staff/owners/listing/${prop.id}`, '/staff/statements', '/staff/payouts', '/staff/expenses', '/staff/partners', '/staff/approvals']) {
     const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`);
   }
+  // REQ-112: your own pay statement downloads as a PDF; a stranger is sent to sign-in and an unknown id is not found
+  const stubId = sql(`with r as (insert into app.payroll_run (period_start, period_end, status) values (current_date - 14, current_date - 1, 'approved') returning id) insert into app.payroll_line (run_id, staff_id, salary_cents, total_cents) select id, '${adminId}', 100000, 100000 from r returning id`);
+  const stubPdf = await as(`/api/staff/pay-statement/${stubId}`);
+  check('a pay statement downloads as a PDF', stubPdf.status === 200 && stubPdf.headers.get('content-type') === 'application/pdf' && Buffer.from(await stubPdf.arrayBuffer()).subarray(0, 5).toString() === '%PDF-', `got ${stubPdf.status}`);
+  check('the pay page links the statement', (await (await as('/staff/pay')).text()).includes(`/api/staff/pay-statement/${stubId}`));
+  check('a stranger gets no statement and an unknown one is not found', (await get(`/api/staff/pay-statement/${stubId}`)).status === 303 && (await as(`/api/staff/pay-statement/${randomUUID()}`)).status === 404);
   const ownersHtml = await (await as(`/staff/owners/${own.id}`)).text();
   check('staff see the owner, the property and the signed agreement', ownersHtml.includes('Smoke Owner Condo') && ownersHtml.includes('Olga Owner'));
   const guestUpdates = await asGuest('/account/updates');
@@ -631,17 +637,27 @@ async function main() {
   const asked = await postForm({ form: 'supply_request', listing: pineItem, check_in: future(20), check_out: future(22), guests: 2, name: 'Vera Visitor', email: 'vera@example.test' }), askedJson = await asked.json() as { number?: string };
   check('local: a request is stored, the visitor is emailed, and staff call a business we may not email', asked.status === 200 && !!askedJson.number && sql(`select count(*) from app.notification_outbox where to_address = 'vera@example.test' and template = 'supply_request_by_team' and body_text not like '%We sent your dates%'`) === '1' && (askedJson as { sent?: boolean }).sent === false && sql(`select count(*) from app.todo where ref like 'supply-ask:%'`) === '1', JSON.stringify(askedJson));
   const claimAsk = await postForm({ form: 'supply_claim', listing: 'pine-lake-motel-huntsville', email: 'boss@pine.example.test', role: 'claim' });
-  const claimPath = /\/claim\/[a-f0-9]{64}/.exec(sql(`select body_text from app.notification_outbox where to_address = 'boss@pine.example.test' and template = 'supply_claim_link'`))?.[0] ?? '';
+  const lateSql = async (q: string) => { for (let i = 0; i < 40; i++) { const v = sql(q); if (v) return v; await new Promise((r) => setTimeout(r, 250)); } return ''; };   // a claim email is queued after the answer is out
+  const claimPath = /\/claim\/[a-f0-9]{64}/.exec(await lateSql(`select body_text from app.notification_outbox where to_address = 'boss@pine.example.test' and template = 'supply_claim_link'`))?.[0] ?? '';
   const claimPageRes = await get(claimPath || '/claim/x'), claimHtml = await claimPageRes.text();
-  check('local: an address on its own domain gets the claim link; opening it changes nothing', claimAsk.status === 200 && !!claimPath && claimPageRes.status === 200 && /noindex/.test(claimHtml) && claimHtml.includes('This is my business') && sql(`select count(*) from app.supply_business where customer_id is not null`) === '0');
+  check('local: an address on its own domain gets the claim link; opening it changes nothing', claimAsk.status === 200 && !!claimPath && claimPageRes.status === 200 && /noindex/.test(claimHtml) && claimHtml.includes('Remove my business') && !claimHtml.includes('This link has ended') && sql(`select count(*) from app.supply_business where customer_id is not null`) === '0');
   const listing = await (await get('/book')).text();
   check('local: a website photo in the list has its credit and says who asks', listing.includes('https://dock.example.test/1.jpg') && listing.includes('Photo: Harbour Dock Boats'));
   const oakAsk = await postForm({ form: 'supply_claim', listing: 'oak-hill-inn-huntsville', email: 'boss@oak.example.test', role: 'photos' });
-  const oakPath = /\/claim\/[a-f0-9]{64}\?do=photos/.exec(sql(`select body_text from app.notification_outbox where to_address = 'boss@oak.example.test' and template = 'supply_claim_link'`))?.[0] ?? '', oakToken = oakPath.slice(7, 71), oakPage = await (await get(oakPath || '/claim/x')).text();
+  const oakPath = /\/claim\/[a-f0-9]{64}\?do=photos/.exec(await lateSql(`select body_text from app.notification_outbox where to_address = 'boss@oak.example.test' and template = 'supply_claim_link'`))?.[0] ?? '', oakToken = oakPath.slice(7, 71), oakPage = await (await get(oakPath || '/claim/x')).text();
   const oakOff = await fetch(`${BASE}/api/m/v1/listings/claim`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: oakToken, photos_off: true }) });
-  check('local: Remove my photos: the link shows three choices, the app sends the same, and the page stays without them (REQ-129)', oakAsk.status === 200 && oakPage.includes('Remove my photos') && oakPage.includes('Remove my business') && oakPage.includes('This is my business') && oakOff.status === 200
+  check('local: Remove my photos: the link shows three choices, the app sends the same, and the page stays without them (REQ-129)', oakAsk.status === 200 && oakPage.includes('Remove my photos') && oakPage.includes('Remove my business') && oakPage.includes('Claim')  && oakOff.status === 200
     && (await (await get(oakPath)).text()).includes('are off your page') && (await get('/find/b/oak-hill-inn-huntsville')).status === 200 && !(await (await get('/api/m/v1/listings/screen?path=/find/b/oak-hill-inn-huntsville')).text()).includes('oak.example.test/1.jpg') && (await (await get('/api/m/v1/listings/screen?path=/find/b/elm-road-cabins-huntsville')).text()).includes('Photos: Elm Road Cabins'));
-  const bizSession = (JSON.parse(sql(`select app.supply_claim_use('${claimPath.slice(7)}')`)) as { session: string }).session, bizCookie = { headers: { cookie: `__Host-boook_guest=${bizSession}` } };
+  const claimPost = async (p: Record<string, unknown>) => (await (await fetch(`${BASE}/api/m/v1/listings/claim`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p) })).json()) as { ok: boolean; data?: { go?: string; token?: string } };
+  const nobody = await (await postForm({ form: 'supply_claim', listing: 'pine-lake-motel-huntsville', email: 'boss@pine-example.example.test', role: 'claim' })).json() as { key?: string }, known = await claimAsk.json() as { key?: string };
+  check('claim: a look-alike address reads the same answer and gets no email (REQ-112)', !!known.key && Object.keys(nobody).join() === Object.keys(known).join() && nobody.key?.length === known.key?.length && sql(`select count(*) from app.notification_outbox where to_address = 'boss@pine-example.example.test'`) === '0', JSON.stringify([nobody, known]));
+  const steps = (await claimPost({ token: claimPath.slice(7), open: true })).data?.go?.slice(9) ?? '', reopened = await claimPost({ token: claimPath.slice(7), open: true });
+  const termsSha = sql(`select encode(sha256(convert_to(body, 'utf8')), 'hex') from app.biz_claim_terms order by version desc limit 1`);
+  const one = await claimPost({ session: steps, step: 'details', name: 'Pat Sample', business: 'Pine Lake Motel' }), unowned = sql(`select count(*) from app.supply_business where customer_id is not null`);
+  const last = await claimPost({ session: steps, step: 'terms', agree: true, signed: 'Pat Sample', sha256: termsSha });
+  const bizSession = last.data?.token ?? '';
+  check('claim: the link works once, no account before the terms, then one (REQ-112)', !!steps && !reopened.ok && one.ok && unowned === '0' && last.ok && !!bizSession && sql(`select proof from app.biz_claim where status = 'done'`) === 'site_domain', JSON.stringify([reopened, one, last]).slice(0, 400));
+  const bizCookie = { headers: { cookie: `__Host-boook_guest=${bizSession}` } };
   const desk = await (await get('/account/listings', bizCookie)).text();
   check('local: the business sees its page and the request, not who asks', desk.includes('Pine Lake Motel') && desk.includes('Yes, we can do it') && !desk.includes('vera@example.test'));
   check('local: its edit, new and photo pages open; a stranger is sent to sign-in', (await get(`/account/listings/${pineItem}`, bizCookie)).status === 200 && (await get('/account/listings/new', bizCookie)).status === 200 && await redirectsTo(await get('/account/listings'), '/account/sign-in'));
@@ -650,7 +666,7 @@ async function main() {
   const appAct = async (d: string, p: Record<string, unknown>, token: string | null = bizSession) => { const r = await fetch(`${BASE}/api/m/v1/listings/act`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ do: d, p }) }); return { status: r.status, json: await r.json() as { ok: boolean; data?: { go?: string } } }; };
   const appBiz = await appScreen('/find/b/pine-lake-motel-huntsville');
   check('local app: a business page has its price and forms and no contact details', appBiz.status === 200 && appBiz.text.includes('From $99 a night') && appBiz.text.includes('form:supply_request') && !/5550101|info@pine/.test(appBiz.text), appBiz.text.slice(0, 200));
-  check('local app: posting and a used claim link open; an unknown page is 404', (await appScreen('/post-a-listing')).status === 200 && (await appScreen(claimPath)).text.includes('This link has ended') && (await appScreen('/find/b/nope')).status === 404 && (await appScreen('/admin')).status === 404);
+  check('local app: posting and a used claim link open; an unknown page is 404', (await appScreen('/post-a-listing')).status === 200 && !(await appScreen(claimPath)).text.includes('claim:open') && (await appScreen('/find/b/nope')).status === 404 && (await appScreen('/admin')).status === 404);
   check('local app: the page has a calendar, who it is and the steps (REQ-122)', ['"kind":"range"', '"t":"steps"', '"t":"gallery"', 'Who you rent from'].every((t) => appBiz.text.includes(t)), appBiz.text.slice(0, 400));
   const appMine = await appScreen('/account/listings', bizSession);
   check('local: my listings say how complete each page is (REQ-122)', /% complete/.test(desk) && /% complete/.test(appMine.text));

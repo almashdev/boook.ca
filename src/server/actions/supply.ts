@@ -1,9 +1,8 @@
 'use server';
 
-import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { DbRefusal, rpc } from '@/lib/db/repo';
-import { GUEST_COOKIE, requireGuest } from '../guest';
+import { requireGuest } from '../guest';
 import { answerAsk, saveItem, uuid } from '../supply';
 
 // What a business does with its page and its listings (REQ-119). Every rule is the database's (app.supply_*); a refusal
@@ -12,15 +11,6 @@ const s = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 
 const fail = (to: string, e: unknown): never => { if (e instanceof DbRefusal) redirect(`${to}?error=${encodeURIComponent(e.message)}`); throw e; };
 const MINE = '/account/listings';
 
-/** The button on the emailed claim page: signs the business in and hands it its page. */
-export async function claimPage(f: FormData) {
-  const t = s(f, 'token'), back = `/claim/${/^[a-f0-9]{64}$/.test(t) ? t : 'x'}`;
-  try {
-    const r = await rpc<{ session: string }>('supply_claim_use', { p_token: t, p_via: ((await headers()).get('user-agent') ?? '').includes('BoookApp/') ? 'app' : 'web' });
-    (await cookies()).set({ name: GUEST_COOKIE, value: r.session, path: '/', maxAge: 30 * 86_400, httpOnly: true, secure: true, sameSite: 'lax' });
-  } catch (e) { fail(back, e); }
-  redirect(`${MINE}?claimed=1`);
-}
 export async function claimRemove(f: FormData) {
   const t = s(f, 'token'), back = `/claim/${/^[a-f0-9]{64}$/.test(t) ? t : 'x'}`;
   try { await rpc('supply_remove_use', { p_token: t }); } catch (e) { fail(back, e); }

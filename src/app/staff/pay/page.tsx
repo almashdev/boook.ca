@@ -1,4 +1,5 @@
 import { Card, Empty, Flash, Head, Table, words } from '@/features/portal/ui';
+import type { Stub } from '@/features/staff/pay-statement';
 import { Leaderboard, Scorecard, type Card as ScoreCard, type Leader } from '@/features/people/Scorecard';
 import { dollars } from '@/lib/money';
 import { door, requireStaff } from '@/server/session';
@@ -6,7 +7,6 @@ import { day, dayRange } from '@/lib/dates';
 import { monthName } from '@/lib/clock';
 
 type Comm = { id: string; number: string; listing: string; check_out: string; kind: string; month: string; nights: number; bps: number; amount_cents: number; status: string; paid_method: string | null; paid_ref: string | null };
-type Stub = { id: string; start: string; end: string; salary_cents: number; hours: number; hourly_cents: number; commission_cents: number; adjust_cents: number; adjust_note: string | null; total_cents: number; currency: string; paid_at: string | null; paid_method: string | null };
 type Data = { card: ScoreCard; leaderboard: Leader[] | null; commissions: Comm[]; stubs: Stub[] };
 const STATUS: Record<string, string> = { accrued: 'Counting (the month is open)', approved: 'Approved, to be paid', paid: 'Paid' };
 
@@ -27,9 +27,9 @@ export default async function MyPay({ searchParams }: { searchParams: Promise<{ 
           <td className="p-3">{c.number}, {c.listing}{c.kind === 'adjust' ? ' (adjustment)' : ''}</td><td className="p-3">{monthName(c.month)}</td><td className="p-3">{c.nights}</td><td className="p-3">{c.bps / 100}%</td>
           <td className="p-3">{dollars(c.amount_cents, true)}</td><td className="p-3">{STATUS[c.status] ?? words(c.status)}{c.paid_method ? `, by ${words(c.paid_method)}` : ''}</td></tr>)}</Table>)}</Card>}
     <Card title="My pay statements">{d.stubs.length === 0 ? <Empty>Your pay statements show here once a pay run is approved.</Empty> : (
-      <Table head={['Period', 'Salary', 'Hours', 'Commission', 'Adjustment', 'Total', 'Paid']}>{d.stubs.map((x) => <tr key={x.id} className="border-b border-[var(--line)]">
+      <Table head={['Period', 'Salary', 'Hours', 'Commission', 'Tips', 'Adjustment', 'Total', 'Paid', 'Statement']}>{d.stubs.map((x) => <tr key={x.id} className="border-b border-[var(--line)]">
         <td className="p-3 whitespace-nowrap">{dayRange(x.start, x.end)}</td><td className="p-3">{dollars(x.salary_cents, true)}</td><td className="p-3">{x.hours > 0 ? `${x.hours} at ${dollars(x.hourly_cents, true)}` : ''}</td>
-        <td className="p-3">{dollars(x.commission_cents, true)}</td><td className="p-3">{x.adjust_cents ? `${dollars(x.adjust_cents, true)} (${x.adjust_note})` : ''}</td>
-        <td className="p-3 font-semibold">{dollars(x.total_cents, true)} {x.currency}</td><td className="p-3">{x.paid_at ? `${day(x.paid_at)}, ${words(x.paid_method)}` : 'Approved, on its way'}</td></tr>)}</Table>)}</Card>
+        <td className="p-3">{dollars(x.commission_cents, true)}</td><td className="p-3">{x.tip_cents ? dollars(x.tip_cents, true) : ''}</td><td className="p-3">{x.adjust_cents ? `${dollars(x.adjust_cents, true)} (${x.adjust_note})` : ''}</td>
+        <td className="p-3 font-semibold">{dollars(x.total_cents, true)} {x.currency}</td><td className="p-3">{x.paid_at ? `${day(x.paid_at)}, ${words(x.paid_method)}` : 'Approved, on its way'}</td><td className="p-3"><a className="underline" href={`/api/staff/pay-statement/${x.id}`}>PDF</a></td></tr>)}</Table>)}</Card>
   </>);
 }
