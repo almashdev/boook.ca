@@ -129,6 +129,20 @@ function Pictures({ ids, alt, base, picture }: { ids: string[]; alt: string; bas
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{ids.map((id, i) => src[id] ? <Image key={id} source={src[id]} accessibilityLabel={`${alt} ${i + 1}`} alt={`${alt} ${i + 1}`} style={{ width: 160, height: 160, backgroundColor: c.line }} /> : <View key={id} style={{ width: 160, height: 160, backgroundColor: c.line }} />)}</ScrollView>;
 }
 
+/** A business's own photos, loaded from its website: it sees that our site asks, and a tap on the credit opens the page they stand on. */
+function WebPictures({ b, run }: { b: Extract<Block, { t: 'web_photos' }>; run: Run }) {
+  const { c } = useTheme();
+  const [bad, setBad] = useState<string[]>([]);
+  const shown = b.urls.filter((u) => !bad.includes(u));
+  if (!shown.length) return null;
+  return (
+    <View style={{ gap: space.xs }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{shown.map((u, i) => <Image key={u} source={{ uri: u, headers: { Referer: 'https://boook.ca/' } }} onError={() => setBad((x) => [...x, u])} accessibilityLabel={`${b.alt} ${i + 1}`} alt={`${b.alt} ${i + 1}`} style={{ width: 240, height: 160, backgroundColor: c.line }} />)}</ScrollView>
+      <Button title={b.credit} kind="quiet" onPress={() => run.open(b.go)} />
+    </View>
+  );
+}
+
 /** Makes the file on the phone and opens the share sheet. */
 function FileButton({ b }: { b: Extract<Block, { t: 'file' }> }) {
   const [err, setErr] = useState<string | null>(null);
@@ -151,6 +165,7 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
     case 'form': return <View style={{ gap: space.s }}>{b.title ? <H2>{b.title}</H2> : null}<FormBody key={JSON.stringify([b.act.p, b.fields.map((x) => x.value)])} fields={b.fields} act={b.act} run={run} /></View>;
     case 'acts': return <View style={{ gap: space.s }}>{b.items.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View>;
     case 'files': return <Pictures ids={b.ids} alt={b.alt} base={b.base} picture={run.picture} />;
+    case 'web_photos': return <WebPictures b={b} run={run} />;
     case 'file': return <FileButton b={b} />;
     case 'link': return <Button title={b.label} kind="quiet" onPress={() => run.open(b.go)} />;
     case 'chat': return <View style={{ gap: space.m }}>{b.items.map((m) => <View key={m.key} style={{ alignItems: m.mine ? 'flex-end' : 'flex-start' }}><View style={{ maxWidth: '85%', padding: space.m, backgroundColor: m.mine ? c.ink : c.surface }}><Text style={{ color: m.mine ? c.bg : c.text }}>{m.body}</Text></View><Text style={{ color: c.text2, fontSize: 12 }}>{m.who}, {m.at}</Text></View>)}</View>;

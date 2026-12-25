@@ -7,7 +7,7 @@ import { amenity } from './amenities.ts';
 export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number;
   images: string[]; available: boolean; is_sample: boolean; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[]; min_nights?: number }
 /** A card of the list on /book. With `url` it opens there: a car on CarmaCars.ca, or a local business's own page. */
-export interface ListCard extends Omit<Card, 'price_cents'> { price_cents: number | null; url?: string; cta?: string }
+export interface ListCard extends Omit<Card, 'price_cents'> { price_cents: number | null; url?: string; cta?: string; /** whose photo it is, when it loads from a business's own website */ credit?: string }
 export const toCard = (l: Card): Card => ({ slug: l.slug, category: l.category, title: l.title, location: l.location, market: l.market, description: l.description, price_cents: l.price_cents, price_unit: l.price_unit,
   max_guests: l.max_guests, images: l.images.slice(0, 1), available: l.available, is_sample: l.is_sample, bedrooms: l.bedrooms, beds: l.beds, baths: l.baths, amenities: l.amenities, min_nights: l.min_nights });
 

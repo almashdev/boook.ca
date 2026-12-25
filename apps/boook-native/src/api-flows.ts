@@ -8,7 +8,7 @@ export type PriceUnit = 'night' | 'day' | 'evening' | 'person' | 'half-day' | 'h
 export interface SiteFacts { contact_email: string; phone: string | null; reply_promise: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>; categories: Array<{ id: string; label: string }>; brand: string }
 export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number; images: string[]; available: boolean; is_sample: boolean; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[]; min_nights?: number }
 /** A card of the list. With `url` it opens there: a car on CarmaCars.ca, or a local business's own page. */
-export interface ListCard extends Omit<Card, 'price_cents'> { price_cents: number | null; url?: string; cta?: string }
+export interface ListCard extends Omit<Card, 'price_cents'> { price_cents: number | null; url?: string; cta?: string; credit?: string }
 export interface DateRange { from: string; to: string }
 export interface BookList { listings: ListCard[]; categories: Array<{ id: string; label: string }>; has_samples: boolean }
 export interface Review { rating: number; body: string | null; author: string; stayed_on: string | null; source: string; reply: string | null; at: string }

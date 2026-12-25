@@ -12,7 +12,7 @@ const CATEGORY: Record<PublicKind, string> = { stay: 'property', boat: 'boat', j
 const PLAIN = { is_sample: false, bedrooms: null, beds: null, baths: null, amenities: [] };
 const localCard = (c: Local): Card => ({ slug: `local-${c.id}`, category: CATEGORY[c.kind], title: c.title, location: placeText(c.town, c.region), market: c.town === 'Toronto' ? 'Toronto' : 'GTA',
   description: [c.title === c.business ? styleWord(c.style) : c.business, ...c.offers.slice(0, 5).map(offerWord)].join(', '), price_cents: c.price_cents, price_unit: (c.price_unit ?? 'day') as PriceUnit, max_guests: 500,
-  images: c.photo ? [c.photo] : [], available: true, url: c.url ?? `/find/b/${c.slug}`, cta: c.url ? 'Ask for dates on ajar.rent' : 'Ask for your dates', ...PLAIN });
+  images: c.photo ? [c.photo] : [], ...(c.photo_from ? { credit: `Photo: ${c.photo_from.name}` } : {}), available: true, url: c.url ?? `/find/b/${c.slug}`, cta: c.url ? 'Ask for dates on ajar.rent' : 'Ask for your dates', ...PLAIN });
 /** A few of each kind first, then the rest, so the first screen shows what there is. */
 export function mixed(groups: Card[][], first = 3): Card[] { return [...groups.flatMap((g) => g.slice(0, first)), ...groups.flatMap((g) => g.slice(first))]; }
 

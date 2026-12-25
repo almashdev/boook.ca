@@ -32,6 +32,7 @@ export const HANDLERS: Record<string, Handler> = {
   'POST /listings/claim': async ({ req }) => {
     const b = await body(req), token = typeof b.token === 'string' && TOKEN.test(b.token) ? b.token : null;
     if (!token) return fail('bad_request', 'This link has ended. Ask for a new one on your business page.', 400);
+    if (b.photos_off === true) { await rpc('supply_site_photos_off', { p_token: token }); return json({ ok: true, data: {} }); }
     if (b.remove === true) { await rpc('supply_remove_use', { p_token: token }); return json({ ok: true, data: {} }); }
     return json({ ok: true, data: { token: (await rpc<{ session: string }>('supply_claim_use', { p_token: token, p_via: 'app' })).session } });
   },
@@ -47,6 +48,7 @@ export const HANDLERS: Record<string, Handler> = {
       case 'days_block': await rpc('supply_hold_add', { p_session, p_item: uuid(s('id')), p_from: s('from') || null, p_to: s('to') || s('from') || null }); break;
       case 'days_free': await rpc('supply_hold_drop', { p_session, p_hold: uuid(s('hold')) }); break;
       case 'photo_drop': await rpc('supply_photo_drop', { p_session, p_photo: uuid(s('photo')) }); break;
+      case 'site_photos_off': await rpc('supply_my_photos_off', { p_session, p_item: uuid(s('id')) }); break;
       case 'answer': await answerAsk(p_session, s('ask'), p.yes === true, s('note')); break;
       default: return fail('bad_request', 'That action is not available.', 400);
     }

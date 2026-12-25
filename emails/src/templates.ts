@@ -26,7 +26,8 @@ export interface DigestData { name?: string | null; weekly: boolean; items: Arra
 
 /** A request to a local business (REQ-119). `name` is who the email is to: the visitor, or the business. */
 export interface SupplyMail { name?: string | null; number: string; item: string; business?: string; from: string; to: string; guests?: number | null; message?: string | null; note?: string | null; website?: string | null; phone?: string | null; url?: string; seenUrl?: string | null; address?: string }
-export interface SupplyInvite { name: string; page: string; url: string; seenUrl: string | null; address: string; french: boolean }
+/** `photosUrl`: set when the page shows photos of the business's own website. */
+export interface SupplyInvite { name: string; page: string; url: string; photosUrl?: string | null; seenUrl: string | null; address: string; french: boolean }
 
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
 const stayFacts = (d: StayData): Array<[string, string]> => [['Request', d.number], ['Place', d.listing], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)], ['Guests', String(d.guests)],
@@ -43,6 +44,7 @@ const go = (d: { url: string }, c: Ctx, label: string) => ({ label, href: `${c.o
 
 const supplyRows = (d: SupplyMail): Array<[string, string]> => [['Request', d.number], ['For', d.item], ...(d.business ? [['Business', d.business] as [string, string]] : []), ['From', day(d.from)], ['To', day(d.to)], ...(d.guests ? [['People', String(d.guests)] as [string, string]] : [])];
 const seenAt = (u: string | null) => (u ? `We found this address on your website: ${u}.` : 'We found this address on your website.');
+const photosLink = (u: string | null | undefined, c: Ctx) => (u ? { link: { text: 'The photos on your page are loaded from your own website.', label: 'Remove my photos', href: `${c.origin}${u}` } } : {});
 const WHY_REQUEST = 'You are getting this email because you sent a request on boook.ca.';
 const WHY_LISTING = 'You are getting this email because you have a listing on boook.ca.';
 
@@ -247,7 +249,7 @@ export const TEMPLATES = {
       'Open the link below to make the page yours. You can add your photos and prices, block the days that are taken, and answer the people who ask for dates. It costs nothing, and we take no fee from you or your customers.',
       'You can also use the link to take the page off the site. That works at once, and we will not write again.',
       ...(d.french ? ['En français : votre entreprise a une page gratuite sur boook.ca. Le lien ci-dessous vous permet de la gérer ou de la retirer du site. Vous pouvez aussi vous désabonner ci-dessous.'] : [])],
-    facts: [['Your page now', `${c.origin}${d.page}`]], button: go(d, c, 'Open my page'), why: `${seenAt(d.seenUrl)} BOOOK, ${d.address}.` } })) as Builder<SupplyInvite>,
+    facts: [['Your page now', `${c.origin}${d.page}`]], button: go(d, c, 'Open my page'), ...photosLink(d.photosUrl, c), why: `${seenAt(d.seenUrl)} BOOOK, ${d.address}.` } })) as Builder<SupplyInvite>,
   supply_ask_open: ((d, c) => ({ subject: `Someone asks for dates: ${d.item}`.slice(0, 88), category: 'marketing', block: {
     heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'A visitor on boook.ca asked if you are free on the dates below. Open the link to answer yes or no. When you say yes you get their name, phone and email, and you settle the rest with them.', 'It is free. If you do not answer, we ask a similar business nearby.'],
     facts: supplyRows(d), button: go({ url: d.url! }, c, 'See the request'), why: `${seenAt(d.seenUrl ?? null)} BOOOK, ${d.address}.` } })) as Builder<SupplyMail>,
@@ -258,8 +260,8 @@ export const TEMPLATES = {
     heading: 'The dates are yours to host', lines: [`Hello ${d.name},`, 'We told the visitor. Their name, phone and email are in your account. Please contact them today to agree on payment and the details.'],
     facts: supplyRows({ ...d, business: undefined }), button: go({ url: d.url! }, c, 'See their details'), why: WHY_LISTING } })) as Builder<SupplyMail>,
   supply_claim_link: ((d, c) => ({ subject: 'Your link to manage your page on boook.ca', category: 'transactional', block: {
-    heading: 'Open your page', lines: [`Hello ${d.name ?? ''},`.replace(' ,', ','), 'You asked for the link to your business page. Use it to manage the page or to take it off the site. If you did not ask, ignore this email and nothing changes.'],
-    button: go(d, c, 'Open my page'), why: 'You are getting this email because someone asked for this link on boook.ca with your address.' } })) as Builder<LinkData>,
+    heading: 'Open your page', lines: [`Hello ${d.name ?? ''},`.replace(' ,', ','), 'You asked for the link to your business page. Use it to manage the page, to remove your photos or to take the page off the site. If you did not ask, ignore this email and nothing changes.'],
+    button: go(d, c, d.photos ? 'Remove my photos' : 'Open my page'), ...photosLink(d.photosUrl, c), why: 'You are getting this email because someone asked for this link on boook.ca with your address.' } })) as Builder<LinkData & { photosUrl?: string | null; /** the link was asked for to remove the photos */ photos?: boolean }>,
   supply_listing_decided: notice('Open my listings', WHY_LISTING, '/account/listings'),
   supply_request_received: ((d) => ({ subject: `We asked for you: ${d.number}`, category: 'transactional', block: {
     heading: 'We are asking them now', lines: [hi(d.name), `We sent your dates to ${d.business}. If they cannot do it or do not answer, we ask a similar one nearby, until somebody can.`, 'Nothing is booked and nothing is charged yet. We email you as soon as there is an answer.'],

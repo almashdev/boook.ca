@@ -47,3 +47,11 @@ Cars and Ajar listings refresh by themselves (REQ-121): the CarmaCars list is re
 - `ask`: the import sends businesses that the map alone cannot prove (marinas, companies filed under another category, low map confidence). They stay hidden until their own website shows that they are open and rent. Then they are listed and stay listed at the next import.
 - A web address that is gone, or a site that says it closed, hides the business. A site with no answer twice, two days apart, loses its link and shows its public phone; with no phone it is hidden.
 - `supply_reader`: one higher reads every website again once. Three facts or services make a page worth a place in the sitemap.
+
+## Migration 0170: the photos of a business's own website (almash REQ-129, REQ-119)
+
+- `site_photos`, `site_photos_url`, `photos_off` on a business. Only addresses are kept, at most 30, all https: each photo loads from the business's own address. `photo_from` ({name, url}) on a card, a page item and a feed item is the credit; it is null for an upload.
+- Order: its own upload, then its website's photos (only on the first kind it rents, until its first upload), then what the page shows without a photo. `supply_site_photos` is the off switch.
+- A website that is gone, closed, sold or says no loses them at the next read; one with no answer at the second in a row. Another web address starts empty. The feed sends at most 3.
+- "Remove my photos" works at once: in the invitation and claim emails (`/claim/<token>?do=photos`), on the claim page and in the app beside claim and remove, on the business's own listing, and for staff ("Website photos off"). `photos_off` lasts: the reader is told not to look again.
+- A new listing of another kind no longer reorders the kinds of a business. `supply_reader` is 3: every website is read once more.

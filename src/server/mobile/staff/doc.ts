@@ -22,6 +22,8 @@ export type Block =
   | { t: 'form'; title?: string; fields: Field[]; act: Act }
   | { t: 'acts'; items: Act[] }
   | { t: 'files'; ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' | 'supply' }
+  /** Photos that load from the business's own website: `credit` says whose they are and `go` is the page they stand on. */
+  | { t: 'web_photos'; urls: string[]; alt: string; credit: string; go: string }
   | { t: 'chat'; items: Array<{ key: string; mine: boolean; who: string; body: string; at: string }> }
   | { t: 'nights'; days: string[]; rows: Array<{ key: string; title: string; cells: Array<'' | 'stay' | 'confirmed' | 'block' | 'clash'>; note?: string }> }
   | { t: 'link'; label: string; go: string }

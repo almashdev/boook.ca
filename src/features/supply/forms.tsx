@@ -65,7 +65,7 @@ export function ClaimForm({ slug }: { slug: string }) {
   return (
     <form onSubmit={submit} noValidate className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
       <label className={label}>Your work email<input className={input} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-      <label className={label}>I want to<select className={input} value={why} onChange={(e) => setWhy(e.target.value)}><option value="claim">Manage this page</option><option value="remove">Remove this page</option></select></label>
+      <label className={label}>I want to<select className={input} value={why} onChange={(e) => setWhy(e.target.value)}><option value="claim">Manage this page</option><option value="photos">Remove my photos</option><option value="remove">Remove this page</option></select></label>
       <button type="submit" disabled={state === "sending" || !okMail(email)} title={okMail(email) ? undefined : "Type your work email first."} className={dark}>{state === "sending" ? "Sending" : "Send me the link"}</button>
       {problem && <p role="alert" className="text-sm text-red-700 sm:col-span-3">{problem}</p>}
     </form>

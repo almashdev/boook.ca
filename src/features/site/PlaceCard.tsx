@@ -14,7 +14,7 @@ export function PlaceCard({ l, query = '', level: H = 'h2' }: { l: ListCard; que
       <div className="relative aspect-video overflow-hidden bg-[#F5F3F0]">
         {l.url && l.images[0] ? (
           // eslint-disable-next-line @next/next/no-img-element -- a photo already sized by its own site
-          <img src={l.images[0]} alt={l.title} loading="lazy" width={640} height={360} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+          <img src={l.images[0]} referrerPolicy="strict-origin-when-cross-origin" alt={l.title} loading="lazy" width={640} height={360} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
         ) : <Photo src={l.images[0]} alt={l.title} sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-300" />}
         <span className="absolute top-3 left-3 flex flex-wrap gap-1 text-xs"><span className="bg-[#0A0A0A] text-white font-medium px-2 py-1">{CATEGORY_LABELS[l.category] ?? l.category}</span>
           {l.is_sample && <span className="bg-[#C9A84C] text-[#0A0A0A] font-semibold px-2 py-1">Sample listing</span>}</span>
@@ -23,6 +23,7 @@ export function PlaceCard({ l, query = '', level: H = 'h2' }: { l: ListCard; que
       <div className="p-5 flex flex-col flex-1">
         <H className="font-semibold text-[#0A0A0A] mb-1 leading-tight text-base"><Link href={href} {...away} className="hover:underline">{l.title}</Link></H>
         <p className="text-gray-600 text-xs mb-1">{l.location}</p>
+        {l.credit && <p className="text-gray-600 text-xs mb-1">{l.credit}</p>}
         {size && <p className="text-gray-600 text-xs mb-2 first-letter:uppercase">{size}</p>}
         <p className="text-sm text-gray-600 mb-4 flex-1 line-clamp-2">{l.description}</p>
         <p className="font-bold text-[#0A0A0A] mb-4">{l.price_cents === null ? 'Ask for the price' : <>{dollars(l.price_cents)} <span className="font-normal text-gray-600 text-sm">/ {unitLabel(l.price_unit)}</span></>}</p>
