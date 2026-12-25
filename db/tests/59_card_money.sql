@@ -97,6 +97,19 @@ select test.ok('another brand''s payment on the joint account does not', not exi
 create temp table dp as select app.payment_event(jsonb_build_object('event_id', 'airwallex:dispute:d1', 'type', 'dispute', 'payment_intent', 'int_e', 'due', (current_date + 12)::text)) as j;
 select test.eq('an Airwallex dispute opens Finance''s To do with its answer date', (select due from app.todo where ref = 'dispute:airwallex:dispute:d1' and role = 'finance'), current_date + 12);
 select test.eq('and tells staff once', (app.payment_event(jsonb_build_object('event_id', 'airwallex:dispute:d1', 'type', 'dispute', 'payment_intent', 'int_e')) ->> 'seen')::boolean, true);
+-- 0189: a guest who comes back hours later pays the same payment, never a second one beside it; a late "paid" is recorded
+insert into app.listing (slug, category, title, location_label, city_id, price_cents, price_unit, property_type, max_guests, deposit_cents) values ('cm-20', 'property', 'Card Money 20', 'Downtown', 'toronto', 10000, 'night', 'condo', 2, 50000);
+create temp table L as select pg_temp.stay(20, current_date + 60, 2, null, null) as id;
+create function pg_temp.start_l() returns jsonb language sql as $$ select app.payment_start((select token from app.offer where booking_id = (select id from L) and status = 'accepted')) $$;
+create temp table l1 as select (pg_temp.start_l() ->> 'payment_id')::uuid as id;
+select app.payment_ref_set((select id from l1), 'int_l_late', 'airwallex');
+update app.payment set created_at = now() - interval '3 hours' where id = (select id from l1);
+select test.eq('hours later the pay link still has its payment', app.payment_ref_get((select id from l1)), 'int_l_late');
+select test.eq('and paying again uses the same one', (pg_temp.start_l() ->> 'payment_id')::uuid, (select id from l1));
+select test.eq('so one payment is open', (select count(*)::integer from app.payment where booking_id = (select id from L) and status = 'pending'), 1);
+create temp table l2 as select app.payment_event(jsonb_build_object('event_id', 'evt_l_late', 'type', 'paid', 'payment_id', (select id from l1), 'provider', 'airwallex', 'provider_ref', 'int_l_late', 'payment_intent', 'int_l_late', 'ours', true)) as j;
+select test.eq('a "paid" that comes hours late confirms the stay', (select status from app.booking where id = (select id from L)), 'confirmed');
+select test.ok('and nothing is left to pay', (pg_temp.start_l() ->> 'paid')::boolean);
 
 -- ---------------------------------------------------------------- an open balance
 create temp table B as select pg_temp.stay(6, current_date + 30, 2, 'airwallex', null) as id;

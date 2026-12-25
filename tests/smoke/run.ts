@@ -428,6 +428,12 @@ async function main() {
   for (const p of ['/staff/owners', `/staff/owners/${own.id}`, `/staff/owners/listing/${prop.id}`, '/staff/statements', '/staff/payouts', '/staff/expenses', '/staff/partners', '/staff/approvals']) {
     const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`);
   }
+  // REQ-112: your own pay statement downloads as a PDF; a stranger is sent to sign-in and an unknown id is not found
+  const stubId = sql(`with r as (insert into app.payroll_run (period_start, period_end, status) values (current_date - 14, current_date - 1, 'approved') returning id) insert into app.payroll_line (run_id, staff_id, salary_cents, total_cents) select id, '${adminId}', 100000, 100000 from r returning id`);
+  const stubPdf = await as(`/api/staff/pay-statement/${stubId}`);
+  check('a pay statement downloads as a PDF', stubPdf.status === 200 && stubPdf.headers.get('content-type') === 'application/pdf' && Buffer.from(await stubPdf.arrayBuffer()).subarray(0, 5).toString() === '%PDF-', `got ${stubPdf.status}`);
+  check('the pay page links the statement', (await (await as('/staff/pay')).text()).includes(`/api/staff/pay-statement/${stubId}`));
+  check('a stranger gets no statement and an unknown one is not found', (await get(`/api/staff/pay-statement/${stubId}`)).status === 303 && (await as(`/api/staff/pay-statement/${randomUUID()}`)).status === 404);
   const ownersHtml = await (await as(`/staff/owners/${own.id}`)).text();
   check('staff see the owner, the property and the signed agreement', ownersHtml.includes('Smoke Owner Condo') && ownersHtml.includes('Olga Owner'));
   const guestUpdates = await asGuest('/account/updates');
