@@ -397,3 +397,30 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
 - Rule: each of the six staff roles (admin, sales, guest_support, operations, finance, crew) has one agent. It works through the same door as a person of its role, previews each change first, and never moves money, access or settings. Its account is not a person: no mail, no leads, no credit, no pay, not in a list of staff. A new staff role ships with its agent.
 - Done when: merged, deployed, each agent has its key and passed its academy, an Admin switched it on and it finished one real item.
+
+### REQ-125 One list with filters for everything you can book (platform REQ-125)
+- Status: in progress
+- Proof: added with the work
+- Test: added with the work
+- Asked: Dec 25 2026, 03:03Z
+- Owner: "The book stuff is just laid out really weirdly. It shows cars as one section, and then it shows vehicles or like boats and jet skis and stays all as one other section, all grouped together. It's just not the right workflow. You should have everything together, all under one section, with filters allowing you to filter out by what you would like to book exactly. Like by category, and then by like location, or by like by like condo or house, like stuff like that, like just, you know, accurate filters. And maybe like by bedroom, or by like just as many relevant filters as you can think of."
+- Rule: cars, boats, jet skis, stays and chauffeurs are one list on the site and in the app, filtered by category, place, type of place, bedrooms, guests, price, dates and what each one offers. A fact nobody gave is never guessed: the filter says how many have not told us.
+- Done when: live on boook.ca/book and in the app code, each filter changes the list, and the counts are the list's own.
+
+### REQ-122 Every listing page is complete (platform REQ-122)
+- Status: in progress
+- Proof: added with the work
+- Test: added with the work
+- Asked: Dec 25 2026, 02:58Z
+- Owner: "Boook and ajar need pricing, calendar, info about the person, photos, details, everything. Make it more complete and build it more like CarmaCars"
+- Rule: a listing page shows the price, a live calendar, who you rent from, photos and the details, like a CarmaCars car page. What is not known is said plainly ("Ask for the price"), never guessed.
+- Done when: live on the site and in the app code for our own listings, local businesses and posted listings.
+
+### REQ-123 An unfinished form becomes a lead, and photos ask for a phone number (platform REQ-123)
+- Status: in progress
+- Proof: added with the work
+- Test: added with the work
+- Asked: Dec 25 2026, 03:00Z
+- Owner: "And the unfinished form stuff should be exactly like karma cars as well, right? They turn into a lead and they get added into that whole system of what a lead is, how to get contacted, stuff like that. And the same thing with photos. When the photos get looked at, it should, ask you what your phone number is. And any other features that you think should exist there should, exist as well."
+- Rule: the CarmaCars way, shared in the kit: what a visitor typed is kept as a lead with its follow-up steps, opening the photos asks for a phone number, and consent rules, quiet hours and STOP are kept.
+- Done when: live on the site and in the app code, and a test form left half way shows as a lead with its next step.

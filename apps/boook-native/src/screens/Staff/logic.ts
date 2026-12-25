@@ -19,7 +19,7 @@ export function fieldError(f: Field, v: Val | undefined): string | null {
 /** Cards that follow each other share the width of a tablet; every other block keeps the full width. */
 export function rowsFor(blocks: Block[]): Block[][] {
   const out: Block[][] = [];
-  for (const b of blocks) { const last = out.at(-1); if (b.t === 'card' && last?.[0]?.t === 'card') last.push(b); else out.push([b]); }
+  for (const b of blocks) { const last = out.at(-1); if (b.t === 'card' && last?.[0]?.t === 'card' && last.length < 4) last.push(b); else out.push([b]); }
   return out;
 }
 export const firstError = (fields: Field[], values: Values): string | null => { for (const f of fields) { const e = fieldError(f, values[f.name]); if (e) return e; } return null; };

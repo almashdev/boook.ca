@@ -1,8 +1,8 @@
 import { torontoToday } from '../Flows/logic';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Animated, Easing, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { StickyCta } from './Sticky';
-import { Button, Card, Empty, Field, Note, Reveal, Skeleton, useTheme } from '../../ui';
+import { Button, Card, Empty, Field, Note, Reveal, Skeleton, useKeepPlace, useTheme } from '../../ui';
 import { motion, radius, space, type } from '../../theme';
 import { PageBlocks } from './PageBlocks';
 import { usePage } from './PageScreen';
@@ -69,12 +69,13 @@ export function HomeScreen({ go }: { go: (href: string) => void }) {
   const { c } = useTheme();
   const { doc, err, busy, load } = usePage('/');
   const [away, setAway] = useState(false);
+  const box = useRef<ScrollViewInstance>(null); const keep = useKeepPlace((y) => box.current?.scrollTo({ y, animated: false }));
   // the word wheel above is the page's hero; the site's own wheel words and h1 would repeat it
   const at = doc?.blocks.findIndex((b) => b.type === 'hero') ?? -1;
   const blocks = doc?.blocks.slice(at + 1) ?? [];
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-    <ScrollView scrollEventThrottle={64} onScroll={(e) => { const a = e.nativeEvent.contentOffset.y > 360; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.xl, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
+    <ScrollView ref={box} scrollEventThrottle={64} onContentSizeChange={keep.onContentSizeChange} onScroll={(e) => { keep.onScroll(e); const a = e.nativeEvent.contentOffset.y > 360; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.xl, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
       <Reveal><Wheel /></Reveal>
       <HomeSearch go={go} />
       {err && doc ? <Note kind="warn">{err.offline ? 'No connection. Showing the copy saved on this phone.' : err.text}</Note> : null}

@@ -1752,11 +1752,8 @@
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "static",
-            "forceStaticLinking": [
-              "RNFBApp",
-              "RNFBMessaging"
-            ]
+            "useFrameworks": "dynamic",
+            "deploymentTarget": "16.4"
           }
         }
       ],
@@ -1773,6 +1770,15 @@
           "icon": "../boook/assets/notification/drawable-xxxhdpi/ic_stat_boook.png",
           "color": "#C9A84C",
           "defaultChannel": "alerts"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "../boook/assets/icon-foreground.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0A0A0A"
         }
       ],
       [

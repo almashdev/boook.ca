@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 export const PEOPLE = ['visitor', 'guest', 'owner', 'partner', 'investor', 'sales', 'guest_support', 'operations', 'finance', 'crew', 'admin'];
-export const SIZES = { iphone: [393, 852], ipad: [1024, 1366], landscape: [852, 393], ipadland: [1366, 1024], fold: [673, 841], duo: [466, 678], duoopen: [669, 951], duoland: [951, 669], android: [412, 915] };
+export const SIZES = { iphone: [393, 852], ipad: [1024, 1366], landscape: [852, 393], ipadland: [1366, 1024], fold: [673, 841], duo: [466, 678], duoopen: [669, 951], duoland: [951, 669], duobeside: [469, 669], iphone14: [390, 844], ipadair: [820, 1180], android: [412, 915] };
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const hex = () => randomBytes(32).toString('hex');
 
@@ -55,7 +55,7 @@ export function fill(w) {
   sql(`insert into app.house_guide (listing_id, wifi_name, wifi_password, parking, heating, garbage, appliances, shutoffs, nearby, updated_by)
     select x::uuid, 'Loft Guest', 'maple-river-42', 'Spot 12 on level P1. Put the pass from the hall drawer on the dashboard. Visitors park on the street after 6 p.m.', 'The thermostat is beside the bedroom door. Please keep it between 18 and 23.', 'Tuesday morning. Blue bin for paper and cans, green bin for food. Both bins stand behind the building.', 'The washer needs its door pushed until it clicks. The coffee maker takes ground coffee.', 'The water shut-off is under the kitchen sink. The breaker panel is in the hall closet.', 'A grocery store and a coffee shop are at the corner. The streetcar stops across the street.', 'owner' from unnest(array['${hold.listing}', '${hold.property}']) x ${twice}`);
   sql(`insert into app.saved_place (customer_id, listing_id) select k.customer_id, l.id from app.booking k, (select id from app.listing where status = 'live' and category = 'property' order by title limit 4) l where k.id = '${hold.booking}' ${twice}`);
-  sql(`insert into app.supply_item (listing_id, name, unit, count, low_at, buy_note, counted_at) values (null, 'Hand soap', 'bottles', 5, 2, 'The warehouse store, twelve in a box', now()), (null, 'Bath towels', 'pieces', 3, 6, null, now()), ('${hold.listing}', 'Dishwasher tablets', 'pieces', 14, 10, null, null) ${twice}`);
+  sql(`insert into app.stock_item (listing_id, name, unit, count, low_at, buy_note, counted_at) values (null, 'Hand soap', 'bottles', 5, 2, 'The warehouse store, twelve in a box', now()), (null, 'Bath towels', 'pieces', 3, 6, null, now()), ('${hold.listing}', 'Dishwasher tablets', 'pieces', 14, 10, null, null) ${twice}`);
   if (sql('select count(*) from app.price_rule') === '0') sql(`insert into app.price_rule (listing_id, kind, name, active, pct, start_date, end_date, yearly) values (null, 'season', 'Summer', false, 20, '2027-06-15', '2027-09-05', true), (null, 'weekend', 'Weekend', true, 15, null, null, false)`);
   sql(`insert into app.stay_ask (booking_id, kind, want_time, note, status, amount_cents) values ('${hold.booking}', 'early_check_in', '13:00', 'Our flight lands at 11 and we have a small child.', 'asked', 0), ('${hold.booking}', 'late_check_out', '14:00', null, 'approved', 4500) ${twice}`);
 }

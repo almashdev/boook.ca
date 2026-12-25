@@ -20,6 +20,8 @@ export async function build(outfile) {
       b.onResolve({ filter: /^\.\/useLinking(\.js)?$/ }, (a) => ({ path: path.join(a.resolveDir, 'useLinking.native.js') }));
       // the browser draws a switch's knob green when no colour is set; the phone's is white
       b.onLoad({ filter: /react-native-web\/dist\/exports\/Switch\/index\.js$/ }, (a) => ({ contents: readFileSync(a.path, 'utf8').replace('#009688', '#FFFFFF'), loader: 'jsx' }));
+      // a file of types only, whose imports do not exist when it runs
+      b.onLoad({ filter: /expo-modules-core\/build\/ts-declarations\/global\.js$/ }, () => ({ contents: '' }));
       b.onResolve({ filter: /^[^./]/ }, (a) => {
         if (a.kind === 'entry-point') return null;
         if (a.path === 'react-native') return { path: path.join(here, 'stubs/react-native.js') };
