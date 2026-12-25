@@ -766,8 +766,8 @@ async function main() {
   check('card page: at the bank there is no form and no second payment', /being checked/i.test(waiting.html) && !/Pay \$/.test(waiting.html) && made === cards().length);
   card(cardC, { status: 'SUCCEEDED' }); const paidPage = await cardPage(cardC); await cardPage(cardC);
   check('card page: paid says done and is recorded once, with no message from the bank', /payment is done/i.test(paidPage.html) && sql(`select k.status || (select count(*) from app.payment y where y.booking_id = k.id and y.status = 'succeeded') from app.booking k where k.id = '${cardStay}'`) === 'confirmed1', paidPage.html.slice(0, 200));
-  const after = await cardPage(cardB);
-  check('card page: an older link of a paid stay goes to the offer and opens nothing', after.to.endsWith(`/offer/${cardOffer}?paid=1`) && openCards() === 0, `${after.status} ${after.to}`);
+  const after = await cardPage(cardA);
+  check('card page: the first link of a paid stay says it is paid and opens nothing', (cardA === cardC ? /payment is done/i.test(after.html) : after.to.endsWith(`/offer/${cardOffer}?paid=1`)) && openCards() === 0, `${after.status} ${after.to}`);
   const form = (origin: string | null) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.77', ...(origin ? { origin } : {}) }, body: JSON.stringify({ form: 'contact', name: 'Live Mode', email: 'live.mode@example.test', message: 'A question from the live settings run.' }) });
   const ownForm = await form(BASE);
   check('live settings: a form from our own page is taken while the bot check has no key', ownForm.status === 200, `${ownForm.status} ${await ownForm.text()}`);
