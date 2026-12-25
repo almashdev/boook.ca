@@ -309,6 +309,8 @@ insert into app.chat_thread (id, visitor_key, name, page, status) select md5('ag
 insert into app.chat_message (thread_id, author, body) select md5('agents' || n)::uuid, 'guest', 'Hello ' || repeat('ab12', 12) from generate_series(1, 4) n;
 select pg_temp.does(x, 'read_chat', jsonb_build_object('id', md5('agents' || n)::uuid)) from en, generate_series(1, 4) n;
 select test.eq('a long key in a record is hidden from the agent', (select count(*) from app.agent_call, en where item_id = x::uuid and answer like '%(hidden)%' and answer not like '%ab12ab12%'), 4::bigint);
+select test.ok('a sentence that gives something away is left out, the rest is answered', pg_temp.does(x, 'chat_reply', jsonb_build_object('id', md5('agents1')::uuid, 'body', 'Send a request with your dates. It costs nothing.')) like '%Leave that sentence out and answer the rest%'
+  and app._agent_figure_error(null, 'Send a request with your dates. Nothing is paid yet and it holds no nights.') is null) from en;
 select test.ok('a link to another site is refused', pg_temp.does(x, 'chat_reply', jsonb_build_object('id', md5('agents1')::uuid, 'body', 'Look at www.elsewhere.example.org please.')) like 'A message links only to our own site%') from en;
 select test.eq('a link to our own site passes, for three people in one item', (select string_agg(left(pg_temp.does(x, 'chat_reply', jsonb_build_object('id', md5('agents' || n)::uuid, 'body', 'All homes are on boook.ca/book for you.')), 14), ',' order by n) from en, generate_series(1, 4) n), 'done,done,done,That is enough');
 select test.eq('a later agents file without the addresses keeps them', (select array_to_string(sites, ',') from app.agent_setting), 'boook.ca');
