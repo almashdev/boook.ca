@@ -126,6 +126,39 @@
           }
         }
       ]
+    },
+    {
+      "title": "Local businesses and their requests",
+      "scenes": [
+        {
+          "caption": "Local businesses: a posted listing waits under To review. Check the photos and the website, then press Publish or Ask for a change.",
+          "points": [
+            "Admins, Sales and Operations act here",
+            "A car goes to our car rental partner, never on the public page here"
+          ]
+        },
+        {
+          "caption": "A visitor asks for dates and one business is asked at a time. After 24 hours with no answer, or a no, the next nearest one is asked."
+        },
+        {
+          "caption": "When a business cannot get a request by itself, the visitor is told our team contacts them, and Sales gets a To do.",
+          "points": [
+            "Never give a business's private email or phone to a visitor",
+            "Invitations wait until our mailing address is in settings"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The photo editor",
+      "scenes": [
+        {
+          "caption": "Under a property photo, Edit turns, brightens or crops it. Owners can do it, and on the property review page Operations and Admins."
+        },
+        {
+          "caption": "The uploaded file is never changed. Undo edit shows the photo as it was before."
+        }
+      ]
     }
   ],
   "questions": [

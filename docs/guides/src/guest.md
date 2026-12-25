@@ -8,7 +8,7 @@ sort: 10
 > kind: start
 > blurb: Pick a place and your dates. Nothing is charged at this step.
 
-1. Search from the home page with your dates, guests and city, or open the list of places and narrow it with **Filters**: price, bedrooms and what the place must have.
+1. Search from the home page with your dates and guests, or open **Book**. Cars, boats, jet skis, small stays and chauffeurs are in one list. Pick what you want at the top, then narrow it: where, dates, type of place, bedrooms, people, price and what it must have. When some have not told us a fact, the list says how many, and you can show them too.
 2. Open a place. Read the details, what is included and the house rules.
 3. Pick your dates on the calendar: taken nights are marked. Choose the number of guests. The full price shows before you send anything.
 4. Fill in your full name and email (and your phone if you like), then send the request.
@@ -17,6 +17,21 @@ sort: 10
 > Tip: Some of your nights already taken? The page shows free dates of the same length. Or type your email under **Tell me when these dates open** and press **Tell me**: we email you once if every night opens. One click in that email stops it.
 
 > Tip: When 1 to 3 more nights reach the weekly stay price, the price shows a tip with an **Add nights** button. An Apple Hide My Email address may not get our messages: use your real email.
+
+## Cars for rent {#cars}
+> blurb: Pick a car here and book it on CarmaCars.ca.
+
+1. Open the cars for rent page from **Book**, or look through the cars in the list there.
+2. Each car shows its price a day. The cars are booked through CarmaCars.ca, not on boook.ca.
+3. Press "See this car on CarmaCars.ca" and finish the booking there.
+
+## Local stays, boats and chauffeurs {#local}
+> blurb: Ask small businesses across Canada for your dates.
+
+1. Open the local businesses page at boook.ca/find, pick what you need and your province.
+2. Open a business, pick your dates and press **Ask for these dates** (or **Ask our team** when the page says the business does not take requests here yet). Asking is free.
+3. If the business says yes, you get an email from us. If it says no or does not answer, we may ask a similar one nearby.
+4. You agree on payment with the business directly.
 
 ## Saved places {#saved}
 > blurb: Keep the places you like and compare them.
@@ -42,6 +57,7 @@ sort: 10
 4. **Download my receipt (PDF)** is under **Price and payments**. **Download it (PDF)** under **Your signed agreement** saves your copy.
 5. Add **A second contact** we may call if we cannot reach you, and press **Save**.
 6. Need to cancel? Press **Ask to cancel**. A person on our team confirms it by email.
+7. If we need your phone number or full name, a box at the top of your account asks for it: type it and press **Save**.
 
 ## Stay longer or change the time {#change}
 > blurb: Ask from your stay page. Nothing is charged until you say yes.
@@ -120,10 +136,12 @@ sort: 10
 
 1. Open **Your listings** in your account and press **Add a listing**. It is free. We check each new listing and email you when it is on the site.
 2. Add photos under **Add photos (JPG or PNG, up to 12 MB each)** and press **Add these photos**. Listings with photos and a price get the most requests.
-3. Under **Days that are taken**, pick the days and press **Close these days**. Press **Free these days** to open them again.
-4. We email you each request. Press **Yes, we can do it** to see the person's name, phone and email, or **No, not these dates**. They pay you directly.
-5. If you do not answer in time, we ask a similar listing nearby. A late yes still counts while nobody else has said yes.
-6. **Hide it for now** takes a listing off the site until you press **Put it back on the site**.
+3. A line says how complete your page is and what to add next. Fill in the price, how many people, the check-in and check-out times, the season, the shortest stay or booking and **House rules (optional)**, then press **Save**.
+4. Write **About you or the business** under **Business name, website and description**.
+5. Under **Days that are taken**, press the first and the last day in the calendar, then **Close these days**. Press **Free these days** to open them again. Visitors see these days in the calendar of your page and cannot ask for them.
+6. We email you each request. Press **Yes, we can do it** to see the person's name, phone and email, or **No, not these dates**. They pay you directly.
+7. If you do not answer in time, we ask a similar listing nearby. A late yes still counts while nobody else has said yes.
+8. **Hide it for now** takes a listing off the site until you press **Put it back on the site**.
 
 > Tip: A car goes to our car rental partner. Their team contacts you to approve it.
 

@@ -692,9 +692,7 @@
        "enum": [
         "property",
         "vehicle",
-        "boat",
-        "club",
-        "event"
+        "boat"
        ]
       }
      },
@@ -1346,9 +1344,7 @@
        "enum": [
         "property",
         "vehicle",
-        "boat",
-        "club",
-        "event"
+        "boat"
        ]
       }
      },

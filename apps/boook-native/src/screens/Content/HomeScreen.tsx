@@ -1,13 +1,13 @@
 import { torontoToday } from '../Flows/logic';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Animated, Easing, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { StickyCta } from './Sticky';
-import { Button, Card, Empty, Field, Note, Reveal, Skeleton, useTheme } from '../../ui';
+import { Button, Card, Empty, Field, Note, Reveal, Skeleton, useKeepPlace, useTheme } from '../../ui';
 import { motion, radius, space, type } from '../../theme';
 import { PageBlocks } from './PageBlocks';
 import { usePage } from './PageScreen';
 import { DateField, Pills } from '../Flows/parts';
-import { CITIES } from '../Flows/logic';
+import { FIVE } from '../../../../../src/lib/offer.ts';
 
 // The site's home, section for section: the "book with an extra ..." word wheel (night, stay, guest, day, km, smile, O,
 // then BOOOK), then every section of the home page as native blocks. Under reduced motion the wheel shows the end state.
@@ -47,17 +47,17 @@ function Wheel() {
   );
 }
 
-/** The home search: where, dates and guests, then the marketplace with them set. */
+/** The home search: what, dates and guests, then the one list with them set. */
 function HomeSearch({ go }: { go: (href: string) => void }) {
-  const [city, setCity] = useState('all'), [from, setFrom] = useState(''), [to, setTo] = useState(''), [guests, setGuests] = useState('2');
+  const [kind, setKind] = useState(''), [from, setFrom] = useState(''), [to, setTo] = useState(''), [guests, setGuests] = useState('2');
   const today = torontoToday();
-  const search = () => go(`/book?guests=${Math.max(1, Number(guests) || 1)}&city=${city}${from && to ? `&from=${from}&to=${to}` : ''}`);
+  const search = () => go(`/book?guests=${Math.max(1, Number(guests) || 1)}${kind ? `&type=${kind}` : ''}${from && to ? `&from=${from}&to=${to}` : ''}`);
   return (
     <Card>
-      <Pills label="Where" value={city} onChange={setCity} options={CITIES} />
+      <Pills label="What" value={kind} onChange={setKind} options={[{ value: '', label: 'Everything' }, ...FIVE.map((k) => ({ value: k.type, label: k.label }))]} />
       <View style={{ flexDirection: 'row', gap: space.m }}>
-        <DateField label="Check-in" value={from} min={today} onChange={(x) => { setFrom(x); if (to && to <= x) setTo(''); }} />
-        <DateField label="Check-out" value={to} min={from || today} onChange={setTo} />
+        <DateField label="From" value={from} min={today} onChange={(x) => { setFrom(x); if (to && to <= x) setTo(''); }} />
+        <DateField label="To" value={to} min={from || today} onChange={setTo} />
       </View>
       <Field label="Guests" value={guests} keyboardType="number-pad" inputMode="numeric" onChangeText={(t) => setGuests(t.replace(/\D/g, '').slice(0, 3))} />
       <Button title="Search" onPress={search} />
@@ -69,12 +69,13 @@ export function HomeScreen({ go }: { go: (href: string) => void }) {
   const { c } = useTheme();
   const { doc, err, busy, load } = usePage('/');
   const [away, setAway] = useState(false);
+  const box = useRef<ScrollViewInstance>(null); const keep = useKeepPlace((y) => box.current?.scrollTo({ y, animated: false }));
   // the word wheel above is the page's hero; the site's own wheel words and h1 would repeat it
   const at = doc?.blocks.findIndex((b) => b.type === 'hero') ?? -1;
   const blocks = doc?.blocks.slice(at + 1) ?? [];
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-    <ScrollView scrollEventThrottle={64} onScroll={(e) => { const a = e.nativeEvent.contentOffset.y > 360; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.xl, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
+    <ScrollView ref={box} scrollEventThrottle={64} onContentSizeChange={keep.onContentSizeChange} onScroll={(e) => { keep.onScroll(e); const a = e.nativeEvent.contentOffset.y > 360; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.xl, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
       <Reveal><Wheel /></Reveal>
       <HomeSearch go={go} />
       {err && doc ? <Note kind="warn">{err.offline ? 'No connection. Showing the copy saved on this phone.' : err.text}</Note> : null}

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/portal/ui';
 import { feedAdd, feedRemove, listingOwner, listingSave } from '@/server/actions/staff';
+import { CATEGORY_LABELS } from '@/lib/cards';
 import { dayRange } from '@/lib/dates';
 import { origin } from '@/server/env';
 import { door, requireAdmin } from '@/server/session';
@@ -25,6 +26,8 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
   const waits = isNew ? [] : d.waits;
   const sel = (name: string, label: string, opts: Array<[string, string]>, blank?: string) => (
     <label className="text-sm block">{label}<select name={name} defaultValue={v(l, name)} className={input}>{blank !== undefined && <option value="">{blank}</option>}{opts.map(([val, text]) => <option key={val} value={val}>{text}</option>)}</select></label>);
+  // an old listing of a kind or market we stopped offering keeps it when the form is saved
+  const kept = (name: string, opts: Array<[string, string]>): Array<[string, string]> => { const x = v(l, name); return !x || opts.some(([o]) => o === x) ? opts : [...opts, [x, `${CATEGORY_LABELS[x] ?? x} (no longer offered)`]]; };
   const check = (name: string, label: string, dflt = false) => <label className="text-sm flex items-center gap-2"><input type="checkbox" role="switch" className="switch" name={name} defaultChecked={l ? l[name] === true : dflt} />{label}</label>;
   return (<>
     <Head title={isNew ? 'Add a listing' : l!.title} lead="Only the fields on this form are saved." />
@@ -33,7 +36,7 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
       <input type="hidden" name="id" value={isNew ? '' : id} /><input type="hidden" name="back" value={`/admin/listings/${id}`} />
       <Card title="What it is"><div className="grid md:grid-cols-2 gap-3">
         <F label="Title" name="title" l={l} required />
-        {sel('category', 'Category', [['property', 'Property'], ['vehicle', 'Vehicle'], ['boat', 'Boat'], ['club', 'Club & Lounge'], ['event', 'Event']])}
+        {sel('category', 'Category', kept('category', [['property', 'Property'], ['vehicle', 'Vehicle'], ['boat', 'Boat']]))}
         {sel('property_type', 'Property type', d.types.map((t) => [t.id, t.label]), 'Not a property')}
         {sel('status', 'State', [['draft', 'Draft'], ['live', 'Live'], ['hidden', 'Hidden']])}
         <label className="text-sm block md:col-span-2">Description<textarea name="description" rows={3} defaultValue={v(l, 'description')} className={input} /></label>
@@ -43,7 +46,7 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
       </div></Card>
       <Card title="Where"><div className="grid md:grid-cols-2 gap-3">
         <F label="Public location" name="location_label" l={l} hint="street or neighbourhood name only" />
-        {sel('market', 'Marketplace filter', [['Toronto', 'Toronto'], ['GTA', 'GTA'], ['USA', 'USA']])}
+        {sel('market', 'Marketplace filter', kept('market', [['Toronto', 'Toronto'], ['GTA', 'GTA']]))}
         {sel('city_id', 'City', d.cities.map((c) => [c.id, c.name]), 'No city')}
         {sel('area_id', 'Neighbourhood', d.areas.map((a) => [a.id, a.name]), 'No neighbourhood')}
         <label className="text-sm block md:col-span-2">Exact address <span className="text-xs text-gray-500">(private: never on the site; a guest sees it only with a paid, signed stay)</span><input name="exact_address" defaultValue={v(l, 'exact_address')} autoComplete="off" className={input} /></label>

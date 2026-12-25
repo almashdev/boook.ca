@@ -9,12 +9,14 @@ import { AmenityList } from '@/features/site/AmenityList';
 import { Gallery } from '@/features/site/Gallery';
 import { Heart } from '@/features/site/Heart';
 import { PlaceCard } from '@/features/site/PlaceCard';
+import { BookSteps, HostBox } from '@/features/site/PageParts';
+import { firstSteps, ownHost } from '@/features/site/booking-steps';
 import { ShareLink } from '@/features/site/ShareLink';
 import { cancelWords } from '@/features/site/chat-answers';
 import { ShareButton } from '@/features/app-shell/ShareButton';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
-import { readFilters, similarTo, toCard } from '@/lib/cards';
+import { readTrip, similarTo, toCard } from '@/lib/cards';
 import { clock12 } from '@/lib/dates';
 import { dollars, unitLabel } from '@/lib/money';
 import { SITE } from '@/lib/site-seo';
@@ -40,7 +42,7 @@ export async function generateMetadata({ params }: Pick<Props, 'params'>): Promi
 export default async function ListingPage({ params, searchParams }: Props) {
   const l = await listingPage((await params).slug).catch(() => null);
   if (!l) notFound();
-  const q = await searchParams, want = readFilters({ get: (k) => { const v = q[k]; return (Array.isArray(v) ? v[0] : v) ?? null; } });
+  const q = await searchParams, want = readTrip({ get: (k) => { const v = q[k]; return (Array.isArray(v) ? v[0] : v) ?? null; } });
   const today = torontoToday(), dated = want.from >= today;
   const [s, all, gated, rv] = await Promise.all([settings(), catalogue().catch(() => []), l.is_sample || !l.property_type ? [] : gatedPages().catch(() => []), l.is_sample ? null : listingReviews(l.slug).catch(() => null)]);
   const rated = rv && rv.count > 0 && rv.average ? { average: Number(rv.average), count: rv.count } : undefined;
@@ -89,6 +91,8 @@ export default async function ListingPage({ params, searchParams }: Props) {
                 <p className="font-semibold text-[#0A0A0A]">{r.rating} of 5 <span className="font-normal text-gray-600">by {r.author}{r.stayed_on ? `, stayed ${new Date(`${r.stayed_on}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}{r.source !== 'boook' ? `, from ${SOURCE[r.source] ?? 'another site'}` : ''}</span></p>
                 {r.body && <p className="text-gray-700 mt-1 whitespace-pre-line">{r.body}</p>}
                 {r.reply && <p className="text-sm text-gray-600 mt-2 border-l-2 border-[#C9A84C] pl-3">Reply from BOOOK: {r.reply}</p>}</li>)}</ul></section>)}
+            <HostBox rows={ownHost(l, s.reply_promise)} />
+            <BookSteps steps={firstSteps()}><p className="text-sm mt-3"><Link href="/how-it-works" className="underline">See every step, to check-out</Link></p></BookSteps>
             {placeLinks.length > 0 && (<><h2 className="text-xl font-bold text-[#0A0A0A] mb-3">More like this</h2><ul className="space-y-1 mb-8">{placeLinks.map((g) => <li key={g.path}><Link href={g.path} className="underline hover:text-[#C9A84C]">{g.title}</Link></li>)}</ul></>)}
           </div>
           <aside className="lg:sticky lg:top-24 self-start border border-gray-200">
@@ -102,7 +106,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
               <section aria-labelledby="qr-h" className="mt-6 border-t border-gray-100 p-6" data-testid="listing-qr">
                 <h2 id="qr-h" className="text-base font-bold text-[#0A0A0A] mb-2">Add more to your stay</h2>
                 <p className="text-sm text-gray-700 mb-3">Scan for {SERVICES.map((x) => x.title.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')}.</p>
-                <a href={`/q/${l.slug}`} aria-label="Open the page for cars, boats, tickets and chauffeur" dangerouslySetInnerHTML={{ __html: qrSvg(qrAddress(origin(), l.slug), { label: `Scan to add a car, a boat, tickets or a chauffeur to your stay at ${l.title}`, size: 160 }) }} className="inline-block border border-gray-200 p-1" />
+                <a href={`/q/${l.slug}`} aria-label="Open the page for cars, boats, jet skis and chauffeurs" dangerouslySetInnerHTML={{ __html: qrSvg(qrAddress(origin(), l.slug), { label: `Scan to add a car, a boat, a jet ski or a chauffeur to your stay at ${l.title}`, size: 160 }) }} className="inline-block border border-gray-200 p-1" />
               </section>
             )}
           </aside>

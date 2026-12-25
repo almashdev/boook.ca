@@ -7,7 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider } from '@almash/kit/native-app/theme';
 import { ScreenGuard, setHere } from '@almash/kit/native-app/problem';
-import { Button, H1, P, Screen, Skeleton, success, useTheme } from './src/ui';
+import { Button, H1, P, Screen, Sides, Skeleton, success, useTheme } from './src/ui';
 import { api, goNext, onSignIn, setToken, takeNext, unlock } from './src/session';
 import { isOffline, onOffline } from './src/net';
 import { onAlertTap, refreshAlerts } from './src/push';
@@ -36,6 +36,9 @@ const linking: LinkingOptions<Record<string, Params | undefined>> = {
   prefixes: [SITE, 'https://www.boook.ca', 'boook://', Linking.createURL('/')],
   filter: (url) => !isSignInLink(url),
   getStateFromPath: (path) => {
+    // boook://tab/<name> opens one tab of the bar (nav/tabs.tsx has the names)
+    const tab = /^\/?tab\/([^/?#]+)$/.exec(path)?.[1];
+    if (tab) return { routes: [{ name: 'Tabs', state: { routes: [{ name: decodeURIComponent(tab) }] } }] };
     const t = routeFor(path.startsWith('/') ? path : `/${path}`);
     if (!t || 'external' in t || t.name === 'Home') return { routes: [{ name: 'Tabs' }] };
     return { index: 1, routes: [{ name: 'Tabs' }, { name: t.name, params: t.params }] };
@@ -71,11 +74,11 @@ function SignInLinks() {
 
 /** Said once at the top while the phone has no connection; screens keep what they already loaded. */
 function OfflineBar() {
-  const { c } = useTheme(); const { top } = useSafeAreaInsets();
+  const { c } = useTheme(); const { top, left, right } = useSafeAreaInsets();
   const [off, setOff] = useState(isOffline());
   useEffect(() => onOffline(setOff), []);
   if (!off) return null;
-  return <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.warn, paddingTop: top, paddingHorizontal: space.l }}><Text style={{ color: c.onInk, textAlign: 'center', paddingVertical: space.s, fontSize: 14, fontWeight: '600' }}>No connection. Pull down to try again.</Text></View>;
+  return <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.warn, paddingTop: top, paddingLeft: space.l + left, paddingRight: space.l + right }}><Text style={{ color: c.onInk, textAlign: 'center', paddingVertical: space.s, fontSize: 14, fontWeight: '600' }}>No connection. Pull down to try again.</Text></View>;
 }
 
 const targetOf = (p: Params | undefined) => (p ?? { portal: 'guest', screen: 'stays' }) as unknown as AccountTarget;
@@ -85,7 +88,7 @@ function Main() {
   return (
     <NavigationContainer ref={navRef} onStateChange={() => setHere(navRef.getCurrentRoute()?.name ?? '/')} linking={linking as never} documentTitle={{ enabled: false }} theme={{ ...base, colors: { ...base.colors, primary: c.text, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <SignInLinks />
-      <S.Navigator screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>} screenOptions={{ title: '', headerBackTitle: 'Back', headerTintColor: c.text, headerShadowVisible: false, headerStyle: { backgroundColor: c.bg } }}>
+      <S.Navigator screenLayout={({ children, route }) => <ScreenGuard>{route.name === 'Tabs' ? children : <Sides>{children}</Sides>}</ScreenGuard>} screenOptions={{ title: '', headerBackTitle: 'Back', headerTintColor: c.text, headerShadowVisible: false, headerStyle: { backgroundColor: c.bg } }}>
         <S.Screen name="Tabs" options={{ headerShown: false }} component={Tabs} />
         <S.Screen name="Home">{({ navigation }) => <ContentHome navigation={navigation as unknown as Nav} />}</S.Screen>
         <S.Screen name="Page">{(x) => <ContentPage route={x.route as never} navigation={x.navigation as unknown as Nav} />}</S.Screen>
@@ -123,7 +126,7 @@ function Lock({ children }: { children: ReactNode }) {
   return (
     <View style={{ flex: 1 }}>
       {locked && first ? null : children}
-      {locked ? <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, justifyContent: 'center', padding: space.xl, gap: space.m }]}>{first ? <Skeleton lines={4} /> : <><H1>BOOOK is locked</H1><Button title="Unlock" onPress={ask} /></>}</View> : null}
+      {locked ? <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, padding: space.xl }]}><Sides><View style={{ flex: 1, justifyContent: 'center', gap: space.m }}>{first ? <Skeleton lines={4} /> : <><H1>BOOOK is locked</H1><Button title="Unlock" onPress={ask} /></>}</View></Sides></View> : null}
     </View>
   );
 }
@@ -132,8 +135,8 @@ function Root() {
   const { c } = useTheme(); const { top } = useSafeAreaInsets();
   const [old, setOld] = useState(false);
   useEffect(() => { api.meta().then((m) => { if (!m.ok && m.code === 'update_app') setOld(true); }); }, []);
-  if (old) return <View style={{ flex: 1, paddingTop: top, backgroundColor: c.bg }}><Screen><H1>Update BOOOK</H1><P>This version is too old to talk to us safely. The new one is in the store.</P><Button title="Open the store" onPress={() => openOutside(STORE_URL)} /></Screen></View>;
-  const wait = <View style={{ flex: 1, paddingTop: top + space.xl, backgroundColor: c.bg }}><Screen><Skeleton lines={5} /></Screen></View>;
+  if (old) return <View style={{ flex: 1, paddingTop: top, backgroundColor: c.bg }}><Sides><Screen><H1>Update BOOOK</H1><P>This version is too old to talk to us safely. The new one is in the store.</P><Button title="Open the store" onPress={() => openOutside(STORE_URL)} /></Screen></Sides></View>;
+  const wait = <View style={{ flex: 1, paddingTop: top + space.xl, backgroundColor: c.bg }}><Sides><Screen><Skeleton lines={5} /></Screen></Sides></View>;
   // Android draws the keyboard over the app: the whole app makes room (iPhone screens do it themselves, src/ui.tsx)
   const body = <><OfflineBar /><Main /></>;
   return <Lock><PersonProvider wait={wait}>{Platform.OS === 'android' ? <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>{body}</KeyboardAvoidingView> : <View style={{ flex: 1 }}>{body}</View>}</PersonProvider></Lock>;

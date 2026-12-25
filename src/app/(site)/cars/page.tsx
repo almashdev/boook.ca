@@ -1,8 +1,7 @@
-import type { Metadata } from 'next';
 import { HubView } from '@/features/seo/GridPage';
-import { meta } from '@/features/seo/meta';
 import { HUBS, hubCta, hubGroups } from '@/lib/seo-grid/hubs';
+import { hubMeta } from '@/lib/seo-grid/routes';
 
 const H = HUBS['cars']!;
-export const metadata: Metadata = meta({ title: H.h1.length < 20 ? `${H.h1}: A Plain Guide` : H.h1, path: '/cars', description: H.intro.slice(0, 160) });
+export const metadata = hubMeta('cars');
 export default function Hub() { return <HubView h1={H.h1} intro={H.intro} trail={[['Home', '/'], [H.name]]} groups={hubGroups('cars')} cta={hubCta('cars')} />; }

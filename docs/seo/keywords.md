@@ -9,21 +9,21 @@ Scope asked: boats, jet skis, vehicles, chauffeurs and small stays only. The cod
 
 | Keyword | Intent | Our page that should rank | State | Who ranks now |
 |---|---|---|---|---|
-| jet ski rental Toronto, per hour | local, price | `/boats/jet-ski/in/<place>`, `/find/jet-skis/on[/<town>]` | weak (two page sets, the grid one has no business or price) | [Getmyboat](https://www.getmyboat.com/boat-rental/jet-ski-rental/Toronto--Ontario--Canada/?page=1) |
+| jet ski rental Toronto, per hour | local, price | `/boats/jet-ski/in/<place>`, `/find/jet-skis/on[/<town>]` | has (one page set; the town page shows its price range when 3 or more listings have a price) | [Getmyboat](https://www.getmyboat.com/boat-rental/jet-ski-rental/Toronto--Ontario--Canada/?page=1) |
 | jet ski rental Ontario | head | `/find/jet-skis/on` | has | [Getmyboat](https://www.getmyboat.com/boat-rental/jet-ski-rental/Ontario--Canada/) |
-| pontoon boat rental Lake Simcoe | local | `/boats/pontoon/in/<place>`, `/find/boats/on/<town>` | weak | [Getmyboat](https://www.getmyboat.com/boat-rental/pontoon-boat-rentals/Lake-Simcoe--Ontario--Canada/) |
+| pontoon boat rental Lake Simcoe | local | `/boats/pontoon/in/<place>`, `/find/boats/on/<town>` | has (the grid page shows the businesses of the town) | [Getmyboat](https://www.getmyboat.com/boat-rental/pontoon-boat-rentals/Lake-Simcoe--Ontario--Canada/) |
 | boat rental Toronto with captain | local | `/boats/.../with-captain/in/<place>` | weak (no rate) | [Harbourfront Centre](https://harbourfrontcentre.com/program/thnc/boat-rentals/), [Getmyboat](https://www.getmyboat.com/trips/VKVQgEGY) |
-| do I need a licence to rent a boat or jet ski Ontario | question | new guide | missing | [Transport Canada](https://tc.canada.ca/en/marine-transportation/marine-safety/boating-safety/rental-boats), [BoaterExam](https://www.boaterexam.com/blog/boating-license-for-a-jet-ski-in-ontario/) |
+| do I need a licence to rent a boat or jet ski Ontario | question | `/guides/boat-and-jet-ski-licence-ontario` | has | [Transport Canada](https://tc.canada.ca/en/marine-transportation/marine-safety/boating-safety/rental-boats), [BoaterExam](https://www.boaterexam.com/blog/boating-license-for-a-jet-ski-in-ontario/) |
 | car rental Toronto, rent a car GTA | head | `/cars-for-rent` | has | large rental firms and aggregators (not researched further) |
 | exotic or luxury car rental Toronto price, age, deposit | price | `/cars-for-rent`, `/cars/<class>` | weak (no class page with real prices and rules) | [Enterprise](https://www.enterprise.ca/en/help/faqs/requirements-for-renting-an-exotic-car.html), [Kayak](https://www.ca.kayak.com/Toronto-Luxury-car-Rentals.11592.clx.ksp) |
-| chauffeur service Toronto | local | `/chauffeur`, `/find/chauffeurs/on` | has (two pages compete) | [Blacklane](https://www.blacklane.com/en/chauffeur-service-toronto), [Sixt](https://www.sixt.com/ride/chauffeur-limousine-service/toronto/) |
+| chauffeur service Toronto | local | `/chauffeur`, `/find/chauffeurs/on` | has (`/chauffeur` for Canada, `/find/chauffeurs/on/<town>` for a town) | [Blacklane](https://www.blacklane.com/en/chauffeur-service-toronto), [Sixt](https://www.sixt.com/ride/chauffeur-limousine-service/toronto/) |
 | airport transfer cost Toronto, hourly chauffeur rate | price | `/chauffeur/airport-transfer...` | weak (no price on the page) | [Blacklane](https://www.blacklane.com/en/countries/canada/toronto/chauffeur-service/), [Detailed Drivers](https://www.detaileddrivers.com/locations/toronto/chauffeur-service) |
-| cottage rental near Toronto, pet friendly, hot tub | local | `/stays/cottage/.../in/<place>`, `/find/stays/on` | weak (title has no "rental") | [Airbnb](https://www.airbnb.ca/greater-toronto-area-canada/stays/cottages), [Hipcamp](https://www.hipcamp.com/en-CA/d/canada/ontario/toronto/camping/cabins-and-pets) |
+| cottage rental near Toronto, pet friendly, hot tub | local | `/stays/cottage/.../in/<place>`, `/find/stays/on` | has | [Airbnb](https://www.airbnb.ca/greater-toronto-area-canada/stays/cottages), [Hipcamp](https://www.hipcamp.com/en-CA/d/canada/ontario/toronto/camping/cabins-and-pets) |
 | monthly furnished rental Toronto | price | `/rentals/<type>/monthly/<place>`, `/stays/<type>/any-size/monthly/in/<place>` | weak: `/rentals` lists no place page yet | [Airbnb monthly](https://airbnb.com/toronto-canada/stays/monthly), [liv.rent](https://liv.rent/rental-listings/city/toronto/furnished-short-term-apartments), [Apartments.com](https://www.apartments.com/toronto-on/furnished/12/) |
 | list my boat for rent, how much can I earn | supply | `/host/<asset>/<topic>`, `/post-a-listing` | weak (no figures) | [Boatsetter](https://www.boatsetter.com/why-list) |
 | list my cottage, car, chauffeur service | supply | `/post-a-listing` | has | [Boatsetter](https://www.boatsetter.com/why-list) (boats) |
-| short term rental rules Toronto principal residence | question | new guide, linked from `/list-your-property` | missing (no guide found) | [City of Toronto](https://www.toronto.ca/community-people/housing-shelter/rental-housing-rights-information/short-term-rentals/short-term-rental-operators-hosts/) |
-| Airbnb management Toronto fees | supply | `/list-your-property`, `/owners` | has (outside the asked scope) | [Hostaway guide](https://www.hostaway.com/blog/airbnb-rules-in-toronto/) |
+| short term rental rules Toronto principal residence | question | `/guides/toronto-short-term-rental-rules` | has | [City of Toronto](https://www.toronto.ca/community-people/housing-shelter/rental-housing-rights-information/short-term-rentals/short-term-rental-operators-hosts/) |
+| Airbnb management Toronto fees | supply | none on purpose | out of scope (owner, Dec 24) | [Hostaway guide](https://www.hostaway.com/blog/airbnb-rules-in-toronto/) |
 | boat or jet ski insurance when renting out | trust | `/host/<asset>/insurance` | weak | [BoatUS GEICO](https://boatus.geico.com/expert-advice/expert-advice-archive/2019/october/insurance-for-peer-to-peer-boat-rental) |
 
 ## Questions people ask, and where we answer
@@ -32,53 +32,42 @@ Scope asked: boats, jet skis, vehicles, chauffeurs and small stays only. The cod
 |---|---|
 | How do I book? | `/faq`, `/how-it-works` |
 | Is there a damage deposit? Cancellation? | `/faq`, `/cancellation-policy` |
-| Do I need a boating card, how old must I be? | grid pages only say "ask about the licence"; no answer |
-| What does an hour cost? | some listings on `/book` and `/find/b/<business>`; no category or town page gives a range |
+| Do I need a boating card, how old must I be? | `/guides/boat-and-jet-ski-licence-ontario` |
+| What does an hour cost? | `/find/<kind>/<province>/<town>`: the range and the number of listings it comes from |
 | Is a captain or driver included? | listing text; grid pages say ask |
 | Car rental age and deposit? | booked on the partner site; not answered here |
-| What can my boat or cottage earn? | the home calculator covers homes only |
+| What can my boat or cottage earn? | `/owners#calculator` for a small stay; boats: not answered |
 
-## Ranked gaps and where the fix goes
+## One page a query
 
-1. Stay grid pages never say "rental". Live `/stays/cottage` is titled "Cottages: A Plain Guide". The phrase is the item word only (`src/lib/seo-grid/defs.ts:76`) and the fallback adds "A Plain Guide" (`src/lib/seo-grid/engine.ts:43`). Boat pages read "Jet ski rentals: A Plain Guide" on live. Use "Cottage rentals" and a title that says rent.
-2. Grid pages show no businesses. Live `/boats/jet-ski` has none and no body link to `/find/jet-skis`, while `/find/jet-skis/on` lists 20. `LocalNear` is on the hubs only; add it (or a link) in `src/features/seo/GridPage.tsx:47`.
-3. Two page sets compete for the same query (`/boats/jet-ski/...` against `/find/jet-skis/...`, `/chauffeur` against `/find/chauffeurs`, `/stays/...` against `/find/stays`). Pick `/find` as the town page and link the grid to it: `src/lib/seo-grid/engine.ts:115`.
-4. No licence and age answer for boats and jet skis. Add a guide citing Transport Canada and link it from the boat family.
-5. No price ranges by kind and town, although listings carry prices. Add the range from real listings only, on `src/app/(site)/find/[...slug]/page.tsx:37`.
-6. No page on Toronto short term rental rules (cite the City page).
-7. Small stays have no menu entry of their own: "Stays" opens a grid of 17 property types including villas and mansions (`src/features/site/menu.ts:6`, `src/lib/seo-grid/defs.ts:74`). The small motels and inns are under "Local businesses".
+Two of our pages never ask to rank for the same words. The page with real things on it wins:
 
-## Scope and unsupported claims
+1. **A kind in a town, a province or Canada** ("jet ski rentals in Barrie", "chauffeurs in Ontario"): `/find/<kind>/<province>/<town>`, once that place has businesses (3 for a province or a town, 1 for Canada). It has the businesses and the price range.
+2. **A kind of stay in a city** ("loft rentals in Toronto"): `/rentals/<type>/<place>`, once our own listings pass its gate. The same for `/rentals/<type>/monthly/<place>`.
+3. **Everything more exact** ("pontoon boat rentals in Barrie", "airport transfer in Ottawa", "2-bedroom condo rentals"): the grid page, `/boats/...`, `/stays/...`, `/chauffeur/...`.
+4. **No place** ("condo rentals"): the grid page with no place. The same page "in Canada" points to it.
 
-Scope conflict: the ask says boats, jet skis, vehicles, chauffeurs and small stays only. Still live or in code:
-- Tickets: menu `src/features/site/menu.ts:7`, a whole grid family `src/lib/seo-grid/defs.ts:178`.
-- Property management, vehicle management, concierge: `src/features/site/home/services-section.tsx:9-19`, `/owners`, `/list-your-property`.
-- Clubs and events: `src/app/(site)/page.tsx:12`, `src/features/site/faq.ts:10`.
-- Large stay types (mansion, villa, penthouse): `src/lib/seo-grid/defs.ts:74`.
-Removing pages needs an owner decision and one redirect each (REQ-030). This report changes none.
+When 1 or 2 is there, the grid page for the same words stays open for people and links to the winning page, but it is `noindex`, and it is in no sitemap and not sent to IndexNow. When the winning page goes away (its last business left), the grid page takes the words back by itself. Which pages are twins: `src/lib/seo-grid/twins.ts`. Whether the winner is there now: `src/server/one-page.ts` (it reads the same lists as the sitemap).
 
-Claims on the live home page with no source (the knowledge base says real, sourced content only):
-- "7+ Years Property Rental, 9+ Years Maintenance, 5+ Years Vehicle Rental": `src/features/site/home/social-proof.tsx:1`.
-- "GTA + USA Markets" and "US markets", while `llms.txt` code names Toronto and the GTA: `social-proof.tsx:1`, `src/features/site/footer.tsx:60`, `src/features/site/Calculator.tsx:143`.
-- "Hand-picked homes and suites, verified": `src/features/site/home/guest-experience.tsx:11`.
-- "Turo-style operations" (a competitor's name): `src/features/site/home/services-section.tsx:15`.
+Every `/boats`, `/stays` and `/chauffeur` page shows the real businesses of its place, else the nearest ones, with a link to their `/find` page (`src/features/supply/LocalNear.tsx`). The `/find` pages link back to the kinds.
 
-## Offer check
+## Gaps closed on Dec 25 2026
 
-Offers, from code and live pages: small stays (own listings, local businesses, 17 types on the grid), boats, jet skis, cars (partner car fleet and car model pages), chauffeurs, tickets, posting a listing, property and vehicle management, referral partners.
+1. Stay titles say "rental" and no title says "A Plain Guide" (`src/lib/seo-grid/defs.ts`, `engine.ts` titleOf). A long place name is cut before the choice, so no two pages of one place share a title.
+2. Grid pages show businesses. 3. One page a query (above).
+4. and 6. Two guides with their sources and the day they were checked: `/guides/boat-and-jet-ski-licence-ontario` and `/guides/toronto-short-term-rental-rules`. Read the sources again before changing the day.
+5. Price ranges on `/find` pages from 3 or more real prices, with the count (`db/migrations/0156_supply_prices.sql`).
+7. The menu, the footer, the home page and one bar in the pages have the five things: cars, boats, jet skis, stays, chauffeurs (`src/lib/offer.ts`, `src/features/site/KindBar.tsx`).
 
-Every `(site)` page carries the header menu (`src/features/site/menu.ts:5-7`: stays, boats, cars, chauffeur, tickets, local businesses) and the footer (`src/features/site/footer.tsx:24-40`: stays, boats and jet skis, cars, car models, chauffeur, tickets). Checked live on `/stays/cottage`. So every SEO page family passes on "menu or links count". Jet skis have no entry of their own: they sit under Boats.
+## Scope and claims
 
-| Page family | In the page body | Passes with menu and footer |
-|---|---|---|
-| `/` | management, vehicle management, concierge; no boats, jet skis, chauffeur or stays list | yes |
-| `/stays`, `/boats`, `/cars`, `/car-models`, `/chauffeur`, `/tickets`, `/host`, `/manage`, `/compare`, `/for` and deeper | own family only (`engine.ts:104-116`) | yes |
-| `/in/<place>` | every family | yes |
-| `/find/...` | stays, boats, jet skis, chauffeurs tabs; no cars | yes |
-| `/book/<slug>` | cars, boats, tickets, chauffeur block | yes |
-| `/rentals/<type>/<place>` | rentals only | yes |
+- In scope: cars, boats, jet skis, small stays, chauffeurs. Tickets, clubs, events, villas, penthouses, mansions, homes of 5 bedrooms or more and management as a service are in no menu, sitemap or search page. Their addresses answer one permanent redirect (`src/lib/seo-grid/retired.ts`, REQ-030). Listings of those kinds stay in the database with their pages; they are only not promoted (`promoted()` in `src/lib/offer.ts`).
+- Removed for want of proof: years of experience, "GTA + USA markets", "Hand-picked", "verified", "Turo-style", "5-star", "24/7", "within 2 hours", "onboard within 2 weeks".
 
-If the owner's rule means a list bar in the body of every SEO page, the grid, home and rentals rows fail it. One shared bar in `src/features/seo/GridPage.tsx` and the home page would close most of it.
+## Still open
+
+- `/book` and its listing pages still say "tickets" in two places (`src/app/(site)/book/page.tsx`, `src/app/(site)/book/[slug]/page.tsx`); they are being rebuilt in other work.
+- No figures for what a boat or a jet ski earns, no price for an airport transfer, no page with the partner's car rules.
 
 ## Not checked
 

@@ -2,10 +2,10 @@ import 'server-only';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import type { MyBusiness, MyRequest } from '@/features/supply/account';
 import { fileStore, UploadProblem } from '../files';
-import { addPhotos, answerAsk, businessPage, saveItem, uuid } from '../supply';
+import { addPhotos, answerAsk, businessPage, nearBusiness, saveItem, uuid } from '../supply';
+import { origin } from '../env';
 import { body, fail, json, type Handler } from './kit';
 import { businessDoc, claimDoc, editDoc, mineDoc, newDoc, postDoc, type Claim } from './listings-doc';
-import { torontoToday } from '@/lib/toronto-day';
 
 // Native API handlers for local businesses and people's own listings (REQ-119). The same database functions as the site's
 // pages and actions (src/server/actions/supply.ts): the database checks whose listing it is on every call.
@@ -18,7 +18,7 @@ export const HANDLERS: Record<string, Handler> = {
     const path = (url.searchParams.get('path') ?? '').split('?')[0]!.replace(/\/+$/, ''), done = (d: unknown) => json({ ok: true, data: d });
     if (path === '/post-a-listing') return done(postDoc());
     let m = /^\/find\/b\/([a-z0-9-]+)$/.exec(path);
-    if (m) { const b = await businessPage(m[1]!); return b?.items.length ? done(businessDoc(b, torontoToday())) : GONE(); }
+    if (m) { const b = await businessPage(m[1]!); return b?.items.length ? done(businessDoc(b, await nearBusiness(b), origin())) : GONE(); }
     m = /^\/claim\/([a-f0-9]{64})$/.exec(path);
     if (m) return done(claimDoc(m[1]!, await rpc<Claim | null>('supply_claim_view', { p_token: m[1] })));
     if (path !== MINE && !path.startsWith(`${MINE}/`)) return GONE();
@@ -39,7 +39,7 @@ export const HANDLERS: Record<string, Handler> = {
     const b = await body(req), p = (b.p && typeof b.p === 'object' && !Array.isArray(b.p) ? b.p : {}) as Record<string, unknown>, s = str(p), p_session = session!;
     switch (b.do) {
       case 'item_save': {
-        const r = await saveItem(p_session, s, (k) => p[k] === true);
+        const r = await saveItem(p_session, s, (k) => p[k] === true, 'rules' in p);
         return typeof r === 'string' ? fail('bad_request', r, 400) : json({ ok: true, data: r.new ? { go: `${MINE}/${r.id}` } : {} });
       }
       case 'business_save': await rpc('supply_business_save', { p_session, p: { id: uuid(s('id')), name: s('name'), about: s('about'), website: s('website') } }); break;

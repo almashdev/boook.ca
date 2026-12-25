@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { PriceUnit } from '@/lib/money';
+import { smallRental } from '@/lib/offer';
 import { cached } from './page-cache';
 
 // Public reads. Each is one database function behind the page cache (src/server/page-cache.ts): 30 seconds in this
@@ -11,13 +12,14 @@ export interface Listing {
   price_cents: number; price_unit: PriceUnit; monthly_price_cents: number | null; max_guests: number; images: string[]; available: boolean; featured: boolean; is_sample: boolean;
   property_type: string | null; property_type_label: string | null; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[];
   house_rules: string | null; check_in_time: string | null; check_out_time: string | null; updated_at: string; taken?: Array<[string, string]>;
+  /** on its own page: when it came on the site, and if BOOOK manages it for an owner */ since?: string; has_owner?: boolean;
   instant_book?: boolean; min_nights?: number; cleaning_fee_cents?: number; weekend_price_cents?: number | null;
 }
 export interface Settings {
   brand_name: string; contact_email: string; phone_e164: string | null; reply_promise: string | null; check_in_time: string; check_out_time: string;
   cancellation_tiers: Array<{ days_before: number; refund_pct: number }>; owner_cleaning_fee_to: string;
   deposit_rule: string | null; cancellation_rule: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>;
-  calculator: { property: Record<string, number>; vehicle: Record<string, number> }; categories: Array<{ id: string; label: string }>;
+  calculator: { property: Record<string, number> }; categories: Array<{ id: string; label: string }>;
   samples_visible: boolean; game_enabled: boolean; game_code_days: number; game_trigger_seconds: number; game_kinds: string[];
   /** The Interac e-Transfer email an offer shows while card payments are off (0058). */
   etransfer_email: string;
@@ -30,7 +32,7 @@ export interface SeoPage { type: { id: string; label: string; plural: string }; 
 const shared = <T>(key: string, load: () => Promise<T>): Promise<T> => cached(key, load);
 
 const FALLBACK: Settings = { brand_name: 'BOOOK', contact_email: 'hello@boook.ca', phone_e164: null, reply_promise: null, check_in_time: '16:00', check_out_time: '11:00', cancellation_tiers: [], owner_cleaning_fee_to: 'boook', deposit_rule: null, cancellation_rule: null,
-  fee_tiers: [], calculator: { property: {}, vehicle: {} }, categories: [], samples_visible: false, game_enabled: false, game_code_days: 7, game_trigger_seconds: 15, game_kinds: [], etransfer_email: '', lens_keep_days: 30 };
+  fee_tiers: [], calculator: { property: {} }, categories: [], samples_visible: false, game_enabled: false, game_code_days: 7, game_trigger_seconds: 15, game_kinds: [], etransfer_email: '', lens_keep_days: 30 };
 export const settings = (): Promise<Settings> => shared('settings', async () => ({ ...FALLBACK, ...(await rpc<Partial<Settings>>('public_settings')) })).catch(() => FALLBACK);
 // Only real listings (owner, Dec 24): the samples that filled the early site are on no page, whatever the old setting says. Their rows and
 // any request made about one are kept.
@@ -43,7 +45,7 @@ export const seoPage = (type: string, length: string | null, place: string): Pro
   (/^[a-z][a-z0-9-]{1,79}$/.test(type) && /^[a-z][a-z0-9-]{1,79}$/.test(place) ? cached(`seo:${type}:${length ?? ''}:${place}`, () => rpc<SeoPage | null>('seo_page', { p_type: type, p_length: length, p_place: place }), { database: true }) : Promise.resolve(null));
 export interface Nearby { id: string; kind: 'area' | 'poi'; name: string; poi_kind: string | null; km: number }
 export const nearby = (place: string): Promise<Nearby[]> => cached(`near:${place}`, () => rpc<Nearby[]>('place_nearby', { p_place: place, p_limit: 6 }), { database: true }).catch(() => []);
-export const gatedPages = (): Promise<Array<{ path: string; title: string; lastmod: string }>> => shared('gated', () => rpc<Array<{ path: string; title: string; lastmod: string }>>('seo_gated_list'));
+export const gatedPages = (): Promise<Array<{ path: string; title: string; lastmod: string }>> => shared('gated', async () => (await rpc<Array<{ path: string; title: string; lastmod: string }>>('seo_gated_list')).filter((p) => smallRental(p.path)));
 // REQ-148 (0060): the rows the tick stores every 10 minutes, not the live build of every place page on each request
 export const sitemapPages = (): Promise<Array<{ path: string; lastmod: string }>> => shared('sitemap', () => rpc<Array<{ path: string; lastmod: string }>>('sitemap_list_stored'));
 export const myRequest = (token: string) => (/^[a-f0-9]{32,80}$/.test(token) ? rpc<Record<string, unknown> | null>('my_request', { p_token: token }) : Promise.resolve(null));

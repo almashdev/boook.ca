@@ -6,8 +6,10 @@ import { datesInWords } from '../../../lib/clock.ts';
 export type Tone = 'plain' | 'gold' | 'dark' | 'warn';
 export type Opt = { value: string; label: string };
 export type Val = string | number | boolean | string[];
-export type FieldKind = 'text' | 'long' | 'number' | 'date' | 'datetime' | 'email' | 'phone' | 'url' | 'select' | 'switch' | 'checks';
-export type Field = { name: string; label: string; kind: FieldKind; options?: Opt[]; value?: Val; required?: boolean; min?: number; max?: number; hint?: string };
+export type FieldKind = 'text' | 'long' | 'number' | 'date' | 'datetime' | 'email' | 'phone' | 'url' | 'select' | 'switch' | 'checks' | 'range';
+export type Field = { name: string; label: string; kind: FieldKind; options?: Opt[]; value?: Val; required?: boolean; min?: number; max?: number; hint?: string;
+  /** A month calendar that fills this field with the first day and `to` with the last. `days`: the last day is part of it, and one day is enough. `taken` by the value of the field `by` (or ''), `notes` the same way. */
+  to?: string; days?: boolean; by?: string; taken?: Record<string, Array<[string, string]>>; notes?: Record<string, string> };
 /** A button. `do` names a write in actions.ts; `p` is what it sends; `fields` open a sheet to fill first; `confirm` asks first. */
 export type Act = { do: string; label: string; p?: Record<string, Val>; fields?: Field[]; confirm?: string; tone?: 'primary' | 'quiet'; money?: boolean };
 export type Badge = { t: string; tone?: Tone };
@@ -25,10 +27,17 @@ export type Block =
   | { t: 'chat'; items: Array<{ key: string; mine: boolean; who: string; body: string; at: string }> }
   | { t: 'nights'; days: string[]; rows: Array<{ key: string; title: string; cells: Array<'' | 'stay' | 'confirmed' | 'block' | 'clash'>; note?: string }> }
   | { t: 'link'; label: string; go: string }
+  /** Public photos, one at a time, large when pressed; with none, a drawing and these words. */
+  | { t: 'gallery'; urls: string[]; alt: string; credit?: string; icon: 'boat' | 'car' | 'building'; empty: string }
+  /** A month at a time of free and taken days, to look at. */
+  | { t: 'month'; label: string; taken: Array<[string, string]>; note: string }
+  | { t: 'steps'; items: Array<[string, string]> }
+  | { t: 'share'; label: string; title: string; url: string }
   /** A file the phone makes from `text` and hands to its share sheet (a report as CSV for the accountant). */
   | { t: 'file'; label: string; name: string; text: string };
 export type PullAct = { id: string; label: string; go?: string; act?: Act };
-export type Doc = { path: string; title: string; lead?: string; badges?: Badge[]; blocks: Block[]; pull?: PullAct[]; search?: boolean; refresh_s?: number };
+export type Doc = { path: string; title: string; lead?: string; badges?: Badge[]; blocks: Block[]; pull?: PullAct[]; search?: boolean; refresh_s?: number;
+  /** A bar at the foot of the phone that goes to the form with this button (`form`), until the form is on screen. */ ask?: { title: string; sub: string; label: string; form: string } };
 
 export type Role = 'admin' | 'sales' | 'guest_support' | 'operations' | 'finance' | 'crew';
 export const ROLES: readonly Role[] = ['admin', 'sales', 'guest_support', 'operations', 'finance', 'crew'];

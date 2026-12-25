@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { getStaffToken, setStaffToken } from '../api-staff';
 import { StaffScreen } from '../screens/Staff/StaffScreen';
 import { StaffSignIn } from '../screens/Staff/StaffSignIn';
-import { findPages, menuGroups } from '../screens/Staff/menu';
+import { findPages, menuGroups, youPages } from '../screens/Staff/menu';
 import { Button, Card, Columns, Empty, Field, H1, Note, P, Row, Screen, useTheme, useWide } from '../ui';
 import { MODE_WORDS } from './modes';
 import { usePerson } from './person';
@@ -47,9 +47,9 @@ export function StaffMenuTab() {
   const p = usePerson(); const nav = useNavigation() as unknown as Nav; const { wide } = useWide();
   const [q, setQ] = useState(''); const [open, setOpen] = useState<string | null>(null); const [reports, setReports] = useState<string | null>(null);
   const m = p.staff;
-  const groups = useMemo(() => (m ? menuGroups({ more: m.more, tabs: m.tabs, admin: m.role === 'admin' }) : []), [m]);
+  const { groups, you } = useMemo(() => { const o = m ? { more: m.more, tabs: m.tabs, admin: m.role === 'admin' } : null; return o ? { groups: menuGroups(o), you: youPages(o) } : { groups: [], you: [] }; }, [m]);
   if (!m) return <SignInOrRetry />;
-  const go = (h: string) => goto(nav, h), found = findPages(groups, q), role = m.role.replace('_', ' ');
+  const go = (h: string) => goto(nav, h), found = findPages([...groups, { title: 'You', icon: 'user', entries: you }], q), role = m.role.replace('_', ' ');
   const small = groups.reduce((n, g) => n + g.entries.length + (g.reports?.entries.length ?? 0), 0) <= 7;
   return (
     <Screen>
@@ -58,11 +58,12 @@ export function StaffMenuTab() {
       {m.grace ? <Note kind="warn">The sign-in service is not answering. Money actions wait until it is back.</Note> : null}
       {small ? <Card>{groups.flatMap((g) => [...g.entries, ...(g.reports?.entries ?? [])]).map((e) => <Row key={e.path} title={e.label} onPress={() => go(e.path)} />)}</Card> : <>
         <Field label="Find a page" value={q} onChangeText={setQ} placeholder="For example: payouts" autoCapitalize="none" autoCorrect={false} returnKeyType="search" clearButtonMode="while-editing" />
-        {q.trim().length > 1 && m.role !== 'crew' ? <Button kind="quiet" title={`Search stays, guests and places for "${q.trim()}"`} onPress={() => go(`/staff/search?q=${encodeURIComponent(q.trim())}`)} /> : null}
+        {m.role !== 'crew' ? <Button kind="quiet" title={q.trim().length > 1 ? `Search stays, guests and places for "${q.trim()}"` : 'Search stays, guests and places'} onPress={() => go(q.trim().length > 1 ? `/staff/search?q=${encodeURIComponent(q.trim())}` : '/staff/search')} /> : null}
         {q.trim() ? (found.length ? <Card>{found.map((e) => <Row key={e.path} title={e.label} detail={e.lead} onPress={() => go(e.path)} />)}</Card> : <Empty title="No page has that name" body="Try another word, or search the stays and people." />)
           : <Columns>{groups.map((g) => { const on = wide || open === g.title; return <Card key={g.title}><Row icon={g.icon} title={g.title} trailing={wide ? undefined : on ? 'Close' : `${g.entries.length}`} onPress={wide ? undefined : () => setOpen(on ? null : g.title)} />{on ? g.entries.map((e) => <Row key={e.path} title={e.label} onPress={() => go(e.path)} />) : null}
             {on && g.reports ? <><Row title={g.reports.title} trailing={reports === g.title ? 'Close' : `${g.reports.entries.length}`} onPress={() => setReports((v) => (v === g.title ? null : g.title))} />{reports === g.title ? g.reports.entries.map((e) => <Row key={e.path} title={e.label} detail={e.lead} onPress={() => go(e.path)} />) : null}</> : null}</Card>; })}</Columns>}
       </>}
+      {q.trim() && !small ? null : <Card>{you.map((e) => <Row key={e.path} title={e.label} onPress={() => go(e.path)} />)}</Card>}
       <Card>
         <Row icon="problem" title="Report a problem" onPress={() => go('/staff/bug')} />
         {p.modes.filter((x) => x !== 'staff').map((x) => <Row key={x} title={`Switch to ${MODE_WORDS[x].toLowerCase()}`} onPress={() => p.setMode(x)} />)}

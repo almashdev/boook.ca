@@ -1,7 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SaidOnce } from '@almash/kit/ui/said';
-import { box, field, Frame, gold, ListingFields, Notes, plain, statusWord, type MyBusiness } from '@/features/supply/account';
+import { box, DetailFields, field, Frame, gold, ListingFields, Notes, PageFull, plain, statusWord, type MyBusiness } from '@/features/supply/account';
+import { CloseDays } from '@/features/supply/CloseDays';
+import { dayRange } from '@/lib/dates';
+import { addNights } from '@/lib/quote-nudge';
+import { torontoToday } from '@/lib/toronto-day';
 import { rpc } from '@/lib/db/repo';
 import { daysBlock, daysFree, listingSaveMine, listingState, photoDropMine } from '@/server/actions/supply';
 import { requireGuest } from '@/server/guest';
@@ -11,8 +15,8 @@ export const metadata = { title: 'Edit your listing', robots: { index: false, fo
 export default async function EditListing({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; new?: string; error?: string }> }) {
   const { id } = await params, g = await requireGuest(`/account/listings/${id}`);
   const [m, sp] = await Promise.all([rpc<{ businesses: MyBusiness[] }>('supply_mine', { p_session: g.session }), searchParams]);
-  const i = m.businesses.flatMap((b) => b.items).find((x) => x.id === id);
-  if (!i) notFound();
+  const b = m.businesses.find((x) => x.items.some((y) => y.id === id)), i = b?.items.find((x) => x.id === id);
+  if (!b || !i) notFound();
   const hid = <input type="hidden" name="id" value={i.id} />;
   return (<Frame>
     <p className="text-sm mb-2"><Link href="/account/listings" className="underline">Your listings</Link> / Edit</p>
@@ -20,15 +24,16 @@ export default async function EditListing({ params, searchParams }: { params: Pr
     {sp.ok && <SaidOnce text="Saved." params={['ok']} />}
     {sp.new && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">We have it. Add photos now: we check the listing and email you when it is {i.kind === 'car' ? 'with our car partner' : 'on the site'}.</p>}
     <Notes sp={sp} />
+    <PageFull i={i} business={b.id} />
     <section id="photos" className={`${box} mb-6`}><h2 className="text-xl font-semibold mb-3">Photos ({i.photos.length} of 20)</h2>
       {i.photos.length > 0 && <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">{i.photos.map((p, n) => (<li key={p.id}>{/* eslint-disable-next-line @next/next/no-img-element -- a private photo served by our own route */}
         <img src={`/api/supply-photo/${p.id}`} alt={`Photo ${n + 1}`} width={240} height={160} className="w-full aspect-[3/2] object-cover" /><form action={photoDropMine}>{hid}<input type="hidden" name="photo" value={p.id} /><button className="text-sm underline py-2">Remove photo {n + 1}</button></form></li>))}</ul>}
       {i.photos.length < 20 && <form action="/api/account/listing-photo" method="post" encType="multipart/form-data" className="grid gap-3"><input type="hidden" name="item_id" value={i.id} /><label className="text-sm font-medium">Add photos (JPG or PNG, up to 12 MB each)<input type="file" name="photos" accept="image/jpeg,image/png" multiple required className={field} /></label><div><button className={plain}>Add these photos</button></div></form>}
     </section>
-    <form action={listingSaveMine} className={`${box} grid gap-4 mb-6`}><h2 className="text-xl font-semibold">Details</h2>{hid}<ListingFields i={i} /><div><button className={gold}>Save</button></div></form>
+    <form id="details" action={listingSaveMine} className={`${box} grid gap-4 mb-6`}><h2 className="text-xl font-semibold">Details</h2>{hid}<ListingFields i={i} />{i.kind !== 'car' && <DetailFields i={i} />}<div><button className={gold}>Save</button></div></form>
     <section id="calendar" className={`${box} mb-6`}><h2 className="text-xl font-semibold mb-3">Days that are taken</h2>
-      {i.holds.length ? <ul className="divide-y divide-gray-200 border-y border-gray-200 mb-4">{i.holds.map((h) => (<li key={h.id} className="py-2 flex items-center justify-between gap-3 text-sm"><span>{h.from}{h.to !== h.from ? ` to ${h.to}` : ''}{h.booked ? ', booked here' : ''}</span>{!h.booked && <form action={daysFree}>{hid}<input type="hidden" name="hold" value={h.id} /><button className="underline min-h-11 px-2">Free these days</button></form>}</li>))}</ul> : <p className="text-gray-600 mb-4">Every day is free.</p>}
-      <form action={daysBlock} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">{hid}<label className="text-sm font-medium">First day<input type="date" name="from" required className={field} /></label><label className="text-sm font-medium">Last day<input type="date" name="to" className={field} /></label><button className={plain}>Close these days</button></form>
+      {i.holds.length ? <ul className="divide-y divide-gray-200 border-y border-gray-200 mb-4">{i.holds.map((h) => (<li key={h.id} className="py-2 flex items-center justify-between gap-3 text-sm"><span>{dayRange(h.from, h.to)}{h.booked ? ', booked here' : ''}</span>{!h.booked && <form action={daysFree}>{hid}<input type="hidden" name="hold" value={h.id} /><button className="underline min-h-11 px-2">Free these days</button></form>}</li>))}</ul> : <p className="text-gray-600 mb-4">Every day is free.</p>}
+      <form action={daysBlock} >{hid}<CloseDays key={i.holds.map((h) => h.id).join()} taken={i.holds.map((h) => [h.from, addNights(h.to, 1)])} today={torontoToday()} field={field} /><button className={`${plain} mt-3`}>Close these days</button></form>
     </section>
     <section className={`${box} flex flex-wrap gap-3`}><h2 className="sr-only">Show, hide or remove</h2>
       {i.status === 'live' && i.kind !== 'car' && <form action={listingState}>{hid}<button name="do" value="hide" className={plain}>Hide it for now</button></form>}

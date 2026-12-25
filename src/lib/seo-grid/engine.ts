@@ -16,7 +16,7 @@ import { placeBySlug, placeIndex, placeLabel, creditFor, type Place } from './pl
 export interface Item { slug: string; name: string; /** how it reads inside a phrase */ text: string; blurb: string; facts: Array<[string, string]>; tips: string[]; aliases?: string[] }
 export interface Dim { id: string; label: string; items: Item[] }
 export interface UseCase { slug: string; name: string; audience: string; blurb: string; tips: string[] }
-export interface Family { slug: string; name: string; dims: Dim[]; /** "2-bedroom condos with parking for monthly stays" */ phrase(sel: Item[]): string; valid?(sel: Item[]): boolean; /** only these places have pages for this family (others answer 404) */ scope?: (p: Place) => boolean; /** no occasion pages for this family */ noOccasions?: boolean; /** links to the other side of the business, shown openly */ related?: Array<{ href: string; label: string }>; cta: { label: string; href: string } }
+export interface Family { slug: string; name: string; dims: Dim[]; /** "2-bedroom condos with parking for monthly stays" */ phrase(sel: Item[]): string; valid?(sel: Item[]): boolean; /** only these places have pages for this family (others answer 404) */ scope?: (p: Place) => boolean; /** no occasion pages for this family */ noOccasions?: boolean; /** more groups of links: the other side of the business, a guide with the rules */ related?: Array<{ title: string; links: Array<{ href: string; label: string }> }>; cta: { label: string; href: string } }
 export interface CompareGroup { slug: string; name: string; items: Item[]; /** "monthly rental" read in "<a> vs <b>" */ subject: string }
 export interface Serve { served: boolean; line: string }
 export interface Brand { name: string; families: Family[]; useCases: UseCase[]; compare: CompareGroup[]; serve(p: Place): Serve; about: string; cta: { label: string; href: string } }
@@ -46,14 +46,17 @@ const shorter = (s: string): string => {
   const t = s.replace(/ with a chauffeur(?= in an? )/, '').replace(/^Chauffeur service for (?:an? )?(.+?)(?= in an? )/, (_, x: string) => cap(x));
   const m = /^(.*?) by the (hour|day|week|month)\b(.*)$/.exec(t); return m ? `${PER[m[2]!]} ${m[1]}${m[3]}` : t;
 };
-export const titleOf = (full: string, place?: Place): string => {
+/** The first words of a long place name, cut at a space or a dash, never inside a word. */
+const shortPlace = (name: string, n: number): string => { if (name.length <= n) return name; const at = Math.max(...[' ', '-', '\u2013'].map((x) => name.lastIndexOf(x, n))); return (at > 3 ? name.slice(0, at) : name.split(/[ \u2013-]/)[0]!).replace(/(?:[\s-]+(?:des|de|du|la|le|of|and))+$/i, '').replace(/[\s,'\u2013-]+$/, ''); };
+export const titleOf = (full: string, place?: Place, after = 'What to Know Before You Book'): string => {
   const whole = place ? [place.regionName && place.feature !== 'region' && place.feature !== 'country' ? `${full} in ${place.name}, ${place.regionName}` : '', `${full} in ${place.name}`] : [full];
   for (const t of whole) if (t.length >= 20 && t.length <= 60) return t; // the brand is added only where it still fits (features/seo/meta.ts)
   const core = full.length > 40 ? shorter(full) : full;
-  if (!place) { const c = clip(core, 52); return c.length >= 20 ? c : clip(`${core}: A Plain Guide`, 52); }
+  if (!place) { const long = `${core}: ${after}`; return core.length >= 20 || long.length > 60 ? clip(core.length >= 20 ? core : long, 60).replace(/\.$/, '') : long; }
   for (const t of [place.regionName && place.feature !== 'region' && place.feature !== 'country' ? `${core} in ${place.name}, ${place.regionName}` : '', `${core} in ${place.name}`]) if (t.length >= 20 && t.length <= 60) return t;
-  const tail = ` in ${clip(place.name, 24).replace(/\.$/, '')}`; const t = `${clip(core, 60 - tail.length).replace(/\.$/, '')}${tail}`;
-  return t.length >= 20 ? t : clip(`${t}: A Plain Guide`, 52);
+  // the place gives way before the choice does: two pages of one place never end up with the same title
+  const tail = ` in ${shortPlace(place.name, Math.max(12, Math.min(24, 56 - core.length)))}`, t = `${clip(core, 60 - tail.length).replace(/\.$/, '')}${tail}`;
+  return t.length >= 20 ? t : `${t}: ${after}`;
 };
 
 // ---- synonyms ---------------------------------------------------------------------------------------------------------
@@ -126,7 +129,7 @@ function build(ctx: Ctx): GridPage {
   } else {
     links.push({ title: 'More comparisons', links: group!.items.filter((i) => i.slug !== sel[0]!.slug && i.slug !== sel[1]!.slug).slice(0, 6).map((i) => ({ href: `/compare/${group!.slug}/${[sel[0]!.slug, i.slug].sort().join('-vs-')}${tail}`, label: `${sel[0]!.name} vs ${i.name}` })) });
   }
-  if (fam?.related) links.push({ title: 'For guests', links: fam.related });
+  if (fam?.related) links.push(...fam.related);
   if (!uc && !(fam?.noOccasions)) links.push({ title: 'By use case', links: brand.useCases.map((u) => ({ href: `${basePath}/for/${u.slug}${tail}`, label: `${h1Core} for ${u.audience}` })) });
   if (place) {
     const idx = placeIndex(); const near = idx.nearby(place, 8).filter((n) => (fam?.scope ? fam.scope(n.place) : true));
@@ -137,7 +140,7 @@ function build(ctx: Ctx): GridPage {
   const rawDesc = `${h1}. ${sel.map((i) => i.blurb).filter(Boolean).join(' ')} ${pb ? pb.sentence : ''}`.replace(/\s+/g, ' ').trim();
   const description = clip(rawDesc.length < 70 ? `${rawDesc} ${brand.about}` : rawDesc, 160);
   const trail: GridPage['trail'] = [['Home', '/'], [kind === 'family' ? fam!.name : 'Compare', kind === 'family' ? root : '/compare'], ...(sel.length > 1 && kind === 'family' ? sel.slice(0, -1).map((s, i) => [cap(s.name), `${root}/${sel.slice(0, i + 1).map((x) => x.slug).join('/')}`] as [string, string]) : []), [kind === 'compare' ? `${sel[0]!.name} vs ${sel[1]!.name}` : cap(sel[sel.length - 1]!.name)]];
-  return { path, canonical: path, title: titleOf(titleCore, place ?? undefined), description, h1, lead, trail, sections, table, faqs: faqs.slice(0, 8), links, cta: kind === 'family' ? fam!.cta : brand.cta, facts, credit: place ? creditFor(place) : null };
+  return { path, canonical: path, title: titleOf(titleCore, place ?? undefined, kind === 'compare' ? 'Side by Side' : fam!.slug === 'host' ? 'What to Know Before You List' : undefined), description, h1, lead, trail, sections, table, faqs: faqs.slice(0, 8), links, cta: kind === 'family' ? fam!.cta : brand.cta, facts, credit: place ? creditFor(place) : null };
 }
 
 function hubPage(brand: Brand, place: Place): GridPage {
@@ -180,6 +183,9 @@ function areasPage(brand: Brand, a: Place, b: Place, km: number): GridPage {
 
 /** "Any size", "Any stay length": the choice that chooses nothing. */
 const isAny = (it: Item): boolean => it.slug.startsWith('any-');
+/** Boook's grid is Canada, so "condo rentals in Canada" is the page "condo rentals" again: the one without a place is kept (one page a query). */
+const NATIONAL = '/in/canada';
+const oneNational = (r: Resolved, place: Place | null): Resolved => (place?.slug === 'canada' && r.page.path.endsWith(NATIONAL) ? { index: false, page: { ...r.page, canonical: r.page.canonical.slice(0, -NATIONAL.length) } } : r);
 /** The one indexing gate, for the page's robots tag and for the sitemap. `choices` is how many items the address picks. */
 export const indexable = (brand: Brand, place: Place | null, choices: number): boolean =>
   !place || (placeIndex().coreSet.has(place.slug) && (choices <= 1 || brand.serve(place).served || placeIndex().local.has(place.slug)));
@@ -196,7 +202,7 @@ export function resolve(brand: Brand, path: string): Resolved | null {
   let place: Place | null = null; let uc: UseCase | null = null;
   const inAt = segs.lastIndexOf('in'); if (inAt >= 1 && inAt === segs.length - 2) { place = placeBySlug(segs[inAt + 1]!); if (!place) return null; segs.length = inAt; }
   const forAt = segs.lastIndexOf('for'); if (forAt >= 1 && forAt === segs.length - 2) { uc = ucBy(brand, segs[forAt + 1]!); if (!uc) return null; segs.length = forAt; }
-  if (segs[0] === 'for') { if (segs.length !== 2) return null; const u = ucBy(brand, segs[1]!); return u ? { page: ucHub(brand, u, place ?? undefined), index: !place || idx.coreSet.has(place.slug) } : null; }
+  if (segs[0] === 'for') { if (segs.length !== 2) return null; const u = ucBy(brand, segs[1]!); return u ? oneNational({ page: ucHub(brand, u, place ?? undefined), index: !place || idx.coreSet.has(place.slug) }, place) : null; }
   if (uc && segs.length === 0) return null;
   const aliases = aliasesOf(brand); let alias: Aliased | undefined;
   const canon = segs.map((s, i) => { if (i === 0) return s; const a = aliases.get(s); if (!a) return s; alias = alias ?? a; return a.item.slug; });
@@ -205,7 +211,7 @@ export function resolve(brand: Brand, path: string): Resolved | null {
     const g = brand.compare.find((x) => x.slug === canon[1]); const m = canon.length === 3 ? /^(.+)-vs-(.+)$/.exec(canon[2]!) : null; if (!g || !m) return null;
     const a = g.items.find((i) => i.slug === m[1]), b = g.items.find((i) => i.slug === m[2]); if (!a || !b || a.slug >= b.slug) return null;
     const page = build({ brand, kind: 'compare', sel: [a, b], group: g, uc: uc ?? undefined, place: place ?? undefined, basePath: fullBase() });
-    return { page, index: !alias && !uc && indexable(brand, place, 2) };
+    return oneNational({ page, index: !alias && !uc && indexable(brand, place, 2) }, place);
   }
   const fam = brand.families.find((f) => f.slug === canon[0]); if (!fam || canon.length < 2 || canon.length - 1 > fam.dims.length) return null;
   const sel: Item[] = [];
@@ -216,7 +222,7 @@ export function resolve(brand: Brand, path: string): Resolved | null {
   // "condos, any size" is the condos page again: search engines are sent to that one
   let n = sel.length; while (n > 1 && isAny(sel[n - 1]!)) n--;
   if (n < sel.length) page.canonical = page.path.replace(fullBase(), `/${canon.slice(0, n + 1).join('/')}`);
-  return { page, index: !alias && !uc && n === sel.length && indexable(brand, place, sel.length) && page.facts >= 8 };
+  return oneNational({ page, index: !alias && !uc && n === sel.length && indexable(brand, place, sel.length) && (!place || page.facts >= 8) }, place);   // with no place it is the national page (oneNational), so it stays in
 }
 
 /** An address whose choices do not exist together ("7-bedroom tiny homes") goes to the longest part of it that does. */
@@ -253,13 +259,17 @@ const baseCache = new WeakMap<Brand, string[]>();
 export const bases = (brand: Brand): string[] => baseCache.get(brand) ?? (baseCache.set(brand, basePaths(brand)), baseCache.get(brand)!);
 export const CORE_FILE = 50_000;
 export const corePlaces = (): Place[] => placeIndex().core;
-// Two blocks, each every base in every place: the places with local facts take the whole core, the others only its one-choice pages.
+// Blocks, each every base in every place: a province takes the pages that say enough, the towns with local facts the whole core, the others only its one-choice pages.
 type Block = { bases: string[]; places: Place[] };
 const blockCache = new WeakMap<Brand, Block[]>();
 const blocks = (brand: Brand): Block[] => {
   const hit = blockCache.get(brand); if (hit) return hit;
   const all = coreBases(brand); const one = all.filter((b) => b.split('/').filter(Boolean).length === 2);
-  const out = [{ bases: all, places: corePlaces().filter((p) => indexable(brand, p, 2)) }, { bases: one, places: corePlaces().filter((p) => !indexable(brand, p, 2)) }];
+  // a province has few facts of its own, so each of its pages is asked whether it says enough (resolve does the same for its robots tag)
+  const wide = corePlaces().filter((p) => p.slug !== 'canada' && (p.feature === 'region' || p.feature === 'country'));
+  const town = (p: Place): boolean => !wide.includes(p);
+  const out: Block[] = [...wide.map((p) => ({ bases: all.filter((b) => resolve(brand, `${b}/in/${p.slug}`)?.index), places: [p] })).filter((b) => b.bases.length),
+    { bases: all, places: corePlaces().filter((p) => town(p) && indexable(brand, p, 2)) }, { bases: one, places: corePlaces().filter((p) => p.slug !== 'canada' && town(p) && !indexable(brand, p, 2)) }];
   blockCache.set(brand, out); return out;
 };
 export const coreCount = (brand: Brand): number => blocks(brand).reduce((n, b) => n + b.bases.length * b.places.length, 0);

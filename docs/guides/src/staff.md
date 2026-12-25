@@ -11,7 +11,7 @@ sort: 1
 1. Open the BOOOK staff portal. You are sent to the Almash hub to sign in with your two steps, then brought back.
 2. You land on **Today**: new requests, stays waiting on the guest, open leads, leads with no owner and unread alerts.
 3. The menu has up to 7 groups: **Today**, **Stays**, **Operations**, **Guests**, **Money**, **Owners** and **Admin**. Press a group to see its pages. You only see the pages your role may open.
-4. **You**, at the top right, holds **My pay**, **Guide**, **Academy**, **Bug reports** and **Sign out**. Sign out when you finish on a shared computer.
+4. **You**, at the top right, holds **My pay**, **Agents**, **Guide**, **Academy**, **Bug reports** and **Sign out**. Sign out when you finish on a shared computer.
 5. On a phone your four main pages sit in a bar at the bottom. Everything else is behind the menu button at the top right: type in its box to find a page.
 6. The box at the top finds stays, guests, places, owners and leads by name, stay number, email, a whole phone number or its last 4 digits. A phone number in the results shows only its last 4 digits.
 7. A soft sound plays when a new request, chat or lead starts to wait for you. The sound button in the top bar turns it off on this browser.
@@ -128,7 +128,10 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 2. On a stay, **Record payment** records money received another way (e-transfer, cash, card terminal).
 3. **Send refund** refunds the guest, with a reason they read.
 4. **Release the hold** releases the damage deposit hold after the stay.
-5. Under **Charges after the stay**, **Propose a charge**: pick the kind (smoking, damage, extra cleaning, keys not returned, overstay, unauthorised guests, party), the hours or extra guest nights when it is charged by them, and the reason the guest reads. Add what cannot be gathered by itself with **Add evidence** or **Add the note**. Finance then presses **Take the charge** or **Drop it**.
+5. A refund and a deposit hold go through the card company that took the payment. A refused refund becomes a To do for Finance.
+6. **Deposits**, in the **Stays** group, lists every hold still on a card (Admins, Finance, Operations and Guest support). "Ready to release" means the guest has left, the turnover is done and no charge is open. Open the stay to release it (Finance).
+7. A guest still in after check-out time gets a notice after 30 minutes. After 2 hours a late check-out fee is proposed and Finance gets a To do. An agreed later time moves both. An Admin can change the times and the fee in settings.
+8. Under **Charges after the stay**, **Propose a charge**: pick the kind (smoking, damage, extra cleaning, keys not returned, overstay, unauthorised guests, party), the hours or extra guest nights when it is charged by them, and the reason the guest reads. Add what cannot be gathered by itself with **Add evidence** or **Add the note**. Finance then presses **Take the charge** or **Drop it**.
 
 > Watch out: Recording money, refunds and releasing a hold are Finance and Admin actions. The database refuses them for everyone else.
 
@@ -147,10 +150,16 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 
 1. Open **Local businesses**. New listings wait at the top. Check that the listing is real: look at the photos and the website.
 2. Press **Publish**, or write a note and press **Ask for a change**. The owner gets an email either way.
-3. For a car, press **Sent to the car partner** only after you sent it.
+3. A posted car goes to our car rental partner by itself when that connection is set up, and leaves this list. If it stays, or a To do says the partner refused it, send it by hand and then press **Sent to the car partner**, or press **Ask for a change**.
 4. When a business calls about its page, search its name. Type the email it gives you and press **Send the page link**. The link lets it manage or remove the page.
 5. **Hide** takes a page off until you press **Show**. **Remove for good** also stops every email to that business.
 6. **Latest requests** shows who is asked now. When nobody could take the dates, you get a To do: help the visitor find another one.
+7. A page shows photos, the price and where we saw it, a calendar, who the visitor rents from, the details and how booking works. What we do not know is said so. The owner fills it in under **Your listings**, which says what is missing.
+8. Some businesses cannot get a request by themselves: they have no account and we may not email them. The visitor is told that our team contacts them, and Sales gets a To do. Contact the business and write back to the visitor.
+9. The top of the page says whether invitations are on. No invitation leaves without our mailing address in settings. They start at 25 a day and build up to the limit in settings.
+10. Admins, Sales and Operations can publish and change listings here. Guest support can read the page.
+
+Cars on the site are a different thing: **Book** and the cars for rent page show our partner's cars, and the visitor books them on the partner's site, CarmaCars.ca. We do not take those bookings.
 
 > Tip: Never give a business's private email or phone number to a visitor. The visitor gets the details after the business says yes.
 
@@ -222,6 +231,16 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 4. **Reviews** lists every guest review, low ones without a reply first. Write a public reply and press **Post the reply**: the guest is told.
 5. A review left on Google or a listing site? Copy it word for word with its link and press **Add the review**.
 6. Every review is published. An Admin hides one only when it breaks a rule, with the reason.
+
+## Data checks {#data-checks}
+> blurb: Records with something wrong, and how to clear them (Admins, Sales, Guest support, Operations and Finance).
+
+1. Open **Data checks**, in the **Operations** group. It lists stays that do not add up, then owners and guests whose record has something wrong.
+2. A stay problem (clashing dates, money that does not add up, a hold, a signature, a turnover, an offer past its end) is fixed on the stay: open it by its number.
+3. Each problem is marked "must fix" or "check". A "must fix" cannot be put off.
+4. For a "check", press **Remind me later**, or write **Why it is correct** and press **It is correct**. That holds until the value changes.
+5. Press **Email the owner what to fix** or **Email the guest what to fix** to ask the person. One email a day at most.
+6. The same warning opens as a box on the owner's page and on the stay.
 
 ## Your pay, commissions and scorecard {#pay}
 > blurb: My pay, credit for stays, commissions, payroll and the company statement.

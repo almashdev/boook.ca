@@ -1,16 +1,16 @@
-import { useState } from 'react';
-import { FlatList, Share, Text, useWindowDimensions, View } from 'react-native';
-import { Badge, Button, Card, H1, H2, P, Photo, Screen, useTheme } from '../../ui';
+import { Text, View } from 'react-native';
+import { AskSpot, Badge, Button, Card, H1, H2, P, Screen, useTheme } from '../../ui';
 import { space, SITE } from '../../theme';
 import { useGo } from './flowsApi';
 import { flows } from './flowsApi';
-import { Callout, Chips, Fact, Loaded, Section, LineButtons, useLoad } from './parts';
+import { Callout, Chips, Fact, Loaded, Section, ShareButton, StepList, LineButtons, useLoad } from './parts';
+import { PhotoGallery } from './PhotoGallery';
 import { Heart, PlaceCard } from './PlaceCard';
 import { RequestForm } from './RequestForm';
 import { dollars, listingFacts, plural, reviewByline, unitLabel } from './logic';
 
 // /book/[slug]: gallery, the details, what is included, good to know, reviews, the request form (its calendar marks the taken
-// nights) and similar places, as on the site's page.
+// nights), who you rent from, how booking works and similar places, as on the site's page.
 function Know({ title, children }: { title: string; children: string }) {
   const { c } = useTheme();
   return <View style={{ gap: space.xs }}><Text style={{ color: c.text, fontSize: 16, fontWeight: '600' }}>{title}</Text><P>{children}</P></View>;
@@ -18,24 +18,22 @@ function Know({ title, children }: { title: string; children: string }) {
 export function FlowsBookDetail({ slug }: { slug: string }) {
   const { c } = useTheme();
   const go = useGo();
-  const { width } = useWindowDimensions();
   const s = useLoad(() => flows.listing(slug), [slug]);
-  const [at, setAt] = useState(0);
   return (
     <Loaded s={s} lines={8}>{(l) => (
-      <Screen>
+      <Screen ask={{ title: `${dollars(l.price_cents)} / ${unitLabel(l.price_unit)}`, sub: 'Pick your dates', label: l.is_sample ? 'Ask about it' : 'Ask for dates' }}>
         {l.is_sample ? <Callout title="Sample listing." text="This shows the kind of listing we arrange, with a stock photo. Ask about it and we match you with a real one like it." /> : null}
         {l.images.length > 0 ? (
-          <View style={{ gap: space.s }}>
-            <FlatList data={l.images.slice(0, 7)} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(u) => u} style={{ marginHorizontal: -space.l }}
-              onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / width))}
-              renderItem={({ item, index }) => <View style={{ width, paddingHorizontal: space.l }}><Photo uri={item} alt={index === 0 ? (l.is_sample ? `${l.title}, sample photo` : l.title) : `${l.title}, photo ${index + 1}`} ratio={16 / 9} /></View>} />
-            {l.images.length > 1 ? <Text accessibilityLiveRegion="polite" style={{ color: c.text2, textAlign: 'center' }}>{`Photo ${at + 1} of ${Math.min(l.images.length, 7)}`}</Text> : null}
-          </View>) : null}
+          <PhotoGallery urls={l.images} alt={(i) => (i ? `${l.title}, photo ${i + 1}` : l.is_sample ? `${l.title}, sample photo` : l.title)} />) : null}
         <H1>{l.title}</H1>
         <P quiet>{l.location}</P>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}><Heart slug={l.slug} title={l.title} words />
-          <Button kind="quiet" title="Share this place" onPress={() => { Share.share({ message: `${l.title}: ${SITE}/book/${l.slug}` }).catch(() => {}); }} /></View>
+          <ShareButton label="Share this place" title={l.title} url={`${SITE}/book/${l.slug}`} /></View>
+        <Card>
+          <Text style={{ color: c.text, fontSize: 24, fontWeight: '700' }}>{dollars(l.price_cents)}<Text style={{ fontSize: 16, fontWeight: '400', color: c.text2 }}>{` / ${unitLabel(l.price_unit)}`}</Text></Text>
+          <P quiet>{l.is_sample ? 'Typical price for one like this' : 'Send a request. Nothing is charged at this step.'}</P>
+          {l.is_sample ? <Badge kind="warn">Sample listing</Badge> : null}
+        </Card>
         <Text style={{ color: c.text, fontSize: 17, lineHeight: 25 }}>{l.description}</Text>
         {l.search_copy ? <P>{l.search_copy}</P> : null}
         <Section title="The details"><Card>{listingFacts(l).map(([k, v]) => <Fact key={k} k={k} v={v} />)}</Card></Section>
@@ -58,18 +56,16 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
               </Card>))}
           </Section>) : null}
         {l.place_links.length > 0 ? <Section title="More like this">{l.place_links.map((p) => <Button key={p.path} kind="quiet" title={p.title} onPress={() => go(p.path)} />)}</Section> : null}
-        <Card>
-          <Text style={{ color: c.text, fontSize: 24, fontWeight: '700' }}>{dollars(l.price_cents)}<Text style={{ fontSize: 16, fontWeight: '400', color: c.text2 }}>{` / ${unitLabel(l.price_unit)}`}</Text></Text>
-          <P quiet>{l.is_sample ? 'Typical price for one like this' : 'Send a request. Nothing is charged at this step.'}</P>
-          {l.is_sample ? <Badge kind="warn">Sample listing</Badge> : null}
-        </Card>
-        <RequestForm listing={l} replyPromise={l.reply_promise} contactEmail={l.contact_email} />
+        <Section title="Who you rent from"><Card>{l.host.map(([k, v]) => <Fact key={k} k={k} v={v} />)}</Card></Section>
+        <Section title="How booking works"><StepList items={l.steps} /><Button kind="quiet" title="See every step" onPress={() => go('/how-it-works')} /></Section>
+        <AskSpot><H2>{l.is_sample ? 'Ask about it' : 'Ask for your dates'}</H2>
+        <RequestForm listing={l} replyPromise={l.reply_promise} contactEmail={l.contact_email} /></AskSpot>
         <LineButtons phone={l.phone} />
         {l.add_ons ? (
           <Card>
             <H2>Add more to your stay</H2>
-            <P>Car rentals, boat and jet ski rentals, tickets and chauffeur service.</P>
-            <Button kind="quiet" title="Open the page for cars, boats, tickets and chauffeur" onPress={() => go(`/q/${l.slug}`)} />
+            <P>Car rentals, boat and jet ski rentals and chauffeur service.</P>
+            <Button kind="quiet" title="Open the page for cars, boats, jet skis and chauffeurs" onPress={() => go(`/q/${l.slug}`)} />
           </Card>) : null}
         {l.similar?.length ? <Section title="You may also like">{l.similar.map((x) => <PlaceCard key={x.slug} l={x} go={go} />)}</Section> : null}
       </Screen>)}

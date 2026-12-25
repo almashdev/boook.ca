@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 import type { Act, Badge as B, Block, Field, Item } from '../../../../../src/server/mobile/staff/doc.ts';
 import type { Answer } from '../../api';
-import { DateField } from '../Flows/parts';
+import { DateField, MonthDays, RangeDays, ShareButton, StepList } from '../Flows/parts';
+import { PhotoGallery } from '../Flows/PhotoGallery';
+import { torontoToday } from '../Flows/logic';
 import { Badge, Button, Card, Choose, Field as Input, H2, Note, P, Row, Sheet, Pressy, useTheme } from '../../ui';
 import { HIT, space } from '../../theme';
 import { nice } from '../../words';
@@ -45,6 +47,18 @@ function FieldInput({ f, v, set, error }: { f: Field; v: Values[string]; set: (x
   return <Input label={f.label} value={String(v ?? '')} onChangeText={set} keyboardType={keyboard} multiline={f.kind === 'long'} autoCapitalize={f.kind === 'text' || f.kind === 'long' ? 'sentences' : 'none'} placeholder={f.hint} maxLength={f.max && f.kind !== 'number' ? f.max : undefined} error={error ?? undefined} />;
 }
 
+/** A field of two days: the live calendar of the thing chosen above it. */
+function Range({ f, values, set }: { f: Field; values: Values; set: (x: Values) => void }) {
+  const { c } = useTheme(), of = String((f.by && values[f.by]) ?? ''), to = f.to ?? `${f.name}_to`;
+  return (
+    <View style={{ gap: space.xs }}>
+      <Text style={{ color: c.text2 }}>{f.label}</Text>
+      <RangeDays key={of} label={f.label} from={String(values[f.name] ?? '')} to={String(values[to] ?? '')} taken={f.taken?.[of]} days={f.days} onChange={(a, b) => set({ [f.name]: a, [to]: b })} />
+      {f.notes?.[of] ? <P quiet>{f.notes[of]}</P> : null}
+    </View>
+  );
+}
+
 type FormProps = { fields: Field[]; act: Act; run: Run; onDone?: () => void; hint?: string };
 /** A form starts again when the saved values change (after a save), and keeps what is typed when the page only refreshes. */
 const FormBody = (p: FormProps) => <FormFields key={JSON.stringify(p.fields.map((f) => [f.name, f.value]))} {...p} />;
@@ -83,7 +97,7 @@ function FormFields({ fields, act, run, onDone, hint }: FormProps) {
         {act.do === 'upload:turnover' ? <FieldInput f={{ name: 'damage', label: 'These show damage', kind: 'switch' }} v={values.damage} set={(x) => setValues({ ...values, damage: x })} /> : null}
         {picked ? <Note kind="ok">{`${picked} photo${picked === 1 ? '' : 's'} added.`}</Note> : null}
         {!photosAvailable() ? <Note kind="warn">Photos need the camera on this phone. Update BOOOK to the newest build.</Note> : null}
-      </View>) : fields.map((f) => <FieldInput key={f.name} f={f} v={values[f.name]} set={(x) => setValues({ ...values, [f.name]: x })} />)}
+      </View>) : fields.map((f) => f.kind === 'range' ? <Range key={f.name} f={f} values={values} set={(x) => setValues({ ...values, ...x })} /> : <FieldInput key={f.name} f={f} v={values[f.name]} set={(x) => setValues({ ...values, [f.name]: x })} />)}
       {err ? <Note kind="bad">{err}</Note> : null}
       {up ? null : <Button title={act.label} kind={act.tone === 'quiet' ? 'quiet' : 'primary'} onPress={send} busy={busy} />}
     </View>
@@ -152,6 +166,10 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
     case 'acts': return <View style={{ gap: space.s }}>{b.items.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View>;
     case 'files': return <Pictures ids={b.ids} alt={b.alt} base={b.base} picture={run.picture} />;
     case 'file': return <FileButton b={b} />;
+    case 'gallery': return <PhotoGallery urls={b.urls} alt={(i) => `${b.alt}, photo ${i + 1}`} icon={b.icon} empty={b.empty} inset={0} credit={b.credit} />;
+    case 'month': return <View style={{ gap: space.xs }}><MonthDays label={b.label} from="" min={torontoToday()} taken={b.taken} /><P quiet>{b.note}</P></View>;
+    case 'steps': return <StepList items={b.items} />;
+    case 'share': return <ShareButton label={b.label} title={b.title} url={b.url} />;
     case 'link': return <Button title={b.label} kind="quiet" onPress={() => run.open(b.go)} />;
     case 'chat': return <View style={{ gap: space.m }}>{b.items.map((m) => <View key={m.key} style={{ alignItems: m.mine ? 'flex-end' : 'flex-start' }}><View style={{ maxWidth: '85%', padding: space.m, backgroundColor: m.mine ? c.ink : c.surface }}><Text style={{ color: m.mine ? c.bg : c.text }}>{m.body}</Text></View><Text style={{ color: c.text2, fontSize: 12 }}>{m.who}, {m.at}</Text></View>)}</View>;
     case 'nights': return (

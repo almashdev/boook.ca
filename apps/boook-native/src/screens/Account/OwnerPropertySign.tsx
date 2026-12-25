@@ -6,7 +6,7 @@ import { shareText } from './media';
 import { Page, Section, State, useLoad } from './common';
 import { qrRuns } from './logic';
 
-const SERVICES = ['Car rentals', 'Boat and jet ski rentals', 'Tickets', 'Chauffeur service'];
+const SERVICES = ['Car rentals', 'Boat and jet ski rentals', 'Chauffeur service'];
 const PAD = 4, SIZE = 280;
 /** The QR code drawn natively from its module rows: one dark box per run, on white with the quiet zone. */
 export function Qr({ rows }: { rows: string[] }) {
@@ -17,7 +17,7 @@ export function Qr({ rows }: { rows: string[] }) {
     </View>
   );
 }
-// The printable sign for one property: its QR code with the four choices. Show it on this screen at the property, or send it to print.
+// The printable sign for one property: its QR code with the three choices. Show it on this screen at the property, or send it to print.
 export function OwnerPropertySign({ id }: { id: string }) {
   const l = useLoad(() => account.sign(id), [id]);
   return (

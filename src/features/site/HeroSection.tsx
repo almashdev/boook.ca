@@ -3,13 +3,13 @@
 import { torontoToday } from "@/lib/toronto-day"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { MARKETS, filterQuery, readFilters } from "@/lib/cards"
+import { FIVE } from "@/lib/offer"
 import { HeroSky } from "./HeroSky"
 
 // The last word "O" becomes the BOOOK reveal.
 const WORDS = ["night", "stay", "guest", "day", "km", "smile", "O"]
 
-/** Where, when and how many: opens /book with the filters in the address. A plain GET form, so it works without script. */
+/** What, when and how many: opens /book with the filters in the address. A plain GET form, so it works without script. */
 function HeroSearch() {
   const router = useRouter()
   const [from, setFrom] = useState("")
@@ -17,12 +17,12 @@ function HeroSearch() {
   const field = "mt-1 block w-full h-11 min-w-0 bg-white text-[#0A0A0A] border border-gray-300 px-2 appearance-none"
   const label = "block min-w-0 text-xs font-medium text-white/80"
   return (
-    <form action="/book" role="search" aria-label="Find a place" data-testid="home-search" className="bk-hero__search"
-      onSubmit={(e) => { e.preventDefault(); router.push(`/book${filterQuery(readFilters(new URLSearchParams(new FormData(e.currentTarget) as unknown as Record<string, string>)))}`) }}>
-      <label className={label}>Where<select name="city" className={field}>{MARKETS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select></label>
+    <form action="/book" role="search" aria-label="Find something to book" data-testid="home-search" className="bk-hero__search"
+      onSubmit={(e) => { e.preventDefault(); const q = new URLSearchParams([...new FormData(e.currentTarget)].flatMap(([k, v]) => (v ? [[k, String(v)]] : []))); router.push(`/book?${q}`) }}>
+      <label className={label}>What<select name="type" className={field}><option value="">Everything</option>{FIVE.map((k) => <option key={k.type} value={k.type}>{k.label}</option>)}</select></label>
       <label className={label}>Guests<input name="guests" type="number" inputMode="numeric" min={1} max={50} defaultValue={1} className={field} /></label>
-      <label className={label}>Check-in<input name="from" type="date" min={today} value={from} onChange={(e) => setFrom(e.target.value)} className={field} suppressHydrationWarning /></label>
-      <label className={label}>Check-out<input name="to" type="date" min={from || today} className={field} suppressHydrationWarning /></label>
+      <label className={label}>From<input name="from" type="date" min={today} value={from} onChange={(e) => setFrom(e.target.value)} className={field} suppressHydrationWarning /></label>
+      <label className={label}>To<input name="to" type="date" min={from || today} className={field} suppressHydrationWarning /></label>
       <button className="bk-hero__go h-11 px-6 bg-[#C9A84C] text-[#0A0A0A] font-bold">Search</button>
     </form>
   )

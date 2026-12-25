@@ -12,6 +12,7 @@ sort: 11
 2. Any time after that, open **Owner sign in** at the foot of the site, type the email address of your owner account and press **Email me a sign-in link**.
 3. Your account has **Overview**, **Stays**, **Performance**, **Statements**, **Payouts**, **Documents**, **Updates** and **Profile**.
 4. **Overview** lists what needs you now under **To do**: an agreement to sign, a property to finish, payouts to set up. Start with the first one.
+5. **To do** also names anything wrong on your record, such as a phone number or a payout account. Press the button beside it to fix it, or **Not now** where it can wait.
 
 ## Add a property {#add}
 > blurb: Address first, then the rooms, the words and the photos.

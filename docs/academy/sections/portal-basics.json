@@ -102,6 +102,21 @@
           }
         }
       ]
+    },
+    {
+      "title": "Your agent",
+      "scenes": [
+        {
+          "caption": "Agents, under You, is where your role's agent works. Admins have it in the Admin group. An agent is off until an Admin switches it on."
+        },
+        {
+          "caption": "Under Ask an agent, say what to do and name the stay, lead or place. A To do that needs a person is yours to finish.",
+          "points": [
+            "An agent never moves money, checks an ID, cancels a stay or gives a discount",
+            "Answer a guest or take a To do yourself and the agent leaves it to you"
+          ]
+        }
+      ]
     }
   ],
   "questions": [

@@ -12,13 +12,11 @@ export function PlaceCard({ l, query = '', level: H = 'h2' }: { l: ListCard; que
   return (
     <article className="relative border border-gray-200 bg-white flex flex-col group" data-testid="place-card">
       <div className="relative aspect-video overflow-hidden bg-[#F5F3F0]">
-        {l.url && l.images[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element -- a photo already sized by its own site
-          <img src={l.images[0]} alt={l.title} loading="lazy" width={640} height={360} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-        ) : <Photo src={l.images[0]} alt={l.title} sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-300" />}
-        <span className="absolute top-3 left-3 flex flex-wrap gap-1 text-xs"><span className="bg-[#0A0A0A] text-white font-medium px-2 py-1">{CATEGORY_LABELS[l.category] ?? l.category}</span>
+        <Photo src={l.images} plain={!!l.url} alt={l.title} sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-300" />
+        <span className="absolute top-3 left-3 flex flex-wrap gap-1 text-xs"><span className="bg-[#0A0A0A] text-white font-medium px-2 py-1">{l.kind ?? CATEGORY_LABELS[l.category] ?? l.category}</span>
           {l.is_sample && <span className="bg-[#C9A84C] text-[#0A0A0A] font-semibold px-2 py-1">Sample listing</span>}</span>
         {!l.url && <span className="absolute top-2 right-2"><Heart slug={l.slug} title={l.title} /></span>}
+        {(l.example ?? l.credit) && l.images[0] && <span className="absolute bottom-0 right-0 max-w-full truncate bg-[#0A0A0A]/80 text-white text-xs px-2 py-1">{l.example ?? `Photo: ${l.credit}`}</span>}
       </div>
       <div className="p-5 flex flex-col flex-1">
         <H className="font-semibold text-[#0A0A0A] mb-1 leading-tight text-base"><Link href={href} {...away} className="hover:underline">{l.title}</Link></H>

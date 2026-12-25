@@ -24,12 +24,12 @@ export function FlowsCareers() {
       {d.roles.length === 0 ? <Callout text="Roles for BOOOK and the shared customer service, operations and sales roles are posted on the central careers page. Applications are read by a person." /> : null}
       <Button title="See every open role at Almash" onPress={() => linkOut(d.central)} />
       <Button kind="quiet" title="Contact BOOOK" onPress={() => go('/contact')} />
-    </View>) : null;
+    </View>) : undefined;
   return (
     <PullActionsList<Role>
       data={d?.roles ?? []} keyExtractor={(r) => r.id} contentContainerStyle={{ padding: space.l, gap: space.m }} header={header} ListFooterComponent={footer}
       actions={[{ id: 'contact', label: 'Contact BOOOK' }]} onAction={() => go('/contact')} onRefresh={s.load}
-      ListEmptyComponent={d ? <Empty title="No open roles right now" body="Check the central careers page below." /> : null}
+      ListEmptyComponent={d ? <Empty title="No open roles right now" body="Check the central careers page below." /> : undefined}
       renderItem={({ item, index }) => (
         <Enter i={index}>
           <Card>

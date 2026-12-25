@@ -10,7 +10,7 @@ import { dayClock } from '@/lib/clock';
 import { VoiceEnhancer } from '@almash/kit/dictation/enhancer';
 import { BugReport } from './BugReport';
 import { barFor, groupsFor, homeOf, youFor } from './nav';
-import { PortalNav } from './PortalNav';
+import { FamilyNav, PortalNav } from './PortalNav';
 import { MuteButton } from '@almash/kit/fx';
 import { SaidOnce } from '@almash/kit/ui/said';
 
@@ -19,10 +19,11 @@ import { SaidOnce } from '@almash/kit/ui/said';
 // reads a token, so the site and the portal change together. A status is always a word, never colour alone.
 // The menu's pages and groups are in nav.ts, its look in portal.css.
 export function Shell({ role, children }: { role: Role; children: ReactNode }) {
+  const groups = groupsFor(role);
   return (
     <div className="portal min-h-dvh bg-[var(--surface)] text-[var(--text)]">
-      <PortalNav home={homeOf(role)} role={ROLE_LABEL[role]} groups={groupsFor(role)} you={youFor(role)} bar={barFor(role)} search={role !== 'crew'} tools={<><MuteButton className="pn__tool pn__wide" /><WhatsNew /><BugReport /><StaffGuide role={role} /></>} />
-      <main className="portal-main mx-auto max-w-7xl px-4 py-6">{children}</main>
+      <PortalNav home={homeOf(role)} role={ROLE_LABEL[role]} groups={groups} you={youFor(role)} bar={barFor(role)} search={role !== 'crew'} tools={<><MuteButton className="pn__tool pn__wide" /><WhatsNew /><BugReport /><StaffGuide role={role} /></>} />
+      <main className="portal-main mx-auto max-w-7xl px-4 py-6"><FamilyNav groups={groups} />{children}</main>
       <VoiceEnhancer buttonClass="min-h-9 rounded border border-[var(--border)] px-3 text-sm font-semibold" />
       <LiveRefresh />
       <StuckHelp role={role} />

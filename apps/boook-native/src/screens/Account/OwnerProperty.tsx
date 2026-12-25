@@ -77,9 +77,9 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
         </Section>) : null}
       {p.status === 'live' ? (
         <Section title="Guest QR code">
-          <P quiet>Every guest can scan your property&apos;s code to add a car, a boat or jet ski, tickets or a chauffeur to their stay. It is on your listing page. Print the sign for the property or show it on a screen.</P>
+          <P quiet>Every guest can scan your property&apos;s code to add a car, a boat or jet ski, or a chauffeur to their stay. It is on your listing page. Print the sign for the property or show it on a screen.</P>
           <Button kind="quiet" title="Open the printable sign" onPress={() => go({ portal: 'owner', screen: 'sign', id })} />
-          {v.referrals ? <P quiet>{`Scans: ${v.referrals.scans30} in the last 30 days, ${v.referrals.scans} in all. Choices opened: ${['cars:Car rentals', 'boats:Boat and jet ski rentals', 'tickets:Tickets', 'chauffeur:Chauffeur service'].map((x) => { const [k, t] = x.split(':'); return `${t!.toLowerCase()} ${v.referrals!.clicks[k!] ?? 0}`; }).join(', ')}.`}</P> : null}
+          {v.referrals ? <P quiet>{`Scans: ${v.referrals.scans30} in the last 30 days, ${v.referrals.scans} in all. Choices opened: ${['cars:Car rentals', 'boats:Boat and jet ski rentals', 'chauffeur:Chauffeur service'].map((x) => { const [k, t] = x.split(':'); return `${t!.toLowerCase()} ${v.referrals!.clicks[k!] ?? 0}`; }).join(', ')}.`}</P> : null}
         </Section>) : null}
       <Section title="Details">
         {!editable ? <P quiet>The property is with our team or live, so the words and rooms change through us: email us what to change. Your price limits change here at any time.</P> : null}

@@ -3,14 +3,17 @@ import { Text, View } from 'react-native';
 import type { ListingPage } from '../../api-admin';
 import type { AdminProps } from './kit';
 import { Button, Choice, Flag, H1, Line, M, N, Note, P, Say, Section, Skeleton, T, useAct, useForm, useLoad, Screen, sure } from './kit';
+import { CATEGORY } from '../Flows/logic';
 import { feedUrlOk, listingBody, listingForm, when } from './logic';
 import { space } from '../../theme';
 
-const CATS: Array<[string, string]> = [['property', 'Property'], ['vehicle', 'Vehicle'], ['boat', 'Boat'], ['club', 'Club & Lounge'], ['event', 'Event']];
+const CATS: Array<[string, string]> = [['property', 'Property'], ['vehicle', 'Vehicle'], ['boat', 'Boat']];
 
 const STATES: Array<[string, string]> = [['draft', 'Draft'], ['live', 'Live'], ['hidden', 'Hidden']];
 
-const MARKETS: Array<[string, string]> = [['Toronto', 'Toronto'], ['GTA', 'GTA'], ['USA', 'USA']];
+const MARKETS: Array<[string, string]> = [['Toronto', 'Toronto'], ['GTA', 'GTA']];
+/** An old listing of a kind or market we stopped offering keeps it when it is saved. */
+const kept = (all: Array<[string, string]>, v: string): Array<[string, string]> => (!v || all.some(([k]) => k === v) ? all : [...all, [v, `${CATEGORY[v] ?? v} (no longer offered)`]]);
 
 const UNITS: Array<[string, string]> = [['night', 'night'], ['day', 'day'], ['evening', 'evening'], ['person', 'person'], ['half-day', 'half day'], ['hour', 'hour']];
 
@@ -38,7 +41,7 @@ function ListingForm({ api, go, id, d, reload }: AdminProps & { id: string; d: L
       <P quiet>Only the fields on this form are saved.</P>
       <Section title="What it is">
         <T label="Title" value={s('title')} onChangeText={set('title')} autoCapitalize="sentences" />
-        <Choice label="Category" value={s('category')} options={CATS} onChange={set('category')} />
+        <Choice label="Category" value={s('category')} options={kept(CATS, s('category'))} onChange={set('category')} />
         <Choice label="Property type" value={s('property_type')} options={[['', 'Not a property'], ...d.types.map((t): [string, string] => [t.id, t.label])]} onChange={set('property_type')} />
         <Choice label="State" value={s('status')} options={STATES} onChange={set('status')} />
         <M label="Description" value={s('description')} onChangeText={set('description')} />
@@ -48,7 +51,7 @@ function ListingForm({ api, go, id, d, reload }: AdminProps & { id: string; d: L
       </Section>
       <Section title="Where">
         <T label="Public location (street or neighbourhood name only)" value={s('location_label')} onChangeText={set('location_label')} autoCapitalize="words" />
-        <Choice label="Marketplace filter" value={s('market')} options={MARKETS} onChange={set('market')} />
+        <Choice label="Marketplace filter" value={s('market')} options={kept(MARKETS, s('market'))} onChange={set('market')} />
         <Choice label="City" value={s('city_id')} options={[['', 'No city'], ...d.cities.map((x): [string, string] => [x.id, x.name])]} onChange={set('city_id')} />
         <Choice label="Neighbourhood" value={s('area_id')} options={[['', 'No neighbourhood'], ...d.areas.map((x): [string, string] => [x.id, x.name])]} onChange={set('area_id')} />
         <T label="Exact address (private: never on the site; a guest sees it only with a paid, signed stay)" value={s('exact_address')} onChangeText={set('exact_address')} autoComplete="off" />
