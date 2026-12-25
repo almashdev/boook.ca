@@ -6,6 +6,7 @@ import { learnError } from '@almash/kit/learn';
 import { requestHubCall } from '@almash/kit/comms';
 import { randomBytes } from 'node:crypto';
 import { env, origin } from '../env';
+import { liveMap, MAP_ROLES } from '../live-map';
 import { fileStore, saveUpload, removeFiles, UploadProblem, type Saved } from '../files';
 import { door } from '../session';
 import { learn } from '@/features/learn/server';
@@ -75,6 +76,11 @@ export const HANDLERS: Record<string, Handler> = {
         }));
         if (reads.length > 0 && (data[reads[0]!.key] === null || data[reads[0]!.key] === undefined) && !('soft' in reads[0]!)) return fail('not_found', 'This page is not available.', 404);
         out = page.build(ctx, data);
+        // the site's Live map above the list, for the same roles (REQ-112); it renews itself like the page on the site
+        if (m.rule.pattern === '/staff/visitors' && MAP_ROLES.includes(s.role)) {
+          const map = await liveMap.read(s).catch(() => undefined);
+          out = { ...out, refresh_s: 20, blocks: [{ t: 'livemap', data: map ?? null }, ...out.blocks] };
+        }
       }
     } catch (e) {
       if (e instanceof DbRefusal) return fail('refused', e.message, 422);

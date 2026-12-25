@@ -558,6 +558,14 @@ async function main() {
     }
     check('no role refusal raised a "Website crash" to-do', crashes() === before);
   }
+  // the app's Visitors screen (REQ-112, REQ-120): the Live map above the list for the roles that see it on the site
+  for (const [role, sees] of [['sales', true], ['operations', false]] as const) {
+    const t = randomBytes(32).toString('hex');
+    sql(`insert into app.staff_app_session (token_hash, staff_id, sid, role, aal, sfa, mv, checked_at, device, expires_at) select '${createHash('sha256').update(t).digest('hex')}', id, '${randomUUID()}', '${role}', 'aal2', extract(epoch from now())::bigint, 1, now(), 'smoke', now() + interval '1 hour' from app.staff where email = '${role}.widgets@example.test'`);
+    const r = await fetch(`${BASE}/api/m/v1/staff/screen?path=/staff/visitors`, { headers: { authorization: `Bearer ${t}` } }), j = await r.json() as { data?: { blocks: Array<{ t: string; data?: { pins?: unknown[] } }> } };
+    const map = j.data?.blocks.find((b) => b.t === 'livemap');
+    check(`${role}: the app's Visitors ${sees ? 'has the live map' : 'is the list only'}`, r.status === 200 && (sees ? Array.isArray(map?.data?.pins) : !map), `${r.status} ${JSON.stringify(j).slice(0, 200)}`);
+  }
   // no text over text, cut off, under 12 px or off the side, on one page of every kind, at 375 and 1440 (scripts/check-text-fit.mjs)
   { const uid = sql(`select id from app.staff where email = 'admin.widgets@example.test'`), now = Math.floor(Date.now() / 1000);
     const admin = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'admin', functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
