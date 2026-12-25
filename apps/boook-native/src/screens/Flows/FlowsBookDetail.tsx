@@ -64,8 +64,8 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
         {l.add_ons ? (
           <Card>
             <H2>Add more to your stay</H2>
-            <P>Car rentals, boat and jet ski rentals, tickets and chauffeur service.</P>
-            <Button kind="quiet" title="Open the page for cars, boats, tickets and chauffeur" onPress={() => go(`/q/${l.slug}`)} />
+            <P>Car rentals, boat and jet ski rentals and chauffeur service.</P>
+            <Button kind="quiet" title="Open the page for cars, boats, jet skis and chauffeurs" onPress={() => go(`/q/${l.slug}`)} />
           </Card>) : null}
         {l.similar?.length ? <Section title="You may also like">{l.similar.map((x) => <PlaceCard key={x.slug} l={x} go={go} />)}</Section> : null}
       </Screen>)}

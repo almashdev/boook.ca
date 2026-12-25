@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { adjustOk, auditLine, dollars, feedUrlOk, filterListings, healCounts, healSections, healthFacts, kpiShow, kpiTarget, listingBody, listingForm, listingLead, matches, optionsOk, passPctOk, rowsOf, payTermLine, scenesText, settingPart, settingStart, settingTick, slideLines, taxBody, taxCodeOk, termsOk, weekBefore, when, words, crawlerVerdict } from './logic.ts';
 import { ADMIN_LINKS } from './pages.ts';
-import { findPages, menuGroups } from '../Staff/menu.ts';
+import { groupsFor } from '../../../../../src/features/portal/nav.ts';
+import { findPages, menuGroups, youPages } from '../Staff/menu.ts';
 import { menuFor, TABS } from '../../../../../src/server/mobile/staff/access.ts';
 import { createAdminApi } from '../../api-admin.ts';
 
@@ -89,12 +90,16 @@ test('every site admin page is in the menu, and the API client uses the contract
 });
 test('the staff menu: at most seven groups of at most seven for every role, every page there once, and a find box', () => {
   for (const role of ['admin', 'sales', 'guest_support', 'operations', 'finance', 'crew'] as const) {
-    const groups = menuGroups({ more: menuFor(role), tabs: TABS[role], admin: role === 'admin' });
+    const of = { more: menuFor(role), tabs: TABS[role], admin: role === 'admin' }, groups = menuGroups(of), you = youPages(of);
     assert.ok(groups.length <= 7, `${role}: ${groups.length} groups`);
     for (const g of groups) assert.ok(g.entries.length + (g.reports ? 1 : 0) <= 7, `${role}: ${g.title} has ${g.entries.length}`);
-    const got = groups.flatMap((g) => [...g.entries, ...(g.reports?.entries ?? [])].map((e) => e.path)), bar = TABS[role].map((t) => t.path);
+    assert.ok(you.length <= 7, role);
+    const got = [...groups.flatMap((g) => [...g.entries, ...(g.reports?.entries ?? [])]), ...you].map((e) => e.path), bar = TABS[role].map((t) => t.path);
     assert.equal(new Set(got).size, got.length);
-    for (const e of menuFor(role)) assert.ok(got.includes(e.path) || bar.includes(e.path), `${role}: ${e.path} is nowhere`);
+    for (const e of menuFor(role)) assert.ok(got.includes(e.path) || bar.includes(e.path) || e.path === '/staff/search' /* the search button above the groups */, `${role}: ${e.path} is nowhere`);
+    // the same groups and the same pages in each as the site's menu, less the ones on the bar
+    assert.deepEqual(groups.map((g) => [g.title, [...g.entries, ...(g.reports?.entries ?? [])].map((e) => e.path).sort()]),
+      groupsFor(role).map((g) => [g.label, g.links.flatMap((x) => [x, ...(x.more ?? [])]).map((x) => x.href).filter((h) => !bar.includes(h)).sort()] as const).filter((g) => g[1].length));
     assert.ok(role === 'admin' || !got.some((p) => p.startsWith('/admin')));
   }
   const admin = menuGroups({ more: menuFor('admin'), tabs: TABS.admin, admin: true });

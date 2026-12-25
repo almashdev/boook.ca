@@ -7,7 +7,7 @@ import { NOTICE_CODES, render, TEMPLATES, type Code } from './src/templates.ts';
 import { THEME } from './src/theme.ts';
 
 const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as Array<{ code: string; category: string }>;
-const ctx = { origin: 'https://boook.ca', contactEmail: 'hello@boook.ca', replyPromise: 'We reply within 2 hours', unsubscribeUrl: null };
+const ctx = { origin: 'https://boook.ca', contactEmail: 'hello@boook.ca', replyPromise: 'We reply as soon as we can, every day', unsubscribeUrl: null };
 const stay = { name: 'Gina <b>Guest</b>', number: 'BK-10001', listing: 'Test Loft & Co', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, estimate: '$600', token: 't'.repeat(40), reply: 'Line one\nLine <two>' };
 const mail = { name: 'Gina <b>Guest</b>', number: 'BK-10001', listing: 'Test Loft & Co', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, total: '$804.40', amount: '$804.40', url: '/offer/abc', lines: [['3 nights at $200.00', '$600.00']] as Array<[string, string]>,
   expires: '2026-11-20T15:00:00Z', message: 'Line one\nLine <two>', deposit: '$300.00', address: '1 Example Road', accessCode: '1234#', accessNotes: 'Lockbox', time: '16:00', reason: 'Line <two>' };

@@ -106,7 +106,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
               <section aria-labelledby="qr-h" className="mt-6 border-t border-gray-100 p-6" data-testid="listing-qr">
                 <h2 id="qr-h" className="text-base font-bold text-[#0A0A0A] mb-2">Add more to your stay</h2>
                 <p className="text-sm text-gray-700 mb-3">Scan for {SERVICES.map((x) => x.title.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')}.</p>
-                <a href={`/q/${l.slug}`} aria-label="Open the page for cars, boats, tickets and chauffeur" dangerouslySetInnerHTML={{ __html: qrSvg(qrAddress(origin(), l.slug), { label: `Scan to add a car, a boat, tickets or a chauffeur to your stay at ${l.title}`, size: 160 }) }} className="inline-block border border-gray-200 p-1" />
+                <a href={`/q/${l.slug}`} aria-label="Open the page for cars, boats, jet skis and chauffeurs" dangerouslySetInnerHTML={{ __html: qrSvg(qrAddress(origin(), l.slug), { label: `Scan to add a car, a boat, a jet ski or a chauffeur to your stay at ${l.title}`, size: 160 }) }} className="inline-block border border-gray-200 p-1" />
               </section>
             )}
           </aside>
