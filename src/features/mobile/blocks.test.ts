@@ -61,3 +61,13 @@ test('a row of buttons stays two buttons, and short lines under a title become a
   assert.deepEqual(d.blocks.map((b) => b.type), ['hero', 'list', 'button', 'button']);
   assert.equal((d.blocks[0] as { sub?: string }).sub, undefined);
 });
+
+test('business cards drawn with spans keep the name, the kind and the price on their own lines', () => {
+  const card = (n: string, photo = '') => `<li><a href="/find/b/${n}" class="block h-full">${photo}<span class="grid gap-2"><span>${n}</span><span>Business · Toronto</span><span>From $90</span></span></a></li>`;
+  for (const photo of ['', '<img src="/p.jpg" alt="A boat">']) {
+    const d = doc(`<main><ul>${card('one', photo)}${card('two', photo)}</ul></main>`);
+    assert.deepEqual(d.blocks, [{ type: 'link-cards', cards: ['one', 'two'].map((n) => ({ title: n, text: 'Business · Toronto\nFrom $90', href: `/find/b/${n}`, ...(photo ? { image: 'https://boook.ca/p.jpg' } : {}) })) }]);
+  }
+  const plainLinks = doc('<main><ul><li><a href="/a" class="block">Toronto condos</a></li><li><a href="/b" class="block">Ottawa condos</a></li></ul></main>');
+  assert.equal(plainLinks.blocks[0]!.type, 'list');
+});

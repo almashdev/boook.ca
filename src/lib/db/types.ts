@@ -623,6 +623,7 @@ export interface Functions {
   glance_owner: { p_customer: unknown };
   glance_phone_drop: { p_who: unknown; p_token: unknown };
   glance_phone_put: { p: unknown };
+  glance_photo: { p_listing: unknown };
   glance_result: { p: unknown };
   glance_stays: { p_customer: unknown };
   glance_who: { p_session: unknown; p_staff: unknown };

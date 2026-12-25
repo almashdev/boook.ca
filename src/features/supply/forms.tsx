@@ -47,7 +47,7 @@ export function DatesForm({ direct }: { direct: boolean }) {
       <p className="text-sm min-w-0"><strong className="block text-base truncate">{one.price}</strong><span className="block text-gray-600 truncate">{from ? dayRange(from, to || from) : items.length > 1 ? one.title : "Pick your dates"}</span></p>
       <a href="#request" className="shrink-0 inline-flex items-center min-h-11 px-5 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">Ask for dates</a>
     </div>
-    <form onSubmit={submit} method="post" noValidate className="grid gap-4 p-5 bg-[#F5F3F0] border border-gray-200">
+    <form onSubmit={submit} method="post" noValidate className="grid grid-cols-1 gap-4 p-5 bg-[#F5F3F0] border border-gray-200">
       <CaptureForm form="supply_request" />
       {items.length > 1 ? <><label className={label}>What would you like<select className={input} value={one.id} onChange={(e) => pick(e.target.value)}>{items.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}</select></label>{typed}</>
         : <><div className="bg-white border border-gray-200 p-3"><ItemCalendar id={one.id} /></div><ChosenDays /><details><summary className="text-sm underline cursor-pointer py-3">Type the dates instead</summary>{typed}</details></>}
@@ -65,7 +65,7 @@ export function DatesForm({ direct }: { direct: boolean }) {
         <button type="submit" disabled={state === "sending" || missing.length > 0} title={missing.length > 0 ? "Fill in what is listed as missing first." : undefined} className={dark}>{state === "sending" ? "Sending" : direct ? "Ask for these dates" : "Ask our team"}</button>
         {missing.length > 0 && <p className="text-sm text-gray-600">Still needed: {missing.join(", ")}.</p>}
       </div>
-      <p className="text-xs text-gray-600">{direct ? "Free to ask. They see your name, email and phone only after they say yes, and you pay them directly." : "Free to ask. Our team shares your name, email and phone with them only when they can do your dates, and you pay them directly."}</p>
+      <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">{direct ? "Free to ask. They see your name, email and phone only after they say yes, and you pay them directly." : "Free to ask. Our team shares your name, email and phone with them only when they can do your dates, and you pay them directly."}</p>
     </form></div>
   )
 }

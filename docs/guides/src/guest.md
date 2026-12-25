@@ -131,7 +131,7 @@ sort: 10
 2. Sign in under **Account** with your email address, as on the site. Your stays, saved places and messages are the same in both.
 3. Press **Turn alerts on** to hear at once when something changes, and choose the kinds under **How we keep you posted**.
 4. **Unlock BOOOK with Face ID or fingerprint** keeps your stay private on your phone.
-5. Add the **BOOOK** widget to your Home Screen or Lock Screen: it shows your next stay and what it still needs from you.
+5. Add the **BOOOK** widget to your Home Screen or Lock Screen: it shows your next stay and what it still needs from you. On the Home Screen it has the photo of the place.
 6. On an iPhone, a card on the Lock Screen shows the time on your check-in and check-out days. It goes when you press **I have arrived** or **I have left**. Swipe it away and it stays away.
 7. Hold the app icon to open **Your stays**, **Find a place**, **Saved places** or **Updates**.
 ## Your own listings {#listings}

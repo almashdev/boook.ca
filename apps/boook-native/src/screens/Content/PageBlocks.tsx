@@ -281,7 +281,7 @@ function One({ b, go }: { b: Block; go: Go }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} accessibilityLabel="Breadcrumb">
           {b.items.map((it, i) => (
             <Pressable key={i} disabled={!it.href} onPress={() => { if (it.href) go(it.href); }} accessibilityRole={it.href ? 'link' : 'text'} style={{ minHeight: HIT, minWidth: HIT, justifyContent: 'center' }}>
-              <Text style={{ fontSize: type.small, color: it.href ? c.accentInk : c.text2, textDecorationLine: it.href ? 'underline' : 'none' }}>{it.label}{i < b.items.length - 1 ? ' /' : ''}</Text>
+              <Text style={{ fontSize: type.small, color: c.text2 }}><Text style={it.href ? { color: c.accentInk, textDecorationLine: 'underline' } : undefined}>{it.label}</Text>{i < b.items.length - 1 ? ' /' : ''}</Text>
             </Pressable>
           ))}
         </View>

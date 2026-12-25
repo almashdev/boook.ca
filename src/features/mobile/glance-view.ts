@@ -18,9 +18,9 @@ export const VOCAB: Vocab = { phrases: say, items: DAY_PARTS };
 const t = sayer(VOCAB);
 const clock = timeWords('America/Toronto');
 
-export interface GlanceStay { id: string; number: string; status: string; in_at: string; out_at: string; in_from: string; out_from: string; answer_by: string | null; pay: boolean; photo_id: boolean }
-export interface GlanceOwner { to_sign: number; bank: boolean; changes: number; moves: Array<{ number: string; kind: 'in' | 'out'; at: string }> }
-export interface GlanceTurnover { id: string; number: string; status: string; due_at: string; started_at: string | null; mine: boolean }
+export interface GlanceStay { id: string; number: string; status: string; in_at: string; out_at: string; in_from: string; out_from: string; pic?: string | null; answer_by: string | null; pay: boolean; photo_id: boolean }
+export interface GlanceOwner { to_sign: number; bank: boolean; changes: number; moves: Array<{ number: string; kind: 'in' | 'out'; at: string; pic?: string | null }> }
+export interface GlanceTurnover { id: string; number: string; status: string; due_at: string; started_at: string | null; mine: boolean; pic?: string | null }
 export type GlanceFacts =
   | { kind: 'guest'; stays: GlanceStay[]; owner: GlanceOwner | null; asks: number }
   | { kind: 'crew'; turnovers: GlanceTurnover[] }
@@ -35,6 +35,8 @@ const count = (n: number, title: string, path: string, icon: BoardRow['icon'] = 
 const booked = (s: GlanceStay) => s.status === 'confirmed' || s.status === 'checked_in';
 /** The guest is in, or the check-in day has passed: the check-out is what comes next. */
 const inside = (s: GlanceStay, now: number) => s.status === 'checked_in' || (Date.parse(s.in_at) < now && clock.day(s.in_at, now) !== 'Today');
+/** The place's public photo, small. Never a guest's, a document's or a crew's. */
+const pic = (x: { pic?: string | null } | undefined) => (x?.pic ? { pic: `${x.pic}${x.pic.includes('?') ? '&' : '?'}small=1` } : {});
 const stayPath = (s: { number: string }) => `/account/stays/${s.number}`;
 
 /** What one stay still needs from the guest, first thing first. */
@@ -61,11 +63,11 @@ function guest(f: Extract<GlanceFacts, { kind: 'guest' }>, now: number): View {
   const o = f.owner;
   if (o) {
     const todo = [...count(o.to_sign, say.agreements, '/owner'), ...(o.bank ? [{ title: say.bank, note: '', time: '', icon: 'alert', tone: 'warn', path: '/owner/payouts' } satisfies BoardRow] : []), ...count(o.changes, say.changes, '/owner')];
-    const moves = o.moves.map((m): BoardRow => ({ title: t(m.kind === 'in' ? 'arrival' : 'departure', { ref: m.number }), note: t(m.kind === 'in' ? 'inFrom' : 'outBy', { time: clock.clock(m.at) }), time: clock.day(m.at, now), icon: m.kind === 'in' ? 'key' : 'bed', tone: 'brand', path: '/owner/stays' }));
+    const moves = o.moves.map((m): BoardRow => ({ title: t(m.kind === 'in' ? 'arrival' : 'departure', { ref: m.number }), note: t(m.kind === 'in' ? 'inFrom' : 'outBy', { time: clock.clock(m.at) }), time: clock.day(m.at, now), icon: m.kind === 'in' ? 'key' : 'bed', tone: 'brand', path: '/owner/stays', ...pic(m) }));
     const first = o.moves[0], waits = [...todo, ...needs];
     // an owner with nothing at their own places who has a stay booked sees the stay
     if (first || todo.length || !stays.length) {
-      const lead: Board['lead'] = first ? { value: when(first.at, now), label: first.kind === 'in' ? say.nextArrival : say.nextDeparture, icon: first.kind === 'in' ? 'key' : 'bed', tone: 'brand', until: ahead(first.at, now), path: '/owner/stays' }
+      const lead: Board['lead'] = first ? { value: when(first.at, now), label: first.kind === 'in' ? say.nextArrival : say.nextDeparture, icon: first.kind === 'in' ? 'key' : 'bed', tone: 'brand', until: ahead(first.at, now), path: '/owner/stays', ...pic(first) }
         : waits.length ? { value: String(waits.length), label: say.needsYou, icon: 'alert', tone: 'warn', until: null, path: waits[0]!.path }
           : { value: say.clear, label: say.nothingWaits, icon: 'done', tone: 'good', until: null, path: '/owner' };
       return { board: { title: say.yourPlaces, path: '/owner', lead, rows: [...waits, ...moves].slice(0, 3), nothing: say.noMoves }, live };
@@ -74,10 +76,10 @@ function guest(f: Extract<GlanceFacts, { kind: 'guest' }>, now: number): View {
   const s = stays[0];
   if (!s && !needs.length) return { board: null, live };
   const at = s && (inside(s, now) ? s.out_at : s.in_at);
-  const lead: Board['lead'] = s && at ? { value: clock.day(at, now), label: t(at === s.out_at ? 'outBy' : 'inFrom', { time: clock.clock(at) }), icon: at === s.out_at ? 'clock' : 'key', tone: 'brand', until: ahead(at, now), path: stayPath(s) }
+  const lead: Board['lead'] = s && at ? { value: clock.day(at, now), label: t(at === s.out_at ? 'outBy' : 'inFrom', { time: clock.clock(at) }), icon: at === s.out_at ? 'clock' : 'key', tone: 'brand', until: ahead(at, now), path: stayPath(s), ...pic(s) }
     : f.stays[0]?.answer_by ? { value: say.offerReady, label: say.yourAnswer, icon: 'done', tone: 'good', until: null, path: needs[0]!.path }
       : { value: String(needs.length), label: say.needsYou, icon: 'alert', tone: 'warn', until: null, path: needs[0]!.path };
-  const rows = stays.map((x): BoardRow => ({ title: t('stay', { ref: x.number }), note: inside(x, now) ? t('outBy', { time: clock.clock(x.out_at) }) : t('inFrom', { time: clock.clock(x.in_at) }), time: clock.day(inside(x, now) ? x.out_at : x.in_at, now), icon: 'bed', tone: 'quiet', path: stayPath(x) }));
+  const rows = stays.map((x): BoardRow => ({ title: t('stay', { ref: x.number }), note: inside(x, now) ? t('outBy', { time: clock.clock(x.out_at) }) : t('inFrom', { time: clock.clock(x.in_at) }), time: clock.day(inside(x, now) ? x.out_at : x.in_at, now), icon: 'bed', tone: 'quiet', path: stayPath(x), ...pic(x) }));
   return { board: { title: say.yourStay, path: s ? stayPath(s) : '/account', lead, rows: [...needs, ...rows].slice(0, 3), nothing: say.noStays }, live };
 }
 
@@ -86,9 +88,9 @@ function crew(f: Extract<GlanceFacts, { kind: 'crew' }>, now: number): View {
   const first = f.turnovers[0];
   const live = f.turnovers.filter((x) => x.status === 'started').map((x): Live => ({ kind: 'turnover', id: x.id, icon: 'job', title: t('turnover', { ref: x.number }), step: t('readyBy', { time: when(x.due_at, now) }), short: say.working, startsAt: x.started_at, endsAt: null, staleAt: null, path: at(x) }));
   if (!first) return { board: null, live };
-  const lead: Board['lead'] = first.status === 'started' ? { value: say.working, label: t('turnover', { ref: first.number }), icon: 'job', tone: 'good', until: ahead(first.due_at, now), path: at(first) }
-    : { value: when(first.due_at, now), label: say.nextTurnover, icon: 'job', tone: 'brand', until: ahead(first.due_at, now), path: at(first) };
-  const rows = f.turnovers.map((x): BoardRow => ({ title: t('turnover', { ref: x.number }), note: x.mine ? t('readyBy', { time: clock.clock(x.due_at) }) : say.free, time: clock.day(x.due_at, now), icon: 'job', tone: x.mine ? 'brand' : 'warn', path: at(x) }));
+  const lead: Board['lead'] = first.status === 'started' ? { value: say.working, label: t('turnover', { ref: first.number }), icon: 'job', tone: 'good', until: ahead(first.due_at, now), path: at(first), ...pic(first) }
+    : { value: when(first.due_at, now), label: say.nextTurnover, icon: 'job', tone: 'brand', until: ahead(first.due_at, now), path: at(first), ...pic(first) };
+  const rows = f.turnovers.map((x): BoardRow => ({ title: t('turnover', { ref: x.number }), note: x.mine ? t('readyBy', { time: clock.clock(x.due_at) }) : say.free, time: clock.day(x.due_at, now), icon: 'job', tone: x.mine ? 'brand' : 'warn', path: at(x), ...pic(x) }));
   return { board: { title: say.turnovers, path: '/staff/turnovers', lead, rows: rows.slice(0, 3), nothing: say.noTurnovers }, live };
 }
 
