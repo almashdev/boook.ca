@@ -1,0 +1,16 @@
+name: widget-shots
+# The Home and Lock Screen widgets, the Lock Screen card, the Dynamic Island and the icon menu of the app on the iPhone
+# Simulator, with made-up stays (REQ-120). The shared workflow in almashdev/almash does the work. Pictures: branch app-shots,
+# folder <run id>/widgets. Run by hand only:  gh workflow run widget-shots.yml --ref <branch>. No secret is used.
+on:
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  widgets:
+    uses: almashdev/almash/.github/workflows/native-shots.yml@main
+    with:
+      app_dir: apps/boook-native
+      scheme: boook
+      runner: macos-26
+      screens: '[]'
+      site: apps/boook-native/scripts/sim-site.mjs
