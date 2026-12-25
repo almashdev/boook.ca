@@ -51,6 +51,9 @@ export function visitOrigin(): Record<string, string> {
   } catch { return {} }
 }
 
+/** The answer takes the form's place and the page gets shorter: this ref keeps the answer on the screen. */
+export const toView = (el: HTMLElement | null) => { el?.scrollIntoView({ block: "center" }) }
+
 /** Posts one of the public forms with a fresh bot check answer. Returns the server's own words on a refusal. */
 export async function sendForm(body: Record<string, unknown>): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
   const turnstile = await botToken(typeof body.form === "string" ? body.form : "form")

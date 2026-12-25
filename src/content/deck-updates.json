@@ -134,6 +134,19 @@
       "Guides: who may drive a boat or a jet ski in Ontario, and Toronto's rules for short-term rentals. Both name their sources and the day they were checked.",
       "Owners: the owners page is for small stays, with the fee and the income calculator. Boats, jet skis, cars and chauffeurs are posted for free.",
       "Gone: tickets, clubs, events, large homes and management pages. Old links go to the nearest page. No data was deleted."
+      ]
+    },
+    {
+    "id": "2026-12-25-pages",
+    "title": "Complete listing pages (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "Every page of something to rent answers the same questions, on the site and in the phone app. Full list: docs/changes/0154-full-pages.md.",
+    "points": [
+      "Visitors: a business page has large photos, the price with the day and place we saw it, a month calendar, who you rent from, the details, how booking works in three steps, and others nearby.",
+      "Visitors: a business with several things to rent shows a price, photos and a calendar for each one.",
+      "Our own listings: who you rent from, how booking works, small photos to choose from, and in the app a calendar on the page.",
+      "People who list: the page says how complete it is and what to add. New fields for check-in and check-out times, the season, the shortest stay and house rules. Days are closed by pressing them in a...",
+      "What we do not know is said in plain words. Nothing is guessed."
     ]
   }
 ]

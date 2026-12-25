@@ -1026,6 +1026,7 @@ export interface Functions {
   stock_todo: { p_id: unknown };
   supply_ajar_sync: { p: unknown };
   supply_answer: { p_session: unknown; p_ask: unknown; p_yes: unknown; p_note: unknown };
+  supply_answers: { p_business: unknown };
   supply_ask_mail: { p_ask: unknown; p_open?: unknown };
   supply_business_save: { p_session: unknown; p: unknown };
   supply_car_answer: { p_id: unknown; p_state: unknown; p_refused?: unknown };
@@ -1035,7 +1036,9 @@ export interface Functions {
   supply_claim_ask: { p_slug: unknown; p_email: unknown; p_why: unknown; p_rate_key: unknown };
   supply_claim_use: { p_token: unknown; p_via?: unknown };
   supply_claim_view: { p_token: unknown };
+  supply_complete: { i: unknown; b: unknown };
   supply_counts: {  };
+  supply_details: { p: unknown; p_kind: unknown };
   supply_direct: { b: unknown };
   supply_feed: { p_cursor?: unknown };
   supply_files_gone: { p_done?: unknown };
@@ -1044,6 +1047,7 @@ export interface Functions {
   supply_host: { p: unknown };
   supply_import: { p: unknown };
   supply_import_done: { p_release: unknown; p_regions: unknown };
+  supply_in_season: { p_details: unknown; p_first: unknown; p_last: unknown };
   supply_invite_cap: {  };
   supply_invite_undo: { p_business: unknown };
   supply_invites_take: { p_limit?: unknown };

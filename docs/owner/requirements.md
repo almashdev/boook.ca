@@ -418,8 +418,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-122 Every listing page is complete (platform REQ-122)
 - Status: in progress
-- Proof: added with the work
-- Test: added with the work
+- Proof: src/app/(site)/find/b/[slug]/page.tsx, src/app/(site)/book/[slug]/page.tsx, apps/boook-native/src/screens/Flows/FlowsBookDetail.tsx, db/migrations/0154_full_pages.sql, docs/changes/0154-full-pages.md; done when live
+- Test: db/tests/67_full_pages.sql, src/features/supply/page-words.test.ts, tests/smoke/run.ts (local)
 - Asked: Dec 25 2026, 02:58Z
 - Owner: "Boook and ajar need pricing, calendar, info about the person, photos, details, everything. Make it more complete and build it more like CarmaCars"
 - Rule: a listing page shows the price, a live calendar, who you rent from, photos and the details, like a CarmaCars car page. What is not known is said plainly ("Ask for the price"), never guessed.

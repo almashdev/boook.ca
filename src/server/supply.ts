@@ -10,9 +10,9 @@ import { cached } from './page-cache';
 // Local businesses and people's own listings (REQ-119, mig 0120): public reads, the emails of each moment and the jobs.
 export interface Card { id: string; slug: string; kind: PublicKind; title: string; business: string; style: string; town: string | null; region: string; price_cents: number | null; price_unit: string | null; offers: string[]; /** what its own website states: factLines() of the kit writes them */ facts: Facts; photo: string | null; claimed: boolean; url: string | null }
 export interface Found { total: number; items: Card[]; town: string | null; pages?: number }
-export interface PageItem extends Card { description: string | null; capacity: number | null; price_seen_at: string | null; from_site: boolean; photos: string[]; single: boolean; taken: Array<[string, string]> }
+export interface PageItem extends Card { description: string | null; capacity: number | null; price_seen_at: string | null; from_site: boolean; photos: string[]; single: boolean; /** its owner keeps its calendar here; false: we do not know its free days */ calendar: boolean; /** what its owner states about this one: facts, and the house rules */ details: Facts & { rules?: string }; taken: Array<[string, string]> }
 export interface BusinessPage { id: string; slug: string; name: string; style: string; kinds: Kind[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; website: string | null; offers: string[]; facts: Facts; about: string | null;
-  claimed: boolean; /** a request reaches them by itself; if not, our team contacts them */ direct: boolean; phone: string | null; rich: boolean; checked_at: string | null; updated_at: string; from_map: boolean; items: PageItem[] }
+  claimed: boolean; /** a request reaches them by itself; if not, our team contacts them */ direct: boolean; phone: string | null; rich: boolean; checked_at: string | null; updated_at: string; from_map: boolean; /** when we listed it */ since: string; claimed_at: string | null; answer_hours: number; /** the middle time to its last answers, from three on */ answers: { n: number; hours: number } | null; items: PageItem[] }
 
 /** The middle of the area most visitors look in. */
 export const NEAR = { lat: 43.7, lng: -79.4 };
@@ -23,6 +23,12 @@ export const businessPage = (slug: string): Promise<BusinessPage | null> => (/^[
 export interface PriceRange { unit: string; n: number; low: number; high: number }
 /** The price range of a kind in a place, from the listings that show a price: [] with fewer than three (0156). */
 export const findPrices = (kind: PublicKind, region?: string, town?: string): Promise<PriceRange[]> => cached(`supply-prices:${kind}:${region ?? ''}:${town ?? ''}`, () => rpc<PriceRange[]>('supply_prices', { p_kind: kind, p_region: region ?? null, p_town: town ?? null })).catch(() => []);
+/** Others of the same kind near a business: by distance, or in its town when we have no point for it. */
+export async function nearBusiness(b: BusinessPage): Promise<Card[]> {
+  const where = b.lat === null || b.lng === null ? { region: b.region, ...(b.town_slug ? { town: b.town_slug } : {}) } : { lat: Number(b.lat), lng: Number(b.lng) };
+  const r = await findList({ kind: b.items[0]!.kind, ...where, size: 7 }).catch(() => null);
+  return r?.items.filter((c) => c.slug !== b.slug).slice(0, 6) ?? [];
+}
 export const supplyPages = (): Promise<Array<{ path: string; lastmod: string }>> => cached('supply-sitemap', () => rpc('supply_sitemap'));
 
 /** One page of the feed Ajar reads (kit supply): addresses made absolute. */
@@ -148,13 +154,16 @@ export async function sendCars(): Promise<void> {
 }
 export const priceOf = (dollarsText: string): number | null => { const n = Number(dollarsText.replace(/[$,\s]/g, '')); return dollarsText.trim() && Number.isFinite(n) ? Math.round(n * 100) : null; };
 
+/** The fields of the details form (app.supply_details turns them into facts). */
+const DETAILS = ['checkin', 'checkout', 'min', 'season_from', 'season_to', 'rules'];
 export const uuid = (v: string): string => (/^[0-9a-f-]{36}$/.test(v) ? v : '00000000-0000-0000-0000-000000000000');
-/** Saves a person's listing, from the site's form or the app's: the words to show when the price cannot be read, else what was saved. */
-export async function saveItem(session: string, s: (k: string) => string, on: (k: string) => boolean): Promise<{ id: string; new: boolean } | string> {
+/** Saves a person's listing, from the site's form or the app's: the words to show when the price cannot be read, else what was saved. A form without the `rules` field keeps the saved details. */
+export async function saveItem(session: string, s: (k: string) => string, on: (k: string) => boolean, details: boolean): Promise<{ id: string; new: boolean } | string> {
   const n = Number(s('capacity')), raw = s('price'), price = priceOf(raw);
   if (raw && price === null) return 'Type the price as a number, for example 120.';
   return rpc<{ id: string; new: boolean }>('supply_item_save', { p_session: session, p: { ...(s('id') ? { id: uuid(s('id')) } : {}), ...(s('business_id') ? { business_id: uuid(s('business_id')) } : {}), business: s('business'), website: s('website'), kind: s('kind'), town: s('town'), region: s('region'),
-    title: s('title'), description: s('description'), price_cents: price, price_unit: s('price_unit'), capacity: Number.isInteger(n) && n > 0 ? n : null, single: on('single'), share_ok: on('share_ok') } });
+    title: s('title'), description: s('description'), price_cents: price, price_unit: s('price_unit'), capacity: Number.isInteger(n) && n > 0 ? n : null, single: on('single'), share_ok: on('share_ok'),
+    ...(details ? { details: Object.fromEntries(DETAILS.map((k) => [k, s(k)])) } : {}) } });
 }
 /** A business answers a request, and the visitor is told when it is a yes. */
 export async function answerAsk(session: string, ask: string, yes: boolean, note: string): Promise<void> {

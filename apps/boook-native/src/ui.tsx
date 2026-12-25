@@ -117,16 +117,37 @@ export function Field({ label, error, style, ...p }: TextInputProps & { label: s
 }
 
 /** A screen of content. It scrolls, keeps the field being typed in above the keyboard, and is centred on wide screens. */
-export function Screen({ children, scroll = true, pad = true, onRefresh }: { children: ReactNode; scroll?: boolean; pad?: boolean; onRefresh?: () => unknown }) {
+/** What the bar at the foot of a page asks for: the price, the dates chosen, and a button that goes to the form. */
+export type AskBar = { title: string; sub: string; label: string };
+const Spot = createContext<(y: number) => void>(() => {});
+/** Marks where the form of the page starts. It must be a direct child of the Screen. */
+export function AskSpot({ children }: { children: ReactNode }) {
+  const mark = useContext(Spot);
+  return <View onLayout={(e) => mark(e.nativeEvent.layout.y)} style={{ gap: space.m }}>{children}</View>;
+}
+export function Screen({ children, scroll = true, pad = true, onRefresh, ask }: { children: ReactNode; scroll?: boolean; pad?: boolean; onRefresh?: () => unknown; ask?: AskBar }) {
   const { c } = useTheme();
   const { max } = useWide();
   const [busy, refresh] = useRefresh(onRefresh);
   const box = useRef<ScrollViewInstance>(null); const keep = useKeepPlace((y) => box.current?.scrollTo({ y, animated: false }));
+  const [spot, setSpot] = useState(0), [near, setNear] = useState(false);
   const inner = { padding: pad ? space.l : 0, gap: space.m };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, inner]}>{children}</View>;
-  return (
-    <ScrollView ref={box} {...keep} scrollEventThrottle={64} style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[inner, { paddingBottom: space.xxl }, capped(max)]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
+  const page = (
+    <ScrollView ref={box} {...keep} onScroll={(e) => { keep.onScroll(e); if (ask) setNear(e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height * 0.7 > spot); }} scrollEventThrottle={64} style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[inner, { paddingBottom: space.xxl }, capped(max)]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
       refreshControl={onRefresh ? <RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.text2} /> : undefined}>{children}</ScrollView>
+  );
+  if (!ask) return page;
+  return (
+    <Spot.Provider value={setSpot}>
+      <View style={{ flex: 1 }}>{page}
+        {near ? null : (
+          <View testID="ask-bar" style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
+            <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{nice(ask.title)}</Text><Text numberOfLines={1} style={{ color: c.text2, fontSize: type.small }}>{nice(ask.sub)}</Text></View>
+            <Button kind="accent" title={ask.label} onPress={() => { box.current?.scrollTo({ y: Math.max(0, spot - space.m), animated: true }); }} />
+          </View>)}
+      </View>
+    </Spot.Provider>
   );
 }
 function useRefresh(fn?: () => unknown): [boolean, () => void] {

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Constants from 'expo-constants';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { createClient, query, type Answer } from '@almash/kit/native-app/api-core';
-import type { Act, Doc, Val } from '../../../../../src/server/mobile/staff/doc.ts';
-import { Button, Enter, H1, Note, P, Screen, Skeleton } from '../../ui';
+import type { Act, Block, Doc, Val } from '../../../../../src/server/mobile/staff/doc.ts';
+import { AskSpot, Button, Enter, H1, Note, P, Screen, Skeleton } from '../../ui';
 import { getToken, goNext, signIn } from '../../session';
 import { goto } from '../../nav/router';
 import { BlockView, type Files, type Run } from '../Staff/StaffBlocks';
@@ -36,6 +36,8 @@ export function FlowsListing({ path }: { path: string }) {
   const nav = useNavigation(), shown = useIsFocused();
   const open = useCallback((href: string) => goto(nav as unknown as Parameters<typeof goto>[0], href), [nav]);
   const [doc, setDoc] = useState<Doc | null>(null), [err, setErr] = useState<{ text: string; code: string } | null>(null), [notice, setNotice] = useState<string | null>(null);
+  // the answer to a form stands under that form, where the person looks
+  const [at, setAt] = useState<string | null>(null);
   const load = useCallback(async () => {
     const r = await client.get<Doc>(`/listings/screen${query({ path })}`);
     if (r.ok) { setDoc(r.data); setErr(null); } else setErr({ text: r.error, code: r.code });
@@ -46,10 +48,10 @@ export function FlowsListing({ path }: { path: string }) {
   const run: Run = useMemo(() => ({
     ...files, open, refresh: () => { load(); },
     act: async (a: Act, v: Record<string, Val>) => {
-      const { do: what, p } = bodyFor(a, v); setNotice(null);
+      const { do: what, p } = bodyFor(a, v); setNotice(null); setAt(null);
       if (what.startsWith('form:')) {
         const id = what.slice(5), r = await flows.send(id as FormId, { ...p, guests: Number(p.guests) || undefined, check_out: p.check_out || p.check_in || undefined, path });
-        if (r.ok) setNotice(SENT[id] ?? 'Sent.');
+        if (r.ok) { setNotice(SENT[id] ?? 'Sent.'); setAt(a.do); }
         return r.ok ? null : r.error;
       }
       if (what.startsWith('claim:')) {
@@ -70,13 +72,17 @@ export function FlowsListing({ path }: { path: string }) {
     <Screen>{!err ? <Skeleton lines={6} /> : err.code === 'auth'
       ? <><H1>Your listings</H1><P>Sign in with your email to see them.</P><Button title="Sign in" onPress={() => { goNext(path); open('/account'); }} /><Button kind="quiet" title="Post a listing" onPress={() => open('/post-a-listing')} /></>
       : <><Note kind="bad">{err.text}</Note><Button title="Try again" onPress={load} /></>}</Screen>);
+  const has = (b: Block, what: string): boolean => (b.t === 'form' ? b.act.do === what : b.t === 'card' && b.body.some((x) => has(x, what)));
   return (
-    <Screen>
+    <Screen ask={doc.ask}>
       <Enter><H1>{doc.title}</H1></Enter>
       {doc.lead ? <P quiet>{doc.lead}</P> : null}
       {err ? <Note kind="warn">{err.text}</Note> : null}
-      {notice ? <Note kind="ok">{notice}</Note> : null}
-      {doc.blocks.map((b, i) => <BlockView key={`${doc.path}-${i}`} b={b} run={run} />)}
+      {notice && !at ? <Note kind="ok">{notice}</Note> : null}
+      {doc.blocks.map((b, i) => {
+        const block = <BlockView key={`${doc.path}-${i}`} b={b} run={run} />, said = notice && at && has(b, at) ? <Note key={`said-${i}`} kind="ok">{notice}</Note> : null;
+        return doc.ask && has(b, doc.ask.form) ? <AskSpot key={`${doc.path}-${i}`}>{block}{said}</AskSpot> : said ? [block, said] : block;
+      })}
     </Screen>
   );
 }

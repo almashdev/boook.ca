@@ -1,13 +1,12 @@
-import { torontoToday } from './logic';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Card, Field, H2, Note, P, success, useTheme } from '../../ui';
 import { space, type } from '../../theme';
 import type { Quote, Sent } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
-import { DateField, Fact, Pills, Tick } from './parts';
+import { RangeDays, Fact, Pills, Tick } from './parts';
 import { DatesOpen } from './DatesOpen';
-import { HEARD, addNightsTo, dayRange, dollars, estimateCents, nightsBetween, nightsOverlap, plural, requestMissing, signed, stillNeeded, unitLabel } from './logic';
+import { HEARD, addNightsTo, dollars, estimateCents, nightsBetween, nightsOverlap, plural, requestMissing, signed, stillNeeded, unitLabel } from './logic';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import type { Card as PlaceCard, PriceUnit } from '../../api-flows';
 
@@ -25,7 +24,6 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
   const [sent, setSent] = useState<Sent | null>(null);
   const [quote, setQuote] = useState<{ key: string; q: Quote } | null>(null);
   const [quoteNote, setQuoteNote] = useState('');
-  const today = torontoToday();
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const nights = nightsBetween(f.check_in, f.check_out);
   const total = estimateCents(listing.price_cents, listing.price_unit, nights, f.guests);
@@ -64,12 +62,9 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
 
   return (
     <View style={{ gap: space.m }}>
-      <View style={{ flexDirection: 'row', gap: space.m }}>
-        <DateField label="Check-in" value={f.check_in} min={today} taken={listing.taken} onChange={(d) => setF((x) => ({ ...x, check_in: d, check_out: x.check_out <= d ? '' : x.check_out }))} />
-        <DateField label="Check-out" value={f.check_out} min={f.check_in || today} taken={listing.taken} onChange={(d) => set('check_out', d)} />
-      </View>
+      <Card><RangeDays key={`${dateFrom}|${dateTo}`} label="Free and taken nights" from={f.check_in} to={f.check_out} taken={listing.taken} onChange={(check_in, check_out) => setF((x) => ({ ...x, check_in, check_out }))} /></Card>
       <Field label={`Guests (up to ${listing.max_guests})`} value={String(f.guests)} keyboardType="number-pad" inputMode="numeric" onChangeText={(t) => set('guests', Math.max(1, Number(t.replace(/\D/g, '')) || 1))} />
-      {nights > 0 ? <P quiet>{`${dayRange(f.check_in, f.check_out)}, ${plural(nights, 'night')}.`}</P> : null}
+      {nights > 0 ? <P quiet>{`${plural(nights, 'night')}.`}</P> : null}
       {nights > 0 && nights < least ? <Note kind="warn">{`This place takes stays of ${least} nights or more.`}</Note> : null}
       {taken && !listing.is_sample ? <DatesOpen slug={listing.slug} from={f.check_in} to={f.check_out} open={priced?.open ?? []} onPick={(o) => setF((x) => ({ ...x, check_in: o.from, check_out: o.to }))} /> : null}
       {quoteNote ? <Note kind="bad">{quoteNote}</Note> : null}

@@ -29,3 +29,13 @@ test('cards that follow each other share a row on a tablet; the rest keeps the f
   const card = (title: string) => ({ t: 'card' as const, title, body: [] }), text = { t: 'text' as const, text: 'x' };
   assert.deepEqual(rowsFor([text, card('a'), card('b'), text, card('c')]).map((r) => r.map((b) => ('title' in b ? b.title : b.t))), [['text'], ['a', 'b'], ['text'], ['c']]);
 });
+test('a range of days: a stay needs both days, a taken day is refused, the last day of a rental counts', () => {
+  const f = { name: 'a', label: 'Days', kind: 'range' as const, required: true, to: 'b', by: 'x', taken: { i: [['2027-02-10', '2027-02-12']] as Array<[string, string]> } };
+  assert.equal(firstError([f], { a: '', b: '', x: 'i' }), 'Days: this is needed.');
+  assert.equal(firstError([f], { a: '2027-02-08', b: '', x: 'i' }), 'Press your check-out day too.');
+  assert.equal(firstError([f], { a: '2027-02-08', b: '2027-02-10', x: 'i' }), null);
+  assert.match(firstError([f], { a: '2027-02-08', b: '2027-02-11', x: 'i' })!, /taken/);
+  assert.match(firstError([{ ...f, days: true }], { a: '2027-02-10', b: '', x: 'i' })!, /taken/);
+  assert.equal(firstError([{ ...f, days: true }], { a: '2027-02-12', b: '', x: 'i' }), null);
+  assert.equal(firstError([f], { a: '2027-02-08', b: '2027-02-11', x: 'other' }), null);
+});

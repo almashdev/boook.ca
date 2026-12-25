@@ -120,10 +120,12 @@ sort: 10
 
 1. Open **Your listings** in your account and press **Add a listing**. It is free. We check each new listing and email you when it is on the site.
 2. Add photos under **Add photos (JPG or PNG, up to 12 MB each)** and press **Add these photos**. Listings with photos and a price get the most requests.
-3. Under **Days that are taken**, pick the days and press **Close these days**. Press **Free these days** to open them again.
-4. We email you each request. Press **Yes, we can do it** to see the person's name, phone and email, or **No, not these dates**. They pay you directly.
-5. If you do not answer in time, we ask a similar listing nearby. A late yes still counts while nobody else has said yes.
-6. **Hide it for now** takes a listing off the site until you press **Put it back on the site**.
+3. A line says how complete your page is and what to add next. Fill in the price, how many people, the check-in and check-out times, the season, the shortest stay or booking and **House rules (optional)**, then press **Save**.
+4. Write **About you or the business** under **Business name, website and description**.
+5. Under **Days that are taken**, press the first and the last day in the calendar, then **Close these days**. Press **Free these days** to open them again. Visitors see these days in the calendar of your page and cannot ask for them.
+6. We email you each request. Press **Yes, we can do it** to see the person's name, phone and email, or **No, not these dates**. They pay you directly.
+7. If you do not answer in time, we ask a similar listing nearby. A late yes still counts while nobody else has said yes.
+8. **Hide it for now** takes a listing off the site until you press **Put it back on the site**.
 
 > Tip: A car goes to our car rental partner. Their team contacts you to approve it.
 

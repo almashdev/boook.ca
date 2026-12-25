@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { SaidOnce } from '@almash/kit/ui/said';
-import { box, field, Frame, gold, Notes, plain, statusWord, type MyBusiness, type MyRequest } from '@/features/supply/account';
+import { box, field, Frame, gold, Notes, PageFull, plain, statusWord, type MyBusiness, type MyRequest } from '@/features/supply/account';
 import { placeText, priceText } from '@/features/supply/words';
+import { dayRange } from '@/lib/dates';
 import { rpc } from '@/lib/db/repo';
 import { businessSaveMine, requestAnswer } from '@/server/actions/supply';
 import { requireGuest } from '@/server/guest';
@@ -14,7 +15,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
   const [m, sp] = await Promise.all([rpc<{ businesses: MyBusiness[]; requests: MyRequest[] }>('supply_mine', { p_session: g.session }), searchParams]);
   const open = m.requests.filter((r) => r.open), old = m.requests.filter((r) => !r.open);
   const ANSWER: Record<string, string> = { yes: 'You said yes', no: 'You said no', late: 'No answer in time', taken: 'Someone else took it' };
-  const line = (r: MyRequest) => `${r.from}${r.to !== r.from ? ` to ${r.to}` : ''}${r.guests ? `, ${r.guests} ${r.guests === 1 ? 'person' : 'people'}` : ''}`;
+  const line = (r: MyRequest) => `${dayRange(r.from, r.to)}${r.guests ? `, ${r.guests} ${r.guests === 1 ? 'person' : 'people'}` : ''}`;
   return (<Frame>
     <p className="text-sm mb-2"><Link href="/account" className="underline">Your account</Link> / Listings</p>
     <div className="flex flex-wrap items-end justify-between gap-3 mb-6"><h1 className="text-3xl font-bold">Your listings</h1><Link href="/account/listings/new" className={gold}>Add a listing</Link></div>
@@ -35,12 +36,12 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
     {m.businesses.length === 0 && <p className="bg-white border border-dashed border-gray-300 p-5 text-gray-600">You have no listing yet. <Link href="/account/listings/new" className="underline">Add your first one</Link>: it is free.</p>}
     {m.businesses.map((b) => (
       <section key={b.id} className={`${box} mb-6`}><h2 className="text-xl font-semibold [overflow-wrap:anywhere]">{b.name}</h2><p className="text-sm text-gray-600 mb-4">{placeText(b.town, b.region)}{b.status === 'listed' && b.items.some((i) => i.status === 'live' && i.kind !== 'car') && <>. <Link href={`/find/b/${b.slug}`} className="underline">See the page</Link></>}</p>
-        <ul className="divide-y divide-gray-200 border-y border-gray-200 mb-4">{b.items.map((i) => (<li key={i.id} className="py-3 flex flex-wrap items-center justify-between gap-3"><div><p className="font-medium">{i.title}</p><p className="text-sm text-gray-600">{[statusWord(i.status, i.kind, i.partner), priceText(i.price_cents, i.price_unit) ?? 'No price yet', `${i.photos.length} photo${i.photos.length === 1 ? '' : 's'}`].join(', ')}</p></div><Link href={`/account/listings/${i.id}`} className={plain}>Edit, photos and calendar</Link></li>))}</ul>
-        <details><summary className="cursor-pointer font-medium">Business name, website and description</summary>
+        <ul className="divide-y divide-gray-200 border-y border-gray-200 mb-4">{b.items.map((i) => (<li key={i.id} className="py-3 flex flex-wrap items-center justify-between gap-3"><div><p className="font-medium">{i.title}</p><p className="text-sm text-gray-600">{[statusWord(i.status, i.kind, i.partner), priceText(i.price_cents, i.price_unit) ?? 'No price yet', `${i.photos.length} photo${i.photos.length === 1 ? '' : 's'}`].join(', ')}</p><PageFull i={i} business={b.id} short /></div><Link href={`/account/listings/${i.id}`} className={plain}>Edit, photos and calendar</Link></li>))}</ul>
+        <details id={`about-${b.id}`} open={!b.about} className="scroll-mt-24"><summary className="cursor-pointer font-medium py-2">Business name, website and description</summary>
           <form action={businessSaveMine} className="grid gap-3 mt-3"><input type="hidden" name="id" value={b.id} />
             <label className="text-sm font-medium">Name<input name="name" required maxLength={160} defaultValue={b.name} className={field} /></label>
             <label className="text-sm font-medium">Website (optional)<input name="website" type="url" defaultValue={b.website ?? ''} placeholder="https://" className={field} /></label>
-            <label className="text-sm font-medium">About the business<textarea name="about" rows={5} maxLength={4000} defaultValue={b.about ?? ''} className={field} /></label>
+            <label className="text-sm font-medium">About you or the business<textarea name="about" rows={5} maxLength={4000} defaultValue={b.about ?? ''} className={field} /></label>
             <div><button className={plain}>Save</button></div></form></details>
       </section>))}
   </Frame>);

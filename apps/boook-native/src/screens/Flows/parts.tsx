@@ -1,6 +1,6 @@
 import { torontoToday } from './logic';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { PanResponder, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
 import { openOutside } from '../../links';
 import { nice } from '../../words';
@@ -8,7 +8,7 @@ import type { Answer } from '@almash/kit/native-app/api-core';
 import { Button, Card, H2, Note, P, Pressy, Screen, Sheet, Skeleton, useTheme } from '../../ui';
 import { HIT, radius, space, type } from '../../theme';
 import type { Stroke } from '../../api-flows';
-import { calendarDay, dayPickable, monthGrid, monthTitle } from './logic';
+import { calendarDay, dayPickable, dayRange, monthGrid, monthTitle } from './logic';
 
 /** Loads one answer and keeps it; `load()` runs it again (pull to refresh, Try again). */
 export function useLoad<T>(fetcher: () => Promise<Answer<T>>, deps: unknown[] = []) {
@@ -104,14 +104,50 @@ export function LineButtons({ phone }: { phone: string | null }) {
 /** A form in a sheet that scrolls and moves with the keyboard (the site's pop-up form). */
 export const FormModal = Sheet;
 
+/** One month of days with arrows to the next: the one calendar grid of the app. Taken days have a line through them; without `onDay` it is only to look at. */
+export function MonthDays({ label, from, to = '', min, taken = [], onDay }: { label: string; from: string; to?: string; min?: string; taken?: Array<[string, string]>; onDay?: (d: string) => void }) {
+  const { c } = useTheme();
+  const start = from || min || torontoToday(), least = min ?? '0000-01-01';
+  const [ym, setYm] = useState<[number, number]>([+start.slice(0, 4), +start.slice(5, 7) - 1]);
+  const move = (d: number) => setYm(([y, m]) => { const n = m + d; return n < 0 ? [y - 1, 11] : n > 11 ? [y + 1, 0] : [y, n]; });
+  const first = !!min && `${ym[0]}-${String(ym[1] + 1).padStart(2, '0')}` <= min.slice(0, 7);
+  const arrow = (d: number, words: string, sign: string, off = false) => (off ? <View style={{ width: HIT, height: HIT }} /> : <Pressy onPress={() => move(d)} label={words}><Text style={{ color: c.ink, fontSize: 24, minWidth: HIT, minHeight: HIT, lineHeight: HIT, textAlign: 'center' }}>{sign}</Text></Pressy>);
+  return (
+    <View accessibilityLabel={label} style={{ width: '100%', maxWidth: 440, alignSelf: 'center' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        {arrow(-1, 'Previous month', '‹', first)}
+        <Text accessibilityLiveRegion="polite" style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{monthTitle(ym[0], ym[1])}</Text>
+        {arrow(1, 'Next month', '›')}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <Text key={i} style={{ width: '14.28%', textAlign: 'center', color: c.text2, fontSize: type.small }}>{d}</Text>)}
+        {monthGrid(ym[0], ym[1]).map((d, i) => {
+          if (!d) return <View key={i} style={{ width: '14.28%' }} />;
+          const ok = dayPickable(d, least), gone = ok && !dayPickable(d, least, taken), edge = d === from || d === to, mid = !!from && !!to && d > from && d < to;
+          const words = <View style={{ width: '100%', height: HIT, alignItems: 'center', justifyContent: 'center', backgroundColor: edge ? c.ink : mid ? c.surface : 'transparent' }}>
+            <Text style={{ color: edge ? c.onInk : ok && !gone ? c.text : c.text2, opacity: ok ? 1 : 0.4, fontSize: 15, fontWeight: edge ? '700' : '400', textDecorationLine: gone ? 'line-through' : 'none' }}>{+d.slice(8)}</Text></View>;
+          const name = `${calendarDay(d)}${gone ? ', taken' : ''}`;
+          return onDay ? <Pressable key={i} accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ disabled: !ok, selected: edge || mid }} disabled={!ok} onPress={() => onDay(d)} style={{ width: '14.28%' }}>{words}</Pressable>
+            : <View key={i} accessible accessibilityLabel={name} style={{ width: '14.28%' }}>{words}</View>;
+        })}
+      </View>
+      {taken.length ? <Text style={{ color: c.text2, fontSize: type.small, marginTop: space.xs }}>Days with a line through them are taken.</Text> : null}
+    </View>
+  );
+}
+/** The live calendar of something to rent: press the first day, then the last. `days`: whole days, so one day is enough. */
+export function RangeDays({ label, from, to, taken, days = false, onChange }: { label: string; from: string; to: string; taken?: Array<[string, string]>; days?: boolean; onChange: (from: string, to: string) => void }) {
+  return (
+    <View style={{ gap: space.xs }}>
+      <MonthDays label={label} from={from} to={to} min={torontoToday()} taken={taken} onDay={(d) => { if (!from || to || d <= from) onChange(d, ''); else onChange(from, d); }} />
+      <P>{from && to ? `${dayRange(from, to)}.` : from ? `${dayRange(from, from)}. ${days ? 'For more days, press the last one.' : 'Now press your check-out day.'}` : days ? 'Press the day you want.' : 'Press your check-in day.'}</P>
+    </View>
+  );
+}
 /** A date field: shows the day and opens a month grid (taken nights are greyed out). */
 export function DateField({ label, value, min, taken, onChange }: { label: string; value: string; min?: string; taken?: Array<[string, string]>; onChange: (d: string) => void }) {
   const { c } = useTheme();
-  const start = value || min || torontoToday();
   const [open, setOpen] = useState(false);
-  const [ym, setYm] = useState<[number, number]>([+start.slice(0, 4), +start.slice(5, 7) - 1]);
-  const cells = monthGrid(ym[0], ym[1]);
-  const move = (d: number) => setYm(([y, m]) => { const n = m + d; return n < 0 ? [y - 1, 11] : n > 11 ? [y + 1, 0] : [y, n]; });
   return (
     <View style={{ flex: 1, gap: space.xs }}>
       <Text style={{ color: c.text2, fontSize: type.small }}>{label}</Text>
@@ -119,31 +155,19 @@ export function DateField({ label, value, min, taken, onChange }: { label: strin
         <Text style={{ color: value ? c.text : c.text2, fontSize: 15 }}>{value ? calendarDay(value) : 'Pick a date'}</Text>
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressy onPress={() => move(-1)} label="Previous month"><Text style={{ color: c.ink, fontSize: 24, minWidth: HIT, minHeight: HIT, lineHeight: HIT, textAlign: 'center' }}>‹</Text></Pressy>
-            <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{monthTitle(ym[0], ym[1])}</Text>
-            <Pressy onPress={() => move(1)} label="Next month"><Text style={{ color: c.ink, fontSize: 24, minWidth: HIT, minHeight: HIT, lineHeight: HIT, textAlign: 'center' }}>›</Text></Pressy>
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <Text key={i} style={{ width: '14.28%', textAlign: 'center', color: c.text2, fontSize: type.small }}>{d}</Text>)}
-            {cells.map((d, i) => {
-              const ok = d !== null && dayPickable(d, min ?? '0000-01-01'), gone = ok && !dayPickable(d, min ?? '0000-01-01', taken);
-              return (
-                <View key={i} style={{ width: '14.28%', alignItems: 'center' }}>
-                  {d ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`${calendarDay(d)}${gone ? ', taken' : ''}`} accessibilityState={{ disabled: !ok, selected: d === value }} disabled={!ok} onPress={() => { onChange(d); setOpen(false); }}
-                      style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', backgroundColor: d === value ? c.ink : 'transparent', borderRadius: HIT / 2 }}>
-                      <Text style={{ color: d === value ? c.onInk : ok ? c.text : c.text2, opacity: ok ? 1 : 0.4, fontSize: 15, textDecorationLine: gone ? 'line-through' : 'none' }}>{+d.slice(8)}</Text>
-                    </Pressable>) : null}
-                </View>);
-            })}
-          </View>
-          {taken?.length ? <Text style={{ color: c.text2, fontSize: type.small }}>Days with a line through them are taken.</Text> : null}
-          <Button title="Close" kind="quiet" onPress={() => setOpen(false)} />
+        <MonthDays label={label} from={value} min={min} taken={taken} onDay={(d) => { onChange(d); setOpen(false); }} />
+        <Button title="Close" kind="quiet" onPress={() => setOpen(false)} />
       </Sheet>
     </View>
   );
 }
+/** How booking works, one numbered step under the other. */
+export function StepList({ items }: { items: Array<[string, string]> }) {
+  const { c } = useTheme();
+  return <View style={{ gap: space.m }}>{items.map(([name, words], i) => <View key={name} style={{ flexDirection: 'row', gap: space.m }}><Text style={{ color: c.accentInk, fontSize: 20, fontWeight: '700', width: 22 }}>{i + 1}</Text><View style={{ flex: 1, gap: 2 }}><Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{name}</Text><P quiet>{words}</P></View></View>)}</View>;
+}
+/** Hands the page's link to the phone's share sheet. */
+export const ShareButton = ({ label, title, url }: { label: string; title: string; url: string }) => <Button kind="quiet" title={label} onPress={() => { Share.share({ message: `${title}: ${url}` }).catch(() => {}); }} />;
 
 /** Draw your signature with a finger or a pen. The strokes go to the server, which makes the PNG the database accepts. */
 export function SignaturePad({ value, onChange, label = 'Draw your signature' }: { value: Stroke[]; onChange: (s: Stroke[]) => void; label?: string }) {
