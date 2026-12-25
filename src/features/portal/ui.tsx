@@ -48,7 +48,7 @@ export const Badge = ({ children, tone = 'plain' }: { children: ReactNode; tone?
   <span className={`inline-block px-2 py-0.5 text-xs font-semibold whitespace-nowrap first-letter:uppercase ${tone === 'gold' ? 'bg-[var(--accent)] text-[var(--black)]' : tone === 'dark' ? 'bg-[var(--black)] text-[var(--white)]' : tone === 'warn' ? 'bg-[var(--destructive)] text-[var(--white)]' : 'bg-[var(--grey-100)] text-[var(--grey-800)]'}`}>{children}</span>
 );
 export const statusTone = (s: string): 'plain' | 'gold' | 'dark' | 'warn' => (s === 'requested' || s === 'new' ? 'gold' : s === 'confirmed' || s === 'won' || s === 'checked_in' ? 'dark' : s === 'offered' || s === 'accepted' ? 'gold' : s === 'needs_info' ? 'warn' : 'plain');
-export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ');
+export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ').replace(/\betransfer\b/, 'e-transfer');
 export const Empty = ({ children }: { children: ReactNode }) => <p className="not-last:mb-5 border border-dashed border-[var(--grey-300)] bg-[var(--bg)] p-6 text-center text-[var(--text-2)]">{children}</p>;
 // the same words on the server and in the browser (the reference platform's Release 46)
 export const when = (iso: string | null | undefined) => (iso ? dayClock(iso) : '');
