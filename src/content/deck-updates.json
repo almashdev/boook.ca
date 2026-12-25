@@ -149,6 +149,18 @@
     ]
   },
   {
+    "id": "2026-12-25-pay-again",
+    "title": "A card page opened again still takes the payment (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "A guest who comes back to the card page later can pay. Before, the page said that the payment was done.",
+    "points": [
+      "An old card page gets a new card form, and the old form is closed first, so a stay is paid once.",
+      "\"Done\" is said only when the money is in. While the bank is still working on it, the page says so.",
+      "A stay that was cancelled, changed or paid another way takes no money from an old card page.",
+      "When the card form does not load, one button loads it again, and staff hear of it."
+    ]
+  },
+  {
     "id": "2026-12-25-pages",
     "title": "Complete listing pages (2026-12-25)",
     "date": "2026-12-25",

@@ -3,6 +3,7 @@ import { airwallexAdapter, airwallexApi, cardRefusedAlert, cardSetupFromEnv, typ
 import { rpc } from '@/lib/db/repo';
 import { env, isProduction } from './env';
 import { queueMail } from './mail';
+import { readFresh } from '@/lib/card-open';
 
 // Card payments on Airwallex (REQ-064, owner: cards run on Airwallex, one joint Almash account).
 // Airwallex is on only with AIRWALLEX_CLIENT_ID and AIRWALLEX_API_KEY (AIRWALLEX_WEBHOOK_SECRET for the webhook);
@@ -22,7 +23,7 @@ export function airwallexOnly(): AirwallexAdapter | null {
     try {
       const s = cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), AIRWALLEX_CLIENT_ID: env('AIRWALLEX_CLIENT_ID'), AIRWALLEX_API_KEY: env('AIRWALLEX_API_KEY'),
         AIRWALLEX_WEBHOOK_SECRET: env('AIRWALLEX_WEBHOOK_SECRET'), AIRWALLEX_ENV: env('AIRWALLEX_ENV'), ALMASH_ENV: isProduction() ? 'production' : 'development' },
-      (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'BOOOK', brand: 'BOOOK', customerPrefix: 'BK', onRefused: refused }));
+      (c) => airwallexAdapter(airwallexApi(c, readFresh), { env: c.env, descriptor: 'BOOOK', brand: 'BOOOK', customerPrefix: 'BK', onRefused: refused }));
       g.__boookAirwallex = s.provider === 'airwallex' ? s : null;
     } catch { g.__boookAirwallex = null; }
   }
@@ -44,6 +45,14 @@ export async function startAirwallex(a: AirwallexAdapter, p: { payment_id: strin
 export async function airwallexFor(a: AirwallexAdapter, paymentId: string): Promise<Intent | null> {
   const ref = await rpc<string | null>('payment_ref_get', { p_payment: paymentId });
   return ref ? a.retrieveIntent(ref) : null;
+}
+
+/** The card form did not open in the guest's browser: staff are told, only while that payment can still be paid. */
+export async function cardTrouble(paymentId: string): Promise<void> {
+  const aw = airwallexOnly(), i = aw && await airwallexFor(aw, paymentId);
+  if (!i || i.metadata?.payment_id !== paymentId || (i.status !== 'requires_payment_method' && i.status !== 'requires_action')) return;
+  const reference = i.metadata.reference ?? null;
+  await refused({ key: reference ?? paymentId, reference, what: i.metadata.description ?? 'BOOOK payment', reason: "the card form did not load in the guest's browser" });
 }
 
 export { airwallexNotice, paymentEventOf } from '@/lib/card-money';

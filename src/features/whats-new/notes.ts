@@ -11,6 +11,13 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Everyone: a button your role may not use is no longer shown. Turnovers are started and finished by the crew and Operations.',
       'Guests can play the prize games in the app. Someone who books with an address we know under another name gets the links by email, not on the screen.'
     ] },
+  { release: 'p2026-12-25-pay', date: '2026-12-25', summary: 'A guest who comes back to the card page later can pay.',
+    items: [
+      'Guest support, Finance and Admins: a guest can open their card page again at any time and pay. Send them back to their offer when they ask how.',
+      'The page says that a payment is done only when the money is in. While the bank is still working on it, the page says so and asks the guest not to pay again.',
+      'A stay that is cancelled, changed or paid another way takes no money from an old card page.',
+      'When the card form does not load for a guest, Finance gets one To do and Admins get an email. Offer the guest e-Transfer.'
+    ] },
   { release: 'p2026-12-25i', date: '2026-12-25', summary: 'A local business with no picture of its own shows an example, marked as one.',
     items: [
       'Sales, Guest support, Operations and Admins: on the list, in Local businesses and in the app, a picture marked Example picture is not of that business. Say so when a caller asks. It goes away when the business adds a photo or its website has one.',
