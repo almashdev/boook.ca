@@ -55,7 +55,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (b.remove === true) { await rpc('supply_remove_use', { p_token: token }); return json({ ok: true, data: {} }); }
     if (b.again === true) { mailLater((await rpc<{ send: ClaimMail | null }>('biz_claim_again', { p: { token, rate_key: await visitorRate() } })).send); return json({ ok: true, data: { said: W.againDone } }); }
     if (b.stop === true) { await rpc('biz_claim_stop', { p_token: token }); return json({ ok: true, data: { said: W.stopped } }); }
-    // an app build from before the steps (0182) cannot show them
+    // an app build from before the steps (0184) cannot show them
     if (b.open !== true) return fail('refused', 'Update BOOOK to the newest build, or open the link in your browser.', 422);
     // the app keeps the secret of the steps in the address of the screen: for a day, the email opens them again
     const r = await rpc<{ check?: boolean; session?: string }>('biz_claim_enter', { p: { token, hours: 24 } });

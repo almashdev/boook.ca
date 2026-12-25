@@ -133,7 +133,7 @@ export const JOBS: readonly Job[] = [
   // local businesses (0120): ask the next one when nobody answers, invitations, and Ajar members' listings
   { name: 'supply-chase', every: 5, run: () => chase() },
   { name: 'supply-invites', every: 5, run: () => invites() },
-  { name: 'supply-claims', every: 5, run: () => claimsDue() },   // reminders of unfinished claims (0182)
+  { name: 'supply-claims', every: 5, run: () => claimsDue() },   // reminders of unfinished claims (0184)
   { name: 'supply-photos', every: 30, run: () => purgePhotos() },
   { name: 'supply-ajar', every: 30, run: () => syncAjar() },
   { name: 'supply-cars', every: 5, run: () => sendCars() },

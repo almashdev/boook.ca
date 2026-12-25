@@ -90,7 +90,7 @@ export async function citySet(f: FormData) { return run(f, 'admin_do', 'city_set
 /** Local businesses (REQ-119): publish a posted listing or say what to change; hide, show, remove a business, or send it its link. */
 export async function supplyItem(f: FormData) { return run(f, 'staff_do', 'supply_item', { id: s(f, 'id'), do: s(f, 'do'), note: s(f, 'note') }, (r) => decidedMail(r)); }
 export async function supplyBusiness(f: FormData) { return run(f, 'staff_do', 'supply_business', { id: s(f, 'id'), do: s(f, 'do'), email: s(f, 'email'), note: s(f, 'note') }, (r) => linkMail(r)); }
-/** A claim of a business page: checked (the link goes out), refused, ended, or undone by an Admin (0182). */
+/** A claim of a business page: checked (the link goes out), refused, ended, or undone by an Admin (0184). */
 export async function supplyClaim(f: FormData) { return run(f, 'staff_do', 'supply_claim_do', { id: s(f, 'id'), do: s(f, 'do'), note: s(f, 'note') }, (r) => linkMail(r)); }
 export async function bugReport(f: FormData) { return run(f, 'staff_do', 'bug_report', { page: s(f, 'page'), body: s(f, 'body') }); }
 export async function bugReportSet(f: FormData) { return run(f, 'admin_do', 'bug_report_set', { id: s(f, 'id'), status: s(f, 'status'), note: s(f, 'note'), fixed_in: s(f, 'fixed_in') }); }

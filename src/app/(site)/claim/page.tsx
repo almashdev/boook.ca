@@ -9,7 +9,7 @@ import { businessPage } from '@/server/supply';
 
 export const metadata = { title: 'Claim your business', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
-// "Claim this business" (platform REQ-112): the address decides (0182), and everybody gets the same answer.
+// "Claim this business" (platform REQ-112): the address decides (0184), and everybody gets the same answer.
 export default async function ClaimStartPage({ searchParams }: { searchParams: Promise<{ b?: string }> }) {
   const b = await businessPage(String((await searchParams).b ?? '')), w = claimWords('BOOOK');
   if (!b) notFound();

@@ -1,4 +1,4 @@
-# 0182: a business claims its page (REQ-112)
+# 0184: a business claims its page (REQ-112)
 
 - **Claim this business** on every page without an owner, on the website and in the app, opens `/claim?b=`. The rules are in the kit (`claim`); this migration is its SQL template with BOOOK's hooks.
 - Proof: a one-time link to the address the business itself wrote on its own website, or to an address at the same domain. Anything else waits for a person, who calls the number on that website or reads a document. Free mail, internet provider and hosting domains never count as the same domain, and an address at a website inside another one (a path) does not either. The answer to the visitor is always the same.
@@ -18,7 +18,7 @@
 - A deleted account gives the page back as it was, and the claim can still be undone.
 - There is no code by phone: the shared line sends texts signed by a person, and most published numbers are landlines.
 
-Migration: db/migrations/0182_claim_business.sql (0183 publishes the guides). Test: db/tests/99_supply_claim.sql, src/server/mobile/listings-doc.test.ts, tests/smoke/run.ts. Schema marker 0183. Rollback: the older site keeps working on this schema, except that its own claim button asks for a new link.
+Migration: db/migrations/0184_claim_business.sql (0185 publishes the guides). Test: db/tests/99_supply_claim.sql, src/server/mobile/listings-doc.test.ts, tests/smoke/run.ts. Schema marker 0185. Rollback: the older site keeps working on this schema, except that its own claim button asks for a new link.
 
 ## For businesses
 - Claim this business: a link by email, two short steps, and your requests are there.

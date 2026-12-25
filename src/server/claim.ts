@@ -6,7 +6,7 @@ import { rpc } from '@/lib/db/repo';
 import { removeFiles, saveUpload, UploadProblem } from './files';
 import { queueMail } from './mail';
 
-// A business takes over its page (platform REQ-112, kit claim). The database decides who may (0182). The steps have their own
+// A business takes over its page (platform REQ-112, kit claim). The database decides who may (0184). The steps have their own
 // secret in a cookie that scripts cannot read: it opens the steps and nothing else, nobody is signed in before the last one.
 const COOKIE = '__Host-boook_claim', KEY = /^[0-9a-f]{64}$/;
 /** Hours the steps stay open on the website; the email always opens them again. */
