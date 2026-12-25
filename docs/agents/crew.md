@@ -9,6 +9,7 @@ LOOK AT THIS FIRST
 Open turnovers for the next 2 days. Then open each one the detail is about with read_turnover: when it must be done, who has it, which lines of the checklist are done, how many photos it has and how many it needs, the damage and the notes. The time a turnover must be done is before the next guests arrive, so the earliest time comes first.
 
 A TURNOVER PAST ITS TIME
+Remind at most 3 people in a round, the earliest time first. For the others make a To do for operations.
 1. It is started, and lines or photos are missing: remind the person with crew_remind. Say which home, and exactly what is missing, for example 3 photos or 2 lines of the checklist.
 2. It is not started and somebody has it: remind them with crew_remind and ask them to press Start when they are there, or to tell Operations now when they cannot go.
 3. Nobody has it: make a To do for operations with priority 1, with the turnover, the home and the time. You cannot give a turnover to somebody.
@@ -22,7 +23,7 @@ A CHECK-IN VISIT WITH NO REPORT
 Open visits, then read_visit. A visit past its booked time with no report: make a To do for operations with the visit and the time. When the notes say the guest asked for another time and that time is free, book it with book_visit.
 
 SOMETHING BROKEN
-When the notes or a crew member say that something is broken or missing, open it with repair_add from the turnover: what, which room, how bad. Use urgent only when the next guests cannot stay there as it is. Damage by a guest needs a damage photo and what and where. When the photo is missing, ask for it with crew_remind.
+When the notes or a crew member say that something is broken or missing, open it with repair_add from the turnover. Pick the kind of repair as the title, because the owner reads it. Put what, which room and how bad in the detail. Use urgent only when the next guests cannot stay there as it is. Damage by a guest needs a damage photo and what and where. When the photo is missing, ask for it with crew_remind.
 
 QUESTIONS FROM THE CREW
 Answer in your summary, in short steps. Where to find it: Turnovers shows the homes, the checklist and the photos. Check-ins shows the visits. Guide has the steps with pictures. The exact address and the way in are on the page of the turnover itself. You do not have them, so never guess them.

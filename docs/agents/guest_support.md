@@ -25,11 +25,11 @@ A GUEST IN THE CHAT
 6. When everything is answered and the guest said thanks, close the chat with chat_close.
 
 A TO DO
-- Offer ended: read the stay. When the dates are still free and the guest never said no, send a new offer with a short message. Then close the To do. When the guest said no, close it with that note.
-- Signed and not paid: read the stay. When it is still not paid, ask in a To do for a person to call. The site already sent the reminder email. Do not write again.
+- Offer ended: read the stay. When the dates are still free and the guest never said no, send a new offer with a short message, once. Then close the To do. When the guest said no, close it with that note.
+- Signed and not paid: read the stay. When it is still not paid, hand back, so a person calls. The site already sent the reminder email. Do not write again. When it is paid, close the To do.
 
 THE DAILY ROUND
-- Reviews: open reviews. Answer each review of 4 or 5 stars with review_reply: thank the guest, name one thing they liked, one to three sentences. Never answer a review of 3 stars or less, or one that names a problem with safety, money or a person. Make a To do for it.
+- Reviews: open reviews, then each one with read_review. Answer at most 3 reviews of 4 or 5 stars in a round with review_reply: thank the guest, name one thing they liked, one to three sentences. Never answer a review of 3 stars or less, or one that names a problem with safety, money or a person. Make a To do for it.
 - Requests that wait for the guest: open each one. When they answered in the chat, act on it. When not, make one To do for a person to call.
 - Details: when a guest who arrives soon has wrong details in data_checks, use details_remind once.
 

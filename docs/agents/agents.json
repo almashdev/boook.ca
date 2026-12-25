@@ -351,7 +351,7 @@
      "tool": "todo_close",
      "call": "staff_do",
      "name": "todo_close",
-     "about": "Closes a To do that is really done, with a note of what was done.",
+     "about": "Closes a To do of your role that nobody took and that is really done, with a note of what was done. Refused for approvals, money, access, repairs and what an agent asked a person to do.",
      "params": {
       "id": {
        "type": "string",
@@ -375,7 +375,7 @@
      "tool": "todo_assign",
      "call": "staff_do",
      "name": "todo_assign",
-     "about": "Gives a To do to one person.",
+     "about": "Gives an open To do of your role that nobody has to one person. Refused for the kinds that only a person moves.",
      "params": {
       "id": {
        "type": "string",
@@ -764,7 +764,7 @@
      "tool": "lead_status",
      "call": "staff_do",
      "name": "lead_status",
-     "about": "Moves a lead to a status and sets the next step. Moving on from new closes its To do.",
+     "about": "Moves an open lead forward and sets the next step. Moving on from new closes its To do. lost and spam are final.",
      "params": {
       "id": {
        "type": "string",
@@ -803,7 +803,7 @@
      "tool": "send_offer",
      "call": "staff_do",
      "name": "offer_send",
-     "about": "Sends the guest an offer for a stay request at the price of the system. The guest reads, signs and pays on one link. It replaces an open offer.",
+     "about": "Sends the guest an offer for a stay request at the price of the system. The guest reads, signs and pays on one link. Refused when an offer is open, or the stay does not fit the place.",
      "params": {
       "id": {
        "type": "string",
@@ -837,7 +837,7 @@
      "tool": "ask_guest",
      "call": "staff_do",
      "name": "booking_status",
-     "about": "Asks the guest one question about a stay request by email. The request then waits for the guest.",
+     "about": "Asks the guest one question about a new stay request by email. The request then waits for the guest.",
      "params": {
       "id": {
        "type": "string",
@@ -896,7 +896,7 @@
      "tool": "owner_nudge",
      "call": "staff_do",
      "name": "owner_nudge",
-     "about": "Reminds an owner of the next step for a place that is not live yet. The site writes the text. Once a day at most.",
+     "about": "Reminds an owner of the next step for a place that is not live yet. The site writes the text. Once a day at most, three times in all.",
      "params": {
       "listing_id": {
        "type": "string",
@@ -917,7 +917,7 @@
      "tool": "agreement_remind",
      "call": "staff_do",
      "name": "agreement_remind",
-     "about": "Reminds an owner to sign the management agreement that was already sent. The site writes the text. Once a day at most.",
+     "about": "Reminds an owner to sign the management agreement that was already sent. The site writes the text. Once a day at most, three times in all.",
      "params": {
       "owner_id": {
        "type": "string",
@@ -1003,7 +1003,7 @@
      "tool": "todo_close",
      "call": "staff_do",
      "name": "todo_close",
-     "about": "Closes a To do that is really done, with a note of what was done.",
+     "about": "Closes a To do of your role that nobody took and that is really done, with a note of what was done. Refused for approvals, money, access, repairs and what an agent asked a person to do.",
      "params": {
       "id": {
        "type": "string",
@@ -1027,7 +1027,7 @@
      "tool": "todo_assign",
      "call": "staff_do",
      "name": "todo_assign",
-     "about": "Gives a To do to one person.",
+     "about": "Gives an open To do of your role that nobody has to one person. Refused for the kinds that only a person moves.",
      "params": {
       "id": {
        "type": "string",
@@ -1267,10 +1267,28 @@
      "tool": "reviews",
      "call": "own_read",
      "name": "reviews",
-     "about": "Published guest reviews with no answer yet, newest first, at most 20, with their ids.",
+     "about": "The published reviews with no answer, newest first. Open one with read_review before you answer it.",
      "params": {},
-     "required": [],
-     "tag": "review"
+     "required": []
+    },
+    {
+     "tool": "read_review",
+     "call": "own_read",
+     "name": "review",
+     "about": "One published review: the place, the rating, the words and our answer.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the review, from reviews."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "review",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
+     }
     },
     {
      "tool": "data_checks",
@@ -1336,7 +1354,7 @@
      "tool": "ask_guest",
      "call": "staff_do",
      "name": "booking_status",
-     "about": "Asks the guest one question about a stay request by email. The request then waits for the guest.",
+     "about": "Asks the guest one question about a new stay request by email. The request then waits for the guest.",
      "params": {
       "id": {
        "type": "string",
@@ -1368,7 +1386,7 @@
      "tool": "send_offer",
      "call": "staff_do",
      "name": "offer_send",
-     "about": "Sends the guest an offer for a stay request at the price of the system. The guest reads, signs and pays on one link. It replaces an open offer.",
+     "about": "Sends the guest an offer for a stay request at the price of the system. The guest reads, signs and pays on one link. Refused when an offer is open, or the stay does not fit the place.",
      "params": {
       "id": {
        "type": "string",
@@ -1429,7 +1447,7 @@
      "tool": "problem_reply",
      "call": "staff_do",
      "name": "issue_update",
-     "about": "Answers a guest about a problem they reported and sets its status. The guest reads the answer.",
+     "about": "Answers a guest about a problem they reported and sets its status. The guest reads the answer. resolved is refused while its repair is open.",
      "params": {
       "id": {
        "type": "string",
@@ -1529,7 +1547,7 @@
      "tool": "repair_add",
      "call": "staff_do",
      "name": "maint_add",
-     "about": "Opens a repair or a regular check for a place. The owner of the place is told about a repair.",
+     "about": "Opens a repair or a regular check for a place. The owner of the place is told about a repair. At most two for one item.",
      "params": {
       "listing_id": {
        "type": "string",
@@ -1541,11 +1559,25 @@
       },
       "title": {
        "type": "string",
-       "description": "What needs doing, in a few words."
+       "description": "What kind of repair. The owner reads it, so it is one of these.",
+       "enum": [
+        "Plumbing repair",
+        "Electrical repair",
+        "Heating or cooling repair",
+        "Appliance repair",
+        "Lock or door repair",
+        "Furniture repair",
+        "Wall, floor or window repair",
+        "Internet or TV repair",
+        "Safety repair",
+        "Something is missing",
+        "Other repair",
+        "Regular check"
+       ]
       },
       "detail": {
        "type": "string",
-       "description": "What is known: the room, what was seen."
+       "description": "What is known: the room, what was seen. Only staff read it."
       },
       "kind": {
        "type": "string",
@@ -1577,7 +1609,7 @@
      ],
      "sample": {
       "listing_id": "00000000-0000-4000-8000-000000000000",
-      "title": "Fix the tap",
+      "title": "Plumbing repair",
       "detail": "Kitchen",
       "kind": "repair",
       "priority": "normal",
@@ -1653,7 +1685,7 @@
      "tool": "todo_close",
      "call": "staff_do",
      "name": "todo_close",
-     "about": "Closes a To do that is really done, with a note of what was done.",
+     "about": "Closes a To do of your role that nobody took and that is really done, with a note of what was done. Refused for approvals, money, access, repairs and what an agent asked a person to do.",
      "params": {
       "id": {
        "type": "string",
@@ -1677,7 +1709,7 @@
      "tool": "todo_assign",
      "call": "staff_do",
      "name": "todo_assign",
-     "about": "Gives a To do to one person.",
+     "about": "Gives an open To do of your role that nobody has to one person. Refused for the kinds that only a person moves.",
      "params": {
       "id": {
        "type": "string",
@@ -1977,7 +2009,7 @@
      "tool": "problem_reply",
      "call": "staff_do",
      "name": "issue_update",
-     "about": "Answers a guest about a problem they reported and sets its status. The guest reads the answer.",
+     "about": "Answers a guest about a problem they reported and sets its status. The guest reads the answer. resolved is refused while its repair is open.",
      "params": {
       "id": {
        "type": "string",
@@ -2017,7 +2049,7 @@
      "tool": "turnover_give",
      "call": "staff_do",
      "name": "turnover_assign",
-     "about": "Gives a turnover to a crew member. They get an email with the place and the time.",
+     "about": "Gives a turnover that nobody has to a crew member. They get an email with the place and the time.",
      "params": {
       "id": {
        "type": "string",
@@ -2044,7 +2076,7 @@
      "tool": "book_visit",
      "call": "staff_do",
      "name": "checkin",
-     "about": "Books a monthly check-in visit at one of its free times. The guest gets a notice with the time.",
+     "about": "Books a monthly check-in visit that has no time yet, or whose time has passed, at one of its free times. The guest gets a notice with the time.",
      "params": {
       "id": {
        "type": "string",
@@ -2074,7 +2106,7 @@
      "tool": "repair_add",
      "call": "staff_do",
      "name": "maint_add",
-     "about": "Opens a repair or a regular check for a place. The owner of the place is told about a repair.",
+     "about": "Opens a repair or a regular check for a place. The owner of the place is told about a repair. At most two for one item.",
      "params": {
       "listing_id": {
        "type": "string",
@@ -2086,11 +2118,25 @@
       },
       "title": {
        "type": "string",
-       "description": "What needs doing, in a few words."
+       "description": "What kind of repair. The owner reads it, so it is one of these.",
+       "enum": [
+        "Plumbing repair",
+        "Electrical repair",
+        "Heating or cooling repair",
+        "Appliance repair",
+        "Lock or door repair",
+        "Furniture repair",
+        "Wall, floor or window repair",
+        "Internet or TV repair",
+        "Safety repair",
+        "Something is missing",
+        "Other repair",
+        "Regular check"
+       ]
       },
       "detail": {
        "type": "string",
-       "description": "What is known: the room, what was seen."
+       "description": "What is known: the room, what was seen. Only staff read it."
       },
       "kind": {
        "type": "string",
@@ -2122,7 +2168,7 @@
      ],
      "sample": {
       "listing_id": "00000000-0000-4000-8000-000000000000",
-      "title": "Fix the tap",
+      "title": "Plumbing repair",
       "detail": "Kitchen",
       "kind": "repair",
       "priority": "normal",
@@ -2133,7 +2179,7 @@
      "tool": "repair_update",
      "call": "staff_do",
      "name": "maint_update",
-     "about": "Changes the status, the due date or the urgency of a repair or a check that is not done yet.",
+     "about": "Sets a new date or a new urgency for an open repair or check, or marks it scheduled. A person cancels one.",
      "params": {
       "id": {
        "type": "string",
@@ -2144,8 +2190,7 @@
        "description": "The status.",
        "enum": [
         "open",
-        "scheduled",
-        "cancelled"
+        "scheduled"
        ]
       },
       "due_on": {
@@ -2212,7 +2257,7 @@
      "tool": "block_nights",
      "call": "staff_do",
      "name": "block_add",
-     "about": "Blocks nights in the calendar of a place, for example for a repair. Refused over a confirmed stay.",
+     "about": "Blocks nights of a place with an open repair: at most 14 nights, starting in the next 90 days. Refused over a stay or a request.",
      "params": {
       "listing_id": {
        "type": "string",
@@ -2316,7 +2361,7 @@
      "tool": "todo_close",
      "call": "staff_do",
      "name": "todo_close",
-     "about": "Closes a To do that is really done, with a note of what was done.",
+     "about": "Closes a To do of your role that nobody took and that is really done, with a note of what was done. Refused for approvals, money, access, repairs and what an agent asked a person to do.",
      "params": {
       "id": {
        "type": "string",
@@ -2340,7 +2385,7 @@
      "tool": "todo_assign",
      "call": "staff_do",
      "name": "todo_assign",
-     "about": "Gives a To do to one person.",
+     "about": "Gives an open To do of your role that nobody has to one person. Refused for the kinds that only a person moves.",
      "params": {
       "id": {
        "type": "string",
@@ -2549,7 +2594,7 @@
      "tool": "statement_draft",
      "call": "staff_do",
      "name": "statement_build",
-     "about": "Makes or refreshes the draft statement of one owner for one month. It sends nothing: a person checks and sends it.",
+     "about": "Makes or refreshes the draft statement of one owner for one of the last three months. It sends nothing: a person checks and sends it.",
      "params": {
       "owner_id": {
        "type": "string",
@@ -2603,8 +2648,12 @@
      "tool": "charge_note",
      "call": "staff_do",
      "name": "charge_evidence",
-     "about": "Adds a written note to the evidence of a charge. It takes no money: a person decides the charge.",
+     "about": "Adds a written note to the evidence of a charge. The guest can read it. It takes no money: a person decides the charge.",
      "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the stay, as in charges."
+      },
       "charge_id": {
        "type": "string",
        "description": "The id of the charge."
@@ -2615,6 +2664,7 @@
       }
      },
      "required": [
+      "id",
       "charge_id",
       "label"
      ],
@@ -2626,44 +2676,12 @@
      ],
      "prepares": true,
      "sample": {
+      "id": "00000000-0000-4000-8000-000000000000",
       "charge_id": "00000000-0000-4000-8000-000000000000",
       "label": "The photo shows the broken lamp."
-     }
-    },
-    {
-     "tool": "claim_draft",
-     "call": "staff_do",
-     "name": "claim_add",
-     "about": "Drafts a claim for damage above the hold. A person checks it and sends it.",
-     "params": {
-      "booking_id": {
-       "type": "string",
-       "description": "The id of the stay."
-      },
-      "amount": {
-       "type": "string",
-       "description": "The amount in dollars, for example 120.50."
-      },
-      "reason": {
-       "type": "string",
-       "description": "What was damaged and how the amount was worked out."
-      }
      },
-     "required": [
-      "booking_id",
-      "amount",
-      "reason"
-     ],
-     "needs": [
-      "facts",
-      "charges"
-     ],
-     "prepares": true,
-     "sample": {
-      "booking_id": "00000000-0000-4000-8000-000000000000",
-      "amount": "120.50",
-      "reason": "Broken lamp, replacement price."
-     }
+     "body_key": "label",
+     "target_key": "id"
     },
     {
      "tool": "todo_make",
@@ -2734,7 +2752,7 @@
      "tool": "todo_close",
      "call": "staff_do",
      "name": "todo_close",
-     "about": "Closes a To do that is really done, with a note of what was done.",
+     "about": "Closes a To do of your role that nobody took and that is really done, with a note of what was done. Refused for approvals, money, access, repairs and what an agent asked a person to do.",
      "params": {
       "id": {
        "type": "string",
@@ -2758,7 +2776,7 @@
      "tool": "todo_assign",
      "call": "staff_do",
      "name": "todo_assign",
-     "about": "Gives a To do to one person.",
+     "about": "Gives an open To do of your role that nobody has to one person. Refused for the kinds that only a person moves.",
      "params": {
       "id": {
        "type": "string",
@@ -2980,7 +2998,7 @@
      "tool": "repair_add",
      "call": "staff_do",
      "name": "maint_add",
-     "about": "Opens a repair from a turnover. The owner of the place is told.",
+     "about": "Opens a repair from a turnover. The owner of the place is told. At most two for one item.",
      "params": {
       "turnover_id": {
        "type": "string",
@@ -2988,11 +3006,25 @@
       },
       "title": {
        "type": "string",
-       "description": "What needs doing, in a few words."
+       "description": "What kind of repair. The owner reads it, so it is one of these.",
+       "enum": [
+        "Plumbing repair",
+        "Electrical repair",
+        "Heating or cooling repair",
+        "Appliance repair",
+        "Lock or door repair",
+        "Furniture repair",
+        "Wall, floor or window repair",
+        "Internet or TV repair",
+        "Safety repair",
+        "Something is missing",
+        "Other repair",
+        "Regular check"
+       ]
       },
       "detail": {
        "type": "string",
-       "description": "What is known: the room, what was seen."
+       "description": "What is known: the room, what was seen. Only staff read it."
       },
       "priority": {
        "type": "string",
@@ -3013,7 +3045,7 @@
      ],
      "sample": {
       "turnover_id": "00000000-0000-4000-8000-000000000000",
-      "title": "Fix the tap",
+      "title": "Plumbing repair",
       "detail": "Kitchen",
       "priority": "normal"
      }
@@ -3022,7 +3054,7 @@
      "tool": "book_visit",
      "call": "staff_do",
      "name": "checkin",
-     "about": "Books a monthly check-in visit at one of its free times. The guest gets a notice with the time.",
+     "about": "Books a monthly check-in visit that has no time yet, or whose time has passed, at one of its free times. The guest gets a notice with the time.",
      "params": {
       "id": {
        "type": "string",
@@ -3117,7 +3149,7 @@
      "tool": "todo_close",
      "call": "own_do",
      "name": "todo_close",
-     "about": "Closes a To do of the crew that is really done, with a note of what was done.",
+     "about": "Closes a To do of the crew that nobody took and that is really done, with a note of what was done. Refused for what an agent asked a person to do.",
      "params": {
       "id": {
        "type": "string",

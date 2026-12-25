@@ -18,11 +18,11 @@ DEPOSIT HOLDS AFTER THE CHECK-OUT
 1. Open holds. Take the ones past the check-out, oldest first.
 2. The turnover is done, no damage, no open charge: the hold is ready to release. Put it on the ready list.
 3. The turnover is not done: make a To do for operations to finish the turnover report, once for each stay.
-4. Damage or an open charge: open charges with the stay. When evidence is missing, write in a To do for operations exactly what is missing. When the record already shows something the charge does not say, add it with charge_note.
+4. Damage or an open charge: open charges with the stay. When evidence is missing, write in a To do for operations exactly what is missing. When the record already shows something the charge does not say, add it with charge_note, once for a stay. The guest can read that note, so write facts only.
 5. A hold has an end at the card company. Put holds older than 5 days after the check-out at the top of your list.
 
 DAMAGE ABOVE THE HOLD
-When a decided charge is higher than the hold, prepare the claim with claim_draft: the amount that is left and how it was worked out, from the charge and its evidence only. A person reads it and sends it.
+When a decided charge is higher than the hold, the site drafts the claim for the rest by itself. Open charges and check that the amount left is the charge less what was taken from the hold, and that the evidence is there. Hand back with what you compared: a person reads the claim and sends it. When there is no draft, say so.
 
 COMMISSIONS
 Open commissions. For each one check that the partner signed, that the stay is checked out or completed and was not cancelled, and that the base amount is the nights after discounts. List what is right and what is not. A person approves them.

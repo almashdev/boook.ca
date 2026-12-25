@@ -9,17 +9,21 @@ const run = (answer: unknown, fail = false) => {
 };
 const call = { tool: 'chat_reply', args: { id: 'x', body: 'Hello' }, confirm: true };
 test('a confirmed tool runs the same follow-up as the button of a person', async () => {
-  const a = run({ ok: true, result: { id: 'x', email: 'v@guest.ca' } }); await a.step('h', 'call', call);
-  assert.deepEqual(a.sent, [['chat_reply', { id: 'x', email: 'v@guest.ca' }, { id: 'x', body: 'Hello' }]]);
+  const a = run({ ok: true, result: { id: 'x' }, after: { id: 'x', email: 'v@guest.ca', token: 'k' } });
+  assert.deepEqual(await a.step('h', 'call', call), { ok: true, result: { id: 'x' } }, 'the agent never reads the key of a link');
+  assert.deepEqual(a.sent, [['chat_reply', { id: 'x', email: 'v@guest.ca', token: 'k' }, { id: 'x', body: 'Hello' }]]);
 });
 test('a preview, a refusal, a read and any other step send nothing', async () => {
   for (const [out, op, args] of [[{ ok: true, preview: true, would_answer: { email: 'v@guest.ca' } }, 'call', call], [{ ok: true, refused: true }, 'call', call], [{ ok: true, result: { email: 'v@guest.ca' } }, 'call', { tool: 'read_chat' }],
-    [{ ok: true, result: { email: 'v@guest.ca' } }, 'academy_submit', call], [{ ok: true, result: {} }, 'call', { tool: 'constructor' }], [null, 'call', call]] as const) {
+    [{ ok: true, result: { email: 'v@guest.ca' } }, 'academy_submit', call], [null, 'call', call]] as const) {
     const a = run(out); assert.equal(await a.step('h', op, args), out); assert.equal(a.sent.length, 0);
   }
 });
+test('a change with no follow-up sends nothing, and a tool name is never an object key', async () => {
+  for (const tool of ['stay_note', 'constructor']) { const a = run({ ok: true, result: {}, after: { token: 'k' } }); assert.deepEqual(await a.step('h', 'call', { tool }), { ok: true, result: {} }); assert.equal(a.sent.length, 0); }
+});
 test('an email that cannot be queued is said, and the change still counts as done', async () => {
-  const out = await run({ ok: true, result: { id: 'x' } }, true).step('h', 'call', call) as { ok: boolean; message: string };
+  const out = await run({ ok: true, result: { id: 'x' }, after: { id: 'x' } }, true).step('h', 'call', call) as { ok: boolean; message: string };
   assert.equal(out.ok, true); assert.equal(out.message, NOT_SENT);
 });
 test('every tool with a follow-up exists, and every door write that needs one has it', () => {
