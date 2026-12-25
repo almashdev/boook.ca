@@ -281,8 +281,13 @@ body:has(.ckbar) .bk-bar { display: none; }
   .aksr { width: 100vw; max-width: none; }
   .bk-hero .bk-sky__moon { top: 4.75rem; right: 1.5rem; }
   /* the corner buttons wait while the cookie bar has the foot of a phone */
-  body:has(.ckbar) [data-ak-float] { visibility: hidden; }
+  body:has(.ckbar) :is([data-ak-float], [data-ak-card]) { visibility: hidden; }
 }
+
+/* The prize game waits in the corner: the last line of the footer scrolls clear of it (REQ-078). */
+@media screen and (min-width: 641px) { :root body:has([data-ak-card]) footer:not(main footer, dialog footer, [role="dialog"] footer) { border-bottom: 17rem solid transparent; } }
+/* and it stands above the cookie bar while that one is open */
+@media (min-width: 48rem) { :root body:has(.ckbar) [data-ak-card] { bottom: 7rem; max-height: calc(100dvh - 8rem); } }
 
 /* Kit parts that need a hand (kit files are never edited). Two line chips keep air above and below, and the "All" row
    does not touch the last chip; a guide's step number sits beside its words, and a list in a guide keeps its bullets. */

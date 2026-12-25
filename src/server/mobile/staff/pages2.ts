@@ -77,7 +77,7 @@ export const PAGE_B: Record<string, Page> = {
       const t = d.t; const id = t.id;
       return doc(`/staff/inbox/${id}`, t.name, { lead: t.booking ? `Stay ${t.booking.number} at ${t.booking.listing}, ${t.booking.check_in} to ${t.booking.check_out}.` : `Site chat${t.page ? ` from ${t.page}` : ''}, started ${when(t.created_at)}.${t.email ? ` Email: ${t.email}.` : ' No email left.'}`, badges: [badge(t.status)], refresh_s: 10 },
         t.booking ? link('Open the stay', `/staff/requests/${t.booking.id}`) : null,
-        card(undefined, { t: 'chat', items: t.messages.map((m: J) => ({ key: String(m.id), mine: m.author === 'staff', who: m.author === 'staff' ? m.by ?? 'Staff' : t.name, body: m.body, at: when(m.at) })) }),
+        card(undefined, { t: 'chat', items: t.messages.map((m: J) => ({ key: String(m.id), mine: m.author !== 'guest', who: m.author === 'staff' ? m.by ?? 'Staff' : m.author === 'system' ? 'Automatic answer' : t.name, body: m.body, at: when(m.at) })) }),
         card('Reply', form([f('body', 'Your reply (sign with your own name only)', 'long', { required: true, max: 2000 })], A('chat_reply', 'Send', { id })),
           t.status !== 'closed' ? acts(A('chat_close', 'Close the chat', { id }, { tone: 'quiet', confirm: 'Close the chat?' })) : null,
           t.status !== 'closed' ? text('A visitor who left an email gets a copy of the chat. Chats with no message for a day close by themselves.', true) : null));

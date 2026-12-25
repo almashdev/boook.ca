@@ -72,7 +72,7 @@ export function Stars({ value, onChange, label }: { value: number; onChange: (n:
 }
 export function Toggle({ label, value, onChange, disabled }: { label: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   const { c } = useTheme();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: HIT }}><Text style={{ flex: 1, color: c.text, fontSize: 16 }}>{label}</Text><Switch trackColor={{ true: '#A8893A' }} thumbColor="#FFFFFF" value={value} disabled={disabled} onValueChange={onChange} accessibilityLabel={label} /></View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: HIT }}><Text style={{ flex: 1, color: c.text, fontSize: 16 }}>{label}</Text><Switch style={{ alignSelf: 'center' }} trackColor={{ true: '#A8893A' }} thumbColor="#FFFFFF" value={value} disabled={disabled} onValueChange={onChange} accessibilityLabel={label} /></View>;
 }
 export function SearchBox({ value, onChange, placeholder = 'Search' }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const { c } = useTheme();

@@ -185,13 +185,15 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
   const href = (r: string | undefined) => resolveHref(r, path, origin);
 
   const runs = (e: El, acc: Run[] = [], link?: string, fl: Partial<Run> = {}): Run[] => {
+    // a grid, and a row of several links, stand on lines of their own
+    const look = baseTokens(e), rows = look.includes('grid') || (look.includes('flex') && e.kids.filter((k) => typeof k !== 'string' && k.tag === 'a').length > 1);
     for (const k of e.kids) {
       if (typeof k === 'string') { const t = decode(k).replace(/\s+/g, ' '); if (t) acc.push({ t, ...(link ? { href: link } : {}), ...fl } as Run); continue; }
       if (SKIP.has(k.tag) || hidden(k)) continue;
       if (k.tag === 'br') { acc.push({ t: ' ' }); continue; }
       if (k.tag === 'img') continue;
       // two parts of a row drawn as blocks (a car's name, its facts, its price) go on their own lines, not run together
-      const apart = BLOCKISH.has(k.tag) || baseTokens(k).some((t) => t === 'block' || t === 'flex' || t === 'grid');
+      const apart = rows || BLOCKISH.has(k.tag) || baseTokens(k).some((t) => t === 'block' || t === 'flex' || t === 'grid');
       if (apart && acc.length) acc.push({ t: '\n' });
       runs(k, acc, k.tag === 'a' ? href(k.attrs.href) ?? link : link, { ...fl, ...flags(k.tag) });
       if (apart) acc.push({ t: '\n' });
@@ -215,13 +217,17 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
   };
   const img = (e: El) => { const b = imgBlock(e); if (b) push(b); };
 
+  const linesOf = (a: El) => tidy(runs(a)).map((r) => r.t).join('').split('\n').map((t) => t.trim()).filter(Boolean);
+  const isCard = (a: El) => hasBlock(a) || (baseTokens(a).includes('block') && linesOf(a).length > 1);
   const card = (a: El, link: string) => {
     const h = ['h2', 'h3', 'h4', 'h5'].map((t) => find(a, t)).find(Boolean);
     const p = find(a, 'p');
     const im = find(a, 'img');
-    const title = (h ? plain(h) : plain(a)).slice(0, 200);
+    // a card drawn with spans has no heading: its first line is the name, the others stand below it
+    const [first = '', ...rest] = h || p ? [plain(h ?? a)] : linesOf(a);
+    const title = first.slice(0, 200);
     if (!title) return;
-    const text = p ? plain(p).slice(0, 400) : undefined;
+    const text = p ? plain(p).slice(0, 400) : rest.length ? rest.join('\n').slice(0, 400) : undefined;
     const image = im ? resolveImage(im.attrs.src, origin) ?? undefined : undefined;
     const last = out[out.length - 1];
     const c = { title, ...(text && text !== title ? { text } : {}), href: link, ...(image ? { image } : {}) };
@@ -337,7 +343,7 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
       else if (t === 'picture' || t === 'figure') { const i = find(k, 'img'); if (i) img(i); const c = find(k, 'figcaption'); if (c) para(c); }
       else if (t === 'ul' || t === 'ol') {
         const items = k.kids.filter((x): x is El => typeof x !== 'string' && x.tag === 'li' && !hidden(x));
-        const cards = items.every((li) => { const a = find(li, 'a'); return a && hasBlock(a) && href(a.attrs.href); });
+        const cards = items.every((li) => { const a = find(li, 'a'); return a && isCard(a) && href(a.attrs.href); });
         if (isCapsLine(k)) { const xs = items.map((li) => plain(li)).filter(Boolean); if (xs.length) push({ type: 'ticker', items: xs.slice(0, 12) }); }
         else if (cards && items.length) items.forEach((li) => { const a = find(li, 'a')!; card(a, href(a.attrs.href)!); });
         else {
@@ -409,6 +415,9 @@ export function shape(input: Block[]): Block[] {
       o.push(hero); continue;
     }
     if (b.type === 'heading' && b.level <= 3) {
+      // a title whose part has nothing the app draws (a bar of links, a form) would stand alone over the next title
+      const after = blocks[i + 1];
+      if (after?.type === 'heading' && after.level <= b.level) continue;
       const n1 = blocks[i + 1], n2 = blocks[i + 2];
       const lone = (x: Block | undefined): { label: string; href: string; style?: 'solid' | 'outline' } | null => {
         if (x?.type === 'button') return { label: x.label, href: x.href, style: x.style };

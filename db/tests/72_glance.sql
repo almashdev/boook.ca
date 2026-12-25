@@ -27,6 +27,14 @@ select test.eq('with the time of that place, in Toronto', (select (v -> 'facts' 
 select test.eq('the card of the day starts 7 hours before', (select (v -> 'facts' -> 'stays' -> 0 ->> 'in_from')::timestamptz from o), pg_temp.at(0, '08:00'));
 select test.eq('and never before 08:00', app.glance_from(pg_temp.at(0, '11:00')), pg_temp.at(0, '08:00'));
 select test.eq('the photo ID and the payment are open', (select (v -> 'facts' -> 'stays' -> 0 ->> 'photo_id') || (v -> 'facts' -> 'stays' -> 0 ->> 'pay') from o), 'truetrue');
+select test.eq('a place with no photo of its own has none', (select v -> 'facts' -> 'stays' -> 0 -> 'pic' from o), 'null'::jsonb);
+update app.listing set images = '["/api/photos/00000000-0000-4000-8000-000000000001"]' where id = test.id('listing:gl');
+select test.eq('its public photo stands beside the stay', pg_temp.guest('gl1') -> 'facts' -> 'stays' -> 0 ->> 'pic', '/api/photos/00000000-0000-4000-8000-000000000001');
+update app.listing set status = 'hidden' where id = test.id('listing:gl');
+select test.eq('a place that is not on the site shows none', pg_temp.guest('gl1') -> 'facts' -> 'stays' -> 0 -> 'pic', 'null'::jsonb);
+update app.listing set status = 'live', images = '["https://elsewhere.example/a.jpg"]' where id = test.id('listing:gl');
+select test.eq('a picture from another site is not used', pg_temp.guest('gl1') -> 'facts' -> 'stays' -> 0 -> 'pic', 'null'::jsonb);
+update app.listing set images = '["/api/photos/00000000-0000-4000-8000-000000000001"]' where id = test.id('listing:gl');
 select test.ok('the offer has its end', (select v -> 'facts' -> 'stays' -> 1 ->> 'answer_by' is not null from o));
 select test.ok('no name, place, address or amount is in the facts', (select (v -> 'facts')::text !~* 'gina|loft|street|queen|34567|example' from o));
 insert into app.guest_id (booking_id, customer_id, status) values (test.id('book:gl1'), test.id('cust:gl1'), 'submitted');
@@ -39,6 +47,7 @@ create temp table w as select pg_temp.guest('gl2') -> 'facts' -> 'owner' v;
 select test.eq('an owner sees the arrival, then the departure at their place', (select string_agg((x ->> 'kind') || ':' || (x ->> 'number'), ',') from w, jsonb_array_elements(v -> 'moves') x), 'in:BK-970001,out:BK-970001');
 select test.eq('and that a bank account is needed', (select v ->> 'bank' from w), 'true');
 select test.ok('with no name or amount', (select v::text !~* 'gina|loft|34567' from w));
+select test.eq('an owner sees the photo of their own place', (select v -> 'moves' -> 0 ->> 'pic' from w), '/api/photos/00000000-0000-4000-8000-000000000001');
 select test.eq('a guest who owns nothing has no owner part', pg_temp.guest('gl1') -> 'facts' -> 'owner', 'null'::jsonb);
 
 -- the tick
@@ -58,6 +67,7 @@ update app.turnover set assignee_staff_id = test.id('staff:gl_crew') where booki
 create function pg_temp.jobs(s text) returns text language sql as $$ select coalesce(string_agg((x ->> 'number') || ':' || (x ->> 'status'), ','), 'none') from jsonb_array_elements(pg_temp.crew(s, pg_temp.phone(case s when 'gl_crew' then 'c' else 'd' end)) -> 'facts' -> 'turnovers') x where x ->> 'number' like 'BK-97%' $$;
 select test.eq('a crew member sees their turnover', pg_temp.jobs('gl_crew'), 'BK-970001:open');
 select test.eq('another crew member does not', pg_temp.jobs('gl_crew2'), 'none');
+select test.eq('with the photo of the place', pg_temp.crew('gl_crew') -> 'facts' -> 'turnovers' -> 0 ->> 'pic', '/api/photos/00000000-0000-4000-8000-000000000001');
 select pg_temp.due();
 update app.turnover set status = 'started', started_at = now() where booking_id = test.id('book:gl1');
 select test.eq('started: the crew phone is looked at', pg_temp.due(), 'staff:' || test.id('staff:gl_crew'));
