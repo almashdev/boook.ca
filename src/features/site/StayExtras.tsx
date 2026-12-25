@@ -43,7 +43,7 @@ export function StayExtras({ number, ops, more, sp, lastDay }: { number: string;
       {ops!.id_status === 'submitted' ? <p className="text-sm">We have your ID and check it shortly. The address and how to get in open here once it is approved.</p> : (<>
         <p className="text-sm text-gray-700 mb-3">Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</p>
         {ops!.id_status === 'rejected' && ops!.id_reason && <p role="alert" className="mb-3 border-l-4 border-red-600 bg-white p-3 text-sm">We could not accept the last one: {ops!.id_reason}</p>}
-        <form action="/api/account/guest-id" method="post" encType="multipart/form-data" className="grid sm:grid-cols-3 gap-2 items-end"><input type="hidden" name="number" value={number} />
+        <form action="/api/account/guest-id" method="post" encType="multipart/form-data" className="grid md:grid-cols-3 gap-2 items-end"><input type="hidden" name="number" value={number} />
           <label className="text-sm">Front<input name="front" type="file" accept="image/jpeg,image/png,application/pdf" required className={field} /></label>
           <label className="text-sm">Back (if it has one)<input name="back" type="file" accept="image/jpeg,image/png,application/pdf" className={field} /></label>
           <button className={btn}>Send my ID</button></form></>)}

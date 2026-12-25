@@ -1,5 +1,5 @@
 'use server';
-import { redirect } from 'next/navigation';
+import { redirect } from './go';
 import { adminArchive, adminSaveDocument, adminSaveInvestor, adminSendLink, type AdminResult } from '@almash/kit/investor';
 import { investorDeps, requireInvestorAdmin } from '@/server/investor';
 

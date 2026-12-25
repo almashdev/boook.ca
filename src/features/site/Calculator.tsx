@@ -93,7 +93,7 @@ function SegmentedGroup({
           type="button"
           onClick={() => onChange(t.label)}
           aria-pressed={value === t.label}
-          className={`relative px-4 min-h-11 text-sm font-medium border transition-colors ${
+          className={`px-4 min-h-11 text-sm font-medium border transition-colors ${
             value === t.label
               ? "bg-[#0A0A0A] text-white border-[#0A0A0A]"
               : "bg-white text-[#0A0A0A] border-gray-200 hover:border-[#0A0A0A]"
@@ -101,7 +101,7 @@ function SegmentedGroup({
         >
           {t.label}
           {value === t.label && (
-            <span className="absolute -top-2 -right-2 bg-[#C9A84C] text-[#0A0A0A] font-semibold text-xs px-1.5 py-0.5 rounded-full leading-none">
+            <span className="ml-2 inline-block bg-[#C9A84C] text-[#0A0A0A] font-semibold text-xs px-1.5 py-0.5 rounded-full leading-none">
               {Math.round(mgmtPct * 100)}%
             </span>
           )}
@@ -225,7 +225,7 @@ function PropertyTab() {
         </div>
 
         <div>
-          <p className="block text-sm font-medium text-[#0A0A0A] mb-3">Portfolio Size</p>
+          <p className="block text-sm font-medium text-[#0A0A0A] mb-3">Portfolio size and our fee</p>
           <SegmentedGroup tiers={MGMT_TIERS} value={portfolioSize} onChange={setPortfolioSize} mgmtPct={mgmtPct} />
         </div>
       </div>

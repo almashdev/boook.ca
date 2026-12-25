@@ -9,7 +9,7 @@ const Unit = ({ children }: { children?: string }) => (children ? <span classNam
 
 function SettingBox({ c, bare }: { c: Control; bare: boolean }) {
   const name = c.name, value = String(c.value ?? '');
-  if (c.kind === 'switch') return <label className="flex items-center gap-3 min-h-11 text-sm"><input type="checkbox" role="switch" className="switch" name={name} defaultChecked={c.value === true} /> {c.label}</label>;
+  if (c.kind === 'switch') return <label className="flex items-center gap-3 min-h-11 text-sm"><input type="checkbox" role="switch" className="switch" name={name} defaultChecked={c.value === true} aria-label={bare ? c.label : undefined} /> {bare ? 'On' : c.label}</label>;
   if (c.kind === 'checks') return (
     <fieldset><legend className={bare ? 'sr-only' : 'text-sm'}>{c.label}</legend><div className="flex flex-wrap gap-x-5">{c.options!.map((o) => (
       <label key={o.value} className="flex items-center gap-2 min-h-11 text-sm"><input type="checkbox" name={name} value={o.value} defaultChecked={(c.value as string[]).includes(o.value)} className="size-5 accent-[var(--black)]" /> {o.label}</label>))}</div></fieldset>);

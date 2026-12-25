@@ -9,7 +9,7 @@ const services = [
   {
     icon: Car,
     title: "Vehicle Management",
-    description: "Turo-style operations. Your car earns while it sits.",
+    description: "Day to day rental operations. Your car earns while it sits.",
   },
   {
     icon: Sparkles,

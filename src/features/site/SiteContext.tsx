@@ -1,5 +1,6 @@
 "use client"
 
+import { phoneWords } from "@/lib/phone"
 import { createContext, useContext, type AnchorHTMLAttributes, type ReactNode } from "react"
 import { botToken } from "@/features/site/bot-check"
 
@@ -24,7 +25,7 @@ export function WhatsApp({ children, ...rest }: AnchorHTMLAttributes<HTMLAnchorE
 export function LineButtons({ className = "", label = true }: { className?: string; label?: boolean }) {
   const { phone } = useSite()
   if (!phone) return null
-  const shown = phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3")
+  const shown = phoneWords(phone)
   return (
     <div className={`flex flex-wrap gap-3 ${className}`} data-testid="line-buttons">
       <a href={`tel:${phone}`} className="px-5 py-3 bg-[#0A0A0A] text-white font-medium">Call {label ? shown : ""}</a>

@@ -35,7 +35,7 @@ export const ROLES: readonly Role[] = ['admin', 'sales', 'guest_support', 'opera
 export const isRole = (v: unknown): v is Role => typeof v === 'string' && (ROLES as readonly string[]).includes(v);
 
 // ---- helpers the page builders share
-export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ');
+export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ').replace(/\betransfer\b/, 'e-transfer');
 export const dollars = (cents: number | null | undefined, exact = true): string => { const c = cents ?? 0; const d = exact || c % 100 !== 0 ? 2 : 0; return `$${(c / 100).toLocaleString('en-CA', { maximumFractionDigits: d, minimumFractionDigits: d })}`; };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "Dec 7, 2:05 p.m." in Toronto time, the same words as the site (dayClock). */

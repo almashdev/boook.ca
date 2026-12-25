@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Banknote, Bell, CalendarDays, ChevronDown, ClipboardCheck, ClipboardList, Clock, FileText, House, Inbox, Menu, Search, Sparkles, TriangleAlert, Users, X, type LucideIcon } from 'lucide-react';
+import { MuteButton } from '@almash/kit/fx';
 import { currentLink, type NavGroup, type NavLink } from './nav';
 
 const ICON: Record<string, LucideIcon> = { '/staff': House, '/staff/now': Clock, '/staff/requests': ClipboardList, '/staff/inbox': Inbox, '/staff/calendar': CalendarDays, '/staff/leads': Users, '/staff/issues': TriangleAlert, '/staff/turnovers': Sparkles,
@@ -58,7 +59,7 @@ export function PortalNav({ home, role, groups, you, bar, search, tools }: { hom
             {search && <form action="/staff/search" role="search" className="pn__find mb-4"><input type="search" name="q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} autoComplete="off" enterKeyHint="search" aria-label="Find a page, or search stays, guests, places and leads" placeholder="Find a page, stay, guest or lead" /></form>}
             {sheet.map((g) => <section key={g.label} className="mb-4"><h2 className="pn__h">{g.label}</h2><ul className="pn__cols">{g.links.map(item)}</ul></section>)}
             {word && <p className="text-sm text-white/80 mb-4 px-3" role="status">{sheet.length ? '' : 'No page has that name. '}Press Search on the keyboard to look through stays, guests, places and leads.</p>}
-            <div className="pn__cols border-t border-white/20 pt-2"><button type="button" data-testid="whats-new-link" className="pn__link" onClick={() => { shut(); openNews(); }}>What&apos;s new</button><SignOut className="pn__link" /></div>
+            <div className="pn__cols border-t border-white/20 pt-2"><button type="button" data-testid="whats-new-link" className="pn__link" onClick={() => { shut(); openNews(); }}>What&apos;s new</button><span className="flex items-center px-1 text-[.9375rem] text-white/85"><MuteButton className="pn__tool" />Sound</span><SignOut className="pn__link" /></div>
           </nav>
         </details>
       </div>

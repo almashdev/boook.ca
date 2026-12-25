@@ -24,5 +24,6 @@ test('dates inside a sentence the database wrote are put in words', () => {
   assert.equal(datesInWords('Loft, 2027-03-14 to 2027-03-16, 1 guests'), 'Loft, Mar 14 to 16, 2027, 1 guest');
   assert.equal(datesInWords('Due 2027-03-14.'), 'Due Mar 14, 2027.');
   assert.equal(datesInWords('BK-10002-03-14x and 11 guests'), 'BK-10002-03-14x and 11 guests');
+  assert.equal(datesInWords('Refund of $-257.00 recorded'), 'Refund of -$257.00 recorded');
   assert.equal(monthName('2027-03-01'), 'March 2027');
 });

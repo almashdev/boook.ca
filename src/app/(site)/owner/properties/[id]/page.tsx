@@ -17,7 +17,7 @@ type Property = { id: string; title: string; status: string; review: string; rev
   max_guests: number; amenities: string[] | null; house_rules: string | null; price_cents: number; owner_min_cents: number | null; owner_max_cents: number | null; blockers: string[]; min_photos: number;
   photos: Array<{ id: string; cover: boolean; edit: string | null }>; calendar: Array<{ from: string; to: string; what: string; id: string | null; mine: boolean }>; offline: Array<{ from: string; to: string | null; status: string; note: string | null }>;
   agreement: { status: string; token: string; fee_pct: number; signed_at: string | null } | null };
-const cents = (c: number | null) => (c === null || c === undefined ? '' : String(c / 100));
+const cents = (c: number | null) => (!c ? '' : String(c / 100));
 
 export default async function PropertyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string; month?: string }> }) {
   const { id } = await params;
@@ -81,7 +81,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
             <label className="text-sm font-medium">House rules<textarea name="house_rules" defaultValue={p.house_rules ?? ''} rows={4} maxLength={4000} className={field} /></label>
             <label className="text-sm font-medium">Nightly price you suggest ($)<input name="price" type="number" inputMode="numeric" min={0} step="1" defaultValue={cents(p.price_cents) || ''} className={field} /></label>
           </fieldset>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 items-end">
             <label className="text-sm font-medium">Lowest nightly price ($)<input name="owner_min" type="number" inputMode="numeric" min={0} step="1" defaultValue={cents(p.owner_min_cents)} className={field} /></label>
             <label className="text-sm font-medium">Highest nightly price ($)<input name="owner_max" type="number" inputMode="numeric" min={0} step="1" defaultValue={cents(p.owner_max_cents)} className={field} /></label>
           </div>
@@ -124,7 +124,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
           <p className="text-sm text-gray-700 mb-2">For repairs, a sale or a break. An Admin answers within one business day. Stays already booked on those dates are moved to a similar place or cancelled with a full refund to the guest, and we tell you each one.</p>
           {p.offline.length > 0 && <ul className="mb-3 text-sm">{p.offline.map((o, i) => <li key={i}>{o.to ? dayRange(o.from, o.to) : `${day(o.from)} until further notice`}: {STATUS[o.status] ?? o.status}{o.note ? `. ${o.note}` : ''}</li>)}</ul>}
           <form action={offlineAsk} className="grid gap-3"><input type="hidden" name="listing_id" value={p.id} />
-            <div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium">From<input name="from" type="date" min={today} required className={field} /></label>
+            <div className="grid grid-cols-2 gap-3 items-end"><label className="text-sm font-medium">From<input name="from" type="date" min={today} required className={field} /></label>
               <label className="text-sm font-medium">Until (empty: until you tell us)<input name="to" type="date" min={today} className={field} /></label></div>
             <label className="text-sm font-medium">Why<input name="reason" required minLength={3} maxLength={1000} className={field} /></label>
             <div><button className={btnLine}>Ask to take it offline</button></div></form>

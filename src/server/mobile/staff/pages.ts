@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { datesInWords } from '../../../lib/clock.ts';
+import { datesInWords, untilCheckIn } from '../../../lib/clock.ts';
 import { acts, badge, card, dollars, f, form, inWords, kv, list, opts, statusTone, text, warnCard, when, words, type Act, type Block, type Doc, type Item, type Role } from './doc.ts';
 import { askWords } from '../../../lib/stay-steps.ts';
 
@@ -152,7 +152,7 @@ export const PAGE: Record<string, Page> = {
           fi ? form([f('amount', `Amount (up to ${money(r.paid_cents)}${r.status === 'cancelled' ? `; the cancellation rule gives ${money(r.cancel.refund_cents)}` : ''})`, 'number', { required: true, min: 0.01 }), f('note', 'Reason for the guest', 'text', { max: 500 })], A('refund', 'Send refund', { id }, { money: true, tone: 'quiet', confirm: 'Send this refund to the guest?' }), 'Refund') : null,
           fi ? text('Above the Finance limit a refund waits on Approvals for an Admin other than you.', true) : null) : null,
         r.status === 'confirmed' || r.status === 'checked_in' ? card(r.status === 'confirmed' ? 'Arrival' : 'Departure', acts(A(r.status === 'confirmed' ? 'check_in' : 'check_out', r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out', { id }))) : null,
-        ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) ? card('Cancel', r.paid_cents > 0 ? text(`Check-in is ${r.cancel.days_before} days away: the cancellation rule refunds ${r.cancel.refund_pct}%, ${money(r.cancel.refund_cents)} of ${money(r.cancel.paid_cents)}. Finance sends the refund after you cancel.`) : null,
+        ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) ? card('Cancel', r.paid_cents > 0 ? text(`${untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds ${r.cancel.refund_pct}%, ${money(r.cancel.refund_cents)} of ${money(r.cancel.paid_cents)}. Finance sends the refund after you cancel.`) : null,
           form([f('reason', 'Reason (the guest reads it)', 'text', { required: true, max: 500 }), f('by_us', 'We are cancelling (refund everything)', 'switch')], A('stay_cancel', 'Cancel the stay', { id }, { tone: 'quiet', confirm: 'Cancel this stay?' }))) : null,
         movable ? card('Move to another place', text('Same dates and price; the guest and both owners are told. Use it when a place goes offline or has a problem.'),
           form([f('listing_id', 'Move to', 'select', { required: true, options: opts(...places.map((l): [string, string] => [l.id, `${l.title}${l.city ? `, ${l.city}` : ''}`])) }), f('reason', 'Why (the guest reads it)', 'text', { required: true, min: 5, max: 500 })], A('stay_move', 'Move the stay', { id }, { tone: 'quiet', confirm: 'Move this stay?' }))) : null,

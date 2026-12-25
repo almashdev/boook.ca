@@ -196,6 +196,10 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
 .lr { --accent: var(--accent-text); --accent-fg: #ffffff; }
 /* A phone's file button is wider than the box around it: it never pushes the page sideways. */
 label:has(> input[type='file']), input[type='file'] { min-width: 0; max-width: 100%; }
+input[type='file']::file-selector-button { margin-right: .75rem; padding: .5rem 1rem; border: 1px solid var(--black, #0A0A0A); background: #fff; color: #0A0A0A; font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; }
+/* Guide me beside worded buttons (the guest's account): one line, with its words on a phone too. */
+.gm-anchor > .gm-btn.px-4 { display: inline-flex; align-items: center; gap: .4rem; }
+.gm-anchor > .gm-btn.px-4 .gm-lbl { position: static; width: auto; height: auto; clip: auto; clip-path: none; }
 
 /* a figure never breaks in the middle: on a phone it goes under its icon and shrinks to the tile */
 :root .vz-stat .vz-stat__v b { overflow-wrap: normal; white-space: nowrap; }
@@ -225,6 +229,7 @@ label:has(> input[type='file']), input[type='file'] { min-width: 0; max-width: 1
 .bk-hero__line { display: flex; flex-direction: column; gap: 0.25rem; transition: opacity 250ms ease; }
 .bk-hero__reel { display: block; height: calc(var(--slot) * 3); overflow: hidden; font-size: 1.25em; }
 .bk-hero__track { display: block; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (max-width: 47.99rem) { .bk-hero__reel { height: calc(var(--slot) * 2); } .bk-hero__track { margin-top: calc(var(--slot) * -1); } }
 .bk-hero__track > span { display: flex; align-items: center; height: var(--slot); opacity: 0; transition: opacity 250ms ease; }
 .bk-hero__track > [data-near="0"] { opacity: 1; }
 .bk-hero__track > [data-near="1"] { opacity: 0.28; }
@@ -265,3 +270,25 @@ body:has(.ckbar) .bk-bar { display: none; }
   /* the corner buttons wait while the cookie bar has the foot of a phone */
   body:has(.ckbar) [data-ak-float] { visibility: hidden; }
 }
+
+/* Kit parts that need a hand (kit files are never edited). Two line chips keep air above and below, and the "All" row
+   does not touch the last chip; a guide's step number sits beside its words, and a list in a guide keeps its bullets. */
+:root .vz-chips a { padding-block: 0.5rem; }
+:root .vz-chips + .vz-more { margin-top: 1rem; }
+:root .gd .gd-ol { list-style: none; margin-left: 0; }
+:root .gd .gd-ol > li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.6rem; margin-bottom: 0.6rem; }
+:root .gd .gd-n { width: 1.5rem; min-width: 1.5rem; height: 1.5rem; margin-right: 0; align-self: start; }
+:root .gd .gd-pcap { display: flex; gap: 0.6rem; }
+:root .gd .gd-ul, :root .lr-points, :root .lr ul:not([class]) { list-style: disc; padding-left: 0; }
+:root .lr-toc ol, :root .lr-scenes { list-style: decimal; }
+:root .lr-q legend { float: left; width: 100%; padding: 0 0 0.4rem; }
+:root .lr-q legend + * { clear: both; }
+/* a seven figure number fits its tile, and a box to type in is seen on the sand */
+@media (min-width: 40rem) { :root .vz-stats--glance { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); } }
+:root .iv-field :is(input, select) { background: #fff; border-color: #8a8a8a; }
+/* a link or a photo's "Edit" drawn as a button: its word sits in the middle */
+:is(a, summary).btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+/* Kit parts that read --muted as a text colour, or no colour at all: in this brand --muted is the sand of a background, so
+   the words were sand on sand, and the button of a CarmaCars car was white on white. */
+:root { --fs-accent: #0A0A0A; --fs-radius: 0; --akbr-muted: #5C5C5C; }
+.aksr, .akch, .akch-note, .akch-empty, .akch-reason, .akch-list small, .aksr__sub, .aksr__foot { --muted: #5C5C5C; }

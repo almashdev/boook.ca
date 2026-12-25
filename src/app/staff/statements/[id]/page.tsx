@@ -18,9 +18,9 @@ export default async function StatementPage({ params, searchParams }: { params: 
       <p className="text-sm mb-2">Check each stay, the fee, the expenses and the total. Sending emails the owner, keeps it in their account and queues the payout for the amount.</p>
       <form action={statementSend} className="grid gap-2 max-w-xl"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">Note to the owner (optional)<textarea name="note" rows={2} maxLength={1000} className={input} /></label><div><button className={btn}>Send to the owner</button></div></form></Card>}
-    {s.status !== 'void' && <Card title="Void"><form action={statementVoid} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="back" value={back} />
-      <label className="text-sm">Reason<input name="reason" required minLength={5} className={input} /></label><button className={btn2}>Void this statement</button></form>
-      <p className="text-xs mt-2">A statement whose payout was sent cannot be voided; put the difference on next month&apos;s statement.</p></Card>}
     <StatementView s={s} back="/staff/statements" />
+    {s.status !== 'void' && <div className="mt-4"><Card title="Void"><form action={statementVoid} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="back" value={back} />
+      <label className="text-sm">Reason<input name="reason" required minLength={5} className={input} /></label><button className={btn2}>Void this statement</button></form>
+      <p className="text-xs mt-2">A statement whose payout was sent cannot be voided; put the difference on next month&apos;s statement.</p></Card></div>}
   </>);
 }

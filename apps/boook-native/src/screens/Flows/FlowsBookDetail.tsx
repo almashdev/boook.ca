@@ -24,7 +24,7 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
   return (
     <Loaded s={s} lines={8}>{(l) => (
       <Screen>
-        {l.is_sample ? <Callout title="Sample listing.">This shows the kind of place we arrange, with a stock photo. Ask about it and we match you with a real place like it.</Callout> : null}
+        {l.is_sample ? <Callout title="Sample listing.">This shows the kind of listing we arrange, with a stock photo. Ask about it and we match you with a real one like it.</Callout> : null}
         {l.images.length > 0 ? (
           <View style={{ gap: space.s }}>
             <FlatList data={l.images.slice(0, 7)} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(u) => u} style={{ marginHorizontal: -space.l }}
@@ -60,7 +60,7 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
         {l.place_links.length > 0 ? <Section title="More like this">{l.place_links.map((p) => <Button key={p.path} kind="quiet" title={p.title} onPress={() => go(p.path)} />)}</Section> : null}
         <Card>
           <Text style={{ color: c.text, fontSize: 24, fontWeight: '700' }}>{dollars(l.price_cents)}<Text style={{ fontSize: 16, fontWeight: '400', color: c.text2 }}>{` / ${unitLabel(l.price_unit)}`}</Text></Text>
-          <P quiet>{l.is_sample ? 'Typical price for a place like this' : 'Send a request. Nothing is charged at this step.'}</P>
+          <P quiet>{l.is_sample ? 'Typical price for one like this' : 'Send a request. Nothing is charged at this step.'}</P>
           {l.is_sample ? <Badge kind="warn">Sample listing</Badge> : null}
         </Card>
         <RequestForm listing={l} replyPromise={l.reply_promise} contactEmail={l.contact_email} />
@@ -71,7 +71,7 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
             <P>Car rentals, boat and jet ski rentals, tickets and chauffeur service.</P>
             <Button kind="quiet" title="Open the page for cars, boats, tickets and chauffeur" onPress={() => go(`/q/${l.slug}`)} />
           </Card>) : null}
-        {l.similar?.length ? <Section title="Similar places">{l.similar.map((x) => <PlaceCard key={x.slug} l={x} go={go} />)}</Section> : null}
+        {l.similar?.length ? <Section title="You may also like">{l.similar.map((x) => <PlaceCard key={x.slug} l={x} go={go} />)}</Section> : null}
       </Screen>)}
     </Loaded>
   );

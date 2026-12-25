@@ -54,8 +54,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             const stay = l.stays.find((s) => s.from <= d && d < s.to), block = l.blocks.find((b) => b.from <= d && d < b.to);
             const clash = (stay && block) || stay?.clash || l.stays.filter((s) => s.from <= d && d < s.to).length > 1;
             return <div key={d} title={`${day(d)}${stay ? `: ${stay.number} ${words(stay.status)}` : ''}${block ? `: ${block.reason}` : ''}`}
-              className={`h-11 leading-tight text-[11px] flex flex-col items-center justify-center ${i > 6 ? 'max-lg:[&>span:first-child]:hidden' : ''} ${stay ? (['confirmed', 'checked_in', 'checked_out', 'completed'].includes(stay.status) ? LOOK.stay : LOOK.open) : block ? LOOK.block : LOOK.none} ${clash ? LOOK.clash : ''}`}>
-              <span className="text-[10px]">{WD[new Date(`${d}T00:00:00Z`).getUTCDay()]}</span><span className="tabular-nums">{d.endsWith('-01') || i === 0 ? <><span className="lg:hidden">{day(d).slice(0, 3)} </span>{Number(d.slice(8))}</> : Number(d.slice(8))}</span></div>;
+              className={`h-11 leading-tight text-xs flex flex-col items-center justify-center ${i > 6 ? 'max-lg:[&>span:first-child]:hidden' : ''} ${stay ? (['confirmed', 'checked_in', 'checked_out', 'completed'].includes(stay.status) ? LOOK.stay : LOOK.open) : block ? LOOK.block : LOOK.none} ${clash ? LOOK.clash : ''}`}>
+              <span>{WD[new Date(`${d}T00:00:00Z`).getUTCDay()]}</span><span className="tabular-nums">{d.endsWith('-01') || i === 0 ? <><span className="lg:hidden">{day(d).slice(0, 3)} </span>{Number(d.slice(8))}</> : Number(d.slice(8))}</span></div>;
           })}
         </div>
         <ul className="text-sm mt-3 space-y-1">

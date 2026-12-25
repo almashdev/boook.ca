@@ -6,7 +6,7 @@ import { change, lastTwelve, monthAdd, rates, type PerfMonth } from '@/lib/perfo
 import { requireOwner } from '@/server/owners';
 
 type Perf = { today: string; since: string | null; months: PerfMonth[]; next90: { available: number; booked: number; revenue_cents: number }; listing_id: string | null; properties: Array<{ id: string; title: string }> };
-const pct = (v: number | null) => (v === null ? 'none yet' : `${Math.round(v * 100)}%`), cash = (v: number | null) => (v === null ? 'none yet' : money(v));
+const pct = (v: number | null) => (v === null ? 'None yet' : `${Math.round(v * 100)}%`), cash = (v: number | null) => (v === null ? 'None yet' : money(v));
 const Tile = ({ label, value, note }: { label: string; value: string; note?: string | null }) => <div className="bg-white border border-gray-200 p-4"><p className="text-sm text-gray-600">{label}</p><p className="text-2xl font-bold break-words">{value}</p>{note && <p className="text-xs text-gray-600 mt-1">{note}</p>}</div>;
 
 // How the owner's properties do: every number counted from real nights and stays (app.owner_performance).
@@ -26,7 +26,7 @@ export default async function Performance({ searchParams }: { searchParams: Prom
           <Tile label="Revenue per open night" value={cash(r.per_available_cents)} note="Revenue for each night that could be booked" /><Tile label="Revenue" value={money(r.revenue_cents)} /></div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
           <Tile label={`${month(now.month)}, booked so far`} value={money(now.now?.revenue_cents ?? 0)} note={[against(prev?.revenue_cents, month(monthAdd(now.month, -1))), against(now.before?.revenue_cents, month(monthAdd(now.month, -12)))].filter(Boolean).join('; ') || 'Nothing earlier to compare with yet'} />
-          <Tile label="Next 90 days" value={`${pct(n90.occupancy)} booked`} note={`${n90.booked} of ${n90.available} open nights, ${money(n90.revenue_cents)} of revenue`} /></div>
+          <Tile label="Next 90 days" value={n90.occupancy === null ? 'No open nights' : `${pct(n90.occupancy)} booked`} note={`${n90.booked} of ${n90.available} open nights, ${money(n90.revenue_cents)} of revenue`} /></div>
         {rows.some((x) => (x.now?.revenue_cents ?? 0) > 0 || (x.now?.booked ?? 0) > 0 || (x.before?.revenue_cents ?? 0) > 0) ? <>
         <Box title="Revenue by month"><BarKey now="The month" before={rows.some((x) => x.before) ? 'The same month a year before' : undefined} />
           <div dir="rtl" className="overflow-x-auto"><div dir="ltr"><Bars title={`Revenue by month, ${month(rows[0]!.month)} to ${month(now.month)}. The numbers are in the table below.`} fmt={(v) => `$${Math.round(v / 100).toLocaleString('en-CA')}`}
@@ -34,7 +34,7 @@ export default async function Performance({ searchParams }: { searchParams: Prom
         <Box title="Occupancy by month"><div dir="rtl" className="overflow-x-auto"><div dir="ltr"><Bars title="Occupancy by month. The numbers are in the table below." top={1} fmt={(v) => `${Math.round(v * 100)}%`}
           bars={rows.map((x) => { const o = x.now ? rates([x.now]) : null; return { key: x.month, label: short(x.month), value: o?.occupancy ?? null, say: `${month(x.month)}: ${o ? `${pct(o.occupancy)}, ${o.booked} of ${o.available} nights` : 'not live yet'}` }; })} /></div></div></Box></>
           : <Box title="Revenue by month"><p className="text-gray-700">The charts start with your first booked stay.</p></Box>}
-        <Box title="The numbers"><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left border-b border-gray-300">{['Month', 'Revenue', 'A year before', 'Nights booked', 'Occupancy', 'Nightly rate', 'Per open night'].map((h) => <th key={h} scope="col" className="p-2 whitespace-nowrap">{h}</th>)}</tr></thead>
+        <Box title="The numbers"><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left border-b border-gray-300">{['Month', 'Revenue', 'A year before', 'Nights booked', 'Occupancy', 'Nightly rate', 'Per open night'].map((h) => <th key={h} scope="col" className="p-2 align-bottom">{h}</th>)}</tr></thead>
           <tbody>{[...rows].reverse().map((x) => { const o = x.now ? rates([x.now]) : null; return <tr key={x.month} className="border-b border-gray-100 [&>td]:p-2 [&>td]:whitespace-nowrap tabular-nums"><th scope="row" className="p-2 text-left font-medium whitespace-nowrap">{month(x.month)}</th>
             {o ? <><td>{money(o.revenue_cents)}</td><td>{x.before ? money(x.before.revenue_cents) : ''}</td><td>{o.booked} of {o.available}</td><td>{pct(o.occupancy)}</td><td>{o.booked ? money(o.nightly_cents!) : ''}</td><td>{o.available ? money(o.per_available_cents!) : ''}</td></> : <td colSpan={6} className="text-gray-600">Not live yet</td>}</tr>; })}</tbody></table></div></Box>
       </>}

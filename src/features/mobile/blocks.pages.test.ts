@@ -12,7 +12,7 @@ const icon = (n: string) => `<svg class="lucide lucide-${n} w-10 h-10 text-[#C9A
 const HOME = `
 <section class="py-24 px-6 bg-white"><div class="container mx-auto"><div class="grid md:grid-cols-3 gap-8">
   <div class="p-8 border border-gray-200 bg-white">${icon('house')}<h2 class="text-xl">Property Management</h2><p class="text-gray-600">Full-service Airbnb management. Listing to payout.</p></div>
-  <div class="p-8 border border-gray-200 bg-white">${icon('car')}<h2 class="text-xl">Vehicle Management</h2><p>Turo-style operations. Your car earns while it sits.</p></div>
+  <div class="p-8 border border-gray-200 bg-white">${icon('car')}<h2 class="text-xl">Vehicle Management</h2><p>Day to day rental operations. Your car earns while it sits.</p></div>
   <div class="p-8 border border-gray-200 bg-white">${icon('sparkles')}<h2 class="text-xl">Concierge Services</h2><p>Premium experiences for your guests.</p></div>
 </div></div></section>
 <section class="py-24 px-6 bg-[#F8F7F5]"><div class="container mx-auto">

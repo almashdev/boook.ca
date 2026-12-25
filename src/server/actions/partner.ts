@@ -1,7 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { redirect } from './go';
 import { addressKey } from '@almash/kit/security';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { clientIp, env } from '../env';

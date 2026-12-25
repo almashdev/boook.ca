@@ -27,6 +27,8 @@ test('a place outside the service says coming soon and is still served', () => {
 test('comparisons and area pairs', () => {
   assert.ok(get('/compare/stay-options/monthly-rental-vs-hotel-stay') === null); // pairs are in slug order
   assert.ok(get('/compare/stay-options/monthly-rental-vs-nightly-rental'));
+  for (const g of BOOOK.compare) { const [a, b] = g.items.map((i) => i.slug).sort(); // every "More comparisons" link opens a page
+    for (const l of get(`/compare/${g.slug}/${a}-vs-${b}`)!.page.links.flatMap((x) => x.links)) if (l.href.startsWith('/compare/')) assert.ok(get(l.href), l.href); }
   const t = placeBySlug('canada-ontario-toronto')!; const n = placeIndex().nearby(t, 8)[0]!.place;
   assert.ok(get(`/compare/areas/${t.slug}/vs/${n.slug}`)); assert.equal(get(`/compare/areas/${t.slug}/vs/canada-ontario-sudbury`), null);
 });

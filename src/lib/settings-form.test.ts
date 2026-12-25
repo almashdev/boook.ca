@@ -50,3 +50,9 @@ test('every setting the migrations create has a plain label and a known topic', 
     assert.ok(sql.includes(`'${key}'`), `${key} is described but no migration creates it`);
   }
 });
+test('no setting is left without its own words: every key a migration stores is described', () => {
+  const sql = readdirSync('db/migrations').filter((f) => f.endsWith('.sql')).map((f) => readFileSync(`db/migrations/${f}`, 'utf8')).join('\n');
+  const stored = [...sql.matchAll(/insert into app\.setting \(key, value, label, is_public\) values([\s\S]*?);\s*\n/g)].flatMap((m) => [...m[1]!.matchAll(/^\s*\('([a-z0-9_]+)',/gm)].map((k) => k[1]!));
+  assert.ok(stored.length > 60, String(stored.length));
+  assert.deepEqual([...new Set(stored)].filter((k) => !(k in SETTINGS) && !/^delete from app\.setting where key = '/m.test(`${sql.match(new RegExp(`delete from app\\.setting where key = '${k}'`))?.[0] ?? ''}`)), []);
+});

@@ -21,7 +21,7 @@ import { SaidOnce } from '@almash/kit/ui/said';
 export function Shell({ role, children }: { role: Role; children: ReactNode }) {
   return (
     <div className="portal min-h-dvh bg-[var(--surface)] text-[var(--text)]">
-      <PortalNav home={homeOf(role)} role={ROLE_LABEL[role]} groups={groupsFor(role)} you={youFor(role)} bar={barFor(role)} search={role !== 'crew'} tools={<><MuteButton /><WhatsNew /><BugReport /><StaffGuide role={role} /></>} />
+      <PortalNav home={homeOf(role)} role={ROLE_LABEL[role]} groups={groupsFor(role)} you={youFor(role)} bar={barFor(role)} search={role !== 'crew'} tools={<><MuteButton className="pn__tool pn__wide" /><WhatsNew /><BugReport /><StaffGuide role={role} /></>} />
       <main className="portal-main mx-auto max-w-7xl px-4 py-6">{children}</main>
       <VoiceEnhancer buttonClass="min-h-9 rounded border border-[var(--border)] px-3 text-sm font-semibold" />
       <LiveRefresh />
@@ -34,7 +34,7 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
 export const TILE_GRID = 'grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-3 md:grid-cols-5';
 export { btn, btn2, input } from './styles';
 export function Head({ title, lead, children }: { title: string; lead?: string; children?: ReactNode }) {
-  return (<div className="flex flex-wrap items-end justify-between gap-3 mb-5"><div><h1 className="text-2xl md:text-3xl font-bold">{title}</h1>{lead && <p className="text-sm text-[var(--text-2)] mt-1">{lead}</p>}</div><div className="flex flex-wrap gap-2">{children}</div></div>);
+  return (<div className="flex flex-wrap items-end justify-between gap-3 mb-5"><div><h1 className="text-2xl md:text-3xl font-bold">{title}</h1>{lead && <p className="text-sm text-[var(--text-2)] mt-1">{lead.replace(/\b([ap]\.m\.)\./g, '$1')}</p>}</div><div className="flex flex-wrap gap-2">{children}</div></div>);
 }
 export function Flash({ sp }: { sp: { error?: string; ok?: string } }) {
   if (sp.error) return <p role="alert" className="mb-4 border-l-4 border-[var(--destructive)] bg-[var(--bg)] p-3 text-sm"><strong>Not done.</strong> {sp.error}</p>;
@@ -48,7 +48,7 @@ export const Badge = ({ children, tone = 'plain' }: { children: ReactNode; tone?
   <span className={`inline-block px-2 py-0.5 text-xs font-semibold whitespace-nowrap first-letter:uppercase ${tone === 'gold' ? 'bg-[var(--accent)] text-[var(--black)]' : tone === 'dark' ? 'bg-[var(--black)] text-[var(--white)]' : tone === 'warn' ? 'bg-[var(--destructive)] text-[var(--white)]' : 'bg-[var(--grey-100)] text-[var(--grey-800)]'}`}>{children}</span>
 );
 export const statusTone = (s: string): 'plain' | 'gold' | 'dark' | 'warn' => (s === 'requested' || s === 'new' ? 'gold' : s === 'confirmed' || s === 'won' || s === 'checked_in' ? 'dark' : s === 'offered' || s === 'accepted' ? 'gold' : s === 'needs_info' ? 'warn' : 'plain');
-export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ');
+export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ').replace(/\betransfer\b/, 'e-transfer');
 export const Empty = ({ children }: { children: ReactNode }) => <p className="not-last:mb-5 border border-dashed border-[var(--grey-300)] bg-[var(--bg)] p-6 text-center text-[var(--text-2)]">{children}</p>;
 // the same words on the server and in the browser (the reference platform's Release 46)
 export const when = (iso: string | null | undefined) => (iso ? dayClock(iso) : '');

@@ -84,6 +84,10 @@ function placeBlock(ctx: Ctx, p: Place): { sections: Section[]; sentence: string
   return { sections, sentence: sv.line, faq: { question: sv.served ? `Does ${brand.name} work in ${p.name}?` : `Is ${brand.name} available in ${p.name}?`, answer: sv.line }, facts: rows.length + 1 };
 }
 
+/** "What should I know about condos?", "How does it work with parking?", "What should I know about studio apartments?" */
+const ask = (fam: Family | undefined, sel: Item[], it: Item): string => (/^(for|by|in|with|on|at|from|to|near|without|that)\b/.test(it.text) ? `How does it work ${it.text}?`
+  : `What should I know about ${fam?.slug === 'stays' && it !== sel[0] ? `${it.text} ${sel[0]!.text}` : it.text}?`);
+
 function build(ctx: Ctx): GridPage {
   const { brand, kind, fam, sel, group, uc, place, basePath, alias } = ctx;
   const phrase = kind === 'family' ? fam!.phrase(sel) : `${sel[0]!.text} or ${sel[1]!.text}`;
@@ -99,7 +103,7 @@ function build(ctx: Ctx): GridPage {
     `${cap(subject)}${place ? ` in ${placeLabel(place)}` : ''}${uc ? ` for ${uc.audience}` : ''}: ${sel.map((i) => i.blurb).filter(Boolean).slice(0, 2).join(' ')}`, ucLead + (pb ? pb.sentence : brand.about)
   ].join(' '), 700);
   if (alias) faqs.push({ question: `Is ${alias.text} the same as ${alias.item.name.toLowerCase()}?`, answer: `Yes. ${cap(alias.text)} is another name for ${alias.item.name.toLowerCase()}. ${alias.item.blurb}` });
-  for (const it of sel) { if (!it.blurb) continue; sections.push({ h: cap(it.name), p: [it.blurb], ul: it.tips.length ? it.tips : undefined }); facts += 1 + it.tips.length + it.facts.length; faqs.push({ question: `What should I know about ${it.text}?`, answer: `${it.blurb}${it.tips[0] ? ` ${it.tips[0]}` : ''}` }); }
+  for (const it of sel) { if (!it.blurb) continue; sections.push({ h: cap(it.name), p: [it.blurb], ul: it.tips.length ? it.tips : undefined }); facts += 1 + it.tips.length + it.facts.length; faqs.push({ question: ask(fam, sel, it), answer: `${it.blurb}${it.tips[0] ? ` ${it.tips[0]}` : ''}` }); }
   if (uc) { sections.push({ h: `Planning this for ${uc.audience}`, p: [uc.blurb], ul: uc.tips }); facts += 1 + uc.tips.length; faqs.push({ question: `Is this a good fit for ${uc.audience}?`, answer: `${uc.blurb} ${uc.tips[0] ?? ''}`.trim() }); }
   if (pb) { sections.push(...pb.sections); faqs.push(pb.faq); facts += pb.facts; }
   let table: GridPage['table'];
@@ -114,13 +118,13 @@ function build(ctx: Ctx): GridPage {
   const links: GridPage['links'] = []; const root = kind === 'family' ? `/${fam!.slug}` : `/compare/${group!.slug}`; const tail = `${place ? `/in/${place.slug}` : ''}`;
   if (kind === 'family') {
     const up = sel.slice(0, -1).map((_, i) => { const s2 = sel.slice(0, i + 1); return { href: `${root}/${s2.map((x) => x.slug).join('/')}${tail}`, label: cap(fam!.phrase(s2)) }; });
-    const down = fam!.dims[sel.length] ? fam!.dims[sel.length]!.items.filter((it) => !fam!.valid || fam!.valid([...sel, it])).map((it) => ({ href: `${basePath}/${it.slug}${tail}`, label: cap(fam!.phrase([...sel, it])) })) : [];
+    const down = fam!.dims[sel.length] ? fam!.dims[sel.length]!.items.filter((it) => it.text && (!fam!.valid || fam!.valid([...sel, it]))).map((it) => ({ href: `${basePath}/${it.slug}${tail}`, label: cap(fam!.phrase([...sel, it])) })) : [];
     const sib = fam!.dims[sel.length - 1]!.items.filter((s) => s.slug !== sel[sel.length - 1]!.slug && (!fam!.valid || fam!.valid([...sel.slice(0, -1), s]))).slice(0, 8).map((it) => { const s2 = [...sel.slice(0, -1), it]; return { href: `${root}/${s2.map((x) => x.slug).join('/')}${tail}`, label: cap(fam!.phrase(s2)) }; });
     links.push({ title: 'Wider', links: [{ href: root, label: fam!.name }, ...up] });
     if (down.length) links.push({ title: 'Narrow it down', links: down });
     if (sib.length) links.push({ title: 'Other choices', links: sib });
   } else {
-    links.push({ title: 'More comparisons', links: group!.items.filter((i) => i.slug !== sel[0]!.slug && i.slug !== sel[1]!.slug).slice(0, 6).map((i) => ({ href: `/compare/${group!.slug}/${sel[0]!.slug}-vs-${i.slug}${tail}`, label: `${sel[0]!.name} vs ${i.name}` })) });
+    links.push({ title: 'More comparisons', links: group!.items.filter((i) => i.slug !== sel[0]!.slug && i.slug !== sel[1]!.slug).slice(0, 6).map((i) => ({ href: `/compare/${group!.slug}/${[sel[0]!.slug, i.slug].sort().join('-vs-')}${tail}`, label: `${sel[0]!.name} vs ${i.name}` })) });
   }
   if (fam?.related) links.push({ title: 'For guests', links: fam.related });
   if (!uc && !(fam?.noOccasions)) links.push({ title: 'By use case', links: brand.useCases.map((u) => ({ href: `${basePath}/for/${u.slug}${tail}`, label: `${h1Core} for ${u.audience}` })) });

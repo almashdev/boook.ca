@@ -76,7 +76,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     <div className="p-8 text-center" role="status">
       <div className="text-5xl mb-4 text-[#C9A84C]" aria-hidden="true">✓</div>
       <p className="text-xl font-bold text-[#0A0A0A] mb-2">{sent.number ? `Request ${sent.number} sent.` : "Message sent."}</p>
-      <p className="text-gray-600 mb-6">{listing.is_sample ? "This is a sample listing, so we will match you with a real place like it." : "We are checking the calendar. Nothing is charged at this step."} {replyPromise ? `${replyPromise}.` : ""} A copy is on its way to your email.</p>
+      <p className="text-gray-600 mb-6">{listing.is_sample ? "This is a sample listing, so we will match you with a real one like it." : "We are checking the calendar. Nothing is charged at this step."} {replyPromise ? `${replyPromise}.` : ""} A copy is on its way to your email.</p>
       <div className="flex flex-wrap gap-3 justify-center">
         {sent.offer && <Link href={`/offer/${sent.offer}`} className="px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">These dates are free: sign and pay now</Link>}
         {sent.token && <Link href={`/my-request/${sent.token}`} className="px-6 py-3 bg-[#0A0A0A] text-white font-medium">See my request</Link>}
@@ -154,7 +154,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
       {error && <p role="alert" className="text-sm text-red-600">{error} <span className="text-gray-600">You can also write to {contactEmail}.</span></p>}
       {!error && missing.length > 0 && <p className="text-xs text-gray-600">Still needed: {missing.join(", ")}.</p>}
       <button type="submit" disabled={status === "loading"} title={status === "loading" ? 'One moment: this is still working.' : undefined} className="py-3 bg-[#0A0A0A] text-white font-medium disabled:opacity-50">
-        {status === "loading" ? "Sending..." : listing.is_sample ? "Ask about a place like this" : priced?.instant_book ? (how === "instant" ? "Book instantly" : "Request to book") : "Send stay request"}
+        {status === "loading" ? "Sending..." : listing.is_sample ? "Ask about one like this" : priced?.instant_book ? (how === "instant" ? "Book instantly" : "Request to book") : "Send stay request"}
       </button>
       <p className="text-xs text-gray-600">By sending you agree to our <Link href="/terms" className="underline">Terms of Service</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.</p>
     </form></div>
