@@ -296,6 +296,7 @@ body:has(.ckbar) .bk-bar { display: none; }
 :root .gd .gd-ol { list-style: none; margin-left: 0; }
 :root .gd .gd-ol > li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.6rem; margin-bottom: 0.6rem; }
 :root .gd .gd-n { width: 1.5rem; min-width: 1.5rem; height: 1.5rem; margin-right: 0; align-self: start; }
+:root .lr-toc ol { margin-left: 0; padding-left: 1.75rem; }
 :root .gd .gd-pcap { display: flex; gap: 0.6rem; }
 :root .gd .gd-ul, :root .lr-points, :root .lr ul:not([class]) { list-style: disc; padding-left: 0; }
 :root .lr-toc ol, :root .lr-scenes { list-style: decimal; }

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS } from '@almash/kit/leads';
-import { LEAD_FORM_NAMES, leadFrom } from '../../../features/leads/words.ts';
+import { LEAD_FORM_NAMES, leadDetail, leadFrom } from '../../../features/leads/words.ts';
 import { torontoToday } from '../../../lib/toronto-day.ts';
 import { clock12 } from '../../../lib/dates.ts';
 import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block } from './doc.ts';
@@ -54,7 +54,7 @@ export const PAGE_B: Record<string, Page> = {
       return doc(`/staff/leads/${id}`, l.name ?? 'No name yet', { lead: `${leadFrom(l)}, ${when(l.created_at)}`, badges: [badge(l.status, statusTone(l.status))] },
         !hold.held ? warnCard(undefined, text(`${hold.held_by ?? 'A colleague'} has this lead open now. Check with them before you call or write.`)) : null,
         l.heat?.why?.length ? text(`Heat ${l.heat.score}: ${l.heat.why.join(', ')}.`) : null,
-        card('The person', kv([['Email', l.email], ['Phone', l.phone], ['They are', words(l.role_hint)], ['City or market', l.market], [l.source === 'unfinished_form' ? 'They were on' : 'Sent from', l.path], ['Message', l.message], ...Object.entries(l.detail ?? {}).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v)).map(([k, v]): [string, string] => [words(k), String(v)])]),
+        card('The person', kv([['Email', l.email], ['Phone', l.phone], ['They are', words(l.role_hint)], ['City or market', l.market], [l.source === 'unfinished_form' ? 'They were on' : 'Sent from', l.path], ['Message', l.message], ...leadDetail(l.detail, words, when)]),
           l.booking_id ? link(`Open stay request ${l.booking_number}`, `/staff/requests/${l.booking_id}`) : null, l.phone ? acts({ do: 'lead_call', label: 'Call on the shared line', p: { id } }) : null),
         l.typed?.length ? card('What they did on the site', list('', l.typed.map((t: J, i: number) => ({ key: String(i), title: t.form === 'photo_box' ? 'Left a number to see the photos' : `${LEAD_FORM_NAMES[t.form] ?? t.form}: ${t.sent ? 'typed and sent' : 'typed, not sent'}`, sub: `${t.about ? `On ${t.about}, ` : ''}${when(t.at)}${t.asked_at ? `; we emailed them once to finish it, ${when(t.asked_at)}` : ''}` })))) : null,
         l.merged_into ? link('Open the lead this one was joined to', `/staff/leads/${l.merged_into}`) : null,
