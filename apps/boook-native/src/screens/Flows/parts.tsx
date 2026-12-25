@@ -32,12 +32,14 @@ export function Loaded<T>({ s, children, lines = 5 }: { s: ReturnType<typeof use
 }
 
 /** The site's callout: a gold bar (notes) or a red bar (problems) beside the words. */
-export function Callout({ kind = 'note', title, children }: { kind?: 'note' | 'bad'; title?: string; children: ReactNode }) {
+/** A marked box: its words in `text`, boxes and buttons inside it as children. */
+export function Callout({ kind = 'note', title, text, children }: { kind?: 'note' | 'bad'; title?: string; text?: string; children?: ReactNode }) {
   const { c } = useTheme();
   return (
     <View accessibilityRole={kind === 'bad' ? 'alert' : undefined} accessibilityLiveRegion="polite" style={{ borderLeftWidth: 4, borderLeftColor: kind === 'bad' ? c.bad : c.accent, backgroundColor: c.card, padding: space.m, gap: space.xs }}>
       {title ? <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{title}</Text> : null}
-      {typeof children === 'string' ? <Text style={{ color: c.text, fontSize: 15, lineHeight: 21 }}>{children}</Text> : children}
+      {text ? <Text style={{ color: c.text, fontSize: 15, lineHeight: 21 }}>{text}</Text> : null}
+      {children}
     </View>
   );
 }

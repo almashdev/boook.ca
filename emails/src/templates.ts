@@ -198,6 +198,9 @@ export const TEMPLATES = {
   chat_reply_visitor: ((d, c) => ({ subject: 'A reply from BOOOK', category: 'transactional', block: {
     heading: 'We replied to your message', lines: [hi(d.name), 'Here is our answer to the message you sent in the chat on boook.ca. Reply to this email or open the chat on the site to keep talking.'],
     quote: d.body, button: { label: 'Open boook.ca', href: `${c.origin}${d.page ?? '/'}` }, why: WHY_CHAT } })) as Builder<ChatMail>,
+  lead_reply: ((d, c) => ({ subject: 'Your question to BOOOK', category: 'transactional', block: {
+    heading: 'Our answer to you', lines: [hi(d.name), 'Thank you for writing to us on boook.ca. Here is our answer. Reply to this email to keep talking.'],
+    quote: d.body, button: { label: 'Open boook.ca', href: `${c.origin}/` }, why: WHY_FORM } })) as Builder<ChatMail>,
   chat_transcript: ((d, c) => ({ subject: 'Your chat with BOOOK', category: 'transactional', block: {
     heading: 'Your chat with us', lines: [hi(d.name), 'The chat is closed. Here is a copy for your records. Reply to this email any time and a person on our team answers.'],
     facts: d.lines, button: { label: 'Browse places', href: `${c.origin}/book` }, why: WHY_CHAT } })) as Builder<ChatMail>,

@@ -1,6 +1,6 @@
 // The Admin portal's pages: their names, the site's own lead words for the menu, the tab each sits in, and the site
 // paths that open them (deep links, and the parity map). Pure data, shared by the portal and the tests.
-export type PageKey = 'listings' | 'listing' | 'payouts' | 'taxes' | 'rewards' | 'health' | 'seo' | 'email' | 'logs' | 'self-healing' | 'reply-channels' | 'lens' | 'settings' | 'terms' | 'staff' | 'kpis' | 'academy' | 'investors' | 'deck';
+export type PageKey = 'listings' | 'listing' | 'payouts' | 'taxes' | 'rewards' | 'health' | 'seo' | 'email' | 'logs' | 'self-healing' | 'reply-channels' | 'lens' | 'settings' | 'terms' | 'staff' | 'agents' | 'kpis' | 'academy' | 'investors' | 'deck';
 type Menu = Exclude<PageKey, 'listing'>;
 export const ADMIN_PAGES: Record<Menu, { title: string; lead: string; group: string }> = {
   listings: { title: 'Listings', lead: 'Every listing: add one, change prices, photos, owner and calendars.', group: 'Listings' },
@@ -17,6 +17,7 @@ export const ADMIN_PAGES: Record<Menu, { title: string; lead: string; group: str
   settings: { title: 'Settings', lead: 'Prices, fees, limits and wording, and how staff emails reach you.', group: 'Site' },
   terms: { title: 'Terms updates', lead: 'Tell people the terms changed. Each person confirms with one click.', group: 'Site' },
   staff: { title: 'Staff', lead: 'People, roles and pay terms.', group: 'Team' },
+  agents: { title: 'Agents', lead: 'The agent of each staff role: ask it, switch it, and see what it did.', group: 'Team' },
   kpis: { title: 'Team KPIs', lead: "Each person's week against their role's targets.", group: 'Team' },
   academy: { title: 'Academy setup', lead: 'Pass mark, gate, progress, lessons and quizzes.', group: 'Team' },
   investors: { title: 'Investors', lead: 'Investor documents with their versions, and the people let in.', group: 'Investors' },
@@ -26,12 +27,12 @@ export const adminTabs: Array<{ id: string; label: string; keys: Menu[] }> = [
   { id: 'listings', label: 'Listings', keys: ['listings'] },
   { id: 'money', label: 'Money', keys: ['payouts', 'taxes', 'rewards'] },
   { id: 'site', label: 'Site', keys: ['health', 'seo', 'email', 'logs', 'self-healing', 'reply-channels', 'lens', 'settings', 'terms'] },
-  { id: 'team', label: 'Team', keys: ['staff', 'kpis', 'academy'] },
+  { id: 'team', label: 'Team', keys: ['staff', 'agents', 'kpis', 'academy'] },
   { id: 'investors', label: 'Investors', keys: ['investors', 'deck'] }
 ];
 /** Site path (as in src/app) to the page it opens in the app. A listing id opens the editor. */
 export const ADMIN_LINKS: Record<string, PageKey> = {
   '/admin': 'listings', '/admin/listings': 'listings', '/admin/listings/[id]': 'listing', '/admin/payouts': 'payouts', '/admin/taxes': 'taxes', '/admin/rewards': 'rewards', '/admin/health': 'health', '/admin/seo': 'seo',
-  '/admin/email': 'email', '/admin/logs': 'logs', '/admin/self-healing': 'self-healing', '/admin/reply-channels': 'reply-channels', '/admin/lens': 'lens', '/admin/settings': 'settings', '/admin/terms': 'terms', '/admin/staff': 'staff', '/admin/kpis': 'kpis',
+  '/admin/email': 'email', '/admin/logs': 'logs', '/admin/self-healing': 'self-healing', '/admin/reply-channels': 'reply-channels', '/admin/lens': 'lens', '/admin/settings': 'settings', '/admin/terms': 'terms', '/admin/staff': 'staff', '/admin/agents': 'agents', '/admin/kpis': 'kpis',
   '/admin/academy': 'academy', '/admin/investors': 'investors', '/admin/deck': 'deck'
 };

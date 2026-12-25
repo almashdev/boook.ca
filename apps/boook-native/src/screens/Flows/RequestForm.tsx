@@ -66,7 +66,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
         <DateField label="Check Out" value={f.check_out} min={f.check_in || today} onChange={(d) => set('check_out', d)} />
       </View>
       <Field label={`Guests (up to ${listing.max_guests})`} value={String(f.guests)} keyboardType="number-pad" inputMode="numeric" onChangeText={(t) => set('guests', Math.max(1, Number(t.replace(/\D/g, '')) || 1))} />
-      {clash ? <Callout>Some of these nights are already taken. Send the request anyway and we will suggest the closest free dates.</Callout> : null}
+      {clash ? <Callout text="Some of these nights are already taken. Send the request anyway and we will suggest the closest free dates." /> : null}
       {quoteNote ? <Note kind="bad">{quoteNote}</Note> : null}
       {priced ? (
         <Card>

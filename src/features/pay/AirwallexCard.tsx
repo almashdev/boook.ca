@@ -13,7 +13,7 @@ export function AirwallexCard({ checkoutToken, paymentId, total, back }: { check
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   async function pay() {
     setBusy(true); setMsg('');
-    const r = await payWithAirwallex(session.current, { brand: 'BOOOK', color: '#0A0A0A' }).catch(() => ({ ok: false, error: 'The payment window did not load. Check your connection and try again.' }));
+    const r = await payWithAirwallex(session.current, { brand: 'BOOOK', color: '#0A0A0A', reportPath: '/api/track' }).catch(() => ({ ok: false, error: 'The payment window did not load. Check your connection and try again.' }));
     if (!r.ok) { setBusy(false); setMsg(r.error ?? 'The card was not accepted. Try another card.'); return; }
     const done = await settleCard(paymentId);
     setBusy(false);

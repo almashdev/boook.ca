@@ -2,6 +2,7 @@
 
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
+import { visitPage } from "@almash/kit/live-map/visits"
 
 // The first-party beacon: one small POST per page view to this site's own /api/track. No cookies, no third parties.
 export function track(k: string, extra: Record<string, string> = {}) {
@@ -13,7 +14,7 @@ export function track(k: string, extra: Record<string, string> = {}) {
 }
 export function Beacon() {
   const path = usePathname()
-  useEffect(() => { track("page_view") }, [path])
+  useEffect(() => { track("page_view"); visitPage() }, [path])   // visitPage: the Live map, with a sign of life every 45 seconds
   // errors in the visitor's browser reach Admin, Site health (the message only, never what was typed)
   useEffect(() => {
     let sent = 0

@@ -15,6 +15,9 @@ import { allowed, matchPage, menuFor, TABS } from './staff/access';
 import { after } from './staff/after';
 import { endSession, redeemCode, sha, staffFrom, type AppStaff } from './staff/auth';
 import type { Doc } from './staff/doc';
+import { deskAction } from '@almash/kit/agents';
+import { agentDesk, agentOverview } from '../agents';
+import { agentsDoc } from './staff/agents';
 import { academyHomeDoc, academySectionDoc, guideDoc, REGISTRY } from './staff/pages4';
 
 // Native API handlers for the staff slice, keyed 'METHOD /path' like the routes in src/features/mobile/routes/staff.ts.
@@ -58,6 +61,7 @@ export const HANDLERS: Record<string, Handler> = {
     let out: Doc;
     try {
       if (m.rule.pattern === '/staff/guide') out = guideDoc(await learn.guides(s.id), q.portal);
+      else if (m.rule.pattern === '/staff/agents') out = agentsDoc(await agentOverview(s.id));
       else if (m.rule.pattern === '/staff/academy') out = academyHomeDoc(await learn.home(s.id));
       else if (m.rule.pattern === '/staff/academy/[slug]') out = academySectionDoc(await learn.section(s.id, m.id!));
       else {
@@ -94,6 +98,14 @@ export const HANDLERS: Record<string, Handler> = {
         await learn.attempt(s.id, slug, answers);
         return json({ ok: true, data: { go: `/staff/academy/${slug}` } });
       } catch (e) { return fail('refused', learnError(e), 422); }
+    }
+    if (key === 'agent') {
+      const form = new FormData();
+      for (const [k, v] of Object.entries(p)) if (typeof v === 'string') form.set(k, v);
+      const a = deskAction(form);
+      if (!a) return fail('bad_request', 'That action is not available.', 400);
+      try { await agentDesk(s, a); } catch (e) { if (e instanceof DbRefusal) return fail('refused', e.message, 422); throw e; }
+      return json({ ok: true, data: {} });
     }
     if (key === 'lead_call') {
       if (!['admin', 'sales', 'guest_support', 'operations', 'finance'].includes(s.role)) return fail('refused', 'This is not for your role.', 403);

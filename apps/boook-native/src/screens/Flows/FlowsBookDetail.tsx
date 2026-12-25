@@ -18,7 +18,7 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
   return (
     <Loaded s={s} lines={8}>{(l) => (
       <Screen>
-        {l.is_sample ? <Callout title="Sample listing.">This shows the kind of place we arrange, with a stock photo. Ask about it and we match you with a real place like it.</Callout> : null}
+        {l.is_sample ? <Callout title="Sample listing." text="This shows the kind of place we arrange, with a stock photo. Ask about it and we match you with a real place like it." /> : null}
         {l.images.length > 0 ? (
           <View style={{ gap: space.s }}>
             <FlatList data={l.images.slice(0, 7)} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(u) => u} style={{ marginHorizontal: -space.l }}
@@ -41,7 +41,7 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
               <Card key={r.at}>
                 <Text style={{ color: c.text, fontWeight: '600', fontSize: 16 }}>{`${r.rating} of 5 `}<Text style={{ fontWeight: '400', color: c.text2 }}>{reviewByline(r)}</Text></Text>
                 {r.body ? <P>{r.body}</P> : null}
-                {r.reply ? <Callout>{`Reply from BOOOK: ${r.reply}`}</Callout> : null}
+                {r.reply ? <Callout text={`Reply from BOOOK: ${r.reply}`} /> : null}
               </Card>))}
           </Section>) : null}
         {l.place_links.length > 0 ? <Section title="More like this">{l.place_links.map((p) => <Button key={p.path} kind="quiet" title={p.title} onPress={() => go(p.path)} />)}</Section> : null}

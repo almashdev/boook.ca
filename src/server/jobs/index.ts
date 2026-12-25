@@ -107,6 +107,8 @@ export const JOBS: readonly Job[] = [
   { name: 'reply-watch', every: 1, run: () => rpc('reply_watch') },
   // Lens (0083): recordings, clicks and frames past the keep days go once an hour
   { name: 'lens', every: 60, run: () => rpc('lens_housekeeping') },
+  // the Live map (0125): visits older than 8 days go once a day
+  { name: 'visit-purge', every: 1440, run: () => rpc('visit_live_purge') },
   // local businesses (0120): ask the next one when nobody answers, invitations, and Ajar members' listings
   { name: 'supply-chase', every: 5, run: () => chase() },
   { name: 'supply-invites', every: 5, run: () => invites() },

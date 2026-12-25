@@ -32,12 +32,12 @@ export function FlowsPayCard({ id, offer, back }: { id: string; offer?: string; 
             {p.sheet && !p.done ? (
               <>
                 <P>Your card details open in our payment provider&apos;s secure window when you press the button. We never see your card number.</P>
-                {msg ? <Callout kind="bad">{msg}</Callout> : null}
+                {msg ? <Callout kind="bad" text={msg} /> : null}
                 <Button busy={busy} title={busy ? 'Paying' : `Pay ${dollars(p.amount_cents, true)}`} onPress={pay} />
               </>
             ) : (
               <>
-                <Callout>This payment is done.</Callout>
+                <Callout text="This payment is done." />
                 <Button kind="quiet" title="Go back" onPress={() => go(to)} />
               </>)}
           </Card>

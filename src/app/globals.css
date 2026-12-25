@@ -205,3 +205,10 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
   --akal-ink: #0A0A0A; --akal-line: #E5E5E5; --akal-muted: #5C5C5C; --akal-surface: #FFFFFF; --akal-accent: #7A5F14; --akal-urgent: #B91C1C; --akal-radius: 0;
   --akld-ink: #0A0A0A; --akld-line: #E5E5E5; --akld-muted: #5C5C5C; --akld-surface: #FFFFFF; --akld-accent: #7A5F14; --akld-second: #1D4ED8; --akld-third: #15803D; --akld-radius: 0;
 }
+/* the Agents page (REQ-050, kit agents/agents.css) in BOOOK's colours, square corners */
+.akag { --akag-ink: var(--text); --akag-muted: var(--text-2); --akag-surface: var(--bg); --akag-line: var(--line); --akag-radius: 0; --akag-accent: var(--black); --akag-on-accent: var(--white); --akag-bad: #B91C1C; }
+.portal-main .akag :is(button, input:not([type=hidden]), select, textarea), .akag-note { border-radius: 0; }
+.portal-main .akag :is(button, summary) { min-height: 44px; }
+.portal-main .akag :is(h2, h3) { font-weight: 700; }
+/* the pop-up button is gold: black words on it read well */
+.aknew .aknew__ok { color: var(--black); }
