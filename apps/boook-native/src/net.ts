@@ -15,11 +15,14 @@ export function onSent(l: Sent): () => void { sentTo.add(l); return () => { sent
 /** Photos may take a while on a weak signal; everything else answers in 25 seconds or counts as no connection. */
 export const waitFor = (body: unknown): number => (typeof body === 'string' || body == null ? 25_000 : 180_000);
 
-export async function netFetch(url: string, init: { method?: string; headers?: Record<string, string>; body?: unknown } = {}, f: typeof fetch = fetch): Promise<Response> {
+export async function netFetch(url: string, init: { method?: string; headers?: Record<string, string>; body?: unknown } = {}, f: typeof fetch = fetch, pause = 1_500): Promise<Response> {
   const stop = new AbortController();
   const t = setTimeout(() => stop.abort(), waitFor(init.body));
   try {
-    const r = await f(url, { ...(init as RequestInit), signal: stop.signal });
+    const ask = () => f(url, { ...(init as RequestInit), signal: stop.signal });
+    let r = await ask();
+    // the site is starting again (a new release): a read asks once more by itself, a write never does
+    if ((init.method ?? 'GET') === 'GET' && [502, 503, 504].includes(r.status)) { await new Promise((ok) => setTimeout(ok, pause)); r = await ask(); }
     say(false);
     if (init.method === 'POST' && r.ok) for (const l of sentTo) l(url, init.body);
     return r;
