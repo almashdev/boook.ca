@@ -1,10 +1,11 @@
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
-import { applyCheck, moneyAllowed, open, standing, type CheckReply, type StaffSession } from '@almash/kit/sso';
+import { moneyAllowed, open, standing, type CheckReply, type StaffSession } from '@almash/kit/sso';
 import { bearerToken } from '@/features/mobile/contract';
 import { rpc } from '@/lib/db/repo';
 import { env, SLUG } from '../../env';
-import { ROLE_MAP, type Role, type Staff } from '../../session';
+import type { Role, Staff } from '../../session';
+import { afterCheck } from '../../staff-standing';
 import { hubPost } from '../../sso';
 
 // Staff sign-in for the app (docs/apps/staff-signin.md). The person signs in on the site exactly as always (hub SSO and
@@ -47,10 +48,9 @@ export async function staffFrom(req: Request): Promise<AppStaff | null> {
   if (st.state === 'check') {
     const reply = await hubCheck(s.sid);
     if (reply) {
-      const next = applyCheck(s, reply);
-      const role = next ? (next.role === s.role ? s.role : (ROLE_MAP[next.role] ?? null)) : null;
-      if (!next || !role) { await rpc('staff_app_end', { p_token_hash: th }).catch(() => undefined); return null; }
-      s = { ...next, role }; st = { state: 'ok' };
+      const next = afterCheck(s, reply);
+      if (!next) { await rpc('staff_app_end', { p_token_hash: th }).catch(() => undefined); return null; }
+      s = next; st = { state: 'ok' };
       await rpc('staff_app_touch', { p: { token_hash: th, sfa: s.sfa, role: s.role, mv: s.mv } }).catch(() => undefined);
     } else {
       st = standing(s, false, undefined, false);

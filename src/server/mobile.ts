@@ -24,7 +24,9 @@ const HANDLERS: Record<string, Handler> = {
   // a fault in the app joins the site's own error list (Site health, self-healing), one To do per error
   'POST /client-error': async ({ req }) => {
     const b = await body(req), row = appFault(b.where, b.message);
-    if (row) await rpc('site_error_log', { p: { ...row, message: maskPersonal(row.message) } }).catch(() => undefined);
+    // the cap of the error list is one for the whole site, so each address may add 10 an hour (the same bucket as /api/track)
+    const key = row && await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local');
+    if (row && await rpc<boolean>('rate_check', { p_key: `crash:${key ?? 'none'}`, p_max: 10, p_window: '1 hour' }).catch(() => false)) await rpc('site_error_log', { p: { ...row, message: maskPersonal(row.message) } }).catch(() => undefined);
     return json({ ok: true, data: {} });
   },
   'POST /auth/start': async ({ req }) => {
