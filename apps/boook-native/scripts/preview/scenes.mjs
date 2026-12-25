@@ -17,8 +17,9 @@ const SCENES = [
   ['book-filters', 'visitor', '/book', async (p) => p.tap(/^Filters and order/)],
   ['book-calendar', 'visitor', '/book', async (p) => p.tap(/^Check-in: /)],
   ['book-search-none', 'visitor', '/book', async (p) => { await p.tap('Search'); await p.type('Search places', 'zzz'); }],
-  ['place-calendar', 'visitor', place, async (p) => p.tap(/^Check-in: /)],
-  ['place-taken', 'visitor', place, async (p) => { const [a, b] = w.sql(`select check_in, check_out from app.booking where listing_id = '${w.id.listing}' and check_out > current_date + 1 and status in ('confirmed', 'checked_in') order by check_in limit 1`).split('|'); if (a) { await p.day('Check-in', a < p.today ? p.today : a); await p.day('Check-out', b); } }],
+  ['place-calendar', 'visitor', place, async (p) => p.tap('Next month')],
+  ['place-taken', 'visitor', place, async (p) => { const [a, b] = w.sql(`select check_in, check_out from app.booking where listing_id = '${w.id.listing}' and check_out > current_date + 1 and status in ('confirmed', 'checked_in') order by check_in limit 1`).split('|'); if (a) { await p.day('', a < p.today ? p.today : a); await p.day('', b); } }],
+  ['place-photos', 'visitor', place, async (p) => p.press(/^See .* large$/)],
   ['saved-many', 'guest', '/saved'],
   ['stay-guide', 'guest', stay, async (p) => p.press('Open the house guide')],
   ['stay-longer', 'guest', stay, async (p) => { const d = w.sql(`select check_out + 1 from app.booking where id = '${w.hold.booking}'`); await p.tap(/^Your new check-out day: /); await p.tap(new RegExp(new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }))); }],
@@ -57,7 +58,7 @@ for (const [name, who, url, run] of SCENES) {
       async press(x) { await by(x).waitFor({ timeout: 4000 }).then(() => me.tap(x), () => console.log(`      (${name} ${size}: no "${x}")`)); },
       async type(l, v) { await seen(page.getByLabel(l)).first().fill(v); await settle(page); },
       async day(label, iso) {
-        await me.tap(new RegExp(`^${label}: `)); const d = new Date(`${iso}T12:00:00Z`), f = (o) => d.toLocaleDateString('en-US', { timeZone: 'UTC', ...o }), title = f({ month: 'long', year: 'numeric' });
+        if (label) await me.tap(new RegExp(`^${label}: `)); const d = new Date(`${iso}T12:00:00Z`), f = (o) => d.toLocaleDateString('en-US', { timeZone: 'UTC', ...o }), title = f({ month: 'long', year: 'numeric' });
         for (let i = 0; i < 24 && !(await seen(page.getByText(title, { exact: true })).count()); i++) await me.tap('Next month');
         await me.tap(new RegExp(`^${f({ weekday: 'short' })}, ${f({ month: 'short' })} ${d.getUTCDate()}, ${d.getUTCFullYear()}(, taken)?$`));
       }

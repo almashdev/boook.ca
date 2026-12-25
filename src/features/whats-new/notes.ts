@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25c', date: '2026-12-25', summary: 'Every listing page shows the price, a calendar, who you rent from and how booking works.',
+    items: [
+      'Sales and Guest support: the page of a local business has large photos, the price with where we saw it, a month calendar, who they are and how they answer. When we do not know something, the page says so.',
+      'Our own listings say who the visitor rents from and how booking works. On a phone, a bar at the foot goes to the dates.',
+      'A person who posts a listing reads how complete the page is and what to add: photos, price, times, house rules, a few words about them. Tell them so when they call.',
+      'A request is refused with the reason when it is shorter than the shortest stay, has too many people or falls on a closed day. The BOOOK app has all of it.'
+    ] },
   { release: 'p2026-12-25b', date: '2026-12-25', summary: 'A shorter menu, a search box, your own list for the day, and guests who change their stay themselves.',
     items: [
       'Everyone: the menu has up to 7 groups. On a phone your four main pages sit in a bar at the bottom. The search box finds a stay, guest, place, owner or lead.',

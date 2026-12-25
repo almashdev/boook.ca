@@ -11,6 +11,7 @@ export interface Listing {
   price_cents: number; price_unit: PriceUnit; monthly_price_cents: number | null; max_guests: number; images: string[]; available: boolean; featured: boolean; is_sample: boolean;
   property_type: string | null; property_type_label: string | null; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[];
   house_rules: string | null; check_in_time: string | null; check_out_time: string | null; updated_at: string; taken?: Array<[string, string]>;
+  /** on its own page: when it came on the site, and if BOOOK manages it for an owner */ since?: string; has_owner?: boolean;
   instant_book?: boolean; min_nights?: number; cleaning_fee_cents?: number; weekend_price_cents?: number | null;
 }
 export interface Settings {

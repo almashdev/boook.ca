@@ -9,6 +9,8 @@ import { AmenityList } from '@/features/site/AmenityList';
 import { Gallery } from '@/features/site/Gallery';
 import { Heart } from '@/features/site/Heart';
 import { PlaceCard } from '@/features/site/PlaceCard';
+import { BookSteps, HostBox } from '@/features/site/PageParts';
+import { firstSteps, ownHost } from '@/features/site/booking-steps';
 import { ShareLink } from '@/features/site/ShareLink';
 import { cancelWords } from '@/features/site/chat-answers';
 import { ShareButton } from '@/features/app-shell/ShareButton';
@@ -89,6 +91,8 @@ export default async function ListingPage({ params, searchParams }: Props) {
                 <p className="font-semibold text-[#0A0A0A]">{r.rating} of 5 <span className="font-normal text-gray-600">by {r.author}{r.stayed_on ? `, stayed ${new Date(`${r.stayed_on}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}{r.source !== 'boook' ? `, from ${SOURCE[r.source] ?? 'another site'}` : ''}</span></p>
                 {r.body && <p className="text-gray-700 mt-1 whitespace-pre-line">{r.body}</p>}
                 {r.reply && <p className="text-sm text-gray-600 mt-2 border-l-2 border-[#C9A84C] pl-3">Reply from BOOOK: {r.reply}</p>}</li>)}</ul></section>)}
+            <HostBox rows={ownHost(l, s.reply_promise)} />
+            <BookSteps steps={firstSteps()}><p className="text-sm mt-3"><Link href="/how-it-works" className="underline">See every step, to check-out</Link></p></BookSteps>
             {placeLinks.length > 0 && (<><h2 className="text-xl font-bold text-[#0A0A0A] mb-3">More like this</h2><ul className="space-y-1 mb-8">{placeLinks.map((g) => <li key={g.path}><Link href={g.path} className="underline hover:text-[#C9A84C]">{g.title}</Link></li>)}</ul></>)}
           </div>
           <aside className="lg:sticky lg:top-24 self-start border border-gray-200">

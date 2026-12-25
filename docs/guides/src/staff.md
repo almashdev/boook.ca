@@ -151,6 +151,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 4. When a business calls about its page, search its name. Type the email it gives you and press **Send the page link**. The link lets it manage or remove the page.
 5. **Hide** takes a page off until you press **Show**. **Remove for good** also stops every email to that business.
 6. **Latest requests** shows who is asked now. When nobody could take the dates, you get a To do: help the visitor find another one.
+7. A page shows photos, the price and where we saw it, a calendar, who the visitor rents from, the details and how booking works. What we do not know is said so. The owner fills it in under **Your listings**, which says what is missing.
 
 > Tip: Never give a business's private email or phone number to a visitor. The visitor gets the details after the business says yes.
 

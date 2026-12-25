@@ -32,7 +32,7 @@ export async function listingSaveMine(f: FormData) {
   const g = await requireGuest(back);
   let to = back;
   try {
-    const r = await saveItem(g.session, (k) => s(f, k), (k) => f.get(k) === 'on');
+    const r = await saveItem(g.session, (k) => s(f, k), (k) => f.get(k) === 'on', f.has('rules'));
     to = typeof r === 'string' ? `${back}?error=${encodeURIComponent(r)}` : `${MINE}/${r.id}?${r.new ? 'new' : 'ok'}=1`;
   } catch (e) { fail(back, e); }
   redirect(to);

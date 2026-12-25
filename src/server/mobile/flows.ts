@@ -3,6 +3,7 @@ import 'server-only';
 import { addressKey } from '@almash/kit/security';
 import { eTransferSteps, readDropInToken } from '@almash/kit/payments';
 import { DbRefusal, rpc } from '@/lib/db/repo';
+import { firstSteps, ownHost } from '@/features/site/booking-steps';
 import { cancelWords } from '@/features/site/chat-answers';
 import { amenities } from '@/lib/amenities';
 import { cleanSlugs, similarTo, toCard, type Card } from '@/lib/cards';
@@ -85,7 +86,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (!l) return fail('not_found', 'This place is not available.', 404);
     const [all, gated, reviews, s] = await Promise.all([catalogue().catch(() => []), l.is_sample || !l.property_type ? [] : gatedPages().catch(() => []), l.is_sample ? null : listingReviews(l.slug).catch(() => null), settings()]);
     const place_links = gated.filter((g) => [l.city_id, l.area_id].some((p) => p && g.path === `/rentals/${l.property_type}/${p}`)).map((g) => ({ path: g.path, title: g.title }));
-    return json({ ok: true, data: { ...l, images: (l.images.length ? l.images : [NO_PHOTO]).map(abs), amenities: amenities(l.amenities).map((a) => a.label), cancel: l.category === 'property' ? cancelWords(s.cancellation_tiers).trim() : '', similar: similarTo(l, all).map(phoneCard), reviews, place_links, reply_promise: s.reply_promise, contact_email: s.contact_email, phone: s.phone_e164, add_ons: l.category === 'property' && !l.is_sample } });
+    return json({ ok: true, data: { ...l, images: (l.images.length ? l.images : [NO_PHOTO]).map(abs), amenities: amenities(l.amenities).map((a) => a.label), cancel: l.category === 'property' ? cancelWords(s.cancellation_tiers).trim() : '', similar: similarTo(l, all).map(phoneCard), reviews, place_links, host: ownHost(l, s.reply_promise), steps: firstSteps(), reply_promise: s.reply_promise, contact_email: s.contact_email, phone: s.phone_e164, add_ons: l.category === 'property' && !l.is_sample } });
   },
   'GET /book/:id/quote': async (c) => {
     const q = c.url.searchParams, a = q.get('check_in') ?? '', b = q.get('check_out') ?? '', guests = Number(q.get('guests') ?? '1');
