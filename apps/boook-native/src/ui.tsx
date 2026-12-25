@@ -116,6 +116,10 @@ export function Field({ label, error, style, ...p }: TextInputProps & { label: s
   );
 }
 
+/** True on a screen with the phone's own header above it (App.tsx): the Back button already gives the space at the top. */
+export const UnderHeader = createContext(false);
+export const useTopSpace = () => (useContext(UnderHeader) ? space.xs : space.l);
+
 /** A screen of content. It scrolls, keeps the field being typed in above the keyboard, and is centred on wide screens. */
 /** What the bar at the foot of a page asks for: the price, the dates chosen, and a button that goes to the form. */
 export type AskBar = { title: string; sub: string; label: string };
@@ -131,7 +135,8 @@ export function Screen({ children, scroll = true, pad = true, onRefresh, ask }: 
   const [busy, refresh] = useRefresh(onRefresh);
   const box = useRef<ScrollViewInstance>(null); const keep = useKeepPlace((y) => box.current?.scrollTo({ y, animated: false }));
   const [spot, setSpot] = useState(0), [near, setNear] = useState(false);
-  const inner = { padding: pad ? space.l : 0, gap: space.m };
+  const top = useTopSpace();
+  const inner = { padding: pad ? space.l : 0, paddingTop: pad ? top : 0, gap: space.m };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, inner]}>{children}</View>;
   const page = (
     <ScrollView ref={box} {...keep} onScroll={(e) => { keep.onScroll(e); if (ask) setNear(e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height * 0.7 > spot); }} scrollEventThrottle={64} style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[inner, { paddingBottom: space.xxl }, capped(max)]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
@@ -266,6 +271,7 @@ type ListProps<T> = Pick<FlatListProps<T>, 'contentContainerStyle' | 'ListEmptyC
 export function PullActionsList<T>({ header, actions = [], onAction, onRefresh, hasSearch, onSearch, columns, roomy = false, renderItem, keyExtractor, contentContainerStyle, data, ListEmptyComponent, ListFooterComponent }: ListProps<T>) {
   const { c } = useTheme();
   const { max } = useWide();
+  const top = useTopSpace();
   const [busy, refresh] = useRefresh(onRefresh);
   const box = useRef<FlatListInstance>(null); const { row, list } = useKeepRow((y) => box.current?.scrollToOffset({ offset: y, animated: false }));
   const per = columns === undefined ? 1 : 2, side = (columns ?? 1) > 1, rows: T[][] = [];
@@ -274,7 +280,7 @@ export function PullActionsList<T>({ header, actions = [], onAction, onRefresh, 
   return (<RowPlace.Provider value={row}>
     <FlatList<T[]> ref={box} {...list} CellRendererComponent={Cell} scrollEventThrottle={64} data={rows} keyExtractor={(r, i) => keyExtractor(r[0]!, i * per)} style={{ flex: 1, backgroundColor: c.bg }}
       renderItem={({ item, index }) => <Pair side={side}>{item.map((x, k) => <View key={keyExtractor(x, index * per + k)} style={side ? { flex: 1 } : undefined}>{renderItem({ item: x, index: index * per + k })}</View>)}{side && item.length === 1 ? <View key="none" style={{ flex: 1 }} /> : null}</Pair>}
-      contentContainerStyle={[{ padding: space.l, gap: space.m, paddingBottom: space.xxl }, contentContainerStyle, capped(max && (side || roomy) ? Math.max(max, 960) : max)]}
+      contentContainerStyle={[{ padding: space.l, gap: space.m, paddingBottom: space.xxl }, contentContainerStyle, { paddingTop: top }, capped(max && (side || roomy) ? Math.max(max, 960) : max)]}
       keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
       refreshControl={<RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.text2} />}
       ListHeaderComponent={<View onLayout={(e) => row(HEAD, { y: 0, height: e.nativeEvent.layout.height })} style={{ gap: space.m }}>{header}<Bar items={bar} /></View>} ListEmptyComponent={ListEmptyComponent} ListFooterComponent={ListFooterComponent} />
