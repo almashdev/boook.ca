@@ -1,0 +1,98 @@
+name: simulator-look
+# The real app on the iPhone, iPad and iPhone Duo Simulator, signed in as every role: a picture of every screen. It talks only
+# to a demo site of made-up people on the same Mac, never to the live site, and has no secrets. Run by hand only:
+#   gh workflow run simulator-look.yml --ref <branch> -f devices='["iphone","ipad"]' -f runner=macos-26
+#   gh workflow run simulator-look.yml --ref <branch> -f devices='["duo"]' -f runner=xcode-27
+# Macs with the label xcode-27 are short: a job that waits about 15 minutes is dropped, run it again. macos-26 starts at once
+# but has no iPhone Duo. Pictures: the look-<device> artifacts of the run, with result.json (every fault).
+on:
+  workflow_dispatch:
+    inputs:
+      devices: { description: 'JSON list of iphone, ipad, duo', type: string, default: '["iphone","ipad"]' }
+      runner: { description: 'macos-26 (iphone, ipad) or xcode-27 (also duo)', type: string, default: macos-26 }
+      only: { description: 'Roles with commas, empty for all: visitor,guest,owner,partner,investor,sales,guest_support,operations,finance,crew,admin', type: string, default: '' }
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Newest Xcode on the Mac
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
+      - name: The site, for the demo stack
+        env: { NEXT_TELEMETRY_DISABLED: '1' }
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          mkdir -p "$RUNNER_TEMP/parts"
+          tar -czf "$RUNNER_TEMP/parts/site.tgz" .next/standalone .next/static public
+      - name: The app, for the Simulator
+        working-directory: apps/boook-native
+        env: { CI: '1', EXPO_NO_TELEMETRY: '1' }
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/sim/prepare.mjs
+          bash scripts/ci-placeholder-firebase.sh
+          npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+          # signed for this Mac only (identity "-"): without any signature the keychain refuses the demo sign-in
+          xcodebuild -workspace BOOOK.xcworkspace -scheme BOOOK -configuration Release -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES CLANG_ENABLE_EXPLICIT_MODULES=NO SWIFT_ENABLE_EXPLICIT_MODULES=NO > build.log 2>&1 || { grep -E "error:|\*\* BUILD" build.log | sort -u | head -40; exit 1; }
+          test -d build/Build/Products/Release-iphonesimulator/BOOOK.app
+          tar -czf "$RUNNER_TEMP/parts/app.tgz" -C build/Build/Products/Release-iphonesimulator BOOOK.app
+      - uses: actions/upload-artifact@v4
+        with: { name: 'parts-${{ inputs.runner }}', path: '${{ runner.temp }}/parts', retention-days: 1, if-no-files-found: error }
+
+  # on another Mac than the build: these are small, and a build beside a Simulator's first start stands still
+  look:
+    needs: build
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: { device: '${{ fromJSON(inputs.devices) }}' }
+    env: { PGHOST: 127.0.0.1, PGPORT: '55406', PGUSER: postgres }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      # someone else's tool (MIT), pinned; it runs in this job without secrets and nowhere else
+      - uses: actions/checkout@v4
+        if: matrix.device == 'duo'
+        with: { repository: skarol/duoctl, ref: c6ff3e961a9858fb061907448e702d7d1617dc4a, path: duoctl, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Newest Xcode on the Mac
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
+      - uses: actions/download-artifact@v4
+        with: { name: 'parts-${{ inputs.runner }}', path: parts }
+      - name: The demo stack
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install postgresql@17
+          export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
+          echo "$(brew --prefix postgresql@17)/bin" >> "$GITHUB_PATH"
+          initdb -D "$RUNNER_TEMP/pg" -U postgres --auth=trust --encoding=UTF8 --locale=C > /dev/null
+          pg_ctl -D "$RUNNER_TEMP/pg" -o "-p $PGPORT -h 127.0.0.1 -k /tmp" -l "$RUNNER_TEMP/pg.log" -w start
+          npm ci --no-audit --no-fund
+          tar -xzf parts/site.tgz
+          tar -xzf parts/app.tgz -C parts
+          nohup node --experimental-strip-types --no-warnings apps/boook-native/scripts/sim/demo.mjs > stack.log 2>&1 &
+          for i in $(seq 1 180); do curl -fsS http://127.0.0.1:3271/__people >/dev/null 2>&1 && exit 0; kill -0 $! 2>/dev/null || break; sleep 5; done
+          exit 1
+      - name: Every screen of every role
+        env: { ONLY: '${{ inputs.only }}', KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl' }
+        run: node apps/boook-native/scripts/sim/look.mjs --kind "$KIND" --app parts/BOOOK.app --demo http://127.0.0.1:3271 --out look ${ONLY:+--only "$ONLY"}
+      # the log of this repo is public: which check failed, not the values it found
+      - name: What went wrong
+        if: failure()
+        run: |
+          grep -E "^FAIL|^smoke|^demo|no address|Error" stack.log | sed 's/  (.*//' | cut -c1-200 | tail -40 || true
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/BOOOK*.ips 2>/dev/null | head -3); do echo "== $(basename "$f")"; head -c 3000 "$f"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'look-${{ matrix.device }}', path: look, retention-days: 14, if-no-files-found: warn }

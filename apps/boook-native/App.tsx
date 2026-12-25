@@ -36,6 +36,9 @@ const linking: LinkingOptions<Record<string, Params | undefined>> = {
   prefixes: [SITE, 'https://www.boook.ca', 'boook://', Linking.createURL('/')],
   filter: (url) => !isSignInLink(url),
   getStateFromPath: (path) => {
+    // boook://tab/<name> opens one tab of the bar (nav/tabs.tsx has the names)
+    const tab = /^\/?tab\/([^/?#]+)$/.exec(path)?.[1];
+    if (tab) return { routes: [{ name: 'Tabs', state: { routes: [{ name: decodeURIComponent(tab) }] } }] };
     const t = routeFor(path.startsWith('/') ? path : `/${path}`);
     if (!t || 'external' in t || t.name === 'Home') return { routes: [{ name: 'Tabs' }] };
     return { index: 1, routes: [{ name: 'Tabs' }, { name: t.name, params: t.params }] };

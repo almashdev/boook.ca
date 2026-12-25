@@ -27,6 +27,12 @@ const results: Array<{ name: string; ok: boolean; detail?: string }> = [];
 const check = (name: string, ok: boolean, detail?: string) => { results.push({ name, ok, detail: ok ? undefined : detail }); if (!ok) console.log(`FAIL ${name}${detail ? `  (${detail})` : ''}`); };
 // one page of every SEO family, added to the kit's sitemap sample (the rentals pages are not in the sample)
 const SEO_URLS = '/stays,/stays/apartment,/stays/townhouse/3-bedroom,/boats/jet-ski,/chauffeur/airport-transfer,/compare,/compare/stay-options/monthly-rental-vs-nightly-rental,/for,/for/corporate,/in,/in/canada-alberta';
+/** A check that opens pages in a browser. A held run (SMOKE_HOLD) is only there to be used, so it skips these and needs no browser. */
+const browserTool = (cmd: string, args: string[], env: Record<string, string>) => new Promise<{ code: number | null; out: string }>((res) => {
+  if (process.env.SMOKE_HOLD) { res({ code: 0, out: '' }); return; }
+  let out = ''; const c = spawn(cmd, args, { env: { ...process.env, ...env } });
+  c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out }));
+});
 const get = (path: string, init: RequestInit = {}) => fetch(BASE + path, { redirect: 'manual', ...init });
 // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): a missing page is a
 // real 404 and a redirect a real 307 or 308 with its Location header, never a streamed 200. Never loosen these.
@@ -122,14 +128,14 @@ async function main() {
   const dash = [...bodies.entries()].filter(([p, b]) => !p.includes('.') && lintCopy(visibleText(b)).length > 0).map(([p, b]) => `${p}: ${lintCopy(visibleText(b))[0]!.excerpt}`);
   check('no long dashes in page copy', dash.length === 0, dash.slice(0, 3).join(' | '));
   // no SEO page text runs off the side of the screen (kit seo-overflow, REQ-081): the kit's check over the built site's sitemaps
-  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('npx', ['almash-seo-overflow', '--scope', '.seo-body', '--urls', SEO_URLS + ',/rentals/loft/toronto,/rentals/loft/monthly/toronto'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+  { const o = await browserTool('npx', ['almash-seo-overflow', '--scope', '.seo-body', '--urls', SEO_URLS + ',/rentals/loft/toronto,/rentals/loft/monthly/toronto'], { BASE_URL: BASE });
     check('no SEO page text runs off the screen', o.code === 0, o.out.slice(0, 2500)); }
-  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/float-overlap.mjs', '--wait', '4'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+  { const o = await browserTool('node', ['node_modules/@almash/kit/bin/float-overlap.mjs', '--wait', '4'], { BASE_URL: BASE });
     check('floating parts never overlap: game popup, chat, help (almash-float-overlap, REQ-087)', o.code === 0, o.out.slice(0, 2500)); }
-  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/page-width.mjs', '--max', '40'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+  { const o = await browserTool('node', ['node_modules/@almash/kit/bin/page-width.mjs', '--max', '40'], { BASE_URL: BASE });
     check('no page scrolls sideways at 375 or 1440 (almash-page-width, REQ-089)', o.code === 0, o.out.slice(0, 2500)); }
   // the logo, menu, search and saved links read at the top of one page per layout
-  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['scripts/check-header.mjs', '/,/book,/book/smoke-loft-one,/owners,/contact,/faq,/stays,/rentals,/rentals/loft/toronto,/stays/condo/in/canada-ontario-toronto,/cars-for-rent,/saved,/account/sign-in'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+  { const o = await browserTool('node', ['scripts/check-header.mjs', '/,/book,/book/smoke-loft-one,/owners,/contact,/faq,/stays,/rentals,/rentals/loft/toronto,/stays/condo/in/canada-ontario-toronto,/cars-for-rent,/saved,/account/sign-in'], { BASE_URL: BASE });
     check('the header reads on every kind of page at 375 and 1440 (check-header)', o.code === 0, o.out.slice(0, 2500)); }
   const neg = ['/book', '/rentals', '/rentals/loft/toronto', '/book/smoke-loft-one'].flatMap((p) => negativeHits(visibleText(bodies.get(p)!).replace(/<[^>]+>/g, ' ')).map((x) => `${p}: ${x.phrase}`));
   check('search pages use positive wording', neg.length === 0, neg.slice(0, 3).join(' | '));
@@ -504,7 +510,7 @@ async function main() {
     const sid = randomUUID(), uid = randomUUID(), now = Math.floor(Date.now() / 1000);
     sql(`insert into app.staff (id, email, name, role) values ('${uid}', '${role}.widgets@example.test', 'Widget ${role}', '${role}')`);
     const cookie = `__Host-boook_staff=${await seal(newSession({ sid, sub: uid, role, functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
-    const width = (page: string) => new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/portal-widgets-width.mjs', '--page', page], { env: { ...process.env, BASE_URL: BASE, PORTAL_COOKIE: cookie, NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    const width = (page: string) => browserTool('node', ['node_modules/@almash/kit/bin/portal-widgets-width.mjs', '--page', page], { BASE_URL: BASE, PORTAL_COOKIE: cookie, NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' });
     const o = await width(role === 'crew' ? '/staff/turnovers' : '/staff');
     check(`${role}: What's new and Report a bug fit at 360 and 1440 (almash-portal-widgets-width, REQ-055)`, o.code === 0, o.out.slice(0, 2500));
     // the Agents page (REQ-050): every role opens it and sees its own agent, an Admin sees all six; it fits a phone
@@ -554,7 +560,7 @@ async function main() {
     const admin = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'admin', functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
     for (const [who, cookie, pages] of [['a visitor', '', '/,/book,/book/smoke-loft-one,/owners,/contact,/faq,/stays,/rentals/loft/toronto,/stays/condo/in/canada-ontario-toronto,/guides/boat-and-jet-ski-licence-ontario,/guides/toronto-short-term-rental-rules,/find,/notes'], ['a guest', guestCookie, '/account,/account/profile,/account/rewards'], ['an owner', ownerCookie, '/owner,/owner/stays,/owner/statements,/owner/documents'],
       ['staff', admin, '/staff,/staff/requests,/staff/calendar,/staff/records,/staff/money,/staff/alerts,/admin/settings,/admin/logs']] as const) {
-      const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['scripts/check-text-fit.mjs', pages, '320,375,1440'], { env: { ...process.env, BASE_URL: BASE, CHECK_COOKIE: cookie } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+      const o = await browserTool('node', ['scripts/check-text-fit.mjs', pages, '320,375,1440'], { BASE_URL: BASE, CHECK_COOKIE: cookie });
       check(`${who}: no text overlaps, is cut off or runs off the side at 320, 375 and 1440 (check-text-fit)`, o.code === 0, o.out.slice(0, 2500));
     } }
   // SMOKE_HOLD=<file>: stop here with the seeded server up, for checks by hand or with a browser script. The file gets a signed-in cookie for every
