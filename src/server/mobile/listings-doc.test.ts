@@ -16,6 +16,10 @@ test('every button of every screen names something the app or the server knows',
   const known = ['item_save', 'business_save', 'item_state', 'days_block', 'days_free', 'photo_drop', 'answer', 'claim:open', 'claim:remove', 'upload:supply'];
   for (const a of all.flatMap((d) => acts(d.blocks))) assert.ok(known.includes(a.do) || matchRoute('POST', `/forms/${a.do.replace('form:', '')}`), a.do);
 });
+test('photos of a business\'s own website are shown only with its name', () => {
+  const shown = JSON.stringify(businessDoc({ ...page, items: [{ ...page.items[0]!, photos: ['https://dock.example.test/a.jpg'], photo_from: { name: 'Dock Boats', url: 'https://dock.example.test/' } }] } as never, [], 'https://boook.example.test'));
+  assert.ok(shown.includes('"urls":["https://dock.example.test/a.jpg"]') && shown.includes('"credit":"Photos: Dock Boats"'));
+});
 test('a business page has its own photos, the calendar in its form, who it is, the steps and the bar', () => {
   const d = all[0]!, s = JSON.stringify(d);
   assert.match(s, /"urls":\["https:\/\/boook\.example\.test\/api\/supply-photo\/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f"\]/);
