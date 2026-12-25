@@ -1,5 +1,5 @@
 import './portal.css';
-import { Children, cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { Children, cloneElement, Fragment, isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
 import { ROLE_LABEL, type Role } from '@/server/session';
 import { StaffGuide } from '@/features/guide-me/Help';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
@@ -12,6 +12,8 @@ import { BugReport } from './BugReport';
 import { barFor, groupsFor, homeOf, youFor } from './nav';
 import { FamilyNav, PortalNav } from './PortalNav';
 import { MuteButton } from '@almash/kit/fx';
+import { PageSeen } from '@almash/kit/alerts/seen';
+import { seeAlerts } from '@/server/actions/alert-seen';
 import { SaidOnce } from '@almash/kit/ui/said';
 
 // The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
@@ -26,6 +28,7 @@ export function Shell({ role, children }: { role: Role; children: ReactNode }) {
       <main className="portal-main mx-auto max-w-7xl px-4 py-6"><FamilyNav groups={groups} />{children}</main>
       <VoiceEnhancer buttonClass="min-h-9 rounded border border-[var(--border)] px-3 text-sm font-semibold" />
       <LiveRefresh />
+      <Suspense fallback={null}><PageSeen seen={seeAlerts} /></Suspense>
       <StuckHelp role={role} />
       {role !== 'crew' && <Assistant />}
     </div>
