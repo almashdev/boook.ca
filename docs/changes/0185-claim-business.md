@@ -7,7 +7,8 @@
 - A page on somebody else's host proves only what stands on it or below it.
 - The map import keeps the whole website address. Before, one with a question mark or a long path was cut to its front page, which made it look like a whole domain. Rows cut before cannot be recognised in the database. The next import reads the same map release once more, puts the whole address back, and because that is another address, a person checks the claims of those businesses. Until that import has run they still look like a whole domain.
 - Each person who asks for a page gets a key of their own, and a document replaces only one sent with the same key. Staff see all of them, ten at most for a claim.
-- An unfinished claim gets a reminder on day 2, 5 and 10, at most one email a day, then a To do. It stops on a claim, on "I did not ask for this" and when the business is removed.
+- A link nobody opened gets no second email, because a stranger may have typed the address: it becomes a task for a person on day 2.
+- A claim whose link was opened gets a reminder on day 2, 5 and 10, at most one email a day, then a To do. It stops on a claim, on "I did not ask for this" and when the business is removed.
 - Staff see each claim and its proof under Local businesses. An Admin undoes a wrong claim: the page is free again, the sessions end and what was entered is removed.
 - The link in an invitation or an earlier email keeps working and opens the same steps. Removing the page and its photos by link works as before.
 - Only the website a business came in with proves anything (`supply_business.site_first`). When the map later names another website, no link goes out by itself and no invitation is sent: a person checks, by a number from another source. Whoever changed the website also controls what it shows, so an old phone number or address on it is no second sign.
