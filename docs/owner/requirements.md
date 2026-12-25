@@ -435,7 +435,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: live on the site and in the app code, and a test form left half way shows as a lead with its next step.
 
 ### Real pictures from each business's own website (platform REQ-129)
-- Status: in progress
+- Status: done (live Dec 25 2026: every website read, none waiting; 7,180 of 16,297 listed businesses show their own photos, 112,748 in all; the rest show a labelled example)
 - Proof: db/migrations/0170_supply_site_photos.sql, src/server/supply.ts, src/lib/examples.ts, src/features/site/Gallery.tsx, apps/boook-native/src/screens/Flows/PhotoGallery.tsx; kit 0.62.1 supply/site-photo
 - Test: tests/smoke/run.ts (local), src/server/mobile/listings-doc.test.ts, src/lib/examples.test.ts
 - Asked: Dec 25 2026, 04:50Z and 04:52Z
