@@ -39,7 +39,7 @@ sort: 3
 4. Take photos of every room as you leave it, then press **Choose photos** and pick them all at once, or press **Take a photo** for one at a time.
 5. Found damage or something missing? Switch on **The next photos show damage**, add them, and say what and where.
 6. Four lines check for a charge: keys returned, no smoke smell, no sign of a party or extra guests, normal cleaning was enough. If one is not right, press **A problem**, write what you found and **Save the problem**, then take a photo of it. Finance gets the charge with your checklist and photos as the evidence.
-7. Press **The place is ready** when everything is done. The guest may then thank you with a tip; it is added to your pay.
+7. Press **The place is ready** when everything is done. A turnover still open a day after it was due sends you a reminder, because the guest's deposit waits for it. The guest may then thank you with a tip; it is added to your pay.
 
 > Watch out: The access code and the address are private. Never share them or post them anywhere.
 

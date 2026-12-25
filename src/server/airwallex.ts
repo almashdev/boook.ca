@@ -32,11 +32,11 @@ export function airwallexOnly(): AirwallexAdapter | null {
 export const airwallexSecret = (): string | null => env('AIRWALLEX_WEBHOOK_SECRET') ?? null;
 
 /** The Airwallex payment for one pending app.payment (made once; a repeat returns the same one). The guest is an Airwallex
- *  customer so the card is kept for the damage deposit hold before check-in. */
-export async function startAirwallex(a: AirwallexAdapter, p: { payment_id: string; amount_cents: number; to: string | null; name: string | null; party: string; reference: string; what: string }): Promise<Intent> {
+ *  customer so the card is kept for the damage deposit hold before check-in. `hold`: the deposit itself, held and never charged here. */
+export async function startAirwallex(a: AirwallexAdapter, p: { payment_id: string; amount_cents: number; to: string | null; name: string | null; party: string; reference: string; what: string; hold?: boolean }): Promise<Intent> {
   const customer = p.to ? (await a.createCustomer({ email: p.to, name: p.name ?? p.to, partyId: p.party, idempotencyKey: `customer:${p.party}` })).id : '';
-  const i = await a.createIntent({ amountCents: p.amount_cents, customerId: customer, capture: 'automatic', saveCard: true, description: p.what,
-    metadata: { payment_id: p.payment_id, reference: p.reference, brand: 'boook' }, idempotencyKey: `pay:${p.payment_id}` });
+  const i = await a.createIntent({ amountCents: p.amount_cents, customerId: customer, capture: p.hold ? 'manual' : 'automatic', saveCard: true, description: p.what,
+    metadata: { payment_id: p.payment_id, reference: p.reference, brand: 'boook', ...(p.hold ? { kind: 'deposit_hold' } : {}) }, idempotencyKey: `pay:${p.payment_id}` });
   await rpc('payment_ref_set', { p_payment: p.payment_id, p_ref: i.id, p_provider: 'airwallex' });
   return i;
 }

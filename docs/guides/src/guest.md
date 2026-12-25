@@ -73,12 +73,19 @@ sort: 10
 1. On a stay of 28 nights or more our team looks in about once a month. It takes about 15 minutes and costs nothing.
 2. We email you a few days before. On your stay page, under Monthly check-in, pick a time and press **Book this time**. To move it, pick another and press **Change the time**.
 
+## Your damage deposit {#deposit}
+> blurb: A hold on your card, not a charge.
+
+1. We place the hold by itself on the card you paid with, shortly before check-in.
+2. If your card refuses it, you get one email. Open your stay: under **Your damage deposit**, press **Use another card**, or **Try the same card again** after you called your bank.
+3. The hold goes back to your card after your stay, once our crew has checked the place.
+
 ## Arriving and leaving {#arrive}
 > blurb: Tell us you are in, and tell us when you go.
 
 1. Open your stay on the check-in day. Once your photo ID is approved, the address and how to get in show here.
 2. **Open the house guide** for the wifi, parking, heating, garbage day and appliances. The code on the sign inside the place opens it too, once you are signed in. It closes after your stay.
-3. No ID yet? Under **Your photo ID**, press **Choose from your photos** (in the app **Choose photos**), add the front, and the back if it has one, and press **Send my ID**. It is not kept on your device. A photo that is too dark, blurred or small is not taken: read what is wrong and choose another one.
+3. No ID yet? Under **Your photo ID**, press **Choose from your photos** (in the app **Choose photos**), add the front, and the back if it has one, and press **Send my ID**. It is not kept on your device. A photo that is too dark, blurred or small is not taken: read what is wrong and choose another one. If we need a better photo, your stay page says exactly what to change. When only the back is missing, send only the back.
 4. When you are inside, press **I have arrived**. Under **Photos on arrival**, press **Choose photos** and pick as many as you like at once: each one is saved as it arrives, and you can carry on. If anything is already broken or dirty, they show it was not you. Report it before you unpack.
 5. When you leave, close the windows, leave the keys as you found them, lock the door and press **I have left**.
 6. Our crew checks the place next. The damage deposit hold is let go by itself once the place is fine, at the latest 30 days after you leave.

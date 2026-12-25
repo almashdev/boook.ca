@@ -28,7 +28,7 @@ export interface Offer { offer_token: string; status: string; expired: boolean; 
   message: string | null; number: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; due_cents: number; paid: boolean; agreement: string; listing: { title: string; location: string; slug: string };
   etransfer: { steps: string[] | null; help: string } | null; ics_url: string }
 export type PayStep = { kind: 'paid' } | { kind: 'etransfer' } | { kind: 'card'; payment_id: string } | { kind: 'test'; payment_id: string };
-export interface CardPay { amount_cents: number; currency: string; kind: 'stay' | 'tip'; done: boolean; sheet: { env: 'prod' | 'demo'; intent: string; secret: string; currency: string; customer: string | null; save: boolean; mode: 'auto' | 'manual' | 'preauth' } | null; offer: string | null; back: string | null }
+export interface CardPay { amount_cents: number; currency: string; kind: 'stay' | 'tip' | 'hold'; done: boolean; sheet: { env: 'prod' | 'demo'; intent: string; secret: string; currency: string; customer: string | null; save: boolean; mode: 'auto' | 'manual' | 'preauth' } | null; offer: string | null; back: string | null }
 export interface Rewards { on: boolean; ladder: Array<{ name: string; min_points: number; perks: string[]; occasion_pct: number }>; ways: Array<{ label: string; points: number }>;
   rules: { points_per_dollar: number; cents_per_100: number; min_redeem: number; code_days: number; expire_months: number; black_credit_cents: number } }
 export interface Role { id: string; title: string; summary: string; type: string | null; location: string | null; applyUrl: string }
@@ -54,7 +54,7 @@ export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknow
     offer: (token: string, pay?: 'etransfer') => c.get<Offer>(`/offers/${seg(token)}${query({ pay })}`),
     sign: (token: string, s: Signing) => c.post<{ signed: true; pay: PayStep }>(`/offers/${seg(token)}/sign`, s),
     pay: (token: string) => c.post<{ pay: PayStep }>(`/offers/${seg(token)}/pay`, {}),
-    cardPay: (id: string, where: { offer?: string | null; back?: string | null }) => c.get<CardPay>(`/pay/card/${seg(id)}${query({ offer: where.offer, back: where.back })}`),
+    cardPay: (id: string, where: { offer?: string | null; back?: string | null; hold?: string | null }) => c.get<CardPay>(`/pay/card/${seg(id)}${query({ offer: where.offer, back: where.back, hold: where.hold })}`),
     settle: (id: string) => c.post<Record<string, never>>(`/pay/card/${seg(id)}`, {}),
     testPage: (id: string, where: { offer?: string | null; back?: string | null }) => c.get<{ offer: string | null; back: string | null }>(`/pay/test/${seg(id)}${query({ offer: where.offer, back: where.back })}`),
     testPay: (id: string, where: { offer?: string | null; back?: string | null }, outcome: 'paid' | 'fail') => c.post<{ paid: boolean }>(`/pay/test/${seg(id)}`, { ...where, outcome }),

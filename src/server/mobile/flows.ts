@@ -13,6 +13,7 @@ import { dayClock } from '@/lib/clock';
 import { nudgeFor, weekEnd, type QuoteLines } from '@/lib/quote-nudge';
 import type { CardOpen } from '@/lib/card-open';
 import { cardPage } from '../card-page';
+import { fakeHold } from '../deposit-hold';
 import { capture, cleanInput, FormProblem } from '../capture';
 import { openRoles, CENTRAL } from '../careers';
 import { clientIp, env, isProduction, origin, rateIp } from '../env';
@@ -64,17 +65,17 @@ interface Offer { offer_token: string; status: string; expired: boolean; expires
 
 async function cardView(c: Ctx): Promise<Response> {
   const id = c.id!, offer = c.url.searchParams.get('offer'), back = c.url.searchParams.get('back');
-  const tip = tipBackOk(back) ? back : null, forOffer = offerTokenOk(offer) ? offer : null;
+  const tip = tipBackOk(back) ? back : null, hold = tip && c.url.searchParams.get('hold') === '1' ? tip : null, forOffer = offerTokenOk(offer) ? offer : null;
   const gone = () => fail('not_found', `This payment page is not open any more. Start again from your ${tip ? 'stay' : 'offer'}.`, 404);
   if (!paymentIdOk(id) || (!forOffer && !tip)) return gone();
   let o: CardOpen | null;
-  try { o = await cardPage(id, tip ? { tip } : { offer: forOffer! }); }
+  try { o = await cardPage(id, hold ? { hold } : tip ? { tip } : { offer: forOffer! }); }
   catch (e) { return fail('refused', e instanceof DbRefusal ? e.message : 'The card form could not open. Please try again in a moment: you are never charged twice.', 422); }
   if (!o || o.state === 'closed' || o.state === 'go') return gone();
   // no form and no "done" while the bank is working on it
   if (o.state === 'checking') return fail('refused', 'Your payment is being checked. Please do not pay again. We email you when it is done.', 409);
   const i = o.intent, sheet = o.state === 'pay' ? readDropInToken(o.token) : null;
-  return json({ ok: true, data: { amount_cents: i.amountCents, currency: i.currency, kind: tip ? 'tip' : 'stay', done: o.state === 'done', sheet: sheet ? { env: sheet.env, intent: sheet.intent, secret: sheet.secret, currency: sheet.currency, customer: sheet.customer, save: sheet.save, mode: sheet.mode } : null, offer: forOffer, back: tip } });
+  return json({ ok: true, data: { amount_cents: i.amountCents, currency: i.currency, kind: hold ? 'hold' : tip ? 'tip' : 'stay', done: o.state === 'done', sheet: sheet ? { env: sheet.env, intent: sheet.intent, secret: sheet.secret, currency: sheet.currency, customer: sheet.customer, save: sheet.save, mode: sheet.mode } : null, offer: forOffer, back: tip } });
 }
 
 export const HANDLERS: Record<string, Handler> = {
@@ -198,6 +199,7 @@ export const HANDLERS: Record<string, Handler> = {
     const b = await body(c.req), t = offerTokenOk(b.offer) ? b.offer : null, back = tipBackOk(b.back) ? b.back : null;
     if (!paymentIdOk(c.id) || (!t && !back)) return fail('bad_request', 'Not found.', 400);
     const failed = b.outcome === 'fail';
+    if (await fakeHold(c.id, failed) !== null) return json({ ok: true, data: { paid: !failed } });
     await paymentEvent({ event_id: `fake_evt_${c.id}_${failed ? 'fail' : 'paid'}`, type: failed ? 'failed' : 'paid', payment_id: c.id, payment_intent: `fake_pi_${c.id}`, customer: 'fake_cus' });
     return json({ ok: true, data: { paid: !failed } });
   },

@@ -13,4 +13,4 @@ Done when: on the day of each holiday every customer who agreed to our emails ge
 - Admin: **Rewards**, **Holiday greetings**. On from the start.
 - Tests: `db/tests/15_rewards.sql`, `src/lib/greetings.test.ts`.
 - Rollback: put the previous site version back; the tables and functions may stay. To stop it at once, switch it off on the page.
-- Migration `0201` brings the guide text. `0198` and `0199` belong to another change.
+- Migration `0201` brings the guide text.

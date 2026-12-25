@@ -19,6 +19,7 @@ export interface Deps {
   last4(digits: string): string;
   normalisePhone(raw: string): string | null;
   tip(session: string, t: { number: string; pct: number | null; amount: string; note: string }): Promise<{ url: string }>;
+  hold(session: string, number: string, how: 'same' | 'other'): Promise<{ done: true } | { refused: true } | { url: string }>;
   chargeKit(session: string, charge: string): Promise<{ name: string; b64: string } | null>;
   evidence(session: string, id: string): Promise<{ content_type: string; b64: string } | null>;
   photo(session: string, id: string): Promise<{ content_type: string; b64: string } | null>;
@@ -210,6 +211,13 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
       return { prefix: `checkin/${n}`, list: files(f, 'photos', 6), allowPdf: false, none: 'Choose at least one photo.',
         record: async (saved) => { for (const s of saved) await d.rpc('account_checkin_photo', { ...S(c), p: { number: n, ...s } }); return {}; } };
     }),
+    'POST /stays/:id/deposit': async (c) => {
+      const n = stay(c); if (!n) return BAD_STAY();
+      try {
+        const r = await d.hold(c.session!, n, str(await json(c.req), 'how', 10) === 'same' ? 'same' : 'other');
+        return 'refused' in r ? no('refused', 'The card refused the hold again and nothing was charged. Use another card.', 422) : ok('url' in r ? r : { url: null });
+      } catch (e) { if (e instanceof Error && (e.message === 'not-open' || e.message === 'provider')) return no('refused', 'The card page could not open. Nothing was charged. Please try again in a moment, or write to us.', 422); throw e; }
+    },
     'POST /stays/:id/tip': async (c) => {
       const n = stay(c); if (!n) return BAD_STAY();
       const b = await json(c.req), pct = text(b, 'pct', 3);

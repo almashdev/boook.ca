@@ -124,7 +124,7 @@ export const TEMPLATES = {
   refund_issued: ((d, c) => ({ subject: `A refund of ${d.amount} is on its way`, category: 'transactional', block: {
     heading: 'Your refund is on its way', lines: [hi(d.name), `We refunded ${d.amount} for stay ${d.number}. Card refunds take 5 to 10 business days to show.`], quote: d.reason, facts: stayRows(d), button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   deposit_declined: ((d, c) => ({ subject: `Action needed before check-in: ${d.number}`, category: 'transactional', block: {
-    heading: 'Your card refused the damage deposit hold', lines: [hi(d.name), `Before check-in we place a hold of ${d.amount} on your card. It is not a charge. Your card refused it. Please reply to this email or call us so we can try another card before you arrive.`], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+    heading: 'Your card refused the damage deposit hold', lines: [hi(d.name), `Before check-in we place a hold of ${d.amount} on your card. It is not a charge. Your card refused it, often because of the card's limit. Open your stay to try the same card again or to use another one. It takes a minute. Reply to this email if you need help.`], facts: stayRows(d), button: go(d, c, 'Place the hold'), why: WHY_STAY } })) as Builder<StayMail>,
   deposit_released: ((d, c) => ({ subject: `Your damage deposit hold is released: ${d.number}`, category: 'transactional', block: {
     heading: 'Your deposit hold is released', lines: [hi(d.name), `Thank you for staying at ${d.listing}. The hold of ${d.amount} on your card is released. Your bank may take a few days to show it.`], facts: stayRows(d), button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   deposit_charge: ((d, c) => ({ subject: `A charge from your damage deposit: ${d.number}`, category: 'transactional', block: {
@@ -140,7 +140,7 @@ export const TEMPLATES = {
     heading: 'One step before check-in', lines: [hi(d.name), `Before we send the address and how to get in to ${d.listing}, we check the photo ID of the guest who booked. It takes a minute: open your stay and add a photo of your driver's licence, passport or other government ID.`, 'We delete ID photos after your stay.'],
     facts: stayRows(d), button: go(d, c, 'Add my ID'), why: WHY_STAY } })) as Builder<StayMail>,
   guest_id_refused: ((d, c) => ({ subject: `Please send your ID again: ${d.number}`, category: 'transactional', block: {
-    heading: 'We could not accept your ID', lines: [hi(d.name), `We could not accept the ID you sent for your stay at ${d.listing}, for the reason below. Please open your stay and send it again.`],
+    heading: 'We could not accept your ID', lines: [hi(d.name), `We could not accept the ID you sent for your stay at ${d.listing} yet. This is what to do. The address and how to get in open once it is approved.`],
     quote: d.reason, facts: stayRows(d), button: go(d, c, 'Send my ID again'), why: WHY_STAY } })) as Builder<StayMail>,
   account_sign_in: ((d, c) => ({ subject: 'Your BOOOK sign-in link', category: 'transactional', block: {
     heading: 'Sign in to BOOOK', lines: [hi(d.name), 'Use the button to open your stays. The link works once and for 30 minutes. If you did not ask for it, ignore this email.'], button: { label: 'Sign in', href: `${c.origin}${d.url}` },

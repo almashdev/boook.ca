@@ -132,9 +132,10 @@ export async function stayCancel(f: FormData) {
   });
 }
 export async function depositRelease(f: FormData) {
-  return run(f, 'staff_do', 'deposit_release', { payment_id: s(f, 'payment_id') }, async (r) => { await releaseHold(r as unknown as Parameters<typeof releaseHold>[0]); });
+  return run(f, 'staff_do', 'deposit_release', { payment_id: s(f, 'payment_id'), reason: s(f, 'reason') }, async (r) => { await releaseHold(r as unknown as Parameters<typeof releaseHold>[0]); });
 }
-export async function checkIn(f: FormData) { return run(f, 'staff_do', 'check_in', { id: s(f, 'id') }); }
+export async function depositClear(f: FormData) { return run(f, 'staff_do', 'deposit_clear', { id: s(f, 'id'), source: s(f, 'source'), reason: s(f, 'reason') }); }
+export async function checkIn(f: FormData) { return run(f, 'staff_do', 'check_in', { id: s(f, 'id'), reason: s(f, 'reason') }); }
 export async function checkOut(f: FormData) { return run(f, 'staff_do', 'check_out', { id: s(f, 'id') }); }
 export async function bookingCreate(f: FormData) {
   const { normalisePhone } = await import('@almash/kit/track');
@@ -183,7 +184,7 @@ export async function chargeDecide(f: FormData) {
   });
 }
 export async function idReview(f: FormData) {
-  return run(f, 'staff_do', 'id_review', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', reason: s(f, 'reason') }, async (r) => {
+  return run(f, 'staff_do', 'id_review', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', code: s(f, 'code'), reason: s(f, 'reason') }, async (r) => {
     if (!r.approved) await stayMail('guest_id_refused', r as unknown as MailRow, `idrefused:${String(r.booking_id)}:${Date.now()}`, { reason: (r.reason as string | null) ?? null });
   });
 }

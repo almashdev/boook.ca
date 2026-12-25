@@ -11,6 +11,7 @@
 @import '@almash/kit/greetings/greetings.css';
 @import '@almash/kit/ui/button-motion.css';
 @import '@almash/kit/ui/float.css';
+@import '@almash/kit/ready/ready.css';
 @import '@almash/kit/seo-viz/viz.css';
 
 @custom-variant dark (&:is(.dark *));

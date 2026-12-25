@@ -233,9 +233,9 @@ export const PAGE_B: Record<string, Page> = {
   },
   '/staff/deposits': {
     reads: () => [{ key: 'd', name: 'deposits' }],
-    build: (_c, d) => doc('/staff/deposits', 'Deposits', { lead: "Holds still on a guest's card. A hold is not money received. Ready ones can be released: open the stay and release it.", search: true },
-      list('No deposit holds are open.', (d.d as J[]).map((r) => { const ready = r.past_check_out && r.turnover === 'done' && r.open_charges === 0 && !r.damage_found;
-        return { key: r.payment_id, title: `${r.number}, ${r.listing}`, sub: `Check-out ${r.check_out}. Hold ${money(r.amount_cents)} since ${when(r.held_at)}. Crew: ${r.turnover === 'none' ? 'No turnover' : r.turnover}. Charges: ${r.open_charges > 0 ? `${r.open_charges} open` : 'None open'}`,
+    build: (_c, d) => doc('/staff/deposits', 'Deposits', { lead: "Holds still on a guest's card. A hold is not money received. Open a stay to read what its hold waits for, or to release it.", search: true },
+      list('No deposit holds are open.', (d.d as J[]).map((r) => { const ready = r.past_check_out && r.turnover === 'done' && r.blockers.length === 0;
+        return { key: r.payment_id, title: `${r.number}, ${r.listing}`, sub: `Check-out ${r.check_out}. Hold ${money(r.amount_cents)} since ${when(r.held_at)}. Crew: ${r.turnover === 'none' ? 'No turnover' : r.turnover}. Waits for: ${r.blockers.length ? (r.blockers as J[]).map((b) => b.label).join(', ') : 'nothing'}`,
           badges: [...(r.damage_found ? [badge('damage found', 'warn')] : []), ready ? badge('Ready to release', 'gold') : badge(r.past_check_out ? 'Waiting' : 'Stay not over')], go: `/staff/requests/${r.booking_id}` }; })))
   },
   '/staff/money': {

@@ -33,6 +33,7 @@ export const ROUTES: readonly MobileRoute[] = [
   g('POST', '/stays/:id/issue', 40, 'Report a problem, with photos'),
   g('POST', '/stays/:id/guest-id', 20, 'Send my photo ID'),
   g('POST', '/stays/:id/arrival-photos', 60, 'Photos on arrival'),
+  g('POST', '/stays/:id/deposit', 10, 'Place the damage deposit hold on my card, or on another card'),
   g('POST', '/stays/:id/tip', 6, 'Leave a tip for the cleaning team'),
   g('POST', '/charges/upload', 60, 'Add my own photo or document to a charge'),
   g('GET', '/charges/:id/kit', 20, 'The dispute kit of a charge (PDF)'),
