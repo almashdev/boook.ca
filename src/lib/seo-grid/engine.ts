@@ -259,13 +259,17 @@ const baseCache = new WeakMap<Brand, string[]>();
 export const bases = (brand: Brand): string[] => baseCache.get(brand) ?? (baseCache.set(brand, basePaths(brand)), baseCache.get(brand)!);
 export const CORE_FILE = 50_000;
 export const corePlaces = (): Place[] => placeIndex().core;
-// Two blocks, each every base in every place: the places with local facts take the whole core, the others only its one-choice pages.
+// Blocks, each every base in every place: a province takes the pages that say enough, the towns with local facts the whole core, the others only its one-choice pages.
 type Block = { bases: string[]; places: Place[] };
 const blockCache = new WeakMap<Brand, Block[]>();
 const blocks = (brand: Brand): Block[] => {
   const hit = blockCache.get(brand); if (hit) return hit;
   const all = coreBases(brand); const one = all.filter((b) => b.split('/').filter(Boolean).length === 2);
-  const out = [{ bases: all, places: corePlaces().filter((p) => indexable(brand, p, 2)) }, { bases: one, places: corePlaces().filter((p) => p.slug !== 'canada' && !indexable(brand, p, 2)) }];
+  // a province has few facts of its own, so each of its pages is asked whether it says enough (resolve does the same for its robots tag)
+  const wide = corePlaces().filter((p) => p.slug !== 'canada' && (p.feature === 'region' || p.feature === 'country'));
+  const town = (p: Place): boolean => !wide.includes(p);
+  const out: Block[] = [...wide.map((p) => ({ bases: all.filter((b) => resolve(brand, `${b}/in/${p.slug}`)?.index), places: [p] })).filter((b) => b.bases.length),
+    { bases: all, places: corePlaces().filter((p) => town(p) && indexable(brand, p, 2)) }, { bases: one, places: corePlaces().filter((p) => p.slug !== 'canada' && town(p) && !indexable(brand, p, 2)) }];
   blockCache.set(brand, out); return out;
 };
 export const coreCount = (brand: Brand): number => blocks(brand).reduce((n, b) => n + b.bases.length * b.places.length, 0);

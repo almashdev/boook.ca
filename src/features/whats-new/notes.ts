@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25e', date: '2026-12-25', summary: 'One list for everything people can book, with filters, and a shorter menu.',
+    items: [
+      'Sales and Guest support: Book on the website and in the app is one list of cars, boats, jet skis, small stays and chauffeurs. A visitor filters it by kind, place, dates, type of place, bedrooms, people, price and what it has.',
+      'A fact a business has not given is never guessed. The list says how many have not told us, and a visitor can show those too.',
+      'You can send a visitor the address of the page with the filters set: it opens the same list.',
+      'Everyone: the menu has at most 7 groups of 7 links. Pages that belong together share one link and a row of buttons on top. My day is under You.'
+    ] },
   { release: 'p2026-12-25d', date: '2026-12-25', summary: 'Every listing page shows the price, a calendar, who you rent from and how booking works.',
     items: [
       'Sales and Guest support: the page of a local business has large photos, the price with where we saw it, a month calendar, who they are and how they answer. When we do not know something, the page says so.',

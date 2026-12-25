@@ -17,19 +17,14 @@ export function FlowsBookList(p: Record<string, string | undefined>) {
   const site = useLoad(() => flows.site());
   const [want, setWant] = useState<BrowseState>(() => change({}, Object.fromEntries(['type', 'where', 'town', 'from', 'to', 'guests'].map((k) => [k, typeof p[k] === 'string' && !(k === 'guests' && p[k] === '1') ? p[k] : '']))));
   const [d, setD] = useState<BookList | null>(null), [cards, setCards] = useState<ListCard[]>([]), [error, setError] = useState(''), [busy, setBusy] = useState(true), [sel, setSel] = useState<Place | null>(null);
-  const read = async (live: () => boolean = () => true) => {
-    setBusy(true);
-    const r = await flows.book(want);
-    if (!live()) return;
+  const take = (r: Awaited<ReturnType<typeof flows.book>>) => {
     setBusy(false);
     if (!r.ok) { setError(r.code === 'offline' ? 'You are offline. Pull down to try again.' : r.error); return; }
     setError(''); setD(r.data);
-    setCards((x) => (want.page ? [...x, ...r.data.cards.filter((c) => !x.some((o) => o.slug === c.slug))] : r.data.cards));
+    setCards((x) => (r.data.page > 1 ? [...x, ...r.data.cards.filter((c) => !x.some((o) => o.slug === c.slug))] : r.data.cards));
   };
-  const key = JSON.stringify(want);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { let on = true; void read(() => on); return () => { on = false; }; }, [key]);
-  const refresh = async () => { if (want.page) setWant(change(want, {})); else await read(); };
+  useEffect(() => { let on = true; void flows.book(want).then((r) => { if (on) take(r); }); return () => { on = false; }; }, [want]);
+  const refresh = async () => { if (want.page) { setBusy(true); setWant(change(want, {})); } else take(await flows.book(want)); };
   /** The button of a card: its own page when it has one, else the request form here. */
   const check = (l: ListCard) => () => { if (l.url) go(l.url); else setSel({ ...l, price_cents: l.price_cents ?? 0 }); };
   const card = (l: ListCard) => <PlaceCard l={l} go={go} onCheck={check(l)} />;
@@ -38,7 +33,7 @@ export function FlowsBookList(p: Record<string, string | undefined>) {
       <H1>Everything you can book</H1>
       <P quiet>Cars, boats, jet skis, small stays and chauffeurs in one list. Cars are booked on CarmaCars.ca.</P>
       <Button kind="quiet" title="Saved places" onPress={() => go('/saved')} />
-      {d ? <BrowseFilters filters={d.filters} state={want} onState={setWant} sorts={d.sorts} total={d.total} noun={d.noun} busy={busy} note={want.from && want.to && d.taken ? `${d.taken.toLocaleString('en-CA')} left out: taken or closed on your dates.` : undefined} date={(x) => <DateField key={x.label} {...x} />} /> : null}
+      {d ? <BrowseFilters filters={d.filters} state={want} onState={(s) => { setBusy(true); setWant(s); }} sorts={d.sorts} total={d.total} noun={d.noun} busy={busy} note={want.from && want.to && d.taken ? `${d.taken.toLocaleString('en-CA')} left out: taken or closed on your dates.` : undefined} date={(x) => <DateField key={x.label} {...x} />} /> : null}
       {error ? <Note kind="bad">{error}</Note> : null}
       {busy && !d ? <Skeleton lines={6} /> : null}
     </View>);
@@ -50,7 +45,7 @@ export function FlowsBookList(p: Record<string, string | undefined>) {
           <View style={{ gap: space.l }}><Empty title="Nothing fits all of that yet." body="Take a filter off, or send us your dates and we look for you." />
             <Button kind="quiet" title="Send us your dates" onPress={() => go('/contact')} />
             {d.near.length ? <H2>Without your other filters</H2> : null}{d.near.map((l) => <View key={l.slug}>{card(l)}</View>)}</View>) : undefined}
-        ListFooterComponent={d && cards.length && d.page < d.pages ? <Button kind="quiet" title={busy ? 'Looking' : `Show more (${(d.total - cards.length).toLocaleString('en-CA')} left)`} onPress={() => { if (!busy) setWant(change(want, { page: String(d.page + 1) })); }} /> : undefined}
+        ListFooterComponent={d && cards.length && d.page < d.pages ? <Button kind="quiet" title={busy ? 'Looking' : `Show more (${(d.total - cards.length).toLocaleString('en-CA')} left)`} onPress={() => { if (!busy) { setBusy(true); setWant(change(want, { page: String(d.page + 1) })); } }} /> : undefined}
         renderItem={({ item, index }) => <Enter i={index}>{card(item)}</Enter>} />
       <FormModal open={!!sel} onClose={() => setSel(null)} title={sel ? `Request ${sel.title}` : ''} subtitle={sel?.location}>
         {sel ? <RequestForm listing={sel} dateFrom={want.from ?? ''} dateTo={want.to ?? ''} guests={Math.min(Number(want.guests) || 1, sel.max_guests)} replyPromise={site.data?.reply_promise ?? null} contactEmail={site.data?.contact_email ?? 'hello@boook.ca'} onDone={() => setSel(null)} /> : null}

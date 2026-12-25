@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { recoverInBrowser } from '@/lib/client-error/recover.ts';
+import { recoverInBrowser } from '@almash/kit/client-error';
 
 // The error page says whose problem it is: ours. What the visitor typed in a form on the page before is not lost by
 // going back. A page of an older deploy or a busy server reloads once by itself (the reference platform's Release 46).

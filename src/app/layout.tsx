@@ -5,7 +5,7 @@ import { ButtonMotion } from '@almash/kit/ui/button-motion';
 import { appShellOf, SHELL_MARK_SCRIPT } from '@/lib/native/shell';
 import './globals.css';
 import '@/features/app-shell/app-shell.css';
-import { StaleGuard } from '@/lib/client-error/StaleGuard.tsx';
+import { StaleGuard } from '@almash/kit/client-error/StaleGuard';
 import { DomGuard } from '@/lib/client-error/DomGuard'
 import { searchVerification } from '@almash/kit/seo'
 

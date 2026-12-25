@@ -14,7 +14,7 @@ import { AskFor, AskProvider, ItemCalendar, type AskItem } from '@/features/supp
 import { ClaimForm, DatesForm } from '@/features/supply/forms';
 import { bookingSteps, calendarWords, hostRows, itemFacts, itemName, priceOfItem } from '@/features/supply/page-words';
 import { CardGrid, Crumbs, OfferTags } from '@/features/supply/ui';
-import { CREDIT, descriptionOf, KINDS, offerWord, placeText, REGIONS, styleWord, titleOf, type PublicKind } from '@/features/supply/words';
+import { CREDIT, descriptionOf, KINDS, offerInText, placeText, REGIONS, styleWord, titleOf, type PublicKind } from '@/features/supply/words';
 import { day } from '@/lib/dates';
 import { SITE } from '@/lib/site-seo';
 import { businessPage, nearBusiness, type PageItem } from '@/server/supply';
@@ -28,7 +28,7 @@ const load = cache(async (slug: string) => { const b = await businessPage(slug);
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const b = await load((await params).slug), k = b.items[0]!.kind, place = placeText(b.town, b.region);
   return meta({ title: titleOf(`${b.name}, ${place}`, `${b.name}, ${b.town ?? b.region}`, `${b.name}: ${KINDS[k].plural}`, b.name), path: `/find/b/${b.slug}`, noindex: !b.rich,
-    description: descriptionOf(`${b.name} in ${place}: ${styleWord(b.style).toLowerCase()}${b.offers.length ? ` with ${b.offers.slice(0, 4).map((o) => offerWord(o).toLowerCase()).join(', ')}` : ''}. See what they offer and how to ask for your dates.`) });
+    description: descriptionOf(`${b.name} in ${place}: ${styleWord(b.style).toLowerCase()}${b.offers.length ? ` with ${b.offers.slice(0, 4).map((o) => offerInText(o)).join(', ')}` : ''}. See what they offer and how to ask for your dates.`) });
 }
 const DRAWN = { stay: BedDouble, boat: Sailboat, jet_ski: Waves, chauffeur: CarFront };
 /** No photo of theirs: a drawing that says so, never a picture that looks like it is their place. */

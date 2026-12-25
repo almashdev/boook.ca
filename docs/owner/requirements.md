@@ -400,8 +400,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-125 One list with filters for everything you can book (platform REQ-125)
 - Status: in progress
-- Proof: added with the work
-- Test: added with the work
+- Proof: db/migrations/0158_browse.sql, src/lib/browse.ts, src/server/browse.ts, src/app/(site)/book/page.tsx, apps/boook-native/src/screens/Flows/FlowsBookList.tsx; kit 0.62.0 browse
+- Test: db/tests/69_browse.sql, src/lib/browse.test.ts, tests/smoke/run.ts
 - Asked: Dec 25 2026, 03:03Z
 - Owner: "The book stuff is just laid out really weirdly. It shows cars as one section, and then it shows vehicles or like boats and jet skis and stays all as one other section, all grouped together. It's just not the right workflow. You should have everything together, all under one section, with filters allowing you to filter out by what you would like to book exactly. Like by category, and then by like location, or by like by like condo or house, like stuff like that, like just, you know, accurate filters. And maybe like by bedroom, or by like just as many relevant filters as you can think of."
 - Rule: cars, boats, jet skis, stays and chauffeurs are one list on the site and in the app, filtered by category, place, type of place, bedrooms, guests, price, dates and what each one offers. A fact nobody gave is never guessed: the filter says how many have not told us.

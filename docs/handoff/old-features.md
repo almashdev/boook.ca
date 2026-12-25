@@ -14,7 +14,7 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (`main` 
 | Home: how it works (You list, We manage, You earn) | page part | Dropped | It sold management; `/list-your-property` has the owner's steps |
 | Home: CTA banner (For Owners, Browse and Book) | page part | Kept | `src/features/site/home/cta-banner.tsx` |
 | Home: testimonials (3 quotes) | page part | Dropped | Invented reviews with no source (EXISTING.md quality note 4); removed until real reviews exist |
-| `/book` marketplace with five categories and filters | page | Kept | `src/app/(site)/book/page.tsx`, `src/features/site/Marketplace.tsx` |
+| `/book` marketplace with five categories and filters | page | Kept | `src/app/(site)/book/page.tsx`, `src/server/browse.ts` |
 | One page per listing | page | Kept | `src/app/(site)/book/[slug]/page.tsx` |
 | `/owners`, now for owners of small stays (vehicle, investor and concierge sections removed Dec 25 2026) | page | Kept | `src/app/(site)/owners/page.tsx`, `src/features/site/pages/OwnersPage.tsx` |
 | `/contact` with contact details and form | page | Kept | `src/app/(site)/contact/page.tsx`, `src/features/site/pages/ContactPage.tsx` |
@@ -34,7 +34,7 @@ Source: `docs/handoff/EXISTING.md`, the earlier build read file by file (`main` 
 
 | Old item | Kind | Status | Current path (Kept) or reason (Dropped) |
 |---|---|---|---|
-| Stay inquiry modal (dates, guests, estimate, contact) | form | Kept | `src/features/site/Marketplace.tsx`, `src/app/api/capture/route.ts` |
+| Stay inquiry modal (dates, guests, estimate, contact) | form | Kept | `src/app/(site)/book/[slug]/page.tsx`, `src/app/api/capture/route.ts` |
 | Concierge partner form | form | Kept | `src/features/site/pages/OwnersPage.tsx` |
 | Contact form (I am a: owner, investor, guest and the rest) | form | Kept | `src/features/site/pages/ContactPage.tsx` |
 

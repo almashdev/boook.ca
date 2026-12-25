@@ -17,6 +17,8 @@ const OFFERS: Record<string, string> = { wifi: 'Wi-Fi', hot_tub: 'Hot tub', bbq:
   airport: 'Airport rides', wedding: 'Weddings', corporate: 'Business travel', pets: 'Pets welcome', waterfront: 'On the water', parking: 'Free parking' };
 const sentence = (k: string) => { const t = k.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 export const offerWord = (k: string): string => OFFERS[k] ?? sentence(k);
+/** The same word inside a sentence: "hot tub", but "SUV", "EV charging" and "Wi-Fi" keep their capitals. */
+export const offerInText = (k: string): string => offerWord(k).split(' ').map((w) => (/^[A-Z][a-z]+$/.test(w) ? w.toLowerCase() : w)).join(' ');
 export const styleWord = (k: string): string => (k === 'owner' ? 'Listed by its owner' : k === 'bed_and_breakfast' ? 'Bed and breakfast' : sentence(k));
 export const UNITS = ['night', 'hour', 'day', 'week', 'trip'] as const;
 export const priceText = (cents: number | null, unit: string | null): string | null => (cents ? `From ${dollars(cents)} ${unit === 'hour' ? 'an' : 'a'} ${unit ?? 'day'}` : null);

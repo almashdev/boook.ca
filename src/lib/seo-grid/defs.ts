@@ -136,7 +136,7 @@ const CARS: Family = {
   slug: 'cars', name: 'Cars', dims: [{ id: 'class', label: 'Car type', items: CAR_CLASSES }, { id: 'length', label: 'Rental length', items: CAR_LENGTH }, { id: 'feature', label: 'Extra', items: CAR_FEATURE }] as Dim[],
   phrase: (s) => [s[0]!.text, s[2]?.text, s[1]?.text].filter(Boolean).join(' '), cta: { label: 'See cars', href: '/book?type=car' }
 };
-const M = (slug: string, make: string, model: string, body: string): Item => item(slug, `${make} ${model}`, `${make} ${model} rentals`, `The ${make} ${model} is a ${body}.`, [['Make', make], ['Body style', body]], ['Ask which model year the rental is.']);
+const M = (slug: string, make: string, model: string, body: string): Item => item(slug, `${make} ${model}`, `${make} ${model} rentals`, `The ${make} ${model} is ${/^[aeiou]/i.test(body) ? 'an' : 'a'} ${body}.`, [['Make', make], ['Body style', body]], ['Ask which model year the rental is.']);
 export const CAR_MODELS: Item[] = [
   M('toyota-corolla', 'Toyota', 'Corolla', 'compact sedan'), M('toyota-camry', 'Toyota', 'Camry', 'mid-size sedan'), M('toyota-rav4', 'Toyota', 'RAV4', 'compact SUV'), M('toyota-sienna', 'Toyota', 'Sienna', 'minivan'),
   M('honda-civic', 'Honda', 'Civic', 'compact car'), M('honda-accord', 'Honda', 'Accord', 'mid-size sedan'), M('honda-cr-v', 'Honda', 'CR-V', 'compact SUV'), M('honda-odyssey', 'Honda', 'Odyssey', 'minivan'),
@@ -229,7 +229,6 @@ const ON = '08';
 export const serve = (p: Place): { served: boolean; line: string } => {
   const served = p.country === 'CA' && p.admin1 === ON && p.feature === 'city' && GTA.has(p.name.toLowerCase());
   if (served) return { served, line: `BOOOK works across Toronto and the Greater Toronto Area, which includes ${p.name}. See the stays that are open now on the book page.` };
-  const home = p.country === 'CA' && p.admin1 === ON ? 'Ontario' : p.feature === 'country' ? p.name : p.countryName;
-  return { served, line: `BOOOK works across Toronto and the Greater Toronto Area today. ${p.name} is coming soon for our own team, and a stay request for ${home} is read by a person. Local businesses across Canada are on the local businesses pages.` };
+  return { served, line: `BOOOK works across Toronto and the Greater Toronto Area today. ${p.name} is coming soon for our own team, and a stay request for ${p.name} is read by a person. Local businesses across Canada are on the local businesses pages.` };
 };
 export const BOOOK: Brand = { name: 'BOOOK', families: [STAYS, BOATS, CARS, MODELS, CHAUFFEUR, HOST], useCases: USE_CASES, compare: COMPARE, serve, about: 'BOOOK is for cars, boats, jet skis, small stays and chauffeurs, with our own small stays in Toronto and the GTA and local businesses across Canada.', cta: { label: 'See everything you can book', href: '/book' } };
