@@ -17,14 +17,11 @@ export const TYPES: Item[] = [
   item('cottage', 'Cottages', 'cottages', 'A cottage is a small house, often near a lake or in the country, used for getaways.', [['Where it sits', 'Often near water or in a rural area'], ['Season', 'Some are open only part of the year']], ['Ask about heating and water in the cold months.', 'Check the road and the drive in winter.'], ['cabin', 'cabins']),
   item('loft', 'Lofts', 'lofts', 'A loft is an open-plan home with high ceilings, often in a converted warehouse or office building.', [['Layout', 'One large open space'], ['Light', 'Often tall windows']], ['An open plan has few doors, so ask about sleeping spaces.', 'Check the noise from the street.']),
   item('townhouse', 'Townhouses', 'townhouses', 'A townhouse is a multi-storey home that shares side walls with its neighbours and has its own front door.', [['Where it sits', 'In a row of attached homes'], ['Layout', 'Several floors joined by stairs']], ['Stairs matter if you travel with young children or luggage.', 'Ask where visitors can park.'], ['town-home', 'rowhouse']),
-  item('villa', 'Villas', 'villas', 'A villa is a large detached home, usually with grounds and room for a group.', [['Where it sits', 'On its own grounds'], ['Group size', 'Built for larger parties']], ['Ask how many guests the home is set up to sleep.', 'Check the house rules for events.']),
   S('basement-suite', 'Basement suites', 'basement suites', 'A basement suite is a self-contained home on the lower level of a house, with its own entrance.', ['Where it sits', 'The lower level of a house'], 'Ask about natural light and how sound travels from the floors above.', ['basement-apartment', 'basement-apartments']),
   S('bungalow', 'Bungalows', 'bungalows', 'A bungalow is a house with its living space on one floor.', ['Layout', 'One floor, no stairs between rooms'], 'Ask whether there are steps at the front door.'),
-  S('penthouse', 'Penthouses', 'penthouses', 'A penthouse is a home on the top floor of a building, often with large windows or a terrace.', ['Where it sits', 'The top floor of a building'], 'Ask about the terrace and the lift access.'),
   S('duplex', 'Duplexes', 'duplexes', 'A duplex is a building with two homes, one on each floor or side by side.', ['Where it sits', 'One of two homes in a building'], 'Ask which parts of the yard guests may use.'),
   S('guest-suite', 'Guest suites', 'guest suites', 'A guest suite is a private room or small home set up for visitors, with its own bathroom.', ['Layout', 'A bedroom and a bathroom, sometimes a kitchenette'], 'Ask whether the entrance is private.'),
   S('farmhouse', 'Farmhouses', 'farmhouses', 'A farmhouse is a country home on farmland, usually with a large kitchen and space to gather.', ['Where it sits', 'On rural land'], 'Ask how far the nearest shops are.'),
-  S('mansion', 'Mansions', 'mansions', 'A mansion is a very large home with many bedrooms, often with grounds, used for big gatherings.', ['Group size', 'Built for large parties'], 'Ask about the house rules for events and noise.', ['estate', 'estates']),
   S('tiny-home', 'Tiny homes', 'tiny homes', 'A tiny home is a small home built to use space well, often on its own plot.', ['Size', 'A single small structure'], 'Ask how storage and the bathroom are arranged.', ['tiny-house']),
   S('executive-suite', 'Executive suites', 'executive suites', 'An executive suite is a furnished home set up for business travel, with a workspace and a full kitchen.', ['Set up for', 'Longer business stays'], 'Ask for an invoice that names the company.'),
   S('waterfront-home', 'Waterfront homes', 'waterfront homes', 'A waterfront home sits on a lake, river or bay, so the water is a short walk from the door.', ['Where it sits', 'On or beside the water'], 'Ask about the dock, the beach and any water safety rules.', ['lakefront-home', 'lakeside-home'])
@@ -35,10 +32,7 @@ export const BEDS: Item[] = [
   item('1-bedroom', '1 bedroom', '1-bedroom', 'A one-bedroom home has one closed bedroom and a separate living space.', [['Bedrooms', '1']], ['Check whether the living space has a sofa bed.']),
   item('2-bedroom', '2 bedrooms', '2-bedroom', 'A two-bedroom home has two closed bedrooms and shared living space.', [['Bedrooms', '2']], ['Check bed sizes before you book.']),
   item('3-bedroom', '3 bedrooms', '3-bedroom', 'A three-bedroom home has three closed bedrooms and suits families or small groups.', [['Bedrooms', '3']], ['Ask how many bathrooms there are.']),
-  item('4-bedroom', '4 bedrooms', '4-bedroom', 'A four-bedroom home has four closed bedrooms and suits larger families or teams.', [['Bedrooms', '4']], ['Ask how guests share bathrooms.']),
-  item('5-bedroom', '5 bedrooms', '5-bedroom', 'A five-bedroom home has five closed bedrooms and suits large groups.', [['Bedrooms', '5']], ['Ask about the house rules for groups.']),
-  item('6-bedroom', '6 bedrooms', '6-bedroom', 'A six-bedroom home has six closed bedrooms and suits very large groups.', [['Bedrooms', '6']], ['Ask how the beds are split between the rooms.']),
-  item('7-bedroom-plus', '7 or more bedrooms', '7-bedroom or larger', 'A home with seven or more bedrooms suits big gatherings and events.', [['Bedrooms', '7 or more']], ['Ask about the maximum number of guests allowed.'])
+  item('4-bedroom', '4 bedrooms', '4-bedroom', 'A four-bedroom home has four closed bedrooms and suits larger families or teams.', [['Bedrooms', '4']], ['Ask how guests share bathrooms.'])
 ];
 export const LENGTHS: Item[] = [
   any('any-length', 'Any stay length'),
@@ -72,30 +66,20 @@ export const AMENITIES: Item[] = [
   S('home-theatre', 'Home theatre', 'with a home theatre', 'A home theatre is a room with a large screen and sound for films and sport.', ['What to ask', 'The screen, the sound and the streaming accounts'], 'Ask whether you sign in to your own accounts.', ['movie-room'])
 ];
 // How many bedrooms each kind of home can have, by what the kind is (its own words above). A page for a pair outside this does not
-// exist: its address goes to the page of the home type. A studio counts as 0 and "7 or more" as 7.
+// exist: its address goes to the page of the home type. A studio counts as 0. Boook has small stays only: four bedrooms at most.
 const BEDROOMS: Record<string, [number, number]> = {
-  'tiny-home': [0, 2], 'guest-suite': [0, 2], 'executive-suite': [0, 3], loft: [0, 3], 'basement-suite': [0, 4], condo: [0, 5], penthouse: [1, 6], duplex: [1, 6], bungalow: [1, 6], townhouse: [1, 6],
-  cottage: [0, 7], house: [1, 7], farmhouse: [1, 7], 'waterfront-home': [1, 7], villa: [2, 7], mansion: [4, 7]
+  'tiny-home': [0, 2], 'guest-suite': [0, 2], 'executive-suite': [0, 3], loft: [0, 3], duplex: [1, 4], bungalow: [1, 4], townhouse: [1, 4], house: [1, 4], farmhouse: [1, 4], 'waterfront-home': [1, 4]
 };
 const stayExists = ([type, beds]: Item[]): boolean => {
   if (!beds || beds.slug === 'any-size') return true;
-  const n = beds.slug === 'studio' ? 0 : Number.parseInt(beds.slug, 10); const [min, max] = BEDROOMS[type!.slug] ?? [0, 7];
+  const n = beds.slug === 'studio' ? 0 : Number.parseInt(beds.slug, 10); const [min, max] = BEDROOMS[type!.slug] ?? [0, 4];
   return n >= min && n <= max;
 };
+/** "Condos" reads "condo rentals", the words people search for. */
+const rentals = (plural: string): string => `${plural.replace(/duplexes$/, 'duplex').replace(/s$/, '')} rentals`;
 const STAYS: Family = {
   slug: 'stays', name: 'Stays', dims: [{ id: 'type', label: 'Property type', items: TYPES }, { id: 'beds', label: 'Bedrooms', items: BEDS }, { id: 'length', label: 'Stay length', items: LENGTHS }, { id: 'amenity', label: 'Amenity', items: AMENITIES }] as Dim[],
-  phrase: (s) => [s[1]?.text, s[0]!.text, s[3]?.text, s[2]?.text].filter(Boolean).join(' '), valid: stayExists, cta: { label: 'Browse stays', href: '/book' }
-};
-export const SERVICES: Item[] = [
-  item('management', 'Property management', 'property management', 'Property management means a team looks after a home for its owner: guests, cleaning and upkeep.', [['For', 'Property owners']], ['Ask what the owner still decides.'], ['property-managers']),
-  item('listing', 'Listing and bookings', 'listing and booking help', 'Listing help means the home is photographed, described and put in front of guests, and bookings are handled for the owner.', [['For', 'Property owners']], ['Ask how bookings and payouts are reported.'], ['rental-listing']),
-  S('cleaning', 'Turnover cleaning', 'turnover cleaning', 'Turnover cleaning means a crew cleans and resets the home between one stay and the next.', ['For', 'Property owners'], 'Ask how the crew reports what they find.'),
-  S('guest-support', 'Guest support', 'guest support', 'Guest support means a team answers guests before and during the stay, so the owner does not have to.', ['For', 'Property owners'], 'Ask which hours the team answers.'),
-  S('pricing', 'Pricing help', 'nightly pricing help', 'Pricing help means the nightly rate follows the season, the weekday and the local events, within limits the owner sets.', ['For', 'Property owners'], 'Ask what the lowest and highest rates are.', ['rate-setting'])
-];
-const MANAGE: Family = {
-  slug: 'manage', name: 'For owners', dims: [{ id: 'service', label: 'Service', items: SERVICES }, { id: 'type', label: 'Property type', items: TYPES }] as Dim[],
-  phrase: (s) => `${s[0]!.text}${s[1] ? ` for ${s[1].text.replace(/s$/, '')} owners` : ''}`, cta: { label: 'List your property', href: '/list-your-property' }
+  phrase: (s) => [s[1]?.text, rentals(s[0]!.text), s[3]?.text, s[2]?.text].filter(Boolean).join(' '), valid: stayExists, cta: { label: 'See stays', href: '/book?type=stay' }
 };
 
 // ---- boats and jet skis ----
@@ -123,9 +107,10 @@ const BOAT_FEATURE: Item[] = [any('any-feature', 'Any extra'), S('with-captain',
 const SMALL_CRAFT = ['kayak', 'canoe', 'paddleboard', 'jet-ski'];
 const SMALL_CRAFT_EXTRAS = ['any-feature', 'fishing-gear', 'life-jackets'];
 const boatExists = ([type, size, , extra]: Item[]): boolean => !SMALL_CRAFT.includes(type!.slug) || ((!size || ['any-group', 'up-to-6'].includes(size.slug)) && (!extra || SMALL_CRAFT_EXTRAS.includes(extra.slug)));
+const LICENCE = { href: '/guides/boat-and-jet-ski-licence-ontario', label: 'Licence and age rules for boats and jet skis' };
 const BOATS: Family = {
   slug: 'boats', name: 'Boats and jet skis', dims: [{ id: 'type', label: 'Boat type', items: BOAT_TYPES }, { id: 'size', label: 'Group size', items: BOAT_SIZE }, { id: 'trip', label: 'Trip length', items: BOAT_TRIP }, { id: 'feature', label: 'Extra', items: BOAT_FEATURE }] as Dim[],
-  phrase: (s) => [s[0]!.text, s[1]?.text, s[3]?.text, s[2]?.text].filter(Boolean).join(' '), valid: boatExists, cta: { label: 'Ask for a boat', href: '/go/boats' }
+  phrase: (s) => [s[0]!.text, s[1]?.text, s[3]?.text, s[2]?.text].filter(Boolean).join(' '), valid: boatExists, cta: { label: 'See boats', href: '/book?type=boat' }, related: [{ title: 'Before you go', links: [LICENCE] }]
 };
 
 // ---- cars ----
@@ -149,7 +134,7 @@ const CAR_LENGTH: Item[] = [any('any-length', 'Any rental length'), S('hourly', 
 const CAR_FEATURE: Item[] = [any('any-feature', 'Any extra'), S('unlimited-km', 'Unlimited kilometres', 'with unlimited kilometres', 'Unlimited kilometres means the rental has no daily distance limit.', ['What to ask', 'Whether it applies to the whole trip'], 'Check the limit if you plan a long drive.', ['unlimited-mileage']), S('delivery', 'Delivery', 'with delivery', 'Delivery means the car is brought to your address or to a meeting point.', ['What to ask', 'Where it delivers and the fee'], 'Ask for the delivery window.'), S('airport-pickup', 'Airport pick-up', 'with airport pick-up', 'Airport pick-up means the car is ready for you when you land.', ['What to ask', 'Which airport and which terminal'], 'Give your flight number when you book.'), S('child-seat', 'Child seat', 'with a child seat', 'A child seat is a safety seat for a young passenger, fitted to the car.', ['What to ask', 'The ages and weights it covers'], 'Ask whether it is fitted for you.'), S('winter-tires', 'Winter tires', 'with winter tires', 'Winter tires grip better in snow and cold, and suit Ontario roads from late autumn.', ['What to ask', 'Whether the tires are fitted'], 'Ask for them before a winter trip.', ['snow-tires']), S('gps', 'GPS', 'with GPS', 'GPS means the car has a navigation screen or a unit to guide you.', ['What to ask', 'Built in or a separate unit'], 'Ask whether your phone connects to the screen.', ['navigation']), S('roof-rack', 'Roof rack', 'with a roof rack', 'A roof rack carries extra bags, skis or bikes on top of the car.', ['What to ask', 'The load limit and fittings'], 'Bring your own straps if you can.'), S('no-deposit', 'Low deposit', 'with a low deposit', 'A low deposit means a smaller amount is held while the car is out.', ['What to ask', 'The amount and when it is returned'], 'Ask when the hold is released.'), S('second-driver', 'Second driver', 'with a second driver', 'A second driver is another person who is allowed to drive the rental.', ['What to ask', 'The fee and the licence checks'], 'Add the person before pick-up.', ['additional-driver'])];
 const CARS: Family = {
   slug: 'cars', name: 'Cars', dims: [{ id: 'class', label: 'Car type', items: CAR_CLASSES }, { id: 'length', label: 'Rental length', items: CAR_LENGTH }, { id: 'feature', label: 'Extra', items: CAR_FEATURE }] as Dim[],
-  phrase: (s) => [s[0]!.text, s[2]?.text, s[1]?.text].filter(Boolean).join(' '), cta: { label: 'Ask for a car', href: '/go/cars' }
+  phrase: (s) => [s[0]!.text, s[2]?.text, s[1]?.text].filter(Boolean).join(' '), cta: { label: 'See cars', href: '/book?type=car' }
 };
 const M = (slug: string, make: string, model: string, body: string): Item => item(slug, `${make} ${model}`, `${make} ${model} rentals`, `The ${make} ${model} is a ${body}.`, [['Make', make], ['Body style', body]], ['Ask which model year the rental is.']);
 export const CAR_MODELS: Item[] = [
@@ -168,7 +153,7 @@ export const CAR_MODELS: Item[] = [
 ];
 const MODELS: Family = {
   slug: 'car-models', name: 'Car models', dims: [{ id: 'model', label: 'Make and model', items: CAR_MODELS }, { id: 'length', label: 'Rental length', items: CAR_LENGTH }, { id: 'feature', label: 'Extra', items: CAR_FEATURE }] as Dim[],
-  phrase: (s) => [s[0]!.text, s[2]?.text, s[1]?.text].filter(Boolean).join(' '), cta: { label: 'Ask for this car', href: '/go/cars' }
+  phrase: (s) => [s[0]!.text, s[2]?.text, s[1]?.text].filter(Boolean).join(' '), cta: { label: 'See cars', href: '/book?type=car' }
 };
 
 // ---- chauffeur service ----
@@ -187,53 +172,29 @@ const CH_TIME: Item[] = [any('any-time', 'Any booking length'), S('one-way', 'On
 const CH_FEATURE: Item[] = [any('any-extra', 'Any extra'), S('meet-and-greet', 'Meet and greet', 'with a meet and greet', 'A meet and greet means the driver waits for you with a sign at arrivals.', ['What to ask', 'Where the driver waits'], 'Share your phone number with the driver.'), S('child-seat', 'Child seat', 'with a child seat', 'A child seat is fitted in the car before the ride.', ['What to ask', 'The ages and weights it covers'], 'Tell us the age of each child.'), S('refreshments', 'Refreshments', 'with refreshments', 'Refreshments means water and drinks are waiting in the car.', ['What to ask', 'What is stocked'], 'Share any dietary needs.'), S('extra-stops', 'Extra stops', 'with extra stops', 'Extra stops means the driver can pause at more than one place on the route.', ['What to ask', 'How many stops and how long each'], 'Send the list of stops ahead of time.'), S('wheelchair-van', 'Wheelchair access', 'with wheelchair access', 'Wheelchair access means a vehicle with a ramp or lift and space for the chair.', ['What to ask', 'The chair size it fits'], 'Book early, as these vehicles are few.', ['accessible'])];
 const CHAUFFEUR: Family = {
   slug: 'chauffeur', name: 'Chauffeur service', dims: [{ id: 'service', label: 'Service', items: CH_SERVICE }, { id: 'vehicle', label: 'Vehicle', items: CH_VEHICLE }, { id: 'time', label: 'Booking length', items: CH_TIME }, { id: 'feature', label: 'Extra', items: CH_FEATURE }] as Dim[],
-  phrase: (s) => [s[0]!.text, s[1]?.text, s[3]?.text, s[2]?.text].filter(Boolean).join(' '), cta: { label: 'Ask for a chauffeur', href: '/go/chauffeur' }
+  phrase: (s) => [s[0]!.text, s[1]?.text, s[3]?.text, s[2]?.text].filter(Boolean).join(' '), cta: { label: 'See chauffeurs', href: '/book?type=chauffeur' }
 };
 
-// ---- tickets ----
-const TK_TYPE: Item[] = [
-  S('concerts', 'Concert tickets', 'concert tickets', 'A concert ticket gets one person into a live music show at a venue or stadium.', ['What it is', 'Entry to one show'], 'Check the doors time and the venue bag rules.', ['concert']),
-  S('sports', 'Sports tickets', 'sports tickets', 'A sports ticket gets one person into a live game, with a seat in a section of the arena or stadium.', ['What it is', 'Entry to one game'], 'Check the seat section and the view.', ['hockey', 'basketball', 'baseball']),
-  S('theatre', 'Theatre tickets', 'theatre tickets', 'A theatre ticket gets one person into a stage show such as a play or a musical.', ['What it is', 'Entry to one show'], 'Check the start time and the seat row.', ['musical', 'musicals']),
-  S('comedy', 'Comedy show tickets', 'comedy show tickets', 'A comedy ticket gets one person into a live stand-up night.', ['What it is', 'Entry to one show'], 'Ask about the age limit.', ['stand-up']),
-  S('festivals', 'Festival passes', 'festival passes', 'A festival pass gives entry to a multi-act event, for a day or a whole weekend.', ['What it is', 'Entry for one or more days'], 'Check what the pass covers on each day.'),
-  S('theme-parks', 'Theme park tickets', 'theme park tickets', 'A theme park ticket gives entry to the rides and shows for one day.', ['What it is', 'Entry for one day'], 'Ask whether ride passes are included.', ['amusement-park']),
-  S('boat-tours', 'Boat tour tickets', 'boat tour tickets', 'A boat tour ticket gives a seat on a guided cruise.', ['What it is', 'A seat on one cruise'], 'Check the departure time and the dock.', ['cruise-tickets']),
-  S('attractions', 'Attraction tickets', 'attraction tickets', 'An attraction ticket gives entry to a landmark, a museum or a viewing deck.', ['What it is', 'Entry for one visit'], 'Pick a time slot early on busy days.', ['museum', 'museums']),
-  S('city-tours', 'City tour tickets', 'city tour tickets', 'A city tour ticket gives a seat on a guided bus or walking tour.', ['What it is', 'A seat on one tour'], 'Check the meeting point.', ['tour-tickets']),
-  S('conferences', 'Conference passes', 'conference passes', 'A conference pass gives entry to a business event with talks and workshops.', ['What it is', 'Entry for one or more days'], 'Check which sessions the pass covers.'),
-  S('nightlife', 'Nightlife entry', 'nightlife tickets', 'Nightlife entry gets guests into a club or a lounge, often with a table.', ['What it is', 'Entry for one night'], 'Ask about the dress code and the cut-off time.', ['club-entry']),
-  S('family-shows', 'Family show tickets', 'family show tickets', 'A family show ticket gets a group into an event made for children and parents.', ['What it is', 'Entry to one show'], 'Check the age guidance for children.', ['kids-shows'])
-];
-const TK_GROUP: Item[] = [any('any-group', 'Any group'), S('solo', 'One ticket', 'for one person', 'One ticket is a single seat for one guest.', ['Guests', 'One'], 'Ask for an aisle seat if you want one.'), S('pair', 'Two tickets', 'for two people', 'Two tickets are seats together for a couple or a pair of friends.', ['Guests', 'Two'], 'Ask that the seats are side by side.', ['couple']), S('family', 'Family pack', 'for a family', 'A family pack is a set of tickets for parents and children.', ['Guests', 'Three to six'], 'Say how many children are coming.'), S('large-group', 'Group of 10 or more', 'for a group of 10 or more', 'A group booking covers ten or more tickets on one order, often with a group rate.', ['Guests', 'Ten or more'], 'Ask about the group rate and seating together.'), S('corporate-group', 'Corporate group', 'for a corporate group', 'A corporate group booking covers tickets for a team or clients, billed to the company.', ['Guests', 'A team or clients'], 'Ask for one invoice for the whole group.')];
-const TK_TIME: Item[] = [any('any-date', 'Any date'), S('this-weekend', 'This weekend', 'for this weekend', 'Weekend tickets are for events on a Friday, Saturday or Sunday.', ['When', 'The coming weekend'], 'Order early, as weekend events fill first.'), S('weeknight', 'Weeknight', 'for a weeknight', 'Weeknight tickets are for events from Monday to Thursday.', ['When', 'A weekday evening'], 'Check the start time against work.'), S('matinee', 'Matinee', 'for a matinee', 'A matinee is an afternoon show.', ['When', 'An afternoon'], 'Matinees suit families and early nights.'), S('holiday', 'Holiday season', 'for the holiday season', 'Holiday season tickets are for events in late November and December.', ['When', 'Late November to December'], 'Book early, as these dates are popular.', ['christmas']), S('summer', 'Summer', 'for the summer', 'Summer tickets are for events from June to August.', ['When', 'June to August'], 'Check whether the event is outdoors and bring sun cover.')];
-const TICKETS: Family = {
-  slug: 'tickets', name: 'Tickets', dims: [{ id: 'type', label: 'Event type', items: TK_TYPE }, { id: 'group', label: 'Group', items: TK_GROUP }, { id: 'time', label: 'Date', items: TK_TIME }] as Dim[],
-  phrase: (s) => [s[0]!.text, s[1]?.text, s[2]?.text].filter(Boolean).join(' '), cta: { label: 'Ask for tickets', href: '/go/tickets' }
-};
-
-
-// ---- the supply side: owners who list a property, a boat, a car or an entertainment business (REQ-082, shown openly beside the guest side) ----
+// ---- the supply side: owners who list a property, a boat or a car (REQ-082, shown openly beside the guest side) ----
 const hostAsset = (it: Item, who: string, text: string, tip: string): Item => item(it.slug, who, text, it.blurb, [['Who lists it', 'Owners and operators']], [tip]);
 const OWNER = (it: Item) => `${it.text.replace(/ rentals$/, '').replace(/s$/, '')} owners`;
 export const HOST_ASSETS: Item[] = [
   ...TYPES.map((t) => hostAsset(t, `${t.name.replace(/s$/, '')} owners`, OWNER(t), 'Write down the house rules before the first guest arrives.')),
   ...BOAT_TYPES.map((t) => hostAsset(t, `${t.name.replace(/s$/, '')} owners`, OWNER(t), 'Keep the safety equipment list current and show it in the listing.')),
-  ...CAR_CLASSES.map((t) => hostAsset(t, `${t.name.replace(/s$/, '')} owners`, OWNER(t), 'Keep the service and insurance papers ready to show.')),
-  ...TK_TYPE.map((t) => hostAsset(t, `${t.name.replace(/ (tickets|passes|entry)$/i, '')} businesses`, `${t.name.replace(/ (tickets|passes|entry)$/i, '').toLowerCase()} businesses`, 'List the capacity, hours and accessibility plainly.'))
+  ...CAR_CLASSES.map((t) => hostAsset(t, `${t.name.replace(/s$/, '')} owners`, OWNER(t), 'Keep the service and insurance papers ready to show.'))
 ];
 export const HOST_ANGLES: Item[] = [
   S('earnings', 'Earnings', 'earnings', 'Earnings come from the rate, the days booked and the costs the owner carries, such as cleaning, fees and upkeep.', ['What decides it', 'The rate, the days booked and the costs'], 'Ask for a statement that shows every deduction.', ['income']),
   S('how-to-list', 'How to list', 'how to list', 'Listing means photographs, a plain description, the rules and the calendar, put in front of guests.', ['What you need', 'Photos, a description, rules and a calendar'], 'Start with clear photos in daylight.', ['listing']),
   S('rules', 'Rules and licences', 'rules and licences', 'Rules and licences are the local bylaws, permits and building rules that apply to renting this out.', ['Where to check', 'The city and the building'], 'Read the city page on short-term rules before you list.', ['licences', 'bylaws']),
   S('insurance', 'Insurance', 'insurance', 'Insurance for hosting means cover that names the rental use, not only the ordinary owner policy.', ['What to ask', 'Whether the policy covers paying guests'], 'Ask your insurer in writing.', ['cover']),
-  S('pricing', 'Pricing', 'pricing', 'Pricing means a rate that follows the season, the day of the week and local events, inside limits the owner sets.', ['Who sets it', 'The owner sets the limits'], 'Set a lowest rate you will accept.', ['rates']),
-  S('management', 'Management', 'management', 'Management means a team handles guests, cleaning and upkeep, so the owner does not have to be on site.', ['Who does what', 'The team handles guests and turnovers'], 'Ask what you still decide.', ['managed-rental'])
+  S('pricing', 'Pricing', 'pricing', 'Pricing means a rate that follows the season, the day of the week and local events, inside limits the owner sets.', ['Who sets it', 'The owner sets the limits'], 'Set a lowest rate you will accept.', ['rates'])
 ];
 const HOST: Family = {
   slug: 'host', name: 'List with us', dims: [{ id: 'asset', label: 'What you own', items: HOST_ASSETS }, { id: 'angle', label: 'Topic', items: HOST_ANGLES }] as Dim[],
-  phrase: (s) => `${s[1] ? `${s[1].text} for ` : ''}${s[0]!.text}`, noOccasions: true, related: [{ href: '/stays', label: 'Stays to book' }, { href: '/boats', label: 'Boats and jet skis to rent' }, { href: '/cars', label: 'Cars to rent' }, { href: '/tickets', label: 'Tickets' }, { href: '/chauffeur', label: 'Chauffeur service' }],
-  scope: (p) => p.country === 'CA' || p.feature === 'region' || p.feature === 'country', cta: { label: 'List with BOOOK', href: '/list-your-property' }
+  phrase: (s) => `${s[1] ? `${s[1].text} for ` : ''}${s[0]!.text}`, noOccasions: true, related: [{ title: 'For guests', links: [{ href: '/stays', label: 'Stays to book' }, { href: '/boats', label: 'Boats and jet skis to rent' }, { href: '/cars', label: 'Cars to rent' }, { href: '/chauffeur', label: 'Chauffeur service' }] },
+    { title: 'Rules to read first', links: [{ href: '/guides/toronto-short-term-rental-rules', label: 'Toronto short-term rental rules' }, LICENCE] }],
+  scope: (p) => p.country === 'CA' || p.feature === 'region' || p.feature === 'country', cta: { label: 'Post your listing for free', href: '/post-a-listing' }
 };
 
 // ---- occasions: every family is multiplied by these ----
@@ -260,8 +221,7 @@ export const COMPARE: CompareGroup[] = [
   { slug: 'property-types', name: 'Property types', subject: 'property type', items: TYPES },
   { slug: 'boat-types', name: 'Boat types', subject: 'boat type', items: BOAT_TYPES },
   { slug: 'car-types', name: 'Car types', subject: 'car type', items: CAR_CLASSES },
-  { slug: 'car-models', name: 'Car models', subject: 'car model', items: CAR_MODELS },
-  { slug: 'event-types', name: 'Event types', subject: 'event type', items: TK_TYPE }
+  { slug: 'car-models', name: 'Car models', subject: 'car model', items: CAR_MODELS }
 ];
 
 export const GTA = new Set(['toronto', 'brampton', 'mississauga', 'caledon', 'ajax', 'pickering', 'oshawa', 'whitby', 'clarington', 'scugog', 'uxbridge', 'brock', 'burlington', 'halton hills', 'milton', 'oakville', 'aurora', 'east gwillimbury', 'georgina', 'king', 'markham', 'newmarket', 'richmond hill', 'vaughan', 'whitchurch-stouffville', 'stouffville']);
@@ -270,6 +230,6 @@ export const serve = (p: Place): { served: boolean; line: string } => {
   const served = p.country === 'CA' && p.admin1 === ON && p.feature === 'city' && GTA.has(p.name.toLowerCase());
   if (served) return { served, line: `BOOOK works across Toronto and the Greater Toronto Area, which includes ${p.name}. See the stays that are open now on the book page.` };
   const home = p.country === 'CA' && p.admin1 === ON ? 'Ontario' : p.feature === 'country' ? p.name : p.countryName;
-  return { served, line: `BOOOK works across Toronto and the Greater Toronto Area today. ${p.name} is coming soon, and a stay request for ${home} is read by a person.` };
+  return { served, line: `BOOOK works across Toronto and the Greater Toronto Area today. ${p.name} is coming soon for our own team, and a stay request for ${home} is read by a person. Local businesses across Canada are on the local businesses pages.` };
 };
-export const BOOOK: Brand = { name: 'BOOOK', families: [STAYS, BOATS, CARS, MODELS, CHAUFFEUR, TICKETS, HOST, MANAGE], useCases: USE_CASES, compare: COMPARE, serve, about: 'BOOOK rents and manages short-term and monthly stays in Toronto and the GTA, arranges boat, jet ski and car rentals, tickets and chauffeur service, and lets property owners have their homes listed and managed.', cta: { label: 'Browse stays', href: '/book' } };
+export const BOOOK: Brand = { name: 'BOOOK', families: [STAYS, BOATS, CARS, MODELS, CHAUFFEUR, HOST], useCases: USE_CASES, compare: COMPARE, serve, about: 'BOOOK is for cars, boats, jet skis, small stays and chauffeurs, with our own small stays in Toronto and the GTA and local businesses across Canada.', cta: { label: 'See everything you can book', href: '/book' } };

@@ -21,10 +21,10 @@ export default function Page() {
       <p>Keep to the number of guests booked and the house rules. No parties or events unless the offer says so. Check out by the time shown; staying past it without our agreement adds the late check-out fee shown in your agreement.</p>
       <h2>7. Cancellations and refunds</h2>
       <p>The refund when you cancel depends on how many days before check-in you cancel, as written in your offer and stay agreement. If we have to cancel, you get a full refund of what you paid. Refunds go back to the card you used.</p>
-      <h2>8. Vehicles, boats and experiences</h2>
-      <p>Vehicles, boats, clubs and events added to a trip may come with their own agreement from the provider, shown before you pay. Driving needs a valid licence and the age the provider sets.</p>
+      <h2>8. Cars, boats, jet skis and chauffeurs</h2>
+      <p>A car, a boat, a jet ski or a chauffeur may come with its own agreement from the business that provides it. Driving needs a valid licence and the age the provider sets.</p>
       <h2>9. Owners</h2>
-      <p>Management of a property or a vehicle is covered by the owner agreement you sign with us, which sets the fee, the payouts and each side&rsquo;s duties. These terms cover your use of the site and the owner account.</p>
+      <p>A property you list with us is covered by the owner agreement you sign with us, which sets the fee, the payouts and each side&rsquo;s duties. These terms cover your use of the site and the owner account.</p>
       <h2>10. Responsibility</h2>
       <p>We describe every listing as accurately as we can and fix what goes wrong as fast as we can. To the extent the law allows, our responsibility for a booking is limited to the amount paid for it, and we are not responsible for indirect losses. Nothing here limits rights you have under Ontario consumer protection law.</p>
       <h2>11. Disagreements and law</h2>

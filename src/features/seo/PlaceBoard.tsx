@@ -3,7 +3,7 @@ import { VizBoard, type VizSection } from '@almash/kit/seo-viz';
 import '@almash/kit/seo-viz/viz.css';
 import { clock12 } from '@/lib/dates';
 import { BOOOK_BLOCKS } from '@/lib/seo-grid/blocks';
-import { placeBySlug, placeIndex } from '@/lib/seo-grid/places';
+import { placeIndex, placeOf } from '@/lib/seo-grid/places';
 
 // The neighbourhood data cards on a grid page for a place (REQ-081, REQ-082): the shared kit layer. A block with no real, cited
 // data for the place is left out, so a place with no figures shows nothing here.
@@ -17,7 +17,7 @@ const readable = (s: VizSection): VizSection => ({ ...s,
   ...(s.chart ? { chart: { ...s.chart, bars: s.chart.bars.map((b) => ({ ...b, ...(b.text ? { text: words(b.text) } : {}) })) } } : {}) });
 
 export function PlaceBoard({ path }: { path: string }) {
-  const slug = /\/in\/([^/]+)$/.exec(path)?.[1]; const place = slug ? placeBySlug(slug) : null;
+  const place = placeOf(path);
   if (!place) return null;
   const { sections, sources } = placeBoard(makeCtx(ref(place), placeIndex().nearby(place, 12).map((n) => ref(n.place))), BOOOK_BLOCKS);
   if (!sections.length) return null;

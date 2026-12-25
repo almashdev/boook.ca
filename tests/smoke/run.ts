@@ -25,7 +25,7 @@ const sql = (q: string): string => execFileSync('psql', ['-Atq', '-v', 'ON_ERROR
 const results: Array<{ name: string; ok: boolean; detail?: string }> = [];
 const check = (name: string, ok: boolean, detail?: string) => { results.push({ name, ok, detail: ok ? undefined : detail }); if (!ok) console.log(`FAIL ${name}${detail ? `  (${detail})` : ''}`); };
 // one page of every SEO family, added to the kit's sitemap sample (the rentals pages are not in the sample)
-const SEO_URLS = '/stays,/stays/apartment,/stays/townhouse/3-bedroom,/manage,/manage/management,/compare,/compare/stay-options/monthly-rental-vs-nightly-rental,/for,/for/corporate,/in,/in/canada-alberta';
+const SEO_URLS = '/stays,/stays/apartment,/stays/townhouse/3-bedroom,/boats/jet-ski,/chauffeur/airport-transfer,/compare,/compare/stay-options/monthly-rental-vs-nightly-rental,/for,/for/corporate,/in,/in/canada-alberta';
 const get = (path: string, init: RequestInit = {}) => fetch(BASE + path, { redirect: 'manual', ...init });
 // no soft 404s and no meta-refresh redirects (docs/almash-port/design-rules-reels.md, HTTP status): a missing page is a
 // real 404 and a redirect a real 307 or 308 with its Location header, never a streamed 200. Never loosen these.
@@ -101,13 +101,16 @@ async function main() {
   check('private pages are noindex', ((await get('/staff')).headers.get('x-robots-tag') ?? '').includes('noindex'));
 
   // ---------------------------------------------------------------- pages, redirects, 404
-  const pages = ['/', '/book', '/owners', '/contact', '/terms', '/privacy', '/about', '/faq', '/how-it-works', '/cancellation-policy', '/guides', '/link-expired', '/guide', '/rewards', '/careers', '/rentals', '/book/smoke-loft-one', '/rentals/loft/toronto', '/rentals/loft/king-west', '/rentals/loft/monthly/toronto', '/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt', '/og?title=Test'];
+  const pages = ['/', '/book', '/owners', '/contact', '/terms', '/privacy', '/about', '/faq', '/how-it-works', '/cancellation-policy', '/guides', '/guides/boat-and-jet-ski-licence-ontario', '/guides/toronto-short-term-rental-rules', '/link-expired', '/guide', '/rewards', '/careers', '/rentals', '/book/smoke-loft-one', '/rentals/loft/toronto', '/rentals/loft/king-west', '/rentals/loft/monthly/toronto', '/robots.txt', '/sitemap.xml', '/llms.txt', '/llms-full.txt', '/og?title=Test'];
   const bodies = new Map<string, string>();
   for (const p of pages) { const r = await get(p); bodies.set(p, r.headers.get('content-type')?.startsWith('image') ? '' : await r.text()); check(`GET ${p} answers 200`, r.status === 200, `got ${r.status}`); }
   check('the share image is a PNG (REQ-090)', (await get('/og?title=Test')).headers.get('content-type') === 'image/png');
-  for (const [from, to] of [['/for-owners', '/owners'], ['/for-vehicles', '/owners'], ['/for-investors', '/owners'], ['/concierge', '/book'], ['/calculator', '/#calculator']] as const) {
+  for (const [from, to] of [['/for-owners', '/owners'], ['/for-vehicles', '/post-a-listing'], ['/for-investors', '/owners'], ['/concierge', '/book'], ['/calculator', '/owners#calculator'],
+    // what Boook stopped doing (requirements, Dec 24): one permanent step to the nearest page that is there
+    ['/tickets', '/book'], ['/tickets/concerts/pair/in/canada-ontario-toronto', '/in/canada-ontario-toronto'], ['/manage', '/list-your-property'], ['/manage/listing/condo/in/canada-ontario-toronto', '/host/condo/how-to-list/in/canada-ontario-toronto'], ['/go/tickets', '/book'],
+    ['/stays/penthouse/2-bedroom/in/canada-ontario-toronto', '/stays/condo/2-bedroom/in/canada-ontario-toronto'], ['/stays/house/6-bedroom', '/stays/house'], ['/host/villa', '/host/house'], ['/rentals/villa/toronto', '/rentals']] as const) {
     const r = await get(from); check(`redirect ${from} is kept`, [301, 302, 307, 308].includes(r.status) && (r.headers.get('location') ?? '').endsWith(to), `${r.status} ${r.headers.get('location')}`); }
-  for (const p of ['/nope', '/book/no-such-place', '/rentals/castle/toronto', '/rentals/loft/atlantis', '/rentals/villa/toronto', '/my-request/' + 'a'.repeat(40)]) check(`missing page ${p} answers 404`, await is404(await get(p)));
+  for (const p of ['/nope', '/book/no-such-place', '/rentals/castle/toronto', '/rentals/loft/atlantis', '/my-request/' + 'a'.repeat(40)]) check(`missing page ${p} answers 404`, await is404(await get(p)));
   const sample = sql(`select slug from app.listing where is_sample order by slug limit 1`);
   const sampleRes = await get(`/book/${sample}`), sampleHtml = await sampleRes.text(), bookHtml = await (await get('/book')).text();
   check('no sample listing is on the site: its page is 404 and /book shows none', await is404(sampleRes) && bookHtml.includes('/book/smoke-loft-one') && !bookHtml.includes('Sample listing') && !bookHtml.includes(sample));
@@ -145,7 +148,10 @@ async function main() {
   check('a refusal is in plain words', bad.status === 400 && /after the check-in/.test(((await bad.json()) as { error: string }).error));
   check('a form from another site is refused', (await post({ form: 'contact', name: 'X', email: 'x@example.test' }, { origin: 'https://evil.example.test' })).status === 403);
   check('contact form makes a lead', (await post({ form: 'contact', name: 'Olive Owner', email: 'olive@example.test', role: 'property_owner', market: 'Toronto', message: 'I own two condos' })).status === 200 && sql(`select role_hint from app.lead where email = 'olive@example.test'`) === 'property_owner');
-  check('concierge partner form makes a lead', (await post({ form: 'concierge_partner', name: 'Pat Partner', email: 'pat@example.test', message: 'Boats', detail: { business: 'Pat Boats' } })).status === 200 && sql(`select detail ->> 'business' from app.lead where email = 'pat@example.test'`) === 'Pat Boats');
+  check('a second contact makes its own lead', (await post({ form: 'contact', name: 'Pat Partner', email: 'pat@example.test', message: 'A question about a boat' })).status === 200);
+  const homeNow = bodies.get('/')!, five = ['car', 'boat', 'jet_ski', 'stay', 'chauffeur'];
+  check('home: the bar and the search offer the five things and nothing Boook stopped doing', homeNow.includes('data-testid="kind-bar"') && five.every((k) => homeNow.includes(`href="/book?type=${k}"`) && homeNow.includes(`<option value="${k}"`)) && !/ticket|penthouse|villa|US market|Concierge|years|verified|hand-picked/i.test(visibleText(homeNow)));
+  check('no removed address is in the sitemap', !/\/tickets|\/manage|\/rentals\/(villa|penthouse|mansion)/.test(bodies.get('/sitemap.xml')! + await (await get('/sitemaps/hubs.xml')).text()));
   // prize game
   const g = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', 'x-real-ip': '203.0.113.9', 'user-agent': 'smoke' }, body: JSON.stringify({ game: 'scratch' }) }); const gj = await g.json() as { play_id?: string; game?: string; games?: string[]; prize?: { label: string; short: string }; prizes?: unknown[] };
   check('prize game: the server draws a prize for the game asked for', g.status === 200 && !!gj.play_id && gj.game === 'scratch' && /off/.test(gj.prize?.label ?? '') && gj.prizes?.length === 3, JSON.stringify(gj).slice(0, 200));
@@ -545,7 +551,7 @@ async function main() {
   // no text over text, cut off, under 12 px or off the side, on one page of every kind, at 375 and 1440 (scripts/check-text-fit.mjs)
   { const uid = sql(`select id from app.staff where email = 'admin.widgets@example.test'`), now = Math.floor(Date.now() / 1000);
     const admin = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'admin', functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
-    for (const [who, cookie, pages] of [['a visitor', '', '/,/book,/book/smoke-loft-one,/owners,/contact,/faq,/stays,/rentals/loft/toronto,/stays/condo/in/canada-ontario-toronto,/notes'], ['a guest', guestCookie, '/account,/account/profile,/account/rewards'], ['an owner', ownerCookie, '/owner,/owner/stays,/owner/statements,/owner/documents'],
+    for (const [who, cookie, pages] of [['a visitor', '', '/,/book,/book/smoke-loft-one,/owners,/contact,/faq,/stays,/rentals/loft/toronto,/stays/condo/in/canada-ontario-toronto,/guides/boat-and-jet-ski-licence-ontario,/guides/toronto-short-term-rental-rules,/find,/notes'], ['a guest', guestCookie, '/account,/account/profile,/account/rewards'], ['an owner', ownerCookie, '/owner,/owner/stays,/owner/statements,/owner/documents'],
       ['staff', admin, '/staff,/staff/requests,/staff/calendar,/staff/records,/staff/money,/staff/alerts,/admin/settings,/admin/logs']] as const) {
       const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['scripts/check-text-fit.mjs', pages, '320,375,1440'], { env: { ...process.env, BASE_URL: BASE, CHECK_COOKIE: cookie } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
       check(`${who}: no text overlaps, is cut off or runs off the side at 320, 375 and 1440 (check-text-fit)`, o.code === 0, o.out.slice(0, 2500));
@@ -575,6 +581,8 @@ async function main() {
   check('local: a business page is 200, indexable, with its price and no contact details', bizPage.status === 200 && !/noindex/.test(bizHtml) && bizHtml.includes('From $99 a night') && !/5550101|info@pine/.test(bizHtml), String(bizPage.status));
   check('local: a business we cannot reach: the page says so, its own website comes first, and our team asks (REQ-119)', bizHtml.includes('does not take requests on BOOOK yet') && bizHtml.includes('Go to their website') && bizHtml.includes('https://pine.example.test/') && bizHtml.includes('Ask our team') && !bizHtml.includes('Ask for these dates'));
   check('local: it says who made the page and how to claim it', bizHtml.includes('Is this your business?') && bizHtml.includes('overturemaps.org'));
+  const onStays = await (await get('/find/stays/on')).text();
+  check('local: a province page names the province, not one of its towns', /<h1[^>]*>[^<]*(<!-- -->)?[^<]*(<!-- -->)?Ontario<\/h1>/.test(onStays) && !/What it costs in <!-- -->(?!Ontario)/.test(onStays));
   check('local: place pages are 200 and an empty or unknown place is 404', (await get('/find')).status === 200 && (await get('/find/stays/on')).status === 200 && (await get('/find/stays/on/huntsville')).status === 200 && (await get('/find/jet-skis/on')).status === 404 && (await get('/find/tools')).status === 404 && (await get('/find/b/nobody')).status === 404);
   const supplyFeed = await (await get('/api/public/supply?v=1')).json() as { v: number; items: Array<{ url: string; home: string; kind: string }>; next: string | null };
   check('local: the feed answers with absolute addresses and no car', supplyFeed.v === 1 && supplyFeed.next === null && supplyFeed.items.length >= 3 && supplyFeed.items.every((i) => i.home === 'boook' && i.url.startsWith(BASE) && i.kind !== 'car'), JSON.stringify(supplyFeed).slice(0, 300));
@@ -634,17 +642,22 @@ async function main() {
   const gFar = await get('/stays/house/for/family/in/canada-ontario-ottawa'); const gFarHtml = await gFar.text();
   check('grid: a use case in a place not yet served is 200, noindex, coming soon', gFar.status === 200 && /noindex, follow/.test(gFarHtml) && gFarHtml.includes('coming soon'));
   check('grid: an unknown combination is 404', (await get('/stays/condo/nope')).status === 404 && (await get('/stays/condo/in/nowhere-land')).status === 404);
-  for (const path of ['/boats/jet-ski/up-to-6/half-day/life-jackets/in/canada-ontario-toronto', '/cars/suv/weekly/winter-tires/in/canada-ontario-toronto', '/car-models/toyota-rav4/in/canada-ontario-toronto', '/chauffeur/airport-transfer/suv/in/canada-ontario-toronto', '/tickets/concerts/pair/in/canada-ontario-toronto', '/host/pontoon/insurance/in/canada-ontario-toronto', '/host', '/boats', '/cars', '/car-models', '/chauffeur', '/tickets']) {
+  for (const path of ['/boats/jet-ski/up-to-6/half-day/life-jackets/in/canada-ontario-toronto', '/cars/suv/weekly/winter-tires/in/canada-ontario-toronto', '/car-models/toyota-rav4/in/canada-ontario-toronto', '/chauffeur/airport-transfer/suv/in/canada-ontario-toronto', '/host/pontoon/insurance/in/canada-ontario-toronto', '/host', '/boats', '/cars', '/car-models', '/chauffeur']) {
     const r = await get(path); check(`grid family: ${path} is 200`, r.status === 200);
   }
   const gIdx = await (await get('/sitemap-grid.xml')).text();
   check('grid: the sitemap index lists its hubs and 50,000-address files', gIdx.includes('/sitemaps/hubs.xml') && gIdx.includes('/sitemaps/core-1.xml') && (() => { const n = [...gIdx.matchAll(/\/sitemaps\/core-(\d+)\.xml/g)].map((m) => Number(m[1])); return n.length > 100 && Math.max(...n) === n.length; })());
-  check('grid: a sitemap file holds 50,000 addresses', ((await (await get('/sitemaps/core-1.xml')).text()).match(/<loc>/g) ?? []).length === 50_000);
+  const core1 = await (await get('/sitemaps/core-1.xml')).text(), nCore = (core1.match(/<loc>/g) ?? []).length;
+  check('grid: a sitemap file holds 50,000 addresses, less those another page answers', nCore > 49_900 && nCore <= 50_000, String(nCore));
+  const gTwin = await (await get('/stays/loft/in/canada-ontario-toronto')).text();
+  check('one page a query: a grid page gives way to a real listings page with the same words, and links to it', /noindex, follow/.test(gTwin) && gTwin.includes('href="/rentals/loft/toronto"') && !/noindex/.test(bodies.get('/rentals/loft/toronto')!) && !core1.includes('/stays/loft/in/canada-ontario-toronto<'));
+  const gBoat = await (await get('/boats/pontoon/in/canada-ontario-toronto')).text();
+  check('grid: a page in a place shows real local businesses and links to their page', /href="\/find\/b\//.test(gBoat) && /href="\/find\/boats/.test(gBoat));
   check('grid: a file past the end is 404 and robots lists the grid sitemap', (await get('/sitemaps/core-99999.xml')).status === 404 && (await (await get('/robots.txt')).text()).includes('sitemap-grid.xml'));
   // ---- the cross-sell QR (REQ-026): the listing carries the code, a scan and a click are counted against the property
   check('qr: the listing page carries its code', (await (await get('/book/smoke-loft-one')).text()).includes('data-testid="listing-qr"'));
   const qrPage = await get('/q/smoke-loft-one'); const qrHtml = await qrPage.text();
-  check('qr: a scan opens the four choices, noindex', qrPage.status === 200 && /noindex/.test(qrHtml) && ['Car rentals', 'Boat and jet ski rentals', 'Tickets', 'Chauffeur service'].every((t) => qrHtml.includes(t)));
+  check('qr: a scan opens the three choices, noindex', qrPage.status === 200 && /noindex/.test(qrHtml) && ['Car rentals', 'Boat and jet ski rentals', 'Chauffeur service'].every((t) => qrHtml.includes(t)));
   const qrGo = await get('/go/boats?p=smoke-loft-one');
   check('qr: a click is a 307 and counted', qrGo.status === 307 && sql(`select count(*) from app.referral_event where kind = 'click' and service = 'boats'`) === '1' && sql(`select count(*) from app.referral_event where kind = 'scan'`) === '1');
   check('qr: an unknown service is 404 and an unknown property goes to the services page', (await get('/go/drugs')).status === 404 && (await get('/q/no-such-place')).status === 307 && (await get('/services')).status === 200);

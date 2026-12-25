@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NO_FILTERS, amenityOptions, clock12, closest, compareRows, dayRange, savedList, applyMissing, calendarDay, dayPickable, dollars, estimateCents, filterListings, gridBoard, listingFacts, monthGrid, nightsBetween, nightsOverlap, offerAction, offerTitle, requestMissing, requestWords, reviewByline, rewardsFaq, DEFAULT_RULES, signed, stillNeeded, stillNeededAnd, unsubscribeParts, tabsOf, torontoToday } from './logic.ts';
+import { NO_FILTERS, amenityOptions, clock12, closest, compareRows, dayRange, savedList, applyMissing, calendarDay, dayPickable, dollars, estimateCents, filterListings, listingFacts, monthGrid, nightsBetween, nightsOverlap, offerAction, offerTitle, requestMissing, requestWords, reviewByline, rewardsFaq, DEFAULT_RULES, signed, stillNeeded, stillNeededAnd, unsubscribeParts, tabsOf, torontoToday } from './logic.ts';
 import { sessionFor } from './cardSheet.ts';
 import type { Card, Listing } from '../../api-flows.ts';
 
@@ -67,12 +67,6 @@ test('rewards sentences carry the database numbers', () => {
   assert.match(q[2]!.answer, /Turn 750 points or more into a code of your own in your account: 100 points are \$1\./);
   assert.match(q[2]!.answer, /A code lasts 60 days/);
   assert.match(q[3]!.answer, /Points end 12 months/);
-});
-test('guide pages: population and distance lines become figures and every sentence stays', () => {
-  const b = gridBoard({ sections: [{ h: 'About Oakville', p: ['Intro.'], ul: ['Population: 213,759 people (GeoNames).', 'Toronto is about 35 km away.', 'Burlington is about under 1 km away.', 'Plain line.'] }] });
-  assert.deepEqual(b[0]!.stats, [{ value: '213,759', label: 'people (GeoNames)' }]);
-  assert.deepEqual(b[0]!.bars.map((x) => x.value), [35, 0.5]);
-  assert.equal(b[0]!.paras.length, 5);
 });
 test('the date picker grid and which days can be picked', () => {
   const g = monthGrid(2027, 1); // February 2027 starts on a Monday and has 28 days

@@ -81,5 +81,7 @@ export function placeIndex(): PlaceIndex {
   return (cache = index);
 }
 export const placeBySlug = (s: string): Place | null => placeIndex().bySlug.get(s) ?? null;
+/** The place an address of the grid is about: the last two parts of "/boats/pontoon/in/canada-ontario-barrie". */
+export const placeOf = (path: string): Place | null => { const slug = /\/in\/([^/]+)$/.exec(path)?.[1]; return slug ? placeBySlug(slug) : null; };
 /** The label of a place in running text: "Toronto, Ontario", "Ontario, Canada", "Canada". */
 export const placeLabel = (p: Place): string => (p.feature === 'country' ? p.name : p.feature === 'region' ? `${p.name}, ${p.countryName}` : `${p.name}, ${p.regionName || p.countryName}`);

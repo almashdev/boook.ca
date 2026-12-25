@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { SERVICES } from '@/lib/cross-sell';
 
-/** The four choices behind a property's QR code. Each opens /go/<service>, which counts the click against the property. */
+/** The three choices behind a property's QR code. Each opens /go/<service>, which counts the click against the property. */
 export function CrossSell({ slug }: { slug: string | null }) {
   return (
     <ul className="grid sm:grid-cols-2 gap-4" data-testid="cross-sell">

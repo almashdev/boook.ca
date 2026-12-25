@@ -1,5 +1,5 @@
 // Screen logic of the flows slice: pure functions with the site's own words (no React Native import, so node --test runs them).
-import type { Card, ListCard, GridPage, Listing, PriceUnit, Review, Rewards } from '../../api-flows.ts';
+import type { Card, ListCard, Listing, PriceUnit, Review, Rewards } from '../../api-flows.ts';
 
 export const dollars = (cents: number, exact = false): string => { const d = exact || cents % 100 !== 0 ? 2 : 0; return `$${(cents / 100).toLocaleString('en-CA', { maximumFractionDigits: d, minimumFractionDigits: d })}`; };
 export const signed = (cents: number): string => (cents < 0 ? `-${dollars(-cents, true)}` : dollars(cents, true));
@@ -169,20 +169,6 @@ export function rewardsFaq(r: Rewards['rules']): Array<{ question: string; answe
   ];
 }
 export const DEFAULT_RULES: Rewards['rules'] = { points_per_dollar: 1, cents_per_100: 100, min_redeem: 500, code_days: 90, expire_months: 12, black_credit_cents: 0 };
-
-/** A guide page's sections as board cards: the population and distance lines become figures, every sentence stays as text. */
-export function gridBoard(page: Pick<GridPage, 'sections'>): Array<{ heading: string; paras: string[]; stats: Array<{ value: string; label: string }>; bars: Array<{ label: string; value: number; text: string }> }> {
-  const POP = /^Population: ([\d,]+) people \(GeoNames\)\.$/, NEAR = /^(.+) is about (under 1 km|\d+ km) away\.$/;
-  return page.sections.map((s) => {
-    const stats: Array<{ value: string; label: string }> = [], bars: Array<{ label: string; value: number; text: string }> = [];
-    for (const t of s.ul ?? []) {
-      const pop = POP.exec(t), near = NEAR.exec(t);
-      if (pop) stats.push({ value: pop[1]!, label: 'people (GeoNames)' });
-      else if (near) bars.push({ label: near[1]!, value: near[2] === 'under 1 km' ? 0.5 : Number.parseInt(near[2]!, 10), text: near[2]! });
-    }
-    return { heading: s.h, paras: [...(s.p ?? []), ...(s.ul ?? [])], stats, bars };
-  });
-}
 
 /** The month grid of the date picker: leading blanks, then each day as an ISO date. */
 export function monthGrid(year: number, month: number): Array<string | null> {

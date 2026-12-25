@@ -45,7 +45,7 @@ test('an offline phone gets the words, not a crash', async () => {
 test('every flows path opens the right screen', () => {
   assert.equal(screenFor('/book'), 'FlowsBook'); assert.equal(screenFor('/book/hotel-1'), 'FlowsPlace'); assert.equal(screenFor('/saved?s=loft-one'), 'FlowsSaved');
   assert.equal(screenFor(`/offer/${'a'.repeat(40)}?paid=1`), 'FlowsOffer'); assert.equal(screenFor('/pay/card/abc?offer=x'), 'FlowsPayCard');
-  assert.equal(screenFor('/manage'), 'FlowsManageHub'); assert.equal(screenFor('/manage/short-term'), 'FlowsManage1'); assert.equal(screenFor('/manage/a/b/c'), 'FlowsManage3');
+  assert.equal(screenFor('/manage'), null); assert.equal(screenFor('/tickets'), null);
   assert.equal(screenFor('/api/unsubscribe?e=a&t=b'), 'FlowsUnsubscribeLink'); assert.equal(screenFor('/owner/agreements/xyz'), 'FlowsAgreement');
   assert.equal(screenFor('/account/stays/BK-10001'), null);
   assert.equal(new Set(Object.values(FLOW_PATHS)).size, Object.keys(FLOW_PATHS).length);

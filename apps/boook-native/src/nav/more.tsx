@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { FIVE, bookHref } from '../../../../src/lib/offer.ts';
 import type { IconName } from '../icon-paths';
 import { biometricOn, setBiometric } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
@@ -20,9 +21,10 @@ const MINE: Partial<Record<Mode, Link[]>> = {
 };
 /** The site's menus and footer (src/features/site/menu.ts, footer.tsx), in groups of at most seven. */
 export const SITE_MENUS: Array<{ title: string; icon: IconName; links: Link[] }> = [
-  { title: 'Places and extras', icon: 'search', links: [['Stays by type and size', '/stays'], ['Rentals by place', '/rentals'], ['Boats and jet skis', '/boats'], ['Car rentals', '/cars'], ['Cars for rent now', '/cars-for-rent'], ['Chauffeur service', '/chauffeur'], ['Tickets', '/tickets']] },
-  { title: 'Find what fits', icon: 'pin', links: [['Local businesses', '/find'], ['By place', '/in'], ['By occasion', '/for'], ['Compare', '/compare'], ['Cars by make and model', '/car-models'], ['Cars, boats and more with your stay', '/services']] },
-  { title: 'For owners and partners', icon: 'building', links: [['For owners', '/owners'], ['List your property', '/list-your-property'], ['List a boat or car too', '/host'], ['How we manage it', '/manage'], ['Owner guide', '/owners/guide'], ['Referral partners', '/partners'], ['Post a listing', '/post-a-listing']] },
+  { title: 'Book', icon: 'search', links: [...FIVE.map((k): Link => [k.label, bookHref(k.type)]), ['Local businesses', '/find'], ['Cars for rent now', '/cars-for-rent']] },
+  { title: 'Browse by type', icon: 'home', links: [['Stays by type and size', '/stays'], ['Rentals by place', '/rentals'], ['Boats and jet skis', '/boats'], ['Car rentals', '/cars'], ['Cars by make and model', '/car-models'], ['Chauffeur service', '/chauffeur'], ['With your stay', '/services']] },
+  { title: 'Find what fits', icon: 'pin', links: [['By place', '/in'], ['By occasion', '/for'], ['Compare', '/compare'], ['Boat and jet ski licence', '/guides/boat-and-jet-ski-licence-ontario']] },
+  { title: 'For owners and partners', icon: 'building', links: [['For owners', '/owners'], ['List your property', '/list-your-property'], ['Post a listing', '/post-a-listing'], ['How to list and price', '/host'], ['Toronto rental rules', '/guides/toronto-short-term-rental-rules'], ['Owner guide', '/owners/guide'], ['Referral partners', '/partners']] },
   { title: 'Help and guides', icon: 'book', links: [['How it works', '/how-it-works'], ['Questions and answers', '/faq'], ['Guest guide', '/guide'], ['Guides', '/guides'], ['BOOOK Rewards', '/rewards'], ['Cancellations', '/cancellation-policy'], ['Contact', '/contact']] },
   { title: 'About BOOOK', icon: 'file', links: [['About', '/about'], ['Careers', '/careers'], ['Partner guide', '/partners/guide'], ['Notes', '/notes'], ['Terms', '/terms'], ['Privacy', '/privacy']] }
 ];

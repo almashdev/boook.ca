@@ -109,7 +109,7 @@ The deposit is there so that both sides can relax. Most of the time, it does exa
 `,
   'what-the-qr-code-at-a-boook-property-does': `---
 title: "What the QR code at a Boook property does"
-description: "Some Boook properties carry a QR code. Here's where it goes, what you'll find there and why it points to four kinds of local services."
+description: "Some Boook properties carry a QR code. Here's where it goes, what you'll find there and why it points to three kinds of local services."
 topic: qr-cross-sell
 persona: turnover
 tags: qr
@@ -119,13 +119,12 @@ If you've stayed at one of our properties, you might have seen a small printed s
 
 ## Where it goes
 
-Each property has its own code, and the address it carries is short on purpose. A short address means a simpler pattern, and a simpler pattern scans faster in a dim hallway. Scanning it takes you to a small page with four choices.
+Each property has its own code, and the address it carries is short on purpose. A short address means a simpler pattern, and a simpler pattern scans faster in a dim hallway. Scanning it takes you to a small page with three choices.
 
-## The four choices
+## The three choices
 
 - Car rentals, for when you want a car for your stay, by the day or the week.
 - Boat and jet ski rentals, for getting out on the water.
-- Tickets for concerts, games, shows and attractions.
 - Chauffeur service, for airport rides, nights out and events with a driver.
 
 That's the whole list. We don't try to sell you everything, and we don't send you to ten different places.
@@ -144,6 +143,6 @@ It's not an ad that follows you around. Crawlers and previews aren't counted as 
 
 ## Why we bother
 
-People arrive at a short-stay property with a few open questions: how do I get around, what should we do tonight, how do we get from the airport? A card by the door that answers those in four taps is kinder than a long welcome binder nobody reads. If you've got a better idea for the four choices, the desk is happy to hear it.
+People arrive at a short-stay property with a few open questions: how do I get around, what can we do on the water, how do we get from the airport? A card by the door that answers those in three taps is kinder than a long welcome binder nobody reads. If you've got a better idea for the three choices, the desk is happy to hear it.
 `
 };

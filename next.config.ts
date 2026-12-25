@@ -7,7 +7,7 @@ const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
 
 // The SEO grid reads the world place files at run time (src/lib/seo-grid/places.ts), so the standalone build must carry them.
 const PLACES = ['./node_modules/@almash/kit/data/world-places/*', './node_modules/@almash/kit/data/place-data/*'];
-const GRID = ['/stays', '/stays/[...slug]', ...['boats', 'cars', 'car-models', 'chauffeur', 'tickets', 'host'].flatMap((r) => [`/${r}`, `/${r}/[...slug]`]), '/manage', '/manage/[...slug]', '/compare', '/compare/[...slug]', '/for', '/for/[...slug]', '/in', '/in/[...slug]', '/sitemap-grid.xml', '/sitemaps/[file]'];
+const GRID = ['/stays', '/stays/[...slug]', ...['boats', 'cars', 'car-models', 'chauffeur', 'host'].flatMap((r) => [`/${r}`, `/${r}/[...slug]`]), '/tickets/[[...slug]]', '/manage/[[...slug]]', '/compare', '/compare/[...slug]', '/for', '/for/[...slug]', '/in', '/in/[...slug]', '/sitemap-grid.xml', '/sitemaps/[file]'];
 
 const config: NextConfig = {
   output: 'standalone',
@@ -44,10 +44,10 @@ const config: NextConfig = {
   async redirects() {
     return [
       { source: '/for-owners', destination: '/owners', permanent: true },
-      { source: '/for-vehicles', destination: '/owners', permanent: true },
+      { source: '/for-vehicles', destination: '/post-a-listing', permanent: true },
       { source: '/for-investors', destination: '/owners', permanent: true },
       { source: '/concierge', destination: '/book', permanent: true },
-      { source: '/calculator', destination: '/#calculator', permanent: false }
+      { source: '/calculator', destination: '/owners#calculator', permanent: false }
     ];
   }
 };

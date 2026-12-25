@@ -5,13 +5,6 @@ import { useKept } from "@almash/kit/forms/keep"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { LineButtons, sendForm, useSite } from "@/features/site/SiteContext"
 
-const VALUES = [
-  { label: "Transparent", desc: "No hidden fees, no surprises." },
-  { label: "Systems-Driven", desc: "Repeatable processes at every step." },
-  { label: "Owner-First", desc: "Your income is our priority." },
-  { label: "Guest-Obsessed", desc: "5-star experiences every time." },
-]
-
 const ROLES: Record<string, string> = { "Property Owner": "property_owner", "Vehicle Owner": "vehicle_owner", Investor: "investor", Guest: "guest", Traveler: "guest" }
 
 /** `prefill` comes from the address (/contact?role=&city=&message=), so the calculator can bring its numbers along. */
@@ -39,51 +32,14 @@ export default function ContactPage({ prefill = {} }: { prefill?: { role?: strin
 
   return (
     <div className="min-h-dvh bg-white pt-16">
-      {/* About section */}
-      <section className="py-14 md:py-24 px-6 bg-[#0A0A0A]">
-        <div className="container mx-auto max-w-5xl">
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-10 leading-tight">
-            Built by operators, for operators.
-          </h1>
-
-          {/* Stat row */}
-          <div className="flex flex-wrap gap-12 mb-10">
-            {[
-              { value: "7+ Years", label: "Property Rental" },
-              { value: "9+ Years", label: "Property Maintenance" },
-              { value: "5+ Years", label: "Vehicle Rental" },
-            ].map((s) => (
-              <div key={s.label}>
-                <p className="text-3xl font-bold text-[#C9A84C]">{s.value}</p>
-                <p className="text-white/60 text-sm mt-1">{s.label}</p>
-              </div>
-            ))}
-          </div>
-
-          <p className="text-white/70 max-w-2xl leading-relaxed mb-12">
-            BOOOK was built in Toronto by people who have managed properties and vehicles firsthand
-            across the GTA and US markets. No outsourced ops, no middlemen.
-          </p>
-
-          {/* 4-value grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {VALUES.map((v) => (
-              <div key={v.label} className="border border-white/10 p-6">
-                <p className="font-semibold text-white mb-2">{v.label}</p>
-                <p className="text-white/70 text-sm">{v.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Contact section */}
       <section className="py-14 md:py-24 px-6 bg-white">
         <div className="container mx-auto max-w-5xl">
           <div className="grid lg:grid-cols-2 gap-16">
             {/* Left */}
             <div>
-              <h2 className="text-4xl font-bold text-[#0A0A0A] mb-8">{"Let's talk."}</h2>
+              <h1 className="text-4xl md:text-5xl font-bold text-[#0A0A0A] mb-6">Contact BOOOK</h1>
+              <p className="text-gray-700 mb-8">Ask about a stay, a car, a boat, a jet ski, a chauffeur, or a place you own. A person reads every message.</p>
 
               <div className="flex flex-col gap-6">
                 <div>
@@ -165,13 +121,13 @@ export default function ContactPage({ prefill = {} }: { prefill?: { role?: strin
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="ct-city" className="block text-sm font-medium text-[#0A0A0A] mb-1">City / Market</label>
+                    <label htmlFor="ct-city" className="block text-sm font-medium text-[#0A0A0A] mb-1">City or town</label>
                     <input
                       id="ct-city"
                       value={formData.city}
                       onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                       className="w-full border border-gray-300 p-3 text-sm"
-                      placeholder="e.g., Toronto, GTA, Miami"
+                      placeholder="For example Toronto or Barrie"
                     />
                   </div>
                   <div>
