@@ -4,6 +4,8 @@
 |---|---|---|
 | 0120 supply | Tables `supply_business`, `supply_link`, `supply_item`, `supply_photo`, `supply_file_gone`, `supply_request`, `supply_ask`, `supply_hold`; their functions; the staff desk `/staff/supply`; settings `supply_*`; `samples_visible` off | new: no reference row covers it. The reader of the open map data and of a business's own site is the kit's `supply` module |
 | 0121 learn content | guest and staff guide sections | `npm run learn:migration` |
+| 0122 cars out | sends a posted car to the partner and keeps its answer | new: no reference row covers it |
+| 0123 find nearest | lists show the best filled in and the nearest first | new |
 
 What a person can do: find small stays, boats, jet skis and chauffeurs across Canada at `/find`, ask for dates, and get one answer. A business claims or removes its page by a link sent only to an address on its own web domain or the one it publishes. Anyone posts a listing for free at `/post-a-listing`; staff publish it. A posted car is never public here: its owner agrees that it goes to the car partner for approval.
 
@@ -16,5 +18,7 @@ Rules that hold in the database:
 - A live listing's owner may change it without a new review; a listing that staff sent back returns to review when it is saved.
 
 Phone app: every page above has its own screen (`FlowsListing`, drawn from `/api/m/v1/listings/*`; the staff desk in `StaffScreen`), so a business can claim its page, add photos, block days and answer requests in the app.
+
+A car people post goes to the car partner by itself (0122 cars out: `partner_state`, `partner_tries`, `partner_next`; job `supply-cars` every 5 minutes; key `CARS_PARTNER_KEY`). The owner reads how far it is. With no key, or when the partner refuses it, the Sales To do stays open.
 
 The import itself is a server job of the hub repo: it prints counts only.

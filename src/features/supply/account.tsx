@@ -5,7 +5,7 @@ export const gold = 'px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold min-h-11 to
 export const plain = 'px-4 py-2.5 border border-[#0A0A0A] text-sm font-medium bg-white min-h-11';
 export const box = 'bg-white border border-gray-200 p-5';
 const label = 'text-sm font-medium';
-export interface Mine { id: string; kind: string; title: string; description: string | null; price_cents: number | null; price_unit: string | null; capacity: number | null; single: boolean; status: string; photos: Array<{ id: string }>; holds: Array<{ id: string; from: string; to: string; booked: boolean }> }
+export interface Mine { id: string; kind: string; title: string; description: string | null; price_cents: number | null; price_unit: string | null; capacity: number | null; single: boolean; status: string; partner?: string | null; photos: Array<{ id: string }>; holds: Array<{ id: string; from: string; to: string; booked: boolean }> }
 export interface MyBusiness { id: string; slug: string; name: string; town: string | null; region: string; website: string | null; about: string | null; status: string; items: Mine[] }
 export interface MyRequest { ask_id: string; number: string; item: string; from: string; to: string; guests: number | null; message: string | null; asked_at: string; answer: string | null; open: boolean; contact: { name: string; email: string; phone: string | null } | null }
 export { statusWord } from './words';

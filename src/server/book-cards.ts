@@ -5,10 +5,10 @@ import { KINDS, offerWord, placeText, styleWord, type PublicKind } from '@/featu
 import type { PriceUnit } from '@/lib/money';
 import { fleet } from './fleet';
 import { catalogue, settings } from './public';
-import { findList, type Card as Local } from './supply';
+import { findList, NEAR, type Card as Local } from './supply';
 
 // Everything on /book and in the app's list: our own listings, local businesses near Toronto (REQ-119) and the whole car fleet.
-const NEAR = { lat: 43.7, lng: -79.4 }, CATEGORY: Record<PublicKind, string> = { stay: 'property', boat: 'boat', jet_ski: 'boat', chauffeur: 'chauffeur' };
+const CATEGORY: Record<PublicKind, string> = { stay: 'property', boat: 'boat', jet_ski: 'boat', chauffeur: 'chauffeur' };
 const localCard = (c: Local): Card => ({ slug: `local-${c.id}`, category: CATEGORY[c.kind], title: c.title, location: placeText(c.town, c.region), market: c.town === 'Toronto' ? 'Toronto' : 'GTA',
   description: [c.title === c.business ? styleWord(c.style) : c.business, ...c.offers.slice(0, 5).map(offerWord)].join(', '), price_cents: c.price_cents, price_unit: (c.price_unit ?? 'day') as PriceUnit, max_guests: 500,
   images: c.photo ? [c.photo] : [], available: true, url: c.url ?? `/find/b/${c.slug}`, cta: c.url ? 'Ask for dates on ajar.rent' : 'Ask for your dates' });
