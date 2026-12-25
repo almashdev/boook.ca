@@ -14,7 +14,7 @@ import { AskFor, AskProvider, ItemCalendar, type AskItem } from '@/features/supp
 import { ClaimForm, DatesForm } from '@/features/supply/forms';
 import { bookingSteps, calendarWords, hostRows, itemFacts, itemName, priceOfItem } from '@/features/supply/page-words';
 import { CardGrid, Crumbs, OfferTags } from '@/features/supply/ui';
-import { CREDIT, descriptionOf, KINDS, offerInText, placeText, REGIONS, styleWord, titleOf, type PublicKind } from '@/features/supply/words';
+import { CREDIT, descriptionOf, factsFrom, KINDS, offerInText, placeText, REGIONS, styleWord, titleOf, type PublicKind } from '@/features/supply/words';
 import { day } from '@/lib/dates';
 import { SITE } from '@/lib/site-seo';
 import { businessPage, nearBusiness, type PageItem } from '@/server/supply';
@@ -66,7 +66,7 @@ export default async function BusinessPage({ params }: Props) {
             <div className="max-w-md mb-4"><ItemCalendar id={i.id} /></div><AskFor id={i.id} /></article>); })}</section>}
         {(facts.length > 0 || b.offers.length > 0) && <section className="mb-8"><h2 className={h2}>The details</h2>{facts.length > 0 && <div className="mb-4"><FactGrid rows={facts} label="Good to know" /></div>}
           {b.offers.length > 0 && <><h3 className="font-semibold text-[#0A0A0A] mb-2">What they have</h3><OfferTags keys={b.offers} /></>}
-          {b.from_map && !b.claimed && <p className="text-sm text-gray-600 mt-3">These facts come from {b.website ? <a href={b.website} rel="nofollow noopener ugc" target="_blank" className="underline">their own website</a> : 'their own website'}{b.checked_at ? `, read on ${day(b.checked_at)}` : ''}.</p>}</section>}
+          {b.from_map && !b.claimed && <p className="text-sm text-gray-600 mt-3">These facts come from {b.website ? <a href={b.website} rel="nofollow noopener ugc" target="_blank" className="underline">{factsFrom(b)}</a> : factsFrom(b)}{b.checked_at ? `, read on ${day(b.checked_at)}` : ''}.</p>}</section>}
         {!many && rules(first)}
         <HostBox rows={hostRows(b)}>{b.about && <p className="text-gray-700 whitespace-pre-line mt-4 [overflow-wrap:anywhere]">{b.about}</p>}
           {b.direct && b.website && <p className="mt-4"><a href={b.website} rel="nofollow noopener ugc" target="_blank" className="underline font-medium inline-block py-2">Visit their own website</a></p>}</HostBox>
