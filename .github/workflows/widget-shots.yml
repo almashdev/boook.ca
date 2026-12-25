@@ -11,6 +11,6 @@ jobs:
     with:
       app_dir: apps/boook-native
       scheme: boook
-      runner: macos-26
+      runner: macos-26-intel
       screens: '[]'
       site: apps/boook-native/scripts/sim-site.mjs
