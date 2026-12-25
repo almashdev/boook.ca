@@ -5,13 +5,13 @@ import { Callout, Loaded, useLoad } from './parts';
 import { payWithSheet } from './cardSheet';
 import { dollars } from './logic';
 
-// /pay/card/[id]: a stay from its offer, or a tip from the guest's stay. The server made the Airwallex payment for the amount
+// /pay/card/[id]: a stay from its offer, a damage claim or a tip from the guest's stay. The server made the Airwallex payment for the amount
 // the database set; Airwallex's native sheet takes the card, then the server reads the payment again before anything is recorded.
-export function FlowsPayCard({ id, offer, back }: { id: string; offer?: string; back?: string }) {
+export function FlowsPayCard({ id, offer, back, claim }: { id: string; offer?: string; back?: string; claim?: string }) {
   const go = useGo();
-  const s = useLoad(() => flows.cardPay(id, { offer, back }), [id, offer, back]);
+  const s = useLoad(() => flows.cardPay(id, { offer, back, claim }), [id, offer, back, claim]);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
-  const to = back ? `${back}?tipped=1` : `/offer/${offer}?paid=1`;
+  const to = claim ? `${back}?paid=1` : back ? `${back}?tipped=1` : `/offer/${offer}?paid=1`;
   return (
     <Loaded s={s}>{(p) => {
       async function pay() {
@@ -26,7 +26,7 @@ export function FlowsPayCard({ id, offer, back }: { id: string; offer?: string; 
       }
       return (
         <Screen>
-          <H1>{p.kind === 'tip' ? 'Tip the cleaning team' : 'Pay for your stay'}</H1>
+          <H1>{p.kind === 'claim' ? 'Pay the damage claim' : p.kind === 'tip' ? 'Tip the cleaning team' : 'Pay for your stay'}</H1>
           <P>{`Total ${dollars(p.amount_cents, true)}.`}</P>
           <Card>
             {p.sheet && !p.done ? (

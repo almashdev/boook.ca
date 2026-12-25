@@ -21,7 +21,7 @@ const SAMPLE = {
   staff_enquiry_new: { source: 'contact form', url: '/staff/leads/x' },
   staff_daily: { name: 'Ada <b>Guest</b>', day: '2026-12-01', parts: [{ title: 'Arriving today', url: '/staff/now', count: 6, items: [['BK-1001, Loft <two>', '/staff/requests/x']] }] },
   admin_digest: { name: 'Ada <b>Guest</b>', items: [{ line: 'Line <two>', more: 2 }], count: 3, url: '/admin' },
-  stay_moved: mail, owner_application_received: { name: 'Olga' }, partner_application_received: { name: 'Paula' }, owner_welcome: { name: 'Olga', url: '/account-link/abc?next=/owner' },
+  stay_moved: mail, stay_price_changed: mail, owner_application_received: { name: 'Olga' }, partner_application_received: { name: 'Paula' }, owner_welcome: { name: 'Olga', url: '/account-link/abc?next=/owner' },
   partner_welcome: { name: 'Paula <b>Guest</b>', portal: '/partners/portal/x/y', link: '/r/paula1234' },
   notice_digest: { name: 'Gina <b>Guest</b>', weekly: true, items: [['Line <two>', 'https://boook.ca/account']] },
   chat_reply_visitor: { name: 'Pat <b>Guest</b>', body: 'Line <two>', page: '/book' }, lead_reply: { name: 'Pat <b>Guest</b>', body: 'Line <two>' }, chat_transcript: { name: 'Pat', lines: [['Pat', 'Do you allow dogs?'], ['Gwen', 'Line <two>']] },

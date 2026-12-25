@@ -8,15 +8,15 @@ import { env, isProduction } from './env';
 import { queueMail } from './mail';
 import { queuePush } from './push';
 import { logGuestNotice } from './notices';
-import { airwallexOnly, startAirwallex } from './airwallex';
+import { airwallexOnly, paymentEventOf, startAirwallex } from './airwallex';
 import { holdDeposit, refundOnce, type DepositDue } from '@/lib/card-money';
 
 // Stays after the request: offers, payments, deposit holds, reminders and calendar feeds. The database decides every
 // rule and hands back what to email; this side talks to the payment provider and renders the branded emails.
 export interface MailRow { to: string | null; name: string | null; number: string; listing: string; check_in: string; check_out: string; guests: number; token: string; total: string; booking_id: string;
-  check_in_time: string; check_out_time: string; customer_id?: string | null; offer_token?: string; expires_at?: string; message?: string | null; lines?: Array<{ label: string; amount_cents: number }>; deposit?: string; amount?: string; reason?: string | null }
+  check_in_time: string; check_out_time: string; customer_id?: string | null; offer_token?: string; expires_at?: string; message?: string | null; lines?: Array<{ label: string; amount_cents: number }>; deposit?: string; amount?: string; credit?: string | null; reason?: string | null }
 const money = (cents: number) => `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toFixed(2)}`;
-type StayCode = Extract<Code, 'stay_offer_sent' | 'stay_agreement_signed' | 'stay_confirmed' | 'payment_receipt' | 'payment_failed' | 'check_in_details' | 'check_in_soon' | 'check_out_due' | 'stay_cancelled_by_us' | 'stay_cancelled_paid' | 'refund_issued' | 'deposit_declined' | 'deposit_released' | 'deposit_charge' | 'late_check_out_notice' | 'late_check_out_fee' | 'payment_reminder' | 'balance_overdue' | 'stay_offer_reminder' | 'guest_id_needed' | 'guest_id_refused' | 'stay_moved'>;
+type StayCode = Extract<Code, 'stay_offer_sent' | 'stay_agreement_signed' | 'stay_confirmed' | 'payment_receipt' | 'payment_failed' | 'check_in_details' | 'check_in_soon' | 'check_out_due' | 'stay_cancelled_by_us' | 'stay_cancelled_paid' | 'refund_issued' | 'deposit_declined' | 'deposit_released' | 'deposit_charge' | 'late_check_out_notice' | 'late_check_out_fee' | 'payment_reminder' | 'balance_overdue' | 'stay_offer_reminder' | 'guest_id_needed' | 'guest_id_refused' | 'stay_moved' | 'stay_price_changed'>;
 
 /** One stay email, once per moment (`once`). A failure to queue never undoes what the database already did. */
 export async function stayMail(code: StayCode, m: MailRow, once: string, extra: { address?: string | null; accessCode?: string | null; accessNotes?: string | null; amount?: string | null; reason?: string | null } = {}): Promise<void> {
@@ -24,21 +24,21 @@ export async function stayMail(code: StayCode, m: MailRow, once: string, extra: 
   // reminders follow the guest's notification choices; every other stay email is locked on (booking, money, legal)
   const optional = code === 'check_in_soon' || code === 'check_out_due' || code === 'stay_offer_reminder';
   if (optional && m.customer_id && !(await rpc<boolean>('notify_email_ok', { p_customer: m.customer_id, p_code: code }).catch(() => true))) return;
-  const url = code === 'stay_offer_sent' || code === 'stay_offer_reminder' || code === 'stay_agreement_signed' || code === 'payment_failed' || code === 'balance_overdue' ? `/offer/${m.offer_token ?? ''}` : `/account/stays/${m.number}`;
+  const url = code === 'stay_offer_sent' || code === 'stay_offer_reminder' || code === 'stay_agreement_signed' || code === 'payment_failed' || code === 'balance_overdue' || (code === 'stay_price_changed' && m.offer_token) ? `/offer/${m.offer_token ?? ''}` : `/account/stays/${m.number}`;
   await queueMail(m.to, code, { name: m.name, number: m.number, listing: m.listing, checkIn: m.check_in, checkOut: m.check_out, guests: m.guests, total: m.total, url,
-    amount: extra.amount ?? m.amount ?? null, lines: m.lines?.map((l) => [l.label, money(l.amount_cents)] as [string, string]), expires: m.expires_at ?? null, message: m.message ?? null, deposit: m.deposit ?? null,
+    amount: extra.amount ?? m.amount ?? null, lines: m.lines?.map((l) => [l.label, money(l.amount_cents)] as [string, string]), expires: m.expires_at ?? null, message: m.message ?? null, deposit: m.deposit ?? null, credit: m.credit ?? null,
     address: extra.address ?? null, accessCode: extra.accessCode ?? null, accessNotes: extra.accessNotes ?? null, time: code === 'check_out_due' || code === 'late_check_out_notice' ? m.check_out_time : m.check_in_time, reason: extra.reason ?? m.reason ?? null }, once)
     .catch(() => console.error(`stay mail ${code} could not be queued`));
   // the same moment in the guest's account (Updates), and texted through the shared line when it is urgent
   const words = NOTICE[code];
-  if (words) await logGuestNotice(m.customer_id, code, words[0].replace('{place}', m.listing), words[1].replace('{place}', m.listing).replace('{number}', m.number), url, once);
+  if (words) await logGuestNotice(m.customer_id, code, words[0].replace('{place}', m.listing).replace('{number}', m.number), words[1].replace('{place}', m.listing).replace('{number}', m.number), url, once);
   // the same moment as a phone alert in the store app (once per moment; off until Firebase is set up)
   const alert = PUSH[code];
   if (alert) await queuePush(m.customer_id, alert[0], alert[1].replace('{place}', m.listing), url, `${code}:${once}`);
 }
 const PUSH: Partial<Record<StayCode, [string, string]>> = {
   stay_offer_sent: ['Your offer is ready', 'See the price for {place}, sign and pay.'], stay_confirmed: ['Your stay is confirmed', '{place} is yours.'],
-  payment_reminder: ['Pay to confirm your stay', 'The payment for {place} is the last step.'], balance_overdue: ['A balance is open on your stay', 'Open your stay at {place} to pay it.'],
+  payment_reminder: ['Pay to confirm your stay', 'The payment for {place} is the last step.'], balance_overdue: ['A balance is open on your stay', 'Open your stay at {place} to pay it.'], stay_price_changed: ['The price of your stay changed', 'See what changed at {place} and what is left to pay.'],
   check_in_details: ['Your check-in details are ready', 'Open your stay for the address and how to get in.'], check_out_due: ['Check-out is today', 'Thank you for staying at {place}.'] };
 const NOTICE: Partial<Record<StayCode, [string, string]>> = {
   stay_offer_sent: ['Your offer for {place} is ready', 'Read the price and the agreement, then sign and pay on one page.'],
@@ -48,6 +48,7 @@ const NOTICE: Partial<Record<StayCode, [string, string]>> = {
   payment_receipt: ['We received your payment', 'Your receipt for {number} is in your stay.'],
   payment_reminder: ['Pay to confirm your stay at {place}', 'You signed the agreement. The payment for {number} is the last step.'],
   balance_overdue: ['A balance is open on your stay {number}', 'Open your stay to see the amount and pay it.'],
+  stay_price_changed: ['The price of your stay {number} changed', 'Open your stay to see what changed and what is left to pay.'],
   payment_failed: ['Your payment did not go through', 'Please try again for {number}. Your dates are held while the offer is open.'],
   check_in_details: ['Your check-in details for {place} are ready', 'Open your stay for the address and how to get in.'],
   check_in_soon: ['Your stay at {place} starts soon', 'Your check-in details are in your stay.'],
@@ -88,21 +89,52 @@ export const payProvider = (): 'fake' | 'airwallex' | null => (payments() ? 'fak
 export const adapterFor = (provider: string) => { if (provider === 'airwallex') return airwallexOnly(); const p = payments(); return p && p.mode !== 'fake' ? p.adapter : null; };
 export const webhookSecret = (): string | null => payments()?.webhookSecret ?? null;
 
-interface Start extends MailRow { paid: boolean; payment_id?: string; amount_cents?: number; booking_token: string }
+interface Start extends MailRow { paid: boolean; confirmed?: boolean; payment_id?: string; amount_cents?: number; replaced?: string[]; booking_token: string }
 export async function startPayment(offerToken: string): Promise<{ url: string }> {
   const p = await rpc<Start>('payment_start', { p_token: offerToken });
+  if (p.confirmed) await stayMail('stay_confirmed', p, `confirmed:${p.booking_id}`, { amount: '$0.00' });   // nothing was owed: the stay goes on
   if (p.paid) return { url: `/offer/${offerToken}?paid=1` };
   const provider = payProvider();
   // cards off: the offer shows the Interac e-Transfer steps (the stay waits until Finance records the payment)
   if (!provider) return { url: `/offer/${offerToken}?pay=etransfer` };
   const aw = provider === 'airwallex' ? airwallexOnly() : null;
   if (aw && p.payment_id && p.amount_cents) {
+    // a card form of an older amount is closed first; one that was paid or is on its way comes before any new one
+    let old: Awaited<ReturnType<typeof closeCards>>;
+    try { old = await closeCards(p.replaced); } catch { throw new Error('provider'); }
+    if (old === 'paid') return startPayment(offerToken);
+    if (old === 'checking') return { url: `/offer/${offerToken}?paid=1` };
     try { await startAirwallex(aw, { payment_id: p.payment_id, amount_cents: p.amount_cents, to: p.to, name: p.name, party: p.customer_id ?? p.booking_id, reference: p.number, what: `BOOOK stay ${p.number}` }); }
     catch { throw new Error('provider'); }
     return { url: `/pay/card/${p.payment_id}?offer=${offerToken}` };
   }
   await rpc('payment_ref_set', { p_payment: p.payment_id, p_ref: `fake_${p.payment_id}`, p_provider: 'fake' });
   return { url: `/pay/test/${p.payment_id}?offer=${offerToken}` };
+}
+
+/** Closes card forms that ask for an amount nobody owes any more. A payment that went through meanwhile is recorded ('paid');
+ *  one the bank is still working on stays ('checking'). Safe to call again: a closed form is skipped. */
+export async function closeCards(refs: string[] | undefined): Promise<'clear' | 'paid' | 'checking'> {
+  const aw = refs?.length ? airwallexOnly() : null;
+  let out: 'clear' | 'paid' | 'checking' = 'clear';
+  for (const ref of aw ? refs! : []) {
+    let i = await aw!.retrieveIntent(ref);
+    if (i.status === 'canceled') continue;
+    if (!['succeeded', 'processing', 'requires_capture'].includes(i.status)) {
+      try { await aw!.cancelIntent(ref, `replaced:${ref}`); continue; } catch (e) { i = await aw!.retrieveIntent(ref); if (i.status === 'canceled') continue; if (!['succeeded', 'processing', 'requires_capture'].includes(i.status)) throw e; }
+    }
+    const e = paymentEventOf(i);
+    if (i.status === 'succeeded' && e) { const r = await paymentEvent(e); out = r.matched ? 'paid' : 'checking'; } else if (out === 'clear') out = 'checking';
+  }
+  return out;
+}
+/** After staff change a price: card forms of the old amount are closed, and the guest gets one email unless staff said not to. */
+export async function priceSaved(r: Record<string, unknown>): Promise<void> {
+  const m = r as unknown as MailRow & { mail?: string; offer_id?: string; replaced?: string[]; confirmed?: boolean; told?: boolean };
+  await closeCards(m.replaced).catch(() => console.error('a card form of an old price could not be closed; it is asked again before it takes money'));
+  if (m.mail === 'stay_offer_sent') await stayMail('stay_offer_sent', m, `offer:${m.offer_id}`);
+  else if (m.mail === 'stay_price_changed') await stayMail('stay_price_changed', m, `price:${m.booking_id}:${Date.now()}`);
+  if (m.confirmed && m.told) await stayMail('stay_confirmed', m, `confirmed:${m.booking_id}`, { amount: m.total });
 }
 
 type EventResult = Partial<MailRow> & { seen?: boolean; matched?: boolean; mail?: string; confirmed?: boolean; amount?: string; notify?: Array<{ email: string }>; url?: string };

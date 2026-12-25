@@ -34,6 +34,7 @@
   {"code": "late_check_out_fee", "to": "guest", "category": "transactional", "when": "The late check-out fee is added to the stay"},
   {"code": "guest_id_needed", "to": "guest", "category": "transactional", "when": "Check-in is near and the guest has not sent their photo ID"},
   {"code": "guest_id_refused", "to": "guest", "category": "transactional", "when": "Staff cannot accept the guest's photo ID"},
+  {"code": "stay_price_changed", "to": "guest", "category": "transactional", "when": "Staff change the price or the dates of a signed stay, unless they save it without an email"},
   {"code": "stay_moved", "to": "guest", "category": "transactional", "when": "Staff move a stay to another place (an owner took theirs offline, or a problem at the place)"},
   {"code": "owner_application_received", "to": "customer", "category": "transactional", "when": "Someone applies on the list your property page"},
   {"code": "partner_application_received", "to": "customer", "category": "transactional", "when": "Someone applies on the referral partners page"},

@@ -20,7 +20,7 @@
         {
           "caption": "Send the offer: the guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.",
           "points": [
-            "Withdraw, then send a new one to change it",
+            "Change one line and the guest gets the next version",
             "A paper signature can be recorded"
           ]
         },
@@ -120,7 +120,7 @@
         "One"
       ],
       "answer": 2,
-      "explain": "Withdraw the open one before sending another."
+      "explain": "A change of the price or the dates sends the next version of it."
     },
     {
       "prompt": "What does the guest do on the offer link?",

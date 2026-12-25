@@ -56,7 +56,7 @@ create temp table o2 as select app.door(test.id('staff:Gus'), 'aal2', 'staff_do'
 select test.eq('one open offer per request: the new one replaces the old', (select count(*) from app.offer where booking_id = pg_temp.bid() and status = 'sent'), 1::bigint);
 select test.eq('the old offer is superseded', (select count(*) from app.offer where booking_id = pg_temp.bid() and status = 'superseded'), 1::bigint);
 select test.eq('a discount lowers the nights before tax', (select total_cents from app.offer where booking_id = pg_temp.bid() and status = 'sent'), 55000 + 8000 + 3300 + 8190);
-select test.eq('the old offer link no longer opens', app.offer_view((select j ->> 'offer_token' from o1)), null::jsonb);
+select test.ok('the old offer link is not open any more and leads to the newest offer', (select v ->> 'status' = 'superseded' and v ->> 'next_token' = (select token from app.offer n where n.booking_id = o.booking_id and n.status = 'sent') from o1, lateral (select app.offer_view(j ->> 'offer_token') as v) x join app.offer o on true where o.token = j ->> 'offer_token'));
 create function pg_temp.tok() returns text language sql as $$ select j ->> 'offer_token' from o2 $$;
 select test.ok('the guest sees the offer and the agreement with the house rules', app.offer_view(pg_temp.tok()) ->> 'agreement' like '%Quiet after 10 pm.%' and app.offer_view(pg_temp.tok()) ->> 'agreement' like '%Greta Guest%');
 select test.ok('the offer shows no address and no access code', app.offer_view(pg_temp.tok())::text !~ 'Private Row|\m4471\M|Lockbox');

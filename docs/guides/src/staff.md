@@ -44,14 +44,24 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 > blurb: From a request to a signed, paid stay.
 
 1. Open **Requests** and open the request. A request that clashes with a block or another stay says so.
-2. If the dates clash, move the dates with the guest, remove the block on the calendar, or decline. A clashing stay cannot be confirmed.
+2. If the dates clash, agree on other dates with the guest and save them under **Change the dates**, remove the block on the calendar, or decline. A clashing stay cannot be confirmed.
 3. Set any discount and its reason, a prize code if the guest has one, how long the offer stays open and a message to the guest.
 4. Press **Send the offer**. The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.
-5. To change an offer, press **Withdraw** and send a new one.
+5. To change an open offer, use **Change the price or the dates**: change one line, add a charge or a discount, or pick other dates. The guest gets the next version of the offer, the other lines keep their price, and the old link opens the new offer.
 6. A guest who signed on paper: press **Record a paper signature**.
 7. An offer still open near its end gets one reminder email by itself. A person who picked dates and stopped becomes a To do for Sales.
 
 > Tip: A guest calling to book? Press **New request by phone**, take their details and press **Make the request**. You send the offer on the next page.
+
+## Change the price or the dates {#price-change}
+> blurb: One line, a charge, a discount or the dates, before and after the guest signs.
+
+1. Open the stay. Under **Change the price or the dates**, pick **Change one line**, **Add a charge or a discount** or **Change the dates**. Amounts are before taxes; the site works out the tax. No other line moves.
+2. **Tell the guest by email** is ticked. Take the tick off to save without any email. The history then says **Not emailed**, no reminder names the change, and **Email the guest the new price** sends it when you are ready.
+3. Dearer after the guest signed: the difference is a balance with a Pay button on the guest's page.
+4. Cheaper after the guest paid: the difference waits as one To do for Finance, with the amount filled in under **Refund** on the stay. It follows later changes. Nothing goes back by itself.
+5. More nights are priced on their own, so nights already on the stay are never billed again. Nights taken off give back what they cost, once. Put back, they cost the same again.
+6. After the guest signs, Guest support and Admins make the change, and the check-in day stays. For another check-in day, cancel the stay and make a new request.
 
 ## When a guest asks to change the stay {#stay-asks}
 > blurb: More nights, an earlier check-in or a later check-out.
@@ -235,7 +245,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 2. If the place needs work, press **Make a repair job**. It goes to Maintenance and the owner is told.
 3. **Inbox** holds the site chat and guests' messages about a stay. Answer waiting ones first, sign with your own name only, and press **Close the chat** when it is done. The chat answers common questions (price, check-in time, deposit, pets, parking) by itself; those need nothing from you. When it does not know, or the visitor asks for a person, the chat waits for you.
 4. Damage the hold does not cover: on the stay, under **Damage claims**, write what was damaged and how the amount was worked out and press **Draft a claim**.
-5. Another person in Finance presses **Send the claim to the guest**. When the guest pays, pick the outcome, type the payment reference and press **Settle**. Only an Admin writes a claim off.
+5. Another person in Finance presses **Send the claim to the guest**. The guest can pay it by card on their stay page, and it then closes by itself. Paid another way? Pick the outcome, type the payment reference and press **Settle**. Only an Admin writes a claim off.
 
 ## Maintenance and reviews {#upkeep}
 > blurb: Keep the places in shape and answer every review.
@@ -322,10 +332,11 @@ The agent never moves money, checks an ID, sends an agreement, cancels a stay or
 
 | What you see | What to do |
 | --- | --- |
-| "Dates clash" on a request | Move the dates with the guest, remove a block, or decline |
-| You cannot send a second offer | One offer is open at a time; press **Withdraw** first |
+| "Dates clash" on a request | Agree on other dates and save them under **Change the dates**, remove a block, or decline |
+| An open offer has the wrong price | Use **Change the price or the dates** on the stay; the guest gets the next version |
+| A stay cannot be closed | Money is still to pay on it; collect it or take it off the price |
 | A refund or payment button is refused | It is a Finance or Admin action |
-| The guest says the offer has ended | Send a new offer from the request |
+| The guest says the offer has ended | They can press **Ask for a new offer** on its page, and you get a To do. Send it from the request |
 | The page says it is for another role | The page names the roles that open it; ask an Admin if you need it for your work |
 | Some nights a guest asked for are taken | Press **Decline** with a message, or free the nights first |
 | A guest's ID is unreadable | Press **Ask for it again** with what is wrong |

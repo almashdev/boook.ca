@@ -73,6 +73,14 @@ sort: 10
 1. On a stay of 28 nights or more our team looks in about once a month. It takes about 15 minutes and costs nothing.
 2. We email you a few days before. On your stay page, under Monthly check-in, pick a time and press **Book this time**. To move it, pick another and press **Change the time**.
 
+## Still to pay {#owed}
+> blurb: Everything open in one list, each with its own Pay button.
+
+1. Open **Your stays**. **Still to pay** shows each open amount, what it is for and its day. With two or more, the total is on top. The same list is on the stay it belongs to.
+2. Press **Pay** on a row. You always pay the amount that is open now, even if an older email said something else.
+3. When card payments are paused, the row says how to pay by Interac e-Transfer. Use your stay number as the message.
+4. If the price goes down after you paid, your stay says how much comes back to you. A person on our team checks it and sends it, and we email you then.
+
 ## Arriving and leaving {#arrive}
 > blurb: Tell us you are in, and tell us when you go.
 
@@ -100,7 +108,7 @@ sort: 10
 1. Under **Messages**, write to our team about your stay and press **Send**. We answer here and by email.
 2. The day after check-out we ask for a review. Pick the stars, add a few words if you like and press **Post my review**.
 3. Your review shows on the place's page with your first name and the first letter of your last name. Every review is published.
-4. If we find damage the deposit hold did not cover, you get a damage claim. Press **I accept the claim**, or say why you disagree and press **Send my answer**.
+4. If we find damage the deposit hold did not cover, you get a damage claim. Pay it under **Still to pay**, press **I accept the claim** to pay later, or say why you disagree and press **Send my answer**.
 5. If we find something after your stay (smoking, damage, extra cleaning, keys not returned, an overstay, extra guests, a party), you see it under **Charges after the stay** with the photos and the checklist. Pick **I agree** or **I do not agree**, say why, and press **Send my answer**. **Add to the charge** sends your own photos or documents, several at once. You have 3 days.
 6. **Download everything about this charge (PDF)** gives you the same evidence our team decides on.
 7. On any page of the site, press **Questions? Chat with us** to ask about a place before you book. Common questions get an answer at once; for anything else, or when you want a person, our team answers.
@@ -155,7 +163,8 @@ Is your business on BOOOK already? Open its page and press **Claim this business
 
 | What you see | What to do |
 | --- | --- |
-| "This offer has ended" | Reply to the offer email for a new one, or ask again for these dates |
+| "This offer has ended" | Press **Ask for a new offer**. We send it by email |
+| "The offer changed after that link was sent" | You see the newest offer. Sign that one |
 | "Your payment is being confirmed" | Reload the page in a moment; we email your receipt |
 | No sign-in link arrives | Check spam; the link goes only to an address with a stay |
 | The house guide is closed | It opens with your check-in details, shortly before you arrive, and closes after your stay |

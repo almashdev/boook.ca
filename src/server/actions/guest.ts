@@ -9,6 +9,7 @@ import { foldEmail } from '@/features/mobile/contract';
 import { clientIp, env, isProduction, rateIp } from '../env';
 import { GUEST_COOKIE, requireGuest } from '../guest';
 import { queueMail } from '../mail';
+import { payOwed } from '../owed';
 import { paymentEvent, payProvider, staffNote, startPayment, stayMail, type MailRow } from '../stays';
 
 // What a guest does: sign the agreement and pay on one page, sign in by emailed link, and look after their stays.
@@ -43,6 +44,20 @@ export async function payAgain(f: FormData) {
   try { url = (await startPayment(t)).url; } catch (e) { if (e instanceof Error && (e.message === 'not-open' || e.message === 'provider')) redirect(`/offer/${t}?error=${encodeURIComponent('The payment page could not open. Please try again in a moment.')}`); fail(`/offer/${t}`, e); }
   redirect(url);
 }
+/** Pay one row of Still to pay: the database says the amount now, and an earlier link of the same row is replaced. */
+export async function owedPay(f: FormData) {
+  const back = /^\/account(\/stays\/BK-\d{4,9})?$/.test(s(f, 'back')) ? s(f, 'back') : '/account', g = await requireGuest(back);
+  let url = back;
+  try { url = await payOwed(g.session, s(f, 'key')); } catch (e) { if (e instanceof Error && e.message === 'provider') redirect(`${back}?error=${encodeURIComponent('The payment page could not open. Please try again in a moment.')}`); fail(back, e); }
+  redirect(url);
+}
+/** An offer that ended or was taken back: one tap asks for a new one. */
+export async function offerAskAgain(f: FormData) {
+  const t = token(s(f, 'token'));
+  if (!t) redirect('/book');
+  try { await rpc('offer_ask_again', { p_token: t }); } catch (e) { fail(`/offer/${t}`, e); }
+  redirect(`/offer/${t}`);
+}
 /** The stand-in payment page outside production: marks the pending payment paid, exactly as the provider's event would. */
 export async function testPay(f: FormData) {
   if (isProduction() || payProvider() !== 'fake') redirect('/');
@@ -50,7 +65,7 @@ export async function testPay(f: FormData) {
   if (!/^[0-9a-f-]{36}$/.test(id) || (!t && !back)) redirect('/');
   await paymentEvent({ event_id: `fake_evt_${id}_${refused ? 'fail' : 'paid'}`, type: refused ? 'failed' : 'paid', payment_id: id, payment_intent: `fake_pi_${id}`, customer: 'fake_cus' });
   if (refused) redirect(`${back ?? `/offer/${t}`}?error=${encodeURIComponent('The card was refused and nothing was charged. Try again or use another card.')}`);
-  redirect(back ? `${back}?tipped=1#tip` : `/offer/${t}?paid=1`);
+  redirect(!back ? `/offer/${t}?paid=1` : s(f, 'claim') ? `${back}?paid=1#owed` : `${back}?tipped=1#tip`);
 }
 
 export async function signInLink(f: FormData) {

@@ -2,6 +2,8 @@
 import { datesInWords, untilCheckIn } from '../../../lib/clock.ts';
 import { acts, badge, card, dollars, f, form, inWords, kv, list, opts, statusTone, text, warnCard, when, words, type Act, type Block, type Doc, type Item, type Role } from './doc.ts';
 import { askWords } from '../../../lib/stay-steps.ts';
+import { changeable } from '../../../lib/price-lines.ts';
+import { priceRole } from './actions.ts';
 
 // One builder per staff page. Each takes what the page's own door reads return and makes the screen document. Every
 // heading, line of help text, empty message, column, badge and button is the site's own wording (read from
@@ -51,9 +53,25 @@ const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', r
 const NEXT: Record<string, Array<[string, string]>> = { requested: [['confirmed', 'Confirm the dates'], ['needs_info', 'Ask the guest a question'], ['declined', 'Decline'], ['cancelled', 'Cancel']],
   needs_info: [['confirmed', 'Confirm the dates'], ['requested', 'Back to new'], ['declined', 'Decline'], ['cancelled', 'Cancel']], offered: [['needs_info', 'Ask the guest a question'], ['declined', 'Decline']], checked_out: [['completed', 'Close the stay']] };
 
-const stayRows = (rows: J[], empty: string, owed = false): Block => list(empty, rows.map((r) => ({ key: r.id, title: `${r.number}, ${r.listing}`, sub: `${r.customer ?? ''} ${r.check_in} to ${r.check_out}`.trim(), meta: owed ? `Owed ${money(Math.max(r.total_cents - r.paid_cents, 0))}` : `${r.guests} guests`, go: `/staff/requests/${r.id}` })));
+const stayRows = (rows: J[], empty: string, owed = false): Block => list(empty, rows.map((r) => ({ key: r.id, title: `${r.number}, ${r.listing}`, sub: `${r.customer ?? ''} ${r.check_in} to ${r.check_out}`.trim(), meta: owed ? `Owed ${money(r.balance_cents)}` : `${r.guests} guests`, go: `/staff/requests/${r.id}` })));
 
 const ASK: Record<string, string> = { asked: 'Waiting for you', approved: 'Waiting for the guest', accepted: 'On the stay', declined: 'Declined', withdrawn: 'Taken back by the guest', undone: 'Taken back, not paid' };
+/** Change one line, add one or change the dates (site: PriceChange); each says if the guest is emailed. */
+function priceCards(r: J, role: Role): Block[] {
+  const now = (r.offers as J[]).find((o) => o.status === (r.signed_at ? 'accepted' : 'sent')), changes = (r.price_changes ?? []) as J[], id = r.id;
+  if (r.source === 'owner' || (!now && !['requested', 'needs_info'].includes(r.status))) return [];
+  const may = priceRole(role, !!r.signed_at) && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out'].includes(r.status);
+  if (!may && !changes.length) return [];
+  const tell = [f('message', 'Message to the guest (optional, goes in the email)', 'long', { max: 1000 }), f('tell', 'Tell the guest by email', 'switch', { value: true })];
+  const save = (label: string, p: J) => A('price_change', label, { id, ...p }, { tone: 'quiet' });
+  return [card(now ? 'Change the price or the dates' : 'Change the dates',
+    changes.length ? list('', changes.map((x) => ({ key: x.id, title: `${x.what}: ${money(x.old_total_cents)} to ${money(x.new_total_cents)}`, sub: `${when(x.at)}${x.by ? `, ${x.by}` : ''}`, badges: [badge(x.told ? 'Emailed' : 'Not emailed', x.told ? 'plain' : 'warn')] }))) : null,
+    may && changes.some((x) => !x.told) ? acts(A('price_tell', 'Email the guest the new price', { id }, { tone: 'quiet' })) : null,
+    may && now ? form([f('line', 'Line', 'select', { required: true, options: opts(...changeable(now.lines)) }), f('op', 'Do this', 'select', { required: true, value: 'amount', options: opts(['amount', 'Give it the new amount'], ['remove', 'Take it off']) }), f('amount', 'New amount ($, before taxes)', 'number', { min: 0 }), ...tell], save('Save the line', {}), 'Change one line') : null,
+    may && now ? form([f('label', 'What it is for (the guest reads it)', 'text', { required: true, max: 80 }), f('amount', 'Amount ($, before taxes)', 'number', { required: true, min: 0.01 }), f('less', 'It is', 'select', { value: 'false', options: opts(['false', 'A charge, on top'], ['true', 'A discount, off the price']) }), ...tell], save('Add it', { op: 'add' }), 'Add a charge or a discount') : null,
+    may && r.status !== 'checked_out' ? form([...(r.signed_at ? [] : [f('check_in', 'Check-in', 'date', { required: true, value: r.check_in })]), f('check_out', 'Check-out', 'date', { required: true, value: r.check_out }), ...(now ? tell : [])], save('Save the dates', { op: 'dates' }), 'Change the dates') : null,
+    text(r.signed_at ? 'Dearer: the guest gets a balance with a Pay button. Cheaper: the difference waits as one refund for Finance. No other line changes its price.' : 'The open offer is replaced by its next version, so the guest always sees one amount. No other line changes its price.', true))];
+}
 /** What the guest asked to change (site: StayAsks): approve with a price, decline with a reason, or take an unpaid change back. */
 export function askCards(v: J): Block[] {
   if (!v) return [];
@@ -131,7 +149,7 @@ export const PAGE: Record<string, Page> = {
         r.book_choice_note ? text(r.book_choice_note) : null,
         dataChecks(r.data_checks, 'guest', r.customer.id),
         r.conflicts.length ? warnCard('These dates clash', list('', r.conflicts.map((x: J) => ({ key: x.id, title: `${x.kind === 'block' ? 'Calendar block' : 'Stay'} ${x.label}${x.status ? ` (${words(x.status)})` : ''}`, sub: `${x.from} to ${x.to}` }))),
-          text('Move the dates with the guest, remove the block on the calendar, or decline. A clashing stay cannot be confirmed.'), link('Open the calendar for this place', `/staff/calendar?listing=${r.listing.id}`)) : null,
+          text('Change the dates below with the guest, remove the block on the calendar, or decline. A clashing stay cannot be confirmed.'), link('Open the calendar for this place', `/staff/calendar?listing=${r.listing.id}`)) : null,
         card('The request', kv([['Place', r.listing.title], ['Check-in', r.check_in], ['Check-out', r.check_out], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents, true)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'],
           ['Second contact', r.secondary_contact ? `${r.secondary_contact.name}${r.secondary_contact.phone ? `, ${r.secondary_contact.phone}` : ''}` : ''], ['Purpose', r.purpose], ['Message', r.message]]), link('Open the calendar for this place', `/staff/calendar?listing=${r.listing.id}`)),
         card('The guest', kv([['Name', r.customer.name], ['Email', r.customer.email], ['Phone', r.customer.phone]]), r.lead_id ? link('Open the lead', `/staff/leads/${r.lead_id}`) : null),
@@ -139,17 +157,18 @@ export const PAGE: Record<string, Page> = {
         ['requested', 'needs_info', 'offered'].includes(r.status) ? card(r.status === 'offered' ? 'Send a new offer (replaces the open one)' : 'Send the offer',
           r.quote ? kv([...r.quote.lines.map((l: J): [string, string] => [l.label, signed(l.amount_cents)]), ['Total today', money(r.quote.total_cents)], ['Damage deposit hold', money(r.quote.deposit_cents)]]) : null,
           form([f('discount', 'Discount (dollars)', 'number', { min: 0 }), f('discount_label', 'Discount reason', 'text', { max: 60 }), f('code', 'Prize or rewards code', 'text', { hint: 'BOOOK-XXXXXX or RW-XXXXXX' }), f('hours', 'Open for (hours)', 'number', { min: 1, max: 720, hint: '48' }), f('message', 'Message to the guest (optional)', 'long', { max: 4000 })], A('offer_send', 'Send the offer', { id })),
-          text('The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.', true)) : null,
+          text('The guest gets one link to read the price, sign the agreement and pay. To change one line of an open offer, use Change the price or the dates below: the other lines keep their price.', true)) : null,
         r.offers.length ? card('Offers', list('', r.offers.map((o: J) => ({ key: o.id, title: `${words(o.status)} ${money(o.total_cents)}, hold ${money(o.deposit_cents)}`, sub: `sent ${when(o.sent_at)}${o.by ? ` by ${o.by}` : ' (instant book)'}${o.status === 'sent' ? `, open until ${when(o.expires_at)}` : ''}`,
           badges: [badge(words(o.status), o.status === 'accepted' ? 'dark' : o.status === 'sent' ? 'gold' : 'plain')], acts: o.status === 'sent' ? [A('offer_withdraw', 'Withdraw', { id }, { tone: 'quiet', confirm: 'Withdraw this offer?' })] : undefined }))),
           r.status === 'offered' ? form([f('name', 'Signed on paper by', 'text', { required: true, min: 2 })], A('sign_paper', 'Record a paper signature', { id }, { tone: 'quiet' })) : null) : null,
+        ...priceCards(r, c.role),
         (r.signature || r.payments.length || ['accepted', 'confirmed', 'checked_in', 'checked_out'].includes(r.status)) ? card('Agreement and money',
           kv([['Agreement', r.signature ? `Signed by ${r.signature.signer_name}, ${when(r.signature.signed_at)}${r.signature.method === 'paper' ? ', on paper' : ''} (version ${r.signature.version})` : 'Not signed'], ['Total', money(r.total_cents ?? r.estimate_cents)],
-            ['Received', `${money(r.paid_cents)} ${r.paid_at ? 'Paid' : `Owed ${money(Math.max((r.total_cents ?? r.estimate_cents) - r.paid_cents, 0))}`}`], ['Check-in details', r.checkin_open ? 'Open to the guest now' : 'Closed to the guest (opens before check-in for a signed, paid stay)']]),
+            ['Received', `${money(r.paid_cents)} ${r.balance_cents > 0 ? `Owed ${money(r.balance_cents)}` : r.paid_at ? 'Paid' : ''}`], ['To give back', r.price_credit_cents > 0 ? `${money(r.price_credit_cents)}, the price went down` : ''], ['Check-in details', r.checkin_open ? 'Open to the guest now' : 'Closed to the guest (opens before check-in for a signed, paid stay)']]),
           list('', r.payments.map((p: J) => ({ key: p.id, title: `${p.kind === 'refund' ? '-' : ''}${money(p.amount_cents)} ${KIND[p.kind] ?? p.kind}, ${words(p.method)}`, sub: `${when(p.at)}${p.by ? `, ${p.by}` : ''}${p.note ? `: ${p.note}` : ''}`, badges: [badge(words(p.status), p.status === 'failed' || p.status === 'expired' ? 'warn' : p.status === 'held' ? 'gold' : 'plain')],
             acts: p.kind === 'deposit_hold' && p.status === 'held' && fi ? [A('deposit_release', 'Release the hold', { payment_id: p.id }, { money: true, tone: 'quiet', confirm: `Release the ${money(p.amount_cents)} hold on ${r.number}?` })] : undefined }))),
           fi ? form([f('amount', 'Amount', 'number', { required: true, min: 0.01 }), f('method', 'How', 'select', { options: opts(['etransfer', 'E-transfer'], ['cash', 'Cash'], ['card', 'Card terminal'], ['other', 'Other']), value: 'etransfer' }), f('note', 'Note', 'text', { max: 500 })], A('payment_manual', 'Record payment', { id }, { money: true, tone: 'quiet' }), 'Record money received another way') : text('Recording money, refunds and releasing a hold are Finance actions.', true),
-          fi ? form([f('amount', `Amount (up to ${money(r.paid_cents)}${r.status === 'cancelled' ? `; the cancellation rule gives ${money(r.cancel.refund_cents)}` : ''})`, 'number', { required: true, min: 0.01 }), f('note', 'Reason for the guest', 'text', { max: 500 })], A('refund', 'Send refund', { id }, { money: true, tone: 'quiet', confirm: 'Send this refund to the guest?' }), 'Refund') : null,
+          fi ? form([f('amount', `Amount (up to ${money(r.paid_cents)}${r.status === 'cancelled' ? `; the cancellation rule gives ${money(r.cancel.refund_cents)}` : ''})`, 'number', { required: true, min: 0.01, value: r.price_credit_cents > 0 ? (r.price_credit_cents / 100).toFixed(2) : undefined }), f('note', 'Reason for the guest', 'text', { max: 500, value: r.price_credit_cents > 0 ? 'The price of your stay went down.' : undefined })], A('refund', 'Send refund', { id }, { money: true, tone: 'quiet', confirm: 'Send this refund to the guest?' }), 'Refund') : null,
           fi ? text('Above the Finance limit a refund waits on Approvals for an Admin other than you.', true) : null) : null,
         r.status === 'confirmed' || r.status === 'checked_in' ? card(r.status === 'confirmed' ? 'Arrival' : 'Departure', acts(A(r.status === 'confirmed' ? 'check_in' : 'check_out', r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out', { id }))) : null,
         ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) ? card('Cancel', r.paid_cents > 0 ? text(`${untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds ${r.cancel.refund_pct}%, ${money(r.cancel.refund_cents)} of ${money(r.cancel.paid_cents)}. Finance sends the refund after you cancel.`) : null,

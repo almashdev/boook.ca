@@ -9,14 +9,16 @@ export interface StayFacts {
   last_day: boolean;
   /** an approved change waiting for the guest */
   answer: boolean;
+  /** the last offer ended or was taken back, and no new one was asked for */
+  ended: boolean;
 }
 /** The facts from what the database answers for a stay (account_stay, _ops, _more, _plan), for the site and the app. */
 export function stayFacts(s: { status: string; check_in: string; check_out: string; paid_at?: string | null; signed_at?: string | null; checkin: unknown; offer: { token: string } | null; listing: { check_in_time: string; check_out_time: string } },
   ops: { id_required: boolean; id_status: string | null } | null, more: { self_check: boolean; can_arrive: boolean; can_leave: boolean; can_review: boolean; review: unknown } | null,
-  plan: { balance_cents: number; offer_token: string | null; reviewed: boolean; in_time: string; out_time: string; asks: Array<{ status: string }> } | null, opens: string, today: string): StayFacts {
+  plan: { balance_cents: number; offer_token: string | null; reviewed: boolean; in_time: string; out_time: string; ended_token?: string | null; asked_again?: boolean; asks: Array<{ status: string }> } | null, opens: string, today: string): StayFacts {
   return { status: s.status, check_in: s.check_in, check_out: s.check_out, paid: !!s.paid_at, signed: !!s.signed_at, balance_cents: plan?.balance_cents ?? 0, offer: !!(plan?.offer_token ?? s.offer?.token), id_required: ops?.id_required ?? false, id_status: ops?.id_status ?? null,
     opens, last_day: s.check_out <= today, details_open: !!s.checkin, can_arrive: !!(more?.self_check && more.can_arrive), can_leave: !!(more?.self_check && more.can_leave), can_review: !!more?.can_review, reviewed: plan?.reviewed ?? !!more?.review,
-    in_time: plan?.in_time ?? s.listing.check_in_time, out_time: plan?.out_time ?? s.listing.check_out_time, answer: !!plan?.asks.some((a) => a.status === 'approved') };
+    in_time: plan?.in_time ?? s.listing.check_in_time, out_time: plan?.out_time ?? s.listing.check_out_time, answer: !!plan?.asks.some((a) => a.status === 'approved'), ended: !!plan?.ended_token && !plan.asked_again };
 }
 export type StepKey = 'request' | 'offer' | 'sign' | 'pay' | 'id' | 'check_in' | 'stay' | 'check_out' | 'review';
 export type Go = 'offer' | 'id' | 'arrive' | 'leave' | 'review' | 'change' | 'details' | 'browse';
@@ -44,7 +46,8 @@ export function staySteps(f: StayFacts): StayStep[] {
 export function stayNext(f: StayFacts): StayNext {
   const say = (title: string, body: string, go: Go | null = null, button: string | null = null): StayNext => ({ title, body, go, button });
   if (f.answer) return say('We said yes to your change', 'Accept it below to add it to your stay.', 'change', 'See the change');
-  if (f.balance_cents > 0 && f.offer && f.status !== 'accepted') return say(`${money(f.balance_cents)} is left to pay`, 'Pay it on your payment page. Your stay is as shown below.', 'offer', `Pay ${money(f.balance_cents)}`);
+  if (f.balance_cents > 0 && f.offer && f.status !== 'accepted') return say(`${money(f.balance_cents)} is left to pay`, 'How to pay it is on this page. Your stay is as shown below.', 'offer', `Pay ${money(f.balance_cents)}`);
+  if (f.ended && f.status !== 'needs_info') return say('Your offer has ended', 'Nothing was charged. Ask for a new one and we send it by email.', 'offer', 'Ask for a new offer');
   switch (stayStep(f)) {
     case null: return f.status === 'declined' ? say('These dates are not available', 'Pick other dates or another place and we will look again.', 'browse', 'Browse places') : say('This stay is cancelled', 'You are welcome back any time.', 'browse', 'Browse places');
     case 'request': return f.status === 'needs_info' ? say('We asked you a question', 'Our question is in your email and in Messages below. Your answer moves the request on.') : say('We are checking your dates', 'Nothing to do now. Your offer comes by email and shows here.');

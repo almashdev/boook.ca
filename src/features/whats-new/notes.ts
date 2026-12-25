@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-still-to-pay', date: '2026-12-25', summary: 'Change a price without a new offer, and guests see all they owe.',
+    items: [
+      'Guest support, Sales and Admins: on a stay, Change the price or the dates changes one line, adds a charge or a discount, or moves the dates of an open offer. The guest gets the next version and the other lines keep their price. No need to withdraw first.',
+      'Guest support and Admins: the same on a signed stay. Dearer leaves a balance with a Pay button on the guest\'s page.',
+      'Finance: when a paid stay gets cheaper, one To do holds the difference and the amount is filled in under Refund. Nothing goes back by itself.',
+      'Take the tick off Tell the guest by email to save quietly. The history says Not emailed, and one press sends it later.',
+      'Guests see everything they owe under Still to pay, and can pay a damage claim there by card. A paid claim closes by itself.'
+      ] },
   { release: 'p2026-12-25-photos', date: '2026-12-25', summary: 'Pick many photos at once and carry on while they are sent.',
     items: [
       'Crew, Operations and Guest support: on a turnover or a check-in visit, Choose photos opens your camera roll and takes as many as you pick. Press the last button and go to the next job: it is saved when the last photo is in.',

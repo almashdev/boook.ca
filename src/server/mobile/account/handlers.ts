@@ -1,6 +1,7 @@
 import type { Ctx, Handler } from '../kit.ts';
 import { photoOp, unusedFiles, type PhotoOp } from '../../../lib/photo-edit.ts';
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
+import type { OwedRow } from '../../../lib/owed.ts';
 import { arrivalList, askTimes, askWords, stayFacts, stayNext, staySteps } from '../../../lib/stay-steps.ts';
 import { dayClock } from '../../../lib/clock.ts';
 import { torontoToday } from '../../../lib/toronto-day.ts';
@@ -19,6 +20,8 @@ export interface Deps {
   last4(digits: string): string;
   normalisePhone(raw: string): string | null;
   tip(session: string, t: { number: string; pct: number | null; amount: string; note: string }): Promise<{ url: string }>;
+  owed(session: string, number: string | null): Promise<OwedRow[]>;
+  payOwed(session: string, key: string): Promise<string>;
   chargeKit(session: string, charge: string): Promise<{ name: string; b64: string } | null>;
   evidence(session: string, id: string): Promise<{ content_type: string; b64: string } | null>;
   photo(session: string, id: string): Promise<{ content_type: string; b64: string } | null>;
@@ -126,15 +129,24 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
     'POST /rewards/cancel': act('account_rewards_cancel', (c, b) => ({ ...S(c), p_code: str(b, 'code', 40) })),
     'POST /rewards/birthday': act('account_birthday', (c, b) => (BIRTHDAY.test(str(b, 'birthday', 10)) ? { ...S(c), p_day: str(b, 'birthday', 10) } : no('bad_request', 'Pick your date of birth.', 400))),
 
+    // ---------------------------------------------------------------- still to pay
+    'GET /owed': async (c) => ok(await d.owed(c.session!, null)),
+    'POST /owed/pay': async (c) => {
+      const key = str(await json(c.req), 'key', 60);
+      if (!/^(stay:BK-\d{4,9}|claim:[0-9a-f-]{36})$/.test(key)) return BAD_ID();
+      try { return ok({ url: await d.payOwed(c.session!, key) }); }
+      catch (e) { if (e instanceof Error && e.message === 'provider') return no('refused', 'The payment page could not open. Please try again in a moment.', 422); throw e; }
+    },
+
     // ---------------------------------------------------------------- one stay
     'GET /stays/:id/more': async (c) => {
       const n = stay(c); if (!n) return BAD_STAY();
       const me = { ...S(c), p_number: n };
-      const [s, ops, more, plan] = await Promise.all([d.rpc<StayRow | null>('account_stay', me).catch(() => null), d.rpc<Parameters<typeof stayFacts>[1]>('account_stay_ops', me).catch(() => null), d.rpc<Parameters<typeof stayFacts>[2]>('account_stay_more', me).catch(() => null), d.rpc<PlanRow | null>('account_stay_plan', me).catch(() => null)]);
+      const [owed, s, ops, more, plan] = await Promise.all([d.owed(c.session!, n), d.rpc<StayRow | null>('account_stay', me).catch(() => null), d.rpc<Parameters<typeof stayFacts>[1]>('account_stay_ops', me).catch(() => null), d.rpc<Parameters<typeof stayFacts>[2]>('account_stay_more', me).catch(() => null), d.rpc<PlanRow | null>('account_stay_plan', me).catch(() => null)]);
       if (!s) return BAD_STAY();
       const checkin = ['confirmed', 'checked_in'].includes(s.status) ? await d.rpc('account_checkin', me).catch(() => null) : null;
       const f = plan ? stayFacts(s, ops, more, plan, dayClock(s.checkin_opens_at), torontoToday()) : null;   // the same steps as the site, worked out once
-      return ok({ more, checkin, plan: plan && { ...plan, asks: plan.asks.map((a) => ({ ...a, what: askWords(a), until: a.ends_at ? dayClock(a.ends_at) : null })), ...askTimes(plan) }, steps: f ? staySteps(f) : [], next: f ? stayNext(f) : null, ready: f && plan ? arrivalList(f, plan) : [] });
+      return ok({ owed, more, checkin, plan: plan && { ...plan, asks: plan.asks.map((a) => ({ ...a, what: askWords(a), until: a.ends_at ? dayClock(a.ends_at) : null })), ...askTimes(plan) }, steps: f ? staySteps(f) : [], next: f ? stayNext(f) : null, ready: f && plan ? arrivalList(f, plan) : [] });
     },
     'POST /stays/:id/extend-quote': async (c) => {
       const n = stay(c); if (!n) return BAD_STAY();

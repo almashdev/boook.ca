@@ -39,6 +39,9 @@ export const ACTIONS: Record<string, Spec> = {
   bug_report: S('bug_report', 'page:s,body:s'),
   bug_close: D('bug_close', 'id:s,status:s'),
   offer_send: S('offer_send', 'id:s,discount:s,discount_label:s,code:s,message:s,hours:s', { roles: SALES, after: 'offer_send' }),
+  // on a signed stay the database lets Guest support only: the page asks priceRole
+  price_change: S('price_change', 'id:s,op:s,line:s,amount:s,label:s,less:s,check_in:s,check_out:s,message:s,tell:b', { roles: SALES, after: 'price' }),
+  price_tell: S('price_tell', 'id:s', { roles: SALES, after: 'price' }),
   offer_withdraw: S('offer_withdraw', 'id:s', { roles: SALES }),
   sign_paper: S('sign_paper', 'id:s,name:s', { roles: SUPPORT, after: 'sign_paper' }),
   payment_manual: S('payment_manual', 'id:s,amount:s,method:s,note:s,kind:s', { roles: FIN, money: true, after: 'payment_manual' }),
@@ -145,6 +148,8 @@ export function readParams(spec: Spec, body: unknown): { ok: true; p: Record<str
 export const roleOk = (spec: Spec, role: Role): boolean => !spec.roles || spec.roles.includes(role);
 export const MONEY_ACTIONS = Object.entries(ACTIONS).filter(([, s]) => s.money).map(([k]) => k);
 /** For the site's staff pages: a button shows only to a role the database lets press it. */
+/** Who may change the price of this stay: Sales until it is signed (app.d_price_change). */
+export const priceRole = (role: string, signed: boolean): boolean => mayDo(role, 'price_change') && !(signed && role === 'sales');
 export const mayDo = (role: string, name: keyof typeof ACTIONS): boolean => roleOk(ACTIONS[name]!, role as Role);
 /** The app's page without the buttons and forms this role may not use. A card that held nothing else goes too. */
 export function pressable(d: Doc, role: Role): Doc {

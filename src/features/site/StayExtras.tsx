@@ -59,7 +59,7 @@ export function StayExtras({ number, ops, more, sp, lastDay }: { number: string;
         {c.reply && <p className="mt-1 border-l-2 border-gray-300 pl-3">You wrote: {c.reply}</p>}
         {c.status === 'sent' && !c.reply && <div className="grid sm:grid-cols-2 gap-3 mt-3">
           <form action={claimAnswer}><input type="hidden" name="number" value={number} /><input type="hidden" name="id" value={c.id} /><input type="hidden" name="accept" value="true" />
-            <p className="text-gray-700 mb-2">To pay, reply to the claim email or call us. Finance takes it by card or e-Transfer.</p><button className={btn}>I accept the claim</button></form>
+            <p className="text-gray-700 mb-2">Pay it under <a href="#owed" className="underline">Still to pay</a>. You can accept it first and pay later.</p><button className={btn}>I accept the claim</button></form>
           <form action={claimAnswer} className="grid gap-2"><input type="hidden" name="number" value={number} /><input type="hidden" name="id" value={c.id} /><input type="hidden" name="accept" value="false" />
             <label>Why you disagree<textarea name="text" required minLength={10} maxLength={2000} rows={2} className={field} /></label><div><button className={btn}>Send my answer</button></div></form>
         </div>}

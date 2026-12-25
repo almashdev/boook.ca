@@ -28,9 +28,10 @@ export interface StayMore { self_check: boolean; can_arrive: boolean; can_leave:
 export interface StayAsk { id: string; kind: 'extend' | 'early_check_in' | 'late_check_out'; what: string; status: string; lines: Array<{ code: string; label: string; amount_cents: number }> | null; amount_cents: number; staff_note: string | null; /** the yes ends then, in words */ until?: string | null }
 export interface ExtendQuote { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; check_out: string }
 /** What the server worked out for the stay: the steps, the one next thing, what to have ready and what may be asked. */
-export interface StayMoreView { more: StayMore | null; checkin: CheckinVisits | null; steps: Array<{ key: string; label: string; state: 'done' | 'now' | 'later' }>; next: { title: string; body: string; go: string | null; button: string | null } | null;
+export interface OwedRow { key: string; title: string; note?: string; cents: number; dueOn?: string | null; overdue?: boolean; how?: string | null }
+export interface StayMoreView { owed?: OwedRow[]; more: StayMore | null; checkin: CheckinVisits | null; steps: Array<{ key: string; label: string; state: 'done' | 'now' | 'later' }>; next: { title: string; body: string; go: string | null; button: string | null } | null;
   ready: Array<{ label: string; done: boolean; need: boolean }>;
-  plan: { balance_cents: number; offer_token: string | null; guide: boolean; can_ask: boolean; can_ask_early: boolean; max_out: string; asks: StayAsk[]; early: Array<[string, string]>; late: Array<[string, string]> } | null }
+  plan: { balance_cents: number; credit_cents?: number; offer_token: string | null; ended_token?: string | null; guide: boolean; can_ask: boolean; can_ask_early: boolean; max_out: string; asks: StayAsk[]; early: Array<[string, string]>; late: Array<[string, string]> } | null }
 export interface HouseGuideFields { wifi_name: string | null; wifi_password: string | null; parking: string | null; heating: string | null; garbage: string | null; appliances: string | null; shutoffs: string | null; nearby: string | null }
 export interface GuestGuide { listing: string; guide: HouseGuideFields | null }
 export interface CheckinVisits { settings: { enabled: boolean; interval_days: number }; visits: Array<{ id: string; seq: number; status: string; due_on: string; slot_at: string | null; done_at: string | null }>;
@@ -97,6 +98,8 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
     redeem: (points: number) => g.post<{ code: string }>('/rewards/redeem', { points }),
     cancelCode: (code: string) => g.post<Ok>('/rewards/cancel', { code }),
     birthday: (birthday: string) => g.post<Ok>('/rewards/birthday', { birthday }),
+    owed: () => g.get<OwedRow[]>('/owed'),
+    payOwed: (key: string) => g.post<{ url: string }>('/owed/pay', { key }),
     // one stay
     stay: (n: string) => g.get<StayFull>(stay(n)),
     stayMore: (n: string) => g.get<StayMoreView>(`${stay(n)}/more`),

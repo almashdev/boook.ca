@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { mayDo } from '@/server/mobile/staff/actions';
+import { mayDo, priceRole } from '@/server/mobile/staff/actions';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
@@ -9,6 +9,7 @@ import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { phoneWords } from '@/lib/phone';
 import { untilCheckIn } from '@/lib/clock';
 import { door, requireStaff } from '@/server/session';
+import { PriceChange, type PriceChanged } from '@/features/portal/PriceChange';
 import { StayAsks, type StaffAsks } from '@/features/portal/StayAsks';
 import { StaffCharges } from '@/features/charges/StaffCharges';
 import { day, dayRange } from '@/lib/dates';
@@ -21,7 +22,7 @@ type Detail = { data_checks?: unknown; book_choice?: 'instant' | 'request' | nul
   conflicts: Array<{ kind: string; label: string; from: string; to: string; status?: string; id: string }>;
   source: string; total_cents: number | null; signed_at: string | null; paid_at: string | null; paid_cents: number; cancel_reason: string | null; secondary_contact: { name: string; phone: string | null } | null; role: string;
   quote: { lines: Line[]; total_cents: number; deposit_cents: number } | null; cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number }; checkin_open: boolean;
-  ops: Ops;
+  ops: Ops; balance_cents: number; price_credit_cents: number; price_changes: PriceChanged[];
   offers: Array<{ id: string; status: string; total_cents: number; deposit_cents: number; sent_at: string; expires_at: string; token: string; lines: Line[]; by: string | null }>;
   signature: { signer_name: string; signed_at: string; method: string; sha256: string; version: string } | null;
   payments: Array<{ id: string; kind: string; method: string; amount_cents: number; captured_cents: number; status: string; provider: string; note: string | null; at: string; by: string | null }>; notes: Array<{ at: string; body: string; author: string | null; via: string }> };
@@ -42,6 +43,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const movable = ['offered', 'accepted', 'confirmed'].includes(r.status) && r.source !== 'owner' && ['admin', 'operations', 'guest_support'].includes(r.role);
   const places = movable ? (await door<Array<{ id: string; title: string; category: string; status: string; is_sample: boolean; city: string | null }>>(staff, 'staff_read', 'listings')).filter((l) => l.category === 'property' && l.status === 'live' && !l.is_sample && l.id !== r.listing.id) : [];
   const asks = await door<StaffAsks | null>(staff, 'staff_read', 'stay_asks', { id }).catch(() => null);
+  const current = r.offers.find((o) => o.status === (r.signed_at ? 'accepted' : 'sent'));
   const finance = r.role === 'finance' || r.role === 'admin';
   return (<>
     <Head title={`Stay request ${r.number}`} lead={`${r.listing.title}, asked ${when(r.placed_at)}`}><Badge tone={statusTone(r.status)}>{words(r.status)}</Badge>{r.book_choice_note ? <Badge tone="gold">Asked to book instantly</Badge> : r.book_choice === 'request' ? <Badge>Chose Request to book</Badge> : null}</Head>
@@ -51,7 +53,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     <StayAsks v={asks} back={back} may={['admin', 'guest_support', 'operations'].includes(r.role)} listingId={r.listing.id} />
     {r.conflicts.length > 0 && <Card title="These dates clash" warn>
       <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {dayRange(c.from, c.to)}</li>)}</ul>
-      <p className="text-sm mt-2">Move the dates with the guest, remove the block on the <Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">calendar</Link>, or decline. A clashing stay cannot be confirmed.</p></Card>}
+      <p className="text-sm mt-2">Change the dates below with the guest, remove the block on the <Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">calendar</Link>, or decline. A clashing stay cannot be confirmed.</p></Card>}
     <div className="grid lg:grid-cols-2 gap-4">
       <Card title="The request">
         <dl className="text-sm divide-y divide-gray-100">{([['Place', r.listing.title], ['Check-in', day(r.check_in)], ['Check-out', day(r.check_out)], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'], ['Second contact', r.secondary_contact ? `${r.secondary_contact.name}${r.secondary_contact.phone ? `, ${r.secondary_contact.phone}` : ''}` : ''], ['Purpose', r.purpose ?? ''], ['Message', r.message ?? '']] as Array<[string, string]>)
@@ -75,7 +77,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <label className="text-sm">Open for (hours)<input name="hours" type="number" inputMode="numeric" min="1" max="720" placeholder="48" className={input} /></label>
         <label className="text-sm md:col-span-4">Message to the guest (optional)<textarea name="message" data-guide="offer-message" rows={2} maxLength={4000} className={input} /></label>
         <div className="md:col-span-4"><button className={btn} data-guide="offer-send">Send the offer</button></div></form>
-      <p className="text-xs text-gray-600 mt-2">The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.</p></Card>}
+      <p className="text-xs text-gray-600 mt-2">The guest gets one link to read the price, sign the agreement and pay. To change one line of an open offer, use Change the price or the dates below: the other lines keep their price.</p></Card>}
     {r.offers.length > 0 && <Card title="Offers">
       <ul className="divide-y divide-gray-100 text-sm">{r.offers.map((o) => <li key={o.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
         <span><Badge tone={o.status === 'accepted' ? 'dark' : o.status === 'sent' ? 'gold' : 'plain'}>{words(o.status)}</Badge> {dollars(o.total_cents, true)}, hold {dollars(o.deposit_cents, true)}, sent {when(o.sent_at)}{o.by ? ` by ${o.by}` : ' (instant book)'}{o.status === 'sent' ? `, open until ${when(o.expires_at)}` : ''}</span>
@@ -83,11 +85,14 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           {mayDo(r.role, 'offer_withdraw') && <form action={offerWithdraw}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><button className="underline">Withdraw</button></form>}</span>}</li>)}</ul>
       {mayDo(r.role, 'sign_paper') && r.status === 'offered' && <form action={signPaper} className="mt-3 flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">Signed on paper by<input name="name" required minLength={2} className={input} /></label><button className={btn2}>Record a paper signature</button></form>}</Card>}
+    {r.source !== 'owner' && (!r.signed_at || current) && <PriceChange id={r.id} back={back} status={r.status} checkIn={r.check_in} checkOut={r.check_out} lines={current?.lines ?? []} changes={r.price_changes}
+      may={priceRole(r.role, !!r.signed_at) && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out'].includes(r.status) && (r.status !== 'offered' || !!current)} />}
     {(r.signature || r.payments.length > 0 || ['accepted', 'confirmed', 'checked_in', 'checked_out'].includes(r.status)) && <Card title="Agreement and money">
       <dl className="text-sm divide-y divide-gray-100 max-w-xl mb-3">
         <div className="py-1.5 flex justify-between gap-4"><dt className="text-gray-600">Agreement</dt><dd className="font-medium text-right">{r.signature ? `Signed by ${r.signature.signer_name}, ${when(r.signature.signed_at)}${r.signature.method === 'paper' ? ', on paper' : ''} (version ${r.signature.version})` : 'Not signed'}</dd></div>
         <div className="py-1.5 flex justify-between gap-4"><dt className="text-gray-600">Total</dt><dd className="font-medium">{dollars(r.total_cents ?? r.estimate_cents, true)}</dd></div>
-        <div className="py-1.5 flex justify-between gap-4"><dt className="text-gray-600">Received</dt><dd className="font-medium">{dollars(r.paid_cents, true)} {r.paid_at ? <Badge tone="dark">Paid</Badge> : <Badge tone="warn">Owed {dollars(Math.max((r.total_cents ?? r.estimate_cents) - r.paid_cents, 0), true)}</Badge>}</dd></div>
+        <div className="py-1.5 flex justify-between gap-4"><dt className="text-gray-600">Received</dt><dd className="font-medium">{dollars(r.paid_cents, true)} {r.balance_cents > 0 ? <Badge tone="warn">Owed {dollars(r.balance_cents, true)}</Badge> : r.paid_at ? <Badge tone="dark">Paid</Badge> : null}</dd></div>
+        {r.price_credit_cents > 0 && <div className="py-1.5 flex justify-between gap-4"><dt className="text-gray-600">To give back</dt><dd className="font-medium">{dollars(r.price_credit_cents, true)} <Badge tone="gold">The price went down</Badge></dd></div>}
         <div className="py-1.5 flex justify-between gap-4"><dt className="text-gray-600">Check-in details</dt><dd className="font-medium">{r.checkin_open ? 'Open to the guest now' : 'Closed to the guest (opens before check-in for a signed, paid stay)'}</dd></div>
       </dl>
       {r.payments.length > 0 && <ul className="divide-y divide-gray-100 text-sm mb-3">{r.payments.map((p) => <li key={p.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
@@ -100,8 +105,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             <label className="text-sm">How<select name="method" className={input}><option value="etransfer">E-transfer</option><option value="cash">Cash</option><option value="card">Card terminal</option><option value="other">Other</option></select></label></div>
           <label className="text-sm">Note<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Record payment</button></div></form>
         <form action={refund} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><h3 className="font-semibold text-sm">Refund</h3>
-          <label className="text-sm">Amount (up to {dollars(r.paid_cents, true)}{r.status === 'cancelled' ? `; the cancellation rule gives ${dollars(r.cancel.refund_cents, true)}` : ''})<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required className={input} /></label>
-          <label className="text-sm">Reason for the guest<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Send refund</button></div>
+          <label className="text-sm">Amount (up to {dollars(r.paid_cents, true)}{r.status === 'cancelled' ? `; the cancellation rule gives ${dollars(r.cancel.refund_cents, true)}` : ''})<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required defaultValue={r.price_credit_cents > 0 ? (r.price_credit_cents / 100).toFixed(2) : undefined} className={input} /></label>
+          <label className="text-sm">Reason for the guest<input name="note" maxLength={500} defaultValue={r.price_credit_cents > 0 ? 'The price of your stay went down.' : undefined} className={input} /></label><div><button className={btn2}>Send refund</button></div>
           <p className="text-xs text-gray-600">Above the Finance limit a refund waits on <Link href="/staff/approvals" className="underline">Approvals</Link> for an Admin other than you.</p></form></div>}
       {!finance && <p className="text-xs text-gray-600">Recording money, refunds and releasing a hold are Finance actions.</p>}</Card>}
     {mayDo(r.role, 'check_in') && (r.status === 'confirmed' || r.status === 'checked_in') && <Card title={r.status === 'confirmed' ? 'Arrival' : 'Departure'}>
@@ -173,7 +178,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <label className="text-sm">Listing site claim number (optional)<input name="outside_ref" maxLength={120} className={input} /></label>
         <label className="text-sm md:col-span-2">What was damaged and how the amount was worked out (the guest reads it)<textarea name="reason" required minLength={10} maxLength={1000} rows={2} className={input} /></label>
         <div className="md:col-span-4"><button className={btn2}>Draft a claim</button></div></form>}
-      <p className="text-xs text-[var(--text-2)] mt-2">For damage the hold does not cover. Another person in Finance sends it; the guest answers on their stay page; Finance settles it with the payment reference.</p></Card>}
+      <p className="text-xs text-[var(--text-2)] mt-2">For damage the hold does not cover. Another person in Finance sends it; the guest answers on their stay page; the guest can pay it by card there, or Finance settles it with the payment reference.</p></Card>}
     <Card title="Notes (staff only)">
       {r.notes.length > 0 && <ul className="divide-y divide-gray-100 mb-3 text-sm">{r.notes.map((n) => <li key={n.at} className="py-2"><p className="whitespace-pre-line">{n.body}</p><p className="text-xs text-gray-500">{n.author ?? 'Staff'}, {when(n.at)}{n.via === 'hub' ? ', from the hub' : ''}</p></li>)}</ul>}
       <form action={bookingNote} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />

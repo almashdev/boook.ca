@@ -59,6 +59,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `late_check_out_fee` | guest | transactional | The late check-out fee is added to the stay | yes |
 | `guest_id_needed` | guest | transactional | Check-in is near and the guest has not sent their photo ID | yes |
 | `guest_id_refused` | guest | transactional | Staff cannot accept the guest's photo ID | yes |
+| `stay_price_changed` | guest | transactional | Staff change the price or the dates of a signed stay, unless they save it without an email | yes |
 | `stay_moved` | guest | transactional | Staff move a stay to another place (an owner took theirs offline, or a problem at the place) | yes |
 | `owner_application_received` | customer | transactional | Someone applies on the list your property page | yes |
 | `partner_application_received` | customer | transactional | Someone applies on the referral partners page | yes |
