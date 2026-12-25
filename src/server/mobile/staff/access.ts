@@ -25,6 +25,7 @@ export const PAGES: readonly Rule[] = [
   { pattern: '/staff/owners/onboarding', label: 'Owner onboarding', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] }, { pattern: '/staff/owners/listing/[id]', label: 'Property review', roles: ['admin', 'sales', 'operations', 'finance', 'guest_support'] },
   { pattern: '/staff/statements', label: 'Statements', roles: AF }, { pattern: '/staff/statements/[id]', label: 'Statement', roles: AF }, { pattern: '/staff/payouts', label: 'Payouts', roles: AF },
   { pattern: '/staff/expenses', label: 'Expenses', roles: ['admin', 'finance', 'operations'] }, { pattern: '/staff/partners', label: 'Partners', roles: ['admin', 'sales', 'finance'] },
+  { pattern: '/staff/supply', label: 'Local businesses', roles: ['admin', 'sales', 'guest_support', 'operations'] },
   { pattern: '/staff/referrals', label: 'QR referrals', roles: ['admin', 'sales', 'operations'] }, { pattern: '/staff/approvals', label: 'Approvals', roles: A },
   { pattern: '/staff/alerts', label: 'Alerts' }, { pattern: '/staff/activity', label: 'Activity', roles: NOCREW }, { pattern: '/staff/commissions', label: 'Commissions', roles: AF }, { pattern: '/staff/payroll', label: 'Payroll', roles: AF },
   { pattern: '/staff/company', label: 'Company statement', roles: AF }, { pattern: '/staff/pay', label: 'My pay' }, { pattern: '/staff/guide', label: 'Guide' }, { pattern: '/staff/academy', label: 'Academy' }, { pattern: '/staff/academy/[slug]', label: 'Academy section' },

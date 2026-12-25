@@ -76,6 +76,18 @@ sort: 1
 5. **Phone** shows who takes what on the shared line, the situations and quick answers.
 6. Press **Dashboard** on Leads (Sales, Finance and Admins) to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
+## Local businesses {#local}
+> blurb: Listings people post, business pages and their requests.
+
+1. Open **Local businesses**. New listings wait at the top. Check that the listing is real: look at the photos and the website.
+2. Press **Publish**, or write a note and press **Ask for a change**. The owner gets an email either way.
+3. For a car, press **Sent to the car partner** only after you sent it.
+4. When a business calls about its page, search its name. Type the email it gives you and press **Send the page link**. The link lets it manage or remove the page.
+5. **Hide** takes a page off until you press **Show**. **Remove for good** also stops every email to that business.
+6. **Latest requests** shows who is asked now. When nobody could take the dates, you get a To do: help the visitor find another one.
+
+> Tip: Never give a business's private email or phone number to a visitor. The visitor gets the details after the business says yes.
+
 ## Visitors, alerts and problems {#visitors}
 > blurb: Who is on the site, what is new, what broke.
 

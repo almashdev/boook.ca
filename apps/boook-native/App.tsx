@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
-import { NavigationContainer, DefaultTheme, DarkTheme, type LinkingOptions, type NavigatorScreenParams } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme, useNavigationContainerRef, type LinkingOptions, type NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider } from '@almash/kit/native-app/theme';
 import { useTheme, Screen, H1, Button, Skeleton } from './src/ui';
-import { api, getToken, setToken, unlock } from './src/session';
+import { api, getToken, onSignIn, setToken, takeNext, unlock } from './src/session';
 import { refreshAlerts } from './src/push';
 import { SignIn } from './src/screens/SignIn';
 import { ContentHome, ContentPage } from './src/nav/content';
@@ -34,9 +34,13 @@ function AccountTab({ signedOut, navigation }: { signedOut: () => void; navigati
 
 function Main({ signedIn, signedOut, refresh, link }: { signedIn: boolean; signedOut: () => void; refresh: () => void; link: string | null }) {
   const { c } = useTheme();
+  const nav = useNavigationContainerRef<Stack>();
+  // after a sign-in: the page that asked for it
+  const onward = useCallback(() => { const to = signedIn && nav.isReady() ? takeNext() : null; if (to) goto(nav as unknown as Parameters<typeof goto>[0], to); }, [nav, signedIn]);
+  useEffect(onward, [onward]);
   const base = c.bg === BRAND.dark.bg ? DarkTheme : DefaultTheme;
   return (
-    <NavigationContainer linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+    <NavigationContainer ref={nav} onReady={onward} linking={linking} theme={{ ...base, colors: { ...base.colors, primary: c.ink, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <S.Navigator>
         <S.Screen name="Tabs" options={{ headerShown: false }}>{({ navigation }) => (
           <T.Navigator screenOptions={{ tabBarActiveTintColor: c.ink, tabBarLabelStyle: { fontSize: 12 } }}>
@@ -72,7 +76,7 @@ function Root() {
     if (!me.ok && me.code === 'auth') { await setToken(null); return setState('out'); }
     setState('in'); refreshAlerts().catch(() => {});
   }, []);
-  useEffect(() => { Promise.resolve().then(check); }, [check]);
+  useEffect(() => { Promise.resolve().then(check); onSignIn(check); return () => onSignIn(null); }, [check]);
   // coming back to the app asks for Face ID or fingerprint again, when it is on
   useEffect(() => {
     if (state !== 'in') return;

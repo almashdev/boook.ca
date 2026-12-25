@@ -1,0 +1,20 @@
+# Change record: local businesses (REQ-119, 2026-12-24)
+
+| Migration | What | Source |
+|---|---|---|
+| 0120 supply | Tables `supply_business`, `supply_link`, `supply_item`, `supply_photo`, `supply_file_gone`, `supply_request`, `supply_ask`, `supply_hold`; their functions; the staff desk `/staff/supply`; settings `supply_*`; `samples_visible` off | new: no reference row covers it. The reader of the open map data and of a business's own site is the kit's `supply` module |
+| 0121 learn content | guest and staff guide sections | `npm run learn:migration` |
+
+What a person can do: find small stays, boats, jet skis and chauffeurs across Canada at `/find`, ask for dates, and get one answer. A business claims or removes its page by a link sent only to an address on its own web domain or the one it publishes. Anyone posts a listing for free at `/post-a-listing`; staff publish it. A posted car is never public here: its owner agrees that it goes to the car partner for approval.
+
+Rules that hold in the database:
+- One home a listing: price, calendar and requests are only here. The sister site shows it from `/api/public/supply` and sends the visitor to this site. One accepted request closes the days (an exclusion constraint), so nothing is booked twice.
+- One business is asked at a time. No answer in `supply_answer_hours`, or a no: the next nearest one is asked, up to `supply_ask_max`. The visitor's name, email and phone are shown only to the business that said yes.
+- Public reads never carry an address, phone or email. An unclaimed page says that it is made from public facts.
+- Emails to businesses with no account are off (`supply_invites_on`) and need our mailing address (`supply_mail_address`), their own sender (`EMAIL_FROM_LISTINGS`) and `LINK_SIGNING_KEY`. Only a published address with no note against it, with one-click unsubscribe, a daily cap, and a stop by itself after bounces or one complaint. Until then a request to an unclaimed business makes a Sales To do.
+- What staff hide (`blocked`) or a business takes off (`removed`) stays off through every import.
+- A live listing's owner may change it without a new review; a listing that staff sent back returns to review when it is saved.
+
+Phone app: every page above has its own screen (`FlowsListing`, drawn from `/api/m/v1/listings/*`; the staff desk in `StaffScreen`), so a business can claim its page, add photos, block days and answer requests in the app.
+
+The import itself is a server job of the hub repo: it prints counts only.

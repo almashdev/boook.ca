@@ -1,0 +1,24 @@
+import Link from 'next/link';
+import { faq } from '@almash/kit/seo';
+import { ContentPage } from '@/features/site/pages/ContentPage';
+import { JoinForm } from '@/features/supply/forms';
+import { meta } from '@/features/seo/meta';
+
+export const metadata = meta({ title: 'Post Your Stay, Boat, Jet Ski or Car for Free', path: '/post-a-listing',
+  description: 'Rent out a cottage, a boat, a jet ski, a car or your chauffeur service. Posting is free, you set the price and the calendar, and you answer each request.' });
+const QA = [
+  { question: 'What can I post?', answer: 'Small stays such as a cottage, a motel or an inn, boats, jet skis, chauffeur services and cars.' },
+  { question: 'What does it cost?', answer: 'Posting is free, and so is every request you get. The visitor pays you directly.' },
+  { question: 'How do requests work?', answer: 'You get an email for each request and answer yes or no in your account. When you say yes, you get the person\'s name, phone and email. If you do not answer within a day, we ask a similar listing nearby.' },
+  { question: 'What happens with a car?', answer: 'Cars on this site are rented through our partner CarmaCars.ca. You post the car here, you agree that we send it to them, and their team contacts you to approve it.' },
+  { question: 'Where is my listing shown?', answer: 'On boook.ca and on ajar.rent. It stays one listing with one calendar, so the same day cannot be booked twice.' }
+];
+export default function PostPage() {
+  return (
+    <ContentPage path="/post-a-listing" title="Post your listing for free" lead="Rent out a stay, a boat, a jet ski, a car or your chauffeur service. You set the price and the calendar." nodes={[faq(QA)]}>
+      <JoinForm />
+      <p>Do you already have an account? <Link href="/account/listings/new">Sign in and add a listing</Link>. Do you want us to run your property for you? <Link href="/list-your-property">See property management</Link>.</p>
+      {QA.map((q) => <div key={q.question}><h2>{q.question}</h2><p>{q.answer}</p></div>)}
+    </ContentPage>
+  );
+}

@@ -40,5 +40,7 @@
   "/compare": "PageScreen",
   "/compare/[...slug]": "PageScreen",
   "/q/[slug]": "PageScreen",
-  "/link-expired": "PageScreen"
+  "/link-expired": "PageScreen",
+  "/find": "PageScreen",
+  "/find/[...slug]": "PageScreen"
 }

@@ -33,7 +33,8 @@ select test.ok('city off: the listings stay', (select count(*) from app.listing 
 select app.door(test.id('staff:Ada'), 'aal2', 'admin_do', 'city_set', '{"id":"toronto","active":true}');
 select test.ok('city on again: pages return', (select count(*) from app.sitemap_pages() where path like '/rentals/%') >= 4);
 create temp table sig as select app.catalogue_signature() as a;
-select app.door(test.id('staff:Ada'), 'aal2', 'admin_do', 'setting_set', '{"key":"samples_visible","value":false}');
+select app.door(test.id('staff:Ada'), 'aal2', 'admin_do', 'setting_set', '{"key":"samples_visible","value":true}');
 select test.ok('the catalogue signature moves when the catalogue changes', (select a <> app.catalogue_signature() from sig));
+select app.door(test.id('staff:Ada'), 'aal2', 'admin_do', 'setting_set', '{"key":"samples_visible","value":false}');
 select test.eq('samples hidden by the setting', (select count(*) from jsonb_array_elements(app.catalogue()) e where (e ->> 'is_sample')::boolean), 0::bigint);
 update app.setting set value = 'true' where key = 'samples_visible';
