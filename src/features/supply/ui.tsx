@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Card } from '@/server/supply';
+import { Photo } from '@/features/site/Photo';
 import { KINDS, offerWord, placeText, priceText, styleWord, type PublicKind } from './words';
 
 const chip = 'inline-block bg-[#F5F3F0] border border-gray-200 px-2 py-1 text-xs text-[#0A0A0A]';
@@ -9,9 +10,7 @@ export const OfferTags = ({ keys }: { keys: string[] }) => (keys.length ? <ul cl
 export function LocalCard({ c }: { c: Card }) {
   const price = priceText(c.price_cents, c.price_unit), title = c.title === c.business ? c.business : c.title;
   const inside = (<>
-    {c.photo && (
-      // eslint-disable-next-line @next/next/no-img-element -- a stored photo served by our own route, or Ajar's
-      <img src={c.photo} alt={`${title}${c.town ? ` in ${c.town}` : ''}`} loading="lazy" width={640} height={420} className="w-full aspect-[3/2] object-cover" />)}
+    {c.photo && <span className="relative block aspect-[3/2] overflow-hidden"><Photo src={c.photo} plain alt={`${title}${c.town ? ` in ${c.town}` : ''}`} sizes="(max-width: 640px) 100vw, 33vw" /></span>}
     <span className="grid gap-2 p-4">
       <span className="font-semibold text-[#0A0A0A] [overflow-wrap:anywhere]">{title}</span>
       <span className="text-sm text-gray-600">{[title === c.business ? styleWord(c.style) : c.business, placeText(c.town, c.region)].join(' · ')}</span>
