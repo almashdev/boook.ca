@@ -19,6 +19,7 @@ import { sendDatesOpen } from '../saved';
 import { watchFleet } from '../fleet';
 import { claimsDue } from '../claim';
 import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
+import { sendGreetings } from '../greetings';
 import { runNotes } from '../notes';
 import { placeDeposits, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
 
@@ -93,6 +94,7 @@ export const JOBS: readonly Job[] = [
   { name: 'texts-stale', every: 15, run: () => rpc('texts_drop_stale') },
   { name: 'digests', every: 15, run: () => sendDigests() },
   { name: 'birthday-credit', every: 60, run: () => rpc('birthday_credits') },
+  { name: 'greetings', every: 1, run: () => sendGreetings() },   // the holiday greeting of the day (0200)
   { name: 'social-plan', every: 720, run: () => rpc('social_generate', {}) },
   { name: 'staff-mail', every: 1, run: () => sendStaffMail() },
   { name: 'push', every: 1, run: () => sendPush() },

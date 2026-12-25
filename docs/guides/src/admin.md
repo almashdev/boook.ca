@@ -77,6 +77,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 1. **Terms updates**: choose who it is for, the page with the full text, a title and what changed in plain words, then **Publish**. Each person sees it once and confirms with one click; the count shows here.
 2. Charge amounts, the owner split of each kind, the answer days and the hold days are in **Settings** under **Prices, deposits and fees**. Tips and the birthday credit are under **Rewards, games and tips**. The checklist lines that propose a charge and the photo look are under **Turnovers and repairs**.
 3. Photos: every new listing photo is brought to the standard (4:3, levelled, no location data). On a property, **Use the original** keeps the photo as it was taken.
+4. **Rewards**, **Holiday greetings**: on each holiday, guests who agreed to our emails get one greeting with a small code and points. Press **Change the gift** to set the percent, the most it takes off, the days and the points, or to stop all greetings. Press **Edit** on a holiday to change its words, move its day by up to 7 days or leave it out. Nothing goes out until our mailing address is in **Settings**, **Partners and links**.
 
 ## Self-healing {#self-healing}
 > blurb: What the site fixed by itself, and what needs you.

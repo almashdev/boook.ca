@@ -515,6 +515,7 @@ async function main() {
   check('the Rewards page is in the sitemap and the footer', (await (await get('/sitemap.xml')).text()).includes('/rewards') && rwHtml.includes('href="/rewards"'));
   { const r = await asGuest('/account/rewards'); const b = await r.text(); check('the guest sees their rewards', r.status === 200 && b.includes('Your rewards') && b.includes('Member')); }
   { const r = await as('/admin/rewards'); check('Admin Rewards answers 200', r.status === 200 && (await r.text()).includes('Tiers and perks')); }
+  { const r = await as('/admin/rewards?view=holidays'); check('Admin Holiday greetings answers 200', r.status === 200 && (await r.text()).includes('Send a greeting on each holiday')); }
 
   // ---------------------------------------------------------------- R4 "Stuck?" help
   { const r = await as('/api/help'); const j = await r.json() as { settings?: { on?: boolean } }; check('stuck help: a signed-in person gets the settings', r.status === 200 && j.settings?.on === true); }

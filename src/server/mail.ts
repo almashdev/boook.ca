@@ -9,11 +9,14 @@ import { settings } from './public';
 // Every email is rendered in BOOOK's own theme (emails/) and queued in the database outbox; the minute tick sends:
 // Amazon SES only. Nothing is sent from a request. The template code travels with the row, so a staff
 // email to an Admin passes the Admin's gate (0057: at once, the 07:00 daily email, or off).
+export async function renderMail<K extends Code>(code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], unsubscribe: string | null = null) {
+  const s = await settings();
+  return render(code, data, { origin: origin(), contactEmail: s.contact_email, replyPromise: s.reply_promise, unsubscribeUrl: unsubscribe });
+}
 /** `once`: a key for the moment ("offer:<id>:sent"); the same moment is mailed one time however often it is queued.
  *  `unsubscribe`: the person's one-click link, on every marketing email. */
 export async function queueMail<K extends Code>(to: string, code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], once?: string, unsubscribe: string | null = null): Promise<void> {
-  const s = await settings();
-  const m = render(code, data, { origin: origin(), contactEmail: s.contact_email, replyPromise: s.reply_promise, unsubscribeUrl: unsubscribe });
+  const m = await renderMail(code, data, unsubscribe);
   if (once) await rpc('outbox_queue_once', { p_key: `${code}:${once}:${to.toLowerCase()}`, p_to: to, p_subject: m.subject, p_html: m.html, p_text: m.text, p_category: m.category, p_unsubscribe_url: unsubscribe, p_template: code });
   else await rpc('outbox_queue', { p_to: to, p_subject: m.subject, p_html: m.html, p_text: m.text, p_category: m.category, p_unsubscribe_url: unsubscribe, p_template: code });
 }

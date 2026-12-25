@@ -18,6 +18,8 @@ export interface NoticeData { name?: string | null; title: string; body: string;
 export interface PartnerLinks { name?: string | null; portal: string; link: string }
 export interface ChatMail { name?: string | null; body?: string; page?: string | null; lines?: Array<[string, string]> }
 export interface DatesOpenMail { listing: string; location: string; checkIn: string; checkOut: string; url: string; stopUrl: string }
+/** A holiday greeting (REQ-132): the words of the kit's greetingWords and our mailing address. */
+export interface GreetingMail { subject: string; hello: string; message: string; points: string | null; code: { code: string; saves: string; until: string } | null; address: string }
 export interface StaffNote { title: string; line: string; url: string }
 export interface AdminDigestData { name?: string | null; items: Array<{ line: string; more: number }>; count: number; url: string }
 /** One person's day (0148): each part has a title, its count and up to five lines. */
@@ -231,6 +233,11 @@ export const TEMPLATES = {
     heading: 'You can finish it in a minute', lines: [`You started a form on our website (${d.form.charAt(0).toLowerCase() + d.form.slice(1)}) and it has not reached us as a request yet. The button opens the same page.`,
       'Would you rather have a person help you? Reply to this email. This is the only email we send about it.'],
     button: go(d, c, 'Finish my request'), why: 'You are getting this one email because you typed your address into a form on boook.ca.' } })) as Builder<{ form: string; url: string }>,
+  holiday_greeting: ((d, c) => ({ subject: d.subject, category: 'marketing', block: {
+    heading: d.subject, lines: [d.hello, d.message, ...(d.points ? [`Our gift to you: ${d.points} in BOOOK Rewards. They are in your account now.`] : []),
+      ...(d.code ? [`${d.points ? 'There is also' : 'Our gift to you:'} a code for your next stay with us. Write it in the message of your request and we take it off the nights.`] : [])],
+    facts: d.code ? [['Your code', d.code.code], ['What it gives', `${d.code.saves}, once, not with another discount`], ['Send your request by', d.code.until]] : undefined,
+    button: { label: d.code ? 'Find a place to stay' : 'Visit boook.ca', href: `${c.origin}${d.code ? '/book' : '/'}` }, why: `You are getting this email because you agreed to emails from BOOOK. BOOOK, ${d.address}.` } })) as Builder<GreetingMail>,
   staff_note: ((d, c) => ({ subject: d.title, category: 'staff', block: { heading: d.title, lines: [d.line], button: { label: 'Open it', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffNote>,
   staff_stay_request_new: ((d, c) => ({ subject: `New stay request ${d.number ?? ''}`.trim(), category: 'staff', block: {
     heading: 'New stay request', lines: ['A guest asked for dates. Open it to check the calendar and answer.'],

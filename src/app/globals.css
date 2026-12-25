@@ -8,6 +8,7 @@
 @import '@almash/kit/site-menu/site-menu.css';
 @import '@almash/kit/browse/browse.css';
 @import '@almash/kit/leads/leads.css';
+@import '@almash/kit/greetings/greetings.css';
 @import '@almash/kit/ui/button-motion.css';
 @import '@almash/kit/ui/float.css';
 @import '@almash/kit/seo-viz/viz.css';
@@ -320,6 +321,10 @@ body:has(.ckbar) .bk-bar { display: none; }
 .portal-main .akag :is(button, input:not([type=hidden]), select, textarea), .akag-note { border-radius: 0; }
 .portal-main .akag :is(button, summary) { min-height: 44px; }
 .portal-main .akag :is(h2, h3) { font-weight: 700; }
+/* the holiday greetings (REQ-132, kit greetings/greetings.css): BOOOK's buttons and square corners */
+.portal-main .hgr h2 { font-weight: 700; font-size: 1.125rem; }
+.portal-main .hgr__edit :is(input:not([type=checkbox]), textarea) { border-radius: 0; }
+.portal-main .hgr__edit .btn { border-radius: 0; padding: 0.5rem 1.25rem; background: var(--black); color: var(--white); font-weight: 500; font-size: 0.875rem; }
 /* the pop-up button is gold: black words on it read well */
 .aknew .aknew__ok { color: var(--black); }
 

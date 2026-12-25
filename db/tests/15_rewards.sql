@@ -95,3 +95,42 @@ select test.eq('never two in a year', (select count(*) from app.reward_code wher
 update app.setting set value = jsonb_set(value, '{on}', 'false') where key = 'rewards';
 select test.throws('a paused programme keeps points but makes no code', $$select app.account_rewards_redeem((select t from s), 500)$$, 'paused');
 update app.setting set value = jsonb_set(value, '{on}', 'true') where key = 'rewards';
+
+-- holiday greetings (0200, REQ-132): the code is capped, once a person and never added; the points move no tier and keep nothing alive
+create temp table h as select pg_temp.req('holly.guest@example.test', 60, 2) as one, pg_temp.req('holly.guest@example.test', 90, 2) as two, pg_temp.req('noel.guest@example.test', 100, 20) as long;
+create temp table hc as select customer_id as id from app.booking where id = (select one from h);
+create function pg_temp.offer(v uuid, p jsonb) returns integer language plpgsql as $$
+declare r jsonb := pg_temp.door('Rae', 'staff_do', 'offer_send', p || jsonb_build_object('id', v));
+begin return (select (quote ->> 'company_funded_cents')::integer from app.offer where id = (r ->> 'offer_id')::uuid); end $$;
+select test.ok('a holiday code is made once', app.greeting_code('CANADADAYGIFT99', 'Canada Day greeting', 500, 5000, now() - interval '1 hour', now() + interval '14 days') and not app.greeting_code('CANADADAYGIFT99', 'Again', 2000, 50000, now(), now() + interval '1 day'));
+select test.throws('a holiday code is never added to a discount', format($$select pg_temp.offer(%L, '{"code": "CANADADAYGIFT99", "discount": "10"}')$$, (select one from h)), 'never added');
+select test.eq('it takes its percent of the nights, and we pay for it', pg_temp.offer((select one from h), '{"code": "canadadaygift99"}'), 2000);
+select test.eq('a new offer on the same stay keeps it', pg_temp.offer((select one from h), '{"code": "CANADADAYGIFT99"}'), 2000);
+select test.throws('once a person: not on another stay', format($$select pg_temp.offer(%L, '{"code": "CANADADAYGIFT99"}')$$, (select two from h)), 'already used');
+select test.eq('never more than its cap', pg_temp.offer((select long from h), '{"code": "CANADADAYGIFT99"}'), 5000);
+select test.throws('never added to a birthday or holiday saving of a tier', format($$select pg_temp.offer(%L, '{"code": "CANADADAYGIFT99"}')$$, (select pg_temp.req('rhea.rewards@example.test', 149, 3))), 'never added');
+update app.holiday_code set starts_at = now() - interval '30 days', ends_at = now() - interval '1 day';
+select test.throws('a request after its last day gets nothing', format($$select pg_temp.offer(%L, '{"code": "CANADADAYGIFT99"}')$$, pg_temp.req('late.guest@example.test', 130, 2)), 'has ended');
+
+select test.eq('a greeting adds its points once', app.greeting_points('holly.guest@example.test', 1000, 'greeting:test:1', 'Canada Day: a gift') + app.greeting_points('holly.guest@example.test', 1000, 'greeting:test:1', 'Canada Day: a gift'), 1000);
+select test.eq('they are there to use', app.rewards_balance((select id from hc)), 1000);
+select test.eq('they move no tier', (app.rewards_tier_of((select id from hc))).code, 'member');
+insert into app.reward_ledger (customer_id, kind, points, label, created_at) values ((select id from hc), 'earn', 300, 'An old stay', now() - interval '13 months');
+select app.tick_rewards(); select app.tick_rewards();
+select test.eq('a gift keeps no old points alive, and stays itself', app.rewards_balance((select id from hc)), 1000);
+update app.reward_ledger set created_at = now() - interval '12 months 10 days' where customer_id = (select id from hc) and kind = 'gift';
+select app.tick_rewards(); select app.tick_rewards();
+select test.eq('a gift ends by itself after the same months', app.rewards_balance((select id from hc)), 0);
+
+-- who is greeted, and nothing without our mailing address
+insert into app.contact_consent (email, brand_id, channel, status, basis) select e || '@example.test', 'boook', 'email', 'granted', 'express' from unnest(array['holly.guest', 'noel.guest', 'late.guest', 'other.guest']) e;
+insert into app.contact_consent (email, brand_id, channel, status, basis) values ('noel.guest@example.test', 'boook', 'email', 'withdrawn', 'express');
+insert into app.stay_issue (booking_id, category, body) select id, 'other', 'The heating is off.' from app.booking where customer_id = (select id from app.customer where email = 'late.guest@example.test');
+update app.booking set status = 'accepted', signed_at = now(), total_cents = 40000 where customer_id = (select id from app.customer where email = 'other.guest@example.test');
+select test.ok('without our mailing address the job gets no go', app.greeting_ready() ->> 'address' is null);
+select test.ok('greetings are on here', (select enabled from app.greeting_settings));
+select app.greeting_open('2030-07-01 15:00-04');
+select test.eq('greeted: who agreed, and not who left, owes money or has an open problem', (select string_agg(email, ',') from app.greeting_send where email like '%.guest@example.test'), 'holly.guest@example.test');
+select test.ok('the greeting carries its code and points', (select r -> 'offer' ->> 'code' = 'CANADADAYGIFT30' and (r ->> 'points')::integer = 100 from jsonb_array_elements(app.greeting_next(200, '2030-07-01 15:01-04')) r where r ->> 'email' = 'holly.guest@example.test'));
+select test.throws('only an Admin changes the greetings', $$select pg_temp.door('Rae', 'admin_do', 'greeting_save', '{"points": 1000}')$$, 'administrators');
+select test.throws('a limit is said in plain words', $$select pg_temp.door('Ari', 'admin_do', 'greeting_save', '{"discount_bps": 9000}')$$, 'outside its limits');

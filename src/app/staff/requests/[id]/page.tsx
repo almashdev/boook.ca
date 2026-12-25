@@ -71,7 +71,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       <form action={offerSend} className="grid md:grid-cols-4 gap-3 max-w-3xl items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">Discount (dollars)<input name="discount" type="number" inputMode="decimal" min="0" step="0.01" className={input} /></label>
         <label className="text-sm">Discount reason<input name="discount_label" maxLength={60} className={input} /></label>
-        <label className="text-sm">Prize or rewards code<input name="code" placeholder="BOOOK-XXXXXX or RW-XXXXXX" className={input} /></label>
+        <label className="text-sm">Prize or rewards code<input name="code" placeholder="BOOOK-XXXXXX, RW-XXXXXX or a holiday code" className={input} /></label>
         <label className="text-sm">Open for (hours)<input name="hours" type="number" inputMode="numeric" min="1" max="720" placeholder="48" className={input} /></label>
         <label className="text-sm md:col-span-4">Message to the guest (optional)<textarea name="message" data-guide="offer-message" rows={2} maxLength={4000} className={input} /></label>
         <div className="md:col-span-4"><button className={btn} data-guide="offer-send">Send the offer</button></div></form>
