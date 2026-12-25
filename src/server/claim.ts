@@ -1,9 +1,9 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { after } from 'next/server';
-import type { ClaimMail, ClaimState, ClaimView } from '@almash/kit/claim';
+import { claimWords, type ClaimMail, type ClaimState, type ClaimView } from '@almash/kit/claim';
 import { rpc } from '@/lib/db/repo';
-import { removeFiles, saveUpload } from './files';
+import { removeFiles, saveUpload, UploadProblem } from './files';
 import { queueMail } from './mail';
 
 // A business takes over its page (platform REQ-112, kit claim). The database decides who may (0182). The steps have their own
@@ -38,9 +38,10 @@ export async function startClaim(p: { slug: string; email: string; name?: string
 export async function saveClaimDoc(key: string, file: File): Promise<void> {
   if (!KEY.test(key) || !(await rpc<string | null>('biz_claim_key', { p_key: key }))) return;
   const f = await saveUpload(file, 'claim', true);
-  const r = await rpc<{ ok: boolean; drop?: string | null }>('biz_claim_doc', { p: { key, doc: { key: f.key, type: f.content_type, bytes: f.bytes } } }).catch(() => ({ ok: false, drop: null }));
+  const r = await rpc<{ ok: boolean; drop?: string | null; full?: boolean }>('biz_claim_doc', { p: { key, doc: { key: f.key, type: f.content_type, bytes: f.bytes } } }).catch(() => ({ ok: false, drop: null, full: false }));
   const old = r.ok ? r.drop : f.key;
   if (old) await removeFiles([old]);
+  if (r.full) throw new UploadProblem(claimWords('BOOOK').docFull);
 }
 /** The job: reminders of unfinished claims, and documents past their 30 days. */
 export async function claimsDue(): Promise<void> {

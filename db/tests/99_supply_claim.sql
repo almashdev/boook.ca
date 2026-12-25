@@ -13,8 +13,8 @@ end $$;
 create function pg_temp.shop(p text, p_site text, p_shown text) returns void language plpgsql as $$
 declare b uuid;
 begin
-  insert into app.supply_business (source, source_id, slug, name, kinds, region, town, town_slug, website, contact_phone, contact_email, email_url, email_seen_at, site_state, site_checked_at, site_photos, site_photos_url)
-    values ('overture', 'claim-' || p, 'claim-' || p, 'Pine Boats', '{boat}', 'NU', 'Claimville', 'claimville', p_site, '+15555550100', p_shown, case when p_shown is not null then p_site || 'contact' end, now(), 'ok', now(), array[p_site || '1.jpg'], p_site) returning id into b;
+  insert into app.supply_business (source, source_id, slug, name, kinds, region, town, town_slug, website, contact_phone, contact_email, email_sure, email_url, email_seen_at, site_state, site_checked_at, site_photos, site_photos_url)
+    values ('overture', 'claim-' || p, 'claim-' || p, 'Pine Boats', '{boat}', 'NU', 'Claimville', 'claimville', p_site, '+15555550100', p_shown, p_shown, case when p_shown is not null then p_site || 'contact' end, now(), 'ok', now(), array[p_site || '1.jpg'], p_site) returning id into b;
   insert into app.supply_item (business_id, kind, title, price_cents, price_unit, single) values (b, 'boat', 'Pontoon', 9900, 'hour', true);
 end $$;
 select pg_temp.shop('pine', 'https://pine-claim.example.test/', 'pine.boats@gmail.com'), pg_temp.shop('oak', 'https://oak-claim.example.test/', null), pg_temp.shop('elm', 'https://elm-claim.example.test/', null), pg_temp.shop('fir', 'https://fir-claim.example.test/', null), pg_temp.shop('ash', 'https://ash-claim.example.test/', 'hello@ash-claim.example.test');
@@ -42,6 +42,18 @@ select test.eq('and the import does not take it in', (select string_agg(coalesce
 select app.supply_registry_import(jsonb_build_object('release', 'claim-1', 'rows', jsonb_build_array(jsonb_build_object('id', 'claim-reg', 'name', 'Sample Registry Inn', 'kind', 'stay', 'style', 'motel', 'region', 'NU', 'town', 'Claimville', 'lat', 64, 'lng', -94, 'listed', true, 'website', 'https://cove.example.test/'))));
 select app.supply_registry_import(jsonb_build_object('release', 'claim-2', 'rows', jsonb_build_array(jsonb_build_object('id', 'claim-reg', 'name', 'Sample Registry Inn', 'kind', 'stay', 'style', 'motel', 'region', 'NU', 'town', 'Claimville', 'lat', 64, 'lng', -94, 'listed', true, 'website', 'https://cove.example.test:x@evil.example.test/'))));
 select test.ok('the import of the registry neither, and there too another website is one that changed', (select website is null and not site_first from app.supply_business where registry_id = 'claim-reg'));
+-- a visitor's comment on the website of the business, and a page on somebody else's website
+select pg_temp.shop('sap', 'https://sap-claim.example.test/', null), pg_temp.shop('port', 'https://portal-claim.example.test/pine', 'port.boats@gmail.com');
+create function pg_temp.read(p_sure text) returns text language plpgsql as $$ begin
+  perform app.supply_site_result(jsonb_build_array(jsonb_build_object('id', pg_temp.id('sap'), 'state', 'ok', 'email', 'sap.boats@gmail.com', 'emailUrl', 'https://sap-claim.example.test/', 'offers', '[]'::jsonb, 'reader', 4) || coalesce(p_sure::jsonb, '{}')));
+  return coalesce(app.biz_claim_auto(pg_temp.id('sap'), 'sap.boats@gmail.com'), 'a person'); end $$;
+select test.eq('an address at a mail provider proves it only when the reader is sure that no visitor wrote it', pg_temp.read('{"email_sure": false}') || ', ' || pg_temp.read('{"email_sure": true}') || ', ' || pg_temp.read(null), 'a person, site_email, a person');
+select test.ok('a page on somebody else''s website proves what stands on it', app.biz_claim_auto(pg_temp.id('port'), 'port.boats@gmail.com') is null);
+update app.supply_business set email_url = 'https://portal-claim.example.test/pine' where id = pg_temp.id('port');
+select test.eq('only that page', app.biz_claim_auto(pg_temp.id('port'), 'port.boats@gmail.com'), 'site_email');
+-- a website that an import cut to its front page before: the next one brings the whole address, and a person looks
+select app.supply_import(jsonb_build_object('release', '2026-12-16.0 2026-12-25T10:00', 'rows', jsonb_build_array(jsonb_build_object('id', 'claim-cut', 'name', 'Sample cut', 'kinds', '["boat"]'::jsonb, 'style', 'motel', 'region', 'NU', 'town', 'Claimville', 'lat', 62.2, 'lng', -92.2, 'listed', true, 'website', u)))) from unnest(array['https://cut.example.test/', 'https://cut.example.test/?shop=5']) u;
+select test.ok('the whole address of a page is another website than its front page', (select website = 'https://cut.example.test/?shop=5' and not site_first from app.supply_business where source_id = 'claim-cut'));
 update app.supply_business set site_state = 'down' where id = pg_temp.id('fir');
 select test.ok('nor does a website we could not read', pg_temp.start('fir', 'pat@fir-claim.example.test') -> 'send' = 'null');
 update app.supply_business set site_state = 'ok' where id = pg_temp.id('fir');
@@ -97,9 +109,14 @@ select pg_temp.start('fir', 'kim@gmail.com') ->> 'key' as k1 \gset
 select test.eq('a key that is not ours stores nothing', app.biz_claim_doc('{"key": "nope", "doc": {"key": "claim/x.pdf"}}') ->> 'ok', 'false');
 select app.biz_claim_doc(jsonb_build_object('key', :'k1', 'doc', '{"key": "claim/x.pdf", "type": "application/pdf", "bytes": 10}'::jsonb));
 select id as c2 from app.biz_claim where business_id = pg_temp.id('fir') and email = 'kim@gmail.com' \gset
-select test.throws('Guest support cannot open it', format($$select app.door(%L, 'aal2', 'staff_read', 'file', '{"id": "%s"}')$$, :'sup', :'c2'), 'does not allow');
-select test.eq('Sales can', app.door(:'sal', 'aal2', 'staff_read', 'file', jsonb_build_object('id', :'c2')) ->> 'key', 'claim/x.pdf');
-select test.ok('and it is written down', exists (select 1 from app.audit_log where action = 'supply_claim.view_document' and subject = :'c2'));
+create function pg_temp.docs() returns jsonb language sql as $$ select x -> 'docs' from jsonb_array_elements(app.biz_claim_list(200)) x where x ->> 'email' = 'kim@gmail.com' $$;
+select pg_temp.docs() #>> '{0,id}' as f1 \gset
+select test.throws('Guest support cannot open it', format($$select app.door(%L, 'aal2', 'staff_read', 'file', '{"id": "%s"}')$$, :'sup', :'f1'), 'does not allow');
+select test.eq('Sales can', app.door(:'sal', 'aal2', 'staff_read', 'file', jsonb_build_object('id', :'f1')) ->> 'key', 'claim/x.pdf');
+select test.ok('and it is written down', exists (select 1 from app.audit_log where action = 'supply_claim.view_document' and subject = :'f1'));
+-- anybody who types the address gets a key: another person's document never replaces this one
+select app.biz_claim_doc(jsonb_build_object('key', pg_temp.start('fir', 'kim@gmail.com') ->> 'key', 'doc', '{"key": "claim/other.pdf", "type": "application/pdf"}'::jsonb)) as o1 \gset
+select test.eq('two people with one address: both documents stay', (:'o1'::jsonb ->> 'drop') is null and jsonb_array_length(pg_temp.docs()) = 2 and app.biz_claim_doc_of(:'f1') ->> 'key' = 'claim/x.pdf', true);
 select app.door(:'sal', 'aal2', 'staff_do', 'supply_claim_do', jsonb_build_object('id', :'c2', 'do', 'document', 'note', 'Business licence with the same name and street')) #>> '{send,token}' as t2 \gset
 select test.ok('checked: the link goes out, with that proof', length(:'t2') = 64 and (select proof = 'document' and proof_by = :'sal' from app.biz_claim where id = :'c2'));
 -- the choices of the email work with this link too
@@ -111,6 +128,7 @@ select test.eq('and its link says so', app.supply_claim_view(:'t2'), null::jsonb
 
 -- staff on the phone with the business
 select app.door(:'sal', 'aal2', 'staff_do', 'supply_business', jsonb_build_object('id', pg_temp.id('elm'), 'do', 'link', 'email', 'lee@gmail.com', 'note', 'Lee answered at the number on the website')) as l1 \gset
+select test.ok('the staff screen has no link in the answer, only the email has', not :'l1'::jsonb ? 'token');
 select test.ok('the link they send is a claim with that call as its proof', :'l1'::jsonb #>> '{send,email}' = 'lee@gmail.com' and (select proof = 'call' and via = 'team' and proof_note like 'Lee%' from app.biz_claim where business_id = pg_temp.id('elm') and email = 'lee@gmail.com'));
 select test.throws('the site of before this release does not call that link ended', format($$select app.supply_claim_use(%L)$$, :'l1'::jsonb #>> '{send,token}'), 'it still works');
 select test.ok('and it opens the account', length(pg_temp.finish(pg_temp.enter(:'l1'::jsonb #>> '{send,token}')) ->> 'session') = 64);
@@ -142,4 +160,4 @@ select test.ok('deleted: no name and no address stay on the claim, and the page 
   and (select status = 'listed' and customer_id is null and name = 'Pine Boats' and contact_phone = '+15555550100' from app.supply_business where id = pg_temp.id('pine')));
 select app.door(:'adm', 'aal2', 'staff_do', 'supply_claim_do', jsonb_build_object('id', :'c9', 'do', 'undo', 'note', 'It was wrong after all'));
 select test.ok('and the claim can still be marked as wrong', (select status = 'undone' from app.biz_claim where id = :'c9'));
-select test.ok('the server role reads the tables of it only through the functions, and a browser neither', not has_table_privilege('service_role', 'app.biz_claim', 'select') and not has_table_privilege('service_role', 'app.biz_claim_link', 'select') and not has_function_privilege('authenticated', 'app.biz_claim_attach(uuid)', 'execute') and not has_function_privilege('anon', 'app.supply_claim_save(jsonb)', 'execute'));
+select test.ok('the server role reads the tables of it only through the functions, and a browser neither', not has_table_privilege('service_role', 'app.biz_claim', 'select') and not has_table_privilege('service_role', 'app.biz_claim_link', 'select') and not has_table_privilege('service_role', 'app.biz_claim_file', 'select') and not has_function_privilege('authenticated', 'app.biz_claim_attach(uuid)', 'execute') and not has_function_privilege('anon', 'app.supply_claim_save(jsonb)', 'execute'));

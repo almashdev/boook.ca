@@ -23,13 +23,15 @@ alter table app.supply_business add column site_first boolean not null default t
 create function app.supply_site_moved() returns trigger language plpgsql set search_path = app, pg_temp as $$ begin if app.biz_claim_moved(old.website, new.website) then new.site_first := false; end if; return new; end $$;
 
 -- ---------------------------------------------------------------- 1. Boook's side of the kit's claim
-create type app.biz_claim_biz as (id uuid, name text, slug text, place text, website text, site_ok boolean, site_moved boolean, site_own boolean, published_email text, published_url text, state text);
+-- the address of which the reader is sure that the business wrote it on its website itself, no visitor (kit supply/site-read mailboxes)
+alter table app.supply_business add column email_sure text;
+create type app.biz_claim_biz as (id uuid, name text, slug text, place text, website text, site_ok boolean, site_moved boolean, site_own boolean, published_email text, published_url text, published_sure boolean, state text);
 create function app.biz_claim_biz(p_id uuid) returns app.biz_claim_biz language sql stable security definer set search_path = app, pg_temp as $$
   select row(b.id, b.name, b.slug, concat_ws(', ', b.town, b.region), b.website,
       coalesce(b.site_state = 'ok', false), not b.site_first,
       -- a web address that several businesses share (a chain, a web host) proves nothing about this one
       app.biz_claim_host(b.website) is not null and not exists (select 1 from app.supply_business o where o.id <> b.id and app.biz_claim_host(o.website) = app.biz_claim_host(b.website)),
-      case when b.email_url is not null then b.contact_email end, b.email_url,
+      case when b.email_url is not null then b.contact_email end, b.email_url, b.email_sure = lower(b.contact_email),
       case when b.customer_id is not null then 'claimed' when b.status in ('removed', 'blocked') or b.source = 'ajar' then 'gone' else 'open' end)::app.biz_claim_biz
     from app.supply_business b where b.id = p_id $$;
 create function app.biz_claim_id(p_slug text) returns uuid language sql stable security definer set search_path = app, pg_temp as $$ select id from app.supply_business where slug = p_slug $$;
@@ -131,12 +133,15 @@ end $$;
 -- The brand writes BEFORE this file, over its own tables, after `set local check_function_bodies = off;` (tests/fixtures/claim-brand.sql is a
 -- whole example):
 --   create type app.biz_claim_biz as (id uuid, name text, slug text, place text, website text, site_ok boolean, site_moved boolean,
---     site_own boolean, published_email text, published_url text, state text)
+--     site_own boolean, published_email text, published_url text, published_sure boolean, state text)
 --       site_ok: we read this website ourselves;
 --       site_moved: it is not the website we first listed the business with (app.biz_claim_moved on every change, also years ago), or
 --       we cannot tell. Open map data can be edited by anyone, and whoever changed it also controls what the new site shows, so
 --       nothing on that site is a proof: a person looks;
---       site_own: no other business has the same website; published_*: the address the website shows, and the page it stands on;
+--       site_own: no other business has the same website, listed or not; published_*: the address the website shows, and the page it
+--       stands on. Read for this business alone: never one found for another business on the same host;
+--       published_sure: the reader is sure that the business wrote it there itself, and no visitor did (supply/site-read mailboxes). Keep
+--       the address it was sure of, not a yes or no, so that another address never inherits it;
 --       state: open (anyone may claim it), claimed, or gone (removed, hidden, not ours to give)
 --   app.biz_claim_biz(p_id uuid) returns app.biz_claim_biz        app.biz_claim_id(p_slug text) returns uuid
 --   app.biz_claim_opt(p_key text) returns text       settings: on (true or false), days ('2,5,10'), end_days (30), link_days (2), team_link_days (7)
@@ -183,8 +188,6 @@ create table app.biz_claim (
   terms_version integer references app.biz_claim_terms (version),
   terms_name    text check (length(terms_name) <= 80),
   terms_at      timestamptz,
-  doc           jsonb,
-  doc_at        timestamptz,
   account_id    uuid,
   before        jsonb,
   remind_from   timestamptz not null default now(),
@@ -218,10 +221,21 @@ create table app.biz_claim_link (
   created_at timestamptz not null default now()
 );
 create index biz_claim_link_claim on app.biz_claim_link (claim_id);
+-- the documents of a claim. Anybody who types the address of a claim gets a key for it, so a key replaces only what came with that
+-- same key, and staff see all of them
+create table app.biz_claim_file (
+  id         uuid primary key default gen_random_uuid(),
+  claim_id   uuid not null references app.biz_claim (id) on delete cascade,
+  key_hash   text not null,
+  file       jsonb not null,
+  created_at timestamptz not null default now(),
+  unique (claim_id, key_hash)
+);
 alter table app.biz_claim enable row level security;
 alter table app.biz_claim_link enable row level security;
+alter table app.biz_claim_file enable row level security;
 alter table app.biz_claim_terms enable row level security;
-revoke all on app.biz_claim, app.biz_claim_link, app.biz_claim_terms from public, anon, authenticated;
+revoke all on app.biz_claim, app.biz_claim_link, app.biz_claim_file, app.biz_claim_terms from public, anon, authenticated;
 
 -- ------------------------------------------------------------------ the proof rules
 -- the host of a website, or null when a browser could read the address in another way than we do: a name or password before an @,
@@ -232,6 +246,11 @@ create function app.biz_claim_host(p text) returns text language sql immutable s
 -- what comes after the host, without the last slash: empty for a website that is a whole domain
 create function app.biz_claim_path(p text) returns text language sql immutable set search_path = app, pg_temp as $$
   select coalesce(regexp_replace(regexp_replace(btrim(p), '^(?:[a-zA-Z]+://)?[^/?#]*', ''), '/$', ''), '') $$;
+-- does this page belong to that website? A website that is one page of somebody else's (a shop at a booking service) is only that page
+-- and what is below it: the rest of the host is about others. A front page by its file name counts as its folder.
+create function app.biz_claim_within(p_page text, p_site text) returns boolean language sql immutable set search_path = app, pg_temp as $$
+  select coalesce(app.biz_claim_host(p_page) = app.biz_claim_host(p_site) and case when app.biz_claim_path(p_site) ~ '[?#]' then app.biz_claim_path(p_page) = app.biz_claim_path(p_site)
+    else starts_with(regexp_replace(app.biz_claim_path(p_page), '[?#].*$', '') || '/', regexp_replace(app.biz_claim_path(p_site), '/(index|default|home)\.[a-z]{2,5}$', '', 'i') || '/') end, false) $$;
 -- another website than before: another host, another page of one, or one we cannot read. A brand keeps this for good.
 create function app.biz_claim_moved(p_old text, p_new text) returns boolean language sql immutable set search_path = app, pg_temp as $$
   select p_old is distinct from p_new and (app.biz_claim_host(p_new) is null or app.biz_claim_host(p_new) is distinct from app.biz_claim_host(p_old)
@@ -239,19 +258,24 @@ create function app.biz_claim_moved(p_old text, p_new text) returns boolean lang
 -- mail and internet providers, hosts where anyone can have a page, schools, and name endings such as co.uk: an address there says
 -- nothing about one business
 create function app.biz_claim_shared(p_host text) returns boolean language sql immutable set search_path = app, pg_temp as $$
-  select p_host ~ '^((.*\.)?(yahoo|ymail|rocketmail|hotmail|outlook|live|msn|windowslive|aol|gmx|yandex|googlemail|gmail|google|zoho|proton|protonmail|bigpond|craigslist|facebook|airbnb|booking|tripadvisor|yelp|ebay|etsy|amazon|kijiji|wix|webnode|jimdo|strikingly|eventbrite)\.([a-z]{2,4}|com?\.[a-z]{2})|(com?|net|org|gov|gouv|edu|ac|sch|ltd|plc|me|or|ne|go|gc|id|asn|nom|biz|info|web)\.[a-z]{2}|(ab|bc|mb|nb|nf|nl|ns|nt|nu|on|pe|qc|sk|yk)\.ca|(.*\.)?(edu|ac)(\.[a-z]{2})?)$'
+  select p_host ~ '^(.*\.)?(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|mac|aol|protonmail|proton|bell|sympatico|rogers|shaw|telus|telusplanet|cogeco|videotron|eastlink|sasktel|mts|mymts|xplornet|xplore|tbaytel|vianet|persona|nfld|nl\.rogers|pei\.sympatico|ns\.sympatico|globetrotter|oricom|northwestel|bellnet|bellaliant|execulink|ontera|sogetel|cgocable|kos|nexicom|wightman|hurontel|bmts|tnt21|gbtel|muskoka|citywest|uniserve|island)(\.net)?\.(com|ca|net|org|qc\.ca|on\.ca)$'   -- the same list as MAIL_PROVIDERS in supply/site-read.ts (a test compares them)
+   or p_host ~ '^((.*\.)?(yahoo|ymail|rocketmail|hotmail|outlook|live|msn|windowslive|aol|gmx|yandex|googlemail|gmail|google|zoho|proton|protonmail|bigpond|craigslist|facebook|airbnb|booking|tripadvisor|yelp|ebay|etsy|amazon|kijiji|wix|webnode|jimdo|strikingly|eventbrite)\.([a-z]{2,4}|com?\.[a-z]{2})|(com?|net|org|gov|gouv|edu|ac|sch|ltd|plc|me|or|ne|go|gc|id|asn|nom|biz|info|web)\.[a-z]{2}|(ab|bc|mb|nb|nf|nl|ns|nt|nu|on|pe|qc|sk|yk)\.ca|(.*\.)?(edu|ac)(\.[a-z]{2})?)$'
    or exists (select 1 from unnest(array['orange.fr', 'web.de', 't-online.de', 'libero.it', 'virgilio.it', 'tiscali.it', 'tiscali.co.uk', 'virginmedia.com', 'virgin.net', 'terra.com.br', 'uol.com.br', 'aim.com', 'passport.com', 'fastmail.com', 'fastmail.fm', 'hey.com', 'icloud.com', 'me.com', 'mac.com', 'mail.com', 'email.com', 'usa.com', 'inbox.com', 'hushmail.com', 'lycos.com', 'tutanota.com', 'tuta.io', 'tuta.com', 'pm.me', 'mail.ru', 'bk.ru', 'list.ru', 'inbox.ru', 'rambler.ru', 'qq.com', 'foxmail.com', '163.com', '126.com', 'yeah.net', 'sina.com', 'sohu.com', 'naver.com', 'daum.net', 'hanmail.net', 'rediffmail.com', 'seznam.cz', 'wp.pl', 'o2.pl', 'onet.pl', 'interia.pl', 'free.fr', 'laposte.net', 'sfr.fr', 'wanadoo.fr', 'neuf.fr', 'bbox.fr', 'freenet.de', 'arcor.de', 'btinternet.com', 'sky.com', 'talktalk.net', 'ntlworld.com', 'optusnet.com.au', 'xtra.co.nz',
     'rogers.com', 'bell.net', 'bellnet.ca', 'sympatico.ca', 'shaw.ca', 'telus.net', 'telusplanet.net', 'cogeco.ca', 'cogeco.net', 'videotron.ca', 'videotron.qc.ca', 'eastlink.ca', 'ns.sympatico.ca', 'accesswave.ca', 'bellaliant.net', 'aliant.net', 'sasktel.net', 'mts.net', 'mymts.net', 'teksavvy.com', 'primus.ca', 'distributel.net', 'execulink.com', 'nexicom.net', 'xplornet.com', 'xplornet.ca', 'tbaytel.net', 'ontera.net', 'vianet.ca', 'persona.ca', 'look.ca', 'magma.ca', 'golden.net', 'hurontel.on.ca', 'wightman.ca', 'kos.net', 'cyberbeach.net', 'northwestel.net', 'nwtel.ca', 'novuscom.net', 'uniserve.com', 'start.ca', 'ebox.net', 'b2b2c.ca', 'sogetel.net', 'telwest.net', 'oricom.ca', 'globetrotter.net', 'cgocable.ca', 'cablerocket.com', 'netscape.net', 'comcast.net', 'xfinity.com', 'att.net', 'sbcglobal.net', 'bellsouth.net', 'verizon.net', 'cox.net', 'charter.net', 'spectrum.net', 'roadrunner.com', 'twc.com', 'earthlink.net', 'optonline.net', 'frontier.com', 'frontiernet.net', 'windstream.net', 'centurylink.net', 'centurytel.net', 'juno.com', 'netzero.net',
     'fb.com', 'fb.me', 'instagram.com', 'threads.net', 'tiktok.com', 'x.com', 'twitter.com', 'linkedin.com', 'youtube.com', 'pinterest.com', 'goo.gl', 'bit.ly', 'business.site', 'g.page', 'share.google', 'withgoogle.com', 'yellowpages.ca', 'yellowpages.com', 'yp.ca', 'pagesjaunes.ca', '411.ca', 'n49.com', 'vrbo.com', 'linktr.ee', 'beacons.ai', 'wixsite.com', 'editorx.io', 'wixstudio.io', 'wixstudio.com', 'wordpress.com', 'wpcomstaging.com', 'wpengine.com', 'squarespace.com', 'square.site', 'squareup.com', 'weebly.com', 'myshopify.com', 'shopify.com', 'bigcartel.com', 'mybigcommerce.com', 'godaddysites.com', 'webflow.io', 'framer.website', 'framer.app', 'framer.ai', 'jimdosite.com', 'jimdofree.com', 'blogspot.com', 'blogger.com', 'tumblr.com', 'medium.com', 'substack.com', 'notion.site', 'github.io', 'gitlab.io', 'netlify.app', 'netlify.com', 'vercel.app', 'pages.dev', 'workers.dev', 'web.app', 'firebaseapp.com', 'appspot.com', 'herokuapp.com', 'azurewebsites.net', 'cloudfront.net', 'amazonaws.com', 'onrender.com', 'fly.dev', 'replit.app', 'lovable.app', 'glitch.me', 'site123.me', 'ueniweb.com', 'carrd.co', 'mailchimpsites.com', 'hubspotpagebuilder.com', 'hs-sites.com', 'websitebuilder.com', 'web.com', 'webs.com', 'angelfire.com', 'tripod.com', 'geocities.ws', 'duckdns.org', 'canva.site', 'mystrikingly.com', 'homestead.com', 'yolasite.com', 'ucraft.net', 'durable.co', 'booqable.com', 'booqableshop.com', 'fareharbor.com', 'checkfront.com', 'peek.com', 'resdiary.com', 'lodgify.com', 'hostaway.com', 'guesty.com', 'ownerrez.com', 'hipcamp.com']) x
     where p_host = x or p_host like '%.' || x) $$;
--- site_email: the very address its own website shows. site_domain: an address at exactly the website's own domain, when the website
--- is that whole domain and not a page on it. A name that only looks like it, a part of it or a longer one is no proof. Empty: a
+-- an address at exactly the website's own domain
+create function app.biz_claim_at_home(p_site text, p_email text) returns boolean language sql immutable set search_path = app, pg_temp as $$
+  select coalesce(app.biz_claim_path(p_site) = '' and not app.biz_claim_shared(app.biz_claim_host(p_site)) and split_part(p_email, '@', 2) = app.biz_claim_host(p_site), false) $$;
+-- site_email: the very address its own website shows. Visitors write on websites too (a guest book, comments), so it counts only when
+-- they cannot have such an address (the website's own domain) or the reader is sure that it is the owner's.
+-- site_domain: an address at exactly the website's own domain, when the website is that whole domain and not a page on it. A name that only looks like it, a part of it or a longer one is no proof. Empty: a
 -- person has to look.
 create function app.biz_claim_proof(b app.biz_claim_biz, p_email text) returns text language sql immutable set search_path = app, pg_temp as $$
   select case
     when not coalesce(b.site_ok, false) or coalesce(b.site_moved, true) or app.biz_claim_host(b.website) is null then null
-    when p_email = lower(b.published_email) and app.biz_claim_host(b.published_url) = app.biz_claim_host(b.website) then 'site_email'
-    when coalesce(b.site_own, false) and app.biz_claim_path(b.website) = '' and not app.biz_claim_shared(app.biz_claim_host(b.website)) and split_part(p_email, '@', 2) = app.biz_claim_host(b.website) then 'site_domain' end $$;
+    when p_email = lower(b.published_email) and app.biz_claim_within(b.published_url, b.website) and (coalesce(b.published_sure, false) or app.biz_claim_at_home(b.website, p_email)) then 'site_email'
+    when coalesce(b.site_own, false) and app.biz_claim_at_home(b.website, p_email) then 'site_domain' end $$;
 -- no proof counts by itself here any more: a claim of this page was undone once, or in the last 30 days a person of the team
 -- stopped this address, or stopped another one that had such a proof
 create function app.biz_claim_doubt(p_business uuid, p_email text) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
@@ -297,7 +321,8 @@ begin
   perform app.biz_claim_todo(c.id, 'Check a claim: ' || b.name, c.email || ' says this is their business. ' || case
     when exists (select 1 from app.biz_claim x where x.business_id = c.business_id and x.status = 'undone') then 'An earlier claim of this page was undone.'
     when app.biz_claim_doubt(c.business_id, c.email) then 'Our team stopped a claim of this page in the last 30 days.'
-    when b.site_moved then 'The website changed after we listed the business, or we cannot tell.' else 'The address is no proof by itself.' end || ' ' || case
+    when b.site_moved then 'The website changed after we listed the business, or we cannot tell.'
+    when c.email = lower(b.published_email) then 'The address stands on the website, but a visitor may have written it there: ask the business if it is theirs.' else 'The address is no proof by itself.' end || ' ' || case
     when b.site_moved then 'Do not use the phone number on that website: take one from a business registry or another place this person cannot edit.' else 'Call the number on the business''s own website.' end || ' Or look at the document they send.');
 end $$;
 -- its links stop, and it waits for that person
@@ -343,17 +368,23 @@ begin
   return jsonb_build_object('key', v_key, 'send', app.biz_claim_send(c.id, 'link', make_interval(days => app.biz_claim_num('link_days', 2))));
 end $$;
 
--- a document for a person to look at. {ok: false}: the key is not one of ours, and the server stores nothing.
+-- a document for a person to look at. {ok: false}: the key is not one of ours, or the claim has ten already (full), and the server
+-- stores nothing. `drop`: the file that this same key sent before.
 create function app.biz_claim_key(p_key text) returns uuid language sql stable security definer set search_path = app, pg_temp as $$
   select c.id from app.biz_claim_link l join app.biz_claim c on c.id = l.claim_id where l.token_hash = app.biz_claim_hash(p_key) and l.kind = 'key' and l.expires_at > now() and c.status in ('sent', 'check') $$;
 create function app.biz_claim_doc(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare c app.biz_claim; v_old text;
+declare c app.biz_claim; v_old text; v_key text := app.biz_claim_hash(p ->> 'key'); n integer;
 begin
   select * into c from app.biz_claim where id = app.biz_claim_key(p ->> 'key') for update;
   if c.id is null or coalesce(p #>> '{doc,key}', '') = '' then return jsonb_build_object('ok', false); end if;
-  v_old := c.doc ->> 'key';
-  update app.biz_claim set doc = jsonb_strip_nulls(jsonb_build_object('key', p #>> '{doc,key}', 'type', p #>> '{doc,type}', 'bytes', p #> '{doc,bytes}')), doc_at = now(), updated_at = now() where id = c.id;
-  perform app.biz_claim_todo(c.id, 'Check a document for a claim: ' || (app.biz_claim_biz(c.business_id)).name, c.email || ' sent a document that should show this business is theirs.');
+  select file ->> 'key' into v_old from app.biz_claim_file where claim_id = c.id and key_hash = v_key;
+  select count(*) into n from app.biz_claim_file where claim_id = c.id and key_hash <> v_key;
+  -- never the oldest one out: that could be the owner's
+  if n >= 10 then return jsonb_build_object('ok', false, 'full', true); end if;
+  insert into app.biz_claim_file (claim_id, key_hash, file) values (c.id, v_key, jsonb_strip_nulls(jsonb_build_object('key', p #>> '{doc,key}', 'type', p #>> '{doc,type}', 'bytes', p #> '{doc,bytes}')))
+    on conflict (claim_id, key_hash) do update set file = excluded.file, created_at = now();
+  update app.biz_claim set updated_at = now() where id = c.id;
+  perform app.biz_claim_todo(c.id, 'Check a document for a claim: ' || (app.biz_claim_biz(c.business_id)).name, 'Someone who says they are ' || c.email || ' sent a document that should show this business is theirs.' || case when n > 0 then ' There are ' || n + 1 || ' now: look at each one. Anybody who knows the address can send one.' else '' end);
   return jsonb_build_object('ok', true, 'drop', v_old);
 end $$;
 
@@ -545,7 +576,7 @@ begin
     end if;
   end loop;
   -- a document is kept 30 days after the answer
-  with d as (update app.biz_claim x set doc = null from (select id, doc ->> 'key' as k from app.biz_claim where doc is not null and status in ('done', 'refused', 'ended', 'undone') and (updated_at < p_now - interval '30 days' or email = 'deleted' || '@deleted.invalid') limit 100) o where x.id = o.id returning o.k)
+  with d as (delete from app.biz_claim_file where id in (select f.id from app.biz_claim_file f join app.biz_claim x on x.id = f.claim_id where x.status in ('done', 'refused', 'ended', 'undone') and (x.updated_at < p_now - interval '30 days' or x.email = 'deleted' || '@deleted.invalid') limit 100) returning file ->> 'key' as k)
   select coalesce(jsonb_agg(k), '[]'::jsonb) into v_docs from d;
   delete from app.biz_claim_link where created_at < p_now - interval '90 days';
   return jsonb_build_object('mails', v_mails, 'docs', v_docs);
@@ -554,10 +585,11 @@ end $$;
 -- ------------------------------------------------------------------ 5. staff
 create function app.biz_claim_list(p_limit integer default 60) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'business', (c.b).name, 'slug', (c.b).slug, 'place', (c.b).place, 'website', (c.b).website, 'email', c.email, 'name', c.name, 'via', c.via, 'status', c.status, 'proof', c.proof, 'proof_note', c.proof_note, 'site_moved', (c.b).site_moved,
-      'proven_at', c.proven_at, 'step', case when c.status = 'proven' then case when c.details_at is null then 'details' else 'terms' end end, 'doc', c.doc is not null, 'doc_at', c.doc_at, 'reminders', c.reminders, 'why', c.why, 'terms_name', c.terms_name, 'terms_at', c.terms_at,
+      'proven_at', c.proven_at, 'step', case when c.status = 'proven' then case when c.details_at is null then 'details' else 'terms' end end, 'docs', (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'at', f.created_at) order by f.created_at desc), '[]'::jsonb) from app.biz_claim_file f where f.claim_id = c.id), 'reminders', c.reminders, 'why', c.why, 'terms_name', c.terms_name, 'terms_at', c.terms_at,
       'created_at', c.created_at, 'done_at', c.done_at) order by (c.status = 'check') desc, c.created_at desc), '[]'::jsonb)
     from (select x.*, app.biz_claim_biz(x.business_id) as b from app.biz_claim x order by (x.status = 'check') desc, x.created_at desc limit least(greatest(p_limit, 1), 200)) c $$;
-create function app.biz_claim_doc_of(p_id uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$ select doc from app.biz_claim where id = p_id $$;
+-- one document, by the id in the list: {key, type, bytes, claim_id}
+create function app.biz_claim_doc_of(p_id uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$ select file || jsonb_build_object('claim_id', claim_id) from app.biz_claim_file where id = p_id $$;
 -- p = {id, do, note}; do: call or document (this person checked it, and how: the link goes out), refuse, end, undo. The brand asks
 -- the role before (undo: Admin only) and writes its own log.
 create function app.biz_claim_do(p jsonb, p_staff uuid) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
@@ -570,7 +602,7 @@ begin
   if v_do in ('call', 'document') then
     if c.status not in ('sent', 'check') then raise exception 'This claim is not waiting for a check.' using errcode = 'P0001'; end if;
     if b.state is distinct from 'open' then raise exception 'This page has an owner already, or it is off the site.' using errcode = 'P0001'; end if;
-    if v_do = 'document' and c.doc is null then raise exception 'There is no document on this claim.' using errcode = 'P0001'; end if;
+    if v_do = 'document' and not exists (select 1 from app.biz_claim_file where claim_id = c.id) then raise exception 'There is no document on this claim.' using errcode = 'P0001'; end if;
     if length(coalesce(v_note, '')) < 5 then raise exception 'Write what you checked, for example who answered at which number.' using errcode = 'P0001'; end if;
     update app.biz_claim set status = 'sent', proof = v_do, proof_by = p_staff, proof_note = v_note, why = null, handled_by = p_staff, remind_from = now(), reminders = 0, todo_at = null, updated_at = now() where id = c.id;
     r := jsonb_build_object('send', app.biz_claim_send(c.id, 'link', make_interval(days => app.biz_claim_num('team_link_days', 7))));
@@ -597,7 +629,7 @@ do $$ declare f regprocedure; begin
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
-grant select on app.biz_claim, app.biz_claim_link, app.biz_claim_terms to service_role;
+grant select on app.biz_claim, app.biz_claim_link, app.biz_claim_file, app.biz_claim_terms to service_role;
 -- ---------------------------------------------------------------- 3. the terms
 insert into app.biz_claim_terms (version, body) values (1, $t$These terms are between you and BOOOK, a service of Almash Corp. They apply to the business account you are about to open. The terms of use at boook.ca/terms and the privacy policy at boook.ca/privacy apply too.
 
@@ -648,7 +680,7 @@ select pg_temp.patch_fn('app.d_supply_business(jsonb)'::regprocedure, $o$      r
       if v_claim is null then insert into app.biz_claim (business_id, email, via, status) values (b.id, v_email, 'team', 'check') returning id into v_claim; end if;
       if v_status = 'proven' then v_send := app.biz_claim_send(v_claim, 'link', interval '7 days');
       else v_send := app.biz_claim_do(jsonb_build_object('id', v_claim, 'do', 'call', 'note', coalesce(nullif(trim(p ->> 'note'), ''), 'They were on the phone with our team and gave this address.')), nullif(current_setting('app.staff_id', true), '')::uuid) -> 'send'; end if;
-      return jsonb_build_object('send', v_send, 'token', v_send ->> 'token', 'email', v_email, 'name', b.name, 'photos', app.supply_has_site_photos(b));$n$);
+      return jsonb_build_object('send', v_send, 'email', v_email, 'name', b.name, 'photos', app.supply_has_site_photos(b));$n$);
 select pg_temp.patch_fn('app.d_supply_business(jsonb)'::regprocedure, 'declare b app.supply_business;', 'declare b app.supply_business; v_claim uuid; v_status text; v_send jsonb;');
 
 -- the choices "remove my photos" and "remove my business" open with a claim's link too
@@ -685,6 +717,9 @@ update app.supply_business b set site_first = false where b.website is not null 
   (substring(b.release from '^(\d{4}-\d{2}-\d{2})')::date + 3 <= b.created_at)
   or (substring(b.release from ' (\d{4}-\d{2}-\d{2}T\d{2}:\d{2})')::timestamp at time zone 'UTC' <= b.created_at), false);
 do $$ begin raise notice 'claims: % listed businesses with a website keep the automatic link, % go to a person', (select count(*) from app.supply_business where website is not null and status = 'listed' and source = 'overture' and site_first), (select count(*) from app.supply_business where website is not null and status = 'listed' and source = 'overture' and not site_first); end $$;
+-- every website is read once more, by the reader that knows visitors' words
+select pg_temp.patch_fn('app.supply_site_result(jsonb)'::regprocedure, $o$      email_url = case when v_ok then r ->> 'emailUrl' else email_url end,$o$, $n$      email_url = case when v_ok then r ->> 'emailUrl' else email_url end, email_sure = case when not v_ok then email_sure when (r ->> 'email_sure')::boolean then lower(r ->> 'email') end,$n$);
+update app.setting set value = '4' where key = 'supply_reader';
 select pg_temp.patch_fn('app.supply_mailable(app.supply_business)'::regprocedure, $o$and b.status = 'listed'$o$, $n$and b.status = 'listed' and b.site_first$n$);
 -- the site before this release still opens its own links while the new one starts. It asks the same proof, and a link of the new
 -- kind (staff can send one already) is not called ended: it works as soon as the new site is up. Removed with the next release.
@@ -701,6 +736,6 @@ do $$ declare f regprocedure; begin
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
-revoke all on app.biz_claim, app.biz_claim_link, app.biz_claim_terms from service_role;
+revoke all on app.biz_claim, app.biz_claim_link, app.biz_claim_file, app.biz_claim_terms from service_role;
 
 update app.schema_marker set version = 182, applied_at = now();

@@ -33,7 +33,8 @@ export interface Tables {
   attest_key: { key_id: string; public_key: string; counter: number; created_at: string; last_used_at: string | null };
   attest_seen: { id: string; expires_at: string };
   audit_log: { id: number; at: string; actor: string; action: string; subject: string | null; detail: Json };
-  biz_claim: { id: string; business_id: string; email: string; name: string | null; via: string; status: string; proof: string | null; proof_by: string | null; proof_note: string | null; proven_at: string | null; session_hash: string | null; session_until: string | null; details: Json; details_at: string | null; password_hash: string | null; terms_version: number | null; terms_name: string | null; terms_at: string | null; doc: Json | null; doc_at: string | null; account_id: string | null; before: Json | null; remind_from: string; reminders: number; last_mail_at: string | null; todo_at: string | null; why: string | null; handled_by: string | null; by_staff: boolean; created_at: string; updated_at: string; done_at: string | null; ended_at: string | null };
+  biz_claim: { id: string; business_id: string; email: string; name: string | null; via: string; status: string; proof: string | null; proof_by: string | null; proof_note: string | null; proven_at: string | null; session_hash: string | null; session_until: string | null; details: Json; details_at: string | null; password_hash: string | null; terms_version: number | null; terms_name: string | null; terms_at: string | null; account_id: string | null; before: Json | null; remind_from: string; reminders: number; last_mail_at: string | null; todo_at: string | null; why: string | null; handled_by: string | null; by_staff: boolean; created_at: string; updated_at: string; done_at: string | null; ended_at: string | null };
+  biz_claim_file: { id: string; claim_id: string; key_hash: string; file: Json; created_at: string };
   biz_claim_link: { token_hash: string; claim_id: string; kind: string; expires_at: string; used_at: string | null; created_at: string };
   biz_claim_terms: { version: number; body: string; sha256: string; created_at: string };
   booking: { id: string; number: string; listing_id: string; customer_id: string; status: string; check_in: string; check_out: string; guests: number; purpose: string | null; message: string | null; estimate_cents: number; currency: string; is_placeholder: boolean; token: string; assignee_staff_id: string | null; staff_reply: string | null; placed_at: string; answered_at: string | null; updated_at: string; source: string; signed_at: string | null; paid_at: string | null; checked_in_at: string | null; checked_out_at: string | null; cancelled_at: string | null; cancel_reason: string | null; total_cents: number | null; secondary_contact: Json | null; created_by: string | null; partner_id: string | null; sales_staff_id: string | null; book_choice: string | null; book_choice_note: string | null; in_time_agreed: string | null; out_time_agreed: string | null };
@@ -206,7 +207,7 @@ export interface Tables {
   stock_item: { id: string; listing_id: string | null; name: string; unit: string; count: number; low_at: number; buy_note: string | null; counted_at: string | null; counted_by: string | null; created_at: string };
   stripe_event: { id: string; type: string; at: string };
   supply_ask: { id: string; request_id: string; item_id: string; answer: string | null; note: string | null; asked_at: string; mailed_at: string | null; answered_at: string | null };
-  supply_business: { id: string; source: string; source_id: string | null; slug: string; name: string; style: string; kinds: string[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; website: string | null; status: string; offers: string[]; about: string | null; contact_email: string | null; contact_phone: string | null; email_url: string | null; email_seen_at: string | null; no_solicit: boolean; site_state: string | null; site_checked_at: string | null; release: string | null; customer_id: string | null; claimed_at: string | null; invited_at: string | null; removed_reason: string | null; created_at: string; updated_at: string; facts: Json; ask: boolean; site_proof: boolean; site_reader: number; site_fails: number; site_photos: string[]; site_photos_url: string | null; photos_off: boolean; registry_id: string | null; registry_seen: string | null; registry: Json; site_first: boolean };
+  supply_business: { id: string; source: string; source_id: string | null; slug: string; name: string; style: string; kinds: string[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; website: string | null; status: string; offers: string[]; about: string | null; contact_email: string | null; contact_phone: string | null; email_url: string | null; email_seen_at: string | null; no_solicit: boolean; site_state: string | null; site_checked_at: string | null; release: string | null; customer_id: string | null; claimed_at: string | null; invited_at: string | null; removed_reason: string | null; created_at: string; updated_at: string; facts: Json; ask: boolean; site_proof: boolean; site_reader: number; site_fails: number; site_photos: string[]; site_photos_url: string | null; photos_off: boolean; registry_id: string | null; registry_seen: string | null; registry: Json; site_first: boolean; email_sure: string | null };
   supply_file_gone: { storage_key: string; created_at: string };
   supply_hold: { id: string; item_id: string; request_id: string | null; during: string; created_at: string };
   supply_item: { id: string; business_id: string; source_id: string | null; url: string | null; kind: string; title: string; description: string | null; price_cents: number | null; price_unit: string | null; price_url: string | null; price_seen_at: string | null; capacity: number | null; single: boolean; details: Json; photos: string[]; status: string; share_ok: boolean; shared_at: string | null; created_at: string; updated_at: string; partner_state: string | null; partner_tries: number; partner_next: string | null; photo_from: Json | null };
@@ -372,6 +373,7 @@ export interface Functions {
   birthday_credits: {  };
   biz_claim_again: { p: unknown };
   biz_claim_ask_team: { p_claim: unknown };
+  biz_claim_at_home: { p_site: unknown; p_email: unknown };
   biz_claim_attach: { p_claim: unknown };
   biz_claim_auto: { p_business: unknown; p_email: unknown };
   biz_claim_biz: { p_id: unknown };
@@ -415,6 +417,7 @@ export interface Functions {
   biz_claim_todo: { p_claim: unknown; p_title: unknown; p_text: unknown };
   biz_claim_token: {  };
   biz_claim_view: { p_token: unknown };
+  biz_claim_within: { p_page: unknown; p_site: unknown };
   booking_balance_cents: { p_booking: unknown };
   booking_holds: { p_status: unknown };
   booking_mail: { k: unknown };
