@@ -44,7 +44,7 @@ export default async function BusinessPage({ params }: Props) {
   const node: Node = { '@type': first.kind === 'stay' ? 'LodgingBusiness' : 'LocalBusiness', name: b.name, url: `${SITE.origin}${path}`, address: { '@type': 'PostalAddress', ...(b.town ? { addressLocality: b.town } : {}), addressRegion: b.region, addressCountry: 'CA' }, ...(b.about ? { description: b.about } : {}), ...(shots.length ? { image: shots.slice(0, 6).map((p) => new URL(p, SITE.origin).href) } : {}), ...(b.website ? { sameAs: [b.website] } : {}) };
   const ask: AskItem[] = b.items.map((i) => ({ id: i.id, title: itemName(b, i), stay: i.kind === 'stay', price: priceOfItem(b, i).price, taken: i.taken, known: i.calendar, note: calendarWords(b, i) }));
   const facts = many ? factLines(b.facts) : itemFacts(b, first), rules = (i: PageItem) => i.details.rules && <div className="mb-6"><h3 className="font-semibold text-[#0A0A0A] mb-1">House rules</h3><p className="text-gray-700 whitespace-pre-line [overflow-wrap:anywhere]">{i.details.rules}</p></div>;
-  const photos = (i: PageItem) => (i.photos.length ? <Gallery images={i.photos} alt={itemName(b, i)} /> : <NoPhotos kind={i.kind} name={b.name} />);
+  const photos = (i: PageItem) => (i.photos.length ? <Gallery images={i.photos} alt={itemName(b, i)} from={i.photo_from} /> : <NoPhotos kind={i.kind} name={b.name} />);
   return (<div className="min-h-dvh bg-white pt-24 pb-28 lg:pb-16"><div className="container mx-auto px-6">
     <JsonLd nodes={[breadcrumbs(SITE, trail.map(([n, h]) => (h ? [n, h] : [n]) as [string, string]), path), node]} />
     <Crumbs trail={trail} />

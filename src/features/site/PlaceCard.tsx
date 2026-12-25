@@ -16,7 +16,7 @@ export function PlaceCard({ l, query = '', level: H = 'h2' }: { l: ListCard; que
         <span className="absolute top-3 left-3 flex flex-wrap gap-1 text-xs"><span className="bg-[#0A0A0A] text-white font-medium px-2 py-1">{l.kind ?? CATEGORY_LABELS[l.category] ?? l.category}</span>
           {l.is_sample && <span className="bg-[#C9A84C] text-[#0A0A0A] font-semibold px-2 py-1">Sample listing</span>}</span>
         {!l.url && <span className="absolute top-2 right-2"><Heart slug={l.slug} title={l.title} /></span>}
-        {l.credit && l.images[0] && <span className="absolute bottom-0 right-0 max-w-full truncate bg-[#0A0A0A]/80 text-white text-xs px-2 py-1">Photo: {l.credit}</span>}
+        {(l.example ?? l.credit) && l.images[0] && <span className="absolute bottom-0 right-0 max-w-full truncate bg-[#0A0A0A]/80 text-white text-xs px-2 py-1">{l.example ?? `Photo: ${l.credit}`}</span>}
       </div>
       <div className="p-5 flex flex-col flex-1">
         <H className="font-semibold text-[#0A0A0A] mb-1 leading-tight text-base"><Link href={href} {...away} className="hover:underline">{l.title}</Link></H>

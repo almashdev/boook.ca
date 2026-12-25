@@ -6,7 +6,7 @@ import { Photo } from './Photo';
 // A place's photos: swipe on a phone, arrows and arrow keys everywhere, press a photo to see it large. The strip is plain
 // scroll snapping, so it works before the script does; only the first photo loads at once.
 // `onOpen` is the one place to step in before the large photos open: it gets the photo's number and `show`, which opens them.
-export function Gallery({ images, alt, onOpen }: { images: string[]; alt: string; onOpen?: (photo: number, show: () => void) => void }) {
+export function Gallery({ images, alt, from, onOpen }: { images: string[]; alt: string; /** the photos stand on this website: shown from there, named and linked */ from?: { name: string; url: string } | null; onOpen?: (photo: number, show: () => void) => void }) {
   const all = images.length ? images : [''], many = all.length > 1;
   const [at, setAt] = useState(0), [big, setBig] = useState(false);
   const strip = useRef<HTMLDivElement>(null), full = useRef<HTMLDivElement>(null), dlg = useRef<HTMLDialogElement>(null);
@@ -26,13 +26,14 @@ export function Gallery({ images, alt, onOpen }: { images: string[]; alt: string
     <section aria-label="Photos" className="mb-6" onKeyDown={keys} data-testid="gallery">
       <div className="relative">
         <div ref={strip} onScroll={big ? undefined : onScroll} className="bk-strip aspect-[4/3] md:aspect-video bg-[#F5F3F0]" tabIndex={many ? 0 : undefined}>
-          {all.map((src, i) => <button key={src + i} type="button" tabIndex={i === at ? 0 : -1} onClick={open} aria-label={`See photo ${i + 1} large`} className="relative shrink-0 w-full h-full"><Photo src={src} alt={many ? `${alt}, photo ${i + 1}` : alt} priority={i === 0} sizes="(max-width: 1024px) 100vw, 60vw" /></button>)}
+          {all.map((src, i) => <button key={src + i} type="button" tabIndex={i === at ? 0 : -1} onClick={open} aria-label={`See photo ${i + 1} large`} className="relative shrink-0 w-full h-full"><Photo src={src} alt={many ? `${alt}, photo ${i + 1}` : alt} plain={!!from} priority={i === 0} sizes="(max-width: 1024px) 100vw, 60vw" /></button>)}
         </div>{arrows}{count}
       </div>
-      {many && <ul aria-label="Choose a photo" className="flex gap-2 overflow-x-auto mt-2 pb-1">{all.map((src, i) => <li key={src + i} className="shrink-0"><button type="button" onClick={() => go(strip.current, i)} aria-label={`Photo ${i + 1}`} aria-current={i === at ? 'true' : undefined} className={`relative block w-20 h-15 border-2 ${i === at ? 'border-[#C9A84C]' : 'border-transparent'}`}><Photo src={src} alt="" sizes="80px" /></button></li>)}</ul>}
+      {many && <ul aria-label="Choose a photo" className="flex gap-2 overflow-x-auto mt-2 pb-1">{all.map((src, i) => <li key={src + i} className="shrink-0"><button type="button" onClick={() => go(strip.current, i)} aria-label={`Photo ${i + 1}`} aria-current={i === at ? 'true' : undefined} className={`relative block w-20 h-15 border-2 ${i === at ? 'border-[#C9A84C]' : 'border-transparent'}`}><Photo src={src} plain={!!from} alt="" sizes="80px" /></button></li>)}</ul>}
+      {from && <p className="mt-2 text-sm text-gray-600">Photos: <a href={from.url} rel="nofollow noopener" className="underline">{from.name}</a></p>}
       <dialog ref={dlg} aria-label={`Photos of ${alt}`} onClose={() => { setBig(false); go(strip.current, at, false); }} className="bk-menu bg-[#0A0A0A] text-white">
         <div className="flex justify-end p-2"><button type="button" onClick={() => dlg.current?.close()} aria-label="Close the photos" className="w-11 h-11 inline-flex items-center justify-center"><X className="w-6 h-6" aria-hidden="true" /></button></div>
-        <div className="relative flex-1 min-h-0">{big && <div ref={full} onScroll={onScroll} className="bk-strip h-full">{all.map((src, i) => <div key={src + i} className="relative shrink-0 w-full h-full"><Photo src={src} alt={`${alt}, photo ${i + 1}`} sizes="100vw" className="object-contain" /></div>)}</div>}{arrows}{count}</div>
+        <div className="relative flex-1 min-h-0">{big && <div ref={full} onScroll={onScroll} className="bk-strip h-full">{all.map((src, i) => <div key={src + i} className="relative shrink-0 w-full h-full"><Photo src={src} alt={`${alt}, photo ${i + 1}`} plain={!!from} sizes="100vw" className="object-contain" /></div>)}</div>}{arrows}{count}</div>
       </dialog>
     </section>
   );

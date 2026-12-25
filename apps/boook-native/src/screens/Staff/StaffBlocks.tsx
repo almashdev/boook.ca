@@ -166,7 +166,7 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
     case 'acts': return <View style={{ gap: space.s }}>{b.items.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View>;
     case 'files': return <Pictures ids={b.ids} alt={b.alt} base={b.base} picture={run.picture} />;
     case 'file': return <FileButton b={b} />;
-    case 'gallery': return <PhotoGallery urls={b.urls} alt={(i) => `${b.alt}, photo ${i + 1}`} icon={b.icon} empty={b.empty} inset={0} />;
+    case 'gallery': return <PhotoGallery urls={b.urls} alt={(i) => `${b.alt}, photo ${i + 1}`} icon={b.icon} empty={b.empty} inset={0} credit={b.credit} />;
     case 'month': return <View style={{ gap: space.xs }}><MonthDays label={b.label} from="" min={torontoToday()} taken={b.taken} /><P quiet>{b.note}</P></View>;
     case 'steps': return <StepList items={b.items} />;
     case 'share': return <ShareButton label={b.label} title={b.title} url={b.url} />;

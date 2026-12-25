@@ -23,15 +23,17 @@ const slug = (t: string | null): string => (t ?? '').toLowerCase().replace(/[^a-
 const ownRow = (l: Own, type: Type, taken: boolean) => ({ id: l.slug, kind: type, title: l.title, words: l.location, region: l.market === 'USA' ? null : 'ON', town: l.city ?? l.market, near: l.market !== 'USA', price_cents: l.price_cents || null, homes: type === 'stay' && l.property_type ? [slug(l.property_type)] : [],
   beds: l.bedrooms, guests: l.max_guests, has: type === 'stay' ? l.amenities.map(slug) : [], photo: l.images.length > 0, first: true, taken });
 const carTown = (c: Car): string => (c.area ?? 'Toronto').toLowerCase().replace(/(^|[ -])\p{L}/gu, (x) => x.toUpperCase());
-const carRow = (c: Car) => ({ id: c.id, kind: 'car', title: c.name, words: `${c.make} ${c.model} ${c.class}`, region: 'ON', town: carTown(c), near: true, price_cents: Math.round(c.daily_cad * 100), guests: c.seats, ...carFacts(c), photo: !!c.photo });
+/** The fleet draws a car it has no photo of yet: shown, and said to be an example. */
+const standIn = (c: Car): boolean => !!c.photo?.includes('/sample-photos/');
+const carRow = (c: Car) => ({ id: c.id, kind: 'car', title: c.name, words: `${c.make} ${c.model} ${c.class}`, region: 'ON', town: carTown(c), near: true, price_cents: Math.round(c.daily_cad * 100), guests: c.seats, ...carFacts(c), photo: !!c.photo && !standIn(c) });
 const ownCard = (l: Own, type: Type): ListCard => ({ ...toCard(l), kind: KIND_WORD[type] });
 /** A car of the CarmaCars fleet, with its price and photo as they are there now; its button opens the car on CarmaCars.ca. */
-const carCard = (c: Car): ListCard => ({ slug: c.id, category: 'vehicle', kind: KIND_WORD.car, title: c.name, location: carTown(c), market: 'GTA', description: `${[c.seats ? `${c.seats} seats` : null, c.transmission, c.fuel, `${c.km_per_day} km a day included`].filter(Boolean).join(', ')}. ${FLEET_CREDIT}.`,
-  ...PLAIN, price_cents: Math.round(c.daily_cad * 100), price_unit: 'day', max_guests: 500, images: c.photo ? [c.photo] : [], url: c.book_url, cta: 'See this car on CarmaCars.ca' });
+const carCard = (c: Car): ListCard => ({ slug: c.id, category: 'vehicle', kind: KIND_WORD.car, title: c.name, location: carTown(c), market: 'GTA', description: `${[c.seats ? `${c.seats} seats` : null, ...carFacts(c).has.map((k) => k.replace(/_/g, ' ')), `${c.km_per_day} km a day included`].filter(Boolean).join(', ')}. ${FLEET_CREDIT}.`,
+  ...PLAIN, price_cents: Math.round(c.daily_cad * 100), price_unit: 'day', max_guests: 500, images: c.photo ? [c.photo] : [], ...(standIn(c) ? { example: 'Example photo' } : {}), url: c.book_url, cta: 'See this car on CarmaCars.ca' });
 const CATEGORY: Record<Local['kind'], string> = { stay: 'property', boat: 'boat', jet_ski: 'boat', chauffeur: 'chauffeur' };
 const localCard = (c: Local & { capacity: number | null }): ListCard => ({ slug: `local-${c.id}`, category: CATEGORY[c.kind], kind: KIND_WORD[c.kind], title: c.title, location: placeText(c.town, c.region), market: '',
   description: [c.title === c.business ? styleWord(c.style) : c.business, ...factWords(c.facts), ...c.offers.slice(0, 4).map(offerWord)].join(', '), ...PLAIN, price_cents: c.price_cents, price_unit: (c.price_unit ?? 'day') as PriceUnit, max_guests: c.capacity ?? c.facts?.max_people ?? 500,
-  images: c.photo ? [c.photo] : [], url: c.url ?? `/find/b/${c.slug}`, cta: c.url ? 'Ask for dates on ajar.rent' : 'Ask for your dates' });
+  images: c.photo ? [c.photo] : [], ...(c.photo && c.photo_from ? { credit: c.photo_from.name } : {}), url: c.url ?? `/find/b/${c.slug}`, cta: c.url ? 'Ask for dates on ajar.rent' : 'Ask for your dates' });
 
 export interface Browsed { cards: ListCard[]; total: number; page: number; pages: number; taken: number; filters: Filter[]; /** with nothing found: a few of the same category */ near: ListCard[] }
 // The whole list is read for every new set of filters: two at a time, so that a crawler on the filters never takes the connections a booking needs.

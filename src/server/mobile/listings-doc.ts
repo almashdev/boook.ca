@@ -18,7 +18,7 @@ const MINE = '/account/listings';
 /** `near`: others of the same kind close by. `site`: the site's own address, for photos and the shared link. */
 export function businessDoc(b: BusinessPage, near: Card[], site: string): Doc {
   const first = b.items[0]!, stay = first.kind === 'stay', many = b.items.length > 1, facts = many ? factLines(b.facts) : itemFacts(b, first), send = 'form:supply_request';
-  const photos = (i: PageItem): Block => ({ t: 'gallery', urls: i.photos.filter((u) => u.startsWith('/')).map((u) => site + u), alt: itemName(b, i), icon: i.kind === 'stay' ? 'building' : i.kind === 'chauffeur' ? 'car' : 'boat', empty: `No photos yet. ${b.name} has not added any.` });
+  const photos = (i: PageItem): Block => ({ t: 'gallery', urls: i.photos.map((u) => (u.startsWith('/') ? site + u : u)), ...(i.photos.length && i.photo_from ? { credit: `Photos: ${i.photo_from.name}` } : {}), alt: itemName(b, i), icon: i.kind === 'stay' ? 'building' : i.kind === 'chauffeur' ? 'car' : 'boat', empty: `No photos yet. ${b.name} has not added any.` });
   const price = (i: PageItem): Block[] => { const p = priceOfItem(b, i); return [{ t: 'stats', items: [{ k: p.note, v: p.price }] }]; };
   const rules = (i: PageItem) => (i.details.rules ? text(`House rules: ${i.details.rules}`) : null);
   const by = <T>(of: (i: PageItem) => T): Record<string, T> => Object.fromEntries(b.items.map((i) => [many ? i.id : '', of(i)]));

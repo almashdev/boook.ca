@@ -4,7 +4,7 @@ import type { PriceUnit } from './money.ts';
 export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number;
   images: string[]; available: boolean; is_sample: boolean; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[]; min_nights?: number }
 /** A card of the list on /book. With `url` it opens there: a car on CarmaCars.ca, or a local business's own page. `kind` is the
- *  word on the photo; `credit` says whose photos they are; `example` is a kind of thing to show, marked as an example, when there is no photo. */
+ *  word on the photo; `credit` says whose photos they are; `example`: the picture is not of this one, and these words say so on it. */
 export interface ListCard extends Omit<Card, 'price_cents'> { price_cents: number | null; url?: string; cta?: string; kind?: string; credit?: string; example?: string }
 export const toCard = (l: Card): Card => ({ slug: l.slug, category: l.category, title: l.title, location: l.location, market: l.market, description: l.description, price_cents: l.price_cents, price_unit: l.price_unit,
   max_guests: l.max_guests, images: l.images.slice(0, 1), available: l.available, is_sample: l.is_sample, bedrooms: l.bedrooms, beds: l.beds, baths: l.baths, amenities: l.amenities, min_nights: l.min_nights });

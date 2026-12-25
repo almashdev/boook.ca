@@ -18,7 +18,7 @@ function Pages({ urls, width, at, onAt, page }: { urls: string[]; width: number;
  * The photos of a page: swipe through them, press one to see it large. With none, a drawing says so.
  * `onOpen` is the one place to step in before the large photos open: it gets the photo's number and `show`, which opens them.
  */
-export function PhotoGallery({ urls, alt, icon = 'building', empty = 'No photos yet.', inset = space.l, onOpen }: { urls: string[]; alt: (i: number) => string; icon?: IconName; empty?: string; /** The space at the sides that the photos run into. */ inset?: number; onOpen?: (photo: number, show: () => void) => void }) {
+export function PhotoGallery({ urls, alt, icon = 'building', empty = 'No photos yet.', inset = space.l, credit, onOpen }: { urls: string[]; alt: (i: number) => string; icon?: IconName; empty?: string; /** The space at the sides that the photos run into. */ inset?: number; /** whose photos they are */ credit?: string; onOpen?: (photo: number, show: () => void) => void }) {
   const { c } = useTheme(), win = useWindowDimensions(), edge = useSafeAreaInsets();
   const [at, setAt] = useState(0), [width, setWidth] = useState(0), [big, setBig] = useState(false), [tall, setTall] = useState(0);
   if (!urls.length) return <View style={{ backgroundColor: c.surface, alignItems: 'center', padding: space.xl, gap: space.s }}><Icon name={icon} size={48} weight={1.4} color={c.accentInk} /><Text style={{ color: c.text, fontSize: type.body, textAlign: 'center' }}>{empty}</Text></View>;
@@ -27,6 +27,7 @@ export function PhotoGallery({ urls, alt, icon = 'building', empty = 'No photos 
     <View style={{ gap: space.s, marginHorizontal: -inset }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <Pages key={big ? 'under' : 'page'} urls={urls} width={width} at={at} onAt={setAt} page={(u, i) => <Pressable accessibilityRole="button" accessibilityLabel={`See ${alt(i)} large`} onPress={() => press(i)} style={{ width, paddingHorizontal: inset }}><Photo uri={u} alt={alt(i)} ratio={3 / 2} /></Pressable>} />
       {many ? <Text accessibilityLiveRegion="polite" style={{ color: c.text2, textAlign: 'center' }}>{`Photo ${at + 1} of ${urls.length}`}</Text> : null}
+      {credit ? <Text style={{ color: c.text2, fontSize: type.small, paddingHorizontal: inset }}>{credit}</Text> : null}
       <Modal visible={big} animationType="fade" onRequestClose={() => setBig(false)} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']} statusBarTranslucent>
         <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: '#0A0A0A', paddingTop: edge.top, paddingBottom: edge.bottom }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: space.l }}>
