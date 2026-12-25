@@ -24,7 +24,7 @@ type P = Record<string, string | undefined>;
 const withParams = <C extends object>(C: ComponentType<C>) => function Routed() { const { params } = useRoute(); return <C {...((params ?? {}) as unknown as C)} />; };
 /** Local businesses and a person's own listings: one screen that draws what the server sends for the path. */
 const listing = (base: string) => function ListingRouted() { const { params } = useRoute(); const q = (params ?? {}) as P; return <FlowsListing path={`${base}${q.slug ?? q.token ?? q.id ?? ''}`} />; };
-const unsub = withParams<{ e?: string; t?: string; done?: string }>(FlowsUnsubscribe);
+const unsub = withParams<{ e?: string; t?: string; ask?: string; done?: string }>(FlowsUnsubscribe);
 
 export const FLOW_SCREENS: Array<{ name: string; title: string; component: ComponentType }> = [
   { name: 'FlowsBook', title: 'Book', component: withParams<Record<string, string | undefined>>(FlowsBookList) },

@@ -49,7 +49,7 @@ export interface Deps {
 }
 
 type StayRow = Parameters<typeof stayFacts>[0] & { checkin_opens_at: string };
-type PlanRow = Omit<NonNullable<Parameters<typeof stayFacts>[3]>, 'asks'> & { has_phone: boolean; has_second_contact: boolean; asks: Array<{ status: string; kind: string; want_date: string | null; want_time: string | null }> };
+type PlanRow = Omit<NonNullable<Parameters<typeof stayFacts>[3]>, 'asks'> & { has_phone: boolean; has_second_contact: boolean; asks: Array<{ ends_at: string | null; status: string; kind: string; want_date: string | null; want_time: string | null }> };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const H = { 'cache-control': 'no-store', 'x-boook-mobile-api': String(MOBILE_API_VERSION) };
 const ok = (data: unknown) => Response.json({ ok: true, data }, { headers: H });
@@ -134,7 +134,7 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
       if (!s) return BAD_STAY();
       const checkin = ['confirmed', 'checked_in'].includes(s.status) ? await d.rpc('account_checkin', me).catch(() => null) : null;
       const f = plan ? stayFacts(s, ops, more, plan, dayClock(s.checkin_opens_at), torontoToday()) : null;   // the same steps as the site, worked out once
-      return ok({ more, checkin, plan: plan && { ...plan, asks: plan.asks.map((a) => ({ ...a, what: askWords(a) })), ...askTimes(plan) }, steps: f ? staySteps(f) : [], next: f ? stayNext(f) : null, ready: f && plan ? arrivalList(f, plan) : [] });
+      return ok({ more, checkin, plan: plan && { ...plan, asks: plan.asks.map((a) => ({ ...a, what: askWords(a), until: a.ends_at ? dayClock(a.ends_at) : null })), ...askTimes(plan) }, steps: f ? staySteps(f) : [], next: f ? stayNext(f) : null, ready: f && plan ? arrivalList(f, plan) : [] });
     },
     'POST /stays/:id/extend-quote': async (c) => {
       const n = stay(c); if (!n) return BAD_STAY();

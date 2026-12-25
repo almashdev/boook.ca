@@ -22,7 +22,7 @@ export const ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/pay/card/:id', auth: 'public', perMinute: 20, what: 'The card sheet said yes: the server confirms the payment with Airwallex' },
   { method: 'GET', path: '/pay/test/:id', auth: 'public', perMinute: 30, what: 'The test payment page (outside production only)' },
   { method: 'POST', path: '/pay/test/:id', auth: 'public', perMinute: 20, what: 'Pay or refuse a test payment (outside production only)' },
-  { method: 'POST', path: '/unsubscribe', auth: 'public', perMinute: 10, what: 'One-click unsubscribe from a signed email link' },
+  { method: 'POST', path: '/unsubscribe', auth: 'public', perMinute: 10, what: 'The button of a stop link in an email: offers (address and key) or date alerts (key only)' },
   { method: 'GET', path: '/careers', auth: 'public', perMinute: 30, what: 'Open roles' },
   { method: 'GET', path: '/rewards', auth: 'public', perMinute: 30, what: 'BOOOK Rewards: ladder, ways to earn, rules' },
   { method: 'GET', path: '/agreements/:id', auth: 'guest', perMinute: 60, what: 'An owner agreement by its token' },

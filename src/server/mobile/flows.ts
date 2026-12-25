@@ -16,6 +16,7 @@ import { openRoles, CENTRAL } from '../careers';
 import { clientIp, env, isProduction, origin, rateIp } from '../env';
 import { drawGame } from '../game';
 import { unsubscribeValid } from '../mail';
+import { appGames } from '@/features/games/rules';
 import { nounOf, readBrowse, SORTS } from '@/lib/browse';
 import { browse } from '../browse';
 import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
@@ -72,9 +73,9 @@ async function cardView(c: Ctx) {
 
 export const HANDLERS: Record<string, Handler> = {
   'GET /flows/site': async () => {
-    const s = await settings();
+    const s = await settings(), kinds = appGames(s.game_kinds);
     return json({ ok: true, data: { contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name, phone_box: s.phone_box,
-      game: s.game_enabled && s.game_kinds.length ? { kinds: s.game_kinds, after_seconds: s.game_trigger_seconds, code_days: s.game_code_days } : null } });
+      game: s.game_enabled && kinds.length ? { kinds, after_seconds: s.game_trigger_seconds, code_days: s.game_code_days } : null } });
   },
   // /book: the one list of the page, with the same filters in the address (src/lib/browse.ts)
   'GET /book': async ({ url }) => {
@@ -118,9 +119,11 @@ export const HANDLERS: Record<string, Handler> = {
   },
   // the prize games: the website's own draw, with its limits and its on and off setting
   'POST /game': async (c) => {
-    const r = await drawGame(c.req.headers, (await body(c.req)).game);
+    const kinds = appGames((await settings()).game_kinds), wanted = (await body(c.req)).game;
+    if (!kinds.length) return fail('not_found', 'The prize game is closed for now.', 404);
+    const r = await drawGame(c.req.headers, kinds.find((k) => k === wanted) ?? kinds[Math.floor(Math.random() * kinds.length)]!);
     if ('error' in r) return fail('bad_request', r.error, 400);
-    return r.play ? json({ ok: true, data: r.play }) : fail('not_found', 'The prize game is closed for now.', 404);
+    return r.play ? json({ ok: true, data: { ...r.play, games: appGames(r.play.games) } }) : fail('not_found', 'The prize game is closed for now.', 404);
   },
   // the public forms. The site checks a Turnstile token; the app has no web page to show one on, so this path skips only
   // that check and adds a limit of 10 forms an hour per address (the database's own limit still applies on top).
@@ -194,6 +197,7 @@ export const HANDLERS: Record<string, Handler> = {
   },
   'POST /unsubscribe': async (c) => {
     const b = await body(c.req), e = typeof b.e === 'string' ? b.e.slice(0, 254) : '', t = typeof b.t === 'string' ? b.t.slice(0, 200) : '';
+    if (!e && /^[a-f0-9]{64}$/.test(t) && await rpc<boolean>('date_watch_stop', { p_token: t })) return json({ ok: true, data: {} });
     if (!e || !t || !unsubscribeValid(e, t)) return fail('bad_request', 'This link has expired. Use the unsubscribe link in the latest BOOOK email, or write to us and we remove you by hand.', 400);
     await rpc('unsubscribe', { p_email: e });
     return json({ ok: true, data: {} });

@@ -172,7 +172,7 @@ async function main() {
     const phone = (path: string, b: unknown, agent = 'BOOOK app') => fetch(`${BASE}/api/m/v1${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.19', 'user-agent': agent }, body: JSON.stringify(b) });
     const appFacts = (await (await get('/api/m/v1/flows/site')).json()) as { data: { game: { kinds: string[]; code_days: number } | null } };
     const ag = (await (await phone('/game', { game: 'coin' })).json()) as { ok: boolean; data: { play_id: string; game: string; prize: { label: string } } }, again = (await (await phone('/game', { game: 'dice' })).json()) as typeof ag;
-    check('phone app: a prize game is drawn by the server, and a prize not yet claimed is shown again, not drawn again', appFacts.data.game?.kinds.length === 12 && ag.ok && ag.data.game === 'coin' && again.data.play_id === ag.data.play_id && again.data.prize.label === ag.data.prize.label);
+    check('phone app: a prize game is drawn by the server, and a prize not yet claimed is shown again, not drawn again', appFacts.data.game?.kinds.length === 9 && ag.ok && ag.data.game === 'coin' && again.data.play_id === ag.data.play_id && again.data.prize.label === ag.data.prize.label);
     const appClaim = (agent?: string) => phone('/forms/game_claim', { name: 'Wren', email: 'wren@example.test', detail: { play_id: ag.data.play_id, game: 'coin' } }, agent);
     const other = await appClaim('another phone'), mine = await appClaim(), twice = await appClaim();
     check('phone app: the claim gives a code once, to the phone that played', other.status === 422 && mine.status === 200 && /^BOOOK-/.test(((await mine.json()) as { data: { code: string } }).data.code) && twice.status === 422 && sql(`select count(*) from app.notification_outbox where to_address = 'wren@example.test' and subject like 'Your BOOOK prize%'`) === '1', `${other.status} ${mine.status} ${twice.status}`);
@@ -467,7 +467,9 @@ async function main() {
   sql(`delete from app.calendar_block where reason = 'smoke'`);
   const dueWait = JSON.parse(sql(`select app.date_watch_due(50)`)) as Array<{ email: string; token: string }>;
   const stopped = await fetch(`${BASE}/api/date-watch/stop?t=${dueWait[0]?.token}`, { redirect: 'manual' });
-  check('dates open: the freed nights are due once and one click stops them', dueWait.length === 1 && dueWait[0]!.email === 'waiter@example.test' && sql(`select jsonb_array_length(app.date_watch_due(50))`) === '0' && stopped.status === 303 && (stopped.headers.get('location') ?? '').endsWith('/unsubscribe?done=dates'));
+  const pressed = await fetch(`${BASE}/api/date-watch/stop?t=${dueWait[0]?.token}`, { method: 'POST', redirect: 'manual', headers: { origin: BASE }, body: new URLSearchParams({ page: '1' }) });
+  check('a stop link only asks when it is opened; its button stops the alerts', stopped.status === 303 && (stopped.headers.get('location') ?? '').includes('/unsubscribe?ask=dates&t=') && pressed.status === 303 && (pressed.headers.get('location') ?? '').endsWith('done=dates'));
+  check('dates open: the freed nights are due once', dueWait.length === 1 && dueWait[0]!.email === 'waiter@example.test' && sql(`select jsonb_array_length(app.date_watch_due(50))`) === '0');
   const found = ((await (await get('/api/search/index')).json()) as { items: Array<{ h: string; g: string }> }).items;
   check('header search: listings, pages, questions and places are in it', ['places', 'pages', 'areas', 'guides', 'help'].every((g) => found.some((i) => i.g === g)) && found.some((i) => i.h === '/book/smoke-loft-one'));
   check('another device does not see that chat', ((await (await get('/api/chat')).json()) as { messages: unknown[] }).messages.length === 0);

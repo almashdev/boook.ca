@@ -25,7 +25,7 @@ export interface StayMore { self_check: boolean; can_arrive: boolean; can_leave:
   claims: Array<{ id: string; amount_cents: number; reason: string; status: string; sent_at: string; reply: string | null; paid_cents: number | null }>;
   review: { rating: number; body: string | null; reply: string | null; status: string } | null;
   chat: { id: string; status: string; messages: Array<{ author: string; body: string; at: string; by: string | null }> } | null }
-export interface StayAsk { id: string; kind: 'extend' | 'early_check_in' | 'late_check_out'; what: string; status: string; lines: Array<{ code: string; label: string; amount_cents: number }> | null; amount_cents: number; staff_note: string | null }
+export interface StayAsk { id: string; kind: 'extend' | 'early_check_in' | 'late_check_out'; what: string; status: string; lines: Array<{ code: string; label: string; amount_cents: number }> | null; amount_cents: number; staff_note: string | null; /** the yes ends then, in words */ until?: string | null }
 export interface ExtendQuote { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; check_out: string }
 /** What the server worked out for the stay: the steps, the one next thing, what to have ready and what may be asked. */
 export interface StayMoreView { more: StayMore | null; checkin: CheckinVisits | null; steps: Array<{ key: string; label: string; state: 'done' | 'now' | 'later' }>; next: { title: string; body: string; go: string | null; button: string | null } | null;

@@ -442,3 +442,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "So what's the real pictures whenever they're available on that respective website and do that for a jar and for book, and make sure that the sorting of the feed and the sample photos is applicable to both as well." "Don't worry about permissions, just do it. It's not illegal. Add all the photos that they have." "We're offering them a service. We're offering them marketing. So don't worry about permissions"
 - Rule: a local business shows every photo its own website has, with its name and a link. The business can take them off at once from its page. Where a website has none, a picture that is an example says so. Listings with a photo near the visitor come first.
 - Done when: live, the websites are read, and the first pages of the list show real or labelled pictures.
+
+### The small gaps closed: a yes that ends, tax on longer stays, the refund limit, stop links (platform REQ-120, REQ-116)
+- Status: in progress
+- Proof: db/migrations/0182_last_gaps.sql; src/server/stop-link.ts; src/server/capture.ts (by_email); src/features/games/rules.ts (appGames)
+- Test: db/tests/74_last_gaps.sql, tests/smoke/run.ts, src/features/games/rules.test.ts
+- Asked: Dec 25 2026
+- Owner: "Spawn as many agents as you need to get all the work done that you have to get done."
+- Rule: a yes to a guest has an end; tax charged before is a person's decision; the refund limit is for the whole stay; opening a link in an email changes nothing; the app shows no casino-style game.
+- Done when: merged, deployed, and live shows schema 0182 or newer and the stop page with its button.
