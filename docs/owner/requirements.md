@@ -444,7 +444,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: live, the websites are read, and the first pages of the list show real or labelled pictures.
 
 ### The small gaps closed: a yes that ends, tax on longer stays, the refund limit, stop links (platform REQ-120, REQ-116)
-- Status: in progress
+- Status: done (live Dec 25 2026, version 6e88d85, schema 0183, stop page looked at with its button)
 - Proof: db/migrations/0182_last_gaps.sql; src/server/stop-link.ts; src/server/capture.ts (by_email); src/features/games/rules.ts (appGames)
 - Test: db/tests/74_last_gaps.sql, tests/smoke/run.ts, src/features/games/rules.test.ts
 - Asked: Dec 25 2026

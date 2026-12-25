@@ -67,7 +67,7 @@ export function Account() {
           <Card key="lock">
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: 44 }}>
               <Text style={{ flex: 1, fontSize: 16, color: c.text }}>Unlock BOOOK with Face ID or fingerprint</Text>
-              <Switch trackColor={{ true: '#A8893A' }} thumbColor="#FFFFFF" value={bio} onValueChange={async (v) => { if (await setBiometric(v)) setBio(v); else setMsg({ ok: false, message: 'Set up Face ID or a fingerprint in your phone settings first.' }); }} accessibilityLabel="Unlock BOOOK with Face ID or fingerprint" />
+              <Switch style={{ alignSelf: 'center' }} trackColor={{ true: '#A8893A' }} thumbColor="#FFFFFF" value={bio} onValueChange={async (v) => { if (await setBiometric(v)) setBio(v); else setMsg({ ok: false, message: 'Set up Face ID or a fingerprint in your phone settings first.' }); }} accessibilityLabel="Unlock BOOOK with Face ID or fingerprint" />
             </View>
           </Card>) : null,
         ...SITE_MENUS.map((m) => <Fold key={m.title} {...m} open={open === m.title} toggle={() => setOpen(open === m.title ? null : m.title)} go={go} />),
