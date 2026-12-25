@@ -564,7 +564,7 @@ async function main() {
     check('Report a bug: a report is stored and shown on Bug reports', r.status === 200 && j.ok === true && sql(`select count(*) from app.bug_report where page_path = '/staff/requests' and portal = 'staff'`) === '1'
       && (await get('/staff/bug-reports', { headers: { cookie: ck } })).status === 200, `${r.status}`);
     check('Report a bug: a visitor with no session is refused', (await fetch(`${BASE}/api/bug-report`, { method: 'POST', headers: { origin: BASE }, body: fd })).status === 401);
-    // its pictures ahead of it (0198), from the website and from the app: one key stores one, and the report names them
+    // its pictures ahead of it (0200), from the website and from the app: one key stores one, and the report names them
     const t = randomBytes(32).toString('hex'), pic = new Uint8Array(readFileSync(new URL('../../public/examples/cabin-2.jpg', import.meta.url)));
     sql(`insert into app.staff_app_session (token_hash, staff_id, sid, role, aal, sfa, mv, checked_at, device, expires_at) values ('${createHash('sha256').update(t).digest('hex')}', '${uid}', '${randomUUID()}', 'sales', 'aal2', extract(epoch from now())::bigint, 1, now(), 'smoke', now() + interval '1 hour')`);
     for (const [from, path, who] of [['website', '/api/bug-report', { cookie: ck, origin: BASE }], ['app', '/api/m/v1/staff/bug-report', { authorization: `Bearer ${t}` }]] as const) {
@@ -868,6 +868,16 @@ async function main() {
   check('card page: paid says done and is recorded once, with no message from the bank', /payment is done/i.test(paidPage.html) && sql(`select k.status || (select count(*) from app.payment y where y.booking_id = k.id and y.status = 'succeeded') from app.booking k where k.id = '${cardStay}'`) === 'confirmed1', paidPage.html.slice(0, 200));
   const after = await cardPage(cardA);
   check('card page: the first link of a paid stay says it is paid and opens nothing', (cardA === cardC ? /payment is done/i.test(after.html) : after.to.endsWith(`/offer/${cardOffer}?paid=1`)) && openCards() === 0, `${after.status} ${after.to}`);
+  // REQ-112: the card refused the deposit hold; the guest places it with another card, held and never charged
+  sql(`insert into app.payment (booking_id, kind, method, amount_cents, status, provider, note, settled_at) select id, 'deposit_hold', 'card', 50000, 'failed', 'airwallex', 'refused', now() from app.booking where id = '${cardStay}'`);
+  const holdLink = await get(`/account-link/${(JSON.parse(sql(`select app.account_link_start('card.again@example.test')`)) as { token: string }).token}`);
+  const holdCookie = (holdLink.headers.getSetCookie().find((c) => c.startsWith('__Host-boook_guest=')) ?? '').split(';')[0]!, holdNo = sql(`select number from app.booking where id = '${cardStay}'`);
+  const holdStay = async () => visibleText(await (await get(`/account/stays/${holdNo}`, { headers: { cookie: holdCookie } })).text());
+  const refusedStay = await holdStay(), holdAsk = await (await fetch(`${BASE}/api/m/v1/stays/${holdNo}/deposit`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-boook-build': '99', authorization: `Bearer ${holdCookie.split('=').slice(1).join('=')}` }, body: JSON.stringify({ how: 'other' }) })).json() as { data?: { url: string } };
+  const holdUrl = holdAsk.data?.url ?? '', holdId = /\/pay\/card\/([0-9a-f-]{36})/.exec(holdUrl)?.[1] ?? '', holdPage = visibleText(await (await get(holdUrl)).text()), held = cards().find((x) => x.metadata.payment_id === holdId) as (Card & { capture_method?: string; payment_method_options?: unknown }) | undefined;
+  check('deposit: a refused hold asks the guest for another card, and the page holds and never charges', /refused/i.test(refusedStay) && /Use another card/.test(refusedStay) && /held on your card and not charged/.test(holdPage) && JSON.stringify(held ?? {}).includes('deposit_hold') && !/"auto_capture":true/.test(JSON.stringify(held ?? {})), `${JSON.stringify(holdAsk)} ${JSON.stringify(held)} ${holdPage.slice(0, 200)}`);
+  card(holdId, { status: 'REQUIRES_CAPTURE' }); await get(holdUrl); await get(holdUrl);
+  check('deposit: the held card is recorded once and the stay asks for nothing more', sql(`select string_agg(status, ',' order by created_at) from app.payment where booking_id = '${cardStay}' and kind = 'deposit_hold'`) === 'failed,held' && !/Use another card/.test(await holdStay()));
   const form = (origin: string | null) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.77', ...(origin ? { origin } : {}) }, body: JSON.stringify({ form: 'contact', name: 'Live Mode', email: 'live.mode@example.test', message: 'A question from the live settings run.' }) });
   const ownForm = await form(BASE);
   check('live settings: a form from our own page is taken while the bot check has no key', ownForm.status === 200, `${ownForm.status} ${await ownForm.text()}`);

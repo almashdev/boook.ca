@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { arrivalList, stayNext, stayStep, staySteps, type StayFacts } from './stay-steps.ts';
 
 const base: StayFacts = { status: 'confirmed', check_in: '2027-01-03', check_out: '2027-01-06', paid: true, signed: true, balance_cents: 0, offer: true, id_required: true, id_status: 'approved', opens: 'Jan 1, 2027, 12:00 a.m.', last_day: false, details_open: false,
-  can_arrive: false, can_leave: false, can_review: false, reviewed: false, in_time: '16:00', out_time: '11:00', answer: false };
+  can_arrive: false, can_leave: false, can_review: false, reviewed: false, in_time: '16:00', out_time: '11:00', deposit: null, answer: false };
 const at = (o: Partial<StayFacts>) => ({ ...base, ...o });
 
 test('each status stands on its step', () => {
@@ -20,6 +20,14 @@ test('one next thing, money and answers first, times as people read them', () =>
   assert.match(stayNext(at({})).body, /from 4:00 p\.m\. on Jan 3, 2027\. From/);
   assert.equal(stayNext(at({ id_status: 'submitted' })).go, null);
   assert.equal(stayNext(at({ can_arrive: true })).go, 'arrive');
+});
+test('the damage deposit asks for a card only when it needs one', () => {
+  assert.equal(stayNext(at({ deposit: 'needed' })).go, 'deposit');
+  assert.equal(stayNext(at({ deposit: 'needed', id_status: null })).go, 'id');
+  assert.equal(stayNext(at({ deposit: 'needed', balance_cents: 100 })).go === 'deposit', false);
+  for (const deposit of ['done', 'soon', 'later', null] as const) assert.notEqual(stayNext(at({ deposit })).go, 'deposit');
+  const line = (deposit: StayFacts['deposit']) => arrivalList(at({ deposit }), { has_phone: true, has_second_contact: true }).find((i) => /deposit/i.test(i.label));
+  assert.equal(line('needed')?.go, 'deposit'); assert.equal(line('done')?.done, true); assert.equal(line('later')?.go, null); assert.equal(line(null), undefined);
 });
 test('the arrival list is for a confirmed stay', () => {
   assert.deepEqual(arrivalList(at({ id_status: null }), { has_phone: true, has_second_contact: false }).map((i) => i.done), [true, false, true, false, false]);

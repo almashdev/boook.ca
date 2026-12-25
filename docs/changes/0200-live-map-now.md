@@ -1,4 +1,4 @@
-# 0198: who is on the site now, asked every few seconds (REQ-112)
+# 0200: who is on the site now, asked every few seconds (REQ-112)
 
 - `app.live_map_now()` (from the kit): only the open visits, one per person, with the id of the pin the whole map gives them, and a mark that moves when a lead or a stay comes in. The page then reads the whole map.
 - `app.live_map(jsonb)` takes `part: "now"`. Who may read it is unchanged and checked first: Admin, Sales and Guest support, with the second step.
@@ -9,6 +9,6 @@
 
 Backward compatible: the site before this one never asks for the part.
 
-`0199_learn_content` loads the words of the guides that changed with it.
+`0201_learn_content` loads the words of the guides that changed with it.
 
-Test: db/tests/60_live_map.sql, db/tests/75_uploads.sql, tests/smoke/run.ts (live map, bug report), apps/boook-native/src/bar-map.test.ts, apps/boook-native/src/named-box.test.ts. Schema marker 0199.
+Test: db/tests/60_live_map.sql, db/tests/75_uploads.sql, tests/smoke/run.ts (live map, bug report), apps/boook-native/src/bar-map.test.ts, apps/boook-native/src/named-box.test.ts. Schema marker 0201.

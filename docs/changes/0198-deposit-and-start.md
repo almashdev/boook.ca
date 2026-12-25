@@ -1,0 +1,13 @@
+# 0198: the deposit hold and a ready start (REQ-112)
+
+- **A refused hold is tried again faster near check-in**: every 3 hours, then every 30 minutes from an hour before check-in (setting `deposit_hold_tries`, now 5). One email and one To do a stay, not one a try.
+- **The guest places the hold in one press**: on the stay page and in the phone app, with the saved card or with another card. The hold is a card payment that is authorised and never captured on that page. A page nobody came back from is closed after an hour; a second hold goes back at once.
+- **A changed deposit replaces the hold**: the new amount is held first, then the old hold is let go. A refusal keeps the old one and tells Finance.
+- **What a hold waits for** (`app.deposit_blockers`): an open charge or claim, damage found at the turnover, words about damage in chat, texts, calls, reviews, issues and notes since check-in, and money owed. Both the automatic release and **Release the hold** stop. Finance, Operations or an Admin says **Not damage to charge** with a reason; only an Admin can release it anyway, with a written reason. Shown on Deposits and on the stay.
+- **The photo ID asks for the exact fix** (setting `id_fixes`): staff pick the reason, the guest reads what to do. When only the back is missing, one photo is enough. A new ID opens the same To do again. One reminder after a day.
+- **Good to go or Not yet** before a check-in: agreement, payment, ID, deposit, the turnover before it, the way in. On the stay, on Now and in the phone app. Checking in when something is open needs a written reason. The guest's own **I have arrived** is not stopped: staff are told instead.
+- **Alerts** (`app.tick_watch`, job `stay_watch`, every minute): a stay that starts within 24 hours and is not ready (every 30 minutes in the last 3 hours), a guest who is there and got no answer (every 10 minutes), a check-in, check-out or turnover nobody recorded (once a day, crew first). Each has one To do that closes by itself. Rules `stay_not_ready`, `guest_waiting`, `records_missing` can be switched off under Alerts.
+- New tables `app.watch_open` (from the kit's start-watch template) and `app.deposit_word_check`; new column `app.guest_id.code`. Admin only.
+- The site before this change keeps working on this database: `app.account_stay_ops` only gains `hold` and `id_back_only`. An older page that checks in a stay that is not ready gets the plain refusal.
+
+Learn content is 0199. Tests: `db/tests/76_deposit_start.sql`, `src/lib/stay-steps.test.ts`, `src/server/mobile/staff/staff.test.ts`, `src/server/mobile/account/handlers.test.ts`.

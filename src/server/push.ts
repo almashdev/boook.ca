@@ -1,5 +1,5 @@
 import 'server-only';
-import { parseFcmAccount, sendFcm, sendFcmLive, type FcmDue, type FcmLive, type FcmOutcome } from '@almash/kit/push';
+import { parseFcmAccount, phoneAlertsRefused, sendFcm, sendFcmLive, type FcmDue, type FcmLive, type FcmOutcome } from '@almash/kit/push';
 import { rpc } from '@/lib/db/repo';
 import { env } from './env';
 
@@ -22,5 +22,8 @@ export async function sendPush(): Promise<{ due: number; sent: number }> {
   const out: Array<{ id: number; outcome: string }> = [];
   for (const d of due) out.push({ id: d.id, outcome: (await sendFcm(d, acc, { name: 'BOOOK', color: '#C9A84C', refresh: true })).outcome });
   if (out.length) await rpc('push_result', { p: out });
+  // Apple or Firebase refuses our keys: the failed job alerts the Admins, until an alert goes through
+  const why = phoneAlertsRefused();
+  if (why) throw new Error(why);
   return { due: due.length, sent: out.filter((o) => o.outcome === 'sent').length };
 }

@@ -9,6 +9,7 @@ import { foldEmail } from '@/features/mobile/contract';
 import { clientIp, env, isProduction, rateIp } from '../env';
 import { GUEST_COOKIE, requireGuest } from '../guest';
 import { queueMail } from '../mail';
+import { fakeHold, guestHold } from '../deposit-hold';
 import { paymentEvent, payProvider, staffNote, startPayment, stayMail, type MailRow } from '../stays';
 
 // What a guest does: sign the agreement and pay on one page, sign in by emailed link, and look after their stays.
@@ -48,9 +49,26 @@ export async function testPay(f: FormData) {
   if (isProduction() || payProvider() !== 'fake') redirect('/');
   const id = s(f, 'payment_id'), t = token(s(f, 'offer')), refused = s(f, 'outcome') === 'fail', back = /^\/account\/stays\/BK-\d{4,9}$/.test(s(f, 'back')) ? s(f, 'back') : null;
   if (!/^[0-9a-f-]{36}$/.test(id) || (!t && !back)) redirect('/');
-  await paymentEvent({ event_id: `fake_evt_${id}_${refused ? 'fail' : 'paid'}`, type: refused ? 'failed' : 'paid', payment_id: id, payment_intent: `fake_pi_${id}`, customer: 'fake_cus' });
+  const hold = await fakeHold(id, refused);
+  if (hold === null) await paymentEvent({ event_id: `fake_evt_${id}_${refused ? 'fail' : 'paid'}`, type: refused ? 'failed' : 'paid', payment_id: id, payment_intent: `fake_pi_${id}`, customer: 'fake_cus' });
+  if (hold && back) redirect(`${back}?held=1#deposit`);
   if (refused) redirect(`${back ?? `/offer/${t}`}?error=${encodeURIComponent('The card was refused and nothing was charged. Try again or use another card.')}`);
   redirect(back ? `${back}?tipped=1#tip` : `/offer/${t}?paid=1`);
+}
+
+/** The damage deposit hold, placed by the guest: the card of the stay once more, or another card on the card page. */
+export async function depositHold(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  if (!/^BK-\d{4,9}$/.test(number)) redirect('/account');
+  let to = `${back}?held=1#deposit`;
+  try {
+    const r = await guestHold(g.session, number, s(f, 'how') === 'same' ? 'same' : 'other');
+    if ('url' in r) to = r.url; else if ('refused' in r) to = `${back}?error=${encodeURIComponent('The card refused the hold again and nothing was charged. Use another card below.')}#deposit`;
+  } catch (e) {
+    if (e instanceof Error && (e.message === 'not-open' || e.message === 'provider')) redirect(`${back}?error=${encodeURIComponent('The card page could not open. Nothing was charged. Please try again in a moment, or write to us.')}#deposit`);
+    fail(back, e);
+  }
+  redirect(to);
 }
 
 export async function signInLink(f: FormData) {

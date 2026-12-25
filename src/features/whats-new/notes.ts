@@ -8,6 +8,14 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Everyone: Report a bug takes up to six pictures at once and sends them while you carry on. The app has the same form.',
       'Everyone, in the app from its next update: a bar at the top of every screen with your alerts, search and a menu. The name of the page stays in sight while you scroll, and each list has its search under its name.'
     ] },
+  { release: 'p2026-12-25-ready', date: '2026-12-25', summary: 'Every stay says Good to go or Not yet, and a deposit waits when somebody wrote about damage.',
+    items: [
+      'Guest support, Operations and Admins: a stay shows Good to go, or Not yet with what is missing, before check-in. If the guest goes in anyway, write why.',
+      'Guest support and Operations: when you ask for an ID again, pick what is wrong. The guest reads the exact fix, and the To do opens again when the new photo is in.',
+      'Finance, Operations and Admins: a deposit hold waits for a claim, damage found, words about damage or money owed. Read the words on the stay and press Not damage to charge with the reason. Only an Admin can release it anyway.',
+      'Guest support: a guest whose card refused the hold can use another card on their stay page. You get an alert when a stay starts within a day and is not ready, and when a guest is there and nobody has answered.',
+      'Operations and crew: a check-in, a check-out or a turnover that nobody recorded comes back as a reminder once a day.'
+      ] },
   { release: 'p2026-12-25-id-photos', date: '2026-12-25', summary: 'An ID photo nobody can read is asked for again at once.',
     items: [
       'The site looks at each ID photo as it arrives. One that is too dark, blurred or small is asked for again at once, and the guest reads why.',
