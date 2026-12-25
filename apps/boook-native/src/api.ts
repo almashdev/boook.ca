@@ -2,10 +2,10 @@
 // import, so it runs under node --test. The token is passed in; storage is session.ts's job.
 
 import type { GlanceView } from '@almash/kit/glance';
+import { createClient, seg, type Answer, type ApiError } from '@almash/kit/native-app/api-core';
 
 export const API_VERSION = 1;
-export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'offline' };
-export type Answer<T> = { ok: true; data: T } | ApiError;
+export type { Answer, ApiError };
 
 export interface Me { id: string; name: string | null; email: string; phone: string | null; owner: boolean; terms_notice: { id: number; title: string; summary: string; url: string } | null;
   data_checks: Array<{ code: string; level: 'block' | 'warn'; title: string; body: string; url?: string }> }
@@ -22,42 +22,28 @@ export interface GlanceRead { view: GlanceView; showing: string | null; seen: st
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
 
-export function createApi(base: string, build: number, getToken: () => Promise<string | null>, f: Fetch = fetch as unknown as Fetch) {
-  async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Answer<T>> {
-    const token = await getToken();
-    const headers: Record<string, string> = { accept: 'application/json', 'x-boook-build': String(build) };
-    if (token) headers.authorization = `Bearer ${token}`;
-    if (body !== undefined) headers['content-type'] = 'application/json';
-    try {
-      const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-      const j = (await r.json().catch(() => null)) as Answer<T> | null;
-      if (j && typeof j === 'object' && 'ok' in j) return j;
-      return { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
-    } catch {
-      return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' };
-    }
-  }
-  const seg = (s: string) => encodeURIComponent(s);
+export function createApi(base: string, build: number, getToken: () => Promise<string | null>, f?: Fetch) {
+  const c = createClient(base, build, 'x-boook-build', getToken, f as never);
   return {
-    meta: () => call<Meta>('GET', '/meta'),
-    start: (email: string) => call<{ sent: boolean }>('POST', '/auth/start', { email }),
-    link: (link: string) => call<{ token: string; expires_in_days: number }>('POST', '/auth/link', { link }),
-    signOut: () => call<Record<string, never>>('POST', '/auth/sign-out', {}),
-    me: () => call<Me>('GET', '/me'),
-    places: () => call<Place[]>('GET', '/places'),
-    place: (slug: string) => call<Place & Record<string, unknown>>('GET', `/places/${seg(slug)}`),
-    stays: () => call<StayRow[]>('GET', '/stays'),
-    stay: (number: string) => call<Stay>('GET', `/stays/${seg(number)}`),
-    updates: () => call<Update[]>('GET', '/updates'),
-    notifications: () => call<{ types: Array<{ code: string; label: string; locked: boolean; email: boolean; push: boolean; text: boolean }>; frequency: string; quiet_on: boolean; quiet_from: string; quiet_until: string }>('GET', '/notifications'),
-    saveNotifications: (b: { types: Record<string, { email: boolean; push: boolean; text: boolean }>; frequency: string; quiet_on: boolean; quiet_from: string; quiet_until: string }) => call<Record<string, never>>('POST', '/notifications', b),
-    termsAck: (id: number) => call<Record<string, never>>('POST', '/terms/ack', { id }),
-    answerCharge: (charge: string, agree: boolean, answer: string) => call<Record<string, never>>('POST', '/charges/answer', { charge, agree, answer }),
-    pushRegister: (token: string, platform: 'ios' | 'android', device?: string) => call<Record<string, never>>('POST', '/push', { token, platform, device }),
-    glance: (p: object) => call<GlanceRead>('POST', '/glance', p),
-    glanceCard: (c: object) => call<{ ok: boolean }>('POST', '/glance/card', c),
-    glanceForget: (token: string) => call<Record<string, never>>('POST', '/glance/forget', { token }),
-    pushRemove: (token: string | null) => call<Record<string, never>>('POST', '/push/remove', { token })
+    meta: () => c.get<Meta>('/meta'),
+    start: (email: string) => c.post<{ sent: boolean }>('/auth/start', { email }),
+    link: (link: string) => c.post<{ token: string; expires_in_days: number }>('/auth/link', { link }),
+    signOut: () => c.post<Record<string, never>>('/auth/sign-out', {}),
+    me: () => c.get<Me>('/me'),
+    places: () => c.get<Place[]>('/places'),
+    place: (slug: string) => c.get<Place & Record<string, unknown>>(`/places/${seg(slug)}`),
+    stays: () => c.get<StayRow[]>('/stays'),
+    stay: (number: string) => c.get<Stay>(`/stays/${seg(number)}`),
+    updates: () => c.get<Update[]>('/updates'),
+    notifications: () => c.get<{ types: Array<{ code: string; label: string; locked: boolean; email: boolean; push: boolean; text: boolean }>; frequency: string; quiet_on: boolean; quiet_from: string; quiet_until: string }>('/notifications'),
+    saveNotifications: (b: { types: Record<string, { email: boolean; push: boolean; text: boolean }>; frequency: string; quiet_on: boolean; quiet_from: string; quiet_until: string }) => c.post<Record<string, never>>('/notifications', b),
+    termsAck: (id: number) => c.post<Record<string, never>>('/terms/ack', { id }),
+    answerCharge: (charge: string, agree: boolean, answer: string) => c.post<Record<string, never>>('/charges/answer', { charge, agree, answer }),
+    pushRegister: (token: string, platform: 'ios' | 'android', device?: string) => c.post<Record<string, never>>('/push', { token, platform, device }),
+    glance: (p: object) => c.post<GlanceRead>('/glance', p),
+    glanceCard: (card: object) => c.post<{ ok: boolean }>('/glance/card', card),
+    glanceForget: (token: string) => c.post<Record<string, never>>('/glance/forget', { token }),
+    pushRemove: (token: string | null) => c.post<Record<string, never>>('/push/remove', { token })
   };
 }
 export type Api = ReturnType<typeof createApi>;
