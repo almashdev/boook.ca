@@ -9,7 +9,7 @@ const NOCREW: readonly Role[] = ['admin', 'sales', 'guest_support', 'operations'
 const OPS: readonly Role[] = ['admin', 'operations', 'guest_support'];
 export const PAGES: readonly Rule[] = [
   { pattern: '/staff', label: 'Today', roles: NOCREW }, { pattern: '/staff/search', label: 'Search', roles: NOCREW }, { pattern: '/staff/now', label: 'Now', roles: NOCREW }, { pattern: '/staff/requests', label: 'Requests', roles: NOCREW },
-  { pattern: '/staff/requests/new', label: 'New request by phone', roles: NOCREW }, { pattern: '/staff/requests/[id]', label: 'Stay request', roles: NOCREW }, { pattern: '/staff/house/[id]', label: 'House guide', roles: OPS }, { pattern: '/staff/calendar', label: 'Calendar', roles: NOCREW },
+  { pattern: '/staff/requests/new', label: 'New request by phone', roles: ['admin', 'sales', 'guest_support'] }, { pattern: '/staff/requests/[id]', label: 'Stay request', roles: NOCREW }, { pattern: '/staff/house/[id]', label: 'House guide', roles: OPS }, { pattern: '/staff/calendar', label: 'Calendar', roles: NOCREW },
   { pattern: '/staff/turnovers', label: 'Turnovers', roles: [...OPS, 'crew'] }, { pattern: '/staff/turnovers/[id]', label: 'Turnover', roles: [...OPS, 'crew'] },
   { pattern: '/staff/checkins', label: 'Check-ins', roles: [...OPS, 'crew'] }, { pattern: '/staff/checkins/[id]', label: 'Check-in visit', roles: [...OPS, 'crew'] },
   { pattern: '/staff/verify', label: 'Guest ID', roles: ['admin', 'guest_support', 'operations'] },

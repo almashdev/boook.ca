@@ -11,7 +11,7 @@ import { fileStore, saveUpload, removeFiles, UploadProblem, type Saved } from '.
 import { door } from '../session';
 import { learn } from '@/features/learn/server';
 import { body, fail, json, type Handler } from './kit';
-import { ACTIONS, readParams, roleOk } from './staff/actions';
+import { ACTIONS, pressable, readParams, roleOk } from './staff/actions';
 import { allowed, matchPage, openable, menuFor, TABS } from './staff/access';
 import { after } from './staff/after';
 import { breakGlassFrom, endSession, redeemCode, sha, staffFrom, type AppStaff } from './staff/auth';
@@ -87,7 +87,7 @@ export const HANDLERS: Record<string, Handler> = {
       if (m.rule.pattern.startsWith('/staff/academy') || m.rule.pattern === '/staff/guide') return fail('refused', learnError(e), 422);
       throw e;
     }
-    return json({ ok: true, data: { ...openable(out, s.role), path: want.pathname + want.search } });
+    return json({ ok: true, data: { ...openable(pressable(out, s.role), s.role), path: want.pathname + want.search } });
   },
   'POST /staff/act': async ({ req }) => {
     const s = await need(req); if (!s) return AUTH();

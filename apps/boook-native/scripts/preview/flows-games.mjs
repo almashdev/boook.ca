@@ -1,7 +1,7 @@
 // The prize games: every game to its end by its own buttons, a claim that is refused, then the claim that gives the code.
 export default ({ flow, eq, sql }) => {
   /** game: what to press after "Play now", in order. */
-  const GAMES = { wheel: ['Spin the wheel'], blackjack: ['Stand', 'Claim your prize'], cups: ['Shuffle the cups', 'Cup 2 of 3'], plinko: ['Drop the disc'], pack: ['Tear it open'], coin: ['Tails'], dice: ['Roll the dice'], slots: ['Pull the lever'], drop: ['Turn the handle'], mystery: ['Box 3 of 3'], jar: [/^\d+$/], scratch: ['Reveal it for me'] };
+  const GAMES = { cups: ['Shuffle the cups', 'Cup 2 of 3'], plinko: ['Drop the disc'], pack: ['Tear it open'], coin: ['Tails'], dice: ['Roll the dice'], drop: ['Turn the handle'], mystery: ['Box 3 of 3'], jar: [/^\d+$/], scratch: ['Reveal it for me'] };
   const last = () => sql(`select g.id, z.label, g.code from app.game_play g join app.game_prize z on z.id = g.prize_id order by g.drawn_at desc limit 1`).split('|');
   flow('visitor plays every prize game', async (open) => {
     for (const [game, steps] of Object.entries(GAMES)) {

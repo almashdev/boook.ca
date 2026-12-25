@@ -17,7 +17,7 @@ const SCENES = [
   ['book-filters', 'visitor', '/book', async (p) => p.tap(/^Filters and order/)],
   ['book-calendar', 'visitor', '/book', async (p) => p.tap(/^Check-in: /)],
   ['book-search-none', 'visitor', '/book', async (p) => { await p.tap('Search'); await p.type('Search places', 'zzz'); }],
-  ['game-offer', 'visitor', '/book', async (p) => p.wait('game-offer')], ['game-start', 'visitor', '/play?game=wheel'], ['game-wheel', 'visitor', '/play?game=wheel', async (p) => p.tap('Play now')], ['game-cards', 'visitor', '/play?game=blackjack', async (p) => p.tap('Play now')],
+  ['game-offer', 'visitor', '/book', async (p) => p.wait('game-offer')], ['game-start', 'visitor', '/play?game=dice'], ['game-dice', 'visitor', '/play?game=dice', async (p) => p.tap('Play now')], ['game-cards', 'visitor', '/play?game=pack', async (p) => p.tap('Play now')],
   ['game-won', 'visitor', '/play?game=coin', async (p) => { await p.tap('Play now'); await p.tap('Heads'); await p.wait('game-won'); }],
   ['place-calendar', 'visitor', place, async (p) => p.tap('Next month')],
   ['place-taken', 'visitor', place, async (p) => { const [a, b] = w.sql(`select check_in, check_out from app.booking where listing_id = '${w.id.listing}' and check_out > current_date + 1 and status in ('confirmed', 'checked_in') order by check_in limit 1`).split('|'); if (a) { await p.day('', a < p.today ? p.today : a); await p.day('', b); } }],

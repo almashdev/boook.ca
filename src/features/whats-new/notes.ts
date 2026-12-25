@@ -8,6 +8,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Finance: the refund limit is for all refunds of one stay together. A stay that grows past 27 nights gives you a To do about the short-stay tax charged before.',
       'Admins: To dos about the site itself, such as a crash or a bug report, show to Admins only.',
       'Admins, Sales and Guest support: Visitors in the app has the live street map.',
+      'Everyone: a button your role may not use is no longer shown. Turnovers are started and finished by the crew and Operations.',
       'Guests can play the prize games in the app. Someone who books with an address we know under another name gets the links by email, not on the screen.'
     ] },
   { release: 'p2026-12-25i', date: '2026-12-25', summary: 'A local business with no picture of its own shows an example, marked as one.',

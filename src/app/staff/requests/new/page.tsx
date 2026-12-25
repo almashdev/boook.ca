@@ -1,3 +1,5 @@
+import { mayDo } from '@/server/mobile/staff/actions';
+import { redirect } from 'next/navigation';
 import { btn, Card, Flash, Head, input } from '@/features/portal/ui';
 import { bookingCreate } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
@@ -6,6 +8,7 @@ type L = { id: string; title: string; is_sample: boolean; status: string };
 // A booking taken on the phone: the same rules as the site's form. The offer is sent from the request page after.
 export default async function NewRequestPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/requests/new');
+  if (!mayDo(staff.role, 'booking_create')) redirect('/staff/requests');
   const listings = (await door<L[]>(staff, 'staff_read', 'listings')).filter((l) => !l.is_sample && l.status === 'live');
   return (<>
     <Head title="New request by phone" lead="Take the guest's details on the call. You send the offer on the next page." />

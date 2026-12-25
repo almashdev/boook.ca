@@ -1,6 +1,7 @@
 // The smoke, contract, SEO and end-to-end run against the built server (the local stand-in for the CI steps after
 // `next build`): a fresh database, a fake hub, the real server on PORT, then every R1 acceptance item over HTTP.
 //   npm run build && npm run test:smoke
+import { ACTIONS } from '../../src/server/mobile/staff/actions.ts';
 import { signAirwallexWebhook } from '@almash/kit/payments';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -161,6 +162,10 @@ async function main() {
   const homeNow = bodies.get('/')!, five = ['car', 'boat', 'jet_ski', 'stay', 'chauffeur'];
   check('home: the bar and the search offer the five things and nothing Boook stopped doing', homeNow.includes('data-testid="kind-bar"') && five.every((k) => homeNow.includes(`href="/book?type=${k}"`) && homeNow.includes(`<option value="${k}"`)) && !/ticket|penthouse|villa|US market|Concierge|years|verified|hand-picked/i.test(visibleText(homeNow)));
   check('no removed address is in the sitemap', !/\/tickets|\/manage|\/rentals\/(villa|penthouse|mansion)/.test(bodies.get('/sitemap.xml')! + await (await get('/sitemaps/hubs.xml')).text()));
+  // the buttons follow the database: who may do what in src/server/mobile/staff/actions.ts equals need_role in app.d_<name>
+  const need = Object.fromEntries(sql(`select proname || '~' || (regexp_match(prosrc, 'need_role\\(([^)]*)\\)'))[1] from pg_proc where pronamespace = 'app'::regnamespace and proname like 'd\\_%' and prosrc like '%need_role(%'`).split('\n').map((l) => l.split('~') as [string, string]));
+  const differ = Object.values(ACTIONS).filter((a) => need[`d_${a.name}`] !== undefined && a.roles && [...new Set(['admin', ...need[`d_${a.name}`]!.matchAll(/'(\w+)'/g)].map((m) => (typeof m === 'string' ? m : m[1])))].sort().join() !== [...a.roles].sort().join()).map((a) => a.name);
+  check('every staff button shows to the roles the database lets press it', Object.keys(need).length > 50 && differ.length === 0, differ.join());
   // prize game
   const g = await fetch(`${BASE}/api/game`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', 'x-real-ip': '203.0.113.9', 'user-agent': 'smoke' }, body: JSON.stringify({ game: 'scratch' }) }); const gj = await g.json() as { play_id?: string; game?: string; games?: string[]; prize?: { label: string; short: string }; prizes?: unknown[] };
   check('prize game: the server draws a prize for the game asked for', g.status === 200 && !!gj.play_id && gj.game === 'scratch' && /off/.test(gj.prize?.label ?? '') && gj.prizes?.length === 3, JSON.stringify(gj).slice(0, 200));

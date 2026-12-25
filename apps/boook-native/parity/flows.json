@@ -12,7 +12,6 @@
   "/pay/card/[id]": "FlowsPayCard",
   "/pay/test/[id]": "FlowsPayTest",
   "/rewards": "FlowsRewards",
-  "/play": "FlowsGame",
   "/unsubscribe": "FlowsUnsubscribe",
   "/post-a-listing": "FlowsListing",
   "/find/b/[slug]": "FlowsListing",

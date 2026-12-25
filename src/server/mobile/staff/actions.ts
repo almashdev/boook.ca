@@ -1,4 +1,4 @@
-import type { Role } from './doc.ts';
+import type { Act, Block, Doc, Role } from './doc.ts';
 
 // Every write the staff screens can make. Each one maps to ONE door call (staff_do or admin_do) with the same name and
 // the same parameters as the site's server action in src/server/actions/staff.ts. The body is cut down to the listed
@@ -10,23 +10,27 @@ const keys = (s: string): Record<string, T> => Object.fromEntries(s.split(',').f
 const ADMIN: readonly Role[] = ['admin'];
 const FIN: readonly Role[] = ['admin', 'finance'];
 const NOCREW: readonly Role[] = ['admin', 'sales', 'guest_support', 'operations', 'finance'];
+/** Who may do what is the database's rule (app.need_role in app.d_<name>); the smoke run fails when a list here differs. */
+const SALES: readonly Role[] = ['admin', 'sales', 'guest_support'];
+const SUPPORT: readonly Role[] = ['admin', 'guest_support'];
+const STAYS: readonly Role[] = ['admin', 'guest_support', 'operations'];
 const S = (name: string, k: string, o: Partial<Spec> = {}): Spec => ({ call: 'staff_do', name, keys: keys(k), ...o });
 const D = (name: string, k: string, o: Partial<Spec> = {}): Spec => ({ call: 'admin_do', name, roles: ADMIN, keys: keys(k), ...o });
 const LEDGER = Array.from({ length: 8 }, (_, i) => `account_${i + 1}:s,debit_${i + 1}:s,credit_${i + 1}:s`).join(',');
 
 export const ACTIONS: Record<string, Spec> = {
-  booking_status: S('booking_status', 'id:s,status:s,reply:s', { roles: NOCREW, after: 'booking_status' }),
+  booking_status: S('booking_status', 'id:s,status:s,reply:s', { roles: SALES, after: 'booking_status' }),
   booking_note: S('booking_note', 'id:s,text:s', { roles: NOCREW }),
-  booking_create: S('booking_create', 'listing_id:s,name:s,email:s,phone:s,check_in:s,check_out:s,guests:s,message:s', { roles: NOCREW }),
-  block_add: S('block_add', 'listing_id:s,from:s,to:s,reason:s', { roles: NOCREW }),
-  block_remove: S('block_remove', 'id:s', { roles: NOCREW }),
-  lead_assign: S('lead_assign', 'id:s,staff_id:s', { roles: NOCREW }),
+  booking_create: S('booking_create', 'listing_id:s,name:s,email:s,phone:s,check_in:s,check_out:s,guests:s,message:s', { roles: SALES }),
+  block_add: S('block_add', 'listing_id:s,from:s,to:s,reason:s', { roles: STAYS }),
+  block_remove: S('block_remove', 'id:s', { roles: STAYS }),
+  lead_assign: S('lead_assign', 'id:s,staff_id:s', { roles: SALES }),
   lead_take: S('lead_take', 'id:s', { roles: ['admin', 'sales', 'guest_support'] }),
   lead_give_back: S('lead_give_back', 'id:s', { roles: ['admin', 'sales', 'guest_support'] }),
   lead_outcome: S('lead_outcome', 'id:s,how:s,result:s,again:s,lost_why:s,note:s', { roles: ['admin', 'sales', 'guest_support'] }),
-  lead_note: S('lead_note', 'id:s,text:s', { roles: NOCREW }),
-  lead_status: S('lead_status', 'id:s,status:s,next_step:s', { roles: NOCREW }),
-  lead_merge: S('lead_merge', 'keep:s,other:s', { roles: NOCREW }),
+  lead_note: S('lead_note', 'id:s,text:s', { roles: SALES }),
+  lead_status: S('lead_status', 'id:s,status:s,next_step:s', { roles: SALES }),
+  lead_merge: S('lead_merge', 'keep:s,other:s', { roles: SALES }),
   todo_close: S('todo_close', 'id:s,note:s', { roles: NOCREW }),
   todo_snooze: S('todo_snooze', 'id:s', { roles: NOCREW }),
   stay_ask: S('stay_ask', 'ask_id:s,action:s,amount:s,note:s', { roles: ['admin', 'guest_support', 'operations'] }),
@@ -34,21 +38,21 @@ export const ACTIONS: Record<string, Spec> = {
   alerts_read: S('alerts_read', 'id:s'),
   bug_report: S('bug_report', 'page:s,body:s'),
   bug_close: D('bug_close', 'id:s,status:s'),
-  offer_send: S('offer_send', 'id:s,discount:s,discount_label:s,code:s,message:s,hours:s', { roles: NOCREW, after: 'offer_send' }),
-  offer_withdraw: S('offer_withdraw', 'id:s', { roles: NOCREW }),
-  sign_paper: S('sign_paper', 'id:s,name:s', { roles: NOCREW, after: 'sign_paper' }),
+  offer_send: S('offer_send', 'id:s,discount:s,discount_label:s,code:s,message:s,hours:s', { roles: SALES, after: 'offer_send' }),
+  offer_withdraw: S('offer_withdraw', 'id:s', { roles: SALES }),
+  sign_paper: S('sign_paper', 'id:s,name:s', { roles: SUPPORT, after: 'sign_paper' }),
   payment_manual: S('payment_manual', 'id:s,amount:s,method:s,note:s,kind:s', { roles: FIN, money: true, after: 'payment_manual' }),
   refund: S('refund', 'id:s,amount:s,note:s', { roles: FIN, money: true, after: 'refund' }),
-  stay_cancel: S('stay_cancel', 'id:s,reason:s,by_us:b', { roles: NOCREW, after: 'stay_cancel' }),
+  stay_cancel: S('stay_cancel', 'id:s,reason:s,by_us:b', { roles: SUPPORT, after: 'stay_cancel' }),
   stay_move: S('stay_move', 'id:s,listing_id:s,reason:s', { roles: ['admin', 'operations', 'guest_support'], after: 'stay_move' }),
   deposit_release: S('deposit_release', 'payment_id:s', { roles: FIN, money: true, after: 'deposit_release' }),
-  check_in: S('check_in', 'id:s', { roles: NOCREW }),
-  check_out: S('check_out', 'id:s', { roles: NOCREW }),
+  check_in: S('check_in', 'id:s', { roles: STAYS }),
+  check_out: S('check_out', 'id:s', { roles: STAYS }),
   id_review: S('id_review', 'id:s,approve:b,reason:s', { roles: ['admin', 'guest_support', 'operations'], after: 'id_review' }),
-  turnover_assign: S('turnover_assign', 'id:s,staff_id:s', { roles: ['admin', 'operations', 'guest_support'], after: 'turnover_assign' }),
-  turnover_start: S('turnover_start', 'id:s', { roles: ['admin', 'operations', 'guest_support', 'crew'] }),
-  turnover_check: S('turnover_check', 'id:s,i:n,done:b,problem:b,note:s', { roles: ['admin', 'operations', 'guest_support', 'crew'] }),
-  turnover_done: S('turnover_done', 'id:s,damage:b,notes:s', { roles: ['admin', 'operations', 'guest_support', 'crew'] }),
+  turnover_assign: S('turnover_assign', 'id:s,staff_id:s', { roles: ['admin', 'operations'], after: 'turnover_assign' }),
+  turnover_start: S('turnover_start', 'id:s', { roles: ['admin', 'operations', 'crew'] }),
+  turnover_check: S('turnover_check', 'id:s,i:n,done:b,problem:b,note:s', { roles: ['admin', 'operations', 'crew'] }),
+  turnover_done: S('turnover_done', 'id:s,damage:b,notes:s', { roles: ['admin', 'operations', 'crew'] }),
   checkin_book: S('checkin', 'id:s,at:s', { roles: ['admin', 'operations', 'guest_support', 'crew'], fixed: { op: 'book' } }),
   checkin_skip: S('checkin', 'id:s,reason:s', { roles: ['admin', 'operations', 'guest_support', 'crew'], fixed: { op: 'skip' } }),
   checkin_complete: S('checkin', 'id:s,checklist:o,damage_found:b,notes:s', { roles: ['admin', 'operations', 'guest_support', 'crew'], fixed: { op: 'complete' } }),
@@ -139,3 +143,18 @@ export function readParams(spec: Spec, body: unknown): { ok: true; p: Record<str
 }
 export const roleOk = (spec: Spec, role: Role): boolean => !spec.roles || spec.roles.includes(role);
 export const MONEY_ACTIONS = Object.entries(ACTIONS).filter(([, s]) => s.money).map(([k]) => k);
+/** For the site's staff pages: a button shows only to a role the database lets press it. */
+export const mayDo = (role: string, name: keyof typeof ACTIONS): boolean => roleOk(ACTIONS[name]!, role as Role);
+/** The app's page without the buttons and forms this role may not use. A card that held nothing else goes too. */
+export function pressable(d: Doc, role: Role): Doc {
+  const may = (a: Act): boolean => { const s = ACTIONS[a.do === 'upload:turnover' ? 'turnover_check' : a.do]; return !s || roleOk(s, role); };
+  const keep = (b: Block): Block | null => {
+    if (b.t === 'form') return may(b.act) ? b : null;
+    if (b.t === 'acts') { const items = b.items.filter(may); return items.length ? { ...b, items } : null; }
+    if (b.t === 'list') return { ...b, items: b.items.map((i) => (i.acts ? { ...i, acts: i.acts.filter(may) } : i)) };
+    if (b.t !== 'card') return b;
+    const body = b.body.map(keep).filter((x): x is Block => x !== null);
+    return body.length < b.body.length && body.every((x) => x.t === 'text') ? null : { ...b, body };
+  };
+  return { ...d, blocks: d.blocks.map(keep).filter((x): x is Block => x !== null), ...(d.pull ? { pull: d.pull.filter((p) => !p.act || may(p.act)) } : {}) };
+}
