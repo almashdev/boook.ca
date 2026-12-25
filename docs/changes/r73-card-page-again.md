@@ -11,9 +11,7 @@ Now:
 - While the bank is still working on a payment there is no form: the page says that it is being checked and not to pay again.
 - A tip whose form is over starts again from the stay, where the database says if a tip can still be left. So a second tip is never taken from an old page.
 - Each read of a payment is really sent to the card provider: while a page is drawn the framework repeats an earlier answer, and a payment closed a moment ago would still look open.
-- The card button: a page open for more than ten minutes, a form that did not load, or a payment not confirmed yet says so, and the button loads the page again. Staff get one alert and one To do a stay when the form did not load for a guest.
+- The card button (the kit's `useAirwallexCard`): a page whose form is over, a form that did not load, a card window that stays empty for 15 seconds, or a payment not confirmed yet says so, and the button loads the page again. Staff get one alert and one To do a stay when the form did not load for a guest.
 - Installed phone apps keep working: they get a plain message in place of a wrong "done".
 
-Later: the shared kit's own card button also notices a card window that opens but stays empty. It is not in a kit release yet; `src/lib/card-form.ts` goes when this site installs that release.
-
-Rules: `src/lib/card-open.ts`, `src/lib/card-form.ts`, `src/server/card-page.ts` (one path for the site and the phone app). Tests: `src/lib/card-open.test.ts`, `src/lib/card-form.test.ts`, the card page steps of `tests/smoke/run.ts`.
+Rules: `src/lib/card-open.ts`, `src/server/card-page.ts` (one path for the site and the phone app). Tests: `src/lib/card-open.test.ts`, `src/features/pay/card-button.test.ts`, the card page steps of `tests/smoke/run.ts`.

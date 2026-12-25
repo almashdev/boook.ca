@@ -184,7 +184,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 1. **Visitors** opens with the live map (Sales, Guest support and Admins): who is on the site now, and the leads and stays of the last 7 days. It updates by itself. Tap a pin or a line of the list for the town, the page and how the person found us; a lead or a stay opens from its card. **World** shows people outside Ontario. A place on the map is about a town, never an address.
    Under it is the list of the last 24 hours from the site's own beacon: no cookies, no names.
    Sales and Admins also see **Lens** there: where people get stuck, replays, heat maps and **Live**, where **Watch page** shows the page a visitor has open now (only visitors who accept all cookies, never what they type).
-2. **Alerts** lists yours, newest first. Press **Mark all read** when you have seen them.
+2. **Alerts** lists yours, the unread ones first. Open an alert, or the page it is about, and it stops counting on your phone and your computer. A chat that a colleague opened stops counting for you too, and still says waiting until somebody answers. **Mark all read** clears the rest.
 3. **Activity** shows what happened, newest first, with ids and never contact details.
 4. **What's new** in the top bar lists what changed in each release.
 5. See something wrong? Press **Report a bug** in the top bar. A picture of the page is taken, then say what happened, how bad it is and send it. Your reports and their status are under **Bug reports**.
@@ -260,7 +260,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 ## Your pay, commissions and scorecard {#pay}
 > blurb: My pay, credit for stays, commissions, payroll and the company statement.
 
-1. **My pay** shows your week against your role's targets, your commissions and your pay statements. Only you and Finance see your money.
+1. **My pay** shows your week against your role's targets, your commissions and your pay statements, each with a **PDF**. Only you and Finance see your money.
 2. Sales: the first Sales person to send an offer on a request is credited with the stay, and a returning guest goes back to their last salesperson. An Admin can change the credit on the stay page with a reason.
 3. Commission is counted on the nights of a completed stay paid in full, after discounts and refunds. The month's tier covers all its stays and is final when the month ends.
 4. Support, operations, finance and crews are never paid commission. Every piece of work you log counts in **Helped** on your scorecard and on the stay's "Helped by" line.

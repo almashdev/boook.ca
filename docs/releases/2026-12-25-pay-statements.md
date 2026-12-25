@@ -9,4 +9,4 @@ Each person on the team downloads their own pay statements from My pay.
 - A guest who comes back hours later pays the same payment, never a second one beside it.
 - A second tip on one stay is recorded, and Finance is asked to refund it.
 
-Guide: none, one PDF link was added to the list of pay statements.
+Guide: staff guide, Your pay, commissions and scorecard.

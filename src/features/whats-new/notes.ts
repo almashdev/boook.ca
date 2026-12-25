@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-seen', date: '2026-12-25', summary: 'A number goes away once the thing is opened.',
+    items: [
+      'Everyone: open an alert, or the page it is about, and it stops counting on your phone and on your computer.',
+      'Guest support, Sales and Admins: a chat a colleague has opened no longer counts for you. It stays waiting until somebody answers, and counts again when the guest writes again.',
+      'The Alerts page lists every unread alert first, however old. A To do counts until it is done, as before.'
+      ] },
   { release: 'p2026-12-25-statements', date: '2026-12-25', summary: 'Your pay statements are PDFs in My pay.',
     items: [
       'Everyone: My pay has a PDF for each approved pay statement, and shows your tips on it.',

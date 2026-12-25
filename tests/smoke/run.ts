@@ -651,12 +651,12 @@ async function main() {
   const claimPost = async (p: Record<string, unknown>) => (await (await fetch(`${BASE}/api/m/v1/listings/claim`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p) })).json()) as { ok: boolean; data?: { go?: string; token?: string } };
   const nobody = await (await postForm({ form: 'supply_claim', listing: 'pine-lake-motel-huntsville', email: 'boss@pine-example.example.test', role: 'claim' })).json() as { key?: string }, known = await claimAsk.json() as { key?: string };
   check('claim: a look-alike address reads the same answer and gets no email (REQ-112)', !!known.key && Object.keys(nobody).join() === Object.keys(known).join() && nobody.key?.length === known.key?.length && sql(`select count(*) from app.notification_outbox where to_address = 'boss@pine-example.example.test'`) === '0', JSON.stringify([nobody, known]));
-  const steps = (await claimPost({ token: claimPath.slice(7), open: true })).data?.go?.slice(9) ?? '', again = await claimPost({ token: claimPath.slice(7), open: true });
+  const steps = (await claimPost({ token: claimPath.slice(7), open: true })).data?.go?.slice(9) ?? '', reopened = await claimPost({ token: claimPath.slice(7), open: true });
   const termsSha = sql(`select encode(sha256(convert_to(body, 'utf8')), 'hex') from app.biz_claim_terms order by version desc limit 1`);
   const one = await claimPost({ session: steps, step: 'details', name: 'Pat Sample', business: 'Pine Lake Motel' }), unowned = sql(`select count(*) from app.supply_business where customer_id is not null`);
   const last = await claimPost({ session: steps, step: 'terms', agree: true, signed: 'Pat Sample', sha256: termsSha });
   const bizSession = last.data?.token ?? '';
-  check('claim: the link works once, no account before the terms, then one (REQ-112)', !!steps && !again.ok && one.ok && unowned === '0' && last.ok && !!bizSession && sql(`select proof from app.biz_claim where status = 'done'`) === 'site_domain', JSON.stringify([again, one, last]).slice(0, 400));
+  check('claim: the link works once, no account before the terms, then one (REQ-112)', !!steps && !reopened.ok && one.ok && unowned === '0' && last.ok && !!bizSession && sql(`select proof from app.biz_claim where status = 'done'`) === 'site_domain', JSON.stringify([reopened, one, last]).slice(0, 400));
   const bizCookie = { headers: { cookie: `__Host-boook_guest=${bizSession}` } };
   const desk = await (await get('/account/listings', bizCookie)).text();
   check('local: the business sees its page and the request, not who asks', desk.includes('Pine Lake Motel') && desk.includes('Yes, we can do it') && !desk.includes('vera@example.test'));

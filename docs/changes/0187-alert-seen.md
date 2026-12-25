@@ -4,7 +4,7 @@
 - **Chat.** One person opens a conversation and its alerts are read for the whole team, until the guest writes again. The Inbox keeps "waiting" until somebody answers.
 - **Every other alert** is read for its person when they open it or the page it points at, on the website or in the app, so the number is the same on every device.
 - The Alerts page lists every unread alert, however old. A To do counts until it is done, as before.
-- SQL: the kit's `alert-seen` template, `s_thread`, `alert_raise` (a second message inside the hour makes the opened alert count again), `s_alerts`. Needs the kit version with `@almash/kit/alerts/seen`.
+- SQL: the kit's `alert-seen` template, `s_thread`, `alert_raise` (a second message inside the hour makes the opened alert count again), `s_alerts`. Kit 0.72.0 has `@almash/kit/alerts/seen`.
 - Test: `db/tests/99_zz_alert_seen.sql`.
 
 ## For staff
