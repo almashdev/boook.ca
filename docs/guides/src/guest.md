@@ -138,7 +138,7 @@ sort: 10
 > blurb: Rent out a stay, a boat, a jet ski, a car or your chauffeur service.
 
 1. Open **Your listings** in your account and press **Add a listing**. It is free. We check each new listing and email you when it is on the site.
-2. Add photos under **Add photos (JPG or PNG, up to 12 MB each)** and press **Add these photos**. Listings with photos and a price get the most requests.
+2. Add photos under **Add photos (JPG or PNG, up to 12 MB each)** and press **Add these photos**. Listings with photos and a price get the most requests. Until you add one, your page shows an **Example picture**, marked as one.
 3. A line says how complete your page is and what to add next. Fill in the price, how many people, the check-in and check-out times, the season, the shortest stay or booking and **House rules (optional)**, then press **Save**.
 4. Write **About you or the business** under **Business name, website and description**.
 5. Under **Days that are taken**, press the first and the last day in the calendar, then **Close these days**. Press **Free these days** to open them again. Visitors see these days in the calendar of your page and cannot ask for them.

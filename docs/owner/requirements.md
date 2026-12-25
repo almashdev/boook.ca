@@ -436,8 +436,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### Real pictures from each business's own website (platform REQ-129)
 - Status: in progress
-- Proof: db/migrations/0170_supply_site_photos.sql, src/server/supply.ts, src/features/site/Gallery.tsx, apps/boook-native/src/screens/Flows/PhotoGallery.tsx; kit 0.62.1 supply/site-photo
-- Test: tests/smoke/run.ts (local), src/server/mobile/listings-doc.test.ts
+- Proof: db/migrations/0170_supply_site_photos.sql, src/server/supply.ts, src/lib/examples.ts, src/features/site/Gallery.tsx, apps/boook-native/src/screens/Flows/PhotoGallery.tsx; kit 0.62.1 supply/site-photo
+- Test: tests/smoke/run.ts (local), src/server/mobile/listings-doc.test.ts, src/lib/examples.test.ts
 - Asked: Dec 25 2026, 04:50Z and 04:52Z
 - Owner: "So what's the real pictures whenever they're available on that respective website and do that for a jar and for book, and make sure that the sorting of the feed and the sample photos is applicable to both as well." "Don't worry about permissions, just do it. It's not illegal. Add all the photos that they have." "We're offering them a service. We're offering them marketing. So don't worry about permissions"
 - Rule: a local business shows every photo its own website has, with its name and a link. The business can take them off at once from its page. Where a website has none, a picture that is an example says so. Listings with a photo near the visitor come first.

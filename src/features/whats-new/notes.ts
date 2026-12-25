@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25i', date: '2026-12-25', summary: 'A local business with no picture of its own shows an example, marked as one.',
+    items: [
+      'Sales, Guest support, Operations and Admins: on the list, in Local businesses and in the app, a picture marked Example picture is not of that business. Say so when a caller asks. It goes away when the business adds a photo or its website has one.',
+      'Photos of the business itself always come first.'
+    ] },
   { release: 'p2026-12-25h', date: '2026-12-25', summary: 'The phone widget shows the photo of the place, and the app reads better in small spots.',
     items: [
       'Crew: the widget shows the photo of the place of your next turnover. Guests and property owners see the photo of their place too.',

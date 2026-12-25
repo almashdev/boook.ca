@@ -71,3 +71,13 @@ test('business cards drawn with spans keep the name, the kind and the price on t
   const plainLinks = doc('<main><ul><li><a href="/a" class="block">Toronto condos</a></li><li><a href="/b" class="block">Ottawa condos</a></li></ul></main>');
   assert.equal(plainLinks.blocks[0]!.type, 'list');
 });
+test('the words on an example picture stand under the name, never as the name', () => {
+  const d = doc('<main><ul><li><a href="/find/b/dock" class="block"><span class="relative block"><img src="/e.jpg" alt=""><span data-note="true">Example picture</span></span><span class="grid"><span>Dock Boats</span><span>Boat rental</span></span></a></li></ul></main>');
+  assert.deepEqual(d.blocks, [{ type: 'link-cards', cards: [{ title: 'Dock Boats', text: 'Boat rental\nExample picture', href: '/find/b/dock', image: 'https://boook.ca/e.jpg' }] }]);
+});
+test('sections that count their places are not steps, and keep the links to choose from', () => {
+  const kind = (n: string, count: number) => `<section class="border"><h2>${n}</h2><p>From local companies.</p><ul class="grid"><li><a href="/find/${n}/on">Ontario</a> <span>${count}</span></li><li><a href="/find/${n}/bc">British Columbia</a> <span>9</span></li></ul></section>`;
+  const d = doc(`<main><div class="grid">${kind('boats', 33)}${kind('stays', 5)}</div></main>`);
+  assert.deepEqual(d.blocks.map((b) => b.type), ['heading', 'paragraph', 'list', 'heading', 'paragraph', 'list']);
+  assert.ok(JSON.stringify(d.blocks).includes('/find/stays/bc'));
+});
