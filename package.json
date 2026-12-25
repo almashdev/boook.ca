@@ -41,7 +41,7 @@
     "check": "npm run -s check:text && npm run -s check:checkin-wording && npm run -s learn:check && npm run -s check:old-features && npm run -s check:migrations && npm run -s check:agents && npm run -s check:registry && npm run -s lint && npm run -s typecheck && npm run -s test:unit && npm run -s check:emails && npm run -s check:app && npm run -s test:db && npm run -s check:types && npm run -s build && npm run -s test:smoke"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.65.1",
+    "@almash/kit": "github:almashdev/almash#kit-v0.66.1",
     "@tailwindcss/postcss": "^4.2.0",
     "lucide-react": "^0.564.0",
     "next": "16.4.6",
