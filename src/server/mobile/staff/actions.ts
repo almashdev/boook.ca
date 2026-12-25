@@ -84,6 +84,7 @@ export const ACTIONS: Record<string, Spec> = {
   expense_void: S('expense_void', 'id:s', { roles: FIN }),
   reimbursement_decide: S('reimbursement_decide', 'id:s,decision:s,reason:s', { roles: FIN, money: true }),
   payout_hold: S('payout_hold', 'id:s,hold:b,reason:s', { roles: FIN }),
+  payout_awx_release: D('payout_awx_release', 'id:s,checked:b', { money: true }),
   payout_manual: S('payout_manual', 'id:s,reference:s', { roles: FIN, money: true }),
   partner_add: S('partner_add', 'lead_id:s,name:s,email:s,phone:s,kind:s,business:s', { roles: ['admin', 'sales'], after: 'partner' }),
   partner_newkey: S('partner_newkey', 'id:s', { roles: ['admin', 'sales'], after: 'partner' }),

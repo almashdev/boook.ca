@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useKept } from "@almash/kit/forms/keep"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { LineButtons, WhatsApp, sendForm, useSite } from "@/features/site/SiteContext"
 
@@ -16,7 +17,7 @@ const ROLES: Record<string, string> = { "Property Owner": "property_owner", "Veh
 export default function ContactPage() {
   const { contactEmail } = useSite()
   const [problem, setProblem] = useState("")
-  const [formData, setFormData] = useState({
+  const [formData, setFormData, forget] = useKept("contact", {
     fullName: "",
     email: "",
     phone: "",
@@ -31,7 +32,7 @@ export default function ContactPage() {
     setStatus("loading")
     const r = await sendForm({ form: "contact", name: formData.fullName, email: formData.email, phone: formData.phone, role: ROLES[formData.userType] ?? "",
       market: formData.city, message: formData.message, consent_marketing: false })
-    if (r.ok) setStatus("success")
+    if (r.ok) { forget(); setStatus("success") }
     else { setProblem(r.error); setStatus("error") }
   }
 

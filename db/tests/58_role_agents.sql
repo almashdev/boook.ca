@@ -1,3 +1,4 @@
+-- Runs before 59_kit_050.sql, which puts test paths in place of the academy the agents learn.
 -- REQ-050: one agent for every staff role (0125). The kit's own check first, then BOOOK's cases: who waits goes to one role,
 -- each agent finishes one real item through app.agent_op, and an agent's account is never treated as a person.
 select test.suite('role agents');
@@ -64,13 +65,15 @@ select test.eq('a second message is the same wait', (select count(*) from app._a
 -- To dos: only kinds an agent can do, of its own role, that nobody took
 insert into app.todo (id, kind, title, role, url, created_at) values (pg_temp.i('todo'), 'offer_ended', 'Offer ended on BK-A1: follow up', 'guest_support', '/staff/requests/' || pg_temp.i('ask'), now() - interval '1 hour');
 insert into app.todo (kind, title, role, assignee_staff_id, created_at, source) values ('offer_ended', 'agents: taken', 'guest_support', pg_temp.i('boss'), now() - interval '1 hour', null), ('refund', 'agents: money', 'finance', null, now() - interval '1 hour', null),
-  ('identity', 'agents: ID', 'guest_support', null, now() - interval '1 hour', null), ('task', 'agents: own', 'guest_support', null, now() - interval '1 hour', 'agent:sales'), ('agent_handback', 'agents: back', 'sales', null, now() - interval '1 hour', 'agent_handback:sales:x'), ('task', 'agents: fresh', 'sales', null, now(), null);
+  ('task', 'agents: refused card', 'finance', null, now() - interval '1 hour', 'card_refused:AG-0'),   ('identity', 'agents: ID', 'guest_support', null, now() - interval '1 hour', null), ('task', 'agents: own', 'guest_support', null, now() - interval '1 hour', 'agent:sales'), ('agent_handback', 'agents: back', 'sales', null, now() - interval '1 hour', 'agent_handback:sales:x'), ('task', 'agents: fresh', 'sales', null, now(), null);
 select test.eq('an open To do goes to the agent of its role', pg_temp.refs('todo:' || pg_temp.i('todo')), 'guest_support:todo');
 select test.eq('a taken, a money, an ID, an agent''s own, a handed back and a fresh To do stay with people', (select count(*) from app.agent_role r, lateral app._agent_work(r.role) w where w.title like 'agents: %'), 0::bigint);
 select test.eq('a round is listed when there is something to check, with the count', (select detail from app._agent_work('crew') where source = 'routine') ~ '[1-9][0-9]* turnovers past their time', true);
 
 -- an agent is not a person
 select app.alert_raise('chat_waiting', 'agents test', 'x', '/staff/inbox', 'agentstest');
+create temp table ag_card as select app.card_payment_refused('{"key": "AG-1", "reference": "AG-1", "reason": "x"}') as v;
+select test.ok('a refused card is emailed to people, not to an agent', (select v -> 'to' from ag_card) <> '[]'::jsonb and not exists (select 1 from ag_card, jsonb_array_elements_text(v -> 'to') m join app.staff t on t.email = m where app.is_agent(t.id)));
 select test.eq('no alert goes to an agent', (select count(*) from app.alert a where app.is_agent(a.staff_id)), 0::bigint);
 select test.eq('no list of mail receivers has an agent', concat(app.staff_to_notify()::text, app.staff_emails('admin', 'sales', 'crew')::text) like '%agents.invalid%', false);
 select test.eq('an agent gets no sales credit', app.credit_ok(pg_temp.agent('sales')), false);
