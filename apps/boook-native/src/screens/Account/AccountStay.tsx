@@ -5,7 +5,7 @@ import { Button, H1, P, Screen, Skeleton, Card, Note, useTheme } from '../../ui'
 import type { StayFull, StayMoreView } from '../../api-account';
 import { account } from './store';
 import { KV, Section, useNav } from './common';
-import { AddToCalendar, Arriving, ArrivalPhotos, CancelStay, CheckinDetails, Charges, Claims, MonthlyCheckin, Messages, PhotoId, Problems, Review, SecondContact, Tip } from './StayParts';
+import { AddToCalendar, Arriving, ArrivalPhotos, CancelStay, CheckinDetails, Charges, Claims, DepositHold, MonthlyCheckin, Messages, PhotoId, Problems, Review, SecondContact, Tip } from './StayParts';
 import { ChangeStay, FileButton, HouseGuide, NextThing, Ready, StepLine } from './StayPlan';
 import { PAYMENT_KIND, STAY_WORDS, day, dayClock, money, plural, staySections, stayIcs } from './logic';
 
@@ -40,6 +40,7 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
       {at === 'guide' ? null : guide}
       {ci && sec.visits ? <MonthlyCheckin ci={ci} number={s.number} reload={load} /> : null}
       <PhotoId s={s} reload={load} />
+      <DepositHold s={s} reload={load} />
       {more ? <Arriving s={s} more={more} reload={load} /> : null}
       {more ? <Problems s={s} more={more} reload={load} /> : null}
       {more && sec.messages ? <Messages s={s} more={more} reload={load} /> : null}

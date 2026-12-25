@@ -10,7 +10,7 @@ import { syncLine } from '../line';
 import { releaseDeposits, renewDeposits, standardisePhotos } from '../stay-set';
 import { queueMail, sendOutbox } from '../mail';
 import { dollars } from '@/lib/money';
-import { guestOps, operationsMoments, purgeIds } from '../operations';
+import { guestOps, operationsMoments, purgeIds, watchStays } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
 import { runGlance } from '../glance';
@@ -20,7 +20,8 @@ import { watchFleet } from '../fleet';
 import { claimsDue } from '../claim';
 import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { runNotes } from '../notes';
-import { placeDeposits, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
+import { sweepHolds } from '../deposit-hold';
+import { placeDeposits, retryDrops, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
 
 /** The books: every new money event posted once; on the 1st, last month's statement for Finance. */
 async function postLedger(): Promise<void> {
@@ -86,6 +87,7 @@ export const JOBS: readonly Job[] = [
   { name: 'stays', every: 1, run: () => stayMoments() },
   { name: 'dates-open', every: 1, run: () => sendDatesOpen() },
   { name: 'operations', every: 1, run: () => operationsMoments() },
+  { name: 'stay_watch', every: 1, run: () => watchStays() },
   { name: 'id-purge', every: 60, run: () => purgeIds() },
   { name: 'guest-ops', every: 5, run: () => guestOps() },
   { name: 'notices', every: 1, run: () => sendNotices() },
@@ -99,7 +101,7 @@ export const JOBS: readonly Job[] = [
   { name: 'glance', every: 1, run: () => runGlance() },
   { name: 'owner-money', every: 60, run: () => ownerMoney() },
   { name: 'payouts', every: 5, run: () => sendPayouts() },
-  { name: 'deposits', every: 5, run: () => placeDeposits() },
+  { name: 'deposits', every: 5, run: async () => ({ ...(await sweepHolds()), ...(await retryDrops()), ...(await placeDeposits()) }) },
   { name: 'refunds', every: 5, run: () => sendOpenRefunds() },
   { name: 'deposit-release', every: 15, run: () => releaseDeposits() },
   { name: 'deposit-renew', every: 60, run: () => renewDeposits() },

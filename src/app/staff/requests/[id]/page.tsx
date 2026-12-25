@@ -9,6 +9,8 @@ import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { phoneWords } from '@/lib/phone';
 import { untilCheckIn } from '@/lib/clock';
 import { door, requireStaff } from '@/server/session';
+import { GoodToGo, type ReadyLine } from '@almash/kit/ready';
+import { HoldWaits, type Blocker } from '@/features/portal/HoldWaits';
 import { StayAsks, type StaffAsks } from '@/features/portal/StayAsks';
 import { StaffCharges } from '@/features/charges/StaffCharges';
 import { day, dayRange } from '@/lib/dates';
@@ -25,7 +27,7 @@ type Detail = { data_checks?: unknown; book_choice?: 'instant' | 'request' | nul
   offers: Array<{ id: string; status: string; total_cents: number; deposit_cents: number; sent_at: string; expires_at: string; token: string; lines: Line[]; by: string | null }>;
   signature: { signer_name: string; signed_at: string; method: string; sha256: string; version: string } | null;
   payments: Array<{ id: string; kind: string; method: string; amount_cents: number; captured_cents: number; status: string; provider: string; note: string | null; at: string; by: string | null }>; notes: Array<{ at: string; body: string; author: string | null; via: string }> };
-type Ops = { rewards: { tier: string; balance: number; perks: string[]; occasion: { pct: number; tier: string; why: string } | null; codes: string[] } | null; sales: { id: string; name: string } | null; helped: string[]; sales_people: Array<{ id: string; name: string }>; turnover: { id: string; status: string; due_at: string; damage_found: boolean; notes: string | null; assignee: string | null; photos: Array<{ id: string; kind: string }> } | null;
+type Ops = { ready: ReadyLine[] | null; hold_waits: Blocker[] | null; id_fixes: Array<{ code: string; label: string; say: string }> | null; rewards: { tier: string; balance: number; perks: string[]; occasion: { pct: number; tier: string; why: string } | null; codes: string[] } | null; sales: { id: string; name: string } | null; helped: string[]; sales_people: Array<{ id: string; name: string }>; turnover: { id: string; status: string; due_at: string; damage_found: boolean; notes: string | null; assignee: string | null; photos: Array<{ id: string; kind: string }> } | null;
   charges: Array<{ id: string; kind: string; amount_cents: number | null; reason: string; status: string; at: string; mine: boolean; by: string | null; decided_by: string | null; note: string | null }>;
   hold_cents: number | null; capture_limit_cents: number; guest_id: { status: string; reason: string | null; submitted_at: string; reviewed_at: string | null; by: string | null; files: string[] } | null; claims: Array<{ id: string; amount_cents: number; reason: string; status: string; outside_ref: string | null; reply: string | null; paid_cents: number | null; paid_ref: string | null; mine: boolean; by: string | null; at: string; sent_at: string | null }>;
   issues: Array<{ id: string; label: string; urgent: boolean; status: string; at: string }>; id_required: boolean };
@@ -42,6 +44,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const movable = ['offered', 'accepted', 'confirmed'].includes(r.status) && r.source !== 'owner' && ['admin', 'operations', 'guest_support'].includes(r.role);
   const places = movable ? (await door<Array<{ id: string; title: string; category: string; status: string; is_sample: boolean; city: string | null }>>(staff, 'staff_read', 'listings')).filter((l) => l.category === 'property' && l.status === 'live' && !l.is_sample && l.id !== r.listing.id) : [];
   const asks = await door<StaffAsks | null>(staff, 'staff_read', 'stay_asks', { id }).catch(() => null);
+  const held = r.payments.find((p) => p.kind === 'deposit_hold' && p.status === 'held');
   const finance = r.role === 'finance' || r.role === 'admin';
   return (<>
     <Head title={`Stay request ${r.number}`} lead={`${r.listing.title}, asked ${when(r.placed_at)}`}><Badge tone={statusTone(r.status)}>{words(r.status)}</Badge>{r.book_choice_note ? <Badge tone="gold">Asked to book instantly</Badge> : r.book_choice === 'request' ? <Badge>Chose Request to book</Badge> : null}</Head>
@@ -93,7 +96,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       {r.payments.length > 0 && <ul className="divide-y divide-gray-100 text-sm mb-3">{r.payments.map((p) => <li key={p.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
         <span>{KIND[p.kind] ?? p.kind}, {words(p.method)}, {when(p.at)}{p.by ? `, ${p.by}` : ''}{p.note ? `: ${p.note}` : ''} <Badge tone={p.status === 'failed' || p.status === 'expired' ? 'warn' : p.status === 'held' ? 'gold' : 'plain'}>{words(p.status)}</Badge></span>
         <span className="flex items-center gap-3"><strong>{p.kind === 'refund' ? '-' : ''}{dollars(p.amount_cents, true)}</strong>
-          {p.kind === 'deposit_hold' && p.status === 'held' && finance && <form action={depositRelease}><input type="hidden" name="payment_id" value={p.id} /><input type="hidden" name="back" value={back} /><button className={btn2}>Release the hold</button></form>}</span></li>)}</ul>}
+          {p.kind === 'deposit_hold' && p.status === 'held' && !!r.ops.hold_waits?.length && <Link href="#deposit" className="underline">What it waits for</Link>}
+          {p.kind === 'deposit_hold' && p.status === 'held' && !r.ops.hold_waits?.length && finance && <form action={depositRelease}><input type="hidden" name="payment_id" value={p.id} /><input type="hidden" name="back" value={back} /><button className={btn2}>Release the hold</button></form>}</span></li>)}</ul>}
       {finance && <div className="grid md:grid-cols-2 gap-4">
         <form action={paymentManual} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><h3 className="font-semibold text-sm">Record money received another way</h3>
           <div className="grid grid-cols-2 gap-2"><label className="text-sm">Amount<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required className={input} /></label>
@@ -104,8 +108,12 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <label className="text-sm">Reason for the guest<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Send refund</button></div>
           <p className="text-xs text-gray-600">Above the Finance limit a refund waits on <Link href="/staff/approvals" className="underline">Approvals</Link> for an Admin other than you.</p></form></div>}
       {!finance && <p className="text-xs text-gray-600">Recording money, refunds and releasing a hold are Finance actions.</p>}</Card>}
+    {held && r.ops.hold_waits && r.ops.hold_waits.length > 0 && <section id="deposit" className="scroll-mt-28"><Card title={`The ${dollars(held.amount_cents, true)} deposit hold waits`} warn={['checked_out', 'completed'].includes(r.status)}>
+      <HoldWaits rows={r.ops.hold_waits} stay={r.id} payment={held.id} back={back} role={r.role} /></Card></section>}
+    {r.ops.ready && r.ops.ready.length > 0 && <div className="mb-4" data-guide="stay-ready"><GoodToGo lines={r.ops.ready} what="check-in" /></div>}
     {mayDo(r.role, 'check_in') && (r.status === 'confirmed' || r.status === 'checked_in') && <Card title={r.status === 'confirmed' ? 'Arrival' : 'Departure'}>
       <form action={r.status === 'confirmed' ? checkIn : checkOut}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+        {r.status === 'confirmed' && r.ops.ready?.some((l) => !l.done && !l.optional) && <label className="text-sm block mb-3 max-w-xl">Not everything is ready. Why does the guest go in anyway?<input name="reason" required minLength={5} maxLength={300} className={input} /></label>}
         <button className={btn}>{r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out'}</button></form></Card>}
     {mayDo(r.role, 'stay_cancel') && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) && <Card title="Cancel">
       <form action={stayCancel} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
@@ -137,7 +145,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {r.ops.guest_id.status === 'submitted' && ['guest_support', 'operations', 'admin'].includes(r.role) && <div className="grid md:grid-cols-2 gap-3 mt-3">
           <form action={idReview}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="approve" value="true" /><button className={btn}>The ID matches: approve</button></form>
           <form action={idReview} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="approve" value="false" />
-            <label className="text-sm">What is wrong (the guest reads it)<input name="reason" required minLength={5} maxLength={300} className={input} /></label><div><button className={btn2}>Ask for it again</button></div></form></div>}</>)}
+            <label className="text-sm">What is wrong<select name="code" required defaultValue="" className={input}><option value="" disabled>Pick one</option>{(r.ops.id_fixes ?? []).map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}<option value="other">Something else</option></select></label>
+            <label className="text-sm">In your own words (the guest reads it; needed for something else)<input name="reason" maxLength={150} className={input} /></label><p className="text-xs text-[var(--text-2)]">The guest reads exactly what to do and sends it from their stay page. It comes back to this list by itself.</p><div><button className={btn2}>Ask for it again</button></div></form></div>}</>)}
     </Card></section> : null}
     {r.ops.turnover && <Card title="Turnover">
       <p className="text-sm"><Badge tone={r.ops.turnover.status === 'done' ? (r.ops.turnover.damage_found ? 'warn' : 'dark') : 'gold'}>{r.ops.turnover.damage_found ? 'done, damage found' : words(r.ops.turnover.status)}</Badge> Ready by {when(r.ops.turnover.due_at)}, {r.ops.turnover.assignee ?? 'nobody assigned'}, {r.ops.turnover.photos.length} photo{r.ops.turnover.photos.length === 1 ? '' : 's'}. <Link href={`/staff/turnovers/${r.ops.turnover.id}`} className="underline">Open the turnover</Link></p>

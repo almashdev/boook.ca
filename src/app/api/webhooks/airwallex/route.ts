@@ -2,10 +2,12 @@ import { airwallexWebhook } from '@almash/kit/payments';
 import { rpc } from '@/lib/db/repo';
 import { airwallexNotice, airwallexOnly, airwallexSecret, paymentEventOf } from '@/server/airwallex';
 import { paymentEvent } from '@/server/stays';
+import { settleHold } from '@/server/deposit-hold';
 
 // Airwallex's webhook. The kit checks the signature on the raw body (fails closed) and reads the payment from Airwallex;
 // a stay or tip payment then runs through app.payment_event once per event id, so a guest who closed the card form is
-// still confirmed. Deposit holds are recorded by the job that places them. A dispute opens Finance's To do with its answer
+// still confirmed. A deposit hold the guest placed on the card page is
+// recorded here too; one the job placed carries no payment id, because the job records it. A dispute opens Finance's To do with its answer
 // date, and a refund Airwallex could not send goes back to Finance.
 export const dynamic = 'force-dynamic';
 export async function POST(req: Request): Promise<Response> {
@@ -26,7 +28,8 @@ export async function POST(req: Request): Promise<Response> {
   }
   try {
     const i = await a.retrieveIntent(String(w.event.data.object.id));
-    if (i.metadata?.kind === 'deposit_hold' || !i.metadata?.payment_id) return Response.json({ received: true });
+    if (!i.metadata?.payment_id) return Response.json({ received: true });
+    if (i.metadata.kind === 'deposit_hold') { await settleHold(i); return Response.json({ received: true }); }
     const e = paymentEventOf(i, w.eventId);
     if (e) await paymentEvent(e);
   } catch { return Response.json({ error: 'processing failed' }, { status: 500 }); }
