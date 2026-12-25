@@ -7,7 +7,7 @@ import { Loaded, useLoad } from './parts';
 import { compareRows, plural, savedList } from './logic';
 import { toggleSaved, useSaved, useSavedOnAccount } from './saved';
 
-const COL = 170, HEAD = 104;
+const COL = 170, HEAD = 108;
 // /saved: the saved places side by side, and the list as a link. Opened from a link someone sent (?s=), it shows theirs.
 export function FlowsSaved({ s }: { s?: string }) {
   const { c } = useTheme();

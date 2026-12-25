@@ -6,7 +6,22 @@ How it was done: the app's own code, drawn in a browser at phone and tablet size
 
 ## Results
 
-@@TABLE@@
+The second round, after migrations 0098 to 0108. Every size opened the same 354 screens (a screen counts once for each kind of person). Contact sheets of every new screen and a sample of the rest were looked at.
+
+| Check | Command | Result |
+|---|---|---|
+| iPhone 393 x 852, light and dark | `npm run preview:walk`, `--dark` | 354 and 354 opened, 0 with a fault |
+| iPhone with larger text (1.3) | `--text 1.3` | 354 opened, 0 with a fault |
+| iPhone Duo closed 466 x 678, light and dark | `--size duo` | 354 and 354, 0 with a fault |
+| iPhone Duo open 669 x 951, light and dark | `--size duoopen` | 354 and 354; 1 false alarm of the check itself, fixed there |
+| iPhone Duo open on its side 951 x 669, light and dark | `--size duoland` | 354 and 354; 5 with one faint gold heading, fixed |
+| iPad 1024 x 1366, light and dark | `--size ipad` | 354 and 354; the same 5, fixed |
+| What stands behind buttons: 32 sheets, menus and filled lists | `npm run preview:scenes` | 0 with a fault at iPhone, iPad and the three Duo sizes, and with larger text; dark at iPhone and Duo open |
+| Visitor screens once more after the heading fix | `--who visitor --size iphone,duo,duoopen` | 157 opened, 0 with a fault |
+| Real work, start to end | `npm run preview:flows` | 28 of 28 |
+| Every button against each role's rights | `npm run preview:roles` | 385 pages, 918 buttons, 0 with a fault |
+
+The colour check was added part way: the full light runs at iPhone, Duo closed and Duo open ran before it. The visitor screens ran again there with it; the other people's screens had it in light at iPad and Duo on its side, and in dark at every size.
 
 ### The first round, earlier the same day
 
@@ -258,6 +273,10 @@ Four screens had no example in the test data in the first round; their rows say 
 | `/admin/taxes` | Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/admin/terms` | Admin | iPhone, iPad, landscape, foldable | Nothing beyond the points for every screen |
 | `/break-glass` | Admin | iPhone, iPad, landscape, foldable | The sign-in it gave was refused by the app. Fixed. |
+
+## Still open
+
+- **The database counts days by the world clock.** About 80 functions use `current_date`, and the test database runs on UTC. From 7 p.m. in Toronto (8 p.m. in summer) the staff page said "Check-in is -1 days away" on the day of check-in. The cancellation rule uses the same count, so an evening cancellation can fall one day short of a refund step. Check the time zone of the live database first; the fix belongs in a migration.
 
 ## Fixed in the database since
 
