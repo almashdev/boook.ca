@@ -69,7 +69,7 @@ language sql immutable set search_path = pg_catalog, pg_temp as $$
   select coalesce(array_agg(distinct trim_scale(case when q.key ~ '_(cents|bps)$' then q.n / 100 else q.n end)::text), '{}') from (
     select x.key, replace(m[1], ',', '')::numeric as n from app._agent_leaves(v) x, regexp_matches(x.value, '(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,15}(?:\.\d{1,6})?)', 'g') m
      where x.value !~ '^\d{4}-\d{2}-\d{2}|^[0-9a-f]{8}-[0-9a-f]{4}-' and coalesce(x.key, '') !~ '(^|_)(ids?|at|phone|day|date|time)$'
-       and (p_facts or length(x.value) <= 60 and coalesce(x.key, '') !~ '(^|_)(body|text|message|messages|note|notes|subject|title|detail|details|name|comment|reason|answer|question|words|description|summary|item|page|url|path)$')) q $$;
+       and (p_facts or length(x.value) <= 60 and coalesce(x.key, '') !~ '(^|_)(body|text|message|messages|note|notes|subject|title|detail|details|name|comment|reason|answer|question|words|description|summary|item|page|url|path|email|address|line[12]|city|postal_code|budget)$')) q $$;
 -- What is wrong with the numbers of a message, or null. The site sets every price: a number near a price word is one our records show in
 -- this run. Any other number may also be one the person or the item named. Digits only, so that no amount hides in words.
 create or replace function app._agent_figure_error(p_item uuid, p_body text) returns text
@@ -79,13 +79,14 @@ declare
   t text := regexp_replace(regexp_replace(lower(coalesce(p_body, '')), '\m(1[0-2]|0?[1-9])(:[0-5]\d)?\s?(a\.?m\M|p\.?m\M)\.?', ' ', 'g'), '(\d),(\d\d)(?![.,]?\d)', '\1.\2', 'g'); s text; m text[]; v_ok text[]; v_said text; v_price boolean; n numeric; v_free boolean;
   k_day constant text := '\m(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\M(?:,?\s+20\d\d\M)?|(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\M(?:,?\s+20\d\d\M)?)';
 begin
-  if t ~ '[٠-٩۰-۹०-९]' or t ~ '\m(ten|eleven|twelve|(thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|fou?rty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|grand|millions?|vingt|trente|quarante|cinquante|soixante|cents?|mille)\M' then
+  if t ~ '[٠-٩۰-۹०-९]' or t ~ '\m(ten|eleven|twelve|(thir|four|fif|six|seven|eigh|nine)teen|twenty|thirty|fou?rty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|grand|millions?|vingt|trente|quarante|cinquante|soixante|mille)\M' then
     return 'Write every number in digits, exactly as our record shows it.';
   end if;
   select coalesce(array_agg(distinct f), '{}') into v_ok from app.agent_call c, unnest(c.figures) f where c.item_id = p_item and c.state = 'read';
   select lower(concat_ws(' ', (select concat_ws(' ', i.title, i.detail) from app.agent_item i where i.id = p_item), (select string_agg(c.answer, ' ') from app.agent_call c where c.item_id = p_item and c.state = 'read'))) into v_said;
+  v_said := regexp_replace(v_said, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|t?\d{2}:\d{2}(:\d{2}(\.\d+)?)?([+-]\d{2}(:?\d{2})?|z)?', ' ', 'g'); -- an id or a clock names no day
   select exists (select 1 from app.agent_call c where c.item_id = p_item and c.state = 'read' and c.tag = 'facts' and lower(c.answer) ~ '\m(free|gratuit\w*)\M') into v_free;
-  if not v_free and regexp_replace(t, '\m(feel|be) free\M', ' ', 'g') ~ '(\m(free|gratuit\w*|complimentary)\M|on the house|\m(no|zero|without) (extra )?(charge|cost|fees?)\M|half (off|price))' then
+  if not v_free and regexp_replace(t, '\m(feel|be|not) free\M', ' ', 'g') ~ '(\m(free|gratuit\w*|complimentary)\M|on the house|\m(no|zero|without) (extra )?(charge|cost|fees?)\M|half (off|price))' then
     return 'Our facts do not say that this is free. Say only what our records show.';
   end if;
   for s in select regexp_split_to_table(t, '(?<=[.!?;])\s+|\n+') loop
@@ -93,7 +94,10 @@ begin
     for m in select regexp_matches(s, k_day, 'g') loop
       if v_said !~ ('(^|[^0-9.,])0*' || coalesce(m[1], m[2]) || '($|[^0-9])') then return format('No record of this run shows the date %s. Read the record and copy its date, or take it out.', coalesce(m[1], m[2])); end if;
     end loop;
-    s := regexp_replace(regexp_replace(s, k_day, ' ', 'g'), '\m\d{4}-\d{2}-\d{2}\M', ' ', 'g');
+    for m in select regexp_matches(s, '\m(\d{4}-\d{2}-\d{2})\M', 'g') loop
+      if strpos(v_said, m[1]) = 0 then return format('No record of this run shows the date %s. Read the record and copy its date, or take it out.', m[1]); end if;
+    end loop;
+    s := regexp_replace(regexp_replace(s, k_day, ' ', 'g'), '\m\d{4}-\d{2}-\d{2}\M|\m([01]?\d|2[0-3]):[0-5]\d\M', ' ', 'g');
     v_price := s ~ '([$€£¥%]|\m(pay|pays|paid|paying|payments?|prices?|priced|costs?|charge[ds]?|fees?|totals?|rates?|deposits?|refund\w*|discount\w*|off|offers?|quotes?|worth|bucks?|dollars?|euros?|eur|gbp|pounds?|cad|usd|usdt|tax|cheap\w*|each|give you|for it|all in|per|percent|prix|payer|paie|payez|coute|coûte|frais|rabais|taxes)\M|\m(a|an|the) (day|night|week|month|hour|piece|unit)\M|\mfor (only |just |about )?\d|\m(only|just) \d)';
     for m in select regexp_matches(s, '(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(\s*(?:nights?|days?|weeks?|months?|hours?|minutes?|years?|people|persons?|guests?|adults?|children|pieces?|items?|units?|photos?|pictures?|steps?|rooms?|beds?|bedrooms?)\M)?', 'g') loop
       if length(m[1]) > 30 then return 'That number is too long. Take it out.'; end if;
