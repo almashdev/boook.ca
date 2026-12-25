@@ -55,6 +55,8 @@ jobs:
       - run: npm run typecheck
       - name: Migration guard
         run: npm run check:migrations
+      - name: Agents in docs/agents match the database (REQ-050)
+        run: npm run check:agents
       - name: Notification registry (REQ-030)
         run: npm run check:registry
       - run: npm run test:unit
@@ -66,6 +68,8 @@ jobs:
         working-directory: apps/boook-native
         env: { EXPO_NO_TELEMETRY: '1' }
         run: npx --no-install expo export --platform ios --platform android --output-dir /tmp/boook-native-bundles
+      - name: Every word in the app is inside a Text (words outside one close the app on a phone, REQ-112)
+        run: npx almash-native-words boook
       - name: Phone app contract (docs/apps/native-publish.md)
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
       - name: Emails render in the brand theme

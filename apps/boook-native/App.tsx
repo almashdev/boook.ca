@@ -6,7 +6,8 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider } from '@almash/kit/native-app/theme';
-import { Boundary, Button, H1, P, Screen, Skeleton, success, useTheme } from './src/ui';
+import { ScreenGuard, setHere } from '@almash/kit/native-app/problem';
+import { Button, H1, P, Screen, Skeleton, success, useTheme } from './src/ui';
 import { api, goNext, onSignIn, setToken, takeNext, unlock } from './src/session';
 import { isOffline, onOffline } from './src/net';
 import { onAlertTap, refreshAlerts } from './src/push';
@@ -77,24 +78,23 @@ function OfflineBar() {
   return <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.warn, paddingTop: top, paddingHorizontal: space.l }}><Text style={{ color: c.onInk, textAlign: 'center', paddingVertical: space.s, fontSize: 14, fontWeight: '600' }}>No connection. Pull down to try again.</Text></View>;
 }
 
-const safe = (where: string, body: ReactNode) => <Boundary where={where}>{body}</Boundary>;
 const targetOf = (p: Params | undefined) => (p ?? { portal: 'guest', screen: 'stays' }) as unknown as AccountTarget;
 function Main() {
   const { c, dark } = useTheme();
   const base = dark ? DarkTheme : DefaultTheme;
   return (
-    <NavigationContainer ref={navRef} linking={linking as never} documentTitle={{ enabled: false }} theme={{ ...base, colors: { ...base.colors, primary: c.text, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+    <NavigationContainer ref={navRef} onStateChange={() => setHere(navRef.getCurrentRoute()?.name ?? '/')} linking={linking as never} documentTitle={{ enabled: false }} theme={{ ...base, colors: { ...base.colors, primary: c.text, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <SignInLinks />
-      <S.Navigator screenOptions={{ title: '', headerBackTitle: 'Back', headerTintColor: c.text, headerShadowVisible: false, headerStyle: { backgroundColor: c.bg } }}>
+      <S.Navigator screenLayout={({ children }) => <ScreenGuard>{children}</ScreenGuard>} screenOptions={{ title: '', headerBackTitle: 'Back', headerTintColor: c.text, headerShadowVisible: false, headerStyle: { backgroundColor: c.bg } }}>
         <S.Screen name="Tabs" options={{ headerShown: false }} component={Tabs} />
-        <S.Screen name="Home">{({ navigation }) => safe('/', <ContentHome navigation={navigation as unknown as Nav} />)}</S.Screen>
-        <S.Screen name="Page">{(x) => safe(String(x.route.params?.path), <ContentPage route={x.route as never} navigation={x.navigation as unknown as Nav} />)}</S.Screen>
-        <S.Screen name="Stay">{({ route }) => safe('/account/stays', <AccountScreen target={{ portal: 'guest', screen: 'stay', number: String(route.params?.number), at: (route.params as { at?: 'guide' } | undefined)?.at }} />)}</S.Screen>
-        <S.Screen name="Portal">{({ route }) => safe(`portal ${String(route.params?.screen)}`, <AccountScreen target={targetOf(route.params)} />)}</S.Screen>
-        <S.Screen name="StaffPage">{({ route }) => safe(String(route.params?.path).split('?')[0]!, <StaffPage path={String(route.params?.path ?? '/staff')} />)}</S.Screen>
-        <S.Screen name="AdminPage">{({ route }) => safe(`/admin ${String(route.params?.page)}`, <AdminPage page={(route.params?.page ?? 'listings') as PageKey} arg={route.params?.arg as string | undefined} />)}</S.Screen>
-        <S.Screen name="BreakGlass">{() => safe('/break-glass', <BreakGlassPage />)}</S.Screen>
-        {FLOW_SCREENS.map((f) => <S.Screen key={f.name} name={f.name}>{() => safe(f.name, <f.component />)}</S.Screen>)}
+        <S.Screen name="Home">{({ navigation }) => <ContentHome navigation={navigation as unknown as Nav} />}</S.Screen>
+        <S.Screen name="Page">{(x) => <ContentPage route={x.route as never} navigation={x.navigation as unknown as Nav} />}</S.Screen>
+        <S.Screen name="Stay">{({ route }) => <AccountScreen target={{ portal: 'guest', screen: 'stay', number: String(route.params?.number), at: (route.params as { at?: 'guide' } | undefined)?.at }} />}</S.Screen>
+        <S.Screen name="Portal">{({ route }) => <AccountScreen target={targetOf(route.params)} />}</S.Screen>
+        <S.Screen name="StaffPage">{({ route }) => <StaffPage path={String(route.params?.path ?? '/staff')} />}</S.Screen>
+        <S.Screen name="AdminPage">{({ route }) => <AdminPage page={(route.params?.page ?? 'listings') as PageKey} arg={route.params?.arg as string | undefined} />}</S.Screen>
+        <S.Screen name="BreakGlass">{() => <BreakGlassPage />}</S.Screen>
+        {FLOW_SCREENS.map((f) => <S.Screen key={f.name} name={f.name}>{() => <f.component />}</S.Screen>)}
       </S.Navigator>
     </NavigationContainer>
   );
@@ -140,5 +140,5 @@ function Root() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider theme={BRAND}><StatusBar style="auto" /><Boundary where="app"><Root /></Boundary></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider theme={BRAND}><StatusBar style="auto" /><ScreenGuard><Root /></ScreenGuard></ThemeProvider></SafeAreaProvider>;
 }

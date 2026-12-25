@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useKept } from "@almash/kit/forms/keep"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { WhatsApp, sendForm, tierLabel, useSite } from "@/features/site/SiteContext"
 import Link from "next/link"
@@ -71,7 +72,7 @@ export default function OwnersPage() {
   // the management fee by number of listings is a setting (Admin, Settings, fee_tiers)
   const { feeTiers } = useSite()
   const FEE_TIERS = (feeTiers.length ? feeTiers : DEFAULT_FEE_TIERS).map((t) => ({ portfolio: `${tierLabel(t)} ${t.from === 1 && t.to === 1 ? "property" : "properties"}`, fee: `${t.pct}%` }))
-  const [formData, setFormData] = useState({ name: "", email: "", business: "", message: "" })
+  const [formData, setFormData, forget] = useKept("concierge-partner", { name: "", email: "", business: "", message: "" })
   const [problem, setProblem] = useState("")
   const [formStatus, setFormStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
 
@@ -79,7 +80,7 @@ export default function OwnersPage() {
     e.preventDefault()
     setFormStatus("loading")
     const r = await sendForm({ form: "concierge_partner", name: formData.name, email: formData.email, message: formData.message, detail: { business: formData.business } })
-    if (r.ok) setFormStatus("success")
+    if (r.ok) { forget(); setFormStatus("success") }
     else { setProblem(r.error); setFormStatus("error") }
   }
 

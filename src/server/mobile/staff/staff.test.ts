@@ -7,6 +7,7 @@ import { rowsOf } from './pages.ts';
 import { allowed, matchPage, menuFor, openable, PAGES, TABS } from './access.ts';
 import { ROLES, type Act, type Block, type Doc, type Role } from './doc.ts';
 import { REGISTRY } from './pages4.ts';
+import { agentsDoc } from './agents.ts';
 
 const APP = join(import.meta.dirname, '../../../app/staff');
 function pageRoutes(dir = APP, base = '/staff'): string[] {
@@ -31,7 +32,7 @@ const acts = (d: Doc): Act[] => { const o: Act[] = []; walk(d.blocks, (a) => o.p
 
 test('every staff page of the site has a screen rule, and the rules name no page the site lacks', () => {
   const site = pageRoutes().filter((r) => r !== '/staff/no-access'); // the refused answer of the site: the app has its own
-  assert.equal(site.length, 59);
+  assert.equal(site.length, 60);
   for (const r of site) {
     const sample = r.replace(/\[id\]/g, '11111111-1111-1111-1111-111111111111').replace('[slug]', 'welcome');
     if (r === '/staff/academy/[slug]' && !matchPage(sample)) assert.fail(r);
@@ -41,7 +42,7 @@ test('every staff page of the site has a screen rule, and the rules name no page
   assert.deepEqual(rules.filter((p) => !site.includes(p)), []);
 });
 test('a rule exists with a builder for every page except the kit-drawn learn pages', () => {
-  for (const p of PAGES) if (!['/staff/guide', '/staff/academy', '/staff/academy/[slug]'].includes(p.pattern)) assert.ok(REGISTRY[p.pattern], `no builder for ${p.pattern}`);
+  for (const p of PAGES) if (!['/staff/agents', '/staff/guide', '/staff/academy', '/staff/academy/[slug]'].includes(p.pattern)) assert.ok(REGISTRY[p.pattern], `no builder for ${p.pattern}`);
 });
 test('role gating matches the site: pages of other roles are refused, crew only reach their pages', () => {
   const can = (role: Role, path: string) => { const m = matchPage(path); return !!m && allowed(m.rule, role); };
@@ -50,7 +51,7 @@ test('role gating matches the site: pages of other roles are refused, crew only 
   assert.equal(can('finance', '/staff/owners/onboarding'), false); assert.equal(can('sales', '/staff/owners/onboarding'), true); assert.equal(can('finance', '/staff/owners/11111111-1111-1111-1111-111111111111'), true);
   const crew = ROLES.filter((r) => r === 'crew');
   const reach = PAGES.filter((p) => crew.every((r) => allowed(p, r))).map((p) => p.pattern).sort();
-  assert.deepEqual(reach, ['/staff/academy', '/staff/academy/[slug]', '/staff/alerts', '/staff/bug', '/staff/bug-reports', '/staff/checkins', '/staff/checkins/[id]', '/staff/crew-plan', '/staff/daily', '/staff/guide', '/staff/pay', '/staff/supplies', '/staff/turnovers', '/staff/turnovers/[id]'].sort());
+  assert.deepEqual(reach, ['/staff/academy', '/staff/agents', '/staff/academy/[slug]', '/staff/alerts', '/staff/bug', '/staff/bug-reports', '/staff/checkins', '/staff/checkins/[id]', '/staff/crew-plan', '/staff/daily', '/staff/guide', '/staff/pay', '/staff/supplies', '/staff/turnovers', '/staff/turnovers/[id]'].sort());
   assert.equal(matchPage('/admin/staff'), null); assert.equal(matchPage('/staff/nope'), null); assert.equal(matchPage('/staff/requests/../x'), null);
 });
 test('every tab opens a page its own role may open, and More lists only allowed pages', () => {
@@ -68,7 +69,7 @@ test('writes: only listed keys reach the door, types are enforced, role and mone
   const ck = readParams(ACTIONS.checkin_complete!, { id: 'x', checklist: { 'Door locked': true, bad: 'yes' }, damage_found: true }); assert.ok(ck.ok && ck.p.op === 'complete'); assert.deepEqual((ck.p.checklist as object), { 'Door locked': true });
   assert.equal(roleOk(ACTIONS.refund!, 'sales'), false); assert.equal(roleOk(ACTIONS.refund!, 'finance'), true); assert.equal(roleOk(ACTIONS.refund_decide!, 'finance'), false);
   assert.equal(roleOk(ACTIONS.turnover_done!, 'crew'), true); assert.equal(roleOk(ACTIONS.booking_status!, 'crew'), false);
-  for (const k of ['refund', 'payment_manual', 'deposit_release', 'charge_decide', 'commission_pay', 'refund_decide', 'payroll', 'payout_manual', 'ledger_entry']) assert.ok(MONEY_ACTIONS.includes(k), k);
+  for (const k of ['refund', 'payment_manual', 'deposit_release', 'charge_decide', 'commission_pay', 'refund_decide', 'payroll', 'payout_manual', 'payout_awx_release', 'ledger_entry']) assert.ok(MONEY_ACTIONS.includes(k), k);
   for (const [k, s] of Object.entries(ACTIONS)) { assert.ok(['staff_do', 'admin_do'].includes(s.call), k); if (s.call === 'admin_do') assert.deepEqual(s.roles, ['admin'], k); }
 });
 test('reader mapping: every read is a door read name the site pages use', () => {
@@ -174,4 +175,25 @@ test('a link to a page the role cannot open loses its tap and keeps its words', 
   const d = { blocks: [{ t: 'list', items: [{ key: '1', title: 'Wifi', go: '/staff/issues/11111111-1111-1111-1111-111111111111' }, { key: '2', title: 'Lead', go: '/staff/leads' }] }, { t: 'link', label: 'Money', go: '/staff/money' }] };
   assert.deepEqual(openable(d, 'sales'), { blocks: [{ t: 'list', items: [{ key: '1', title: 'Wifi' }, { key: '2', title: 'Lead', go: '/staff/leads' }] }] });
   assert.deepEqual(openable(d, 'admin'), d);
+});
+
+test('Agents: a person asks the agent of their role once it is on; only an Admin sees the switches', () => {
+  const role = { role: 'crew', label: 'Crew', enabled: true, has_key: true, preview_only: false, note: null, tools: 14, waiting: null, academy: { sections: 2, passed: 2, trained: true }, done_7d: 3, handed_back_7d: 1, failed_7d: 0 };
+  const item = { id: 'i1', number: 'AG-1001', role: 'crew', source: 'staff' as const, title: 'Who has the loft', status: 'handed_back' as const, outcome: 'Nobody.', created_at: '2026-12-24T12:00:00Z', finished_at: null, asked_by: null, calls: null };
+  const kinds = (d: Doc) => acts(d).map((a) => a.p?.action);
+  assert.deepEqual(kinds(agentsDoc({ admin: false, roles: [role], items: [item] })), ['ask']);
+  assert.deepEqual(kinds(agentsDoc({ admin: true, roles: [{ ...role, waiting: 2, note: 'Be brief' }], items: [item] })), ['ask', 'switch', 'note', 'retry']);
+  assert.deepEqual(kinds(agentsDoc({ admin: false, roles: [{ ...role, enabled: false }], items: [{ ...item, status: 'queued' }] })), ['cancel']);
+  assert.deepEqual(kinds(agentsDoc({ admin: true, roles: [{ ...role, enabled: false, has_key: false }], items: [] })), ['note']);
+});
+
+test('payouts: one that Airwallex may hold is never recorded as paid, and only an Admin takes it off', () => {
+  const y = { id: 'p1', party: { kind: 'owner', name: 'Ann' }, amount_cents: 500, status: 'pending', eligible_at: '2026-02-01T15:00:00Z', sent_at: null, error: null, hold_reason: null, manual: false, account: false, tried: false, waiting: false, stopped: false, awx_ref: null };
+  const acts = (o: object, role: Role) => { const m = JSON.stringify(REGISTRY['/staff/payouts']!.build({ role, id: undefined, q: {}, me: 'me' } as never, { p: [{ ...y, ...o }] })); return [...m.matchAll(/"do":"(\w+)"/g)].map((x) => x[1]); };
+  assert.deepEqual(acts({}, 'finance'), ['payout_manual', 'payout_hold']);
+  assert.deepEqual(acts({ waiting: true }, 'admin'), ['payout_hold']);
+  assert.deepEqual(acts({ tried: true, status: 'failed', awx_ref: 'r1' }, 'finance'), ['payout_hold']);
+  assert.deepEqual(acts({ tried: true, status: 'failed', awx_ref: 'r1' }, 'admin'), ['payout_hold', 'payout_awx_release']);
+  assert.deepEqual(acts({ stopped: true, status: 'sent', awx_ref: 't1' }, 'admin'), ['payout_awx_release']);
+  assert.deepEqual(acts({ status: 'sent' }, 'admin'), []);
 });

@@ -1,10 +1,11 @@
+import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../icon-paths';
-import { Boundary, Icon, useTheme, useWide } from '../ui';
+import { Icon, useTheme, useWide } from '../ui';
 import { FlowsBookList } from '../screens/Flows/FlowsBookList';
 import { ContentHome } from './content';
 import { AccountScreen as Target } from './account';
@@ -43,7 +44,7 @@ export function Tabs() {
       tabBarActiveTintColor: c.text, tabBarInactiveTintColor: c.text2, tabBarStyle: { backgroundColor: c.card, borderColor: c.line, ...(wide ? { minWidth: 104 } : { height: 58 + bottom }) }, tabBarLabelStyle: { fontSize: 11, lineHeight: 15, fontWeight: '600' }, sceneStyle: { backgroundColor: c.bg } }}>
       {list.map((t) => (
         <T.Screen key={t.id} name={t.id} options={{ title: t.label, tabBarIcon: ({ color, focused }) => <Icon name={t.icon} color={focused ? c.accentInk : color} weight={focused ? 2.4 : 2} /> }}>
-          {() => <Boundary where={`tab ${t.id}`}><View style={{ flex: 1, paddingTop: top }}>{t.render()}</View></Boundary>}
+          {() => <ScreenGuard><View style={{ flex: 1, paddingTop: top }}>{t.render()}</View></ScreenGuard>}
         </T.Screen>))}
     </T.Navigator>
   );

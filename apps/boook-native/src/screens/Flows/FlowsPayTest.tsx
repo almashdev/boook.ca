@@ -22,7 +22,7 @@ export function FlowsPayTest({ id, offer, back }: { id: string; offer?: string; 
         <H1>Test payment page</H1>
         <P>No card is charged here. This page stands in for the payment provider until the payment account is connected.</P>
         <Card>
-          {msg ? <Callout kind="bad">{msg}</Callout> : null}
+          {msg ? <Callout kind="bad" text={msg} /> : null}
           <Button busy={busy} title="Pay (test)" onPress={() => run('paid')} />
           <Button kind="quiet" disabled={busy} title="Card refused (test)" onPress={() => run('fail')} />
         </Card>

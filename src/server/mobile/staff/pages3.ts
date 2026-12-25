@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { PHOTO_OPS } from '../../../lib/photo-edit.ts';
+import { payoutAwxCheck, payoutAwxLine } from '../../../lib/payout-awx.ts';
 import { acts, badge, card, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block, type Item } from './doc.ts';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 import { ledgerCsv, ledgerTables as tables, VIEWS } from '@almash/kit/ledger';
@@ -181,11 +182,12 @@ export const PAGE_C: Record<string, Page> = {
   },
   '/staff/payouts': {
     reads: () => [{ key: 'p', name: 'payouts' }],
-    build: (_c, d) => doc('/staff/payouts', 'Payouts', { lead: 'Owner statements and partner commissions. The tick sends each one to its payout account when its hold ends.', search: true },
-      list('No payouts yet.', (d.p as J[]).map((y) => ({ key: y.id, title: `${y.party?.name ?? 'Unknown'} ${money(y.amount_cents)}`, sub: [y.party?.kind, y.sent_at ? `Sent ${when(y.sent_at)}` : `Due ${when(y.eligible_at)}`, `Account: ${y.account ? 'Ready' : 'None'}`, y.manual ? 'by bank transfer' : '', y.error, y.hold_reason].filter(Boolean).join('. '),
+    build: (c, d) => doc('/staff/payouts', 'Payouts', { lead: 'Owner statements and partner commissions. The tick sends each one to its payout account when its hold ends.', search: true },
+      list('No payouts yet.', (d.p as J[]).map((y) => ({ key: y.id, title: `${y.party?.name ?? 'Unknown'} ${money(y.amount_cents)}`, sub: [y.party?.kind, y.sent_at ? `Sent ${when(y.sent_at)}` : `Due ${when(y.eligible_at)}`, `Account: ${y.account ? 'Ready' : 'None'}`, y.manual ? 'by bank transfer' : '', y.error, y.hold_reason, payoutAwxLine(y)].filter(Boolean).join('. '),
         badges: [badge(y.status, y.status === 'failed' ? 'warn' : y.status === 'held' ? 'gold' : 'plain')], go: y.party?.url?.startsWith('/staff') ? y.party.url : undefined,
-        acts: ['pending', 'held', 'failed'].includes(y.status) ? [A('payout_manual', 'Record as paid', { id: y.id }, { money: true, fields: [f('reference', 'Bank transfer reference', 'text', { required: true, min: 3 })] }),
-          y.status === 'pending' ? A('payout_hold', 'Hold', { id: y.id, hold: true }, { tone: 'quiet', fields: [f('reason', 'Why hold it', 'text')] }) : A('payout_hold', 'Send again', { id: y.id, hold: false }, { tone: 'quiet' })] : undefined }))))
+        acts: ['pending', 'held', 'failed'].includes(y.status) || y.stopped ? [...(y.tried || y.waiting || y.stopped ? [] : [A('payout_manual', 'Record as paid', { id: y.id }, { money: true, fields: [f('reference', 'Bank transfer reference', 'text', { required: true, min: 3 })] })]),
+          ...(y.stopped ? [] : [y.status === 'pending' ? A('payout_hold', 'Hold', { id: y.id, hold: true }, { tone: 'quiet', fields: [f('reason', 'Why hold it', 'text')] }) : A('payout_hold', 'Send again', { id: y.id, hold: false }, { tone: 'quiet' })]),
+          ...(c.role === 'admin' && (y.tried || y.stopped) ? [A('payout_awx_release', 'Take it off Airwallex', { id: y.id }, { tone: 'quiet', money: true, fields: [f('checked', payoutAwxCheck(y), 'switch', { required: true })] })] : [])] : undefined }))))
   },
   '/staff/payroll': {
     reads: () => [{ key: 'p', name: 'payroll', p: {} }],

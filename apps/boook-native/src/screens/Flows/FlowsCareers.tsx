@@ -21,7 +21,7 @@ export function FlowsCareers() {
     </>);
   const footer = d ? (
     <View style={{ gap: space.m }}>
-      {d.roles.length === 0 ? <Callout>Roles for BOOOK and the shared customer service, operations and sales roles are posted on the central careers page. Applications are read by a person.</Callout> : null}
+      {d.roles.length === 0 ? <Callout text="Roles for BOOOK and the shared customer service, operations and sales roles are posted on the central careers page. Applications are read by a person." /> : null}
       <Button title="See every open role at Almash" onPress={() => linkOut(d.central)} />
       <Button kind="quiet" title="Contact BOOOK" onPress={() => go('/contact')} />
     </View>) : null;

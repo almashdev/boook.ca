@@ -25,7 +25,7 @@ export interface StaffDaily { name?: string | null; day: string; parts: Array<{ 
 export interface DigestData { name?: string | null; weekly: boolean; items: Array<[string, string]> }
 
 /** A request to a local business (REQ-119). `name` is who the email is to: the visitor, or the business. */
-export interface SupplyMail { name?: string | null; number: string; item: string; business?: string; from: string; to: string; guests?: number | null; message?: string | null; note?: string | null; website?: string | null; url?: string; seenUrl?: string | null; address?: string }
+export interface SupplyMail { name?: string | null; number: string; item: string; business?: string; from: string; to: string; guests?: number | null; message?: string | null; note?: string | null; website?: string | null; phone?: string | null; url?: string; seenUrl?: string | null; address?: string }
 export interface SupplyInvite { name: string; page: string; url: string; seenUrl: string | null; address: string; french: boolean }
 
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
@@ -210,6 +210,9 @@ export const TEMPLATES = {
   chat_reply_visitor: ((d, c) => ({ subject: 'A reply from BOOOK', category: 'transactional', block: {
     heading: 'We replied to your message', lines: [hi(d.name), 'Here is our answer to the message you sent in the chat on boook.ca. Reply to this email or open the chat on the site to keep talking.'],
     quote: d.body, button: { label: 'Open boook.ca', href: `${c.origin}${d.page ?? '/'}` }, why: WHY_CHAT } })) as Builder<ChatMail>,
+  lead_reply: ((d, c) => ({ subject: 'Your question to BOOOK', category: 'transactional', block: {
+    heading: 'Our answer to you', lines: [hi(d.name), 'Thank you for writing to us on boook.ca. Here is our answer. Reply to this email to keep talking.'],
+    quote: d.body, button: { label: 'Open boook.ca', href: `${c.origin}/` }, why: WHY_FORM } })) as Builder<ChatMail>,
   chat_transcript: ((d, c) => ({ subject: 'Your chat with BOOOK', category: 'transactional', block: {
     heading: 'Your chat with us', lines: [hi(d.name), 'The chat is closed. Here is a copy for your records. Reply to this email any time and a person on our team answers.'],
     facts: d.lines, button: { label: 'Browse places', href: `${c.origin}/book` }, why: WHY_CHAT } })) as Builder<ChatMail>,
@@ -261,11 +264,15 @@ export const TEMPLATES = {
   supply_request_received: ((d) => ({ subject: `We asked for you: ${d.number}`, category: 'transactional', block: {
     heading: 'We are asking them now', lines: [hi(d.name), `We sent your dates to ${d.business}. If they cannot do it or do not answer, we ask a similar one nearby, until somebody can.`, 'Nothing is booked and nothing is charged yet. We email you as soon as there is an answer.'],
     facts: supplyRows(d), why: WHY_REQUEST } })) as Builder<SupplyMail>,
+  supply_request_by_team: ((d) => ({ subject: `We have your request: ${d.number}`, category: 'transactional', block: {
+    heading: 'Our team contacts them for you', lines: [hi(d.name), `${d.business} does not take requests on BOOOK yet, so your dates did not go to them by themselves. A person on our team contacts them for you and writes to you with the answer.`,
+      d.website ? 'In a hurry? Contact them on their own website below.' : d.phone ? 'In a hurry? Call them on the number below.' : 'Nothing more is needed from you now.', 'Nothing is booked and nothing is charged.'],
+    facts: [...supplyRows(d), ...(d.website ? [['Website', d.website] as [string, string]] : d.phone ? [['Phone', d.phone] as [string, string]] : [])], why: WHY_REQUEST } })) as Builder<SupplyMail>,
   supply_request_accepted: ((d, c) => ({ subject: `${d.business!.slice(0, 50)} said yes: ${d.number}`, category: 'transactional', block: {
     heading: 'Good news: they said yes', lines: [hi(d.name), `${d.business} is free on your dates. They will contact you to agree on payment and the details. You pay them directly, not BOOOK.`],
     quote: d.note, facts: [...supplyRows(d), ...(d.website ? [['Website', d.website] as [string, string]] : [])], button: go({ url: d.url! }, c, 'See their page'), why: WHY_REQUEST } })) as Builder<SupplyMail>,
   supply_request_none: ((d, c) => ({ subject: `No answer yet for ${d.number}`, category: 'transactional', block: {
-    heading: 'Nobody could take these dates', lines: [hi(d.name), 'We asked the closest ones, and none of them could do it. Our team is looking too, and writes to you if they find one. You can also try other dates or another town.'],
+    heading: 'We have no yes for your dates yet', lines: [hi(d.name), 'Nobody has said yes to your request so far. Our team keeps looking, and writes to you if they find one. You can also contact the business on its own website, or try other dates or another town.'],
     button: { label: 'Look again', href: `${c.origin}/find` }, why: WHY_REQUEST } })) as Builder<{ name?: string | null; number: string; kind: string }>
 };
 export type Code = keyof typeof TEMPLATES;

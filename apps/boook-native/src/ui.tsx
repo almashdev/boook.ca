@@ -1,7 +1,7 @@
 // The app's shared parts. Colours, motion, type and most components are the kit's (@almash/kit/native-app); the ones
 // below are BOOOK's own because the kit cannot be set for them yet: the brand's square corners (as on the site), sheets that
 // scroll and stay above the keyboard, lists with reachable search and actions, wide layouts, and the error boundary.
-import { Component, useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type FlatListProps, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
@@ -12,7 +12,6 @@ import { matchesWords, nice } from './words';
 import { HIT, space, type } from './theme';
 import { Icon } from './Icon';
 import type { IconName } from './icon-paths';
-import { reportError } from './report';
 
 export { useTheme } from '@almash/kit/native-app/theme';
 export { Skeleton, Empty, Reveal, Reveal as Enter, Pressy, success } from '@almash/kit/native-app/ui';
@@ -204,17 +203,6 @@ export function Columns({ children }: { children: ReactNode[] }) {
   const { columns } = useWide();
   if (columns === 1) return <View style={{ gap: space.m }}>{children}</View>;
   return <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>{[0, 1].map((k) => <View key={k} style={{ flex: 1, gap: space.m }}>{children.filter((_, i) => i % 2 === k)}</View>)}</View>;
-}
-
-/** Catches a fault while drawing: the rest of the app keeps working, the person gets a way on, and the fault is reported. */
-export class Boundary extends Component<{ children: ReactNode; where: string }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(e: unknown) { reportError(e, this.props.where); }
-  render() { return this.state.failed ? <Failed again={() => this.setState({ failed: false })} /> : this.props.children; }
-}
-function Failed({ again }: { again: () => void }) {
-  return <Screen><View style={{ gap: space.m, paddingTop: space.xxl }}><H1>This page hit a problem</H1><P>It is on our side and we have been told. Your account and your stay are not affected.</P><Button title="Try again" onPress={again} /></View></Screen>;
 }
 
 const s = StyleSheet.create({

@@ -19,7 +19,7 @@ export function DatesOpen({ slug, from, to, open, onPick }: { slug: string; from
   };
   return (
     <View style={{ gap: space.m }}>
-      <Callout title="Some of these nights are taken.">{open.length ? 'Free for the same number of nights:' : 'Pick other dates, or leave your email and we tell you if they open.'}</Callout>
+      <Callout title="Some of these nights are taken." text={open.length ? 'Free for the same number of nights:' : 'Pick other dates, or leave your email and we tell you if they open.'} />
       {open.map((o) => <Button key={o.from} kind="quiet" title={dayRange(o.from, o.to)} onPress={() => onPick(o)} />)}
       {done === `${from}/${to}` ? <Note kind="ok">{`Done. We email you once if ${dayRange(from, to)} opens. One click in that email stops it.`}</Note> : (
         <>

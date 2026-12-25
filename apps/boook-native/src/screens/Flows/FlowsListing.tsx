@@ -27,7 +27,7 @@ const files: Files = {
   picture: async (id) => ({ uri: `${BASE}/listings/photo/${id}`, headers: await auth() })
 };
 const SENT: Record<string, string> = {
-  supply_request: 'Your request is on its way. We emailed you a copy. If they cannot do it, or do not answer, we ask a similar one nearby. Nothing is booked or charged yet.',
+  supply_request: 'We have your request. The email we sent you says who asks the business and what happens next. Nothing is booked or charged yet.',
   supply_claim: 'Thank you. If this is an address on the business\'s own website, the link is in your inbox now. If not, our team checks it and answers within one business day.',
   supply_join: 'Check your email. The link there opens your listing form. It works once, for 30 minutes.'
 };

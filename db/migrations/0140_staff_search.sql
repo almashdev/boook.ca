@@ -1,6 +1,5 @@
 -- 0140 REQ-034: the staff search box (stays, guests, places, owners and leads in one read), the occupancy strip on the
--- calendar (arrivals, departures, in house, free tonight), and the crew's own menu opens again: check-in visits (0055)
--- and My pay (0036) let the crew in, but the door's crew list was never given their names, so both pages were refused.
+-- calendar (arrivals, departures, in house, free tonight).
 -- Test: db/tests/59_staff_search.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -74,7 +73,5 @@ select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$
   $n$when 'staff_read:today' then return app.s_today(p);
     when 'staff_read:search' then return app.s_search(p);
     when 'staff_read:occupancy' then return app.s_occupancy(p);$n$);
-select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$if v_role = 'crew' and p_name not in ('whoami', $o$,
-  $n$if v_role = 'crew' and p_name not in ('whoami', 'checkin_queue', 'checkin_visit', 'checkin', 'my_pay', $n$);
 
 update app.schema_marker set version = 140, applied_at = now();

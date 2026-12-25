@@ -4,6 +4,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json } | 
 
 export interface Tables {
   academy_attempt: { id: string; staff_id: string; section_id: string; correct: number; total: number; score_bps: number; passed: boolean; answers: Json; created_at: string };
+  academy_excused: { staff_id: string; section_id: string; created_at: string };
   academy_lesson: { id: string; section_id: string; sort: number; title: string; scenes: Json };
   academy_lesson_view: { staff_id: string; lesson_id: string; viewed_at: string };
   academy_path: { code: string; title: string; blurb: string; roles: string[]; sort: number };
@@ -16,6 +17,11 @@ export interface Tables {
   admin_email_pref: { staff_id: string; template: string; mode: string; updated_at: string };
   admin_email_rule: { template: string; mode: string; label: string | null; updated_at: string };
   admin_email_sent: { staff_id: string; at: string };
+  agent_call: { id: number; item_id: string; tool: string; tag: string | null; args: Json; hash: string; target: string | null; state: string; answer: string | null; at: string };
+  agent_item: { id: string; number: string; role: string; source: string; source_ref: string | null; kind: string; title: string; detail: string | null; priority: number; status: string; attempts: number; asked_by: string | null; claimed_at: string | null; finished_at: string | null; outcome: string | null; created_at: string };
+  agent_role: { role: string; label: string; brief: string; preview_only: boolean; staff_id: string | null; key_hash: string | null; enabled: boolean; note: string | null; max_per_hour: number; max_per_day: number; updated_at: string; updated_by: string | null };
+  agent_setting: { one: boolean; business: string; rules: string; banned: string | null; swept_at: string | null };
+  agent_tool: { role: string; tool: string; call: string; name: string; about: string; params: Json; required: string[]; fixed: Json; tag: string | null; needs: string[]; body_key: string | null; target_key: string | null; prepares: boolean; sample: Json };
   agreement_template: { version: string; title: string; body: string; reviewed: boolean; created_at: string; kind: string };
   ai_served: { id: number; purpose: string; provider: string; ok: boolean; reason: string | null; model: string | null; ms: number | null; usd: number | null; at: string };
   ai_spend_line: { one: boolean; alert_usd: number; stop_usd: number };
@@ -36,6 +42,7 @@ export interface Tables {
   calendar_block: { id: string; listing_id: string; start_date: string; end_date: string; reason: string; created_by: string | null; created_at: string; feed_id: string | null; uid: string | null };
   calendar_feed: { id: string; listing_id: string; name: string; url: string; active: boolean; last_ok_at: string | null; last_try_at: string | null; last_error: string | null; fails_in_row: number; events: number; created_at: string };
   call_script: { id: string; brand_id: string | null; kind: string; code: string; title: string; body: Json };
+  card_refused: { key: string; title: string; reason: string; times: number; first_at: string; last_at: string; alerted_at: string | null };
   charge_evidence: { id: string; charge_id: string; kind: string; source: string; by_staff: string | null; by_customer: string | null; label: string; detail: Json; file_id: string | null; storage_key: string | null; content_type: string | null; created_at: string };
   charge_type: { code: string; label: string; help: string; default_cents: number | null; unit: string; evidence: string[]; owner_pct: number | null; sort: number; active: boolean };
   chat_message: { id: number; thread_id: string; author: string; staff_id: string | null; body: string; created_at: string };
@@ -98,6 +105,7 @@ export interface Tables {
   journal: { id: number; source_key: string; kind: string; posted_on: string; event_on: string; ref: string | null; memo: string; created_by: string | null; created_at: string };
   journal_line: { id: number; journal_id: number; account_code: string; debit_cents: number; credit_cents: number; party_id: string | null };
   lead: { id: string; created_at: string; name: string | null; email: string | null; phone: string | null; message: string | null; source: string; path: string | null; visitor: string | null; status: string; owner_id: string | null; brand_id: string | null; form: string; role_hint: string | null; market: string | null; detail: Json; customer_id: string | null; booking_id: string | null; updated_at: string; last_contact_at: string | null; next_step: string | null; value_cents: number | null; hold_until: string | null; held_by: string | null; unassigned_alerted_at: string | null; partner_id: string | null; origin: Json; merged_into: string | null };
+  lead_email_sent: { id: number; lead_id: string; staff_id: string | null; subject: string; body_hash: string; sent_at: string };
   lead_note: { id: string; lead_id: string; body: string; author: string | null; via: string; at: string };
   learn_setting: { id: boolean; pass_bps: number; gate: boolean; updated_at: string; updated_by: string | null };
   ledger_account: { code: string; name: string; type: string; cra_line: string | null; note: string | null; active: boolean };
@@ -132,7 +140,7 @@ export interface Tables {
   partner_commission: { id: string; partner_id: string; kind: string; booking_id: string | null; owner_id: string | null; base_cents: number; amount_cents: number; status: string; decided_by: string | null; decided_at: string | null; void_reason: string | null; payout_id: string | null; created_at: string };
   party_agreement: { id: string; party_kind: string; owner_id: string | null; partner_id: string | null; listing_id: string | null; template_version: string; fee_pct: number | null; terms: Json; document: string; document_sha256: string; status: string; token: string; signer_name: string | null; ip_key: string | null; sent_by: string | null; sent_at: string; signed_at: string | null; ended_at: string | null; end_reason: string | null; drawn_png: string | null };
   payment: { id: string; booking_id: string; kind: string; method: string; amount_cents: number; captured_cents: number; currency: string; status: string; provider: string; provider_ref: string | null; payment_intent: string | null; provider_customer: string | null; note: string | null; created_by: string | null; created_at: string; settled_at: string | null };
-  payout: { id: string; created_at: string; updated_at: string; party_id: string; reference: string; source_payment: string | null; amount_cents: number; reversed_cents: number; currency: string; eligible_at: string; status: string; transfer_id: string | null; attempts: number; claimed_at: string | null; sent_at: string | null; error: string | null; held_by: string | null; hold_reason: string | null; approved_by: string | null; approved_at: string | null; bank_id: string | null; request_id: string | null; awx_status: string | null; checked_at: string | null };
+  payout: { id: string; created_at: string; updated_at: string; party_id: string; reference: string; source_payment: string | null; amount_cents: number; reversed_cents: number; currency: string; eligible_at: string; status: string; transfer_id: string | null; attempts: number; claimed_at: string | null; sent_at: string | null; error: string | null; held_by: string | null; hold_reason: string | null; approved_by: string | null; approved_at: string | null; bank_id: string | null; request_id: string | null; awx_status: string | null; checked_at: string | null; awx_gen: number };
   payout_bank: { id: string; created_at: string; party_id: string; account_holder: string; institution_no: string; transit_no: string; account_no: string; account_last4: string; beneficiary_id: string | null; is_current: boolean; verified_at: string | null; verified_by: string | null };
   payout_switch: { one: boolean; on_: boolean };
   payroll_line: { id: string; run_id: string; staff_id: string; salary_cents: number; hours: number; hourly_cents: number; commission_cents: number; adjust_cents: number; adjust_note: string | null; currency: string; total_cents: number; paid_at: string | null; paid_method: string | null; paid_ref: string | null; tip_cents: number };
@@ -205,12 +213,29 @@ export interface Tables {
   tip_share: { id: string; tip_id: string; staff_id: string; role: string; cents: number; payroll_line_id: string | null; paid_at: string | null; paid_ref: string | null };
   todo: { id: string; title: string; due: string | null; priority: number; done_at: string | null; snoozed_until: string | null; source: string | null; created_at: string; kind: string; detail: string | null; role: string | null; assignee_staff_id: string | null; url: string | null; ref: string | null; closed_note: string | null; updated_at: string };
   turnover: { id: string; booking_id: string; listing_id: string; status: string; due_at: string; assignee_staff_id: string | null; checklist: Json; damage_found: boolean; notes: string | null; started_at: string | null; done_at: string | null; done_by: string | null; created_at: string };
+  visit_live: { id: number; session: string; visitor: string; first_seen: string; last_seen: string; ended_at: string | null; path: string; source: string | null; device: string | null; country: string | null; region: string | null; city: string | null; lat: number | null; lng: number | null; pages: number };
   visitor_signal: { id: number; at: string; visitor: string; kind: string; path: string; referrer: string | null; utm: Json; detail: Json; brand_id: string | null };
 }
 export type Row<T extends keyof Tables> = Tables[T];
 
 /** Every function of schema app the server role may call, with its argument names (optional ones have a default). */
 export interface Functions {
+  _agent_account: { p_role: unknown; p_label: unknown };
+  _agent_call: { r: unknown; e: unknown; p_tool: unknown; p_args: unknown; p_confirm: unknown };
+  _agent_demo: { p_email: unknown };
+  _agent_door: { p_staff: unknown; p_call: unknown; p_name: unknown; p: unknown };
+  _agent_enqueue: { p_role: unknown; p_source: unknown; p_ref: unknown; p_kind: unknown; p_title: unknown; p_detail: unknown; p_priority: unknown; p_by?: unknown };
+  _agent_handback: { p_item: unknown };
+  _agent_own: { p_staff: unknown; p_name: unknown; p: unknown };
+  _agent_ready: { p_role: unknown };
+  _agent_seed: { p: unknown };
+  _agent_setup_make: { p_hashes: unknown };
+  _agent_states_facts: { p: unknown };
+  _agent_sweep: { p_now?: unknown };
+  _agent_switch: { p_role: unknown; p_on: unknown; p_by?: unknown };
+  _agent_trained: { p_role: unknown };
+  _agent_waits: {  };
+  _agent_work: { p_role: unknown };
   _checkin_window: { v: unknown; s: unknown };
   _hub_decided: { p_staff: unknown; p_id: unknown; p_approve: unknown; p_reason: unknown; p_request: unknown };
   _hub_door: { p_staff: unknown; p_call: unknown; p_name: unknown; p: unknown };
@@ -272,10 +297,15 @@ export interface Functions {
   admin_email_route: { p_to: unknown; p_template: unknown; p_subject: unknown };
   admin_email_rule_set: { p_by: unknown; p: unknown };
   admin_email_rules_read: { p_by: unknown };
+  agent_desk_do: { p_staff: unknown; p_action: unknown; p: unknown };
+  agent_op: { p_key_hash: unknown; p_op: unknown; p_args?: unknown };
+  agent_overview: { p_staff: unknown };
   agreement_text: { p_template: unknown; p_fields: unknown };
   ai_served_add: { p: unknown };
   ai_spend: { p_now?: unknown };
+  alert_about: { p_url: unknown };
   alert_raise: { p_rule: unknown; p_title: unknown; p_body: unknown; p_url: unknown; p_ref?: unknown };
+  alert_who: { p_url: unknown };
   api_action: { p_key: unknown; p_staff: unknown; p_action: unknown; p: unknown };
   api_activity: { p: unknown };
   api_alerts: { p: unknown };
@@ -322,7 +352,9 @@ export interface Functions {
   cancel_quote: { p_booking: unknown };
   cancellation_words: {  };
   capture: { p: unknown; p_visitor?: unknown; p_rate_key?: unknown };
+  card_payment_refused: { p: unknown; p_now?: unknown };
   card_provider: { p: unknown };
+  card_refused_done: { p_key: unknown };
   catalogue: {  };
   catalogue_signature: {  };
   charge_amount: { p_kind: unknown; p_units: unknown; p_cents: unknown };
@@ -428,6 +460,7 @@ export interface Functions {
   d_partner_update: { p: unknown };
   d_payment_manual: { p: unknown };
   d_payout_approve: { p: unknown };
+  d_payout_awx_release: { p: unknown };
   d_payout_bank_verify: { p: unknown };
   d_payout_hold: { p: unknown };
   d_payout_manual: { p: unknown };
@@ -463,11 +496,11 @@ export interface Functions {
   d_stay_ask: { p: unknown };
   d_stay_cancel: { p: unknown };
   d_stay_move: { p: unknown };
+  d_stock_count: { p: unknown };
+  d_stock_remove: { p: unknown };
+  d_stock_save: { p: unknown };
   d_supply_business: { p: unknown };
-  d_supply_count: { p: unknown };
   d_supply_item: { p: unknown };
-  d_supply_remove: { p: unknown };
-  d_supply_save: { p: unknown };
   d_tax_save: { p: unknown };
   d_terms_ack: { p: unknown };
   d_terms_publish: { p: unknown };
@@ -598,12 +631,17 @@ export interface Functions {
   investor_library_json: { p_admin: unknown };
   investor_library_save: { p_staff: unknown; p: unknown };
   investor_mail_put: { p_to: unknown; p_subject: unknown; p_html: unknown; p_text: unknown };
+  is_agent: { p_staff: unknown };
   issue_words: { p: unknown };
   job_heal: { p_now?: unknown };
   job_results: { p: unknown };
   km_between: { lat1: unknown; lng1: unknown; lat2: unknown; lng2: unknown };
   kpi: { p_key: unknown; p_label: unknown; p_value: unknown; p_target: unknown; p_unit: unknown; p_lower_better?: unknown };
   lead_dashboard: { p?: unknown };
+  lead_email_done: { p_staff: unknown; p_id: unknown; p_subject: unknown; p_body: unknown };
+  lead_email_put: { p_to: unknown; p_subject: unknown; p_html: unknown; p_text: unknown };
+  lead_email_send: { p_staff: unknown; p: unknown };
+  lead_email_to: { p_staff: unknown; p_id: unknown };
   lead_heat: { d: unknown };
   lead_origin: { p: unknown };
   lead_seen: { p_owner: unknown };
@@ -649,7 +687,11 @@ export interface Functions {
   listing_reviews: { p_slug: unknown };
   listing_taken: { p_listing: unknown };
   live_bump: { p_topics: unknown };
+  live_map: { p: unknown };
+  live_map_data: {  };
+  live_map_pins: { p_from: unknown };
   live_state: {  };
+  live_visitors: {  };
   local_admin_read: {  };
   local_admin_result: { p_ok: unknown; p_sid: unknown; p_step?: unknown };
   local_admin_set: { p_hash: unknown; p_totp: unknown; p_enabled: unknown };
@@ -741,10 +783,17 @@ export interface Functions {
   payment_start: { p_token: unknown };
   payout_approve: { p_staff: unknown; p_id: unknown };
   payout_awx_beneficiary: { p_id: unknown; p_beneficiary: unknown };
+  payout_awx_blocked: { p_id: unknown };
   payout_awx_claim: { p_id: unknown };
   payout_awx_due: {  };
+  payout_awx_fit: { p: unknown };
   payout_awx_no_key: {  };
+  payout_awx_refused: { p_id: unknown };
   payout_awx_result: { p_id: unknown; p: unknown };
+  payout_awx_stopped: { y: unknown };
+  payout_awx_tried: { y: unknown };
+  payout_awx_waiting: { y: unknown };
+  payout_awx_watch: {  };
   payout_bank_of: { p_party: unknown };
   payout_bank_submit: { p_party: unknown; p: unknown };
   payout_bank_verify: { p_staff: unknown; p_id: unknown };
@@ -758,6 +807,7 @@ export interface Functions {
   payout_queue: { p: unknown };
   payout_sent: { p_id: unknown; p_transfer: unknown };
   payout_switch_set: { p_staff: unknown; p_on: unknown };
+  payout_todos_close: { p_id: unknown };
   payout_transfer_event: { p: unknown };
   payout_who: { p_session: unknown; p_partner?: unknown; p_key?: unknown };
   payouts_awaiting_approval: {  };
@@ -986,6 +1036,7 @@ export interface Functions {
   supply_claim_use: { p_token: unknown; p_via?: unknown };
   supply_claim_view: { p_token: unknown };
   supply_counts: {  };
+  supply_direct: { b: unknown };
   supply_feed: { p_cursor?: unknown };
   supply_files_gone: { p_done?: unknown };
   supply_hold_add: { p_session: unknown; p_item: unknown; p_from: unknown; p_to: unknown };
@@ -993,6 +1044,7 @@ export interface Functions {
   supply_host: { p: unknown };
   supply_import: { p: unknown };
   supply_import_done: { p_release: unknown; p_regions: unknown };
+  supply_invite_cap: {  };
   supply_invite_undo: { p_business: unknown };
   supply_invites_take: { p_limit?: unknown };
   supply_item_save: { p_session: unknown; p: unknown };
@@ -1014,6 +1066,7 @@ export interface Functions {
   supply_photo_get: { p_id: unknown; p_session?: unknown; p_staff?: unknown };
   supply_photo_urls: { i: unknown };
   supply_places: { p_kind: unknown; p_region?: unknown };
+  supply_public_phone: { b: unknown };
   supply_remove_use: { p_token: unknown };
   supply_request_new: { p: unknown; p_rate_key: unknown };
   supply_review: { p_item: unknown };
@@ -1048,6 +1101,8 @@ export interface Functions {
   turnover_minutes: { p_listing: unknown };
   turnover_visible: { t: unknown };
   unsubscribe: { p_email: unknown };
+  visit_live_purge: {  };
+  visit_seen: { p: unknown };
   visitor_chat_read: { p_key: unknown };
   visitor_chat_send: { p_key: unknown; p_rate_key: unknown; p: unknown };
   weekend_night: { d: unknown };

@@ -4,6 +4,7 @@
   "/staff/academy/[slug]": "StaffScreen",
   "/staff/accounting": "StaffScreen",
   "/staff/activity": "StaffScreen",
+  "/staff/agents": "StaffScreen",
   "/staff/alerts": "StaffScreen",
   "/staff/approvals": "StaffScreen",
   "/staff/bug": "StaffScreen",

@@ -1,8 +1,7 @@
 import 'server-only';
-import { maskPersonal } from '@almash/kit/db';
 import { addressKey } from '@almash/kit/security';
 import { DbRefusal, rpc } from '@/lib/db/repo';
-import { appFault, foldEmail, linkToken, MOBILE_API_VERSION, MOBILE_MIN_BUILD, readNotify } from '@/features/mobile/contract';
+import { foldEmail, linkToken, MOBILE_API_VERSION, MOBILE_MIN_BUILD, readNotify } from '@/features/mobile/contract';
 import { clientIp, env, origin, rateIp } from './env';
 import { queueMail } from './mail';
 
@@ -22,14 +21,6 @@ import { ownerTodo, type OwnerTodoIn } from '@/lib/owner-todo';
 const HANDLERS: Record<string, Handler> = {
   ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST, ...LISTINGS,
   'GET /meta': async () => json({ ok: true, data: { version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: origin(), help: `${origin()}/faq`, privacy: `${origin()}/privacy`, terms: `${origin()}/terms`, delete_account: `${origin()}/account` } }),
-  // a fault in the app joins the site's own error list (Site health, self-healing), one To do per error
-  'POST /client-error': async ({ req }) => {
-    const b = await body(req), row = appFault(b.where, b.message);
-    // the cap of the error list is one for the whole site, so each address may add 10 an hour (the same bucket as /api/track)
-    const key = row && await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local');
-    if (row && await rpc<boolean>('rate_check', { p_key: `crash:${key ?? 'none'}`, p_max: 10, p_window: '1 hour' }).catch(() => false)) await rpc('site_error_log', { p: { ...row, message: maskPersonal(row.message) } }).catch(() => undefined);
-    return json({ ok: true, data: {} });
-  },
   'POST /auth/start': async ({ req }) => {
     const email = foldEmail((await body(req)).email);
     if (!email) return fail('bad_request', 'Type the email address you used for your stay.', 400);

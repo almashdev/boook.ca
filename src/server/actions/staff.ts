@@ -15,6 +15,8 @@ import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../s
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
 import { readSetting, type SettingAnswer, type SettingRow } from '@/lib/settings-form';
+import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
+import { investorDeps } from '../investor';
 
 const MAIL = { needs_info: 'stay_request_needs_info', confirmed: 'stay_request_confirmed', declined: 'stay_request_declined', cancelled: 'stay_request_cancelled' } as const;
 export async function bookingStatus(f: FormData) {
@@ -218,6 +220,7 @@ export async function expenseAdd(f: FormData) {
 export async function reimbursementDecide(f: FormData) { return run(f, 'staff_do', 'reimbursement_decide', { id: s(f, 'id'), decision: s(f, 'decision'), reason: s(f, 'reason') }); }
 export async function expenseVoid(f: FormData) { return run(f, 'staff_do', 'expense_void', { id: s(f, 'id') }); }
 export async function payoutHold(f: FormData) { return run(f, 'staff_do', 'payout_hold', { id: s(f, 'id'), hold: s(f, 'hold') !== 'false', reason: s(f, 'reason') }); }
+export async function payoutAwxRelease(f: FormData) { return run(f, 'admin_do', 'payout_awx_release', { id: s(f, 'id'), checked: s(f, 'checked') }); }
 export async function payoutManual(f: FormData) { return run(f, 'staff_do', 'payout_manual', { id: s(f, 'id'), reference: s(f, 'reference') }); }
 const partnerWelcome = async (r: Record<string, unknown>) => {
   await queueMail(String(r.email), 'partner_welcome', { name: r.name as string | null, portal: `/partners/portal/${String(r.id)}/${String(r.key)}`, link: `/r/${String(r.code)}` }, `partner_link:${String(r.id)}:${Date.now()}`);
@@ -295,3 +298,10 @@ export async function dataCheckRemind(f: FormData) { return run(f, 'staff_do', '
 // ---------------------------------------------------------------- what a guest asked to change, and the house guide (0145)
 export async function stayAskAnswer(f: FormData) { return run(f, 'staff_do', 'stay_ask', { ask_id: s(f, 'ask_id'), action: s(f, 'action'), amount: s(f, 'amount'), note: s(f, 'note') }); }
 export async function houseGuideSave(f: FormData) { return run(f, 'staff_do', 'house_guide', { listing_id: s(f, 'listing_id'), ...Object.fromEntries(['wifi_name', 'wifi_password', 'parking', 'heating', 'garbage', 'appliances', 'shutoffs', 'nearby'].map((k) => [k, s(f, k)])) }); }
+/** Email a lead from the site (kit lead-email): the email is made here, never in the browser. */
+export async function emailLead(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
+  const staff = await requireStaff(`/staff/leads/${id}`);
+  const lead = await door<{ staff: Array<{ id: string; name: string }> } | null>(staff, 'staff_read', 'lead', { id });
+  if (!lead) return { ok: false, message: 'That lead was not found.' };
+  return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: lead.staff.find((x) => x.id === staff.id)?.name ?? '', send: (p) => door(staff, 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof DbRefusal ? e.message : null) });
+}

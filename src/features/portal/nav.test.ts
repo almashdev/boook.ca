@@ -24,7 +24,7 @@ test('a menu holds only pages that exist and that its role may open, and the sta
   }
 });
 test('every page without an id is in the Admin menu, save the ones opened from another page', () => {
-  const FROM_A_PAGE = ['/admin' /* goes to Listings */, '/staff/no-access', '/staff/search', '/staff/bug', '/staff/requests/new'];
+  const FROM_A_PAGE = ['/admin' /* goes to Listings */, '/staff/no-access', '/staff/search', '/staff/bug', '/staff/requests/new', '/staff/agents' /* an Admin has /admin/agents */];
   const menu = new Set(linksOf('admin').map((x) => x.href));
   const missing = [...pages(join(APP, 'staff'), '/staff'), ...pages(join(APP, 'admin'), '/admin')].filter((p) => !menu.has(p) && !FROM_A_PAGE.includes(p));
   assert.deepEqual(missing, []);

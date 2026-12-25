@@ -192,3 +192,15 @@ test('a version opens through a short signed link; an unknown or malformed id is
   assert.equal((await h['GET /admin/investors/version/:id']!(get('/admin/investors/version/x', '22222222-2222-2222-2222-222222222222'))).status, 404);
   assert.equal((await h['GET /admin/investors/version/:id']!(get('/admin/investors/version/x', 'nope'))).status, 404);
 });
+
+test('Agents: an Admin reads the overview and every button goes to the database with the session\'s own id', async () => {
+  const { h, rpcs } = setup({ id: 'a1', role: 'admin', aal: 'aal2' });
+  await h['GET /admin/agents']!(get('/admin/agents'));
+  assert.deepEqual(rpcs.at(-1), { fn: 'agent_overview', args: { p_staff: 'a1' } });
+  await h['POST /admin/agents/act']!(post('/admin/agents/act', { action: 'switch', role: 'sales', on: 'true', p_staff: 'evil' }));
+  assert.deepEqual(rpcs.at(-1), { fn: 'agent_desk_do', args: { p_staff: 'a1', p_action: 'switch', p: { role: 'sales', on: true } } });
+  const n = rpcs.length;
+  assert.equal((await h['POST /admin/agents/act']!(post('/admin/agents/act', { action: 'delete' }))).status, 400);
+  assert.equal((await setup({ id: 'a1', role: 'admin', aal: 'aal1' }).h['POST /admin/agents/act']!(post('/admin/agents/act', { action: 'switch', role: 'sales', on: 'true' }))).status, 403);
+  assert.equal(rpcs.length, n);
+});

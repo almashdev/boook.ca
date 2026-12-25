@@ -8,7 +8,7 @@ sort: 3
 > kind: start
 > blurb: Your jobs on your phone.
 
-1. Sign in through the Almash hub. Your menu has **Turnovers**, **Crew plan**, **Supplies**, **Check-ins**, **My day**, **Alerts**, and under **You** also **My pay**, **Guide** and **Academy**.
+1. Sign in through the Almash hub. Your menu has **Turnovers**, **Crew plan**, **Supplies**, **Check-ins**, **My day**, **Alerts**, and under **You** also **My pay**, **Agents**, **Guide** and **Academy**.
 2. When a job is given to you, you get an email with the place and the time.
 3. Open **Turnovers**: each job shows the place, when it must be ready, the checklist, the photos and the crew.
 
@@ -61,6 +61,12 @@ sort: 3
 
 1. **My pay** shows your week and your pay statements. Only you and Finance see your money.
 2. Tips from guests are added to your next pay.
+## The Crew agent {#agents}
+> blurb: It does the desk side: reminders, notes and repairs.
+
+1. When a turnover is late or a photo is missing, you may get a message that says what is needed. Open the job and finish it, or tell Operations now when you cannot go.
+2. Open **Agents** to ask it something, for example which places are due tomorrow. Say what you need and press **Ask**.
+3. It never ticks a line for you, and it does not know the address or the access code. Those are on the job.
 
 ## If something goes wrong {#trouble}
 > kind: reference

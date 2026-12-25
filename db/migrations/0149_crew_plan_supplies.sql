@@ -1,6 +1,6 @@
 -- 0149: planning the turnovers and the cupboard. A plan of the coming days (same-day turnovers marked, how long each place takes
 -- worked out from past jobs, each person's load), a stock list per place with a To do when something runs low; and fixes from
--- the December security pass: crew open Check-ins and My pay (their pages were refused by the door), and see only their files.
+-- the December security pass: crew see only their files.
 -- Tests: db/tests/62_crew_supplies.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -94,7 +94,7 @@ begin
     'items', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'listing_id', i.listing_id, 'place', app.stock_place(i), 'name', i.name, 'unit', i.unit, 'count', i.count, 'low_at', i.low_at, 'buy_note', i.buy_note, 'low', i.count <= i.low_at, 'counted_at', i.counted_at,
         'counted_by', (select name from app.staff where id = i.counted_by)) order by i.count <= i.low_at desc, app.stock_place(i), lower(i.name)), '[]'::jsonb) from app.stock_item i));
 end $$;
-create function app.d_supply_save(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+create function app.d_stock_save(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare v uuid := nullif(p ->> 'id', '')::uuid; v_name text := btrim(coalesce(p ->> 'name', '')); v_unit text := coalesce(nullif(btrim(p ->> 'unit'), ''), 'pieces'); v_place uuid := nullif(p ->> 'listing_id', '')::uuid; v_count integer; v_low integer;
 begin
   perform app.need_role('operations');
@@ -113,7 +113,7 @@ begin
   perform app.stock_todo(v);
   return jsonb_build_object('id', v);
 end $$;
-create function app.d_supply_count(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+create function app.d_stock_count(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare v uuid := nullif(p ->> 'id', '')::uuid;
 begin
   perform app.need_role('operations', 'guest_support', 'crew');
@@ -123,7 +123,7 @@ begin
   perform app.stock_todo(v);
   return jsonb_build_object('id', v);
 end $$;
-create function app.d_supply_remove(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+create function app.d_stock_remove(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare v uuid := nullif(p ->> 'id', '')::uuid;
 begin
   perform app.need_role('operations');
@@ -168,18 +168,18 @@ select pg_temp.patch_fn('app.capture(jsonb,text,text)'::regprocedure, $o$from ap
     and (v_email is null or (email is null and (name is null or lower(name) = lower(v_name)) and not exists (select from app.booking b where b.customer_id = c.id))) order by$n$);
 
 do $$ declare f text; begin
-  foreach f in array array['app.turnover_minutes(uuid)', 'app.s_crew_plan(jsonb)', 'app.stock_place(app.stock_item)', 'app.stock_todo(uuid)', 'app.s_supplies(jsonb)', 'app.d_supply_save(jsonb)', 'app.d_supply_count(jsonb)', 'app.d_supply_remove(jsonb)', 'app.staff_waiting(uuid)'] loop
+  foreach f in array array['app.turnover_minutes(uuid)', 'app.s_crew_plan(jsonb)', 'app.stock_place(app.stock_item)', 'app.stock_todo(uuid)', 'app.s_supplies(jsonb)', 'app.d_stock_save(jsonb)', 'app.d_stock_count(jsonb)', 'app.d_stock_remove(jsonb)', 'app.staff_waiting(uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
 select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$    when 'staff_read:pricing' then$o$, $n$    when 'staff_read:crew_plan' then return app.s_crew_plan(p);
     when 'staff_read:supplies' then return app.s_supplies(p);
-    when 'staff_do:stock_save' then return app.d_supply_save(p);
-    when 'staff_do:stock_count' then return app.d_supply_count(p);
-    when 'staff_do:stock_remove' then return app.d_supply_remove(p);
+    when 'staff_do:stock_save' then return app.d_stock_save(p);
+    when 'staff_do:stock_count' then return app.d_stock_count(p);
+    when 'staff_do:stock_remove' then return app.d_stock_remove(p);
     when 'staff_read:pricing' then$n$);
--- the crew's own pages: the plan and the counts are new; Check-ins and My pay were in their menu and refused here
-select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$'my_day', 'my_day_email')$o$, $n$'my_day', 'my_day_email', 'crew_plan', 'supplies', 'stock_count', 'checkin_queue', 'checkin_visit', 'checkin', 'my_pay')$n$);
+-- the crew's own pages: the plan and the counts
+select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$'my_day', 'my_day_email', $o$, $n$'my_day', 'my_day_email', 'crew_plan', 'supplies', 'stock_count', $n$);
 
 update app.schema_marker set version = 149, applied_at = now();

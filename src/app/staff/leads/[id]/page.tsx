@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
-import { leadAssign, leadCall, leadNote, leadStatus } from '@/server/actions/staff';
+import { emailLead, leadAssign, leadCall, leadNote, leadStatus } from '@/server/actions/staff';
 import { phoneWords } from '@/lib/phone';
 import { door, requireStaff } from '@/server/session';
+import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
+import '@almash/kit/ui/lead-email.css';
 
 type Lead = { id: string; created_at: string; name: string | null; email: string | null; phone: string | null; message: string | null; source: string; status: string; owner_id: string | null; owner: string | null; role_hint: string | null; market: string | null;
   detail: Record<string, unknown>; booking_id: string | null; booking_number: string | null; next_step: string | null; path: string | null; held_by_name: string | null; heat: { score: number; why: string[] };
@@ -29,6 +31,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         <dl className="text-sm divide-y divide-gray-100">{([['Email', l.email ?? ''], ['Phone', phoneWords(l.phone)], ['They are', words(l.role_hint)], ['City or market', l.market ?? ''], ['Sent from', l.path ?? ''], ['Message', l.message ?? ''],
           ...Object.entries(l.detail ?? {}).filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean').map(([k, v]) => [words(k), String(v)] as [string, string])] as Array<[string, string]>)
           .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600 first-letter:uppercase">{k}</dt><dd className="font-medium text-right whitespace-pre-line break-words max-w-[70%]">{v}</dd></div>)}</dl>
+        {l.email && <div className="mt-3"><LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} /></div>}
         {l.booking_id && <p className="mt-3 text-sm"><Link href={`/staff/requests/${l.booking_id}`} className="underline">Open stay request {l.booking_number}</Link></p>}
         {l.phone && <form action={leadCall} className="mt-3"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} /><button className={btn} data-testid="call-shared-line">Call on the shared line</button></form>}
       </Card>

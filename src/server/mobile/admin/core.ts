@@ -1,6 +1,7 @@
 // The admin slice's handlers, written against injected dependencies so node --test can run them without the database
 // (src/server/mobile/admin.ts wires the real ones). Every handler asks for an Admin first; every read and write goes
 // through the same door names as the site's /admin pages and actions (src/server/actions/staff.ts and heal.ts).
+import { deskAction } from '@almash/kit/agents';
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
 import { readSetting, settingForm, type SettingRow } from '../../../lib/settings-form.ts';
 
@@ -152,6 +153,14 @@ export function makeAdminHandlers(d: AdminDeps): Record<string, AdminHandler> {
     'GET /admin/investors': admin(async (_c, st) => ok(await d.investorRead(st.id))),
     'GET /admin/self-healing': admin(async (_c, st) => ok(await d.rpc('heal_status', { p_by: st.id }))),
     'GET /admin/reply-channels': admin(async () => ok(await d.rpc('reply_channel_matrix', {}))),
+    'GET /admin/agents': admin(async (_c, st) => ok(await d.rpc('agent_overview', { p_staff: st.id }))),
+    'POST /admin/agents/act': admin(async (c, st) => {
+      const a = deskAction(formOf(await readBody(c.req), ['action', 'role', 'title', 'detail', 'id', 'on', 'note']));
+      if (!a) return refuse('bad_request', 'That action is not available.', 400);
+      if (st.aal !== 'aal2') return refuse('refused', 'Confirm your second step to continue.', 403);
+      await d.rpc('agent_desk_do', { p_staff: st.id, p_action: a.action, p: a.p });
+      return ok({});
+    }),
     'GET /admin/lens': admin(async (_c, st) => ok(await d.rpc('lens_read', { p_by: st.id, p_aal: st.aal, p_name: 'lens_overview', p: { days: 7 } }))),
     'GET /admin/break-glass': async () => ok({ hub_up: await d.hubUp() }),
     'POST /admin/break-glass/sign-in': async (c) => {

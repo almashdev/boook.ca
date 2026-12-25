@@ -27,7 +27,7 @@ export const PAGES: readonly Rule[] = [
   { pattern: '/staff/supply', label: 'Local businesses', roles: ['admin', 'sales', 'guest_support', 'operations'] },
   { pattern: '/staff/referrals', label: 'QR referrals', roles: ['admin', 'sales', 'operations'] }, { pattern: '/staff/approvals', label: 'Approvals', roles: A },
   { pattern: '/staff/alerts', label: 'Alerts' }, { pattern: '/staff/activity', label: 'Activity', roles: NOCREW }, { pattern: '/staff/commissions', label: 'Commissions', roles: AF }, { pattern: '/staff/payroll', label: 'Payroll', roles: AF },
-  { pattern: '/staff/company', label: 'Company statement', roles: AF }, { pattern: '/staff/pay', label: 'My pay' }, { pattern: '/staff/guide', label: 'Guide' }, { pattern: '/staff/academy', label: 'Academy' }, { pattern: '/staff/academy/[slug]', label: 'Academy section' },
+  { pattern: '/staff/company', label: 'Company statement', roles: AF }, { pattern: '/staff/pay', label: 'My pay' }, { pattern: '/staff/agents', label: 'Agents' }, { pattern: '/staff/guide', label: 'Guide' }, { pattern: '/staff/academy', label: 'Academy' }, { pattern: '/staff/academy/[slug]', label: 'Academy section' },
   { pattern: '/staff/daily', label: 'My day' }, { pattern: '/staff/crew-plan', label: 'Crew plan', roles: [...OPS, 'crew'] }, { pattern: '/staff/supplies', label: 'Supplies', roles: [...OPS, 'crew'] }, { pattern: '/staff/pricing', label: 'Pricing', roles: NOCREW }, { pattern: '/staff/records', label: 'Search and files', roles: NOCREW },
   { pattern: '/staff/social', label: 'Social plan', roles: ['admin', 'sales'] }, { pattern: '/staff/tips', label: 'Tips', roles: AF }, { pattern: '/staff/accounting', label: 'Accounting', roles: AF }, { pattern: '/staff/bug', label: 'Report a problem' }, { pattern: '/staff/bug-reports', label: 'Bug reports' }
 ];
@@ -50,7 +50,7 @@ export function openable<T>(x: T, role: Role): T {
   return Object.fromEntries(Object.entries(x).filter(([k, v]) => k !== 'go' || !shut(v)).map(([k, v]) => [k, openable(v, role)])) as T;
 }
 /** Every role may see these paths in "More". The site's menu, for this role. */
-export const menuFor = (role: Role): Array<{ label: string; path: string }> => PAGES.filter((r) => !r.pattern.includes('[') && r.pattern !== '/staff/requests/new' && r.pattern !== '/staff/bug' && allowed(r, role)).map((r) => ({ label: r.label, path: r.pattern }));
+export const menuFor = (role: Role): Array<{ label: string; path: string }> => PAGES.filter((r) => !r.pattern.includes('[') && r.pattern !== '/staff/requests/new' && r.pattern !== '/staff/bug' && !(role === 'admin' && r.pattern === '/staff/agents') /* an Admin has /admin/agents */ && allowed(r, role)).map((r) => ({ label: r.label, path: r.pattern }));
 export const TABS: Record<Role, Array<{ id: string; label: string; path: string }>> = {
   admin: [{ id: 'today', label: 'Today', path: '/staff' }, { id: 'requests', label: 'Requests', path: '/staff/requests' }, { id: 'inbox', label: 'Inbox', path: '/staff/inbox' }, { id: 'calendar', label: 'Calendar', path: '/staff/calendar' }],
   sales: [{ id: 'today', label: 'Today', path: '/staff' }, { id: 'leads', label: 'Leads', path: '/staff/leads' }, { id: 'requests', label: 'Requests', path: '/staff/requests' }, { id: 'inbox', label: 'Inbox', path: '/staff/inbox' }],

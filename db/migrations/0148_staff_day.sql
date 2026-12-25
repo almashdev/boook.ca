@@ -293,6 +293,6 @@ select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$
     when 'staff_do:records_export' then return app.d_records_export(p);
     when 'staff_read:pricing' then$n$);
 -- a crew member has a day too: their turnovers
-select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$'terms_ack', 'tips')$o$, $n$'terms_ack', 'tips', 'my_day', 'my_day_email')$n$);
+select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$'terms_ack', 'tips', $o$, $n$'terms_ack', 'tips', 'my_day', 'my_day_email', $n$);
 
 update app.schema_marker set version = 148, applied_at = now();

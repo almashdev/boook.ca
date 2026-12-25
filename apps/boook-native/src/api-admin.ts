@@ -3,6 +3,7 @@
 import type { SettingForm } from '../../../src/lib/settings-form';
 import { query, seg, type Answer } from '@almash/kit/native-app/api-core';
 import type { ReplyChannelRow } from '@almash/kit/reply-watch/model';
+import type { AgentOverview } from './screens/Admin/agents-model';
 import type { LensOverview } from './screens/Admin/AdminLens';
 
 export type Client = { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: string, body?: unknown) => Promise<Answer<T>> };
@@ -106,6 +107,8 @@ export function createAdminApi(c: Client, up?: Upload) {
     archiveDocument: (item: string, archived: boolean) => c.post<{ message: string }>(`${A}/investors/archive`, { item, archived: String(archived) }),
     heal: () => c.get<Heal>(`${A}/self-healing`),
     replyChannels: () => c.get<ReplyChannelRow[]>(`${A}/reply-channels`),
+    agents: () => c.get<AgentOverview>(`${A}/agents`),
+    agentAct: (b: Record<string, string>) => c.post<Msg>(`${A}/agents/act`, b),
     lens: () => c.get<LensOverview>(`${A}/lens`),
     healResolve: (incident: string, note: string) => c.post<{ message: string }>(`${A}/self-healing/resolve`, { incident, note }),
     healSaveFix: (incident: string, action: string) => c.post<{ message: string }>(`${A}/self-healing/save-fix`, { incident, action }),

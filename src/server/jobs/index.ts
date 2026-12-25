@@ -14,6 +14,7 @@ import { guestOps, operationsMoments, purgeIds } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
 import { sendDatesOpen } from '../saved';
+import { watchFleet } from '../fleet';
 import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { runNotes } from '../notes';
 import { placeDeposits, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
@@ -120,10 +121,14 @@ export const JOBS: readonly Job[] = [
   { name: 'reply-watch', every: 1, run: () => rpc('reply_watch') },
   // Lens (0083): recordings, clicks and frames past the keep days go once an hour
   { name: 'lens', every: 60, run: () => rpc('lens_housekeeping') },
+  // the Live map (0125): visits older than 8 days go once a day
+  { name: 'visit-purge', every: 1440, run: () => rpc('visit_live_purge') },
   // local businesses (0120): ask the next one when nobody answers, invitations, and Ajar members' listings
   { name: 'supply-chase', every: 5, run: () => chase() },
   { name: 'supply-invites', every: 5, run: () => invites() },
   { name: 'supply-photos', every: 30, run: () => purgePhotos() },
   { name: 'supply-ajar', every: 30, run: () => syncAjar() },
-  { name: 'supply-cars', every: 5, run: () => sendCars() }
+  { name: 'supply-cars', every: 5, run: () => sendCars() },
+  // the CarmaCars cars on this site are the ones in their feed (REQ-121)
+  { name: 'fleet-watch', every: 5, run: () => watchFleet() }
 ];

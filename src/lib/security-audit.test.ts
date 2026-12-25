@@ -147,8 +147,8 @@ test('the same goes for the headers that repeat an address: redirects, and the p
   assert.equal(caddy.match(/request>headers>Next-Router-State-Tree delete/g)?.length, 2);
 });
 
-test('the open error endpoints share one small bucket per address, so nobody can fill the site\'s error list', () => {
-  for (const f of ['src/server/mobile.ts', 'src/app/api/track/route.ts']) {
+test('the open error endpoint has one small bucket per address, so nobody can fill the site\'s error list', () => {
+  for (const f of ['src/app/api/track/route.ts']) {
     const s = read(f), limit = s.search(/rate_check', \{ p_key: `crash:\$\{key \?\? 'none'\}`, p_max: 10, p_window: '1 hour' \}\)\.catch\(\(\) => false\)/);
     assert.ok(limit > 0 && limit < s.indexOf("rpc('site_error_log'"), f);
   }

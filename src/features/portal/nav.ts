@@ -14,10 +14,10 @@ const GROUPS: NavGroup[] = [
   { label: 'Guests', links: [l('/staff/inbox', 'Inbox'), l('/staff/leads', 'Leads'), l('/staff/phone', 'Phone'), l('/staff/visitors', 'Visitors'), l('/staff/partners', 'Partners'), l('/staff/supply', 'Local businesses'), l('/staff/referrals', 'QR referrals'), l('/staff/social', 'Social plan'), l('/admin/rewards', 'Rewards')] },
   { label: 'Money', links: [l('/staff/money', 'Payments'), l('/staff/statements', 'Owner statements'), l('/staff/payouts', 'Payouts to owners'), l('/admin/payouts', 'Payout approvals'), l('/staff/expenses', 'Expenses'), l('/staff/commissions', 'Commissions'), l('/staff/payroll', 'Payroll'), l('/staff/tips', 'Tips'), l('/staff/accounting', 'Accounting'), l('/staff/company', 'Company statement'), l('/admin/taxes', 'Taxes')] },
   { label: 'Owners', links: [l('/staff/owners', 'Owners'), l('/staff/owners/onboarding', 'Onboarding'), l('/admin/listings', 'Listings'), l('/staff/pricing', 'Pricing'), l('/admin/investors', 'Investors'), l('/admin/deck', 'Investor deck')] },
-  { label: 'Admin', links: [l('/admin/settings', 'Settings'), l('/admin/staff', 'Staff'), l('/admin/kpis', 'Team KPIs'), l('/admin/terms', 'Terms updates'), l('/admin/academy', 'Academy setup'), l('/admin/reply-channels', 'Reply channels'), l('/admin/email', 'Email log'), l('/admin/seo', 'SEO'), l('/admin/lens', 'Lens'), l('/admin/health', 'Site health'), l('/admin/self-healing', 'Self-healing'), l('/admin/logs', 'Logs')] }
+  { label: 'Admin', links: [l('/admin/settings', 'Settings'), l('/admin/staff', 'Staff'), l('/admin/agents', 'Agents'), l('/admin/kpis', 'Team KPIs'), l('/admin/terms', 'Terms updates'), l('/admin/academy', 'Academy setup'), l('/admin/reply-channels', 'Reply channels'), l('/admin/email', 'Email log'), l('/admin/seo', 'SEO'), l('/admin/lens', 'Lens'), l('/admin/health', 'Site health'), l('/admin/self-healing', 'Self-healing'), l('/admin/logs', 'Logs')] }
 ];
 /** The person's own pages, under "You" beside the groups. */
-const YOU: NavLink[] = [l('/staff/pay', 'My pay'), l('/staff/guide', 'Guide'), l('/staff/academy', 'Academy'), l('/staff/bug-reports', 'Bug reports')];
+const YOU: NavLink[] = [l('/staff/pay', 'My pay'), l('/staff/agents', 'Agents'), l('/staff/guide', 'Guide'), l('/staff/academy', 'Academy'), l('/staff/bug-reports', 'Bug reports')];
 
 /** Whether this role may open the page at this path. A page with no rule (this list does not know it) stays with its own checks. */
 export function mayOpen(role: Role, path: string): boolean {
@@ -28,7 +28,7 @@ export function mayOpen(role: Role, path: string): boolean {
 export const homeOf = (role: Role): string => (role === 'crew' ? '/staff/turnovers' : '/staff');
 /** This role's groups, empty ones left out. */
 export const groupsFor = (role: Role): NavGroup[] => GROUPS.map((g) => ({ label: g.label, links: g.links.filter((x) => mayOpen(role, x.href)) })).filter((g) => g.links.length > 0);
-export const youFor = (role: Role): NavLink[] => YOU.filter((x) => mayOpen(role, x.href));
+export const youFor = (role: Role): NavLink[] => YOU.filter((x) => mayOpen(role, x.href) && (role !== 'admin' || x.href !== '/staff/agents'));   // an Admin's own page has the switches: /admin/agents
 /** The four pages at the bottom of a phone (the app's tabs for the role). */
 export const barFor = (role: Role): NavLink[] => [...TABS[role].map((t) => l(t.path, t.label)), ...(role === 'crew' ? [l('/staff/pay', 'My pay')] : [])];
 /** The link of this menu the page sits under: the longest address the path starts with ("/staff" only for itself). */

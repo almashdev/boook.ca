@@ -7,6 +7,7 @@ import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { DatesOpen } from "@/features/site/DatesOpen"
 import { RangeCalendar } from "@/features/site/RangeCalendar"
 import { dayRange } from "@/lib/dates"
+import { useKept } from "@almash/kit/forms/keep"
 import { addNights } from "@/lib/quote-nudge"
 import { sendForm, useSite } from "@/features/site/SiteContext"
 import { dollars, estimateCents, nightsBetween, nightsOverlap, unitLabel, type PriceUnit } from "@/lib/money"
@@ -19,7 +20,7 @@ interface Quote { nudge?: { text: string; button: string; addNights: number } | 
 // missing beside the send button and keeps what was typed. On a phone the price and the way here stay at the foot of the page.
 export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }: { listing: RequestListing; dateFrom?: string; dateTo?: string; guests?: number }) {
   const { replyPromise, contactEmail } = useSite()
-  const [f, setF] = useState({ name: "", email: "", phone: "", message: "", check_in: dateFrom, check_out: dateTo, guests, consent: false, heard: "" })
+  const [f, setF, forget] = useKept(`stay-${listing.slug}`, { name: "", email: "", phone: "", message: "", check_in: dateFrom, check_out: dateTo, guests, consent: false, heard: "" })
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle")
   // r50 (3900): on a property with instant book the guest chooses Book instantly or Request to book
   const [how, setHow] = useState<"instant" | "request">("instant")
@@ -65,7 +66,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     if (missing.length) { setError(`Still needed: ${missing.join(", ")}.`); return }
     setStatus("loading"); setError("")
     const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent, ...(priced?.instant_book ? { how } : {}), detail: f.heard ? { heard: f.heard } : {} })
-    if (r.ok) { setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null }); setStatus("success") }
+    if (r.ok) { forget(); setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null }); setStatus("success") }
     else { setError(r.error); setStatus("idle") }
   }
 

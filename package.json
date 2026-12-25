@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev --port 3106",
-    "build": "next build",
+    "build": "almash-live-map-assets public && next build",
     "start": "node scripts/serve.mjs",
     "lint": "eslint --max-warnings=0 . && almash-component-rules",
     "typecheck": "tsc --noEmit",
@@ -22,6 +22,7 @@
     "learn:migration": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs migration",
     "learn:check": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs check",
     "check:old-features": "node scripts/check-old-features.mjs",
+    "check:agents": "node node_modules/@almash/kit/bin/agents-sql.mjs --check",
     "check:migrations": "node node_modules/@almash/kit/bin/check-migrations.mjs",
     "check:registry": "node node_modules/@almash/kit/bin/check-notification-registry.mjs",
     "check:app": "node apps/boook/scripts/check-app.mjs",
@@ -29,10 +30,10 @@
     "db:reset": "bash scripts/db-reset.sh boook_dev",
     "db:types": "node scripts/gen-types.mjs",
     "check:types": "node scripts/gen-types.mjs --check",
-    "check": "npm run -s check:text && npm run -s check:checkin-wording && npm run -s learn:check && npm run -s check:old-features && npm run -s check:migrations && npm run -s check:registry && npm run -s lint && npm run -s typecheck && npm run -s test:unit && npm run -s check:emails && npm run -s check:app && npm run -s test:db && npm run -s check:types && npm run -s build && npm run -s test:smoke"
+    "check": "npm run -s check:text && npm run -s check:checkin-wording && npm run -s learn:check && npm run -s check:old-features && npm run -s check:migrations && npm run -s check:agents && npm run -s check:registry && npm run -s lint && npm run -s typecheck && npm run -s test:unit && npm run -s check:emails && npm run -s check:app && npm run -s test:db && npm run -s check:types && npm run -s build && npm run -s test:smoke"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.51.1",
+    "@almash/kit": "github:almashdev/almash#kit-v0.56.0",
     "@tailwindcss/postcss": "^4.2.0",
     "lucide-react": "^0.564.0",
     "next": "16.4.6",

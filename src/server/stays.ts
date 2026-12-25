@@ -97,7 +97,7 @@ export async function startPayment(offerToken: string): Promise<{ url: string }>
   if (!provider) return { url: `/offer/${offerToken}?pay=etransfer` };
   const aw = provider === 'airwallex' ? airwallexOnly() : null;
   if (aw && p.payment_id && p.amount_cents) {
-    try { await startAirwallex(aw, { payment_id: p.payment_id, amount_cents: p.amount_cents, to: p.to, name: p.name, party: p.customer_id ?? p.booking_id, what: `BOOOK stay ${p.number}` }); }
+    try { await startAirwallex(aw, { payment_id: p.payment_id, amount_cents: p.amount_cents, to: p.to, name: p.name, party: p.customer_id ?? p.booking_id, reference: p.number, what: `BOOOK stay ${p.number}` }); }
     catch { throw new Error('provider'); }
     return { url: `/pay/card/${p.payment_id}?offer=${offerToken}` };
   }

@@ -12,9 +12,9 @@ const dark = "py-3 px-6 bg-[#0A0A0A] text-white font-medium disabled:opacity-50 
 const okMail = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.trim())
 type State = "idle" | "sending" | "sent"
 
-export function DatesForm({ items, stay }: { items: Array<{ id: string; title: string }>; stay: boolean }) {
+export function DatesForm({ items, stay, direct }: { items: Array<{ id: string; title: string }>; stay: boolean; direct: boolean }) {
   const [f, setF] = useState({ item: items[0]?.id ?? "", from: "", to: "", guests: "2", name: "", email: "", phone: "", message: "" })
-  const [state, setState] = useState<State>("idle"), [problem, setProblem] = useState(""), [number, setNumber] = useState("")
+  const [state, setState] = useState<State>("idle"), [problem, setProblem] = useState(""), [done, setDone] = useState<{ number: string; business: string; sent: boolean }>({ number: "", business: "", sent: false })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   const missing = [!f.from && (stay ? "a check-in day" : "a day"), stay && !(f.to > f.from) && "a check-out day after it", !f.name.trim() && "your name", !okMail(f.email) && "an email address"].filter(Boolean) as string[]
   const submit = async (e: React.FormEvent) => {
@@ -22,12 +22,12 @@ export function DatesForm({ items, stay }: { items: Array<{ id: string; title: s
     if (missing.length) return
     setState("sending"); setProblem("")
     const r = await sendForm({ form: "supply_request", listing: f.item, check_in: f.from, check_out: f.to || f.from, guests: Number(f.guests) || undefined, name: f.name, email: f.email, phone: f.phone || undefined, message: f.message || undefined })
-    if (r.ok) { setNumber(String(r.data.number ?? "")); setState("sent") } else { setProblem(r.error); setState("idle") }
+    if (r.ok) { setDone({ number: String(r.data.number ?? ""), business: String(r.data.business ?? "the business"), sent: r.data.sent === true }); setState("sent") } else { setProblem(r.error); setState("idle") }
   }
   if (state === "sent") return (
     <div role="status" className="p-6 bg-[#F5F3F0] border border-gray-200">
-      <p className="text-lg font-semibold text-[#0A0A0A] mb-1">Your request {number} is on its way.</p>
-      <p className="text-gray-700">We emailed you a copy. If they cannot do it, or do not answer, we ask a similar one nearby. Nothing is booked or charged yet.</p>
+      <p className="text-lg font-semibold text-[#0A0A0A] mb-1">{done.sent ? `Your request ${done.number} is on its way.` : `We have your request ${done.number}.`}</p>
+      <p className="text-gray-700">{done.sent ? "We emailed you a copy. If they cannot do it, or do not answer, we ask a similar one nearby." : `A person on our team contacts ${done.business} for you and writes to you with the answer. If you are in a hurry, contact them yourself too: the details are in the email we sent you.`} Nothing is booked or charged yet.</p>
     </div>)
   return (
     <form onSubmit={submit} noValidate className="grid gap-4 p-5 bg-[#F5F3F0] border border-gray-200">
@@ -44,10 +44,10 @@ export function DatesForm({ items, stay }: { items: Array<{ id: string; title: s
       <label className={label}>Anything they should know (optional)<textarea className={input} rows={3} maxLength={2000} value={f.message} onChange={set("message")} /></label>
       {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={state === "sending" || missing.length > 0} title={missing.length > 0 ? "Fill in what is listed as missing first." : undefined} className={dark}>{state === "sending" ? "Sending" : "Ask for these dates"}</button>
+        <button type="submit" disabled={state === "sending" || missing.length > 0} title={missing.length > 0 ? "Fill in what is listed as missing first." : undefined} className={dark}>{state === "sending" ? "Sending" : direct ? "Ask for these dates" : "Ask our team"}</button>
         {missing.length > 0 && <p className="text-sm text-gray-600">Still needed: {missing.join(", ")}.</p>}
       </div>
-      <p className="text-xs text-gray-600">Free to ask. They see your name, email and phone only after they say yes, and you pay them directly.</p>
+      <p className="text-xs text-gray-600">{direct ? "Free to ask. They see your name, email and phone only after they say yes, and you pay them directly." : "Free to ask. Our team shares your name, email and phone with them only when they can do your dates, and you pay them directly."}</p>
     </form>
   )
 }

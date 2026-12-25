@@ -7,11 +7,11 @@ export type Entry = { label: string; path: string; lead?: string };
 export type Group = { title: string; icon: IconName; entries: Entry[]; reports?: { title: string; entries: Entry[] } };
 const PLAN: Array<{ title: string; icon: IconName; paths: string[]; reports?: string[]; under?: string }> = [
   { title: 'Stays', icon: 'stays', paths: ['/staff/now', '/staff/turnovers', '/staff/checkins', '/staff/verify', '/staff/issues', '/staff/maintenance', '/staff/calendar', '/staff/requests'], under: 'My day, plans and files', reports: ['/staff/daily', '/staff/tasks', '/staff/alerts', '/staff/crew-plan', '/staff/supplies', '/staff/pricing', '/staff/records', '/staff/search'] },
-  { title: 'Guests and leads', icon: 'people', paths: ['/staff/leads', '/staff/phone', '/staff/unanswered', '/staff/reviews', '/staff/visitors', '/staff/social', '/staff/inbox'] },
+  { title: 'Guests and leads', icon: 'people', paths: ['/staff/leads', '/staff/phone', '/staff/unanswered', '/staff/reviews', '/staff/visitors', '/staff/social', '/staff/inbox'], under: 'Local businesses', reports: ['/staff/supply'] },
   { title: 'Owners and listings', icon: 'building', paths: ['/admin/listings', '/staff/owners', '/staff/owners/onboarding', '/staff/partners', '/staff/referrals', '/admin/investors', '/admin/deck'] },
   { title: 'Money', icon: 'money', paths: ['/staff/money', '/staff/deposits', '/staff/statements', '/staff/payouts', '/staff/expenses', '/staff/tips', '/admin/payouts'] },
   { title: 'Books and pay', icon: 'receipt', paths: ['/staff/accounting', '/staff/company', '/staff/payroll', '/staff/commissions', '/staff/approvals', '/admin/taxes', '/admin/rewards'] },
-  { title: 'Team and learning', icon: 'book', paths: ['/staff/pay', '/staff/activity', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/kpis', '/admin/staff'] },
+  { title: 'Team and learning', icon: 'book', paths: ['/staff/pay', '/staff/activity', '/staff/guide', '/staff/academy', '/staff/agents', '/admin/agents'], under: 'Staff and targets', reports: ['/admin/staff', '/admin/kpis', '/admin/academy'] },
   { title: 'Site and settings', icon: 'settings', paths: ['/admin/settings', '/admin/terms', '/admin/reply-channels', '/staff/data-checks', '/staff/bug-reports'], under: 'Site reports', reports: ['/admin/health', '/admin/self-healing', '/admin/logs', '/admin/email', '/admin/lens', '/admin/seo'] }
 ];
 const adminEntries = (): Entry[] => Object.entries(ADMIN_LINKS).filter(([p]) => p !== '/admin' && !p.includes('[')).map(([path, k]) => { const a = ADMIN_PAGES[k as keyof typeof ADMIN_PAGES]; return { path, label: path === '/admin/payouts' ? 'Bank checks and payouts' : a.title, lead: a.lead }; });
