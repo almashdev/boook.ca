@@ -35,7 +35,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
     <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16">
       <div className="container mx-auto px-4 max-w-3xl">
         <p className="text-sm text-gray-600 mb-1">Stay {o.number}</p>
-        <h1 className="text-3xl md:text-4xl font-bold text-[#0A0A0A] mb-2">{closed ? 'This stay is closed' : ended || !live ? 'This offer has ended' : done ? 'Your stay is confirmed' : part ? `${dollars(due, true)} is left to pay` : o.signed ? 'One step left: payment' : 'Your offer'}</h1>
+        <h1 className="text-3xl md:text-4xl font-bold text-[#0A0A0A] mb-2">{closed ? 'This stay is closed' : ended || !live ? 'This offer has ended' : done ? 'Your stay is confirmed' : part ? `${dollars(due, true)} is left to pay` : o.signed && o.shut ? 'These dates are not open' : o.signed ? 'One step left: payment' : 'Your offer'}</h1>
         <p className="text-gray-700 mb-6">{o.listing.title}, {o.listing.location}. {dayRange(o.check_in, o.check_out)}, {o.quote.nights} night{o.quote.nights === 1 ? '' : 's'}, {o.guests} guest{o.guests === 1 ? '' : 's'}.</p>
         {sp.error && <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm">{sp.error}</p>}
         {sp.changed && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">The offer changed after that link was sent. This is the newest one.</p>}
@@ -47,7 +47,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
           <p className="text-sm mt-1">{o.asked_again ? 'It comes by email. Nothing was charged.' : `Nothing was charged.${o.shut ? ` ${o.shut}` : ''}`}</p>
           {o.asked_again ? null : o.can_ask_again ? <form action={offerAskAgain} className="mt-3"><input type="hidden" name="token" value={token} /><button className="px-6 py-3 min-h-11 bg-[#C9A84C] text-[#0A0A0A] font-bold">Ask for a new offer</button></form>
             : <p className="mt-3"><Link href={`/book/${o.listing.slug}`} className="inline-block px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">Pick other dates</Link></p>}</div>}
-        {live && !ended && !done && o.shut && <div role="alert" className="mb-6 border-l-4 border-red-600 bg-white p-4"><p className="font-semibold">{o.shut}</p><p className="text-sm mt-1">Nothing was charged. {o.signed ? 'Reply to our email and we find you another place or other dates.' : <Link href={`/book/${o.listing.slug}`} className="underline">Pick other dates</Link>}</p></div>}
+        {live && !ended && !done && o.shut && <div role="alert" className="mb-6 border-l-4 border-red-600 bg-white p-4"><p className="font-semibold">{o.shut}</p><p className="text-sm mt-1">{o.signed ? 'You owe nothing for them. Reply to our email and we find you another place or other dates.' : <Link href={`/book/${o.listing.slug}`} className="underline">Pick other dates</Link>}</p></div>}
 
         <section className="bg-white border border-gray-200 p-5 mb-6" aria-labelledby="price">
           <h2 id="price" className="text-xl font-bold mb-3">The price</h2>

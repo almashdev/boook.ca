@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { arrivalList, stayNext, stayStep, staySteps, type StayFacts } from './stay-steps.ts';
 
 const base: StayFacts = { status: 'confirmed', check_in: '2027-01-03', check_out: '2027-01-06', paid: true, signed: true, balance_cents: 0, offer: true, id_required: true, id_status: 'approved', opens: 'Jan 1, 2027, 12:00 a.m.', last_day: false, details_open: false,
-  can_arrive: false, can_leave: false, can_review: false, reviewed: false, in_time: '16:00', out_time: '11:00', answer: false, ended: false };
+  can_arrive: false, can_leave: false, can_review: false, reviewed: false, in_time: '16:00', out_time: '11:00', answer: false, ended: false, shut: null };
 const at = (o: Partial<StayFacts>) => ({ ...base, ...o });
 
 test('each status stands on its step', () => {
@@ -20,6 +20,7 @@ test('one next thing, money and answers first, times as people read them', () =>
   assert.match(stayNext(at({})).body, /from 4:00 p\.m\. on Jan 3, 2027\. From/);
   assert.equal(stayNext(at({ id_status: 'submitted' })).go, null);
   assert.equal(stayNext(at({ can_arrive: true })).go, 'arrive');
+  assert.equal(stayNext(at({ status: 'accepted' })).button, 'Pay to confirm'); assert.equal(stayNext(at({ status: 'accepted', shut: 'These dates have passed.' })).go, 'browse');
   assert.equal(stayNext(at({ status: 'requested', ended: true })).button, 'Ask for a new offer');
 });
 test('the arrival list is for a confirmed stay', () => {

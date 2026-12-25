@@ -21,7 +21,7 @@ type Detail = { data_checks?: unknown; book_choice?: 'instant' | 'request' | nul
   listing: { id: string; slug: string; title: string; max_guests: number }; customer: { id: string; name: string | null; email: string | null; phone: string | null; kind: string }; lead_id: string | null;
   conflicts: Array<{ kind: string; label: string; from: string; to: string; status?: string; id: string }>;
   source: string; total_cents: number | null; signed_at: string | null; paid_at: string | null; paid_cents: number; cancel_reason: string | null; secondary_contact: { name: string; phone: string | null } | null; role: string;
-  quote: { lines: Line[]; total_cents: number; deposit_cents: number } | null; cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number }; checkin_open: boolean;
+  quote: { lines: Line[]; total_cents: number; deposit_cents: number } | null; cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number; credit_cents: number }; checkin_open: boolean;
   ops: Ops; balance_cents: number; price_credit_cents: number; price_changes: PriceChanged[];
   offers: Array<{ id: string; status: string; total_cents: number; deposit_cents: number; sent_at: string; expires_at: string; token: string; lines: Line[]; by: string | null }>;
   signature: { signer_name: string; signed_at: string; method: string; sha256: string; version: string } | null;
@@ -105,7 +105,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             <label className="text-sm">How<select name="method" className={input}><option value="etransfer">E-transfer</option><option value="cash">Cash</option><option value="card">Card terminal</option><option value="other">Other</option></select></label></div>
           <label className="text-sm">Note<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Record payment</button></div></form>
         <form action={refund} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><h3 className="font-semibold text-sm">Refund</h3>
-          <label className="text-sm">Amount (up to {dollars(r.paid_cents, true)}{r.status === 'cancelled' ? `; the cancellation rule gives ${dollars(r.cancel.refund_cents, true)}` : ''})<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required defaultValue={r.price_credit_cents > 0 ? (r.price_credit_cents / 100).toFixed(2) : undefined} className={input} /></label>
+          <label className="text-sm">Amount (up to {dollars(r.paid_cents, true)}{r.status === 'cancelled' ? `; the guest gets back ${dollars(r.cancel.refund_cents, true)}` : ''})<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required defaultValue={r.price_credit_cents > 0 ? (r.price_credit_cents / 100).toFixed(2) : undefined} className={input} /></label>
           <label className="text-sm">Reason for the guest<input name="note" maxLength={500} defaultValue={r.price_credit_cents > 0 ? 'The price of your stay went down.' : undefined} className={input} /></label><div><button className={btn2}>Send refund</button></div>
           <p className="text-xs text-gray-600">Above the Finance limit a refund waits on <Link href="/staff/approvals" className="underline">Approvals</Link> for an Admin other than you.</p></form></div>}
       {!finance && <p className="text-xs text-gray-600">Recording money, refunds and releasing a hold are Finance actions.</p>}</Card>}
@@ -114,7 +114,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <button className={btn}>{r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out'}</button></form></Card>}
     {mayDo(r.role, 'stay_cancel') && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) && <Card title="Cancel">
       <form action={stayCancel} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
-        {r.paid_cents > 0 && <p className="text-sm">{untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds {r.cancel.refund_pct}%, {dollars(r.cancel.refund_cents, true)} of {dollars(r.cancel.paid_cents, true)}. Finance sends the refund after you cancel.</p>}
+        {r.paid_cents > 0 && <p className="text-sm">{untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds {r.cancel.refund_pct}%{r.cancel.credit_cents > 0 ? `, and ${dollars(r.cancel.credit_cents, true)} goes back because the price went down` : ''}: {dollars(r.cancel.refund_cents, true)} of {dollars(r.cancel.paid_cents, true)}. Finance sends the refund after you cancel.</p>}
         <label className="text-sm">Reason (the guest reads it)<input name="reason" required maxLength={500} className={input} /></label>
         <label className="text-sm flex items-center gap-2"><input type="checkbox" name="by_us" /> We are cancelling (refund everything)</label>
         <div><button className={btn2}>Cancel the stay</button></div></form></Card>}

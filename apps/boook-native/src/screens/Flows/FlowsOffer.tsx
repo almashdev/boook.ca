@@ -62,7 +62,7 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
               {o.asked_again ? null : o.can_ask_again ? <Button busy={busy} title="Ask for a new offer" onPress={askAgain} /> : <Button kind="quiet" title="Pick other dates" onPress={() => go(`/book/${o.listing.slug}`)} />}
             </Callout>) : null}
           {o.shut && !offerEnded(o) && !done ? (
-            <Callout kind="bad" title={o.shut}><P>{o.signed ? 'Nothing was charged. Reply to our email and we find you another place or other dates.' : 'Nothing was charged. Pick other dates and ask again.'}</P></Callout>) : null}
+            <Callout kind="bad" title={o.shut}><P>{o.signed ? 'You owe nothing for them. Reply to our email and we find you another place or other dates.' : 'Nothing was charged. Pick other dates and ask again.'}</P></Callout>) : null}
           <Section title="The price">
             {o.message ? <Callout text={o.message} /> : null}
             <Card>

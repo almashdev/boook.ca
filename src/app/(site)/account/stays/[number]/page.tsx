@@ -21,7 +21,7 @@ interface Stay { number: string; status: string; check_in: string; check_out: st
   secondary_contact: { name: string; phone: string | null } | null; listing: { title: string; location: string; slug: string; house_rules: string | null; check_in_time: string; check_out_time: string };
   offer: { token: string; status: string; quote: { lines: Array<{ code: string; label: string; amount_cents: number }> }; total_cents: number; deposit_cents: number } | null;
   agreement: { signed_at: string; signer_name: string; document: string } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>;
-  cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number }; cancel_asked: boolean;
+  cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number; credit_cents?: number }; cancel_asked: boolean;
   checkin: { address: string | null; access_code: string | null; access_notes: string | null; check_in_time: string; check_out_time: string } | null; checkin_opens_at: string }
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Damage deposit hold', tip: 'Tip for the team' };
 const at = (iso: string) => dayClock(iso);
@@ -113,7 +113,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
 
       {open && <Fold id="cancel" title="Cancel this stay" hint={s.cancel_asked ? 'We have your request' : undefined}>
         {s.cancel_asked ? <p className="text-sm">We have your request to cancel. A person on our team will confirm it by email.</p> : (<>
-          <p className="text-sm text-gray-700 mb-3">{s.paid_cents > 0 ? `${untilCheckIn(s.cancel.days_before)}. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you: ${dollars(s.cancel.refund_cents, true)}.` : 'Nothing has been charged. Cancelling is free.'}</p>
+          <p className="text-sm text-gray-700 mb-3">{s.paid_cents > 0 ? `${untilCheckIn(s.cancel.days_before)}. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you${s.cancel.credit_cents ? `, and ${dollars(s.cancel.credit_cents, true)} because the price went down` : ''}: ${dollars(s.cancel.refund_cents, true)}.` : 'Nothing has been charged. Cancelling is free.'}</p>
           <form action={askCancel} className="grid gap-2"><input type="hidden" name="number" value={s.number} />
             <label className="text-sm" htmlFor="reason">Reason (optional)<input id="reason" name="reason" maxLength={300} className="block w-full border border-gray-300 p-2 mt-1 text-base" /></label>
             <div><button className="px-4 py-2 min-h-11 border border-red-600 text-red-700 text-sm font-medium">Ask to cancel</button></div></form></>)}

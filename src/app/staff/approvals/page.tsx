@@ -18,8 +18,8 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
       {a.refunds.length === 0 ? <Empty>No refunds waiting.</Empty> : <ul className="grid gap-3">{a.refunds.map((r) => <li key={r.id} className="border border-[var(--line)] p-3">
         <p><strong>{dollars(r.amount_cents, true)}</strong> on <Link className="underline" href={`/staff/requests/${r.booking_id}`}>{r.number}</Link> (received {dollars(r.paid_cents, true)}), asked by {r.asked_by} {when(r.at)}</p>
         {r.note && <p className="text-sm">{r.note}</p>}
-        {r.mine ? <p className="text-sm mt-2">You asked for this one, so another Admin decides it.</p> : <div className="flex flex-wrap gap-3 mt-2 items-end">
-          <form action={refundDecide}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="approve" value="true" /><input type="hidden" name="back" value="/staff/approvals" /><button className={btn}>Approve and send</button></form>
+        {r.mine ? <p className="text-sm mt-2">You asked for this one or lowered the price, so another Admin decides it.</p> : <div className="flex flex-wrap gap-3 mt-2 items-end">
+          <form action={refundDecide}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="approve" value="true" /><input type="hidden" name="amount_cents" value={r.amount_cents} /><input type="hidden" name="back" value="/staff/approvals" /><button className={btn}>Approve and send</button></form>
           <form action={refundDecide} className="flex gap-2 items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="approve" value="false" /><input type="hidden" name="back" value="/staff/approvals" /><label className="text-sm">Why not<input name="reason" required minLength={3} className={input} /></label><button className={btn2}>Decline</button></form></div>}
       </li>)}</ul>}
     </Card>

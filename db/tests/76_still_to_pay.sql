@@ -1,4 +1,4 @@
--- 0194: what a guest owes, a price that changes after the offer, nights taken off and put back, and no dead ends.
+-- 0197: what a guest owes, a price that changes after the offer, nights taken off and put back, and no dead ends.
 set timezone to 'America/Toronto';
 select test.suite('still to pay');
 create temp table keep as select key, value from app.setting;
@@ -97,7 +97,7 @@ update app.setting set value = '100' where key = 'refund_finance_limit_cents';
 select pg_temp.door('Olga', 'staff_do', 'refund', jsonb_build_object('id', (select id from C), 'amount', (select (c / 100.0)::text from C2)));
 select pg_temp.chg(id, '{"op":"add","label":"Late linen","amount":"10"}') from C;
 select test.eq('a refund that waits for an Admin follows the price too', (select amount_cents from app.refund_ask where booking_id = (select id from C) and status = 'waiting'), (select pg_temp.credit(id) from C));
-select pg_temp.door('Rita', 'admin_do', 'refund_decide', jsonb_build_object('id', (select id from app.refund_ask where booking_id = (select id from C) and status = 'waiting'), 'approve', 'true'));
+select pg_temp.door('Rita', 'admin_do', 'refund_decide', jsonb_build_object('id', (select id from app.refund_ask where booking_id = (select id from C) and status = 'waiting'), 'approve', 'true', 'amount_cents', (select amount_cents from app.refund_ask where booking_id = (select id from C) and status = 'waiting')));
 select test.eq('given back: no credit, no balance, the To do is closed', (select pg_temp.credit(id) || ':' || pg_temp.bal(id) || ':' || (select count(*) from app.todo where ref = 'pricecredit:' || C.id and done_at is null) from C), '0:0:0');
 select pg_temp.chg(id, '{"op":"add","label":"Pet fee","amount":"30"}') from C;
 select test.ok('dearer after the refund: only the new charge is owed', (select pg_temp.bal(id) between 3000 and 3600 from C));
@@ -184,6 +184,142 @@ update app.booking set status = 'checked_in' where id = (select id from Z);
 update app.booking set status = 'checked_out', checked_out_at = now() - interval '9 days' where id = (select id from Z);
 select app.tick_stays();
 select test.eq('money open: the stay stays open and can be paid', (select status || ':' || (pg_temp.bal(id) > 0) from app.booking where id = (select id from Z)), 'checked_out:true');
+
+-- ------------------------------------------------ nobody is shown or emailed a debt they may not have
+create function pg_temp.signed(n integer, p_in date, p_nights integer) returns uuid language plpgsql as $$
+declare v uuid := pg_temp.offered(n, p_in, p_nights);
+begin
+  update app.offer set status = 'accepted', accepted_at = now() where booking_id = v and status = 'sent';
+  update app.booking set status = 'accepted', signed_at = now() where id = v;
+  return v;
+end $$;
+create function pg_temp.owed(k uuid) returns integer language plpgsql as $$ declare v text := pg_temp.session(k); begin return jsonb_array_length(app.account_owed(v)); end $$;
+create function pg_temp.mailed(k uuid, j jsonb) returns text language sql as $$ select coalesce(string_agg(e ->> 'mail', ',' order by e ->> 'mail'), '') from jsonb_array_elements(j) e where e ->> 'booking_id' = k::text and e ->> 'mail' in ('payment_reminder', 'balance_overdue') $$;
+create temp table O1 as select pg_temp.signed(1, current_date + 40, 3) as id;
+select test.eq('signed and not paid: it is on the list', (select pg_temp.owed(id) from O1), 1);
+update app.booking set signed_at = now() - interval '80 hours', check_in = current_date - 5, check_out = current_date - 2 where id = (select id from O1);
+update app.offer set accepted_at = now() - interval '80 hours' where booking_id = (select id from O1) and status = 'accepted';
+select test.eq('signed, never paid, the days are gone: no debt on the list or on the offer, and no email', (select pg_temp.owed(id) || ':' || (app.offer_view(pg_temp.tok(id)) ->> 'due_cents') || ':' || pg_temp.mailed(id, app.tick_stays() -> 'mails') from O1), '0:0:');
+create temp table O2 as select pg_temp.signed(1, current_date + 40, 3) as id;
+create temp table O3 as select pg_temp.paid(1, current_date + 41, 1) as id;
+select test.eq('its nights were taken by another stay: no debt either', (select pg_temp.owed(id) from O2), 0);
+create temp table O4 as select pg_temp.signed(2, current_date + 40, 3) as id;
+update app.booking set status = 'confirmed' where id = (select id from O4);
+select test.eq('taken further by staff with no payment recorded: staff see it open, the guest does not', (select pg_temp.owed(id) || ':' || (pg_temp.bal(id) > 0) from O4), '0:true');
+
+-- ------------------------------------------------ a night taken off is worth what it cost
+create function pg_temp.off(k uuid, n integer) returns jsonb language sql as $$ select pg_temp.chg(k, jsonb_build_object('op', 'dates', 'check_out', (select check_out - n from app.booking where id = k))) $$;
+update app.listing set weekend_price_cents = 20000, cleaning_fee_cents = 0 where slug in ('sp-3', 'sp-4');
+create temp table W1 as select pg_temp.paid(3, date_trunc('week', current_date + 60)::date, 6) as id;   -- Monday to Sunday
+select pg_temp.off(id, 2) from W1;
+select test.eq('Friday and Saturday off: the weekend price, not the average', (select pg_temp.amt(id, 'nights_back') from W1), -40000);
+create temp table W2 as select pg_temp.paid(4, date_trunc('week', current_date + 60)::date + 4, 5) as id;   -- Friday to Wednesday
+select pg_temp.off(id, 3) from W2;
+select test.eq('Sunday to Tuesday off: the weekday price', (select pg_temp.amt(id, 'nights_back') from W2), -30000);
+select pg_temp.off(id, -2) from W2;
+select pg_temp.off(id, 3) from W2;
+select test.ok('some put back, then off again with a weekend night: each at its own price', (select -pg_temp.amt(id, 'nights_back') - pg_temp.amt(id, 'nights_again') = 30000 + 20000 and pg_temp.adds_up(id) from W2));
+update app.listing set weekly_discount_pct = 10 where slug = 'sp-4';
+create temp table W3 as select pg_temp.paid(4, date_trunc('week', current_date + 90)::date, 7) as id;
+select pg_temp.chg(id, '{"op":"add","label":"Sorry","amount":"81","less":"true"}') from W3;
+select pg_temp.off(id, 1) from W3; select pg_temp.off(id, 1) from W3;
+select test.eq('discounts come off with the nights in proportion, also one added later', (select pg_temp.amt(id, 'nights_back') from W3), -(9000 - 900) - (18000 - 1800));
+update app.listing set weekly_discount_pct = 0, weekend_price_cents = null where slug = 'sp-4';
+create temp table keep_rule as select id from app.price_rule;
+update app.setting set value = 'true' where key = 'pricing_rules_on';
+insert into app.price_rule (active, listing_id, kind, name, start_date, end_date, price_cents) select true, id, 'season', 'Test week', current_date + 122, current_date + 130, 35000 from app.listing where slug = 'sp-4';
+create temp table W4 as select pg_temp.paid(4, current_date + 120, 4) as id;
+delete from app.price_rule where id not in (select id from keep_rule);   -- the rule is gone; the price of each night is not
+select pg_temp.off(id, 1) from W4;
+select test.ok('nights priced by a rule: the last night at the price of its season', (select pg_temp.amt(id, 'nights_back') = -35000 and pg_temp.amt(id, 'nights') = 20000 and pg_temp.amt(id, 'rule_nights') = 70000 from W4));
+-- a price from before the nights were kept
+create temp table W5 as select pg_temp.paid(3, date_trunc('week', current_date + 100)::date, 6) as id;
+update app.offer set quote = jsonb_set(quote, '{lines}', (select jsonb_agg(l - 'on') from jsonb_array_elements(quote -> 'lines') l)) where booking_id = (select id from W5);
+select pg_temp.off(id, 1) from W5;
+select test.eq('an older price of weekday and weekend nights is read from its lines', (select pg_temp.amt(id, 'nights_back') || ':' || (select count(*) from app.todo where kind = 'price_check' and url like '%' || W5.id) from W5), '-20000:0');
+update app.offer set quote = jsonb_set(quote, '{lines}', (select jsonb_agg((l - 'on') || case when l ->> 'code' = 'weekend_nights' then '{"code":"rule_nights","label":"2 nights at $200.00, Fair"}'::jsonb else '{}' end) from jsonb_array_elements(quote -> 'lines') l where l ->> 'code' <> 'nights_back')) where booking_id = (select id from W5);
+select pg_temp.off(id, 1) from W5;
+select test.eq('not certain: the average, and Finance checks it before money goes back', (select count(*) from app.todo where kind = 'price_check' and done_at is null and url like '%' || (select id from W5)), 1::bigint);
+update app.listing set weekend_price_cents = null where slug = 'sp-3';
+
+-- ------------------------------------------------ approving a refund
+select test.mk_staff('Ruth', 'admin');
+update app.setting set value = '10000' where key = 'refund_finance_limit_cents';
+create function pg_temp.ask(k uuid) returns app.refund_ask language sql as $$ select a from app.refund_ask a where booking_id = k and status = 'waiting' $$;
+create function pg_temp.yes(who text, k uuid, x jsonb default '{}') returns jsonb language sql as $$ select pg_temp.door(who, 'admin_do', 'refund_decide', jsonb_build_object('id', (pg_temp.ask(k)).id, 'approve', 'true') || x) $$;
+create temp table R1 as select pg_temp.paid(5, current_date + 40, 10) as id;
+select pg_temp.chg(id, '{"op":"add","label":"No balcony","amount":"100","less":"true"}') from R1;
+select pg_temp.door('Olga', 'staff_do', 'refund', jsonb_build_object('id', id, 'amount', (pg_temp.credit(id) / 100.0)::text)) from R1;
+select pg_temp.door('Rita', 'staff_do', 'price_change', jsonb_build_object('id', id, 'op', 'add', 'label', 'More off', 'amount', '700', 'less', 'true', 'tell', 'false')) from R1;
+select test.eq('an ask never grows: the rest waits for an ask of its own', (select (pg_temp.ask(id)).amount_cents || ':' || pg_temp.credit(id) from R1), '11900:95200');
+select test.throws('the Admin who lowered the price cannot approve its refund', $$select pg_temp.yes('Rita', id, '{"amount_cents":11900}') from R1$$, 'You lowered this price');
+select test.eq('and is told so on the page', (select (select x ->> 'mine' from jsonb_array_elements(pg_temp.door('Rita', 'staff_read', 'approvals', '{}') -> 'refunds') x where x ->> 'booking_id' = id::text) from R1), 'true');
+select test.throws('an approval for another amount than the one waiting is refused', $$select pg_temp.yes('Ruth', id, '{"amount_cents":95200}') from R1$$, 'refund is now \$119.00');
+select test.throws('and one that names no amount after the price changed', $$select pg_temp.yes('Ruth', id) from R1$$, 'price changed meanwhile');
+select pg_temp.yes('Ruth', id, '{"amount_cents":11900}') from R1;
+select test.eq('another Admin approves what was asked, the rest stays a credit', (select pg_temp.credit(id) || ':' || (select title from app.todo where ref = 'pricecredit:' || R1.id and done_at is null) like '83300:Refund $833.00 %' from R1), true);
+create temp table R2 as select pg_temp.paid(6, current_date + 40, 10) as id;
+select pg_temp.chg(id, '{"op":"add","label":"Off","amount":"100","less":"true"}') from R2;
+select pg_temp.door('Olga', 'staff_do', 'refund', jsonb_build_object('id', id, 'amount', '150', 'note', 'The credit and $31 as a gift')) from R2;
+select pg_temp.chg(id, jsonb_build_object('op', 'remove', 'line', pg_temp.line(id, 'discount') || ':-10000')) from R2;
+select test.eq('the credit is gone: only the gift still waits', (select (pg_temp.ask(id)).amount_cents from R2), 3100);
+select pg_temp.chg(id, '{"op":"add","label":"Off again","amount":"100","less":"true"}') from R2;
+select pg_temp.yes('Ruth', id, '{"amount_cents":3100}') from R2;
+select test.eq('a gift does not use up a later price cut and is not owed again', (select pg_temp.credit(id) || ':' || pg_temp.bal(id) from R2), '11900:0');
+update app.setting set value = '100000000' where key = 'refund_finance_limit_cents';
+
+-- ------------------------------------------------ commission and points
+create temp table M as select 'cut' as k, pg_temp.paid(7, current_date + 40, 6) as id union all select 'booked', pg_temp.paid(8, current_date + 40, 4);
+select pg_temp.off(id, 2) from M where k = 'cut';
+select pg_temp.door('Olga', 'staff_do', 'refund', jsonb_build_object('id', id, 'amount', (pg_temp.credit(id) / 100.0)::text)) from M where k = 'cut';
+update app.booking set status = 'checked_in' where id in (select id from M);
+update app.booking set status = 'checked_out', checked_out_at = now() where id in (select id from M);
+select test.eq('a stay cut from 6 nights to 4 earns the commission of 4 nights', (select app.commission_base(id) from M where k = 'cut'), (select app.commission_base(id) from M where k = 'booked'));
+update app.setting set value = value || '{"on":true}' where key = 'rewards';
+update app.booking set status = 'completed' where id in (select id from M);
+select test.eq('and the points of 4 nights', (select points from app.reward_ledger where source_key = 'stay:' || (select id from M where k = 'cut')), (select points from app.reward_ledger where source_key = 'stay:' || (select id from M where k = 'booked')));
+
+-- ------------------------------------------------ the guest cancels while a credit is open
+create temp table X as select pg_temp.paid(9, current_date + 10, 5) as id;
+select pg_temp.chg(id, '{"op":"add","label":"Off","amount":"100","less":"true"}') from X;
+create temp table X1 as select app.cancel_quote(id) as q from X;
+select test.eq('before cancelling, the guest is told both parts', (select q ->> 'refund_cents' || ':' || (q ->> 'credit_cents') from X1), '40220:11900');
+create temp table X2 as select pg_temp.door('Pete', 'staff_do', 'stay_cancel', jsonb_build_object('id', id, 'reason', 'Guest asked')) as j from X;
+select test.eq('the guest cancels: one To do with the rule and the credit', (select (j ->> 'refund') || ':' || (select count(*) || ':' || bool_and(detail like 'Refund $402.20: $283.20 by the cancellation rule and $119.00%') from app.todo t where t.kind = 'refund' and t.done_at is null and t.url = '/staff/requests/' || X.id) from X2, X), '$402.20:1:true');
+select pg_temp.door('Olga', 'staff_do', 'refund', jsonb_build_object('id', id, 'amount', '402.20')) from X;
+select test.eq('refunded: nothing is left of the credit', (select pg_temp.credit(id) || ':' || app.stay_over_cents(b) from X join app.booking b using (id)), '0:0');
+
+-- ------------------------------------------------ what a quiet change leaves behind
+create temp table Q1 as select pg_temp.offered(2, current_date + 70, 3) as id;
+select pg_temp.chg(id, '{"op":"add","label":"Less","amount":"20","less":"true","tell":"false"}') from Q1;
+create temp table QX as select id, pg_temp.door('Pete', 'staff_do', 'offer_send', jsonb_build_object('id', id)) from Q1;
+select test.eq('a new offer that is sent tells the guest the price', (select count(*) from app.price_change where booking_id = (select id from Q1) and told_at is null), 0::bigint);
+select pg_temp.chg(id, '{"op":"add","label":"Less","amount":"30","less":"true","tell":"false"}') from Q1;
+select pg_temp.door('Pete', 'staff_do', 'sign_paper', jsonb_build_object('id', id, 'name', 'Still Guest')) from Q1;
+select test.eq('so does signing it', (select count(*) from app.price_change where booking_id = (select id from Q1) and told_at is null), 0::bigint);
+select test.throws('more nights before the first payment: said plainly', $$select pg_temp.off(id, -2) from Q1$$, 'The guest pays first');
+update app.booking set signed_at = now() - interval '30 hours' where id = (select id from Q1);
+select pg_temp.chg(id, '{"op":"add","label":"Boat","amount":"100","tell":"false"}') from Q1;
+select test.eq('the payment reminder waits while the guest was not told the price', (select pg_temp.mailed(id, app.tick_stays() -> 'mails') from Q1), '');
+select pg_temp.door('Pete', 'staff_do', 'price_tell', jsonb_build_object('id', id)) from Q1;
+select test.eq('and goes out after', (select pg_temp.mailed(id, app.tick_stays() -> 'mails') from Q1), 'payment_reminder');
+select pg_temp.pay(id, pg_temp.total(id) - 5000) from Q1;
+select pg_temp.chg(id, '{"op":"add","label":"Half the boat","amount":"100","less":"true","tell":"false"}') from Q1;
+create temp table Q2 as select pg_temp.door('Pete', 'staff_do', 'price_tell', jsonb_build_object('id', id)) as j from Q1;
+select test.eq('a quiet price that confirmed the stay: its confirmation goes with the email sent later', (select (select status from app.booking where id = (select id from Q1)) || ':' || (j ->> 'confirmed') || ':' || (j ->> 'told') from Q2), 'confirmed:true:true');
+create temp table U as select pg_temp.paid(3, current_date + 200, 3) as id;
+select pg_temp.chg(id, jsonb_build_object('op', 'dates', 'check_out', current_date + 205, 'tell', 'false')) from U;
+create temp table U1 as select count(*) as n from app.notice where customer_id = (select customer_id from app.booking where id = (select id from U));
+select pg_temp.door('Pete', 'staff_do', 'stay_ask', jsonb_build_object('ask_id', (select id from app.stay_ask where booking_id = (select id from U)), 'action', 'undo'));
+select test.eq('a quiet extension that is taken back leaves nothing to send, and no notice', (select (select count(*) from app.price_change where booking_id = (select id from U)) || ':' || (select count(*) - (select n from U1) from app.notice where customer_id = (select customer_id from app.booking where id = (select id from U)))), '0:0');
+
+-- ------------------------------------------------ a payment and a price change at the same moment (the order they lock in was tried with two sessions)
+create temp table T as select pg_temp.paid(5, current_date + 200, 3) as id;
+select pg_temp.chg(id, '{"op":"add","label":"Bed","amount":"100"}') from T;
+create temp table T1 as select app.payment_start(pg_temp.tok(id)) as j from T;
+select pg_temp.chg(id, jsonb_build_object('op', 'remove', 'line', pg_temp.line(id, 'extra') || ':10000')) from T;
+select app.payment_event(jsonb_build_object('event_id', 'ev_sp_9', 'type', 'paid', 'payment_id', (select j ->> 'payment_id' from T1), 'provider', 'fake', 'provider_ref', 'fake_sp_9'));
+select test.eq('the old amount was paid after the price went down: one To do to refund it, nothing owed', (select pg_temp.bal(id) || ':' || (select count(*) from app.todo where ref = 'overpaid:' || (select j ->> 'payment_id' from T1) and done_at is null) from T), '0:1');
 
 update app.setting s set value = k.value from keep k where k.key = s.key and s.value is distinct from k.value;
 drop table keep;

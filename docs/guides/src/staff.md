@@ -29,7 +29,7 @@ sort: 1
 > blurb: Today, My day, Now and Unanswered.
 
 1. **Today** lists what needs an answer now, newest first. Press **Done** when one is handled, or **Snooze a day**.
-2. **My day** is your own list, by role: stays, tasks and people that wait for you today. The same list comes once by email each morning; press **Stop the email** or **Send me the email** at the bottom of the page.
+2. **My day** is your own list, by role: stays, tasks and people that wait for you today. The same list comes once by email each morning; press **Stop the email** or **Send me the email** at the bottom of the page. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
 3. **Now** shows arrivals and departures for today and tomorrow, guests in the house, money owed and holds to release.
 4. **Unanswered** lists everyone waiting on us, longest wait first: stay requests with no answer and new leads nobody has contacted. Work it from the top.
 
@@ -59,8 +59,8 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 1. Open the stay. Under **Change the price or the dates**, pick **Change one line**, **Add a charge or a discount** or **Change the dates**. Amounts are before taxes; the site works out the tax. No other line moves.
 2. **Tell the guest by email** is ticked. Take the tick off to save without any email. The history then says **Not emailed**, no reminder names the change, and **Email the guest the new price** sends it when you are ready.
 3. Dearer after the guest signed: the difference is a balance with a Pay button on the guest's page.
-4. Cheaper after the guest paid: the difference waits as one To do for Finance, with the amount filled in under **Refund** on the stay. It follows later changes. Nothing goes back by itself.
-5. More nights are priced on their own, so nights already on the stay are never billed again. Nights taken off give back what they cost, once. Put back, they cost the same again.
+4. Cheaper after the guest paid: the difference waits as one To do for Finance, with the amount filled in under **Refund** on the stay. It follows later changes. Nothing goes back by itself. A refund that waits for an Admin never grows: a later price cut needs its own refund, and an Admin who lowered the price cannot approve it.
+5. More nights are priced on their own, so nights already on the stay are never billed again. Nights taken off give back what each of them cost, once. If a To do asks you to check what the nights cost, the price is from before Boook kept it for each night: check the amount first. Put back, they cost the same again.
 6. After the guest signs, Guest support and Admins make the change, and the check-in day stays. For another check-in day, cancel the stay and make a new request.
 
 ## When a guest asks to change the stay {#stay-asks}
@@ -334,7 +334,8 @@ The agent never moves money, checks an ID, sends an agreement, cancels a stay or
 | --- | --- |
 | "Dates clash" on a request | Agree on other dates and save them under **Change the dates**, remove a block, or decline |
 | An open offer has the wrong price | Use **Change the price or the dates** on the stay; the guest gets the next version |
-| A stay cannot be closed | Money is still to pay on it; collect it or take it off the price |
+| A stay cannot be closed | Money is still to pay on it. Paid another way? Finance records it on the stay. If not, collect it or take it off the price |
+| A guest cancels a stay whose price went down | The refund To do names both parts: what the rule gives and the difference |
 | A refund or payment button is refused | It is a Finance or Admin action |
 | The guest says the offer has ended | They can press **Ask for a new offer** on its page, and you get a To do. Send it from the request |
 | The page says it is for another role | The page names the roles that open it; ask an Admin if you need it for your work |

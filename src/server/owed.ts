@@ -1,5 +1,6 @@
 import 'server-only';
-import { owedRows, type OwedRow, type OwedStay } from '@/lib/owed';
+import type { OwedRow } from '@almash/kit/payments/owed';
+import { owedRows, type OwedStay } from '@/lib/owed';
 import { rpc } from '@/lib/db/repo';
 import { airwallexOnly, startAirwallex } from './airwallex';
 import { settings } from './public';

@@ -657,6 +657,12 @@ async function main() {
   sql(`update app.booking set status = 'checked_in' where id = '${owedStay}'; insert into app.stay_claim (booking_id, amount_cents, reason, status, sent_at, created_by) values ('${owedStay}', 12000, 'Broken lamp in the bedroom', 'sent', now(), '${adminId}')`);
   const two = await asOwen('/account'), rows = await appOwed();
   check('still to pay: a dearer price and a damage claim are two rows with a total', dearer.mail === 'stay_price_changed' && rows.length === 2 && two.replace(/<!--.*?-->|,/g, '').includes(`Total $${((owedNow() + 12000) / 100).toFixed(2)}`) && /Damage claim/.test(two), two.slice(two.indexOf('Still to pay'), two.indexOf('Still to pay') + 400));
+  // signed, never paid, and the days are gone: nobody is asked for money
+  const goneStay = sql(`with b as (select (app.capture(jsonb_build_object('form', 'stay_request', 'listing', 'smoke-loft-three', 'check_in', current_date + 80, 'check_out', current_date + 83, 'guests', 1, 'name', 'Owen Owes', 'email', 'owen.owes@example.test'), 'visitor-owen-gone', 'rk-owen-gone') ->> 'booking_id')::uuid as id) select id from b`);
+  const goneOffer = door('staff_do', 'offer_send', { id: goneStay }).offer_token!;
+  sql(`select app.offer_sign('${goneOffer}', 'Owen Owes', true, 'smoke', 'data:image/png;base64,' || repeat('A', 300)); update app.booking set check_in = current_date - 9, check_out = current_date - 6 where id = '${goneStay}'`);
+  const goneNumber = sql(`select number from app.booking where id = '${goneStay}'`), goneOn = [await asOwen(`/account/stays/${goneNumber}`), visibleText(await (await get(`/offer/${goneOffer}`)).text())];
+  check('still to pay: a signed stay whose days are gone asks nobody for money', (await appOwed()).length === 2 && goneOn.every((t) => /These dates have passed/.test(t) && /You owe nothing/.test(t) && !/Pay to confirm|left to pay|Still to pay/.test(t)), goneOn[0]!.slice(0, 600));
   if (!process.env.SMOKE_HOLD) {
     const claimUrl = await appPay(rows.find((r) => r.key.startsWith('claim:'))!.key); await payFake(claimUrl);
     check('still to pay: the claim is paid by card and closes by itself', claimUrl.includes('claim=') && sql(`select status || paid_cents from app.stay_claim where booking_id = '${owedStay}'`) === 'paid12000' && (await appOwed()).length === 1);

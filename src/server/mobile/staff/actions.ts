@@ -114,7 +114,7 @@ export const ACTIONS: Record<string, Spec> = {
   commission_approve: D('commission_approve', 'month:s,staff_id:s', { money: true }),
   commission_pay: S('commission_pay', 'ids:l,method:s,reference:s', { roles: FIN, money: true }),
   offline_decide: D('offline_decide', 'id:s,approve:b,note:s'),
-  refund_decide: D('refund_decide', 'id:s,approve:b,reason:s', { money: true, after: 'refund_decide' }),
+  refund_decide: D('refund_decide', 'id:s,approve:b,amount_cents:s,reason:s', { money: true, after: 'refund_decide' }),
   credit_set: D('credit_set', 'id:s,staff_id:s,reason:s'),
   payroll: S('payroll', 'step:s,id:s,start:s,end:s,line_id:s,hours:s,adjust:s,adjust_note:s,method:s,reference:s', { roles: FIN, money: true }),
   company: S('company', 'step:s,month:s,note:s', { roles: FIN }),

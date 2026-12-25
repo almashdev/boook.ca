@@ -253,7 +253,7 @@ export async function partnerUpdate(f: FormData) { return run(f, 'admin_do', 'pa
 export async function commissionDecide(f: FormData) { return run(f, 'staff_do', 'commission_decide', { id: s(f, 'id'), decision: s(f, 'decision'), reason: s(f, 'reason') }); }
 export async function offlineDecide(f: FormData) { return run(f, 'admin_do', 'offline_decide', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', note: s(f, 'note') }); }
 export async function refundDecide(f: FormData) {
-  return run(f, 'admin_do', 'refund_decide', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', reason: s(f, 'reason') }, async (r) => {
+  return run(f, 'admin_do', 'refund_decide', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', amount_cents: s(f, 'amount_cents'), reason: s(f, 'reason') }, async (r) => {
     if (r.approved) await sendRefund(r as unknown as Parameters<typeof sendRefund>[0], null);
     else if (typeof r.asker === 'string') await staffNote([{ email: r.asker }], `Refund on ${String(r.number)} declined`, `The refund of ${String(r.amount)} was declined by an Admin. ${s(f, 'reason')}`, '/staff/approvals', `refunddeclined:${s(f, 'id')}`);
   });

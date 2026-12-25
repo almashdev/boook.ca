@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Field, H2, P, useTheme, Strong } from '../../ui';
 import { space } from '../../theme';
-import { owedTotal } from '../../../../../src/lib/owed.ts';
 import type { ExtendQuote, GuestGuide, OwedRow, StayAsk, StayMoreView } from '../../api-account';
 import { account } from './store';
 import { shareFile } from './media';
@@ -40,7 +39,7 @@ export function Owed({ rows }: { rows: OwedRow[] | undefined }) {
   if (!rows?.length) return null;
   return (
     <Section title="Still to pay">
-      {rows.length > 1 ? <Strong>{`Total ${money(owedTotal(rows))}`}</Strong> : null}
+      {rows.length > 1 ? <Strong>{`Total ${money(rows.reduce((n, r) => n + r.cents, 0))}`}</Strong> : null}
       {rows.map((r) => (
         <Card key={r.key}>
           <Strong>{`${r.title}: ${money(r.cents)}`}</Strong>{r.note ? <P quiet>{r.note}</P> : null}

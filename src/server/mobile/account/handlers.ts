@@ -1,7 +1,7 @@
 import type { Ctx, Handler } from '../kit.ts';
 import { photoOp, unusedFiles, type PhotoOp } from '../../../lib/photo-edit.ts';
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
-import type { OwedRow } from '../../../lib/owed.ts';
+import type { OwedRow } from '@almash/kit/payments/owed';
 import { arrivalList, askTimes, askWords, stayFacts, stayNext, staySteps } from '../../../lib/stay-steps.ts';
 import { dayClock } from '../../../lib/clock.ts';
 import { torontoToday } from '../../../lib/toronto-day.ts';

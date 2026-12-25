@@ -268,7 +268,7 @@ export function CancelStay({ s, reload }: { s: StayFull; reload: Reload }) {
   return (
     <Section title="Cancel this stay">
       {s.cancel_asked ? <P>We have your request to cancel. A person on our team will confirm it by email.</P> : <>
-        <P quiet>{s.paid_cents > 0 ? `Check-in is ${s.cancel.days_before > 0 ? `${plural(s.cancel.days_before, 'day')} away` : 'here'}. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you: ${money(s.cancel.refund_cents)}.` : 'Nothing has been charged. Cancelling is free.'}</P>
+        <P quiet>{s.paid_cents > 0 ? `Check-in is ${s.cancel.days_before > 0 ? `${plural(s.cancel.days_before, 'day')} away` : 'here'}. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you${s.cancel.credit_cents ? `, and ${money(s.cancel.credit_cents)} because the price went down` : ''}: ${money(s.cancel.refund_cents)}.` : 'Nothing has been charged. Cancelling is free.'}</P>
         <Field label="Reason (optional)" value={reason} onChangeText={setReason} maxLength={300} />{msg ? note : null}
         <Button kind="quiet" title="Ask to cancel" busy={busy} onPress={() => run(() => account.askCancel(s.number, reason), 'We have your request to cancel. A person on our team will confirm it by email.', reload)} /></>}
     </Section>
