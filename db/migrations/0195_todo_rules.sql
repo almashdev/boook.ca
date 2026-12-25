@@ -291,6 +291,11 @@ insert into app.todo_rule (src, role, admin_only, one_person, ask, url) values
   ('offline', 'admin', 'Only an Admin takes a listing off the site for its owner.', false, false, null),
   ('agent', null, 'An agent needs an answer from an Admin.', false, false, null);
 select app.todo_rules_apply();
+-- here a reference is written once, also for a closed To do: what joined another one takes its reference back when it opens again
+select pg_temp.patch_fn('app.todo_unmerge()'::regprocedure, $old$  insert into app.todo select$old$, $new$  update app.todo set ref = ref || '#' || id where done_at is not null and ref in (select m.v ->> 'ref' from jsonb_array_elements(new.merged) m (v) where not m.v ? 'id');
+  insert into app.todo select$new$);
+-- a missed call, like a new lead, cannot be ticked off while the lead is untouched
+select pg_temp.patch_fn('app.d_todo_close(jsonb)'::regprocedure, $old$if t.kind = 'lead' and exists$old$, $new$if t.kind in ('lead', 'missed_call') and exists$new$);
 create trigger refund_ask_told after update of status on app.refund_ask for each row execute function app.ask_answered('refund', '/staff/approvals', 'reason');
 
 update app.schema_marker set version = 195, applied_at = now();

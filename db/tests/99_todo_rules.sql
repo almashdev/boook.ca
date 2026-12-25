@@ -8,6 +8,9 @@ select test.eq('a message nobody answered goes to the role that answers', (selec
 insert into app.lead (id, email) select gen_random_uuid(), 'tr.one@example.test' from generate_series(1, 2);
 insert into app.todo (title, role, url, kind, ref, source) select 'tr contact ' || row_number() over (order by id), 'sales', '/staff/leads/' || id, 'lead', 'lead:' || id, 'system' from app.lead where email = 'tr.one@example.test' order by id;
 select test.eq('one person has one To do, and it names the second one', (select string_agg(title || ' ' || detail, '|') from app.todo where title like 'tr contact%' and done_at is null), 'tr contact 1 Also: tr contact 2');
+insert into app.todo (title, role, kind, ref, source, done_at) select 'tr closed before', 'sales', 'lead', merged -> 0 ->> 'ref', 'system', now() from app.todo where title = 'tr contact 1';
+update app.todo set done_at = now() where title = 'tr contact 1';
+select test.eq('what joined opens again when a job closes the first one, also when its lead had a closed To do', (select count(*) from app.todo where title = 'tr contact 2' and done_at is null), 1::bigint);
 select test.eq('the answer to a refund request goes back to who asked', (select count(*) from pg_trigger where tgname = 'refund_ask_told' and tgrelid = 'app.refund_ask'::regclass), 1::bigint);
 select test.eq('a missed call is its own kind', (select count(*) from pg_proc where proname = 'capture' and prosrc like '%when ''missed_call'' then ''missed_call'' else ''lead'' end%'), 1::bigint);
 commit;
