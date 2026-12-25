@@ -3,7 +3,7 @@
 //   npm run build && npm run test:smoke
 import { signAirwallexWebhook } from '@almash/kit/payments';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, get as httpGet, type Server } from 'node:http';
@@ -372,7 +372,8 @@ async function main() {
   const ownerSession = ownerCookie.split('=')[1]!;
   const prop = JSON.parse(sql(`select app.owner_property_add('${ownerSession}', '{"address":"5 Smoke Owner Lane Unit 2","city_id":"toronto","property_type":"condo"}')`)) as { id: string };
   sql(`select app.owner_property_save('${ownerSession}', '{"id":"${prop.id}","title":"Smoke Owner Condo","description":"A bright two bedroom condo with a long view of the lake, a full kitchen and a quiet desk.","bedrooms":"2","beds":"2","baths":"1","max_guests":"4","price":"210"}')`);
-  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
+  // a real picture: the app and the look on a Simulator show these (REQ-120)
+  const jpg = new Uint8Array(readFileSync(new URL('../../public/examples/cabin-2.jpg', import.meta.url)));
   const fd = new FormData(); fd.set('listing_id', prop.id); for (let i = 0; i < 5; i++) fd.append('photos', new Blob([jpg], { type: 'image/jpeg' }), `p${i}.jpg`);
   const up = await fetch(`${BASE}/api/owner/photo`, { method: 'POST', redirect: 'manual', headers: { cookie: ownerCookie, origin: BASE }, body: fd });
   check('the owner uploads photos: checked by their bytes and stored', up.status === 303 && (up.headers.get('location') ?? '').includes('ok=1') && sql(`select count(*) from app.listing_photo where listing_id = '${prop.id}'`) === '5', up.headers.get('location') ?? '');
