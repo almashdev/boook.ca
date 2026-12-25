@@ -85,3 +85,16 @@ test('reads only what a phone may say', () => {
   assert.deepEqual(readCard({ token, key: `check_in:${ID}`, activity: 'x', live: null }), { token, key: `check_in:${ID}`, activity: 'x', live: null });
   assert.equal(readCard({ token, key: 'no', activity: 'x' }), null);
 });
+
+test('the place shows its public photo, small, beside a stay, a move and a turnover; anything else is refused', () => {
+  const own = `/api/photos/${ID}`, small = `${own}?small=1`;
+  const g = view(guest([stay({ pic: own })])).board!;
+  assert.deepEqual([g.lead.pic, g.rows[0]?.pic], [small, small]);
+  assert.equal(view(guest([stay({ pic: `${own}?v=ab12cd34` })])).board?.lead.pic, `${own}?v=ab12cd34&small=1`);
+  assert.equal('pic' in view(guest([stay()])).board!.lead, false);
+  const owner = view(guest([], { owner: { to_sign: 0, bank: false, changes: 0, moves: [{ number: 'BK-1', kind: 'in', at: '2026-06-11T20:00:00Z', pic: own }] } })).board!;
+  assert.deepEqual([owner.lead.pic, owner.rows[0]?.pic], [small, small]);
+  const crew = view({ kind: 'crew', turnovers: [{ id: ID, number: 'BK-1', status: 'open', due_at: '2026-06-10T20:00:00Z', started_at: null, mine: true, pic: own }] }).board!;
+  assert.deepEqual([crew.lead.pic, crew.rows[0]?.pic], [small, small]);
+  assert.equal(glanceView(guest([stay({ pic: 'https://elsewhere.example/x.jpg' })]), NOW).view.board?.lead.pic, undefined);
+});

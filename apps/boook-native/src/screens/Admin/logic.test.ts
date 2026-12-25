@@ -45,6 +45,7 @@ test('a setting must be JSON, with the site\'s own message', () => {
 });
 test('audit lines and health facts use the site\'s words', () => {
   assert.deepEqual(auditLine({ action: 'setting_set', subject: 'setting', target: '1234567890', via: 'portal', actor: 'Gina', at: '2026-11-08T20:05:00Z' }), { title: 'Gina: setting set', detail: 'setting, 12345678, portal, Nov 8, 2026, 3:05 p.m.' });
+  assert.equal(auditLine({ action: 'staff_do', subject: 'review_add', target: null, via: 'portal', actor: 'Ada', at: '2026-11-08T20:05:00Z' }).title, 'Ada: Changed (staff)');
   const facts = healthFacts({ schema: 57, outbox: { queued: 2, stale: 1, failed_today: 0, sent_today: 9 }, cache: { rows: 5, hits: 7 }, gazetteer: 0, line_set: true, local_admin: { enabled: false, last_used_at: null } }, { memory: 1, database: 2, built: 3, lastGood: 4 });
   assert.equal(facts[0]![1], '0057'); assert.equal(facts[1]![2], false); assert.equal(facts[2]![1], '9 sent, 0 failed'); assert.equal(facts[5]![2], false); assert.match(facts[6]![1], /Not set up/);
 });

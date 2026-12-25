@@ -1,3 +1,4 @@
+import { actWords } from '../../../../../src/lib/audit-words.ts';
 import type { Control } from '../../../../../src/lib/settings-form.ts';
 // Pure screen logic for the Admin portal (no React Native import, so it runs under node --test): the site's own words
 // for dates and money, list search and filters, the forms' bodies, and each page's one-line summaries.
@@ -66,7 +67,7 @@ export const emailRuleName = (r: { template: string; label: string | null }) => 
 
 // ---- Logs and email
 export function auditLine(l: { action: string; subject: string | null; target: string | null; via: string | null; actor: string; at: string }) {
-  return { title: `${l.actor}: ${words(l.action)}`, detail: [words(l.subject), l.target ? l.target.slice(0, 8) : '', l.via ?? '', when(l.at)].filter(Boolean).join(', ') };
+  return { title: `${l.actor}: ${actWords(l.action) ?? words(l.action)}`, detail: [words(l.subject), l.target ? l.target.slice(0, 8) : '', l.via ?? '', when(l.at)].filter(Boolean).join(', ') };
 }
 
 // ---- Health

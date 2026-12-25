@@ -48,7 +48,7 @@ export function RangeCalendar({ from, to, taken, today, days: whole = false, kno
           const word = d === from ? `, ${start}` : d === to ? `, ${end}` : mid ? `, ${inside}` : gone ? ', taken' : past ? ', past' : known ? ', free' : '';
           return <button key={d} type="button" data-day={d} disabled={past} title={past ? 'This day has passed.' : undefined} tabIndex={d === stop ? 0 : -1} aria-pressed={edge || mid} aria-label={`${day(d)}${word}`}
             onClick={() => pick(d)} onKeyDown={(e) => keys(e, d)} style={i === 0 ? { gridColumnStart: utc(d).getUTCDay() + 1 } : undefined}
-            className={`h-11 text-sm ${edge ? 'bg-[#0A0A0A] text-white font-bold' : mid ? 'bg-[#F3E9C9] text-[#0A0A0A]' : past ? 'text-gray-300' : gone ? 'text-gray-500 line-through bg-gray-100' : 'text-[#0A0A0A] hover:bg-[#F5F3F0]'}`}>{Number(d.slice(8))}</button>;
+            className={`h-11 whitespace-nowrap text-[min(0.875rem,4.5vw)] ${edge ? 'bg-[#0A0A0A] text-white font-bold' : mid ? 'bg-[#F3E9C9] text-[#0A0A0A]' : past ? 'text-gray-300' : gone ? 'text-gray-500 line-through bg-gray-100' : 'text-[#0A0A0A] hover:bg-[#F5F3F0]'}`}>{Number(d.slice(8))}</button>;
         })}
       </div>
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 mt-2">{known && <span><s aria-hidden="true" className="bg-gray-100 px-1">12</s> Taken</span>}<span><span aria-hidden="true" className="bg-[#0A0A0A] text-white px-1">12</span> Your {start} and {end}</span></p>

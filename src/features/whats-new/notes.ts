@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25h', date: '2026-12-25', summary: 'The phone widget shows the photo of the place, and the app reads better in small spots.',
+    items: [
+      'Crew: the widget shows the photo of the place of your next turnover. Guests and property owners see the photo of their place too.',
+      'Guest support, Sales and Admins: a chat in the app says which answers were automatic.',
+      'Admins: Logs in the app use the same words as on the website.',
+      'Everyone: local businesses on the home page of the app are cards with their photo, name and price. With very large text, the request form and the lists of provinces keep to the screen.'
+    ] },
   { release: 'p2026-12-25g', date: '2026-12-25', summary: 'The BOOOK app shows your day on the Home Screen and the Lock Screen.',
     items: [
       'Admins, Sales, Guest support, Operations and Finance: the new widget counts what waits in My day. It shows counts only, never a name or an amount.',
