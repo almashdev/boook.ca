@@ -157,4 +157,4 @@ create temp table ph as select app.supply_photo_add((select pine from s), jsonb_
 update app.customer set deleted_at = now(), email = null, phone = '+15555550199' where email = 'info@pine.example.test';
 select test.eq('takes its pages off', (select count(*) from app.supply_business where status <> 'removed' and customer_id is not null and source_id is distinct from 'ash'), 0::bigint);
 select test.ok('its words and photos go too', not exists (select 1 from app.supply_item i join app.supply_business b on b.id = i.business_id where b.customer_id is not null and b.name like 'Pine%' and (i.title <> 'Deleted' or i.description is not null)) and app.supply_files_gone() ? 'supply/x/1.jpg');
-select test.eq('and the file is deleted once', app.supply_files_gone(array['supply/x/1.jpg']), '[]'::jsonb);
+select test.eq('and the file is deleted once', app.supply_files_gone('["supply/x/1.jpg"]'), '[]'::jsonb);

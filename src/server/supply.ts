@@ -103,7 +103,11 @@ export async function chase(): Promise<void> {
   await each([...r.asks.map((a) => async () => { await askMail(a); }), ...none], (send) => send());
 }
 export async function invites(): Promise<void> {
-  if (!openMail()) return;
+  // a missing key would stop the invitations without a word: three failures in a row raise the site health alert
+  if (!openMail()) {
+    if (await rpc<string | null>('setting_text', { p_key: 'supply_invites_on' }) === 'true') throw new Error('invitations are on, but LINK_SIGNING_KEY is not set');
+    return;
+  }
   const due = await rpc<Array<{ id: string; to: string; name: string; slug: string; token: string; kind: Kind; region: string; seen_url: string | null }>>('supply_invites_take', { p_limit: 5 });
   const address = due.length ? await mailAddress() : '';
   await each(due, (b) => queueMail(b.to, 'supply_invite', { name: b.name, page: `/find/b/${b.slug}`, url: `/claim/${b.token}`, seenUrl: b.seen_url, address, french: b.region === 'QC' }, b.id, unsubscribeUrl(b.to)),

@@ -35,3 +35,8 @@ Cars and Ajar listings refresh by themselves (REQ-121): the CarmaCars list is re
 
 - The owner said yes on Dec 25 to at most 200 a day. The job starts at 25 a day and doubles every 5 days up to that. They leave from `hello@listings.boook.ca`; an answer comes to our desk.
 - Nothing goes out until `supply_mail_address` holds our mailing address. More than 3 in 100 bounces or one spam complaint switches them off and tells the Admins.
+
+## Migration 0131: deleting the files of dropped photos (REQ-119)
+
+- The job supply-photos failed on every run, because the function took a text array and the site sends JSON. No listing or photo in use was touched; dropped files stayed longer than they should.
+- The invitations job now fails with a clear message when invitations are on and `LINK_SIGNING_KEY` is missing. Before, it stopped without a word.
