@@ -18,13 +18,28 @@ export async function holdDeposit(adapter: Holder | null, d: DepositDue): Promis
     const stay = await adapter.retrieveIntent(d.payment_intent);
     const customer = stay.customerId ?? d.customer;
     if (!stay.paymentMethodId || !customer) return { ok: false, why: 'no_card', error: 'the card used for the stay was not kept' };
-    const hold = await adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: customer, paymentMethodId: stay.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number}`,
+    let hold = await adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: customer, paymentMethodId: stay.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number}`,
       metadata: { booking_id: d.booking_id, kind: 'deposit_hold' }, idempotencyKey: `hold:${d.booking_id}:${d.try}` });
+    // the bank may answer a moment later; a repeated request gives the first answer again, so the hold itself is read
+    if (hold.status === 'processing') hold = await adapter.retrieveIntent(hold.id);
+    if (hold.status === 'processing') return { retry: 'the bank has not answered about a hold yet' };
     return hold.status === 'requires_capture' ? { ok: true, ref: hold.id } : { ok: false, why: 'declined', error: hold.lastError ?? `the hold is ${hold.status}` };
   } catch (e) {
     const m = e instanceof Error ? e.message.slice(0, 200) : 'the hold was refused';
     return outage(e) ? { retry: m } : { ok: false, why: 'declined', error: m };
   }
+}
+
+export interface RefundDue { refund_id: string; payment_intent: string; amount_cents: number }
+/** Sends one refund, or finds the one an earlier try already made (its metadata names our refund): never twice. `retry`:
+ *  Airwallex did not answer, so nobody may call it refused and send another. */
+export async function refundOnce(a: Pick<AirwallexAdapter, 'api' | 'refund'>, r: RefundDue): Promise<{ ok: boolean; ref: string | null } | { retry: string }> {
+  try {
+    const made = (await a.api.refunds({ payment_intent_id: r.payment_intent, page_size: 100 })).items.find((x) => x.metadata?.refund_id === r.refund_id);
+    if (made) return { ok: String(made.status).toUpperCase() !== 'FAILED', ref: made.id };
+    const out = await a.refund({ paymentIntentId: r.payment_intent, chargeId: null, amountCents: r.amount_cents, idempotencyKey: `refund:${r.refund_id}`, metadata: { refund_id: r.refund_id } });
+    return { ok: out.status !== 'failed', ref: out.id };
+  } catch (e) { return outage(e) ? { retry: e instanceof Error ? e.message.slice(0, 200) : 'no answer' } : { ok: false, ref: null }; }
 }
 
 /** What Airwallex says about a payment, as the app.payment_event of Stripe's words (paid or failed); null: nothing yet. */

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { airwallexAdapter } from '@almash/kit/src/payments/airwallex.ts';
 import { airwallexApi } from '@almash/kit/src/payments/airwallex-api.ts';
-import { airwallexNotice, holdDeposit, paymentEventOf, type DepositDue } from './card-money.ts';
+import { airwallexNotice, holdDeposit, paymentEventOf, refundOnce, type DepositDue } from './card-money.ts';
 
 // Airwallex over HTTP, stubbed: the real client and adapter of the kit run against these answers.
 type Answer = { status?: number; body: unknown };
@@ -63,4 +63,24 @@ test('a dispute notice is read again from Airwallex and gives its answer date; a
   assert.deepEqual(await airwallexNotice(s.adapter, { name: 'refund.failed', object: { id: 'rfd_1', payment_intent_id: 'int_stay' } }), { refund_failed: 'rfd_1' });
   assert.equal(await airwallexNotice(s.adapter, { name: 'refund.failed', object: { id: 'rfd_2', payment_intent_id: 'int_stay' } }), null);
   assert.equal(await airwallexNotice(s.adapter, { name: 'payment_attempt.failed', object: { id: 'x', payment_intent_id: 'int_stay' } }), null);
+});
+
+test('a hold the bank answers late is read again, never placed a second time', async () => {
+  let now = 'PENDING';
+  const s = stub({ '/payment_intents/int_stay': () => ({ body: paid() }), '/payment_intents/create': () => ({ body: hold('REQUIRES_PAYMENT_METHOD') }), '/int_hold/confirm': () => ({ body: hold('PENDING') }), '/payment_intents/int_hold': () => ({ body: hold(now) }) });
+  assert.ok('retry' in await holdDeposit(s.adapter, due));
+  now = 'REQUIRES_CAPTURE';
+  assert.deepEqual(await holdDeposit(s.adapter, due), { ok: true, ref: 'int_hold' });
+});
+
+test('a refund with no answer is not refused, and one that went through is found, not sent again', async () => {
+  const r = { refund_id: 'r1', payment_intent: 'int_stay', amount_cents: 20_000 }, made: Array<Record<string, unknown>> = [];
+  let sent = 0;
+  const s = stub({ '/payment_intents/int_stay': () => ({ body: paid() }), '/refunds': () => ({ body: { items: made, has_more: false } }),
+    '/refunds/create': (b) => { sent++; made.push({ id: 'rfd_1', status: 'RECEIVED', amount: b.amount, metadata: b.metadata }); return { status: 504, body: { message: 'gateway timeout' } }; } });
+  assert.ok('retry' in await refundOnce(s.adapter, r));
+  assert.deepEqual(await refundOnce(s.adapter, r), { ok: true, ref: 'rfd_1' });
+  assert.equal(sent, 1);
+  made[0]!.status = 'FAILED';
+  assert.equal((await refundOnce(s.adapter, r) as { ok: boolean }).ok, false);
 });

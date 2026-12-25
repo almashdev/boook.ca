@@ -69,10 +69,10 @@ create function app.abandoned_requests() returns integer language plpgsql securi
 declare v_min integer := coalesce((app.setting('abandoned_request_minutes'))::integer, 0); a record; n integer := 0; v_ref text; v_day date := (now() at time zone 'America/Toronto')::date;
 begin
   if v_min <= 0 then return 0; end if;
-  create temp table if not exists pg_temp._left (visitor text, listing_id uuid, title text, check_in date, check_out date, refused boolean, lead_id uuid) on commit drop;
+  create temp table if not exists pg_temp._left (visitor text, listing_id uuid, title text, check_in text, check_out text, refused boolean, lead_id uuid) on commit drop;
   truncate pg_temp._left;
   insert into pg_temp._left
-  select s.visitor, l.id, l.title, (s.detail ->> 'check_in')::date, (s.detail ->> 'check_out')::date, coalesce((s.detail ->> 'refused')::boolean, false),
+  select s.visitor, l.id, l.title, s.detail ->> 'check_in', s.detail ->> 'check_out', coalesce((s.detail ->> 'refused')::boolean, false),
          (select d.id from app.lead d where d.visitor = s.visitor and d.status in ('new', 'contacted', 'qualified', 'quoted') and d.booking_id is null and d.created_at > now() - interval '1 day' order by d.created_at desc limit 1)
   from (select distinct on (v.visitor, v.detail ->> 'listing') v.* from app.visitor_signal v where v.kind = 'dates_picked' and (v.at at time zone 'America/Toronto')::date = v_day order by v.visitor, v.detail ->> 'listing', v.at desc) s
   join app.listing l on l.slug = s.detail ->> 'listing' and l.status = 'live' and not l.is_sample
@@ -97,6 +97,8 @@ create table app.staff_digest_pref (
   off      boolean not null default false,
   sent_on  date
 );
+-- the day this goes live is already under way: the first summary is tomorrow's
+insert into app.staff_digest_pref (staff_id, sent_on) select id, (now() at time zone 'America/Toronto')::date from app.staff;
 alter table app.staff_digest_pref enable row level security;
 revoke all on app.staff_digest_pref from public, anon, authenticated;
 grant select on app.staff_digest_pref to service_role;
@@ -253,15 +255,17 @@ create table app.stay_sweep (
 alter table app.stay_sweep enable row level security;
 revoke all on app.stay_sweep from public, anon, authenticated;
 grant select on app.stay_sweep to service_role;
--- Once a night from 03:00 Toronto: a To do for each new problem, for the role that fixes it; one that is fixed closes by itself.
-create function app.stay_sweep_run(p_now timestamptz default now()) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+-- Once a night from 03:00 Toronto, the latest stays first and 20 new To dos at most (the rest the next night; the Data checks
+-- page shows them all): a To do for each new problem, for the role that fixes it; one that is fixed closes by itself.
+create function app.stay_sweep_run(p_now timestamptz default now(), p_max integer default 20) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare v_at timestamp := p_now at time zone 'America/Toronto'; s record; i jsonb; v_refs text[] := '{}'; v_ref text; n_s integer := 0; n_i integer := 0; n_o integer := 0; n_c integer := 0;
 begin
   if extract(hour from v_at) < 3 or exists (select from app.stay_sweep where day = v_at::date) then return null; end if;
-  for s in select * from app.stay_issues() loop
+  for s in select * from app.stay_issues() x order by x.check_in desc loop
     n_s := n_s + 1;
     for i in select * from jsonb_array_elements(s.issues) loop
       n_i := n_i + 1; v_ref := 'stay_check:' || s.id || ':' || (i ->> 'key') || ':' || left(i ->> 'fingerprint', 8); v_refs := v_refs || v_ref;
+      continue when n_o >= p_max;
       if app.todo_open('stay_check', i ->> 'label' || ': ' || s.number, (i ->> 'message') || ' ' || (i ->> 'fix'), case when i ->> 'key' in ('stay_money', 'stay_hold') then 'finance' when i ->> 'key' = 'stay_turnover' then 'operations' else 'guest_support' end,
           '/staff/requests/' || s.id, v_ref, case when i ->> 'severity' = 'blocking' then 1 else 2 end, v_at::date) is not null then n_o := n_o + 1; end if;
     end loop;
@@ -278,7 +282,7 @@ select pg_temp.patch_fn('app.s_data_checks(jsonb)'::regprocedure, $o$  select js
 
 do $$ declare f text; begin
   foreach f in array array['app.lead_heat(app.lead)', 'app.abandoned_requests()', 'app.staff_day(uuid)', 'app.staff_digest_due(timestamptz)', 'app.s_my_day(jsonb)', 'app.d_my_day_email(jsonb)', 'app.records(jsonb, integer, boolean)', 'app.may_export(text)',
-      'app.s_records(jsonb)', 'app.d_records_export(jsonb)', 'app.dc_stay_clash(uuid)', 'app.dc_stay_money(uuid)', 'app.dc_stay_hold(uuid)', 'app.dc_stay_turnover(uuid)', 'app.dc_stay_offer(uuid)', 'app.dc_stay_late(uuid)', 'app.dc_stay_signature(uuid)', 'app.stay_issues()', 'app.stay_sweep_run(timestamptz)'] loop
+      'app.s_records(jsonb)', 'app.d_records_export(jsonb)', 'app.dc_stay_clash(uuid)', 'app.dc_stay_money(uuid)', 'app.dc_stay_hold(uuid)', 'app.dc_stay_turnover(uuid)', 'app.dc_stay_offer(uuid)', 'app.dc_stay_late(uuid)', 'app.dc_stay_signature(uuid)', 'app.stay_issues()', 'app.stay_sweep_run(timestamptz, integer)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

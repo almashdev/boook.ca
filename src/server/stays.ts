@@ -9,7 +9,7 @@ import { queueMail } from './mail';
 import { queuePush } from './push';
 import { logGuestNotice } from './notices';
 import { airwallexOnly, startAirwallex } from './airwallex';
-import { holdDeposit, type DepositDue } from '@/lib/card-money';
+import { holdDeposit, refundOnce, type DepositDue } from '@/lib/card-money';
 
 // Stays after the request: offers, payments, deposit holds, reminders and calendar feeds. The database decides every
 // rule and hands back what to email; this side talks to the payment provider and renders the branded emails.
@@ -119,19 +119,26 @@ export async function paymentEvent(e: { event_id: string; type: 'paid' | 'failed
   return r;
 }
 
-/** After Finance records a refund: send it to the provider when the money came by card there, then record the result. */
-export async function sendRefund(r: MailRow & { refund_id: string; provider: string; payment_intent: string | null; amount_cents: number; amount: string; pending: boolean }, note: string | null): Promise<void> {
+/** After Finance records a refund: send it to the provider when the money came by card there, then record the result. With no
+ *  answer from the provider the refund stays waiting (false) and sendOpenRefunds asks again: it is never sent twice. */
+export async function sendRefund(r: MailRow & { refund_id: string; provider: string; payment_intent: string | null; amount_cents: number; amount: string; pending: boolean }, note: string | null): Promise<boolean> {
   if (r.pending) {
-    const adapter = adapterFor(r.provider);
-    let ok = false, ref: string | null = null;
-    if (adapter && r.payment_intent) {
-      try { const out = await adapter.refund({ paymentIntentId: r.payment_intent, chargeId: null, amountCents: r.amount_cents, idempotencyKey: `refund:${r.refund_id}`, metadata: { refund_id: r.refund_id } }); ok = out.status === 'succeeded' || out.status === 'pending'; ref = out.id; }
-      catch { console.error('a refund was refused by the payment provider'); }
-    }
-    await rpc('refund_result', { p_refund: r.refund_id, p_ok: ok, p_ref: ref });
-    if (!ok) return;
+    const a = r.provider === 'airwallex' ? airwallexOnly() : null;   // Airwallex is the only live processor
+    const out = a && r.payment_intent ? await refundOnce(a, { refund_id: r.refund_id, payment_intent: r.payment_intent, amount_cents: r.amount_cents }) : { ok: false, ref: null };
+    if ('retry' in out) { console.error('the payment provider did not answer about a refund; it is asked again'); return false; }
+    await rpc('refund_result', { p_refund: r.refund_id, p_ok: out.ok, p_ref: out.ref });
+    if (!out.ok) return true;
   }
   await stayMail('refund_issued', r, `refund:${r.refund_id}`, { amount: r.amount, reason: note });
+  return true;
+}
+/** The tick: refunds that never got an answer. The staff note stays out of the email here: it may be meant for an Admin. */
+export async function sendOpenRefunds(): Promise<{ due: number }> {
+  const due = await rpc<Array<Parameters<typeof sendRefund>[0]>>('refunds_open');
+  let waiting = 0;
+  for (const r of due) if (!(await sendRefund(r, null))) waiting++;
+  if (waiting) throw new Error(`refunds: ${waiting} without an answer from the provider`);   // three in a row alert an Admin
+  return { due: due.length };
 }
 export async function releaseHold(r: MailRow & { provider: string; payment_intent: string | null; amount: string }): Promise<void> {
   const adapter = adapterFor(r.provider);

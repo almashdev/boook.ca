@@ -96,6 +96,10 @@ create temp table mailn as select count(*) as n from app.notification_outbox;
 create temp table ab as select app.abandoned_requests() as n;
 select test.ok('one To do for the place, the ones who stopped only', extract(hour from now()) = 0 or ((select n from ab) = 1 and exists (select from app.todo where ref like 'abandoned:%' and detail like '2 visitors picked dates today and stopped:%' and detail like '%1 met the minimum%' and role = 'sales')));
 select test.eq('the same day makes no second', app.abandoned_requests(), 0);
+-- a day that does not exist, typed into the price address, must not stop the job for everyone
+insert into app.visitor_signal (visitor, kind, path, at, detail) values ('v-badday', 'dates_picked', '/', now() - interval '1 hour', '{"listing": "sd-loft", "check_in": "2026-02-31", "check_out": "2026-99-99"}');
+select test.eq('a day that does not exist does not stop it', app.abandoned_requests(), 0);
+delete from app.visitor_signal where visitor = 'v-badday';
 select test.eq('nobody is emailed', (select count(*) from app.notification_outbox), (select n from mailn));
 insert into app.lead (id, name, email, form, status, source, visitor) values (test.id('lead:wrote'), 'Wrote', 'sd.wrote@example.test', 'contact', 'new', 'website', 'v-1');
 create temp table ab2 as select app.abandoned_requests() as n;
@@ -138,10 +142,10 @@ insert into app.payment (id, booking_id, kind, method, amount_cents, status) val
 update app.booking set status = 'cancelled' where id = test.id('bk:OLD');
 select test.eq('a hold left open on a cancelled stay', pg_temp.keys('OLD'), array['stay_hold']);
 select test.ok('before three in the morning nothing runs', app.stay_sweep_run((select d + interval '2 hours' from noon)) is null);
-create temp table sw as select app.stay_sweep_run((select d + interval '3 hours' from noon)) as j;
+create temp table sw as select app.stay_sweep_run((select d + interval '3 hours' from noon), 10000) as j;
 select test.ok('a To do for the hold goes to Finance', exists (select from app.todo where kind = 'stay_check' and ref like 'stay_check:' || test.id('bk:OLD') || ':stay_hold:%' and role = 'finance' and done_at is null));
 select test.ok('once a night', app.stay_sweep_run((select d + interval '4 hours' from noon)) is null);
 update app.payment set status = 'released' where id = test.id('pay:hold');
-select app.stay_sweep_run((select d + interval '27 hours' from noon));
+select app.stay_sweep_run((select d + interval '27 hours' from noon), 10000);
 select test.ok('fixed: the To do closes by itself', exists (select from app.todo where ref like 'stay_check:' || test.id('bk:OLD') || ':stay_hold:%' and done_at is not null and closed_note like 'Fixed%'));
 select test.ok('the page lists the stays with problems', pg_temp.door('SdDora', 'staff_read', 'data_checks') -> 'stays' @> '[{"number":"SD-ARR"}]');

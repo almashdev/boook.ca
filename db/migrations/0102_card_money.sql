@@ -29,6 +29,7 @@ create or replace function app.deposits_due() returns jsonb language sql stable 
   where k.status in ('confirmed', 'checked_in') and o.deposit_cents > 0
     and (k.check_in::timestamp at time zone 'America/Toronto') <= now() + make_interval(hours => (app.setting('deposit_hold_hours'))::integer)
     and k.check_out >= (now() at time zone 'America/Toronto')::date
+    and not exists (select from app.booking_moment m where m.booking_id = k.id and m.moment = 'deposit_by_staff')
     and (last.status is null or last.status = 'expired'
       or (last.status = 'failed' and last.created_at <= now() - interval '6 hours'
           and (select count(*) from app.payment f where f.booking_id = k.id and f.kind = 'deposit_hold' and f.status = 'failed') < coalesce(app.setting_int('deposit_hold_tries'), 4))) $$;
@@ -109,6 +110,12 @@ begin
   perform app.live_bump(array['money', 'requests']);
   return true;
 end $$;
+
+-- Refunds still waiting for the processor's answer: asked for again under the same key, and looked for there first, so one
+-- that went through is never sent twice. Only those written since this change: older ones were never marked waiting.
+create function app.refunds_open() returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
+  select coalesce(jsonb_agg(app.booking_mail(k) || jsonb_build_object('refund_id', y.id, 'provider', y.provider, 'payment_intent', y.payment_intent, 'amount_cents', y.amount_cents, 'amount', app.money(y.amount_cents), 'pending', true)), '[]'::jsonb)
+  from (select * from app.payment where kind = 'refund' and status = 'pending' and provider = 'airwallex' and created_at < now() - interval '5 minutes' order by created_at limit 20) y join app.booking k on k.id = y.booking_id $$;
 
 -- ---------------------------------------------------------------- payments
 -- What is still open on a signed stay: the agreed total less the stay payments received. Refunds given for goodwill do
@@ -194,7 +201,26 @@ select pg_temp.patch_fn('app.tick_stays()'::regprocedure, $o$  -- a hold the car
   -- a hold the card network lets go$n$);
 select pg_temp.patch_fn('app.notify_type_of(text)'::regprocedure, $o$'receipt|refund|payment|$o$, $n$'receipt|refund|payment|balance|$n$);
 
-revoke all on function app.card_provider(text), app.deposits_no_card(), app.refund_source(uuid,integer), app.refund_failed(text), app.booking_balance_cents(uuid), app.balance_reminders(), app.balance_todo_close(), app.balance_todo_cancel() from public, anon, authenticated;
-grant execute on function app.card_provider(text), app.deposits_no_card(), app.refund_source(uuid,integer), app.refund_failed(text), app.booking_balance_cents(uuid), app.balance_reminders() to service_role;
+-- ---------------------------------------------------------------- what is already there on the day this goes live
+-- Nobody is written to or charged for the past. Reminder steps already behind us count as sent (staff still get their To do);
+-- a guest already in gets no surprise hold: staff arrange that deposit; and a card refund marked sent without being sent
+-- goes to Finance to check, never out by itself. Test: db/upgrade.
+insert into app.booking_moment (booking_id, moment)
+  select k.id, 'balance:' || o.id || ':' || extract(epoch from greatest(k.signed_at, coalesce(o.accepted_at, k.signed_at)))::bigint || ':' || h.n
+  from app.booking k join lateral (select * from app.offer x where x.booking_id = k.id and x.status = 'accepted' order by x.accepted_at desc nulls last limit 1) o on true
+  cross join jsonb_array_elements_text(app.setting('balance_reminders') -> 'hours') with ordinality h(x, n)
+  where app.booking_balance_cents(k.id) > 0 and now() >= greatest(k.signed_at, coalesce(o.accepted_at, k.signed_at)) + make_interval(hours => h.x::integer) on conflict do nothing;
+with s as (
+  insert into app.booking_moment (booking_id, moment) select k.id, m from app.booking k cross join unnest(array['deposit_by_staff', 'deposit_no_card']) m
+    where (k.status = 'checked_in' or (k.status = 'confirmed' and k.check_in < (now() at time zone 'America/Toronto')::date)) and k.check_out >= (now() at time zone 'America/Toronto')::date
+      and exists (select from app.offer o where o.booking_id = k.id and o.status = 'accepted' and o.deposit_cents > 0)
+      and not exists (select from app.payment h where h.booking_id = k.id and h.kind = 'deposit_hold' and h.status in ('held', 'captured', 'released')) on conflict do nothing returning booking_id, moment)
+select app.todo_open('deposit', 'No deposit is held on ' || k.number, 'The guest is already in, so no hold is placed on their card by itself. Check if the deposit was arranged another way.', 'guest_support', '/staff/requests/' || k.id, 'nohold:' || k.id, 1, current_date)
+  from s join app.booking k on k.id = s.booking_id where s.moment = 'deposit_by_staff';
+select app.todo_open('refund', 'Check that a refund of ' || app.money(y.amount_cents) || ' on ' || k.number || ' was sent', 'It was marked sent here, and the site did not send it to the card processor. Look for it there. If it is missing, send it there; do not record it here again.', 'finance', '/staff/requests/' || k.id, 'refundcheck:' || y.id, 1, current_date)
+  from app.payment y join app.booking k on k.id = y.booking_id where y.kind = 'refund' and y.status = 'succeeded' and y.provider in ('airwallex', 'helcim') and y.provider_ref is null;
+
+revoke all on function app.refunds_open(), app.card_provider(text), app.deposits_no_card(), app.refund_source(uuid,integer), app.refund_failed(text), app.booking_balance_cents(uuid), app.balance_reminders(), app.balance_todo_close(), app.balance_todo_cancel() from public, anon, authenticated;
+grant execute on function app.refunds_open(), app.card_provider(text), app.deposits_no_card(), app.refund_source(uuid,integer), app.refund_failed(text), app.booking_balance_cents(uuid), app.balance_reminders() to service_role;
 
 update app.schema_marker set version = 102, applied_at = now();

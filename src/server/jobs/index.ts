@@ -15,7 +15,7 @@ import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendT
 import { sendPush } from '../push';
 import { sendDatesOpen } from '../saved';
 import { runNotes } from '../notes';
-import { placeDeposits, stayMoments, syncFeeds } from '../stays';
+import { placeDeposits, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
 
 /** The books: every new money event posted once; on the 1st, last month's statement for Finance. */
 async function postLedger(): Promise<void> {
@@ -93,6 +93,7 @@ export const JOBS: readonly Job[] = [
   { name: 'owner-money', every: 60, run: () => ownerMoney() },
   { name: 'payouts', every: 5, run: () => sendPayouts() },
   { name: 'deposits', every: 5, run: () => placeDeposits() },
+  { name: 'refunds', every: 5, run: () => sendOpenRefunds() },
   { name: 'deposit-release', every: 15, run: () => releaseDeposits() },
   { name: 'deposit-renew', every: 60, run: () => renewDeposits() },
   { name: 'photo-standard', every: 1, run: () => standardisePhotos() },

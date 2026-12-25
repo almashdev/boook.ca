@@ -1,4 +1,5 @@
 import 'server-only';
+import { csvCell } from '@/lib/csv';
 import { dayClock, monthName } from '@/lib/clock';
 import { day, dayRange } from '@/lib/dates';
 import { dollars } from '@/lib/money';
@@ -66,11 +67,10 @@ export function yearPdf(y: OwnerYear): Promise<Uint8Array> {
     p.gap(10); p.text('Months are the months of the statements. A payout can arrive in the month after its statement. This is a summary of our records, not tax advice: give it to your accountant with your statements.', { grey: true, size: 8 });
   });
 }
-const cell = (v: string | number) => { const s = String(v), safe = /^[=+@\t\r]|^-(?!\d)/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
 export function yearCsv(y: OwnerYear): string {
   const c = (n: number) => (n / 100).toFixed(2), t = yearTotals(y);
   return [['Month', 'Stays', 'Stay revenue', 'Management fee', 'Damage paid', 'Expenses', 'Amount for you'], ...y.months.map((m) => [m.period.slice(0, 7), m.stays, c(m.stays_cents), c(-m.fee_cents), c(m.damage_cents), c(-m.expense_cents), c(m.net_cents)]),
     ['Total', y.months.reduce((a, m) => a + m.stays, 0), c(t.stays_cents), c(-t.fee_cents), c(t.damage_cents), c(-t.expense_cents), c(t.net_cents)], [],
     ['Property', 'Nights', 'Stay revenue', 'Management fee', 'Damage paid', 'Expenses'], ...y.properties.map((p) => [p.listing, p.nights, c(p.stays_cents), c(-p.fee_cents), c(p.damage_cents), c(-p.expense_cents)]), [],
-    ['Expense', 'Amount'], ...y.expenses.map((e) => [e.category, c(-e.amount_cents)]), [], [`Payouts sent in ${y.year}`, c(y.paid_cents)]].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+    ['Expense', 'Amount'], ...y.expenses.map((e) => [e.category, c(-e.amount_cents)]), [], [`Payouts sent in ${y.year}`, c(y.paid_cents)]].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }

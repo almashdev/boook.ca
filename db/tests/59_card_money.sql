@@ -66,7 +66,11 @@ select test.ok('and a new hold is due while the guest is still in', (select pg_t
 create temp table rf as select app.door(test.id('staff:Mona'), 'aal2', 'staff_do', 'refund', jsonb_build_object('id', aw, 'amount', '100', 'note', 'Goodwill')) as j from S;
 select test.eq('a refund of an Airwallex payment waits for Airwallex, it is not marked sent', (select (j ->> 'pending') || ':' || (j ->> 'provider') || ':' || (j ->> 'payment_intent') from rf), 'true:airwallex:int_cm_1');
 select test.eq('nothing is counted as given back yet', (select status from app.payment where id = (select (j ->> 'refund_id')::uuid from rf)), 'pending');
+select test.eq('a refund with no answer is asked about again after five minutes, not at once', jsonb_array_length(app.refunds_open()), 0);
+update app.payment set created_at = now() - interval '6 minutes' where id = (select (j ->> 'refund_id')::uuid from rf);
+select test.eq('it is the same refund, for the same amount', (select (e ->> 'refund_id') || ':' || (e ->> 'amount_cents') from jsonb_array_elements(app.refunds_open()) e), (select (j ->> 'refund_id') || ':10000' from rf));
 select app.refund_result((select (j ->> 'refund_id')::uuid from rf), true, 'rfd_1');
+select test.eq('answered: not asked again', jsonb_array_length(app.refunds_open()), 0);
 select app.ledger_sweep();
 select test.eq('a refund Airwallex later could not send is failed', app.refund_failed('rfd_1'), true);
 select test.eq('its books line is reversed', (select coalesce(sum(l.debit_cents - l.credit_cents), 0) from app.journal j join app.journal_line l on l.journal_id = j.id where j.source_key in ('refund:' || (select j ->> 'refund_id' from rf), 'refund_failed:' || (select j ->> 'refund_id' from rf)) and l.account_code = '1000'), 0::numeric);
