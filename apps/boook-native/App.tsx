@@ -9,10 +9,12 @@ import * as Notifications from 'expo-notifications';
 import * as QuickActions from 'expo-quick-actions';
 import { getInitialNotification, getMessaging, onNotificationOpenedApp } from '@react-native-firebase/messaging';
 import { ThemeProvider } from '@almash/kit/native-app/theme';
+import { UploadTray } from '@almash/kit/native-app/upload-parts';
 import { ScreenGuard, setHere } from '@almash/kit/native-app/problem';
 import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
-import { Button, H1, P, Screen, Sides, Skeleton, success, UnderHeader, useTheme } from './src/ui';
+import { Button, H1, P, Screen, Sides, Skeleton, success, UnderHeader, useTheme, useWide } from './src/ui';
 import { api, goNext, onSignIn, setToken, takeNext, unlock } from './src/session';
+import { uploads } from './src/uploads';
 import { isOffline, onOffline } from './src/net';
 import { refreshAlerts, showWhileOpen } from './src/push';
 import { glance } from './src/glance';
@@ -95,12 +97,18 @@ function OfflineBar() {
   return <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.warn, paddingTop: top, paddingLeft: space.l + left, paddingRight: space.l + right }}><Text style={{ color: c.onInk, textAlign: 'center', paddingVertical: space.s, fontSize: 14, fontWeight: '600' }}>No connection. Pull down to try again.</Text></View>;
 }
 
+/** Photos on their way, over every screen (src/uploads.ts knows whose they are). */
+function Tray({ tabs }: { tabs: boolean }) {
+  const { wide } = useWide();
+  return <UploadTray box={uploads} user="this-phone" open={openPath} bottom={tabs && !wide ? 58 : 0} />;
+}
+
 const targetOf = (p: Params | undefined) => (p ?? { portal: 'guest', screen: 'stays' }) as unknown as AccountTarget;
 function Main() {
   const { c, dark } = useTheme();
-  const base = dark ? DarkTheme : DefaultTheme; const [ready, setReady] = useState(false);
+  const base = dark ? DarkTheme : DefaultTheme; const [ready, setReady] = useState(false); const [tabs, setTabs] = useState(true);
   return (
-    <NavigationContainer ref={navRef} onReady={() => setReady(true)} onStateChange={() => setHere(navRef.getCurrentRoute()?.name ?? '/')} linking={linking as never} documentTitle={{ enabled: false }} theme={{ ...base, colors: { ...base.colors, primary: c.text, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+    <NavigationContainer ref={navRef} onReady={() => setReady(true)} onStateChange={(s) => { setHere(navRef.getCurrentRoute()?.name ?? '/'); setTabs(s?.routes[s.index]?.name === 'Tabs'); }} linking={linking as never} documentTitle={{ enabled: false }} theme={{ ...base, colors: { ...base.colors, primary: c.text, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <SignInLinks ready={ready} />
       <S.Navigator screenLayout={({ children, route }) => <ScreenGuard>{route.name === 'Tabs' ? children : <UnderHeader.Provider value><Sides>{children}</Sides></UnderHeader.Provider>}</ScreenGuard>} screenOptions={{ title: '', headerBackTitle: 'Back', headerTintColor: c.text, headerShadowVisible: false, headerStyle: { backgroundColor: c.bg } }}>
         <S.Screen name="Tabs" options={{ headerShown: false }} component={Tabs} />
@@ -113,6 +121,7 @@ function Main() {
         <S.Screen name="BreakGlass">{() => <BreakGlassPage />}</S.Screen>
         {FLOW_SCREENS.map((f) => <S.Screen key={f.name} name={f.name}>{() => <f.component />}</S.Screen>)}
       </S.Navigator>
+      <Tray tabs={tabs} />
     </NavigationContainer>
   );
 }

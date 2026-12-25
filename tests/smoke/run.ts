@@ -593,6 +593,42 @@ async function main() {
     const map = j.data?.blocks.find((b) => b.t === 'livemap');
     check(`${role}: the app's Visitors ${sees ? 'has the live map' : 'is the list only'}`, r.status === 200 && (sees ? Array.isArray(map?.data?.pins) : !map), `${r.status} ${JSON.stringify(j).slice(0, 200)}`);
   }
+  // ---- photos sent behind the person (REQ-112, 0190): one key stores one file, and nobody uses the file of someone else
+  { const send = (path: string, fields: Record<string, string>, key: string, o: { cookie?: string; bearer?: string; file?: string } = {}) => {
+      const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.append(k, v);
+      if (o.file) f.append(o.file, new Blob([jpg], { type: 'image/jpeg' }), 'p.jpg');
+      return fetch(BASE + path, { method: 'POST', redirect: 'manual', headers: { origin: BASE, accept: 'application/json', 'idempotency-key': key, ...(o.cookie ? { cookie: o.cookie } : {}), ...(o.bearer ? { authorization: `Bearer ${o.bearer}` } : {}) }, body: f });
+    };
+    const said = async (r: Response) => ({ status: r.status, ...(await r.json().catch(() => ({})) as { id?: string; message?: string; error?: string; data?: { id?: string } }) });
+    const photos = () => Number(sql(`select count(*) from app.listing_photo where listing_id = '${prop.id}'`)), had = photos(), k1 = randomUUID();
+    const one = await said(await send('/api/owner/photo', { listing_id: prop.id, picked: '1' }, k1, { cookie: ownerCookie, file: 'photos' })), two = await said(await send('/api/owner/photo', { listing_id: prop.id, picked: '1' }, k1, { cookie: ownerCookie, file: 'photos' }));
+    check('uploads: the same photo sent twice is stored once and answered the same', one.status === 200 && two.status === 200 && !!one.id && one.id === two.id && photos() === had + 1, JSON.stringify([one, two]));
+    const app1 = await said(await send(`/api/m/v1/owner/properties/${prop.id}/photos`, { picked: '2' }, k1, { bearer: ownerSession, file: 'photos' }));
+    check('uploads: the app and the site share the key, so a photo is never there twice', app1.status === 200 && app1.data?.id === one.id && photos() === had + 1, JSON.stringify(app1));
+    const other = await said(await send('/api/owner/photo', { listing_id: prop.id }, k1, { cookie: guestCookie, file: 'photos' })), none = await send('/api/owner/photo', { listing_id: prop.id }, k1, { file: 'photos' });
+    check('uploads: another account is refused with the same key, and nobody signed in is asked to', other.status === 422 && !other.id && none.status === 401 && photos() === had + 1, `${JSON.stringify(other)} ${none.status}`);
+    sql(`delete from app.listing_photo where id = '${one.id}'`);
+    // a report: its photo first, then the words, then the photo joins them
+    const held = randomUUID(), words = randomUUID(), wait = await said(await send('/api/account/issue', { number: rj.number! }, held, { cookie: guestCookie, file: 'photos' }));
+    const strange = await said(await send('/api/account/issue', { number: rj.number! }, randomUUID(), { cookie: ownerCookie, file: 'photos' }));
+    check('uploads: only the guest of a stay may send files for it', wait.status === 200 && wait.id === held && strange.status === 422, JSON.stringify([wait, strange]));
+    const say = () => send('/api/account/issue', { number: rj.number!, category: 'heating_cooling', body: 'The heating makes a loud noise at night.' }, words, { cookie: guestCookie });
+    const rep1 = await said(await say()), rep2 = await said(await say()), of = () => sql(`select count(*) from app.stay_file where issue_id = '${rep1.id}'`);
+    check('uploads: the words of a report go at once and once', rep1.status === 200 && rep1.id === rep2.id && of() === '0', JSON.stringify([rep1, rep2]));
+    const theft = await said(await send('/api/account/issue', { number: rj.number!, issue: rep1.id!, files: held }, randomUUID(), { cookie: ownerCookie })), join = randomUUID();
+    const j1 = await send('/api/account/issue', { number: rj.number!, issue: rep1.id!, files: held }, join, { cookie: guestCookie }), j2 = await send(`/api/m/v1/stays/${rj.number}/issue`, { issue: rep1.id!, files: held }, join, { bearer: guestCookie.split('=')[1]! });
+    check('uploads: its photo joins it once, never through another account', theft.status === 422 && j1.status === 200 && j2.status === 200 && of() === '1', `${JSON.stringify(theft)} ${j1.status} ${j2.status} ${of()}`);
+    // a visit: no photos, no finish, and in a browser many at once while the person goes on
+    const crewId = sql(`select id from app.staff where email = 'operations.widgets@example.test'`), crew = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: crewId, role: 'operations', functions: [], aal: 'aal2', sfa: Math.floor(Date.now() / 1000), mv: 1 }), sessionSecret)}`;
+    const visit = sql(`insert into app.checkin_visit (booking_id, seq, due_on, status, slot_at) select id, 90, current_date, 'booked', now() from app.booking where number = '${rj.number}' returning id`).split('\n')[0]!;
+    const items = JSON.parse(sql('select to_json(checklist) from app.checkin_setting')) as string[];
+    const f = new FormData(); f.set('what', 'checkin'); f.set('id', visit); for (const i of items) { f.append('item', i); f.append(`ok:${i}`, 'yes'); }
+    const early = await fetch(`${BASE}/api/staff/finish`, { method: 'POST', headers: { origin: BASE, cookie: crew, accept: 'application/json', 'idempotency-key': randomUUID() }, body: f });
+    check('uploads: a visit cannot be finished before its photos are in', early.status === 422 && sql(`select status from app.checkin_visit where id = '${visit}'`) === 'booked', String(early.status));
+    const o = await browserTool('node', ['scripts/check-uploads.mjs', visit], { BASE_URL: BASE, CHECK_COOKIE: crew });
+    check('uploads: a phone picks several photos, finishes, moves on, and finds the visit done with its photos (check-uploads)', o.code === 0, o.out.slice(0, 2500));
+    if (!process.env.SMOKE_HOLD) check('uploads: the visit is done on the server with every photo, once', sql(`select status || ' ' || (select count(*) from app.stay_file where checkin_visit_id = v.id) from app.checkin_visit v where id = '${visit}'`) === 'done 5', sql(`select status from app.checkin_visit where id = '${visit}'`)); }
+
   // no text over text, cut off, under 12 px or off the side, on one page of every kind, at 375 and 1440 (scripts/check-text-fit.mjs)
   { const uid = sql(`select id from app.staff where email = 'admin.widgets@example.test'`), now = Math.floor(Date.now() / 1000);
     const admin = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'admin', functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;

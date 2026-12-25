@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/portal/ui';
+import { FinishForm, VisitPhotos } from '@/features/uploads/parts';
 import { checkinBook, checkinComplete, checkinSkip } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 import { day, dayRange } from '@/lib/dates';
@@ -19,7 +20,6 @@ export default async function CheckinPage({ params, searchParams }: { params: Pr
   if (!v) notFound();
   const back = `/staff/checkins/${v.id}`;
   const open = v.status === 'due' || v.status === 'booked';
-  const short = Math.max(0, v.settings.photo_min - v.files.length);
   return (<>
     <Head title={v.listing} lead={`${v.location}. Visit ${v.seq} of stay ${v.number} (${dayRange(v.check_in, v.check_out)}), due ${day(v.due_on)}.`}><Badge tone={v.status === 'booked' ? 'gold' : v.status === 'done' ? 'dark' : 'plain'}>{v.status}</Badge></Head>
     <Flash sp={await searchParams} />
@@ -33,18 +33,14 @@ export default async function CheckinPage({ params, searchParams }: { params: Pr
     </Card>
     {open && <Card title={`Photos (${v.files.length}; at least ${v.settings.photo_min})`}>
       {v.files.length > 0 && <ul className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-3">{v.files.map((f) => <li key={f.id}><a href={`/api/files/${f.id}`} target="_blank" rel="noopener"><Image unoptimized width={240} height={240} src={`/api/files/${f.id}`} alt="Check-in photo" loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a></li>)}</ul>}
-      <form action="/api/staff/checkin-photo" method="post" encType="multipart/form-data" className="grid gap-2"><input type="hidden" name="id" value={v.id} />
-        <label className="text-sm">Photos of each room and anything you found<input type="file" name="photos" accept="image/jpeg,image/png" capture="environment" multiple required className={input} /></label>
-        <div><button className={btn2}>Add photos</button></div></form>
+      <VisitPhotos kind="checkin" id={v.id} files={v.files.map((f) => f.id)} label="Photos of each room and anything you found" />
     </Card>}
     {open && <Card title="Checklist">
-      <form action={checkinComplete} className="grid gap-3"><input type="hidden" name="id" value={v.id} /><input type="hidden" name="back" value={back} />
+      <FinishForm kind="checkin" id={v.id} have={v.files.length} min={v.settings.photo_min} action={checkinComplete} label={`The visit at ${v.listing}`} list="/staff/checkins" className="grid gap-3" button={btn}><input type="hidden" name="id" value={v.id} /><input type="hidden" name="back" value={back} />
         {v.settings.checklist.map((item) => <fieldset key={item} className="grid gap-1"><input type="hidden" name="item" value={item} /><legend className="text-sm font-medium">{item}</legend>
           <div className="flex gap-4 text-sm"><label className="flex items-center gap-2"><input type="radio" name={`ok:${item}`} value="yes" required /> Yes</label><label className="flex items-center gap-2"><input type="radio" name={`ok:${item}`} value="no" /> No</label></div></fieldset>)}
         <label className="text-sm flex items-center gap-2"><input type="checkbox" name="damage" /> I found damage</label>
-        <label className="text-sm">What you found and where (a No or damage opens a repair for Operations)<textarea name="notes" rows={3} maxLength={2000} className={input} /></label>
-        <div><button className={btn} disabled={short > 0} title={short > 0 ? `Add ${short} more photo${short === 1 ? '' : 's'} first` : undefined}>The visit is done</button></div>
-        {short > 0 && <p className="text-xs text-[var(--text-2)]">Add {short} more photo{short === 1 ? '' : 's'} first.</p>}</form>
+        <label className="text-sm">What you found and where (a No or damage opens a repair for Operations)<textarea name="notes" rows={3} maxLength={2000} className={input} /></label></FinishForm>
     </Card>}
     {open && <Card title="Not needed this month">
       <form action={checkinSkip} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={v.id} /><input type="hidden" name="back" value={back} />

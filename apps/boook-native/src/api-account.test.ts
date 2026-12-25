@@ -27,9 +27,9 @@ test('partner calls carry no bearer: the id and key travel in the body', async (
 test('uploads go as a form with the guest bearer and no JSON header', async () => {
   const { api, seen } = make();
   const form = new FormData(); form.append('body', 'x');
-  await api.issue('BK-10001', form);
+  await api.issue('BK-10001', form, 'k1');
   assert.equal(seen[0]!.url, 'https://boook.ca/api/m/v1/stays/BK-10001/issue'); assert.equal(seen[0]!.method, 'POST'); assert.ok(seen[0]!.body instanceof FormData);
-  assert.equal(seen[0]!.headers['content-type'], undefined); assert.equal(seen[0]!.headers.authorization, `Bearer ${'a'.repeat(64)}`);
+  assert.equal(seen[0]!.headers['content-type'], undefined); assert.equal(seen[0]!.headers['idempotency-key'], 'k1'); assert.equal(seen[0]!.headers.authorization, `Bearer ${'a'.repeat(64)}`);
 });
 test('ids in paths are encoded; the owner and stay paths are the contract\'s', async () => {
   const { api, seen } = make();
@@ -39,5 +39,5 @@ test('ids in paths are encoded; the owner and stay paths are the contract\'s', a
 test('no connection is an answer, not a crash; an upload too', async () => {
   const api = createAccountApi('https://x', 1, async () => null, async () => null, (async () => { throw new Error('offline'); }) as never);
   const r = await api.rewards(); assert.equal(r.ok, false); if (!r.ok) assert.equal(r.code, 'offline');
-  const u = await api.guestId('BK-10001', new FormData()); assert.equal(u.ok, false); if (!u.ok) assert.equal(u.code, 'offline');
+  const u = await api.issue('BK-10001', new FormData(), 'k1'); assert.equal(u.ok, false); if (!u.ok) assert.equal(u.code, 'offline');
 });

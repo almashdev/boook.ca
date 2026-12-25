@@ -10,6 +10,6 @@ export const ROUTES: readonly MobileRoute[] = [
   { method: 'GET', path: '/staff/menu', auth: 'staff', perMinute: 60, what: 'The staff member, their role, their tabs and the pages their role may open' },
   { method: 'GET', path: '/staff/screen', auth: 'staff', perMinute: 300, what: 'One staff screen by its site path (data, filters, text and buttons), role-gated' },
   { method: 'POST', path: '/staff/act', auth: 'staff', perMinute: 90, what: 'One staff write through the same door call the site uses; money writes need a fresh second step' },
-  { method: 'POST', path: '/staff/upload', auth: 'staff', perMinute: 30, what: 'Photos for a turnover, a check-in visit or a property review' },
+  { method: 'POST', path: '/staff/upload', auth: 'staff', perMinute: 120, what: 'Photos for a turnover, a check-in visit or a property review' },
   { method: 'GET', path: '/staff/file/:id', auth: 'staff', perMinute: 300, what: 'A stored staff file (guest ID, turnover photo), or a property photo with ?of=photo, after the database allows it' }
 ];

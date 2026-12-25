@@ -80,8 +80,14 @@ test('webhooks: a recorded SES notice sent again later is refused', () => {
 
 test('uploads: every customer upload counts against the customer\'s hourly limit (fails closed)', () => {
   assert.match(read('src/server/files.ts'), /rate_check', \{ p_key: `upload:\$\{customerId\}`[^\n]*\.catch\(\(\) => false\)/);
-  const routes = files('src/app/api', /route\.ts$/).filter((f) => !f.startsWith('src/app/api/staff/') && /saveUpload\(/.test(read(f)));
-  assert.ok(routes.length >= 5);
+  // the shared upload module counts for every sender it is told is a customer, and is the only other place that stores one
+  assert.match(read('src/server/uploads.ts'), /saveUpload\(o\.file, o\.prefix, o\.pdf, who\.customer \? who\.id : undefined/);
+  assert.equal(read('src/server/uploads.ts').match(/saveUpload\(/g)!.length, 1);
+  const outside = files('src/app/api', /route\.ts$/).filter((f) => !f.startsWith('src/app/api/staff/'));
+  for (const f of outside.filter((x) => /photoRoute\(/.test(read(x)))) assert.match(read(f), /photoRoute\(\{ who: currentGuest, customer: true,/, f);
+  for (const f of ['src/server/uploads.ts', 'src/server/mobile/account.ts', 'src/server/mobile/listings.ts']) assert.doesNotMatch(read(f), /customer: false/, f);
+  assert.ok(outside.filter((f) => /saveUpload\(|photoRoute\(/.test(read(f))).length >= 5);
+  const routes = outside.filter((f) => /saveUpload\(/.test(read(f)));
   for (const f of routes) assert.equal(read(f).match(/saveUpload\(/g)!.length, read(f).match(/saveUpload\([^;]*?, g\.id(?:, true)?\)/g)?.length ?? 0, f);
 });
 

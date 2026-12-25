@@ -4,6 +4,8 @@ import { DbRefusal, rpc } from '@/lib/db/repo';
 import { foldEmail, linkToken, MOBILE_API_VERSION, MOBILE_MIN_BUILD, readNotify } from '@/features/mobile/contract';
 import { clientIp, env, origin, rateIp } from './env';
 import { queueMail } from './mail';
+import { uploadKey } from '@almash/kit/uploads/server';
+import { UploadLater, UploadProblem } from './files';
 
 // The native app's API (/api/m/v1, contract in src/features/mobile/contract.ts). Every answer is JSON and no-store.
 // The person always comes from the bearer session; a customer id in a body or a query is never read.
@@ -81,7 +83,11 @@ export const handleMobile = makeDispatch({
   who: async (req) => (await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local')) ?? 'unknown',
   rateOk: (key, perMinute) => rpc<boolean>('rate_check', { p_key: key, p_max: perMinute, p_window: '1 minute' }).catch(() => false),
   ip: (req) => clientIp(req.headers),
-  onError: (e) => {
+  onError: (e, req) => {
+    if (e instanceof UploadLater) return fail('refused', e.message, 503);
+    if (e instanceof UploadProblem) return fail('refused', e.message, 422);
+    // the app's upload queue tries again by itself when the database could not answer, and shows a refusal of a rule
+    if (e instanceof DbRefusal && e.later && uploadKey(req.headers)) return fail('refused', e.message, 503);
     if (e instanceof SyntaxError || e instanceof RangeError) return fail('bad_request', 'That request could not be read.', 400);
     if (e instanceof DbRefusal) return fail('refused', e.message, 422);
     return null;

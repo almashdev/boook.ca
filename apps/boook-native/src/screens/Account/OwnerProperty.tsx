@@ -8,8 +8,8 @@ import { space } from '../../theme';
 import type { PropertyForm, PropertyView } from '../../api-account';
 import { DateField } from '../Flows/parts';
 import { account } from './store';
-import { addFile, type Picked } from './media';
-import { PhotoPicker } from './StayParts';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { MB, own as ownGroup, uploads } from '../../uploads';
 import { GuideEditor, MonthView } from './OwnerTools';
 import { KV, Section, useAction, useMsg, useNav } from './common';
 import { OWNER_WORDS, checkDates, checkOffline, checkPrices, day, money, propertyEditable, propertyForm, propertyPayload } from './logic';
@@ -43,7 +43,7 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
   const [spot, setSpot] = useState<'top' | 'details' | 'photos' | 'stay' | 'offline'>('top'); const at = (x: typeof spot) => (m && spot === x ? note : null);
   const from = (x: typeof spot) => { const run: typeof act = (...a) => { setSpot(x); return act(...a); }; return { run, bad: (text: string) => { setSpot(x); setM({ kind: 'bad', text }); } }; };
   const top = from('top'), details = from('details'), photos = from('photos'), stay = from('stay'), offline = from('offline');
-  const [files, setFiles] = useState<Picked[]>([]); const [editing, setEditing] = useState<string | null>(null); const [own, setOwn] = useState({ check_in: '', check_out: '', guests: '1', reason: '' }); const [off, setOff] = useState({ from: '', to: '', reason: '' });
+  const [editing, setEditing] = useState<string | null>(null); const [own, setOwn] = useState({ check_in: '', check_out: '', guests: '1', reason: '' }); const [off, setOff] = useState({ from: '', to: '', reason: '' });
   const load = useCallback(async () => { const r = await account.property(id); if (r.ok) { setV(r.data); setErr(null); setF((x) => x ?? propertyForm(r.data.property)); } else setErr(r.error); }, [id]);
   useFresh(load);
   if (!v || !f) return <Screen>{back ? <Button title="Back" kind="quiet" onPress={back} /> : null}{err ? <Card><Note kind="bad">{err}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={6} />}</Screen>;
@@ -53,11 +53,6 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
   async function save() {
     const pr = checkPrices(f!.owner_min, f!.owner_max); if (!pr.ok) return details.bad(pr.error);
     await details.run(() => account.saveProperty(id, propertyPayload(p, f!)), 'Saved.', refresh);
-  }
-  async function addPhotos() {
-    if (!files.length) return photos.bad('Choose at least one photo.');
-    const form = new FormData(); files.slice(0, 20).forEach((x) => addFile(form, 'photos', x));
-    const r = await photos.run(() => account.propertyPhotos(id, form), 'Saved.', refresh); if (r.ok) setFiles([]);
   }
   return (
     <Screen>
@@ -109,7 +104,7 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
               {editing === ph.id ? EDITS.map(([op, label]) => <Button key={op} kind="quiet" title={label} busy={busy} onPress={() => photos.run(() => account.photoEdit(id, ph.id, op), 'Saved.', refresh)} />) : null}
             </View>
           </View>))}
-        <PhotoPicker files={files} setFiles={setFiles} label="Add photos" /><Button kind="accent" title="Upload the photos" busy={busy} onPress={addPhotos} />{at('photos')}
+        <MultiPhoto box={uploads} group={ownGroup('account', `place:${id}`)} sender="place" args={{ listing: id }} label="Add photos" hint="They are saved as they arrive. You can carry on with the rest." maxMb={MB} alone />{at('photos')}
       </Section>
       {start === 'guide' ? null : <GuideEditor id={id} />}
       {p.status === 'live' ? <MonthView id={id} tick={v} /> : null}

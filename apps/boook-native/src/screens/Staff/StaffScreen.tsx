@@ -7,6 +7,7 @@ import type { Act, Block, Doc } from '../../../../../src/server/mobile/staff/doc
 import { staffApi } from '../../api-staff';
 import { Badge, Button, Empty, Enter, Field, H1, Note, P, Sheet, Skeleton, Screen, PullActionsList, Columns } from '../../ui';
 import { space } from '../../theme';
+import { own, saveLater, uploads } from '../../uploads';
 import { BlockView, type Run } from './StaffBlocks';
 import { bodyFor, matches, rowsFor, type Values } from './logic';
 
@@ -40,9 +41,15 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
 
   const run: Run = useMemo(() => ({
     open,
-    refresh: () => { load(); }, upload: staffApi.upload, picture: staffApi.fileSource,
+    refresh: load, picture: staffApi.fileSource,
     act: async (a: Act, v: Values) => {
-      const b = bodyFor(a, v);
+      const b = bodyFor(a, v), what = a.do === 'checkin_complete' ? 'checkin' : a.do === 'turnover_done' ? 'turnover' : null, group = own('staff', `${what}:${String(b.p.id)}`), here = uploads.group(group).length;
+      // photos still on their way: the finish waits for them behind the person, who goes on to the next one
+      // too few photos, or a checklist line open: the server says so now
+      if (what && uploads.unsent(group) && b.p._open !== true && here >= Number(b.p._short ?? 0)) {
+        if (!saveLater(group, 'act', { body: b, label: what === 'checkin' ? 'The check-in visit' : 'The turnover', href: path })) return uploads.words.signIn;
+        open(`/staff/${what}s`); return null;
+      }
       const r = await staffApi.act(b.do, b.p);
       if (r.ok) {
         if (r.data.call_url) { setNotice('The call opens on the shared line.'); openOutside(r.data.call_url); }
@@ -53,7 +60,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
       if (r.step_up) { setStepUp(true); return r.error; }
       return r.error;
     }
-  }), [open, load, onAuth]);
+  }), [open, load, onAuth, path]);
 
   if (!doc) return <Screen>{err ? <><Note kind="bad">{err.text}</Note><Button title="Try again" onPress={load} /></> : <Skeleton lines={6} />}</Screen>;
   const blocks = q ? filterBlocks(doc.blocks, q) : doc.blocks;

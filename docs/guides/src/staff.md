@@ -209,7 +209,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 
 1. A stay of 28 nights or more gets a check-in about every 30 days. The guest is asked, never required and never charged, to pick a time on their stay page.
 2. **Check-ins** lists what is booked, overdue and waiting for a time. Open one to see the address and the time; after a call you can set the time with **Save the time**.
-3. At the place: add the photos (at least four) with **Add photos**, answer every checklist line Yes or No, and press **The visit is done**. A No or damage opens a repair To do for Operations.
+3. At the place: add the photos (at least four, several at once) with **Choose photos**, answer every checklist line Yes or No, and press **The visit is done**. You can go on while the photos are sent: the visit is saved when the last one is in. A No or damage opens a repair To do for Operations.
 4. Not needed this month? Write why and press **Skip this visit**.
 
 ## Statements, payouts and expenses (Finance) {#statements}
@@ -276,7 +276,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 > blurb: Charges after a stay, what evidence each needs, the guest's answer and the PDF for a card dispute.
 
 1. A charge gathers its evidence by itself: the stay timeline, the cleaner checklist, the crew's photos from the turnover before the stay (how the place was left for the guest), the guest's arrival photos, and the photos after the stay.
-2. Each kind says what it needs. A party or extra guests needs an upload (a neighbour's photo, a building notice); add it with **Add evidence**. **Take the charge** stays off until nothing is missing.
+2. Each kind says what it needs. A party or extra guests needs an upload (a neighbour's photo, a building notice); add it, or several at once, with **Add evidence**. **Take the charge** stays off until nothing is missing.
 3. The guest is told at once, by email and text, with the evidence, and has 3 days to answer. Finance decides after the answer, or after the 3 days.
 4. The deposit hold pays first. What it cannot cover becomes a claim to send to the guest.
 5. **Dispute kit (PDF)** has everything about one charge with each file's fingerprint: send it when a guest disputes the charge with their card.

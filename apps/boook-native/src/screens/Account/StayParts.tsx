@@ -1,31 +1,20 @@
 import { clock } from '../../words';
-import { useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Text, View } from 'react-native';
 import { Button, Card, Field, H2, P, Photo, useTheme } from '../../ui';
 import { space } from '../../theme';
 import type { StayCharge, StayFull, StayMore, CheckinVisits } from '../../api-account';
 import { account } from './store';
-import { addFile, pickPhotos, shareFile, type Picked } from './media';
+import { shareFile } from './media';
+import * as Crypto from 'expo-crypto';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { useUploads } from '@almash/kit/uploads';
+import { uploads as box, MB, nextGroup, own, saveLater } from '../../uploads';
 import { Chips, KV, Section, Stars, Toggle, useAction, useMsg, useNav } from './common';
 import { CLAIM_WORDS, EVIDENCE_WORDS, ISSUE_KINDS, answerWords, checkChargeAnswer, checkClaimAnswer, checkIssue, checkPhone, checkReview, dayClock, isPhoto, money, plural, tipAmount } from './logic';
 
 type Reload = () => unknown;
 const Said = ({ node }: { node: React.ReactNode }) => <>{node}</>;
-
-/** Photos chosen on the phone: a thumbnail strip, with the buttons to take or choose more. */
-export function PhotoPicker({ files, setFiles, many = true, label = 'Add photos' }: { files: Picked[]; setFiles: (f: Picked[]) => void; many?: boolean; label?: string }) {
-  const [err, setErr] = useState<string | null>(null);
-  async function add(camera: boolean) { const r = await pickPhotos({ camera, many }); if (!r.ok) return setErr(r.error); setErr(null); setFiles(many ? [...files, ...r.files].slice(0, 20) : r.files.slice(0, 1)); }
-  return (
-    <View style={{ gap: space.s }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{files.map((f, i) => <Image key={i} source={{ uri: f.uri }} accessibilityLabel={`Photo ${i + 1}`} alt={`Photo ${i + 1}`} style={{ width: 72, height: 72, borderRadius: 0 }} />)}</View>
-      {err ? <P>{err}</P> : null}
-      <Button kind="quiet" title={`${label}: take a photo`} onPress={() => add(true)} /><Button kind="quiet" title={`${label}: choose from my library`} onPress={() => add(false)} />
-      {files.length ? <Button kind="quiet" title="Clear" onPress={() => setFiles([])} /> : null}
-    </View>
-  );
-}
-const form = (kv: Record<string, string>, files: Array<[string, Picked]>) => { const f = new FormData(); for (const [k, v] of Object.entries(kv)) f.append(k, v); for (const [k, p] of files) addFile(f, k, p); return f; };
 
 export function CheckinDetails({ s }: { s: StayFull }) {
   const [m, , note] = useMsg();
@@ -58,18 +47,22 @@ export function MonthlyCheckin({ ci, number, reload }: { ci: CheckinVisits; numb
   );
 }
 
-export function PhotoId({ s, reload }: { s: StayFull; reload: Reload }) {
-  const [front, setFront] = useState<Picked[]>([]); const [back, setBack] = useState<Picked[]>([]); const [msg, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg);
-  const ops = s.ops;
+export function PhotoId({ s }: { s: StayFull; reload: Reload }) {
+  const [msg, setMsg, note] = useMsg(); useUploads(box);
+  const ops = s.ops, group = own('account', `id:${s.number}`), waits = box.finishes.some((f) => f.group === group && f.state !== 'refused' && !box.lost(f));
   if (!ops || !ops.id_required || ops.id_status === 'approved') return null;
   if (ops.id_status === 'submitted') return <Section title="Your photo ID"><P>We have your ID and check it shortly. The address and how to get in open here once it is approved.</P></Section>;
+  function send() {
+    if (!box.group(group).length) return setMsg({ kind: 'bad', text: 'Add a photo of the front of your ID.' });
+    return setMsg(saveLater(group, 'id', { a: { number: s.number }, label: 'Your photo ID', href: `/account/stays/${s.number}` }) ? null : { kind: 'bad', text: box.words.signIn });
+  }
   return (
     <Section title="Your photo ID">
       <P quiet>Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</P>
       {ops.id_status === 'rejected' && ops.id_reason ? <P>{`We could not accept the last one: ${ops.id_reason}`}</P> : null}
-      <H2>Front</H2><PhotoPicker files={front} setFiles={setFront} many={false} label="Front" /><H2>Back (if it has one)</H2><PhotoPicker files={back} setFiles={setBack} many={false} label="Back" />
+      <MultiPhoto box={box} group={group} sender="id" args={{ number: s.number }} label="Front, and the back if it has one" hint="It is sent straight to us and is not kept on this phone." max={2} maxMb={MB} keep={false} />
       {msg ? note : null}
-      <Button title="Send my ID" busy={busy} onPress={() => (front[0] ? run(() => account.guestId(s.number, form({}, [['front', front[0]!], ...(back[0] ? [['back', back[0]] as [string, Picked]] : [])])), 'We have your ID and check it shortly.', reload) : setMsg({ kind: 'bad', text: 'Add a photo of the front of your ID.' }))} />
+      {waits ? <P>We are sending your ID. You can carry on: keep the app open until it is in.</P> : <Button title="Send my ID" onPress={send} />}
     </Section>
   );
 }
@@ -90,13 +83,20 @@ export function Arriving({ s, more, reload }: { s: StayFull; more: StayMore; rel
 }
 
 export function Problems({ s, more, reload }: { s: StayFull; more: StayMore; reload: Reload }) {
-  const [cat, setCat] = useState(''); const [body, setBody] = useState(''); const [urgent, setUrgent] = useState(false); const [arrival, setArrival] = useState(false); const [files, setFiles] = useState<Picked[]>([]);
+  const [cat, setCat] = useState(''); const [body, setBody] = useState(''); const [urgent, setUrgent] = useState(false); const [arrival, setArrival] = useState(false);
+  useUploads(box); const group = nextGroup(own('account', `issue:${s.number}`)), key = useRef('');
   const [msg, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg);
   if (!more.can_report && more.issues.length === 0) return null;
   async function send() {
     const v = checkIssue(cat, body); if (!v.ok) return setMsg({ kind: 'bad', text: v.error });
-    const r = await run(() => account.issue(s.number, form({ category: cat, body, ...(urgent ? { urgent: 'on' } : {}), ...(arrival ? { on_arrival: 'on' } : {}) }, files.map((f) => ['photos', f] as [string, Picked]))), 'We have your report. A person on our team answers here and by email.', reload);
-    if (r.ok) { setBody(''); setFiles([]); setCat(''); setUrgent(false); setArrival(false); }
+    const f = new FormData(), photos = box.group(group).length; key.current ||= Crypto.randomUUID();
+    for (const [k, x] of Object.entries({ category: cat, body, ...(urgent ? { urgent: 'on' } : {}), ...(arrival ? { on_arrival: 'on' } : {}) })) f.append(k, x);
+    // the words go at once; the photos follow by themselves and join the report
+    const r = await run(() => account.issue(s.number, f, key.current), `We have your report. A person on our team answers here and by email.${photos ? ' Your photos follow by themselves.' : ''}`, reload);
+    if (r.ok || r.code !== 'offline') key.current = '';
+    if (!r.ok) return;
+    if (photos && r.data.id) saveLater(group, 'issue', { a: { number: s.number, issue: r.data.id }, label: 'The photos of your report', href: `/account/stays/${s.number}` });
+    setBody(''); setCat(''); setUrgent(false); setArrival(false);
   }
   return (
     <Section title="Report a problem">
@@ -107,7 +107,7 @@ export function Problems({ s, more, reload }: { s: StayFull; more: StayMore; rel
       {more.can_report ? <>
         <P>What is it about</P><Chips label="What it is about" value={cat} options={ISSUE_KINDS} onChange={setCat} />
         <Field label="What is wrong" value={body} onChangeText={setBody} multiline maxLength={2000} />
-        <PhotoPicker files={files} setFiles={setFiles} label="Photos (up to 6, optional)" />
+        <MultiPhoto box={box} group={group} sender="issue" args={{ number: s.number }} label="Photos (up to 6, optional)" max={6} maxMb={MB} />
         <Toggle label="It was like this when I arrived" value={arrival} onChange={setArrival} /><Toggle label="It is urgent: I cannot stay like this" value={urgent} onChange={setUrgent} />
         <P quiet>Someone is hurt or there is a fire or a gas smell? Call 911 first, then tell us.</P>{msg ? note : null}
         <Button title="Send the report" busy={busy} onPress={send} /></> : null}
@@ -131,14 +131,12 @@ export function Messages({ s, more, reload }: { s: StayFull; more: StayMore; rel
   );
 }
 
-export function ArrivalPhotos({ s, reload }: { s: StayFull; reload: Reload }) {
-  const [files, setFiles] = useState<Picked[]>([]); const [msg, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg);
+export function ArrivalPhotos({ s }: { s: StayFull; reload: Reload }) {
   const ops = s.ops; if (!ops || (!ops.can_add_checkin && !ops.checkin_photos)) return null;
   return (
     <Section title="Photos on arrival">
       <P quiet>{`Take a few photos as you arrive. If anything is already broken or dirty, they show it was not you. ${ops.checkin_photos > 0 ? `You added ${ops.checkin_photos}.` : ''}`}</P>
-      {ops.can_add_checkin ? <><PhotoPicker files={files} setFiles={setFiles} label="Photos (up to 6 at a time)" />{msg ? note : null}
-        <Button title="Save the photos" busy={busy} onPress={async () => { if (!files.length) return setMsg({ kind: 'bad', text: 'Choose at least one photo.' }); const r = await run(() => account.arrivalPhotos(s.number, form({}, files.slice(0, 6).map((f) => ['photos', f] as [string, Picked]))), 'Thank you, your photos are saved with the stay.', reload); if (r.ok) setFiles([]); }} /></> : null}
+      {ops.can_add_checkin ? <MultiPhoto box={box} group={own('account', `arrival:${s.number}`)} sender="arrival" args={{ number: s.number }} label="Add photos" hint="Each one is saved with your stay as it arrives. You can carry on." already={ops.checkin_photos} max={30} maxMb={MB} alone /> : null}
     </Section>
   );
 }
@@ -156,8 +154,21 @@ function Evidence({ e }: { e: StayCharge['evidence'][number] }) {
     </View>
   );
 }
+/** Photos of a charge, many at once, with one label. */
+function ChargePhotos({ charge, stay }: { charge: string; stay: string }) {
+  const [label, setLabel] = useState(''); const [msg, setMsg, note] = useMsg(); useUploads(box);
+  const group = nextGroup(own('account', `charge:${charge}`)), many = box.group(group).length > 1;
+  return (<>
+    <MultiPhoto box={box} group={group} sender="charge" args={{ charge }} label="Photos" max={20} maxMb={MB} />
+    <Field label={many ? 'What they show' : 'What it shows'} value={label} onChangeText={setLabel} maxLength={200} />{msg ? note : null}
+    <Button kind="quiet" title="Add to the charge" onPress={() => {
+      if (!box.group(group).length) return setMsg({ kind: 'bad', text: 'Choose a photo first.' });
+      if (!saveLater(group, 'charge', { a: { charge, label }, label: `Evidence for ${charge}`, href: `/account/stays/${stay}` })) return setMsg({ kind: 'bad', text: box.words.signIn });
+      setLabel(''); return setMsg({ kind: 'ok', text: 'Thank you. It joins the charge as soon as it has arrived. You can carry on.' }); }} />
+  </>);
+}
 export function Charges({ s, reload }: { s: StayFull; reload: Reload }) {
-  const [answer, setAnswer] = useState(''); const [label, setLabel] = useState(''); const [files, setFiles] = useState<Picked[]>([]); const [msg, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg);
+  const [answer, setAnswer] = useState(''); const [msg, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg);
   const charges = s.ops?.charges ?? []; if (!charges.length) return null;
   async function send(charge: string, agree: boolean) {
     const v = checkChargeAnswer(agree, answer); if (!v.ok) return setMsg({ kind: 'bad', text: v.error });
@@ -174,8 +185,7 @@ export function Charges({ s, reload }: { s: StayFull; reload: Reload }) {
             <Field label="Why (needed if you do not agree)" value={answer} onChangeText={setAnswer} multiline maxLength={2000} />
             <Button title="I agree" kind="quiet" busy={busy} onPress={() => send(c.number, true)} /><Button title="I do not agree" busy={busy} onPress={() => send(c.number, false)} /></> : null}
           {c.status === 'proposed' ? <>
-            <H2>Add your own photo or document</H2><PhotoPicker files={files} setFiles={setFiles} many={false} label="Photo" /><Field label="What it shows" value={label} onChangeText={setLabel} maxLength={200} />
-            <Button kind="quiet" title="Add it" busy={busy} onPress={async () => { if (!files[0]) return setMsg({ kind: 'bad', text: 'Choose a photo or a document.' }); const r = await run(() => account.chargeUpload(form({ charge: c.number, label }, [['file', files[0]!]])), 'Added to the charge.', reload); if (r.ok) { setFiles([]); setLabel(''); } }} /></> : null}
+            <H2>Add your own photos</H2><ChargePhotos charge={c.number} stay={s.number} /></> : null}
         </Card>))}
       {msg ? note : null}
     </Section>

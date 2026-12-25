@@ -1,29 +1,25 @@
-import { DbRefusal, rpc } from '@/lib/db/repo';
-import { removeFiles, saveUpload, UploadProblem, type Saved } from '@/server/files';
 import { currentGuest } from '@/server/guest';
+import { removeFiles, saveUpload, type Saved } from '@/server/files';
+import { addIssue, filesOf, NOT_FOUND, queuedIssue, replies, STAY } from '@/server/uploads';
 
 export const dynamic = 'force-dynamic';
 // A problem reported during a stay, with up to 6 photos. The database decides how urgent it is, tells Guest support
-// (an alert and a To do), the guest (a notice) and, for a problem with the place, its owner.
-const KINDS = new Set(['access', 'cleanliness', 'appliance', 'plumbing', 'heating_cooling', 'wifi', 'noise', 'safety', 'damage', 'other']);
+// (an alert and a To do), the guest (a notice) and, for a problem with the place, its owner. The words never wait for the photos
+// (0190): the page sends each photo by itself, then the report, then the photos of the report (`issue` and `files`).
 export async function POST(req: Request): Promise<Response> {
   const f = await req.formData().catch(() => null);
-  const number = typeof f?.get('number') === 'string' ? String(f!.get('number')) : '';
-  if (!/^BK-\d{4,9}$/.test(number)) return new Response('Not found', { status: 404 });
-  const back = `/account/stays/${number}`;
-  const go = (q: string) => new Response(null, { status: 303, headers: { location: `${back}?${q}#issues`, 'cache-control': 'no-store' } });
+  const number = String(f?.get('number') ?? '');
+  if (!f || !STAY.test(number)) return NOT_FOUND();
+  const r = replies(req, `/account/stays/${number}`, '#issues');
   const g = await currentGuest();
-  if (!g) return new Response(null, { status: 303, headers: { location: `/account/sign-in?next=${encodeURIComponent(back)}` } });
-  const category = String(f!.get('category') ?? '');
-  const files = f!.getAll('photos').filter((p): p is File => p instanceof File && p.size > 0).slice(0, 6);
+  if (!g) return r.signIn('/account/sign-in');
   const saved: Saved[] = [];
-  try {
-    for (const p of files) saved.push(await saveUpload(p, `issues/${number}`, false, g.id));
-    await rpc('account_issue_add', { p_session: g.session, p_number: number, p: { category: KINDS.has(category) ? category : '', body: String(f!.get('body') ?? ''), urgent: f!.get('urgent') === 'on', on_arrival: f!.get('on_arrival') === 'on', files: saved } });
-  } catch (e) {
-    await removeFiles(saved.map((s) => s.key));
-    if (e instanceof UploadProblem || e instanceof DbRefusal) return go(`error=${encodeURIComponent(e.message)}`);
-    throw e;
-  }
-  return go('reported=1');
+  return r.run('reported=1', async () => {
+    const queued = queuedIssue(g, number, f, r.key);
+    if (queued) return queued;
+    try {
+      for (const p of filesOf(f, 'photos', 6, null)) saved.push(await saveUpload(p, `issues/${number}`, false, g.id));
+      return await addIssue(g, number, f, saved);
+    } catch (e) { await removeFiles(saved.map((s) => s.key)); throw e; }
+  });
 }

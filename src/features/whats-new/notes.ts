@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-photos', date: '2026-12-25', summary: 'Pick many photos at once and carry on while they are sent.',
+    items: [
+      'Crew, Operations and Guest support: on a turnover or a check-in visit, Choose photos opens your camera roll and takes as many as you pick. Press the last button and go to the next job: it is saved when the last photo is in.',
+      'A line at the bottom of the screen says how many photos are on their way. If one needs you, it says so there.',
+      'Operations and Admins: photos of a property keep the order you picked them in.',
+      'Finance: evidence for a charge takes several photos or PDFs at once.',
+      'Guests and owners: the same for their ID, a problem, photos on arrival and their own listing. In the app this needs the next app update.'
+      ] },
   { release: 'p2026-12-25-seen', date: '2026-12-25', summary: 'A number goes away once the thing is opened.',
     items: [
       'Everyone: open an alert, or the page it is about, and it stops counting on your phone and on your computer.',
