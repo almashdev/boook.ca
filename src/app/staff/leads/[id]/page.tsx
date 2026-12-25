@@ -5,7 +5,7 @@ import { emailLead, leadAssign, leadCall, leadGiveBack, leadNote, leadOutcome, l
 import { phoneWords } from '@/lib/phone';
 import { door, requireStaff } from '@/server/session';
 import { AGAIN, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS } from '@almash/kit/leads';
-import { LEAD_FORM_NAMES, leadFrom } from '@/features/leads/words';
+import { LEAD_FORM_NAMES, leadDetail, leadFrom } from '@/features/leads/words';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
 
@@ -32,7 +32,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
     <div className="grid lg:grid-cols-2 gap-4">
       <Card title="The person">
         <dl className="text-sm divide-y divide-gray-100">{([['Email', l.email ?? ''], ['Phone', phoneWords(l.phone)], ['They are', words(l.role_hint)], ['City or market', l.market ?? ''], [l.source === 'unfinished_form' ? 'They were on' : 'Sent from', l.path ?? ''], ['Message', l.message ?? ''],
-          ...Object.entries(l.detail ?? {}).filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean').map(([k, v]) => [words(k), String(v)] as [string, string])] as Array<[string, string]>)
+          ...leadDetail(l.detail, words, when)] as Array<[string, string]>)
           .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600 first-letter:uppercase">{k}</dt><dd className="font-medium text-right whitespace-pre-line break-words max-w-[70%]">{v}</dd></div>)}</dl>
         {l.email && <div className="mt-3"><LeadEmailBox to={l.email} send={emailLead.bind(null, l.id)} /></div>}
         {l.typed.length > 0 && <div className="mt-4 text-sm" data-testid="typed"><h3 className="font-semibold mb-1">What they did on the site</h3><ul className="grid gap-1">{l.typed.map((t) => <li key={t.at + t.form}>{t.form === 'photo_box' ? 'Left a number to see the photos' : `${LEAD_FORM_NAMES[t.form] ?? t.form}: ${t.sent ? 'typed and sent' : 'typed, not sent'}`}{t.about ? <> on <a href={t.about} className="underline">{t.about}</a></> : ''}, {when(t.at)}{t.asked_at ? `; we emailed them once to finish it, ${when(t.asked_at)}` : ''}</li>)}</ul></div>}

@@ -48,12 +48,19 @@ const shorter = (s: string): string => {
 };
 /** The first words of a long place name, cut at a space or a dash, never inside a word. */
 const shortPlace = (name: string, n: number): string => { if (name.length <= n) return name; const at = Math.max(...[' ', '-', '\u2013'].map((x) => name.lastIndexOf(x, n))); return (at > 3 ? name.slice(0, at) : name.split(/[ \u2013-]/)[0]!).replace(/(?:[\s-]+(?:des|de|du|la|le|of|and))+$/i, '').replace(/[\s,'\u2013-]+$/, ''); };
+/** Canada's own short names, for a title with no room for the whole one: a Glenwood is in BC and in NL. */
+const PROVINCE: Record<string, string> = { 'Alberta': 'AB', 'British Columbia': 'BC', 'Manitoba': 'MB', 'New Brunswick': 'NB', 'Newfoundland and Labrador': 'NL', 'Northwest Territories': 'NT', 'Nova Scotia': 'NS', 'Nunavut': 'NU', 'Ontario': 'ON', 'Prince Edward Island': 'PE', 'Quebec': 'QC', 'Saskatchewan': 'SK', 'Yukon': 'YT' };
 export const titleOf = (full: string, place?: Place, after = 'What to Know Before You Book'): string => {
-  const whole = place ? [place.regionName && place.feature !== 'region' && place.feature !== 'country' ? `${full} in ${place.name}, ${place.regionName}` : '', `${full} in ${place.name}`] : [full];
-  for (const t of whole) if (t.length >= 20 && t.length <= 60) return t; // the brand is added only where it still fits (features/seo/meta.ts)
-  const core = full.length > 40 ? shorter(full) : full;
+  const fits = (t: string) => t.length >= 20 && t.length <= 60;
+  // two places of one province with the same name: the larger city nearby says which one
+  if (place?.near) for (const x of [full, shorter(full)]) for (const t of [`${x} in ${place.name} near ${place.near}`, `${x} near ${place.near}`]) if (fits(t)) return t;
+  const code = place && place.feature !== 'region' && place.feature !== 'country' ? PROVINCE[place.regionName] : undefined;
+  const at = (x: string) => (code ? [`${x} in ${place!.name}, ${place!.regionName}`, `${x} in ${place!.name}, ${code}`] : place ? [`${x} in ${place.name}`] : [x]);
+  const whole = at(full);
+  for (const t of whole) if (fits(t)) return t; // the brand is added only where it still fits (features/seo/meta.ts)
+  const core = place || full.length > 40 ? shorter(full) : full;
   if (!place) { const long = `${core}: ${after}`; return core.length >= 20 || long.length > 60 ? clip(core.length >= 20 ? core : long, 60).replace(/\.$/, '') : long; }
-  for (const t of [place.regionName && place.feature !== 'region' && place.feature !== 'country' ? `${core} in ${place.name}, ${place.regionName}` : '', `${core} in ${place.name}`]) if (t.length >= 20 && t.length <= 60) return t;
+  for (const t of [...at(core), `${core} in ${place.name}`, `${core} in ${place.name.replace(/^Saint(e?)-/, 'St$1-')}`]) if (fits(t)) return t;
   // the place gives way before the choice does: two pages of one place never end up with the same title
   const tail = ` in ${shortPlace(place.name, Math.max(12, Math.min(24, 56 - core.length)))}`, t = `${clip(core, 60 - tail.length).replace(/\.$/, '')}${tail}`;
   return t.length >= 20 ? t : `${t}: ${after}`;

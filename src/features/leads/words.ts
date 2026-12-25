@@ -14,3 +14,7 @@ export const leadFrom = (l: { source: string; form: string }): string => sourceW
 export interface PhoneBoxRules { photos: boolean; free: number; skip: boolean }
 /** The setting as the kit's rules. The box on the calendar stays off: BOOOK shows every open day. */
 export const boxRules = (r: PhoneBoxRules) => ({ photos: r.photos, dates: false, free: r.free, skip: r.skip });
+/** What a form kept beside the lead, as lines a person reads: a stored time in the portal's own words, no internal ids. */
+export const leadDetail = (detail: Record<string, unknown> | null | undefined, words: (s: string) => string, when: (iso: string) => string): Array<[string, string]> => Object.entries(detail ?? {})
+  .filter(([k, v]) => ['string', 'number', 'boolean'].includes(typeof v) && !/(^|_)id$/.test(k))
+  .map(([k, v]) => [words(k), typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:/.test(v) ? when(v) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : String(v)]);
