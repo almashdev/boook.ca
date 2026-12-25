@@ -90,6 +90,14 @@ select pg_temp.typed(22, '{"email": "old70@example.test"}'); select app.lead_fol
 update app.lead set created_at = now() - interval '200 days' where email = 'old70@example.test'; update app.lead_capture set typed_at = now() - interval '200 days' where email = 'old70@example.test'; select app.lead_follow();
 select test.eq('after half a year a lead nobody contacted is deleted with what was typed', (select count(*) from app.lead where email = 'old70@example.test') + (select count(*) from app.lead_capture where email = 'old70@example.test'), 0::bigint);
 
+-- the number left for the photos and then the form with the same number: one lead. Another number: both stay
+select app.lead_phone(jsonb_build_object('browser', pg_temp.b(30), 'kind', 'photos', 'phone', '+15550107030'));
+select app.capture('{"form": "contact", "name": "Fay", "email": "fay70@example.test", "phone": "+15550107030", "message": "Hello"}'::jsonb); select app.lead_form_done(jsonb_build_object('browser', pg_temp.b(30), 'form', 'contact'));
+select test.eq('one open lead for the box and the form', (select string_agg(source, ',') from app.lead where phone = '+15550107030' and status = 'new'), 'contact_form');
+select app.lead_phone(jsonb_build_object('browser', pg_temp.b(31), 'kind', 'photos', 'phone', '+15550107031'));
+select app.lead_form_done(jsonb_build_object('browser', pg_temp.b(31), 'form', 'supply_request'));
+select test.eq('a form that does not name the number leaves it to call', (select status || '|' || (follow_up_at is not null) from app.lead where phone = '+15550107031'), 'new|true');
+
 -- the phone box
 create temp table p70 as select app.lead_phone(jsonb_build_object('browser', pg_temp.b(11), 'kind', 'photos', 'phone', '+15550107011', 'about', '/book/x', 'visitor', 'v70', 'offers', true)) as r;
 select test.eq('a number is a lead at once', (select l.source || '|' || l.form || '|' || l.path from app.lead l where l.id = (select (r ->> 'id')::uuid from p70)), 'phone_box|photo_box|/book/x');

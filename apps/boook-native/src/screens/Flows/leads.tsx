@@ -29,8 +29,8 @@ export function captureTyped(form: string, values: { name?: string; email?: stri
   if (!reachable(c) || last.get(form) === key) return;
   last.set(form, key); queue({ op: 'typed', form, about, ...c });
 }
-/** The form went through: nobody follows up on it. */
-export function captureSent(form: string): void { last.delete(form); queue({ op: 'sent', form }); }
+/** The form went through: nobody follows up on it. What was typed stays known, so a field that is left afterwards is not saved again. */
+export function captureSent(form: string): void { queue({ op: 'sent', form }); }
 
 async function passed(): Promise<boolean> {
   if (skipped || (await getToken())) return true;
