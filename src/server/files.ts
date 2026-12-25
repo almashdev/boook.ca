@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { imageSniff, isPdf } from '@almash/kit/security';
+import { idPhotoProblem, imageSniff, isPdf, type SharpLike } from '@almash/kit/security';
 import { putChecked, s3Store, safeKey, type Store } from '@almash/kit/storage';
 import { rpc } from '@/lib/db/repo';
 import { env, isProduction } from './env';
@@ -60,6 +60,9 @@ export async function saveUpload(file: File, prefix: string, allowPdf = false, c
   }
   const type = forPublic && (img.jpg || img.png) ? 'image/jpeg' : img.jpg ? 'image/jpeg' : img.png ? 'image/png' : allowPdf && isPdf(body) ? 'application/pdf' : null;
   if (!type) throw new UploadProblem(allowPdf ? 'Use a photo (JPG or PNG) or a PDF.' : 'Use a photo (JPG or PNG).');
+  // a photo ID nobody can read is asked for again at once, with the reason; the next one goes to the team
+  const why = customerId && type !== 'application/pdf' && prefix.startsWith('guest-id/') ? await idPhotoProblem((await import('sharp')).default as unknown as SharpLike, body, `${customerId} ${prefix}`, 'photo') : null;
+  if (why) throw new UploadProblem(why);
   const key = safeKey(`${prefix}/${name}.${type === 'image/png' ? 'png' : type === 'application/pdf' ? 'pdf' : 'jpg'}`);
   const r = await putChecked(s, key, body, type);
   if (!r.ok) throw new UploadProblem(r.message);

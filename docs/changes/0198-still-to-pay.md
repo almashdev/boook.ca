@@ -1,4 +1,4 @@
-# 0197: what the guest owes (REQ-112)
+# 0198: what the guest owes (REQ-112)
 
 - `app.account_owed`: every open amount of a guest in one list: the first payment of a signed stay, what a change or added nights left, and each damage claim sent. Only their own.
 - `app.account_claim_pay`: a damage claim is paid by card. The amount is the database's, one payment is open at a time, and a paid claim closes by itself (`app.claim_paid`). A payment for a claim closed meanwhile becomes a refund To do.
@@ -18,6 +18,6 @@ First day after the release: signed stays that were never paid and are over leav
 
 Backward compatible: the site before this one works on this schema. The new columns have defaults, and new keys in answers are extra.
 
-`0198_learn_content` loads the words of the guides that changed with it.
+`0199_learn_content` loads the words of the guides that changed with it.
 
-Test: db/tests/76_still_to_pay.sql, db/upgrade/before-0197.sql with after.sql, src/lib/owed.test.ts, tests/smoke/run.ts (still to pay). Schema marker 0198.
+Test: db/tests/76_still_to_pay.sql, db/upgrade/before-0198.sql with after.sql, src/lib/owed.test.ts, tests/smoke/run.ts (still to pay). Schema marker 0199.
