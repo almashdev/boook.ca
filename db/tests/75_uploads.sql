@@ -1,4 +1,4 @@
--- 0190: photos sent behind the person. The kit's own rules of a key, then this site's: another account never reaches a file, a save
+-- 0192: photos sent behind the person. The kit's own rules of a key, then this site's: another account never reaches a file, a save
 -- never counts without its photos, a file no save used goes, and photos of a place keep the order they were picked in.
 \ir ../../node_modules/@almash/kit/src/sql/tests/46_uploads.sql
 set timezone to 'America/Toronto';

@@ -5,7 +5,7 @@ import { CHARGE, filesOf, NOT_FOUND, queuedCharge, replies, STAY } from '@/serve
 
 export const dynamic = 'force-dynamic';
 // The guest answers a charge after the stay (agree, or say why not), or adds their own photos and documents to it: each file by
-// itself, then the files with one label (0190). A plain form sends one file with its label.
+// itself, then the files with one label (0192). A plain form sends one file with its label.
 export async function POST(req: Request): Promise<Response> {
   const f = await req.formData().catch(() => null);
   const number = String(f?.get('number') ?? ''), charge = String(f?.get('charge') ?? '');

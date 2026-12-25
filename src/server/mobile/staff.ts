@@ -160,7 +160,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (!r.ok) return fail('bad_request', r.error, 400);
     const params: Record<string, unknown> = { ...r.p, via: 'app' };
     if (key === 'todo_snooze') params.until = new Date(Date.now() + 86_400_000).toISOString();
-    // a visit or a turnover finished while its photos were on their way: the app's queue may send it more than once (0190)
+    // a visit or a turnover finished while its photos were on their way: the app's queue may send it more than once (0192)
     const res = await once(s.id, 'finish', key === 'checkin_complete' || key === 'turnover_done' ? uploadKey(req.headers) : null, async () => (await door<Record<string, unknown> | null>(s, spec.call, spec.name, params)) ?? {});
     let go = spec.after ? await after(spec.after, res, r.p) : undefined;
     if (key === 'booking_create') go = `/staff/requests/${String(res.booking_id)}`;

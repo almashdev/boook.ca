@@ -6,7 +6,7 @@ import { filesOf, NOT_FOUND, queuedId, replies, STAY } from '@/server/uploads';
 export const dynamic = 'force-dynamic';
 // The guest's photo ID for a stay: the front, and the back when it has one. Stored privately; staff are alerted (the
 // database raises it) and check it in the portal; the check-in details open once it is approved. Earlier files of a refused ID are
-// deleted at once. The page sends each side by itself, then the sides together (`files`, 0190); one no save used goes after a day.
+// deleted at once. The page sends each side by itself, then the sides together (`files`, 0192); one no save used goes after a day.
 export async function POST(req: Request): Promise<Response> {
   const f = await req.formData().catch(() => null);
   const number = String(f?.get('number') ?? '');

@@ -1,4 +1,4 @@
--- 0190 Photos are sent behind the person, many at once (almash REQ-112).
+-- 0192 Photos are sent behind the person, many at once (almash REQ-112).
 -- From here to the next numbered part: @almash/kit sql/uploads.sql.tmpl.
 -- Uploads sent in the background (kit uploads): what was already stored for a key the device made, so a retry stores nothing
 -- twice. After platform. One table behind the server role; storeOnce in @almash/kit/uploads/server calls the functions.
@@ -174,4 +174,4 @@ revoke all on function app.upload_known(text), app.upload_taken(text, jsonb), ap
   app.listing_photo_put(uuid, jsonb, uuid, uuid) from public, anon, authenticated;
 grant execute on function app.upload_known(text), app.upload_taken(text, jsonb), app.uploads_sweep(text), app.account_file_ok(text, text, text), app.account_issue_photos(text, uuid, jsonb) to service_role;
 
-update app.schema_marker set version = 190, applied_at = now();
+update app.schema_marker set version = 192, applied_at = now();

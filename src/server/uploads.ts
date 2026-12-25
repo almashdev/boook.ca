@@ -5,7 +5,7 @@ import { DbRefusal, rpc } from '@/lib/db/repo';
 import { removeFiles, saveUpload, UploadLater, UploadProblem, type Saved } from './files';
 import type { Guest } from './guest';
 
-// Files a phone or a browser sends behind the person (kit uploads, 0190): one request a file, with a key made on the device.
+// Files a phone or a browser sends behind the person (kit uploads, 0192): one request a file, with a key made on the device.
 // The same key gives the first answer again and stores nothing twice. A plain form and an older app send no key: as before.
 export interface Sender { /** the account's id, from the session */ id: string; /** a guest or an owner: their hourly limit counts */ customer: boolean }
 interface One { place: string; key: string | null; file: File; prefix: string; pdf?: boolean; forPublic?: boolean }

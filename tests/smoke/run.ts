@@ -593,7 +593,7 @@ async function main() {
     const map = j.data?.blocks.find((b) => b.t === 'livemap');
     check(`${role}: the app's Visitors ${sees ? 'has the live map' : 'is the list only'}`, r.status === 200 && (sees ? Array.isArray(map?.data?.pins) : !map), `${r.status} ${JSON.stringify(j).slice(0, 200)}`);
   }
-  // ---- photos sent behind the person (REQ-112, 0190): one key stores one file, and nobody uses the file of someone else
+  // ---- photos sent behind the person (REQ-112, 0192): one key stores one file, and nobody uses the file of someone else
   { const send = (path: string, fields: Record<string, string>, key: string, o: { cookie?: string; bearer?: string; file?: string } = {}) => {
       const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.append(k, v);
       if (o.file) f.append(o.file, new Blob([jpg], { type: 'image/jpeg' }), 'p.jpg');

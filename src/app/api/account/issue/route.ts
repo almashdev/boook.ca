@@ -5,7 +5,7 @@ import { addIssue, filesOf, NOT_FOUND, queuedIssue, replies, STAY } from '@/serv
 export const dynamic = 'force-dynamic';
 // A problem reported during a stay, with up to 6 photos. The database decides how urgent it is, tells Guest support
 // (an alert and a To do), the guest (a notice) and, for a problem with the place, its owner. The words never wait for the photos
-// (0190): the page sends each photo by itself, then the report, then the photos of the report (`issue` and `files`).
+// (0192): the page sends each photo by itself, then the report, then the photos of the report (`issue` and `files`).
 export async function POST(req: Request): Promise<Response> {
   const f = await req.formData().catch(() => null);
   const number = String(f?.get('number') ?? '');

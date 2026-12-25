@@ -130,7 +130,7 @@ export async function invites(): Promise<void> {
 }
 /** The files of dropped photos leave the store, and those no save ever used. */
 export async function purgePhotos(): Promise<void> {
-  await rpc('uploads_sweep', { p_owner: null });   // files sent for a save that never came (0190)
+  await rpc('uploads_sweep', { p_owner: null });   // files sent for a save that never came (0192)
   const keys = await rpc<string[]>('supply_files_gone', { p_done: [] });
   if (keys.length) { await removeFiles(keys); await rpc('supply_files_gone', { p_done: keys }); }
 }
