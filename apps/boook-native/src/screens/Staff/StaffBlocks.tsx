@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 import type { Act, Badge as B, Block, Field, Item } from '../../../../../src/server/mobile/staff/doc.ts';
 import type { Answer } from '../../api';
@@ -11,14 +11,17 @@ import { nice } from '../../words';
 import { shareFile } from '../Account/media';
 import { CELL, firstError, goTarget, initialValues, isUpload, type UploadKind, type Values } from './logic';
 import { pickPhotos, photosAvailable } from './photos';
+import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
+import { useUploads } from '@almash/kit/uploads';
+import { MB, own, uploads as box } from '../../uploads';
 import { LiveMap } from '@almash/kit/native-app/LiveMap';
 import { siteOrigin } from '../../session';
 
-export type Run = { open: (path: string) => void; act: (a: Act, v: Values) => Promise<string | null>; refresh: () => void;
+export type Run = { open: (path: string) => void; act: (a: Act, v: Values) => Promise<string | null>; refresh: () => unknown;
   /** A person left a field of a form (public pages only), and the page the photos are of. */ left?: (a: Act, v: Values) => void; about?: string } & Files;
 type Picture = { uri: string; headers?: Record<string, string> };
-/** Where photos go and come from: the staff API, or the account's own for a person's listing. */
-export type Files = { upload: (kind: UploadKind, id: string, files: Array<{ uri: string; name: string; type: string }>, damage?: boolean) => Promise<Answer<{ added: number }>>; picture: (id: string, base: FileBase) => Promise<Picture> };
+/** Where pictures come from: the staff API, or the account's own for a person's listing. `claimDoc` sends the one photo of a claim's document. */
+export type Files = { claimDoc?: (id: string, file: { uri: string; name: string; type: string }) => Promise<Answer<{ added: number }>>; picture: (id: string, base: FileBase) => Promise<Picture> };
 type FileBase = Extract<Block, { t: 'files' }>['base'];
 const kind = (t?: string) => (t === 'warn' ? 'warn' : t === 'gold' ? 'accent' : t === 'dark' ? 'ok' : 'accent') as 'warn' | 'accent' | 'ok';
 
@@ -62,6 +65,29 @@ function Range({ f, values, set }: { f: Field; values: Values; set: (x: Values) 
   );
 }
 
+/**
+ * Photos of a turnover, a check-in visit, a property or a person's own listing: many at once, and the person goes on while they
+ * are sent. Those of a visit are on it as they arrive, and its finish waits for them (StaffScreen).
+ */
+function Photos({ kind, id, label, run }: { kind: Exclude<UploadKind, 'claim'>; id: string; label: string; run: Run }) {
+  useUploads(box);
+  const visit = kind === 'turnover' || kind === 'checkin', group = own(kind === 'supply' ? 'account' : 'staff', `${kind}:${id}`);
+  const [damage, setDamage] = useState(false), asked = useRef('');
+  useEffect(() => {
+    if (!visit) return;
+    // all in: the page shows them, and they leave the picker
+    const jobs = box.group(group), done = jobs.filter((j) => j.state === 'done'), now = done.map((j) => j.id).join();
+    if (!now || now === asked.current || jobs.some((j) => j.state === 'waiting' || j.state === 'sending')) return;
+    asked.current = now; Promise.resolve(run.refresh()).then(() => { for (const j of done) box.remove(j.id); });
+  });
+  return (
+    <View style={{ gap: space.s }}>
+      {kind === 'turnover' ? <FieldInput f={{ name: 'damage', label: 'The next photos show damage', kind: 'switch' }} v={damage} set={(x) => setDamage(x === true)} /> : null}
+      <MultiPhoto box={box} group={group} sender={kind} args={{ id, ...(damage ? { kind: 'damage_photo' } : {}) }} label={label} max={visit ? 60 : 20} maxMb={MB} alone={!visit} />
+    </View>
+  );
+}
+
 type FormProps = { fields: Field[]; act: Act; run: Run; onDone?: () => void; hint?: string };
 /** A form starts again when the saved values change (after a save), and keeps what is typed when the page only refreshes. */
 const FormBody = (p: FormProps) => <FormFields key={JSON.stringify(p.fields.map((f) => [f.name, f.value]))} {...p} />;
@@ -69,7 +95,7 @@ const FormBody = (p: FormProps) => <FormFields key={JSON.stringify(p.fields.map(
 function FormFields({ fields, act, run, onDone, hint }: FormProps) {
   const [values, setValues] = useState<Values>(() => initialValues(fields));
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
-  const [picked, setPicked] = useState(0);
+  const [picked, setPicked] = useState(false);
   const up = isUpload(act);
   async function send() {
     const bad = up ? null : firstError(fields, values);
@@ -82,23 +108,22 @@ function FormFields({ fields, act, run, onDone, hint }: FormProps) {
     if (e) setErr(e); else { setValues(initialValues(fields)); onDone?.(); }
   }
   async function photos(camera: boolean) {
-    if (!up) return;
+    if (up !== 'claim') return;
     const files = await pickPhotos(camera);
     if (files === null) return setErr('Photos need the camera on this phone. Update BOOOK to the newest build and try again.');
     if (!files.length) return;
     setBusy(true); setErr(null);
-    const r = await run.upload(up, String(act.p?.id ?? ''), files, values.damage === true);
+    const r = await run.claimDoc?.(String(act.p?.id ?? ''), files[0]!);
     setBusy(false);
-    if (r.ok) { setPicked((n) => n + r.data.added); run.refresh(); } else setErr(r.error);
+    if (!r || !r.ok) setErr(r?.error ?? 'That did not go through. Please try again.'); else { setPicked(true); run.refresh(); }
   }
   return (
     <View style={{ gap: space.m }}>
       {hint ? <P quiet>{hint}</P> : null}
-      {up ? (<View style={{ gap: space.s }}>
-        <Button title="Take photos" onPress={() => photos(true)} busy={busy} disabled={!photosAvailable()} />
+      {up && up !== 'claim' ? <Photos kind={up} id={String(act.p?.id ?? '')} label={fields[0]?.label ?? act.label} run={run} /> : up ? (<View style={{ gap: space.s }}>
+        <Button title="Take a photo" onPress={() => photos(true)} busy={busy} disabled={!photosAvailable()} />
         <Button title="Choose from your photos" kind="quiet" onPress={() => photos(false)} busy={busy} disabled={!photosAvailable()} />
-        {act.do === 'upload:turnover' ? <FieldInput f={{ name: 'damage', label: 'These show damage', kind: 'switch' }} v={values.damage} set={(x) => setValues({ ...values, damage: x })} /> : null}
-        {picked ? <Note kind="ok">{`${picked} photo${picked === 1 ? '' : 's'} added.`}</Note> : null}
+        {picked ? <Note kind="ok">The photo is in.</Note> : null}
         {!photosAvailable() ? <Note kind="warn">Photos need the camera on this phone. Update BOOOK to the newest build.</Note> : null}
       </View>) : fields.map((f) => f.kind === 'range' ? <Range key={f.name} f={f} values={values} set={(x) => setValues({ ...values, ...x })} /> : <FieldInput key={f.name} f={f} v={values[f.name]} set={(x) => setValues({ ...values, [f.name]: x })} onLeft={run.left ? () => run.left!(act, values) : undefined} />)}
       {err ? <Note kind="bad">{err}</Note> : null}

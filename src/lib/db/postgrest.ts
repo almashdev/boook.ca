@@ -13,12 +13,14 @@ export class DbRefusal extends Error {
   readonly code: string;
   /** true when the message was written for the person and may be shown */
   readonly shown: boolean;
+  /** true when the same request can go through later (no connection, a busy database, a rate limit); false when a rule said no */
+  readonly later: boolean;
   /** set for a role refusal: Next keeps it, so the portal's error panel says "not for you" instead of "it broke" */
   readonly digest?: string;
   constructor(message: string, code: string) {
     const shown = SHOWN.has(code);
     super(shown ? datesInWords(message) : GENERIC); // a day in a refusal is written "Jan 6, 2027", never 2027-01-06
-    this.name = 'DbRefusal'; this.code = code; this.shown = shown;
+    this.name = 'DbRefusal'; this.code = code; this.shown = shown; this.later = code === 'P0429' || (!shown && !/^(22|23|P0)/.test(code));
     if (code === '42501') this.digest = REFUSED_DIGEST;
   }
 }

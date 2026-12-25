@@ -1,12 +1,14 @@
 import 'server-only';
-import { DbRefusal, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import { claimWords, type ClaimMail } from '@almash/kit/claim';
 import { claimSteps, claimView, mailLater, saveClaimDoc } from '../claim';
 import { visitorRate, visitorWithin } from '../visitor';
 import type { MyBusiness, MyRequest } from '@/features/supply/account';
 import { fileStore, UploadProblem } from '../files';
-import { addPhotos, answerAsk, businessPage, nearBusiness, saveItem, uuid } from '../supply';
+import { answerAsk, businessPage, nearBusiness, saveItem, uuid } from '../supply';
 import { origin } from '../env';
+import { uploadKey } from '@almash/kit/uploads/server';
+import { addOnce, picked } from '../uploads';
 import { body, fail, json, type Handler } from './kit';
 import { businessDoc, claimDoc, claimKeyDoc, claimStartDoc, claimStepsDoc, editDoc, mineDoc, newDoc, postDoc, type Claim } from './listings-doc';
 
@@ -90,8 +92,11 @@ export const HANDLERS: Record<string, Handler> = {
     const form = await req.formData().catch(() => null), id = String(form?.get('id') ?? '');
     const photos = ((form?.getAll('photos') ?? []) as unknown[]).filter((x): x is File => x instanceof File && x.size > 0).slice(0, 20);
     if (!UUID.test(id) || !photos.length) return fail('bad_request', 'Choose or take at least one photo.', 400);
-    try { return json({ ok: true, data: { added: await addPhotos({ id: me!.id, session: session! }, id, photos) } }); }
-    catch (e) { if (e instanceof UploadProblem || e instanceof DbRefusal) return fail('refused', e.message, 422); throw e; }
+    const key = uploadKey(req.headers);
+    let last: Record<string, unknown> = {};
+    for (const file of key ? photos.slice(0, 1) : photos) last = await addOnce({ id: me!.id, customer: true }, { place: 'supply-photo', key, file, prefix: `supply/${id}`, forPublic: true },
+      (saved) => rpc('supply_photo_add', { p_session: session, p: { item_id: id, ...saved, picked: picked(form!) } }));
+    return json({ ok: true, data: { added: key ? 1 : photos.length, id: last.id } });
   },
   'GET /listings/photo/:id': async ({ id, session }) => {
     const f = id && UUID.test(id) ? await rpc<{ key: string; content_type: string } | null>('supply_photo_get', { p_id: id, p_session: session }) : null;

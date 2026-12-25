@@ -36,8 +36,8 @@ sort: 3
 1. Open the job. Read **Getting in**: the address, the access code and how to get in.
 2. Press **Start the turnover** once the guests have left. It checks the stay out if nobody has yet.
 3. Work through the checklist: press **Done** on each line as you finish it (**Undo** if you made a mistake).
-4. Take photos of every room as you leave it and press **Add photos**.
-5. Found damage or something missing? Tick the damage box, add a damage photo and say what and where.
+4. Take photos of every room as you leave it, then press **Choose photos** and pick them all at once, or press **Take a photo** for one at a time.
+5. Found damage or something missing? Switch on **The next photos show damage**, add them, and say what and where.
 6. Four lines check for a charge: keys returned, no smoke smell, no sign of a party or extra guests, normal cleaning was enough. If one is not right, press **A problem**, write what you found and **Save the problem**, then take a photo of it. Finance gets the charge with your checklist and photos as the evidence.
 7. Press **The place is ready** when everything is done. The guest may then thank you with a tip; it is added to your pay.
 
@@ -47,8 +47,9 @@ sort: 3
 > blurb: A short visit on a long stay, about once a month.
 
 1. Open **Check-ins** and the visit for today. The address and the time are at the top.
-2. Add at least four photos with **Add photos**, answer every checklist line Yes or No, and press **The visit is done**.
-3. Not needed this month? Write why and press **Skip this visit**.
+2. Add at least four photos with **Choose photos**, answer every checklist line Yes or No, and press **The visit is done**.
+3. You do not wait for the photos. Press the last button and go to the next job: a line at the bottom says how many are on their way, and the job is saved when the last one is in. If that line says something is not saved, open it there.
+4. Not needed this month? Write why and press **Skip this visit**.
 
 ## Report a repair {#repair}
 > blurb: Something broken? Send it to Operations from the job.

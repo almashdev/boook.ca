@@ -16,9 +16,11 @@ import { fileStore, removeFiles, saveUpload, UploadProblem } from '../files';
 import { investorDeps, investorFeedItems } from '../investor';
 import { payoutRefresh, payoutSetupUrl } from '../owners';
 import { startTip } from '../tips';
-import type { Handler } from './kit';
+import { uploadKey } from '@almash/kit/uploads/server';
+import { addOnce, filesOf, picked, queuedCharge, queuedId, queuedIssue } from '../uploads';
+import { fail, json, type Handler } from './kit';
 import { buildHandlers, type Deps } from './account/handlers.ts';
-import { Problem } from './account/pure.ts';
+import { CHARGE, Problem, STAY, UUID } from './account/pure.ts';
 
 // Native API handlers for the account slice, keyed 'METHOD /path' like the routes in src/features/mobile/routes/account.ts.
 // The logic is in ./account/handlers.ts (tested with a fake database); this file only connects it to the real one.
@@ -92,4 +94,29 @@ const deps: Deps = {
     end: async (session) => { await inv.call('sign_out', { session: await sha256Hex(session) }).catch(() => undefined); }
   }
 };
-export const HANDLERS: Record<string, Handler> = buildHandlers(deps);
+const HANDLERS_FORM = buildHandlers(deps);
+
+// The app's upload queue (0192) sends one file a request with a key of its own, and each save with one too: the same contract and
+// the same functions as the site's routes. An app build without the queue sends no key and is answered as before.
+const MAX_ONE = 14_000_000;
+const queued = (route: string, of: RegExp, run: (me: { id: string; session: string }, of: string, f: FormData, key: string) => Promise<Record<string, unknown>> | null, field?: string): Handler => async (c) => {
+  const key = uploadKey(c.req.headers);
+  if (!key) return HANDLERS_FORM[route]!(c);
+  if (Number(c.req.headers.get('content-length') ?? '0') > MAX_ONE) throw new UploadProblem('This file is too big. The most is 12 MB.');
+  const f = await c.req.formData().catch(() => { throw new SyntaxError('form'); }), id = field ? String(f.get(field) ?? '') : c.id ?? '';
+  if (!of.test(id)) return fail('not_found', 'We could not find that.', 404);
+  return json({ ok: true, data: (await run({ id: c.me!.id, session: c.session! }, id, f, key)) ?? {} });
+};
+const photo = (place: string, prefix: string, fn: 'account_checkin_photo' | 'owner_photo_add', p: (id: string, f: FormData) => Record<string, unknown>) => (me: { id: string; session: string }, id: string, f: FormData, key: string) => {
+  const file = filesOf(f, 'photos', 1, key)[0];
+  if (!file) throw new UploadProblem('Choose at least one photo.');
+  return addOnce({ id: me.id, customer: true }, { place, key, file, prefix: `${prefix}/${id}` }, (saved) => rpc(fn, { p_session: me.session, p: { ...p(id, f), ...saved } }));
+};
+export const HANDLERS: Record<string, Handler> = {
+  ...HANDLERS_FORM,
+  'POST /stays/:id/issue': queued('POST /stays/:id/issue', STAY, queuedIssue),
+  'POST /stays/:id/guest-id': queued('POST /stays/:id/guest-id', STAY, queuedId),
+  'POST /charges/upload': queued('POST /charges/upload', CHARGE, queuedCharge, 'charge'),
+  'POST /stays/:id/arrival-photos': queued('POST /stays/:id/arrival-photos', STAY, photo('arrival-photo', 'checkin', 'account_checkin_photo', (number) => ({ number }))),
+  'POST /owner/properties/:id/photos': queued('POST /owner/properties/:id/photos', UUID, photo('listing-photo', 'listings', 'owner_photo_add', (listing_id, f) => ({ listing_id, picked: picked(f) })))
+};

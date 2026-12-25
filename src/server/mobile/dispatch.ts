@@ -14,7 +14,7 @@ export interface DispatchDeps {
   rateOk: (key: string, perMinute: number) => Promise<boolean>;
   ip: (req: Request) => string | null;
   /** Maps a thrown error to a response, or null to rethrow. */
-  onError: (e: unknown) => Response | null;
+  onError: (e: unknown, req: Request) => Response | null;
 }
 const H = { 'cache-control': 'no-store', 'x-boook-mobile-api': String(MOBILE_API_VERSION) };
 const fail = (code: string, error: string, status: number) => Response.json({ ok: false, code, error }, { status, headers: H });
@@ -35,6 +35,6 @@ export function makeDispatch(d: DispatchDeps) {
     const who = (me?.id as string | undefined) ?? (await d.who(req));
     if (!(await d.rateOk(`m:${routeKey(m.route)}:${who}`, m.route.perMinute))) return fail('rate', 'Too many requests. Wait a moment.', 429);
     try { return await d.handlers[routeKey(m.route)]!({ req, url, id: m.id, me, session: me ? session : null, ip: d.ip(req) }); }
-    catch (e) { const r = d.onError(e); if (r) return r; throw e; }
+    catch (e) { const r = d.onError(e, req); if (r) return r; throw e; }
   };
 }

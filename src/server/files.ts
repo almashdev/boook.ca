@@ -33,6 +33,8 @@ export function fileStore(): Store | null {
 
 export const MAX_UPLOAD_BYTES = 12_000_000;
 export class UploadProblem extends Error {}
+/** Not now, but later it can go through: a queue on the device tries again by itself, a plain form shows the words. */
+export class UploadLater extends UploadProblem {}
 export interface Saved { key: string; content_type: string; bytes: number }
 
 /** Uploads one customer account may send an hour (security audit: a signed-in account cannot fill the store). */
@@ -41,12 +43,13 @@ export const CUSTOMER_UPLOADS_PER_HOUR = 60;
  * One uploaded file: size cap, type read from the bytes (JPG or PNG, and PDF where allowed), key made here. A customer's
  * upload names the customer (`forPublic`: made again as a plain JPG of at most 2400 pixels, so the place and phone that a camera
  * writes into the file never go public), and counts against their hourly limit on the shared limiter (fails closed).
+ * `name`: the file's own name when the device sent a key with it (uploads.ts), so a second try writes over the first.
  */
-export async function saveUpload(file: File, prefix: string, allowPdf = false, customerId?: string, forPublic = false): Promise<Saved> {
+export async function saveUpload(file: File, prefix: string, allowPdf = false, customerId?: string, forPublic = false, name: string = randomUUID()): Promise<Saved> {
   const s = fileStore();
-  if (!s) throw new UploadProblem('Uploads are not switched on yet. Please try again later.');
+  if (!s) throw new UploadLater('Uploads are not switched on yet. Please try again later.');
   if (customerId && !(await rpc<boolean>('rate_check', { p_key: `upload:${customerId}`, p_max: CUSTOMER_UPLOADS_PER_HOUR, p_window: '1 hour' }).catch(() => false)))
-    throw new UploadProblem('That is a lot of uploads in a short time. Please wait an hour and try again.');
+    throw new UploadLater('That is a lot of uploads in a short time. Please wait an hour and try again.');
   if (file.size === 0) throw new UploadProblem('The file is empty.');
   if (file.size > MAX_UPLOAD_BYTES) throw new UploadProblem('That file is too large. Use one under 12 MB.');
   let body = new Uint8Array(await file.arrayBuffer());
@@ -57,7 +60,7 @@ export async function saveUpload(file: File, prefix: string, allowPdf = false, c
   }
   const type = forPublic && (img.jpg || img.png) ? 'image/jpeg' : img.jpg ? 'image/jpeg' : img.png ? 'image/png' : allowPdf && isPdf(body) ? 'application/pdf' : null;
   if (!type) throw new UploadProblem(allowPdf ? 'Use a photo (JPG or PNG) or a PDF.' : 'Use a photo (JPG or PNG).');
-  const key = safeKey(`${prefix}/${randomUUID()}.${type === 'image/png' ? 'png' : type === 'application/pdf' ? 'pdf' : 'jpg'}`);
+  const key = safeKey(`${prefix}/${name}.${type === 'image/png' ? 'png' : type === 'application/pdf' ? 'pdf' : 'jpg'}`);
   const r = await putChecked(s, key, body, type);
   if (!r.ok) throw new UploadProblem(r.message);
   return { key, content_type: type, bytes: body.length };

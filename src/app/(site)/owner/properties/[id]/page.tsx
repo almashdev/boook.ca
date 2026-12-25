@@ -1,3 +1,4 @@
+import { Photos } from '@/features/uploads/parts';
 import { torontoToday } from '@/lib/toronto-day';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -92,7 +93,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
       </Box>
 
       <Box title="Photos" id="photos">
-        <p className="text-sm text-gray-700 mb-3">Real photos of this property only, at least {p.min_photos}. The cover photo is the first guests see: a bright main room or the outside works best. JPG or PNG, up to 12 MB each.</p>
+        <p className="text-sm text-gray-700 mb-3">Real photos of this property only, at least {p.min_photos}. The cover photo is the first guests see: a bright main room or the outside works best. Pick as many as you like at once: they are sent while you carry on.</p>
         {p.photos.length > 0 && <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">{p.photos.map((ph, i) => (
           <li key={ph.id} className="border border-gray-200 p-2 has-[details[open]]:col-span-2">
             <Image unoptimized width={320} height={240} src={`/api/photos/${ph.id}${ph.edit ? `?v=${ph.edit}` : ''}`} alt={`${p.title}, photo ${i + 1}${ph.cover ? ', the cover' : ''}`} className="aspect-[4/3] w-full object-cover" />
@@ -103,11 +104,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
               {ph.edit && <button name="action" value="undo" className="text-sm underline min-h-11 px-1">Undo edit</button>}</form>
             <PhotoEdit action="/api/owner/photo-edit" listingId={p.id} photoId={ph.id} />
           </li>))}</ul>}
-        <form action="/api/owner/photo" method="post" encType="multipart/form-data" className="flex flex-wrap items-end gap-3">
-          <input type="hidden" name="listing_id" value={p.id} />
-          <label className="text-sm font-medium">Add photos<input name="photos" type="file" accept="image/jpeg,image/png" multiple required className="block mt-1 w-full" /></label>
-          <button className={btn}>Upload photos</button>
-        </form>
+        <Photos queue="account" group={`place:${p.id}`} sender="place" args={{ listing_id: p.id }} label="Add photos" max={60} already={p.photos.length} />
       </Box>
 
       <Box title="House guide">

@@ -8,6 +8,7 @@ import { addNights } from '@/lib/quote-nudge';
 import { torontoToday } from '@/lib/toronto-day';
 import { rpc } from '@/lib/db/repo';
 import { daysBlock, daysFree, listingSaveMine, listingState, photoDropMine, sitePhotosOffMine } from '@/server/actions/supply';
+import { Photos } from '@/features/uploads/parts';
 import { requireGuest } from '@/server/guest';
 
 export const metadata = { title: 'Edit your listing', robots: { index: false, follow: false } };
@@ -32,7 +33,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
         <ul className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-3">{i.site_photos.map((p, n) => (<li key={p}>{/* eslint-disable-next-line @next/next/no-img-element -- loaded from the business's own website, never stored by us */}
           <img src={p} alt={`Photo ${n + 1} of your website`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" width={160} height={107} className="w-full aspect-[3/2] object-cover" /></li>))}</ul>
         <form action={sitePhotosOffMine}>{hid}<button className={plain}>Remove my website&apos;s photos</button></form></div>}
-      {i.photos.length < 20 && <form action="/api/account/listing-photo" method="post" encType="multipart/form-data" className="grid gap-3"><input type="hidden" name="item_id" value={i.id} /><label className="text-sm font-medium">Add photos (JPG or PNG, up to 12 MB each)<input type="file" name="photos" accept="image/jpeg,image/png" multiple required className={field} /></label><div><button className={plain}>Add these photos</button></div></form>}
+      {i.photos.length < 20 && <Photos queue="account" group={`listing:${i.id}`} sender="listing" args={{ item_id: i.id }} label="Add photos" max={20} already={i.photos.length} />}
     </section>
     <form id="details" action={listingSaveMine} className={`${box} grid gap-4 mb-6`}><h2 className="text-xl font-semibold">Details</h2>{hid}<ListingFields i={i} />{i.kind !== 'car' && <DetailFields i={i} />}<div><button className={gold}>Save</button></div></form>
     <section id="calendar" className={`${box} mb-6`}><h2 className="text-xl font-semibold mb-3">Days that are taken</h2>

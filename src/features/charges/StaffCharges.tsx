@@ -3,6 +3,7 @@ import { Badge, btn, btn2, Card, input, when, words } from '@/features/portal/ui
 import { dollars } from '@/lib/money';
 import { chargeAdd, chargeDecide, chargeNote } from '@/server/actions/staff';
 import { door, type Staff } from '@/server/session';
+import { EvidenceForm } from '@/features/uploads/parts';
 import { EVIDENCE, isPhoto, UNIT, type Charge, type ChargeType } from './types';
 
 // Charges after a stay for staff: each one with its number, evidence (automatic and added), what is still missing, the
@@ -28,12 +29,10 @@ export async function StaffCharges({ staff, bookingId, status, role, back }: { s
         </details>
         <div className="flex flex-wrap gap-3 mt-2 items-end">
           <a className={btn2} href={`/staff/requests/${bookingId}/charges/${c.id}/kit`}>Dispute kit (PDF)</a>
-          {c.status === 'proposed' && <form action="/api/staff/charge-evidence" method="post" encType="multipart/form-data" className="flex flex-wrap gap-2 items-end"><input type="hidden" name="charge_id" value={c.id} /><input type="hidden" name="back" value={back} />
-            <label className="text-sm">Add a photo or PDF<input name="file" type="file" accept="image/jpeg,image/png,application/pdf" required className="block" /></label>
-            <label className="text-sm">What it shows<input name="label" maxLength={200} className={input} /></label><button className={btn2}>Add evidence</button></form>}
           {c.status === 'proposed' && <form action={chargeNote} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="charge_id" value={c.id} /><input type="hidden" name="back" value={back} />
             <label className="text-sm">Or a note<input name="label" minLength={10} maxLength={200} className={input} /></label><button className={btn2}>Add the note</button></form>}
         </div>
+        {c.status === 'proposed' && <EvidenceForm queue="staff" charge={c.number} args={{ charge_id: c.id }} label="Add photos or PDFs" href={`${back}#charges`} look={{ field: input, button: btn2 }} button="Add evidence" />}
         {c.status === 'proposed' && finance && <div className="flex flex-wrap gap-3 mt-3 items-end">
           <form action={chargeDecide} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="charge_id" value={c.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="decision" value="capture" />
             <label className="text-sm">Amount{held ? ` (the hold of ${dollars(held, true)} pays first, the rest becomes a claim)` : ' (no open hold: all of it becomes a claim)'}<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" defaultValue={c.amount_cents ? (c.amount_cents / 100).toFixed(2) : ''} required className={input} /></label>

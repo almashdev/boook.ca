@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, setToken } from '../../session';
 import { Button, Field, P } from '../../ui';
+import { setSide } from '../../uploads';
 import { account } from './store';
 import { shareText } from './media';
 import { Page, Section, useAction, useMsg, useNav } from './common';
@@ -28,7 +29,7 @@ export function AccountProfile() {
       <Section title="Delete my account">
         <P quiet>This removes your name, email and phone from BOOOK. Signed agreements and payment records are kept as the law requires, without your contact details. It cannot be undone, and it is refused while a stay is in progress.</P>
         <Field label="Type the word delete to confirm" value={word} onChangeText={setWord} autoCapitalize="none" autoCorrect={false} />{n4}
-        <Button title="Delete my account" busy={a4.busy} onPress={() => { const v = checkDelete(word); if (!v.ok) return setM4({ kind: 'bad', text: v.error }); return a4.run(() => account.deleteAccount(word), 'Your account is deleted.', async () => { await setToken(null); ext.signOut(); }); }} /></Section>
+        <Button title="Delete my account" busy={a4.busy} onPress={() => { const v = checkDelete(word); if (!v.ok) return setM4({ kind: 'bad', text: v.error }); return a4.run(() => account.deleteAccount(word), 'Your account is deleted.', async () => { setSide('account', null); await setToken(null); ext.signOut(); }); }} /></Section>
     </Page>
   );
 }

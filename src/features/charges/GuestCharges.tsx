@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { dollars } from '@/lib/money';
 import { dayClock } from '@/lib/clock';
+import { EvidenceForm, Photos } from '@/features/uploads/parts';
 import { EVIDENCE, isPhoto, type Charge } from './types';
 
 // The guest's side of charges after a stay: each one with its evidence, the days to answer, the answer form, their own
@@ -26,9 +27,7 @@ export function GuestCharges({ number, charges, sp }: { number: string; charges:
       {c.status === 'proposed' && !c.answered_at && <form action="/api/account/charge" method="post" className="mt-3 grid gap-2"><input type="hidden" name="number" value={number} /><input type="hidden" name="charge" value={c.number} />
         <fieldset className="flex flex-wrap gap-4"><legend className="font-medium">Your answer</legend><label className="flex items-center gap-1"><input type="radio" name="agree" value="yes" required /> I agree</label><label className="flex items-center gap-1"><input type="radio" name="agree" value="no" /> I do not agree</label></fieldset>
         <label>Why (needed if you do not agree)<textarea name="answer" rows={3} maxLength={2000} className={field} /></label><div><button className={gold}>Send my answer</button></div></form>}
-      {c.status === 'proposed' && <form action="/api/account/charge" method="post" encType="multipart/form-data" className="mt-3 flex flex-wrap gap-2 items-end"><input type="hidden" name="number" value={number} /><input type="hidden" name="charge" value={c.number} />
-        <label>Add your own photo or document<input name="file" type="file" accept="image/jpeg,image/png,application/pdf" required className="block mt-1" /></label>
-        <label>What it shows<input name="label" maxLength={200} className={field} /></label><button className={btn}>Add it</button></form>}
+      {c.status === 'proposed' && <EvidenceForm queue="account" charge={c.number} args={{ number, charge: c.number }} label="Add your own photos or documents" href={`/account/stays/${number}#charges`} look={{ field, button: btn }} button="Add to the charge" />}
     </li>)}</ul></section>);
 }
 
@@ -37,8 +36,7 @@ export function ArrivalPhotos({ number, count, open, sp }: { number: string; cou
   return (<section id="arrival" className={box} aria-labelledby="arrival-h"><h2 id="arrival-h" className="text-xl font-bold mb-1">Photos on arrival</h2>
     <p className="text-sm text-gray-700">Take a few photos as you arrive. If anything is already broken or dirty, they show it was not you. {count > 0 ? `You added ${count}.` : ''}</p>
     {sp.photos && <p role="status" className="border-l-4 border-[#C9A84C] p-2 text-sm my-2">Thank you, your photos are saved with the stay.</p>}
-    {open && <form action="/api/account/arrival-photo" method="post" encType="multipart/form-data" className="mt-2 flex flex-wrap gap-2 items-end"><input type="hidden" name="number" value={number} />
-      <label className="text-sm">Photos (up to 6 at a time)<input name="photos" type="file" accept="image/jpeg,image/png" multiple required className="block mt-1" /></label><button className={btn}>Save the photos</button></form>}
+    {open && <div className="mt-3"><Photos queue="account" group={`arrival:${number}`} sender="arrival" args={{ number }} label="Add photos" max={30} already={count} /></div>}
   </section>);
 }
 

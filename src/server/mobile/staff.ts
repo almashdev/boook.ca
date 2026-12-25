@@ -7,7 +7,9 @@ import { requestHubCall } from '@almash/kit/comms';
 import { randomBytes } from 'node:crypto';
 import { env, origin } from '../env';
 import { liveMap, MAP_ROLES } from '../live-map';
-import { fileStore, saveUpload, removeFiles, UploadProblem, type Saved } from '../files';
+import { fileStore, UploadProblem } from '../files';
+import { uploadKey } from '@almash/kit/uploads/server';
+import { addOnce, once, picked } from '../uploads';
 import { alertSeen } from '../alert-seen';
 import { door } from '../session';
 import { learn } from '@/features/learn/server';
@@ -158,7 +160,8 @@ export const HANDLERS: Record<string, Handler> = {
     if (!r.ok) return fail('bad_request', r.error, 400);
     const params: Record<string, unknown> = { ...r.p, via: 'app' };
     if (key === 'todo_snooze') params.until = new Date(Date.now() + 86_400_000).toISOString();
-    const res = await door<Record<string, unknown>>(s, spec.call, spec.name, params);
+    // a visit or a turnover finished while its photos were on their way: the app's queue may send it more than once (0192)
+    const res = await once(s.id, 'finish', key === 'checkin_complete' || key === 'turnover_done' ? uploadKey(req.headers) : null, async () => (await door<Record<string, unknown> | null>(s, spec.call, spec.name, params)) ?? {});
     let go = spec.after ? await after(spec.after, res, r.p) : undefined;
     if (key === 'booking_create') go = `/staff/requests/${String(res.booking_id)}`;
     if (key === 'statement_build') go = `/staff/statements/${String(res.id)}`;
@@ -172,23 +175,13 @@ export const HANDLERS: Record<string, Handler> = {
     if (!UUID.test(id) || (kind !== 'turnover' && kind !== 'checkin' && kind !== 'listing')) return fail('bad_request', 'Choose or take at least one photo.', 400);
     const photos = (form!.getAll('photos') as unknown[]).filter((x): x is File => x instanceof File && x.size > 0).slice(0, kind === 'listing' ? 20 : 12);
     if (!photos.length) return fail('bad_request', 'Choose or take at least one photo.', 400);
-    const damage = form!.get('kind') === 'damage_photo';
-    let n = 0;
-    for (const f of photos) {
-      let saved: Saved | null = null;
-      try {
-        saved = await saveUpload(f, `${kind === 'turnover' ? 'turnovers' : kind === 'checkin' ? 'checkins' : 'listings'}/${id}`);
-        if (kind === 'turnover') await door(s, 'staff_do', 'turnover_file', { turnover_id: id, kind: damage ? 'damage_photo' : 'checkout_photo', ...saved });
-        else if (kind === 'checkin') await door(s, 'staff_do', 'checkin', { op: 'file', id, ...saved });
-        else await door(s, 'staff_do', 'photo_add', { listing_id: id, ...saved });
-        n++;
-      } catch (e) {
-        if (saved) await removeFiles([saved.key]);
-        if (e instanceof UploadProblem || e instanceof DbRefusal) return fail('refused', e.message, 422);
-        throw e;
-      }
-    }
-    return json({ ok: true, data: { added: n } });
+    const damage = form!.get('kind') === 'damage_photo', key = uploadKey(req.headers);
+    const o = { turnover: ['turnover-photo', 'turnovers'], checkin: ['checkin-photo', 'checkins'], listing: ['listing-photo', 'listings'] }[kind] as [string, string];
+    let last: Record<string, unknown> = {};
+    for (const file of key ? photos.slice(0, 1) : photos) last = await addOnce({ id: s.id, customer: false }, { place: o[0], key, file, prefix: `${o[1]}/${id}` }, (saved) => (
+      kind === 'turnover' ? door(s, 'staff_do', 'turnover_file', { turnover_id: id, kind: damage ? 'damage_photo' : 'checkout_photo', ...saved })
+        : kind === 'checkin' ? door(s, 'staff_do', 'checkin', { op: 'file', id, ...saved }) : door(s, 'staff_do', 'photo_add', { listing_id: id, ...saved, picked: picked(form!) })));
+    return json({ ok: true, data: { added: key ? 1 : photos.length, id: last.id } });
   },
   'GET /staff/file/:id': async ({ req, id }) => {
     const s = await need(req); if (!s) return AUTH();

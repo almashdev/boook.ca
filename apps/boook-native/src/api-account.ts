@@ -76,9 +76,9 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
   const g = createClient(base, build, 'x-boook-build', getToken, f as never);
   const inv = createClient(base, build, 'x-boook-build', getInvestor, f as never); // the investor's own Bearer token
   const anon = createClient(base, build, 'x-boook-build', async () => null, f as never);
-  async function upload<T>(path: string, form: FormData): Promise<Answer<T>> {
+  async function upload<T>(path: string, form: FormData, key: string): Promise<Answer<T>> {
     const token = await getToken();
-    const headers: Record<string, string> = { accept: 'application/json', 'x-boook-build': String(build) };
+    const headers: Record<string, string> = { accept: 'application/json', 'x-boook-build': String(build), 'idempotency-key': key };
     if (token) headers.authorization = `Bearer ${token}`;
     try {
       const r = await (f ?? (fetch as unknown as Fetch))(`${base}${path}`, { method: 'POST', headers, body: form });
@@ -114,12 +114,10 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
     claim: (n: string, id: string, accept: boolean, text?: string) => g.post<Ok>(`${stay(n)}/claim`, { id, accept, text }),
     review: (n: string, r: { rating: number; cleanliness?: number; accuracy?: number; communication?: number; location?: number; body?: string }) => g.post<{ google: string | null }>(`${stay(n)}/review`, r),
     chat: (n: string, body: string) => g.post<Ok>(`${stay(n)}/chat`, { body }),
-    issue: (n: string, form: FormData) => upload<Ok>(`${stay(n)}/issue`, form),
-    guestId: (n: string, form: FormData) => upload<Ok>(`${stay(n)}/guest-id`, form),
-    arrivalPhotos: (n: string, form: FormData) => upload<Ok>(`${stay(n)}/arrival-photos`, form),
+    /** The words of a report, once for its key; its photos follow by themselves (src/uploads.ts). */
+    issue: (n: string, form: FormData, key: string) => upload<{ id: string }>(`${stay(n)}/issue`, form, key),
     tip: (n: string, t: { pct?: number | null; amount?: string; note?: string }) => g.post<{ url: string }>(`${stay(n)}/tip`, t),
     answerCharge: (charge: string, agree: boolean, answer: string) => g.post<Ok>('/charges/answer', { charge, agree, answer }),
-    chargeUpload: (form: FormData) => upload<Ok>('/charges/upload', form),
     chargeKit: (charge: string) => g.get<File64>(`/charges/${seg(charge)}/kit`),
     evidence: (id: string) => g.get<File64>(`/evidence/${seg(id)}`),
     updates: () => g.get<Notice[]>('/updates'),
@@ -147,7 +145,6 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
     property: (id: string) => g.get<PropertyView>(prop(id)),
     saveProperty: (id: string, b: Partial<PropertyForm>) => g.post<Ok>(`${prop(id)}/save`, b),
     submitProperty: (id: string) => g.post<Ok>(`${prop(id)}/submit`, {}),
-    propertyPhotos: (id: string, form: FormData) => upload<Ok>(`${prop(id)}/photos`, form),
     photo: (id: string) => g.get<File64>(`/owner/photos/${seg(id)}`),
     photoChange: (id: string, photo_id: string, action: 'cover' | 'up' | 'down' | 'remove' | 'undo') => g.post<Ok>(`${prop(id)}/photo-change`, { photo_id, action }),
     photoEdit: (id: string, photo_id: string, op: string) => g.post<Ok>(`${prop(id)}/photo-edit`, { photo_id, op }),

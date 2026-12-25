@@ -3,6 +3,7 @@ import { dayClock } from '@/lib/clock';
 import { chatSend, claimAnswer, reviewSubmit, selfCheck } from '@/server/actions/guest';
 import { ArrivalPhotos, GuestCharges, TipBox, type Tip } from '@/features/charges/GuestCharges';
 import type { Charge } from '@/features/charges/types';
+import { IdForm, IssueForm } from '@/features/uploads/parts';
 import { Fold } from './Fold';
 
 // The parts of a guest's stay page for the stay itself and after it: the photo ID, arriving and leaving, problems,
@@ -43,10 +44,7 @@ export function StayExtras({ number, ops, more, sp, lastDay }: { number: string;
       {ops!.id_status === 'submitted' ? <p className="text-sm">We have your ID and check it shortly. The address and how to get in open here once it is approved.</p> : (<>
         <p className="text-sm text-gray-700 mb-3">Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</p>
         {ops!.id_status === 'rejected' && ops!.id_reason && <p role="alert" className="mb-3 border-l-4 border-red-600 bg-white p-3 text-sm">We could not accept the last one: {ops!.id_reason}</p>}
-        <form action="/api/account/guest-id" method="post" encType="multipart/form-data" className="grid md:grid-cols-3 gap-2 items-end"><input type="hidden" name="number" value={number} />
-          <label className="text-sm">Front<input name="front" type="file" accept="image/jpeg,image/png,application/pdf" required className={field} /></label>
-          <label className="text-sm">Back (if it has one)<input name="back" type="file" accept="image/jpeg,image/png,application/pdf" className={field} /></label>
-          <button className={btn}>Send my ID</button></form></>)}
+        <IdForm number={number} look={{ field, button: btn }} /></>)}
     </section>}
 
     {more.self_check && more.can_leave && lastDay && <section id="leave" className={`${box} scroll-mt-28`} aria-labelledby="leave-h"><h2 id="leave-h" className="text-xl font-bold mb-1">Leaving</h2><Leave number={number} lastDay /></section>}
@@ -96,14 +94,12 @@ export function StayTalk({ number, status, more, sp, lastDay }: { number: string
       {more.issues.length > 0 && <ul className="divide-y divide-gray-100 text-sm mb-4">{more.issues.map((i) => <li key={i.id} className="py-3">
         <p className="font-semibold">{i.label}{i.urgent ? ' (urgent)' : ''}: {i.status === 'resolved' ? 'fixed' : i.status === 'working' ? 'we are on it' : 'sent'}</p>
         <p className="text-gray-700 whitespace-pre-line">{i.body}</p>{i.reply && <p className="mt-1 border-l-2 border-[#C9A84C] pl-3">BOOOK: {i.reply}</p>}<p className="text-xs text-gray-500 mt-1">{dayClock(i.at)}</p></li>)}</ul>}
-      {more.can_report && <form action="/api/account/issue" method="post" encType="multipart/form-data" className="grid gap-2"><input type="hidden" name="number" value={number} />
+      {more.can_report && <IssueForm number={number} look={{ field, button: btn }}>
         <label className="text-sm">What is it about<select name="category" required className={field}><option value="">Pick one</option>{ISSUE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="text-sm">What is wrong<textarea name="body" required minLength={5} maxLength={2000} rows={3} className={field} /></label>
-        <label className="text-sm">Photos (up to 6, optional)<input name="photos" type="file" accept="image/jpeg,image/png" multiple className={field} /></label>
         <label className="text-sm flex items-center gap-2"><input type="checkbox" name="on_arrival" /> It was like this when I arrived</label>
         <label className="text-sm flex items-center gap-2"><input type="checkbox" name="urgent" /> It is urgent: I cannot stay like this</label>
-        <p className="text-xs text-gray-600">Someone is hurt or there is a fire or a gas smell? Call 911 first, then tell us.</p>
-        <div><button className={btn}>Send the report</button></div></form>}
+        <p className="text-xs text-gray-600">Someone is hurt or there is a fire or a gas smell? Call 911 first, then tell us.</p></IssueForm>}
     </Fold>}
 
     {['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed'].includes(status) && <Fold id="messages" title="Messages" hint="Write to our team about this stay" open={!!sp.sent || more.chat?.messages.at(-1)?.author === 'staff'}>
