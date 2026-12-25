@@ -16,7 +16,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
   const hid = <input type="hidden" name="id" value={i.id} />;
   return (<Frame>
     <p className="text-sm mb-2"><Link href="/account/listings" className="underline">Your listings</Link> / Edit</p>
-    <h1 className="text-3xl font-bold mb-1 [overflow-wrap:anywhere]">{i.title}</h1><p className="text-gray-700 mb-6">{statusWord(i.status, i.kind)}</p>
+    <h1 className="text-3xl font-bold mb-1 [overflow-wrap:anywhere]">{i.title}</h1><p className="text-gray-700 mb-6">{statusWord(i.status, i.kind, i.partner)}</p>
     {sp.ok && <SaidOnce text="Saved." params={['ok']} />}
     {sp.new && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">We have it. Add photos now: we check the listing and email you when it is {i.kind === 'car' ? 'with our car partner' : 'on the site'}.</p>}
     <Notes sp={sp} />

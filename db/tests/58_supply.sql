@@ -12,6 +12,8 @@ select test.eq('a doubtful place is not public', app.supply_page('doubt-place-hu
 select test.eq('the list counts the province', (app.supply_list('{"kind":"stay","region":"ON"}') ->> 'total')::integer, 3);
 select test.eq('and the town', (app.supply_list('{"kind":"stay","region":"BC","town":"tofino"}') ->> 'total')::integer, 1);
 select test.eq('near a point', (app.supply_list('{"kind":"stay","lat":60,"lng":-79.2}') ->> 'total')::integer, 0);
+select test.ok('the ones that say the same are nearest first', (select bool_and(d >= prev) from (select d, lag(d, 1, 0) over (order by n) prev from (select n, app.km_between(45.3, -79.2, b.lat::double precision, b.lng::double precision) d
+  from jsonb_array_elements(app.supply_list('{"kind":"stay","lat":45.3,"lng":-79.2}') -> 'items') with ordinality x (c, n) join app.supply_business b on b.slug = c ->> 'slug' where b.website is not null and b.offers = '{}') y) z));
 -- what its own site says
 select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@' || source_id || '.example.test', 'emailUrl', 'https://' || source_id || '.example.test/contact', 'noSolicit', source_id = 'elm', 'offers', '["wifi","pool","pets"]'::jsonb,
   'price', '{"cents":9900,"unit":"night","url":"https://x.example.test/rates"}'::jsonb)) from app.supply_business where source_id in ('pine', 'oak', 'elm', 'west')));
@@ -93,6 +95,19 @@ select test.eq('Sales publishes it', app.door(test.id('staff:Sela'), 'aal2', 'st
 select app.supply_item_save((select pine from s), '{"title":"2020 Sample Sedan","kind":"car","business":"Pat","town":"Huntsville","region":"ON","share_ok":true}');
 select test.ok('a posted car is on no public page, even published', (select app.door(test.id('staff:Sela'), 'aal2', 'staff_do', 'supply_item', jsonb_build_object('id', id, 'do', 'publish')) is not null from app.supply_item where kind = 'car')
   and app.supply_page('pat-huntsville') -> 'items' = '[]'::jsonb and app.supply_feed()::text not like '%Sample Sedan%' and app.supply_sitemap()::text not like '%/pat-%');
+-- a posted car goes to the partner once, and its owner reads how far it is
+select test.eq('a car Sales sent by hand is not sent again', app.supply_cars_due(), '[]'::jsonb);
+create temp table car as select (app.supply_item_save((select pine from s), '{"title":"2021 Sample Wagon","kind":"car","business":"Pat Two","town":"Huntsville","region":"ON","share_ok":true}') ->> 'id')::uuid id;
+select test.ok('it goes with its owner''s details and the time of the yes', (select jsonb_array_length(d) = 1 and d #>> '{0,id}' = (select id::text from car) and d #>> '{0,email}' = 'info@pine.example.test' and d #>> '{0,agreed_at}' is not null and d #>> '{0,state}' is null from app.supply_cars_due() d));
+select app.supply_car_answer((select id from car), null, 'title is needed');
+select test.ok('a refusal waits and stays with Sales', app.supply_cars_due() = '[]'::jsonb and exists (select 1 from app.todo where ref = 'supply-item:' || (select id from car) and done_at is null and detail like '%title is needed%'));
+select app.supply_item_save((select pine from s), jsonb_build_object('id', (select id from car), 'title', '2021 Sample Wagon, blue'));
+select test.eq('a change goes out at once', app.supply_cars_due() #>> '{0,title}', '2021 Sample Wagon, blue');
+select test.eq('taken: its owner is told once', app.supply_car_answer((select id from car), 'received') ->> 'published', 'true');
+select test.ok('and not sent twice, its To do is done', app.supply_cars_due() = '[]'::jsonb and app.supply_car_answer((select id from car), 'in_review') is null and not exists (select 1 from app.todo where ref = 'supply-item:' || (select id from car) and done_at is null));
+select test.ok('the owner reads the partner''s state', app.supply_mine((select pine from s))::text like '%"partner": "in_review"%');
+update app.supply_item set partner_next = now() where id = (select id from car);
+select test.eq('it is asked about later', app.supply_cars_due() #>> '{0,state}', 'in_review');
 -- requests: one calendar, no double booking
 create function pg_temp.ask(p_item uuid, p_from integer, p_to integer, p_mail text) returns uuid language sql as $$ select (app.supply_request_new(jsonb_build_object('item_id', p_item, 'from', current_date + p_from, 'to', current_date + p_to, 'name', 'Vera Visitor', 'email', p_mail, 'phone', '+15555550177', 'guests', 4), p_mail) ->> 'ask_id')::uuid $$;
 create temp table q as select pg_temp.ask((select id from it), 10, 11, 'vera@example.test') a, pg_temp.ask((select id from it), 11, 12, 'walt@example.test') b;

@@ -33,7 +33,7 @@ export function boardSections(page: Page): VizSection[] {
 }
 
 // One page of the SEO grid (REQ-071). Every sentence comes from the dimension tables and the place data; see src/lib/seo-grid.
-export function GridView({ page }: { page: Page }) {
+export function GridView({ page, children }: { page: Page; children?: React.ReactNode }) {
   const crumbs = page.trail.map(([name, href]) => [name, href ?? page.path] as [string, string]);
   return (
     <div className="min-h-dvh bg-white pt-24 pb-16">
@@ -43,6 +43,7 @@ export function GridView({ page }: { page: Page }) {
         <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{page.h1}</h1>
         <p className="text-lg text-gray-700 mb-8 max-w-3xl">{page.lead}</p>
         <p className="mb-10"><Link href={page.cta.href} className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">{page.cta.label}</Link></p>
+        {children}
         <PlaceBoard path={page.path} />
         <div className="mb-10"><VizBoard sections={boardSections(page)} /></div>
         <div className="mb-10"><VizFaq items={page.faqs} /></div>
@@ -53,7 +54,7 @@ export function GridView({ page }: { page: Page }) {
   );
 }
 
-/** A hub: a heading, an intro and groups of links. */
-export function HubView({ h1, intro, trail, groups }: { h1: string; intro: string; trail: Array<[string, string?]>; groups: Array<{ title: string; links: Array<{ href: string; label: string }> }> }) {
-  return <GridView page={{ path: '/', canonical: '/', title: h1, description: intro, h1, lead: intro, trail, sections: [], faqs: [], links: groups, cta: { label: 'Browse stays', href: '/book' }, facts: 0, credit: null }} />;
+/** A hub: a heading, an intro, what there is now (children) and groups of links. */
+export function HubView({ h1, intro, trail, groups, children }: { children?: React.ReactNode; h1: string; intro: string; trail: Array<[string, string?]>; groups: Array<{ title: string; links: Array<{ href: string; label: string }> }> }) {
+  return <GridView page={{ path: '/', canonical: '/', title: h1, description: intro, h1, lead: intro, trail, sections: [], faqs: [], links: groups, cta: { label: 'Browse stays', href: '/book' }, facts: 0, credit: null }}>{children}</GridView>;
 }

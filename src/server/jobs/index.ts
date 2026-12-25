@@ -13,7 +13,7 @@ import { dollars } from '@/lib/money';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
-import { chase, invites, purgePhotos, syncAjar } from '../supply';
+import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { runNotes } from '../notes';
 import { placeDeposits, stayMoments, syncFeeds } from '../stays';
 
@@ -110,5 +110,6 @@ export const JOBS: readonly Job[] = [
   { name: 'supply-chase', every: 5, run: () => chase() },
   { name: 'supply-invites', every: 5, run: () => invites() },
   { name: 'supply-photos', every: 30, run: () => purgePhotos() },
-  { name: 'supply-ajar', every: 30, run: () => syncAjar() }
+  { name: 'supply-ajar', every: 30, run: () => syncAjar() },
+  { name: 'supply-cars', every: 5, run: () => sendCars() }
 ];

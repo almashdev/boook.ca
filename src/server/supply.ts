@@ -1,7 +1,7 @@
 import 'server-only';
 import { readFeed } from '@almash/kit/supply';
 import { rpc } from '@/lib/db/repo';
-import type { Kind, PublicKind } from '@/features/supply/words';
+import { CAR_AGREE, CAR_STATES, type Kind, type PublicKind } from '@/features/supply/words';
 import { env, origin } from './env';
 import { removeFiles, saveUpload } from './files';
 import { queueMail, unsubscribeUrl } from './mail';
@@ -14,6 +14,8 @@ export interface PageItem extends Card { description: string | null; capacity: n
 export interface BusinessPage { id: string; slug: string; name: string; style: string; kinds: Kind[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; website: string | null; offers: string[]; about: string | null;
   claimed: boolean; rich: boolean; checked_at: string | null; updated_at: string; from_map: boolean; items: PageItem[] }
 
+/** The middle of the area most visitors look in. */
+export const NEAR = { lat: 43.7, lng: -79.4 };
 export const findList = (q: { kind: PublicKind; region?: string; town?: string; lat?: number; lng?: number; page?: number; size?: number }): Promise<Found> => cached(`supply:${JSON.stringify(q)}`, () => rpc<Found>('supply_list', { p: q }));
 export const findRegions = (kind: PublicKind): Promise<Array<{ region: string; n: number }>> => cached(`supply-regions:${kind}`, () => rpc('supply_places', { p_kind: kind, p_region: null }));
 export const findTowns = (kind: PublicKind, region: string): Promise<Array<{ slug: string; town: string; n: number }>> => cached(`supply-towns:${kind}:${region}`, () => rpc('supply_places', { p_kind: kind, p_region: region }));
@@ -115,6 +117,28 @@ export async function syncAjar(): Promise<void> {
   let items: Awaited<ReturnType<typeof readFeed>>;
   try { items = await readFeed('ajar', { base: env('AJAR_FEED_BASE') }); } catch (e) { if (e instanceof Error && / answered 404$/.test(e.message)) return; throw e; }   // 404: their side is not live yet
   await rpc('supply_ajar_sync', { p: items });
+}
+interface DueCar { id: string; state: string | null; title: string; note: string | null; town: string; name: string; email: string | null; phone: string | null; agreed_at: string }
+/** Cars people post here go to the car partner, which approves and rents them out (0122). Off until its key is set: Sales then sends each by hand. CARS_PARTNER_BASE is for tests only. */
+export async function sendCars(): Promise<void> {
+  const key = env('CARS_PARTNER_KEY');
+  if (!key) return;
+  const url = `${env('CARS_PARTNER_BASE') ?? 'https://carmacars.ca'}/api/channel/v1/cars`, headers = { authorization: `Bearer ${key}`, 'content-type': 'application/json' };
+  let failed = 0;
+  for (const c of await rpc<DueCar[]>('supply_cars_due', { p_limit: 10 })) {
+    let state: string | null = null, refused: string | null = null;
+    try {
+      const res = c.state ? await fetch(`${url}?ref=${c.id}`, { headers, signal: AbortSignal.timeout(15_000) })
+        : await fetch(url, { method: 'POST', headers, signal: AbortSignal.timeout(15_000), body: JSON.stringify({ ref: c.id, title: c.title, note: c.note, town: c.town, owner: { name: c.name, email: c.email, phone: c.phone }, agreed_text: CAR_AGREE, agreed_at: c.agreed_at }) });
+      const r = await res.json().catch(() => null) as { data?: { status?: unknown }; message?: unknown } | null;
+      if (res.ok && CAR_STATES.includes(r?.data?.status as string)) state = r!.data!.status as string;
+      else if (res.status === 400 && typeof r?.message === 'string') refused = r.message;
+      else failed++;
+    } catch { failed++; }
+    const sent = await rpc<Record<string, unknown> | null>('supply_car_answer', { p_id: c.id, p_state: state, p_refused: refused });
+    if (sent) await decidedMail(sent);
+  }
+  if (failed) throw new Error(`the car partner did not answer for ${failed} cars`);
 }
 export const priceOf = (dollarsText: string): number | null => { const n = Number(dollarsText.replace(/[$,\s]/g, '')); return dollarsText.trim() && Number.isFinite(n) ? Math.round(n * 100) : null; };
 

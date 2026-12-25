@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { box, field, Frame, gold, ListingFields, Notes, RegionOptions, type MyBusiness } from '@/features/supply/account';
+import { CAR_AGREE } from '@/features/supply/words';
 import { rpc } from '@/lib/db/repo';
 import { listingSaveMine } from '@/server/actions/supply';
 import { requireGuest } from '@/server/guest';
@@ -23,7 +24,7 @@ export default async function NewListing({ searchParams }: { searchParams: Promi
         <div className="grid gap-4 sm:grid-cols-2"><label className={label}>Town<input name="town" maxLength={80} required={!mine.length} className={field} /></label><label className={label}>Province<select name="region" defaultValue="ON" className={field}><RegionOptions /></select></label></div>
         <label className={label}>Website (optional)<input name="website" type="url" placeholder="https://" className={field} /></label></fieldset>
       <ListingFields />
-      <label className="flex gap-3 text-sm items-start"><input type="checkbox" name="share_ok" className="mt-1 size-5" /><span>Only for a car: I agree that you send it to CarmaCars.ca, the partner that rents out every car on this site. Their team contacts me to approve it.</span></label>
+      <label className="flex gap-3 text-sm items-start"><input type="checkbox" name="share_ok" className="mt-1 size-5" /><span>Only for a car: {CAR_AGREE}</span></label>
       <div><button className={gold}>Add the listing</button></div>
     </form>
   </Frame>);

@@ -21,7 +21,12 @@ export const UNITS = ['night', 'hour', 'day', 'week', 'trip'] as const;
 export const priceText = (cents: number | null, unit: string | null): string | null => (cents ? `From ${dollars(cents)} ${unit === 'hour' ? 'an' : 'a'} ${unit ?? 'day'}` : null);
 export const placeText = (town: string | null, region: string): string => [town, REGIONS[region] ?? region].filter(Boolean).join(', ');
 /** The state of a person's own listing. */
-export const statusWord = (s: string, kind: string): string => (kind === 'car' && s === 'live' ? 'With our car partner' : ({ live: 'On the site', review: 'We are checking it', hidden: 'Hidden', declined: 'Needs a change: save it and we look again', blocked: 'Taken off by our team: write to us' } as Record<string, string>)[s] ?? s);
+/** What the owner of a car agrees to when they post it; the same words go to the partner with the car. */
+export const CAR_AGREE = 'I agree that you send it to CarmaCars.ca, the partner that rents out every car on this site. Their team contacts me to approve it.';
+/** How far a car is at the partner (0122). */
+export const CAR_STATES = ['received', 'in_review', 'live', 'closed'];
+const carWord = (partner: string | null | undefined): string => ({ in_review: 'Our car partner is checking it', live: 'On CarmaCars.ca', closed: 'Our car partner did not take it, or it is no longer listed there' } as Record<string, string>)[partner ?? ''] ?? 'With our car partner';
+export const statusWord = (s: string, kind: string, partner?: string | null): string => (kind === 'car' && s === 'live' ? carWord(partner) : ({ live: 'On the site', review: 'We are checking it', hidden: 'Hidden', declined: 'Needs a change: save it and we look again', blocked: 'Taken off by our team: write to us' } as Record<string, string>)[s] ?? s);
 /** The credit the open map data asks for, shown wherever its facts are. */
 export const CREDIT = 'Business facts from Overture Maps Foundation (overturemaps.org) and each business\'s own website.';
 
@@ -32,4 +37,9 @@ export function titleOf(...tries: string[]): string {
   const t = tries.at(-1)!;
   return t.length > 60 ? t.slice(0, 60).replace(/[\s,]+\S*$/, '') : `${t} on BOOOK: Ask for Dates`.slice(0, 60);
 }
-export const descriptionOf = (t: string): string => (t.length > 160 ? `${t.slice(0, 158).replace(/[\s,.]+\S*$/, '')}.` : t);
+/** At most 160 characters, ended after a whole sentence when one fits, else after a whole word. */
+export function descriptionOf(t: string): string {
+  if (t.length <= 160) return t;
+  const cut = t.slice(0, 160), end = cut.lastIndexOf('. ');
+  return end >= 70 ? cut.slice(0, end + 1) : `${t.slice(0, 158).replace(/[\s,.]+\S*$/, '')}.`;
+}
