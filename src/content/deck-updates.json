@@ -1,5 +1,19 @@
 [
   {
+    "id": "r72",
+    "title": "Better accounts, a shorter staff menu and safer deposits (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "Guests, owners and staff get simpler pages, and the phone app has every page of the site.",
+    "points": [
+      "Guests: search by dates, save and compare places, hear when dates open, ask for more nights or another time, read the house guide, and download the receipt and the agreement.",
+      "Property owners: a month calendar, how the property performs, a year summary, and a house guide with a printed code.",
+      "Staff: a menu of up to seven groups, one search box, a list for the day, a crew plan and supplies.",
+      "Money: a deposit hold and a refund go through the card company that took the payment, and what fails becomes a task for a person.",
+      "Local businesses: the page of a business shows what its own website says, such as check-in times and the season.",
+      "The phone app has every page of the site and is ready for its first test build."
+    ]
+  },
+  {
     "id": "r48",
     "title": "Release 48 port (2026-11-20)",
     "date": "2026-11-20",
@@ -109,20 +123,6 @@
     ]
   },
   {
-    "id": "2026-12-25",
-    "title": "Better accounts, a shorter staff menu and safer deposits (2026-12-25)",
-    "date": "2026-12-25",
-    "summary": "Guests, owners and staff get simpler pages, and the phone app has every page of the site. Full list: docs/changes/2026-12-24-improvements.md.",
-    "points": [
-      "Guests: search by dates, save and compare places, hear when dates open, ask for more nights or another time, read the house guide, and download the receipt and the agreement.",
-      "Property owners: a month calendar, how the property performs, a year summary, and a house guide with a printed code.",
-      "Staff: a menu of up to seven groups, one search box, a list for the day, a crew plan and supplies.",
-      "Money: a deposit hold and a refund go through the card company that took the payment, and what fails becomes a task for a person.",
-      "Local businesses: the page of a business shows what its own website says, such as check-in times and the season.",
-      "The phone app has every page of the site and is ready for its first test build."
-    ]
-  },
-  {
     "id": "2026-12-25-seo",
     "title": "One list for five things, and no claim without proof (2026-12-25)",
     "date": "2026-12-25",
@@ -134,9 +134,9 @@
       "Guides: who may drive a boat or a jet ski in Ontario, and Toronto's rules for short-term rentals. Both name their sources and the day they were checked.",
       "Owners: the owners page is for small stays, with the fee and the income calculator. Boats, jet skis, cars and chauffeurs are posted for free.",
       "Gone: tickets, clubs, events, large homes and management pages. Old links go to the nearest page. No data was deleted."
-      ]
-    },
-    {
+    ]
+  },
+  {
     "id": "2026-12-25-pages",
     "title": "Complete listing pages (2026-12-25)",
     "date": "2026-12-25",

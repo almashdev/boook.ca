@@ -99,6 +99,39 @@
           }
         }
       ]
+    },
+    {
+      "title": "Visitors, the live map and Lens",
+      "scenes": [
+        {
+          "caption": "Visitors opens with a live map for Sales, Guest support and Admins: who is on the site now, and the leads and stays of the last 7 days.",
+          "points": [
+            "A pin is about a town, never an address",
+            "No names, emails or phone numbers on the map"
+          ]
+        },
+        {
+          "caption": "Tap a pin for the town, the page and how the person found us. Operations and Finance see the list of the last 24 hours, not the map."
+        },
+        {
+          "caption": "Sales and Admins also see Lens under the list: where people get stuck, replays, heat maps and a live visitor's page.",
+          "points": [
+            "Only visitors who accept all cookies are recorded",
+            "What a visitor types is never shown"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The lead dashboard",
+      "scenes": [
+        {
+          "caption": "On Leads, Sales, Finance and Admins press Dashboard: where leads came from and what became of them, with booking requests, paid bookings and revenue."
+        },
+        {
+          "caption": "Pick today, 7, 30 or 90 days, or all time. Then work the source that brings people who do not get as far as a request."
+        }
+      ]
     }
   ],
   "questions": [

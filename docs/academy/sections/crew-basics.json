@@ -99,6 +99,17 @@
           }
         }
       ]
+    },
+    {
+      "title": "The Crew agent",
+      "scenes": [
+        {
+          "caption": "Agents, under You, shows the Crew agent and whether it is on. An Admin switches it."
+        },
+        {
+          "caption": "Ask it for desk work about your jobs. What it cannot finish comes back as a To do that needs a person. The work at the place stays yours."
+        }
+      ]
     }
   ],
   "questions": [
