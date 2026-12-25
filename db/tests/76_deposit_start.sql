@@ -90,6 +90,12 @@ update app.offer set deposit_cents = 80000 where booking_id = (select a from S) 
 select test.eq('a changed deposit asks for a new hold', (select (e ->> 'amount_cents')::integer from S, jsonb_array_elements(app.deposits_reauth_due()) e where e ->> 'booking_id' = S.a::text), 80000);
 select app.deposit_renewed(jsonb_build_object('payment_id', (select id from app.payment where provider_ref = 'int_other_1'), 'ok', false, 'amount_cents', 80000));
 select test.ok('refused: a To do says the old hold is still there, and it is not asked every minute', exists (select from app.todo where ref like 'rehold:%:80000' and detail like '%$500.00 is still there%') and not (app.deposits_reauth_due() @> (select jsonb_build_array(jsonb_build_object('booking_id', a)) from S)));
+update app.payment set settled_at = now() - interval '7 days' where provider_ref = 'int_other_1';
+select test.eq('the old hold is still renewed, as it is', (select (e ->> 'amount_cents') || ' ' || (e ->> 'changed') from S, jsonb_array_elements(app.deposits_reauth_due()) e where e ->> 'booking_id' = S.a::text), '50000 false');
+select test.eq('a refusal that comes after a hold is there says nothing', (select (pg_temp.fail(a) -> 'mail') || ' ' || (select count(*) from app.payment x where x.booking_id = a and x.kind = 'deposit_hold' and x.status = 'failed' and x.settled_at = now()) from S), 'null 0');
+select test.eq('a hold the processor did not let go is asked again until it is', (app.hold_drops('{"ref": "int_drop_1", "provider": "airwallex"}') -> 0 ->> 'ref') || ' ' || jsonb_array_length(app.hold_drops('{"ref": "int_drop_1", "done": true}')), 'int_drop_1 0');
+select test.throws('damage words with an empty end are refused', $$update app.setting set value = '"stain|"' where key = 'deposit_words'$$, 'cannot be read');
+select test.throws('and with an open bracket', $$update app.setting set value = '"stain("' where key = 'deposit_words'$$, 'cannot be read');
 select app.deposit_renewed(jsonb_build_object('payment_id', (select id from app.payment where provider_ref = 'int_other_1'), 'ok', true, 'ref', 'int_new_1', 'amount_cents', 80000));
 select test.eq('accepted: the new amount is held and the old hold goes back', (select string_agg(amount_cents || ':' || status, ' ' order by amount_cents) from app.payment where provider_ref in ('int_other_1', 'int_new_1')), '50000:released 80000:held');
 
@@ -176,6 +182,8 @@ select app.tick_watch(pg_temp.at(6, '09:05')); select app.tick_watch(pg_temp.at(
 select test.eq('a check-in nobody recorded: asked the next morning, once', (select pg_temp.alerts('records', 'in:' || c) from S), 1);
 select app.tick_watch(pg_temp.at(7, '09:10'));
 select test.eq('and again a day later', (select pg_temp.alerts('records', 'in:' || c) from S), 2);
+select app.tick_watch(pg_temp.at(25, '09:10'));
+select test.ok('it stays open until somebody records it', (select pg_temp.alerts('records', 'in:' || c) > 0 from S));
 update app.booking set status = 'checked_out', checked_in_at = pg_temp.at(5, '17:00'), checked_out_at = pg_temp.at(8, '11:00') where id = (select c from S);
 insert into app.turnover (booking_id, listing_id, due_at, assignee_staff_id) select c, listing_id, pg_temp.at(9, '16:00'), test.id('staff:Cleo') from S join app.booking b on b.id = c on conflict (booking_id) do update set status = 'open', due_at = excluded.due_at, assignee_staff_id = excluded.assignee_staff_id;
 create function pg_temp.turn() returns text language sql as $$ select 'turn:' || t.id from app.turnover t, S where t.booking_id = S.c $$;
@@ -189,6 +197,8 @@ insert into app.payment (booking_id, kind, method, amount_cents, status, provide
 insert into app.chat_message (thread_id, author, body, created_at) select h.id, 'guest', 'One chair is scratched, sorry', pg_temp.at(8, '10:00') from S join app.chat_thread h on h.booking_id = c;
 select app.tick_watch(pg_temp.at(12, '18:00'));
 select test.ok('the recorded turnover closes its To do; the words wait for Finance', not exists (select from app.watch_open where kind = 'records' and key = pg_temp.turn()) and exists (select from app.watch_open o join app.todo t on t.id = o.todo_id where o.kind = 'deposit' and t.role = 'finance'));
+update app.booking set checked_in_at = pg_temp.at(9, '11:00') where id = (select c from S);
+select test.ok('a check-in recorded late still counts what was said before it', (select pg_temp.kinds(c) like '%message%' from S));
 
 -- ---------------------------------------------------------------- 108: the exact fix
 create temp table I as select pg_temp.stay(5, current_date + 4, 'airwallex') as id;
@@ -211,6 +221,9 @@ update app.guest_id set reviewed_at = now() - interval '25 hours' where booking_
 select test.ok('a day later once, with the same fix', (select exists (select from jsonb_array_elements(app.tick_operations() -> 'mails') e, I where e ->> 'mail' = 'guest_id_refused' and e ->> 'booking_id' = I.id::text and e ->> 'reason' like 'The photo is blurry%')));
 select test.ok('and not twice', not (app.tick_operations() -> 'mails' @> '[{"mail": "guest_id_refused"}]'));
 select pg_temp.send(array['ids/front-two', 'ids/back-two-2']);
-select test.eq('any other reason: both sides are new', pg_temp.files(), 'ids/back-two-2,ids/front-two');
+select test.eq('any other reason: both sides are new', pg_temp.files(), 'ids/front-two,ids/back-two-2');
 select test.eq('no browser role reads the reasons', has_table_privilege('authenticated', 'app.deposit_word_check', 'select') or has_table_privilege('anon', 'app.watch_open', 'select'), false);
+select pg_temp.act('Gwen', 'id_review', jsonb_build_object('id', id, 'approve', false, 'code', 'back_missing')) from I;
+select pg_temp.send(array['ids/back-three']);
+select test.eq('of two photos sent together the first is the front', pg_temp.files(), 'ids/front-two,ids/back-three');
 update app.setting s set value = k.value from keep76 k where k.key = s.key and k.value is distinct from s.value;

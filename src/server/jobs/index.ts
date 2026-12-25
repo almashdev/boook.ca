@@ -21,7 +21,7 @@ import { claimsDue } from '../claim';
 import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { runNotes } from '../notes';
 import { sweepHolds } from '../deposit-hold';
-import { placeDeposits, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
+import { placeDeposits, retryDrops, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
 
 /** The books: every new money event posted once; on the 1st, last month's statement for Finance. */
 async function postLedger(): Promise<void> {
@@ -101,7 +101,7 @@ export const JOBS: readonly Job[] = [
   { name: 'glance', every: 1, run: () => runGlance() },
   { name: 'owner-money', every: 60, run: () => ownerMoney() },
   { name: 'payouts', every: 5, run: () => sendPayouts() },
-  { name: 'deposits', every: 5, run: async () => ({ ...(await sweepHolds()), ...(await placeDeposits()) }) },
+  { name: 'deposits', every: 5, run: async () => ({ ...(await sweepHolds()), ...(await retryDrops()), ...(await placeDeposits()) }) },
   { name: 'refunds', every: 5, run: () => sendOpenRefunds() },
   { name: 'deposit-release', every: 15, run: () => releaseDeposits() },
   { name: 'deposit-renew', every: 60, run: () => renewDeposits() },

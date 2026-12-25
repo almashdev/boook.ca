@@ -3,7 +3,7 @@
 -- A changed deposit replaces the hold. A hold is not let go while somebody wrote about damage, a claim is open, the crew
 -- found damage or money is owed. Staff see Good to go or Not yet before a check-in. A stay that is not ready near its start,
 -- a guest who waits at the door and a check-in, a check-out or a turnover nobody recorded are followed up by themselves. A refused photo ID asks for the exact
--- fix. The damage words and the watch come from the kit (start-watch, 0.75.0).
+-- fix. The damage words and the watch come from the kit (start-watch, 0.80.0).
 -- Test: db/tests/76_deposit_start.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -12,8 +12,8 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
--- ================================================================ from the kit: start-watch.sql.tmpl (0.75.0)
--- The start of a rental, a stay or a job (kit 0.75.0, REQ-112; reference platform REQ-1084, 1274, 1275, 1381, 1384).
+-- ================================================================ from the kit: start-watch.sql.tmpl (0.80.0)
+-- The start of a rental, a stay or a job (kit 0.80.0, REQ-112; reference platform REQ-1084, 1274, 1275, 1381, 1384).
 -- After alerts.sql.tmpl. No placeholders.
 --   app.damage_words(text, more)  the words about damage in a message, or null. A deposit waits while a customer or staff
 --                                 message since the start has some, until a person says it is not damage to charge.
@@ -94,6 +94,9 @@ begin
       continue;   -- somebody took it
     else
       update app.todo set title = left(x ->> 'title', 300) where id = w.todo_id and title is distinct from left(x ->> 'title', 300);
+      if x ->> 'detail' is not null and exists (select 1 from pg_attribute where attrelid = 'app.todo'::regclass and attname = 'detail' and not attisdropped) then
+        execute 'update app.todo set detail = $2 where id = $1 and detail is distinct from $2' using w.todo_id, left(x ->> 'detail', 1000);
+      end if;
     end if;
     continue when coalesce((x ->> 'quiet')::boolean, false) or w.alerts >= coalesce((x ->> 'max')::integer, 12)
       or exists (select 1 from app.todo t where t.id = w.todo_id and t.snoozed_until > p_now)
@@ -135,6 +138,18 @@ insert into app.alert_rule (rule, label, grp, who, tier, topic, enabled, fixed, 
   ('records_missing', 'A check-in, check-out or turnover is not recorded', 'calendar', '{admin,operations,guest_support}', 'normal', 'calendar', true, false, 'The day has passed and nobody recorded it. Record it, so the deposit and the next stay can go on.')
 on conflict (rule) do nothing;
 
+-- The words join a regular expression that every deposit is read with, so a typing mistake is refused when it is saved.
+create function app.deposit_words_check() returns trigger language plpgsql set search_path = app, pg_temp as $$
+declare v text := new.value #>> '{}'; v_all boolean;
+begin
+  if coalesce(v, '') = '' then return new; end if;
+  begin v_all := '' ~* ('^(' || v || ')$'); exception when invalid_regular_expression then v_all := true; end;
+  if v_all or not app.damage_words('nothing to see', v) is null then raise exception 'Those damage words cannot be read. Put | between the words, with none at the start or the end, and close every bracket.'; end if;
+  return new;
+end $$;
+revoke all on function app.deposit_words_check() from public, anon, authenticated;
+create trigger setting_deposit_words before insert or update of value on app.setting for each row when (new.key = 'deposit_words') execute function app.deposit_words_check();
+
 -- ================================================================ the deposit hold
 -- The holds that are due, one rule for the job and for the guest's own button. With a booking the guest asks, so the wait
 -- between two tries and the number of tries do not count. The card is the one of the last hold that worked, else the stay's.
@@ -166,23 +181,26 @@ language sql stable security definer set search_path = app, pg_temp as $$ select
 select pg_temp.patch_fn('app.deposit_result(jsonb)'::regprocedure, $o$  select * into k from app.booking where id = (p ->> 'booking_id')::uuid;$o$,
   $n$  select * into k from app.booking where id = (p ->> 'booking_id')::uuid for update;
   if v_ok and exists (select from app.payment x where x.kind = 'deposit_hold' and x.provider_ref = p ->> 'ref') then return app.booking_mail(k) || jsonb_build_object('ok', true, 'mail', null, 'amount', app.money((p ->> 'amount_cents')::integer)); end if;
-  if v_ok and exists (select from app.payment x where x.booking_id = k.id and x.kind = 'deposit_hold' and x.status = 'held') then return app.booking_mail(k) || jsonb_build_object('ok', true, 'mail', null, 'extra', true, 'amount', app.money((p ->> 'amount_cents')::integer)); end if;$n$);
+  if v_ok and exists (select from app.payment x where x.booking_id = k.id and x.kind = 'deposit_hold' and x.status = 'held') then return app.booking_mail(k) || jsonb_build_object('ok', true, 'mail', null, 'extra', true, 'amount', app.money((p ->> 'amount_cents')::integer)); end if;
+  -- the old card said no after the guest placed the hold with another one: nothing to tell anybody
+  if not v_ok and exists (select from app.payment x where x.booking_id = k.id and x.kind = 'deposit_hold' and x.status = 'held') then return app.booking_mail(k) || jsonb_build_object('ok', false, 'mail', null, 'amount', app.money((p ->> 'amount_cents')::integer)); end if;$n$);
 select pg_temp.patch_fn('app.deposit_result(jsonb)'::regprocedure, $o$'The card refused the hold. Call the guest before check-in.'$o$, $n$'The card refused the hold. It is tried again by itself, and the guest can use another card on their stay page.'$n$);
 select pg_temp.patch_fn('app.deposit_result(jsonb)'::regprocedure, $o$'Ask the guest for another card before check-in.'$o$, $n$'The guest got an email with a button to use another card. Call them if it is still open close to check-in.'$n$);
 
--- a changed deposit replaces the hold: the new amount is held first, then the old hold goes back
+-- a changed deposit replaces the hold: the new amount is held first, then the old hold goes back. Once the card refused the new
+-- amount, the hold there is stays and is renewed as it is.
 create or replace function app.deposits_reauth_due() returns jsonb
 language sql stable security definer set search_path = app, pg_temp as $$
-  select coalesce(jsonb_agg(jsonb_build_object('payment_id', y.id, 'booking_id', k.id, 'number', k.number, 'amount_cents', case when c.changed then o.deposit_cents else y.amount_cents end, 'provider', y.provider, 'payment_intent', y.payment_intent, 'customer', y.provider_customer)), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('payment_id', y.id, 'booking_id', k.id, 'number', k.number, 'amount_cents', case when c.changed then o.deposit_cents else y.amount_cents end, 'changed', c.changed, 'provider', y.provider, 'payment_intent', y.payment_intent, 'customer', y.provider_customer)), '[]'::jsonb)
   from app.payment y join app.booking k on k.id = y.booking_id
   left join lateral (select o.deposit_cents from app.offer o where o.booking_id = k.id and o.status = 'accepted' order by accepted_at desc limit 1) o on true
-  cross join lateral (select coalesce(k.status in ('confirmed', 'checked_in') and o.deposit_cents > 0 and o.deposit_cents <> y.amount_cents, false) as changed) c
+  cross join lateral (select coalesce(k.status in ('confirmed', 'checked_in') and o.deposit_cents > 0 and o.deposit_cents <> y.amount_cents
+    and not exists (select from app.todo t where t.ref = 'rehold:' || k.id || ':' || o.deposit_cents), false) as changed) c
   where y.kind = 'deposit_hold' and y.status = 'held' and k.status in ('confirmed', 'checked_in', 'checked_out', 'completed')
-    and (y.settled_at < now() - make_interval(days => coalesce((app.setting('deposit_reauth_days'))::integer, 6))
-      or (c.changed and not exists (select from app.todo t where t.ref = 'rehold:' || y.id || ':' || o.deposit_cents))) $$;
+    and (y.settled_at < now() - make_interval(days => coalesce((app.setting('deposit_reauth_days'))::integer, 6)) or c.changed) $$;
 select pg_temp.patch_fn('app.deposit_renewed(jsonb)'::regprocedure, $o$  if not coalesce((p ->> 'ok')::boolean, false) then$o$,
   $n$  if not coalesce((p ->> 'ok')::boolean, false) and coalesce((p ->> 'amount_cents')::integer, y.amount_cents) <> y.amount_cents then
-    perform app.todo_open('deposit', 'The changed deposit on ' || (select number from app.booking where id = y.booking_id) || ' could not be held', 'The card refused a hold of ' || app.money((p ->> 'amount_cents')::integer) || '. The hold of ' || app.money(y.amount_cents) || ' is still there. Agree with the guest what happens next.', 'guest_support', '/staff/requests/' || y.booking_id, 'rehold:' || y.id || ':' || (p ->> 'amount_cents'), 1, current_date);
+    perform app.todo_open('deposit', 'The changed deposit on ' || (select number from app.booking where id = y.booking_id) || ' could not be held', 'The card refused a hold of ' || app.money((p ->> 'amount_cents')::integer) || '. The hold of ' || app.money(y.amount_cents) || ' is still there. Agree with the guest what happens next.', 'guest_support', '/staff/requests/' || y.booking_id, 'rehold:' || y.booking_id || ':' || (p ->> 'amount_cents'), 1, current_date);
     return jsonb_build_object('ok', false);
   end if;
   if not coalesce((p ->> 'ok')::boolean, false) then$n$);
@@ -256,6 +274,24 @@ language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('payment_id', y.id, 'ref', y.provider_ref, 'provider', y.provider, 'old', y.created_at < now() - interval '1 hour')), '[]'::jsonb)
   from app.payment y where y.kind = 'deposit_hold' and y.status = 'pending' and y.created_at < now() - interval '5 minutes' $$;
 
+-- a hold the card processor did not let go when it was asked (no answer): asked again until it does
+create table app.hold_drop (
+  ref      text primary key check (length(ref) between 3 and 200),
+  provider text not null,
+  at       timestamptz not null default now()
+);
+alter table app.hold_drop enable row level security;
+revoke all on app.hold_drop from public, anon, authenticated;
+-- p.ref with done: it is gone; p.ref alone: ask again later. Answers what is still to let go; a hold lapses by itself within a month.
+create function app.hold_drops(p jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  if (p ->> 'done')::boolean then delete from app.hold_drop where ref = p ->> 'ref';
+  elsif p ->> 'ref' is not null then insert into app.hold_drop (ref, provider) values (p ->> 'ref', coalesce(p ->> 'provider', 'airwallex')) on conflict do nothing; end if;
+  delete from app.hold_drop where at < now() - interval '31 days';
+  return (select coalesce(jsonb_agg(jsonb_build_object('ref', d.ref, 'provider', d.provider) order by d.at), '[]'::jsonb) from app.hold_drop d);
+end $$;
+
 -- ================================================================ what a deposit waits for
 create table app.deposit_word_check (
   booking_id uuid not null references app.booking (id) on delete cascade,
@@ -273,7 +309,8 @@ revoke all on app.deposit_word_check from public, anon, authenticated;
 -- it ("Not damage to charge"); the others are sorted out where they are.
 create function app.deposit_blockers(p_booking uuid) returns jsonb
 language sql stable security definer set search_path = app, pg_temp as $$
-  with k as (select b.*, coalesce(b.checked_in_at, (b.check_in + app.stay_time(b, true)::time) at time zone 'America/Toronto') as since,
+  -- a check-in recorded late counts from the time it was planned for
+  with k as (select b.*, least(b.checked_in_at, (b.check_in + app.stay_time(b, true)::time) at time zone 'America/Toronto') as since,
       (b.check_out + 60)::timestamp at time zone 'America/Toronto' as until, c.phone, app.setting_text('deposit_words') as more, b.checked_in_at is not null or b.status in ('checked_in', 'checked_out', 'completed') as stayed
     from app.booking b join app.customer c on c.id = b.customer_id where b.id = p_booking),
   said as (
@@ -404,7 +441,11 @@ select pg_temp.patch_fn('app.d_id_review(jsonb)'::regprocedure, $o$else left(v_r
 -- only the back was missing: the front stays, and one photo is enough
 create function app.id_keeps_front(p_booking uuid) returns boolean
 language sql stable security definer set search_path = app, pg_temp as $$
-  select exists (select from app.guest_id g join app.stay_file f on f.booking_id = g.booking_id and f.kind = 'guest_id' and f.purged_at is null where g.booking_id = p_booking and g.status = 'rejected' and g.code = 'back_missing') $$;
+  -- two photos of one moment do not say which is the front: then both are asked for
+  select exists (select from app.guest_id g where g.booking_id = p_booking and g.status = 'rejected' and g.code = 'back_missing')
+    and (select count(*) > 0 and count(*) = count(distinct f.created_at) from app.stay_file f where f.booking_id = p_booking and f.kind = 'guest_id' and f.purged_at is null) $$;
+select pg_temp.patch_fn('app.account_id_submit(text,text,jsonb)'::regprocedure, $o$content_type, bytes, by_customer) values (k.id, 'guest_id', f ->> 'key', f ->> 'content_type', (f ->> 'bytes')::integer, v_customer)$o$,
+  $n$content_type, bytes, by_customer, created_at) values (k.id, 'guest_id', f ->> 'key', f ->> 'content_type', (f ->> 'bytes')::integer, v_customer, clock_timestamp())$n$);
 select pg_temp.patch_fn('app.account_id_submit(text,text,jsonb)'::regprocedure, $o$  select coalesce(jsonb_agg(storage_key), '[]'::jsonb) into v_old from app.stay_file where booking_id = k.id and kind = 'guest_id' and purged_at is null;
   update app.stay_file set purged_at = now() where booking_id = k.id and kind = 'guest_id' and purged_at is null;$o$,
   $n$  if jsonb_array_length(p_files) = 1 and app.id_keeps_front(k.id) then
@@ -424,7 +465,7 @@ select pg_temp.patch_fn('app.account_id_submit(text,text,jsonb)'::regprocedure, 
 select pg_temp.patch_fn('app.account_stay_ops(text,text)'::regprocedure, $o$'id_reason', g.reason,$o$, $n$'id_reason', g.reason, 'id_back_only', app.id_keeps_front(k.id), 'hold', app.hold_state(k.id),$n$);
 -- a refused ID is reminded once, a day later, with the same exact fix; the general reminder is for an ID never sent
 select pg_temp.patch_fn('app.tick_operations()'::regprocedure, $o$g.status in ('submitted', 'approved')) loop$o$, $n$g.status in ('submitted', 'approved', 'rejected')) loop$n$);
-select pg_temp.patch_fn('app.tick_operations()'::regprocedure, $o$  update app.turnover x set due_at$o$, $n$  for k in select b.*, g.reason as id_reason from app.booking b join app.guest_id g on g.booking_id = b.id where g.status = 'rejected' and g.reviewed_at < now() - interval '24 hours'
+select pg_temp.patch_fn('app.tick_operations()'::regprocedure, $o$  update app.turnover x set due_at$o$, $n$  for k in select b.*, g.reason as id_reason from app.booking b join app.guest_id g on g.booking_id = b.id where g.status = 'rejected' and g.reviewed_at < now() - interval '24 hours' and g.reviewed_at > '2026-12-24 12:00Z'
            and b.status in ('accepted', 'confirmed') and b.check_in >= (now() at time zone 'America/Toronto')::date loop
     insert into app.booking_moment (booking_id, moment) values (k.id, 'guest_id_again') on conflict do nothing;
     if found then v_mails := v_mails || (app.booking_mail((select b from app.booking b where b.id = k.id)) || jsonb_build_object('mail', 'guest_id_refused', 'reason', k.id_reason)); end if;
@@ -476,15 +517,16 @@ begin
       if found then insert into app.alert (staff_id, code, tier, title, body, url, grp, ref) values (t.assignee_staff_id, 'records_missing', 'normal', 'Finish the turnover after ' || t.number, 'It is still open. Add the photos and tick the list, or tell Operations what is in the way.', '/staff/turnovers/' || t.id, 'calendar', 'chase:' || t.id || ':' || v_local::date) on conflict do nothing; end if;
     end loop;
   end if;
-  -- what nobody recorded: once a day, between 9 am and 8 pm
+  -- what nobody recorded: once a day, between 9 am and 8 pm. One that is open stays open until it is recorded. Nothing from
+  -- before these rules went live is asked for.
   select coalesce(jsonb_agg(jsonb_build_object('key', r.key, 'code', 'records_missing', 'role', 'operations', 'url', r.url, 'title', r.title, 'detail', r.detail, 'every', 1440, 'max', 7, 'priority', 2, 'quiet', not v_day)), '[]'::jsonb) into v_rec
   from (select 'in:' || k.id as key, '/staff/requests/' || k.id as url, 'Was the guest of ' || k.number || ' checked in?' as title, 'Check-in was on ' || to_char(k.check_in, 'Mon FMDD') || ' and nobody recorded it. Record it, or cancel the stay if nobody came.' as detail
-          from app.booking k where k.status = 'confirmed' and k.source <> 'owner' and k.check_in between v_local::date - 14 and v_local::date - 1
+          from app.booking k where k.status = 'confirmed' and k.source <> 'owner' and k.check_in < v_local::date and k.check_in >= '2026-12-24' and (k.check_in >= v_local::date - 14 or exists (select from app.watch_open o where o.kind = 'records' and o.key = 'in:' || k.id))
         union all select 'out:' || k.id, '/staff/requests/' || k.id, 'Has the guest of ' || k.number || ' left?', 'Check-out was on ' || to_char(k.check_out, 'Mon FMDD') || ' and nobody recorded it. The turnover and the deposit wait for it.'
-          from app.booking k where k.status = 'checked_in' and k.check_out between v_local::date - 14 and v_local::date - 1
+          from app.booking k where k.status = 'checked_in' and k.check_out < v_local::date and k.check_out >= '2026-12-24' and (k.check_out >= v_local::date - 14 or exists (select from app.watch_open o where o.kind = 'records' and o.key = 'out:' || k.id))
         union all select 'turn:' || x.id, '/staff/turnovers/' || x.id, 'The turnover after ' || b.number || ' is not recorded', 'It was due ' || to_char(x.due_at at time zone 'America/Toronto', 'Mon FMDD') || '. The deposit waits for its photos.'
           from app.turnover x join app.booking b on b.id = x.booking_id left join app.staff s on s.id = x.assignee_staff_id and s.active and s.role = 'crew'
-          where x.status <> 'done' and b.status in ('checked_out', 'completed') and x.due_at > p_now - interval '30 days' and x.due_at < p_now - case when s.id is null then interval '24 hours' else interval '72 hours' end) r
+          where x.status <> 'done' and b.status in ('checked_out', 'completed') and x.due_at >= '2026-12-24' and (x.due_at > p_now - interval '30 days' or exists (select from app.watch_open o where o.kind = 'records' and o.key = 'turn:' || x.id)) and x.due_at < p_now - case when s.id is null then interval '24 hours' else interval '72 hours' end) r
   -- one that opens at night waits for the morning
   where v_day or exists (select from app.watch_open o where o.kind = 'records' and o.key = r.key);
   v_rec := app.watch_sync('records', v_rec, p_now);
@@ -502,7 +544,7 @@ select pg_temp.patch_fn((select p.oid::regprocedure from pg_proc p where p.prona
   $n$    when 'staff_do:deposit_clear' then return app.d_deposit_clear(p);
     when 'staff_do:deposit_release' then$n$);
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('hold_due', 'hold_state', 'account_hold', 'hold_settle', 'holds_open', 'payment_is_hold', 'deposit_blockers', 'd_deposit_clear', 'stay_ready', 'stay_missing', 'id_keeps_front', 'tick_watch') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('hold_due', 'hold_state', 'account_hold', 'hold_settle', 'holds_open', 'hold_drops', 'payment_is_hold', 'deposit_blockers', 'd_deposit_clear', 'stay_ready', 'stay_missing', 'id_keeps_front', 'tick_watch') loop
     execute format('revoke all on function %s from public, anon, authenticated', f); execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;

@@ -141,11 +141,28 @@ export async function sendOpenRefunds(): Promise<{ due: number }> {
   if (waiting) throw new Error(`refunds: ${waiting} without an answer from the provider`);   // three in a row alert an Admin
   return { due: due.length };
 }
-export async function releaseHold(r: MailRow & { provider: string; payment_intent: string | null; amount: string }): Promise<void> {
-  const adapter = adapterFor(r.provider);
-  if (adapter && r.payment_intent) {
-    try { await adapter.cancelIntent(r.payment_intent, `release:${r.payment_intent}`); } catch { console.error('a hold could not be released at the provider; it lapses there by itself'); }
+/** Lets a hold go at the card processor. With no answer it is written down, and the deposits job asks again (retryDrops). */
+export async function dropHold(provider: string, ref: string | null | undefined): Promise<void> {
+  const adapter = adapterFor(provider);
+  if (!adapter || !ref) return;
+  try { await adapter.cancelIntent(ref, `release:${ref}`); } catch {
+    console.error('a hold could not be let go at the card processor; it is asked again');
+    await rpc('hold_drops', { p: { ref, provider } });
   }
+}
+export async function retryDrops(): Promise<{ dropped: number }> {
+  let dropped = 0;
+  for (const d of await rpc<Array<{ ref: string; provider: string }>>('hold_drops', { p: {} })) {
+    const adapter = adapterFor(d.provider);
+    if (!adapter) continue;
+    // a cancel that is refused because the hold is gone already is an answer too, so its state is read
+    const gone = await adapter.cancelIntent(d.ref, `release:${d.ref}:again`).then(() => true, () => adapter.retrieveIntent(d.ref).then((i) => i.status === 'canceled' || i.status === 'succeeded', () => false));
+    if (gone) { await rpc('hold_drops', { p: { ref: d.ref, done: true } }); dropped++; }
+  }
+  return { dropped };
+}
+export async function releaseHold(r: MailRow & { provider: string; payment_intent: string | null; amount: string }): Promise<void> {
+  await dropHold(r.provider, r.payment_intent);
   await stayMail('deposit_released', r, `released:${r.booking_id}`, { amount: r.amount });
 }
 
@@ -171,7 +188,7 @@ export async function placeHold(d: DepositDue): Promise<'held' | 'refused' | { r
   const out = await rpc<MailRow & { ok: boolean; mail: string | null; amount: string; extra?: boolean }>('deposit_result', { p: { booking_id: d.booking_id, ok: h.ok, ref: h.ok ? h.ref : null, amount_cents: d.amount_cents, provider: d.provider, error: h.ok ? null : h.error, why: h.ok ? null : h.why } });
   if (!h.ok) { if (out.mail) await stayMail('deposit_declined', out, `holdfail:${d.booking_id}`, { amount: out.amount }); return 'refused'; }
   // the guest used another card at the same moment: this hold is one too many
-  if (out.extra && adapter) await adapter.cancelIntent(h.ref, `release:${h.ref}`).catch(() => console.error('a second hold could not be let go; it lapses by itself'));
+  if (out.extra) await dropHold(d.provider, h.ref);
   return 'held';
 }
 

@@ -3,7 +3,7 @@ import type { Intent } from '@almash/kit/payments';
 import type { DepositDue } from '@/lib/card-money';
 import { rpc } from '@/lib/db/repo';
 import { airwallexFor, airwallexOnly, startAirwallex } from './airwallex';
-import { payProvider, placeHold, type MailRow } from './stays';
+import { dropHold, payProvider, placeHold, type MailRow } from './stays';
 
 // The guest places the damage deposit hold themselves (REQ-112): the same card again in one press, or another card on the
 // card page. The database says if a hold is still needed and which one counts; a second one goes back to the card.
@@ -36,7 +36,7 @@ export async function guestHold(session: string, number: string, how: 'same' | '
 export async function settleHold(i: Intent): Promise<boolean> {
   if (i.status !== 'requires_capture' || !i.metadata?.payment_id) return false;
   const r = await rpc<{ ok: boolean; extra?: boolean }>('hold_settle', { p: { payment_id: i.metadata.payment_id, ok: true, ref: i.id, provider: 'airwallex', customer: i.customerId || null } });
-  if (r.extra) await airwallexOnly()?.cancelIntent(i.id, `release:${i.id}`).catch(() => console.error('a hold nobody needs could not be let go; it lapses by itself'));
+  if (r.extra) await dropHold('airwallex', i.id);
   return r.ok;
 }
 /** The test processor's answer for a payment that is a deposit hold (null: it is another payment). */

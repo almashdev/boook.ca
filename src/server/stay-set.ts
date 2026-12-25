@@ -1,10 +1,11 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { putChecked, safeKey } from '@almash/kit/storage';
+import { outage } from '@/lib/card-money';
 import { rpc } from '@/lib/db/repo';
 import { fileStore } from './files';
 import { isProduction } from './env';
-import { adapterFor, releaseHold, type MailRow } from './stays';
+import { adapterFor, dropHold, releaseHold, type MailRow } from './stays';
 import { standardise } from './stay-set-standard';
 
 // Jobs of the stay set: deposit holds let go once nothing is open (or after the hold days), holds renewed at the card
@@ -24,11 +25,12 @@ export async function releaseDeposits(): Promise<{ released: number }> {
 /** A card hold lapses at the provider after about 7 days. One still needed is renewed: a new hold on the same card, then
  *  the old one let go. A deposit that was changed is replaced the same way, with the new amount. A refusal becomes a To do for Finance (decide any charge before the old hold lapses). */
 export async function renewDeposits(): Promise<{ renewed: number }> {
-  const due = await rpc<Array<{ payment_id: string; booking_id: string; number: string; amount_cents: number; provider: string; payment_intent: string | null; customer: string | null }>>('deposits_reauth_due');
+  const due = await rpc<Array<{ payment_id: string; booking_id: string; number: string; amount_cents: number; provider: string; payment_intent: string | null; customer: string | null; changed?: boolean }>>('deposits_reauth_due');
   let n = 0;
   for (const d of due) {
     let ok = false, ref: string | null = null;
     const adapter = adapterFor(d.provider);
+    if (d.changed && !adapter && d.provider !== 'fake') continue;   // no processor to ask, which is not a refusal
     if (d.provider === 'fake' && !isProduction()) { ok = true; ref = `fake_hold_${d.booking_id}_${Date.now()}`; }
     else if (adapter && d.payment_intent) {
       try {
@@ -38,14 +40,18 @@ export async function renewDeposits(): Promise<{ renewed: number }> {
           let hold = await adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: customer, paymentMethodId: old.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number} (renewed)`,
             metadata: { booking_id: d.booking_id, kind: 'deposit_hold' }, idempotencyKey: `rehold:${d.payment_id}:${d.amount_cents}` });
           if (hold.status === 'processing') hold = await adapter.retrieveIntent(hold.id);   // a repeat gives the first answer again
+          if (hold.status === 'processing') continue;
           ok = hold.status === 'requires_capture'; ref = ok ? hold.id : null;
         }
-      } catch { console.error(`deposit hold ${d.payment_id} could not be renewed`); }
+      } catch (e) {
+        console.error(`deposit hold ${d.payment_id} could not be renewed`);
+        if (outage(e)) continue;   // no answer is not a refusal: the same key is asked again at the next run
+      }
     }
     const r = await rpc<{ ok: boolean; old_intent?: string | null } | null>('deposit_renewed', { p: { payment_id: d.payment_id, ok, ref, amount_cents: d.amount_cents } });
     if (r?.ok) {
       n++;
-      if (adapter && r.old_intent) await adapter.cancelIntent(r.old_intent, `release:${r.old_intent}`).catch(() => console.error('an old hold could not be let go; it lapses by itself'));
+      await dropHold(d.provider, r.old_intent);
     }
   }
   return { renewed: n };

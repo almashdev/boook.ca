@@ -9,7 +9,7 @@ export type HoldResult = { ok: true; ref: string } | { ok: false; why: 'no_card'
 
 type Holder = Pick<PaymentsAdapter, 'retrieveIntent' | 'chargeOffSession'>;
 /** An error the processor will answer differently later: no answer, too busy, or signed out. */
-const outage = (e: unknown): boolean => { const s = (e as { status?: unknown } | null)?.status; return typeof s === 'number' ? s >= 500 || s === 401 || s === 429 : e instanceof TypeError || /timeout|abort|network|fetch failed/i.test(String((e as Error | null)?.name) + String((e as Error | null)?.message)); };
+export const outage = (e: unknown): boolean => { const s = (e as { status?: unknown } | null)?.status; return typeof s === 'number' ? s >= 500 || s === 401 || s === 429 : e instanceof TypeError || /timeout|abort|network|fetch failed/i.test(String((e as Error | null)?.name) + String((e as Error | null)?.message)); };
 
 export async function holdDeposit(adapter: Holder | null, d: DepositDue): Promise<HoldResult> {
   if (!adapter || !d.payment_intent) return { ok: false, why: 'no_card', error: 'no card on file' };
