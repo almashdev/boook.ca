@@ -17,6 +17,7 @@ export function AccountMore() {
         <Button kind="quiet" title="Your profile" onPress={() => go({ portal: 'guest', screen: 'profile' })} />
         <Button kind="quiet" title="How we keep you posted" onPress={() => go({ portal: 'guest', screen: 'notifications' })} />
         <Button kind="quiet" title="Your rewards" onPress={() => go({ portal: 'guest', screen: 'rewards' })} />
+        <Button kind="quiet" title="Your listings" onPress={() => ext.open('/account/listings')} />
         <Button kind="quiet" title="Investor portal" onPress={() => go({ portal: 'investor', screen: 'home' })} />
       </Section>
       <Section title="Phone alerts">

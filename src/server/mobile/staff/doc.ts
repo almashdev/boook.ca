@@ -18,7 +18,7 @@ export type Block =
   | { t: 'chips'; items: Array<{ label: string; go: string; on?: boolean }> }
   | { t: 'form'; title?: string; fields: Field[]; act: Act }
   | { t: 'acts'; items: Act[] }
-  | { t: 'files'; ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' }
+  | { t: 'files'; ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' | 'supply' }
   | { t: 'chat'; items: Array<{ key: string; mine: boolean; who: string; body: string; at: string }> }
   | { t: 'nights'; days: string[]; rows: Array<{ key: string; title: string; cells: Array<'' | 'stay' | 'confirmed' | 'block' | 'clash'>; note?: string }> }
   | { t: 'link'; label: string; go: string };

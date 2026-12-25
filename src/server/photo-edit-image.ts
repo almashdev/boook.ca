@@ -17,3 +17,8 @@ export async function editImage(sharp: Sharp, body: Uint8Array, op: PhotoOp): Pr
   }
   return new Uint8Array(await img.jpeg({ quality: 90, mozjpeg: true }).toBuffer());
 }
+/** A visitor's photo for a public page: upright, a sensible size, and none of the camera's own data (place, time, phone). */
+export async function plainJpeg(sharp: Sharp, body: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
+  return new Uint8Array(await sharp(body, { failOn: 'error', limitInputPixels: 80_000_000 }).rotate().resize(2400, 2400, { fit: 'inside', withoutEnlargement: true })
+    .flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer());
+}

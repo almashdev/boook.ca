@@ -1,4 +1,4 @@
--- 0110 The second round of shared changes (REQ-112, REQ-103), from @almash/kit 0.50.0. Numbers 0098 to 0109 belong to other work.
+-- 0122 The second round of shared changes (REQ-112, REQ-103), from @almash/kit 0.50.0. Numbers 0098 to 0109 belong to other work.
 --   1. Staff email a lead from the site, and one person's alerts carry one mark (lead-email, alert-who).
 --   2. The hub's customer lookup sends an owner's company.
 --   3. Payouts: the wallet pays what fits, a payout that was tried is looked up and never asked for by hand, a payout that hangs
@@ -494,4 +494,4 @@ select pg_temp.patch_fn('app.learn_seed(jsonb)'::regprocedure,
   on conflict do nothing;
   return jsonb_build_object('guides', (select count(*) from app.guide), 'sections',$new$);
 
-update app.schema_marker set version = 110, applied_at = now();
+update app.schema_marker set version = 122, applied_at = now();

@@ -1,4 +1,4 @@
--- REQ-112 the Live map (0111): Admin, Sales and Guest support read it, leads and stays stand at a town, nothing personal is in the
+-- REQ-112 the Live map (0123): Admin, Sales and Guest support read it, leads and stays stand at a town, nothing personal is in the
 -- answer, a visit tells the Visitors page and no other, and old visits go.
 select test.suite('live map');
 insert into app.staff (id, email, name, role) values

@@ -61,6 +61,8 @@ export const ACTIONS: Record<string, Spec> = {
   maint_add: S('maint_add', 'listing_id:s,turnover_id:s,issue_id:s,title:s,detail:s,kind:s,priority:s,due_on:s,every_days:s', { roles: ['admin', 'operations', 'guest_support'] }),
   maint_update: S('maint_update', 'id:s,status:s,due_on:s,priority:s', { roles: ['admin', 'operations'] }),
   maint_done: S('maint_done', 'id:s,note:s,cost:s,charge_owner:b', { roles: ['admin', 'operations'] }),
+  supply_item: S('supply_item', 'id:s,do:s,note:s', { roles: ['admin', 'sales', 'operations'], after: 'supply_item' }),
+  supply_business: S('supply_business', 'id:s,do:s,email:s', { roles: ['admin', 'sales', 'operations'], after: 'supply_business' }),
   review_reply: S('review_reply', 'id:s,reply:s', { roles: ['admin', 'guest_support'] }),
   review_add: S('review_add', 'listing_id:s,source:s,rating:s,author:s,body:s,url:s,stayed_on:s', { roles: ['admin', 'guest_support'] }),
   review_hide: D('review_hide', 'id:s,hide:b,reason:s'),

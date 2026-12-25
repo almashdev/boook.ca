@@ -1,4 +1,4 @@
-# 0111: the Live map (REQ-112)
+# 0123: the Live map (REQ-112)
 
 - **Visitors** opens with a street map for Admin, Sales and Guest support: who is on the site now, today and in the last 7 days, with the leads and stays of the last 7 days. It updates by itself. The list of the last 24 hours and Lens stay below.
 - **The visits** come from the public pages (`POST /api/visit`): opened, still open every 45 seconds, closed. Bots, staff browsers and private pages are left out. Nothing is stored in the browser.
@@ -12,5 +12,5 @@
 
 Changed function: `app.live_state()`, one condition.
 
-Migration: db/migrations/0111_live_map.sql
+Migration: db/migrations/0123_live_map.sql
 Test: db/tests/60_live_map.sql, tests/smoke/run.ts; the kit.

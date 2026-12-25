@@ -1,4 +1,4 @@
--- The second round of shared changes (0110, REQ-112, REQ-103): an email to a lead goes out once and is kept on the lead, one
+-- The second round of shared changes (0122, REQ-112, REQ-103): an email to a lead goes out once and is kept on the lead, one
 -- person's alerts share a mark, the lookup carries an owner's company, payouts fit the wallet and never go twice, a card
 -- payment that cannot open is told, and a new academy section locks nobody who had finished.
 select test.suite('lead email and alert person');

@@ -196,6 +196,17 @@ export const PAGE_C: Record<string, Page> = {
     build: (_c, d) => doc('/staff/referrals', 'QR referrals', { lead: 'Which property sent guests to cars, boats, tickets and chauffeur, in the last 30 days.', search: true },
       card(`Properties (${d.r.length})`, list('No scans yet. They appear once a guest scans a property code.', (d.r as J[]).map((r) => ({ key: r.slug, title: r.title, sub: `Scans ${r.scans}, clicks ${r.clicks}, cars ${r.cars}, boats ${r.boats}, tickets ${r.tickets}, chauffeur ${r.chauffeur}` })))))
   },
+  '/staff/supply': {
+    reads: (c) => [{ key: 's', name: 'supply', p: { q: c.q.q ?? '' } }],
+    build: (c, d) => { const x = d.s; const can = c.role !== 'guest_support'; const where = (r: J) => [r.town, r.region].filter(Boolean).join(', ');
+      return doc('/staff/supply', 'Local businesses', { lead: `Stays, boats, jet skis and chauffeurs from other businesses. ${x.counts.listed} on the site, ${x.counts.claimed} claimed. Invitations are ${x.invites_on ? 'on' : 'off'}.`, search: true },
+        { ...card(`To review (${x.review.length})`, list('Nothing waits. A listing someone posts shows here first.', x.review.map((r: J): Item => ({ key: r.id, title: `${r.title} (${words(r.kind)})`, sub: [`${r.business}, ${where(r)}, ${when(r.at)}`, r.price_cents ? `${money(r.price_cents)} a ${r.price_unit}` : 'No price', r.description, `${r.photos.length} photos`].filter(Boolean).join('\n'),
+          acts: can ? [A('supply_item', r.kind === 'car' ? 'Sent to the car partner' : 'Publish', { id: r.id, do: 'publish' }), A('supply_item', 'Ask for a change', { id: r.id, do: 'decline' }, { tone: 'quiet', fields: [f('note', 'What to change (the owner reads it)', 'text', { required: true, max: 500 })] })] : undefined })))), warn: x.review.length > 0 } as Block,
+        card('Latest requests', list('No requests yet.', x.requests.map((r: J): Item => ({ key: r.id, title: `${r.number}: ${words(r.kind)}, ${r.from_date} to ${r.to_date}`, sub: `Asked now: ${r.business ?? '-'}. Asked so far: ${r.asked}`, badges: [badge(r.status === 'none' ? 'nobody could' : r.status, r.status === 'none' ? 'warn' : statusTone(r.status))] })))),
+        card('Businesses', list('No business has claimed its page yet. Search by name on the site to see any of them.', x.found.map((b: J): Item => ({ key: b.id, title: b.name, sub: `${where(b)}. ${words(b.status)}, ${b.claimed ? 'claimed' : b.invited_at ? 'invited' : 'not invited'}`,
+          acts: can && b.source !== 'ajar' ? [...(!b.claimed && b.status !== 'removed' ? [A('supply_business', 'Send the page link', { id: b.id, do: 'link' }, { fields: [f('email', 'Email they gave you on the phone', 'text', { required: true })] })] : []), A('supply_business', b.status === 'listed' ? 'Hide' : 'Show', { id: b.id, do: b.status === 'listed' ? 'hide' : 'show' }, { tone: 'quiet' })] : undefined })))));
+    }
+  },
   '/staff/reviews': {
     reads: () => [{ key: 'r', name: 'reviews', p: {} }],
     build: (c, d) => { const x = d.r; const can = c.role === 'guest_support' || c.role === 'admin'; const SRC: Record<string, string> = { boook: 'BOOOK', google: 'Google', airbnb: 'Airbnb', vrbo: 'VRBO', other: 'Other site' };

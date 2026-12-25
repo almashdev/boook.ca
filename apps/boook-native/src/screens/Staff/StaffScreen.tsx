@@ -37,7 +37,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
 
   const run: Run = useMemo(() => ({
     open,
-    refresh: () => { load(); },
+    refresh: () => { load(); }, upload: staffApi.upload, picture: staffApi.fileSource,
     act: async (a: Act, v: Values) => {
       const b = bodyFor(a, v);
       const r = await staffApi.act(b.do, b.p);

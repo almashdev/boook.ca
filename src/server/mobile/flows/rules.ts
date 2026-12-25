@@ -2,7 +2,7 @@
 // every price, date and signature; these checks only refuse input that could never be right, in the site's own words.
 import { strokesToPng, readStrokes } from './signature.ts';
 
-export const FORMS = ['stay_request', 'contact', 'owner_application'] as const;
+export const FORMS = ['stay_request', 'contact', 'owner_application', 'supply_request', 'supply_claim', 'supply_join'] as const;
 export type AppForm = (typeof FORMS)[number];
 export const formOk = (v: unknown): v is AppForm => typeof v === 'string' && (FORMS as readonly string[]).includes(v);
 export const offerTokenOk = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{32,80}$/.test(v);

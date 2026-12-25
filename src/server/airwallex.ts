@@ -11,7 +11,7 @@ import { queueMail } from './mail';
 // Airwallex's answer runs through app.payment_event as Stripe's did. Payouts stay manual: this module never pays anyone out.
 const g = globalThis as unknown as { __boookAirwallex?: CardSetup | null };
 
-/** A payment that could not open: an urgent alert and a To do for the Admins and Finance (0110), and the Admins by email. The
+/** A payment that could not open: an urgent alert and a To do for the Admins and Finance (0122), and the Admins by email. The
  *  database lets one through every 30 minutes a stay, so the moment is part of the email's own key. */
 const refused = cardRefusedAlert(() => ({ rpc }), { url: () => '/staff/requests?status=accepted',
   email: async (n) => { const at = Date.now(); for (const to of n.to) await queueMail(to, 'staff_note', { title: n.title, line: n.detail, url: n.url }, `card_refused:${at}`); } });

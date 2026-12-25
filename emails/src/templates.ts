@@ -19,6 +19,10 @@ export interface StaffNote { title: string; line: string; url: string }
 export interface AdminDigestData { name?: string | null; items: Array<{ line: string; more: number }>; count: number; url: string }
 export interface DigestData { name?: string | null; weekly: boolean; items: Array<[string, string]> }
 
+/** A request to a local business (REQ-119). `name` is who the email is to: the visitor, or the business. */
+export interface SupplyMail { name?: string | null; number: string; item: string; business?: string; from: string; to: string; guests?: number | null; message?: string | null; note?: string | null; website?: string | null; url?: string; seenUrl?: string | null; address?: string }
+export interface SupplyInvite { name: string; page: string; url: string; seenUrl: string | null; address: string; french: boolean }
+
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const stayFacts = (d: StayData): Array<[string, string]> => [['Request', d.number], ['Place', d.listing], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)], ['Guests', String(d.guests)],
@@ -32,6 +36,11 @@ const WHY_STAY = 'You are getting this email because you have a stay with BOOOK.
 const when = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
 const stayRows = (d: StayMail): Array<[string, string]> => [['Stay', d.number], ['Place', d.listing], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)], ['Guests', String(d.guests)]];
 const go = (d: { url: string }, c: Ctx, label: string) => ({ label, href: `${c.origin}${d.url}` });
+
+const supplyRows = (d: SupplyMail): Array<[string, string]> => [['Request', d.number], ['For', d.item], ...(d.business ? [['Business', d.business] as [string, string]] : []), ['From', day(d.from)], ['To', day(d.to)], ...(d.guests ? [['People', String(d.guests)] as [string, string]] : [])];
+const seenAt = (u: string | null) => (u ? `We found this address on your website: ${u}.` : 'We found this address on your website.');
+const WHY_REQUEST = 'You are getting this email because you sent a request on boook.ca.';
+const WHY_LISTING = 'You are getting this email because you have a listing on boook.ca.';
 
 type Builder<T> = (d: T, c: Ctx) => { subject: string; category: Category; block: Block };
 const WHY_OWNER = 'You are getting this email because you have an owner account with BOOOK.';
@@ -208,11 +217,40 @@ export const TEMPLATES = {
   admin_digest: ((d, c) => ({ subject: `Your BOOOK daily summary: ${d.count} ${d.count === 1 ? 'update' : 'updates'}`, category: 'staff', block: {
     heading: 'Your daily summary', lines: [`${hi(d.name)} ${d.count} ${d.count === 1 ? 'update' : 'updates'} since the last summary. Nothing here needed you at once.`,
       ...d.items.map((i) => `${i.line}${i.more > 0 ? ` (and ${i.more} more like it)` : ''}`), 'Choose which emails come at once under Settings, Emails to you.'],
-    button: { label: 'Open the Admin portal', href: `${c.origin}${d.url}` }, why: WHY_ADMIN } })) as Builder<AdminDigestData>
+    button: { label: 'Open the Admin portal', href: `${c.origin}${d.url}` }, why: WHY_ADMIN } })) as Builder<AdminDigestData>,
+  // local businesses and people's own listings (REQ-119)
+  supply_invite: ((d, c) => ({ subject: `${d.name.slice(0, 50)} has a free page on boook.ca`, category: 'marketing', block: {
+    heading: 'Your free page is ready', lines: [`Hello ${d.name},`, 'BOOOK is a Canadian site where people look for small stays, boats, jet skis and chauffeurs. We made a page for your business from public facts.',
+      'Open the link below to make the page yours. You can add your photos and prices, block the days that are taken, and answer the people who ask for dates. It costs nothing, and we take no fee from you or your customers.',
+      'You can also use the link to take the page off the site. That works at once, and we will not write again.',
+      ...(d.french ? ['En français : votre entreprise a une page gratuite sur boook.ca. Le lien ci-dessous vous permet de la gérer ou de la retirer du site. Vous pouvez aussi vous désabonner ci-dessous.'] : [])],
+    facts: [['Your page now', `${c.origin}${d.page}`]], button: go(d, c, 'Open my page'), why: `${seenAt(d.seenUrl)} BOOOK, ${d.address}.` } })) as Builder<SupplyInvite>,
+  supply_ask_open: ((d, c) => ({ subject: `Someone asks for dates: ${d.item}`.slice(0, 88), category: 'marketing', block: {
+    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'A visitor on boook.ca asked if you are free on the dates below. Open the link to answer yes or no. When you say yes you get their name, phone and email, and you settle the rest with them.', 'It is free. If you do not answer, we ask a similar business nearby.'],
+    facts: supplyRows(d), button: go({ url: d.url! }, c, 'See the request'), why: `${seenAt(d.seenUrl ?? null)} BOOOK, ${d.address}.` } })) as Builder<SupplyMail>,
+  supply_ask: ((d, c) => ({ subject: `New request ${d.number}: ${d.item}`.slice(0, 88), category: 'transactional', block: {
+    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'Please say yes or no in your account. When you say yes you get their name, phone and email. If you do not answer, we ask a similar business nearby.'],
+    quote: d.message, facts: supplyRows(d), button: go({ url: d.url! }, c, 'Answer the request'), why: WHY_LISTING } })) as Builder<SupplyMail>,
+  supply_booked: ((d, c) => ({ subject: `You said yes to ${d.number}`, category: 'transactional', block: {
+    heading: 'The dates are yours to host', lines: [`Hello ${d.name},`, 'We told the visitor. Their name, phone and email are in your account. Please contact them today to agree on payment and the details.'],
+    facts: supplyRows({ ...d, business: undefined }), button: go({ url: d.url! }, c, 'See their details'), why: WHY_LISTING } })) as Builder<SupplyMail>,
+  supply_claim_link: ((d, c) => ({ subject: 'Your link to manage your page on boook.ca', category: 'transactional', block: {
+    heading: 'Open your page', lines: [`Hello ${d.name ?? ''},`.replace(' ,', ','), 'You asked for the link to your business page. Use it to manage the page or to take it off the site. If you did not ask, ignore this email and nothing changes.'],
+    button: go(d, c, 'Open my page'), why: 'You are getting this email because someone asked for this link on boook.ca with your address.' } })) as Builder<LinkData>,
+  supply_listing_decided: notice('Open my listings', WHY_LISTING, '/account/listings'),
+  supply_request_received: ((d) => ({ subject: `We asked for you: ${d.number}`, category: 'transactional', block: {
+    heading: 'We are asking them now', lines: [hi(d.name), `We sent your dates to ${d.business}. If they cannot do it or do not answer, we ask a similar one nearby, until somebody can.`, 'Nothing is booked and nothing is charged yet. We email you as soon as there is an answer.'],
+    facts: supplyRows(d), why: WHY_REQUEST } })) as Builder<SupplyMail>,
+  supply_request_accepted: ((d, c) => ({ subject: `${d.business!.slice(0, 50)} said yes: ${d.number}`, category: 'transactional', block: {
+    heading: 'Good news: they said yes', lines: [hi(d.name), `${d.business} is free on your dates. They will contact you to agree on payment and the details. You pay them directly, not BOOOK.`],
+    quote: d.note, facts: [...supplyRows(d), ...(d.website ? [['Website', d.website] as [string, string]] : [])], button: go({ url: d.url! }, c, 'See their page'), why: WHY_REQUEST } })) as Builder<SupplyMail>,
+  supply_request_none: ((d, c) => ({ subject: `No answer yet for ${d.number}`, category: 'transactional', block: {
+    heading: 'Nobody could take these dates', lines: [hi(d.name), 'We asked the closest ones, and none of them could do it. Our team is looking too, and writes to you if they find one. You can also try other dates or another town.'],
+    button: { label: 'Look again', href: `${c.origin}/find` }, why: WHY_REQUEST } })) as Builder<{ name?: string | null; number: string; kind: string }>
 };
 export type Code = keyof typeof TEMPLATES;
 /** Notices written by the database (app.notice) and emailed by the minute tick, one template shape for all. */
-export const NOTICE_CODES = ['owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_property_live', 'owner_property_step', 'owner_property_nudge',
+export const NOTICE_CODES = ['supply_listing_decided', 'owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_property_live', 'owner_property_step', 'owner_property_nudge',
   'checkin_visit_due', 'checkin_visit_followup', 'checkin_visit_booked', 'owner_stay_new', 'owner_stay_changed',
   'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided', 'owner_fix_details', 'guest_fix_details',
   'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',

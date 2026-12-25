@@ -1,4 +1,4 @@
--- 0111 REQ-112: the Live map. Staff who work leads (Admin, Sales and Guest support) see the visitors on the site now, today and in the
+-- 0123 REQ-112: the Live map. Staff who work leads (Admin, Sales and Guest support) see the visitors on the site now, today and in the
 -- last 7 days on a street map, with leads and stays. Kit 0.54.0 sql/live-map.sql.tmpl filled for BOOOK, plus app.live_map_pins from
 -- its own leads and bookings. A place is rounded to about 1 km; no name, email, phone, network address or amount is on the map; visits
 -- go after 8 days (job visit-purge). Changed function: app.live_state (one condition), so a visit refreshes the Visitors page only.
@@ -173,4 +173,4 @@ create function app.live_visitors() returns bigint language sql stable security 
   select coalesce((select version from app.live_topic where topic = 'visitors'), 0) $$;
 revoke all on function app.live_visitors() from public, anon, authenticated;
 grant execute on function app.live_visitors() to service_role;
-update app.schema_marker set version = 111, applied_at = now();
+update app.schema_marker set version = 123, applied_at = now();

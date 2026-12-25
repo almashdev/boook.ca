@@ -1,0 +1,141 @@
+import 'server-only';
+import { readFeed } from '@almash/kit/supply';
+import { rpc } from '@/lib/db/repo';
+import type { Kind, PublicKind } from '@/features/supply/words';
+import { env, origin } from './env';
+import { removeFiles, saveUpload } from './files';
+import { queueMail, unsubscribeUrl } from './mail';
+import { cached } from './page-cache';
+
+// Local businesses and people's own listings (REQ-119, mig 0120): public reads, the emails of each moment and the jobs.
+export interface Card { id: string; slug: string; kind: PublicKind; title: string; business: string; style: string; town: string | null; region: string; price_cents: number | null; price_unit: string | null; offers: string[]; photo: string | null; claimed: boolean; url: string | null }
+export interface Found { total: number; items: Card[]; town: string | null; pages?: number }
+export interface PageItem extends Card { description: string | null; capacity: number | null; price_seen_at: string | null; from_site: boolean; photos: string[]; single: boolean; taken: Array<[string, string]> }
+export interface BusinessPage { id: string; slug: string; name: string; style: string; kinds: Kind[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; website: string | null; offers: string[]; about: string | null;
+  claimed: boolean; rich: boolean; checked_at: string | null; updated_at: string; from_map: boolean; items: PageItem[] }
+
+export const findList = (q: { kind: PublicKind; region?: string; town?: string; lat?: number; lng?: number; page?: number; size?: number }): Promise<Found> => cached(`supply:${JSON.stringify(q)}`, () => rpc<Found>('supply_list', { p: q }));
+export const findRegions = (kind: PublicKind): Promise<Array<{ region: string; n: number }>> => cached(`supply-regions:${kind}`, () => rpc('supply_places', { p_kind: kind, p_region: null }));
+export const findTowns = (kind: PublicKind, region: string): Promise<Array<{ slug: string; town: string; n: number }>> => cached(`supply-towns:${kind}:${region}`, () => rpc('supply_places', { p_kind: kind, p_region: region }));
+export const businessPage = (slug: string): Promise<BusinessPage | null> => (/^[a-z0-9][a-z0-9-]{1,119}$/.test(slug) ? rpc<BusinessPage | null>('supply_page', { p_slug: slug }) : Promise.resolve(null));
+export const supplyPages = (): Promise<Array<{ path: string; lastmod: string }>> => cached('supply-sitemap', () => rpc('supply_sitemap'));
+
+/** One page of the feed Ajar reads (kit supply): addresses made absolute. */
+export async function feedPage(cursor: string | null): Promise<{ v: 1; items: unknown[]; next: string | null }> {
+  const f = await rpc<{ v: 1; items: Array<Record<string, unknown> & { path: string; photos: string[] | null }>; next: string | null }>('supply_feed', { p_cursor: cursor });
+  const abs = (u: string) => (u.startsWith('/') ? origin() + u : u);
+  return { v: 1, next: f.next, items: f.items.map(({ path, photos, ...i }) => ({ ...i, url: origin() + path, photos: (photos ?? []).map(abs) })) };
+}
+
+// ---------------------------------------------------------------- the public forms (through capture.ts: bot check, phone, rate key)
+export interface SupplyForm { form: 'supply_request' | 'supply_claim' | 'supply_join'; name?: string; email?: string; phone?: string | null; message?: string; listing?: string; check_in?: string; check_out?: string; guests?: number; role?: string }
+export async function supplyForm(f: SupplyForm, rateKey: string | null): Promise<Record<string, unknown>> {
+  if (f.form === 'supply_request') {
+    const id = /^[0-9a-f-]{36}$/.test(f.listing ?? '') ? f.listing! : '00000000-0000-0000-0000-000000000000';
+    const r = await rpc<{ number: string; item: string; business: string; claimed: boolean; ask_id: string }>('supply_request_new',
+      { p: { item_id: id, from: f.check_in, to: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message }, p_rate_key: rateKey });
+    // stored already: an email that cannot queue never loses the request
+    try {
+      await queueMail(f.email!, 'supply_request_received', { name: f.name, number: r.number, item: r.item, business: r.business, from: f.check_in!, to: f.check_out || f.check_in!, guests: f.guests }, r.number);
+      await askMail(r.ask_id);
+    } catch { console.error('a request email could not be queued'); }
+    return { number: r.number, business: r.business };
+  }
+  if (f.form === 'supply_claim') {
+    const r = await rpc<{ token: string; email: string; name: string } | null>('supply_claim_ask', { p_slug: f.listing ?? '', p_email: f.email ?? '', p_why: f.role === 'remove' ? 'remove' : 'claim', p_rate_key: rateKey });
+    if (r) await claimMail(r);
+    return { sent: true };
+  }
+  const r = await rpc<{ token: string; email: string; name: string | null } | null>('supply_join', { p_email: f.email ?? '', p_name: f.name ?? '', p_rate_key: rateKey });
+  if (r) await queueMail(r.email, 'account_sign_in', { name: r.name, url: `/account-link/${r.token}?next=${encodeURIComponent('/account/listings/new')}` });
+  return { sent: true };
+}
+export const claimMail = (r: { token: string; email: string; name: string }) => queueMail(r.email, 'supply_claim_link', { name: r.name, url: `/claim/${r.token}` });
+
+// ---------------------------------------------------------------- the emails of each moment
+interface Ask { ask_id: string; to: string; name: string; claimed: boolean; token: string | null; item: string; number: string; from: string; to_date: string; guests: number | null; message: string | null; seen_url: string | null; region: string }
+const mailAddress = async (): Promise<string> => (await rpc<string | null>('setting_text', { p_key: 'supply_mail_address' })) ?? '';
+/** Emails to a business with no account leave only from their own sending address, with a signed unsubscribe link: a complaint never touches booking emails. */
+const openMail = (): boolean => !!env('EMAIL_FROM_LISTINGS') && !!env('LINK_SIGNING_KEY');
+/** Tells the business that is asked now. With no account and no address we may use, the database makes a Sales To do instead. */
+export async function askMail(ask: string): Promise<void> {
+  const a = await rpc<Ask | null>('supply_ask_mail', { p_ask: ask, p_open: openMail() });
+  if (!a) return;
+  const d = { name: a.name, item: a.item, number: a.number, from: a.from, to: a.to_date, guests: a.guests, message: a.message };
+  if (a.claimed) await queueMail(a.to, 'supply_ask', { ...d, url: '/account/listings#requests' }, a.ask_id);
+  else await queueMail(a.to, 'supply_ask_open', { ...d, url: `/claim/${a.token}`, seenUrl: a.seen_url, address: await mailAddress() }, a.ask_id, unsubscribeUrl(a.to));
+  await rpc('supply_mailed', { p_id: a.ask_id });
+}
+interface Answered { yes: boolean; number: string; to: string; name: string; item: string; business: string; website: string | null; slug: string; from: string; to_date: string; guests: number | null; note: string | null; business_email: string }
+/** The business answered. Yes: the visitor learns who it is and how to go on, and the business has the visitor's details in its account. No: the job asks the next business within five minutes. */
+async function answered(r: Answered): Promise<void> {
+  if (!r.yes) return;
+  const d = { name: r.name, number: r.number, item: r.item, business: r.business, from: r.from, to: r.to_date, guests: r.guests, note: r.note };
+  await queueMail(r.to, 'supply_request_accepted', { ...d, website: r.website, url: `/find/b/${r.slug}` }, r.number);
+  await queueMail(r.business_email, 'supply_booked', { ...d, name: r.business, url: '/account/listings#requests' }, r.number);
+}
+
+/** Staff answered a posted listing: its owner is told. */
+export async function decidedMail(r: Record<string, unknown>): Promise<void> {
+  if (typeof r.to !== 'string') return;
+  const title = String(r.title), car = r.kind === 'car', ok = r.published === true;
+  await queueMail(r.to, 'supply_listing_decided', { name: r.name as string, title: ok ? (car ? 'Your car is with our partner' : 'Your listing is on the site') : 'Your listing needs a change', note: (r.note as string | null) ?? null,
+    body: ok ? (car ? `We sent ${title} to our car rental partner. Their team contacts you to approve it.` : `${title} is live. We email you each time someone asks for dates.`) : `Please change this in ${title}, then reply to this email and we look again.`,
+    url: ok && !car ? `/find/b/${String(r.slug)}` : '/account/listings' }).catch(() => console.error('a listing email could not be queued'));
+}
+/** Staff sent a business its page link (the other choices send nothing). */
+export async function linkMail(r: Record<string, unknown>): Promise<void> { if (typeof r.token === 'string') await claimMail({ token: r.token, email: String(r.email), name: String(r.name) }); }
+
+// ---------------------------------------------------------------- jobs of the minute tick
+/** One email that fails never holds back the others: the database gives it again at the next run. */
+async function each<T>(rows: T[], send: (r: T) => Promise<void>, undo?: (r: T) => Promise<unknown>): Promise<void> {
+  let failed = 0;
+  for (const r of rows) { try { await send(r); } catch { failed++; await undo?.(r); } }
+  if (failed) throw new Error(`${failed} of ${rows.length} emails to businesses or visitors could not be queued`);
+}
+export async function chase(): Promise<void> {
+  const r = await rpc<{ asks: string[]; none: Array<{ id: string; to: string; name: string; number: string; kind: PublicKind }> }>('supply_chase', { p_open: openMail() });
+  const none = r.none.map((n) => async () => { await queueMail(n.to, 'supply_request_none', { name: n.name, number: n.number, kind: n.kind }, n.number); await rpc('supply_mailed', { p_id: n.id }); });
+  await each([...r.asks.map((a) => () => askMail(a)), ...none], (send) => send());
+}
+export async function invites(): Promise<void> {
+  if (!openMail()) return;
+  const due = await rpc<Array<{ id: string; to: string; name: string; slug: string; token: string; kind: Kind; region: string; seen_url: string | null }>>('supply_invites_take', { p_limit: 5 });
+  const address = due.length ? await mailAddress() : '';
+  await each(due, (b) => queueMail(b.to, 'supply_invite', { name: b.name, page: `/find/b/${b.slug}`, url: `/claim/${b.token}`, seenUrl: b.seen_url, address, french: b.region === 'QC' }, b.id, unsubscribeUrl(b.to)),
+    (b) => rpc('supply_invite_undo', { p_business: b.id }));
+}
+/** The files of dropped photos leave the store. */
+export async function purgePhotos(): Promise<void> {
+  const keys = await rpc<string[]>('supply_files_gone', { p_done: [] });
+  if (keys.length) { await removeFiles(keys); await rpc('supply_files_gone', { p_done: keys }); }
+}
+/** Ajar members' stays, boats, jet skis and chauffeurs, shown here and booked there. A read that fails changes nothing. AJAR_FEED_BASE is for tests only. */
+export async function syncAjar(): Promise<void> {
+  let items: Awaited<ReturnType<typeof readFeed>>;
+  try { items = await readFeed('ajar', { base: env('AJAR_FEED_BASE') }); } catch (e) { if (e instanceof Error && / answered 404$/.test(e.message)) return; throw e; }   // 404: their side is not live yet
+  await rpc('supply_ajar_sync', { p: items });
+}
+export const priceOf = (dollarsText: string): number | null => { const n = Number(dollarsText.replace(/[$,\s]/g, '')); return dollarsText.trim() && Number.isFinite(n) ? Math.round(n * 100) : null; };
+
+export const uuid = (v: string): string => (/^[0-9a-f-]{36}$/.test(v) ? v : '00000000-0000-0000-0000-000000000000');
+/** Saves a person's listing, from the site's form or the app's: the words to show when the price cannot be read, else what was saved. */
+export async function saveItem(session: string, s: (k: string) => string, on: (k: string) => boolean): Promise<{ id: string; new: boolean } | string> {
+  const n = Number(s('capacity')), raw = s('price'), price = priceOf(raw);
+  if (raw && price === null) return 'Type the price as a number, for example 120.';
+  return rpc<{ id: string; new: boolean }>('supply_item_save', { p_session: session, p: { ...(s('id') ? { id: uuid(s('id')) } : {}), ...(s('business_id') ? { business_id: uuid(s('business_id')) } : {}), business: s('business'), website: s('website'), kind: s('kind'), town: s('town'), region: s('region'),
+    title: s('title'), description: s('description'), price_cents: price, price_unit: s('price_unit'), capacity: Number.isInteger(n) && n > 0 ? n : null, single: on('single'), share_ok: on('share_ok') } });
+}
+/** A business answers a request, and the visitor is told when it is a yes. */
+export async function answerAsk(session: string, ask: string, yes: boolean, note: string): Promise<void> {
+  const r = await rpc<Answered>('supply_answer', { p_session: session, p_ask: uuid(ask), p_yes: yes, p_note: note });
+  await answered(r).catch(() => console.error('an answer email could not be queued'));
+}
+/** Photos of a person's own listing, one after the other. Each is checked by its bytes; one that is refused leaves no file. */
+export async function addPhotos(me: { id: string; session: string }, item: string, photos: File[]): Promise<number> {
+  for (const p of photos) {
+    const saved = await saveUpload(p, `supply/${item}`, false, me.id, true);
+    try { await rpc('supply_photo_add', { p_session: me.session, p: { item_id: item, ...saved } }); } catch (e) { await removeFiles([saved.key]); throw e; }
+  }
+  return photos.length;
+}

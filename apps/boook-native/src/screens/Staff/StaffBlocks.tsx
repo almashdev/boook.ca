@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 import type { Act, Badge as B, Block, Field, Item } from '../../../../../src/server/mobile/staff/doc.ts';
-import { staffApi } from '../../api-staff';
+import type { Answer } from '../../api';
 import { Badge, Button, Card, Field as Input, H2, Note, P, Row, Sheet, Pressy, useTheme } from '../../ui';
 import { HIT, space } from '../../theme';
-import { CELL, firstError, goTarget, initialValues, isUpload, type Values } from './logic';
+import { CELL, firstError, goTarget, initialValues, isUpload, type UploadKind, type Values } from './logic';
 import { pickPhotos, photosAvailable } from './photos';
 
-export type Run = { open: (path: string) => void; act: (a: Act, v: Values) => Promise<string | null>; refresh: () => void };
+export type Run = { open: (path: string) => void; act: (a: Act, v: Values) => Promise<string | null>; refresh: () => void } & Files;
+type Picture = { uri: string; headers?: Record<string, string> };
+/** Where photos go and come from: the staff API, or the account's own for a person's listing. */
+export type Files = { upload: (kind: UploadKind, id: string, files: Array<{ uri: string; name: string; type: string }>, damage?: boolean) => Promise<Answer<{ added: number }>>; picture: (id: string, base: FileBase) => Promise<Picture> };
+type FileBase = Extract<Block, { t: 'files' }>['base'];
 const kind = (t?: string) => (t === 'warn' ? 'warn' : t === 'gold' ? 'accent' : t === 'dark' ? 'ok' : 'accent') as 'warn' | 'accent' | 'ok';
 
 function Badges({ items }: { items?: B[] }) {
@@ -58,7 +62,7 @@ function FormBody({ fields, act, run, onDone, hint }: { fields: Field[]; act: Ac
     if (files === null) return setErr('Photos need the camera on this phone. Update BOOOK to the newest build and try again.');
     if (!files.length) return;
     setBusy(true); setErr(null);
-    const r = await staffApi.upload(up, String(act.p?.id ?? ''), files, values.damage === true);
+    const r = await run.upload(up, String(act.p?.id ?? ''), files, values.damage === true);
     setBusy(false);
     if (r.ok) { setPicked((n) => n + r.data.added); run.refresh(); } else setErr(r.error);
   }
@@ -111,9 +115,9 @@ function ItemRow({ it, run }: { it: Item; run: Run }) {
   );
 }
 
-function Files({ ids, alt, base }: { ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' }) {
-  const [src, setSrc] = useState<Record<string, { uri: string; headers?: Record<string, string> }>>({});
-  useEffect(() => { let live = true; Promise.all(ids.map(async (id) => [id, await staffApi.fileSource(id, base)] as const)).then((e) => { if (live) setSrc(Object.fromEntries(e)); }); return () => { live = false; }; }, [ids, base]);
+function Pictures({ ids, alt, base, picture }: { ids: string[]; alt: string; base: FileBase; picture: Files['picture'] }) {
+  const [src, setSrc] = useState<Record<string, Picture>>({});
+  useEffect(() => { let live = true; Promise.all(ids.map(async (id) => [id, await picture(id, base)] as const)).then((e) => { if (live) setSrc(Object.fromEntries(e)); }); return () => { live = false; }; }, [ids, base, picture]);
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{ids.map((id, i) => src[id] ? <Image key={id} source={src[id]} accessibilityLabel={`${alt} ${i + 1}`} alt={`${alt} ${i + 1}`} style={{ width: 160, height: 160, borderRadius: 6 }} /> : <View key={id} style={{ width: 160, height: 160 }} />)}</ScrollView>;
 }
 
@@ -126,9 +130,9 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
     case 'stats': return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>{b.items.map((s) => <Pressy key={s.k} onPress={s.go ? () => run.open(s.go!) : undefined} label={`${s.k}: ${s.v}`}><Card><Text style={{ fontSize: 28, fontWeight: '700', color: c.text }}>{s.v}</Text><Text style={{ color: c.text2 }}>{s.k}</Text></Card></Pressy>)}</View>;
     case 'list': return b.items.length === 0 ? (b.empty ? <P quiet>{b.empty}</P> : null) : <View style={{ gap: space.m }}>{b.items.map((it) => <ItemRow key={it.key} it={it} run={run} />)}</View>;
     case 'chips': return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{b.items.map((x) => <Pressy key={x.label} role="tab" label={x.label} onPress={() => run.open(x.go)}><View style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1, borderColor: x.on ? c.ink : c.line, backgroundColor: x.on ? c.ink : c.card }}><Text style={{ color: x.on ? c.bg : c.text, textTransform: 'capitalize' }}>{x.label}</Text></View></Pressy>)}</ScrollView>;
-    case 'form': return <View style={{ gap: space.s }}>{b.title ? <H2>{b.title}</H2> : null}<FormBody fields={b.fields} act={b.act} run={run} /></View>;
+    case 'form': return <View style={{ gap: space.s }}>{b.title ? <H2>{b.title}</H2> : null}<FormBody key={JSON.stringify([b.act.p, b.fields.map((x) => x.value)])} fields={b.fields} act={b.act} run={run} /></View>;
     case 'acts': return <View style={{ gap: space.s }}>{b.items.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View>;
-    case 'files': return <Files ids={b.ids} alt={b.alt} base={b.base} />;
+    case 'files': return <Pictures ids={b.ids} alt={b.alt} base={b.base} picture={run.picture} />;
     case 'link': return <Button title={b.label} kind="quiet" onPress={() => run.open(b.go)} />;
     case 'chat': return <View style={{ gap: space.m }}>{b.items.map((m) => <View key={m.key} style={{ alignItems: m.mine ? 'flex-end' : 'flex-start' }}><View style={{ maxWidth: '85%', padding: space.m, backgroundColor: m.mine ? c.ink : c.surface }}><Text style={{ color: m.mine ? c.bg : c.text }}>{m.body}</Text></View><Text style={{ color: c.text2, fontSize: 12 }}>{m.who}, {m.at}</Text></View>)}</View>;
     case 'nights': return (
