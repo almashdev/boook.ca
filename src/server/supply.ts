@@ -1,5 +1,5 @@
 import 'server-only';
-import { readFeed } from '@almash/kit/supply';
+import { readFeed, type Facts } from '@almash/kit/supply';
 import { rpc } from '@/lib/db/repo';
 import { CAR_AGREE, CAR_STATES, type Kind, type PublicKind } from '@/features/supply/words';
 import { env, origin } from './env';
@@ -8,10 +8,10 @@ import { queueMail, unsubscribeUrl } from './mail';
 import { cached } from './page-cache';
 
 // Local businesses and people's own listings (REQ-119, mig 0120): public reads, the emails of each moment and the jobs.
-export interface Card { id: string; slug: string; kind: PublicKind; title: string; business: string; style: string; town: string | null; region: string; price_cents: number | null; price_unit: string | null; offers: string[]; photo: string | null; claimed: boolean; url: string | null }
+export interface Card { id: string; slug: string; kind: PublicKind; title: string; business: string; style: string; town: string | null; region: string; price_cents: number | null; price_unit: string | null; offers: string[]; /** what its own website states: factLines() of the kit writes them */ facts: Facts; photo: string | null; claimed: boolean; url: string | null }
 export interface Found { total: number; items: Card[]; town: string | null; pages?: number }
 export interface PageItem extends Card { description: string | null; capacity: number | null; price_seen_at: string | null; from_site: boolean; photos: string[]; single: boolean; taken: Array<[string, string]> }
-export interface BusinessPage { id: string; slug: string; name: string; style: string; kinds: Kind[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; website: string | null; offers: string[]; about: string | null;
+export interface BusinessPage { id: string; slug: string; name: string; style: string; kinds: Kind[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; website: string | null; offers: string[]; facts: Facts; about: string | null;
   claimed: boolean; /** a request reaches them by itself; if not, our team contacts them */ direct: boolean; phone: string | null; rich: boolean; checked_at: string | null; updated_at: string; from_map: boolean; items: PageItem[] }
 
 /** The middle of the area most visitors look in. */
@@ -103,7 +103,11 @@ export async function chase(): Promise<void> {
   await each([...r.asks.map((a) => async () => { await askMail(a); }), ...none], (send) => send());
 }
 export async function invites(): Promise<void> {
-  if (!openMail()) return;
+  // a missing key would stop the invitations without a word: three failures in a row raise the site health alert
+  if (!openMail()) {
+    if (await rpc<string | null>('setting_text', { p_key: 'supply_invites_on' }) === 'true') throw new Error('invitations are on, but LINK_SIGNING_KEY is not set');
+    return;
+  }
   const due = await rpc<Array<{ id: string; to: string; name: string; slug: string; token: string; kind: Kind; region: string; seen_url: string | null }>>('supply_invites_take', { p_limit: 5 });
   const address = due.length ? await mailAddress() : '';
   await each(due, (b) => queueMail(b.to, 'supply_invite', { name: b.name, page: `/find/b/${b.slug}`, url: `/claim/${b.token}`, seenUrl: b.seen_url, address, french: b.region === 'QC' }, b.id, unsubscribeUrl(b.to)),

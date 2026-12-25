@@ -616,6 +616,9 @@ async function main() {
   await new Promise((ok) => setTimeout(ok, 31_000));
   const carsAfter = await (await get('/cars-for-rent')).text();
   check('cars: a new car, a new price and a car that is gone reach the page by themselves within 31 seconds', carsBefore.includes('Sample Wagon') && carsBefore.includes('81') && !carsAfter.includes('Sample Wagon') && carsAfter.includes('Sample Coupe') && carsAfter.includes('143') && carsAfter.includes('87'));
+  sql(`insert into app.supply_file_gone (storage_key) values ('supply/smoke/gone.jpg')`);
+  const purge = await (await fetch(`${BASE}/api/tick?job=supply-photos`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ ok: boolean }> };
+  check('the files of dropped listing photos are deleted', purge.ran[0]?.ok === true && sql(`select count(*) from app.supply_file_gone where storage_key = 'supply/smoke/gone.jpg'`) === '0', JSON.stringify(purge));
   const watch = await (await fetch(`${BASE}/api/tick?job=fleet-watch`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ ok: boolean }> };
   check('cars: the watch agrees that the pages show the feed', watch.ran[0]?.ok === true, JSON.stringify(watch));
   const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],

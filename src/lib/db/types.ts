@@ -198,7 +198,7 @@ export interface Tables {
   stock_item: { id: string; listing_id: string | null; name: string; unit: string; count: number; low_at: number; buy_note: string | null; counted_at: string | null; counted_by: string | null; created_at: string };
   stripe_event: { id: string; type: string; at: string };
   supply_ask: { id: string; request_id: string; item_id: string; answer: string | null; note: string | null; asked_at: string; mailed_at: string | null; answered_at: string | null };
-  supply_business: { id: string; source: string; source_id: string | null; slug: string; name: string; style: string; kinds: string[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; website: string | null; status: string; offers: string[]; about: string | null; contact_email: string | null; contact_phone: string | null; email_url: string | null; email_seen_at: string | null; no_solicit: boolean; site_state: string | null; site_checked_at: string | null; release: string | null; customer_id: string | null; claimed_at: string | null; invited_at: string | null; removed_reason: string | null; created_at: string; updated_at: string };
+  supply_business: { id: string; source: string; source_id: string | null; slug: string; name: string; style: string; kinds: string[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; website: string | null; status: string; offers: string[]; about: string | null; contact_email: string | null; contact_phone: string | null; email_url: string | null; email_seen_at: string | null; no_solicit: boolean; site_state: string | null; site_checked_at: string | null; release: string | null; customer_id: string | null; claimed_at: string | null; invited_at: string | null; removed_reason: string | null; created_at: string; updated_at: string; facts: Json; ask: boolean; site_proof: boolean; site_reader: number; site_fails: number };
   supply_file_gone: { storage_key: string; created_at: string };
   supply_hold: { id: string; item_id: string; request_id: string | null; during: string; created_at: string };
   supply_item: { id: string; business_id: string; source_id: string | null; url: string | null; kind: string; title: string; description: string | null; price_cents: number | null; price_unit: string | null; price_url: string | null; price_seen_at: string | null; capacity: number | null; single: boolean; details: Json; photos: string[]; status: string; share_ok: boolean; shared_at: string | null; created_at: string; updated_at: string; partner_state: string | null; partner_tries: number; partner_next: string | null };
@@ -1075,6 +1075,7 @@ export interface Functions {
   supply_sitemap: {  };
   supply_sites_due: { p_regions: unknown; p_limit: unknown };
   supply_slug: { p: unknown };
+  supply_website: { b: unknown };
   taken_slugs: { p_in: unknown; p_out: unknown };
   terms_ack_put: { p_who: unknown; p_kinds: unknown; p_id: unknown };
   terms_pending: { p_who: unknown; p_kinds: unknown; p_since: unknown };
