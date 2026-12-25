@@ -49,7 +49,8 @@ const linking: LinkingOptions<Record<string, Params | undefined>> = {
     const tab = /^\/?tab\/([^/?#]+)$/.exec(path)?.[1];
     if (tab) return { routes: [{ name: 'Tabs', state: { routes: [{ name: decodeURIComponent(tab) }] } }] };
     const t = routeFor(path.startsWith('/') ? path : `/${path}`);
-    if (!t || 'external' in t || t.name === 'Home') return { routes: [{ name: 'Tabs' }] };
+    if (t && !('external' in t) && t.name === 'Home') return { routes: [{ name: 'Tabs', state: { routes: [{ name: 'Home' }] } }] }; // from any tab; a side without a Home tab opens its first
+    if (!t || 'external' in t) return { routes: [{ name: 'Tabs' }] };
     return { index: 1, routes: [{ name: 'Tabs' }, { name: t.name, params: t.params }] };
   }
 };
