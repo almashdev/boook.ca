@@ -34,6 +34,25 @@
      "required": []
     },
     {
+     "tool": "read_todo",
+     "call": "own_read",
+     "name": "todo",
+     "about": "One open To do of your role, with its words and its link. Open it before you close it or give it to somebody.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the To do."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "todo",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
+     }
+    },
+    {
      "tool": "people",
      "call": "own_read",
      "name": "people",
@@ -55,6 +74,25 @@
      "required": [],
      "sample": {
       "role": "operations"
+     }
+    },
+    {
+     "tool": "read_person",
+     "call": "own_read",
+     "name": "person",
+     "about": "One staff member: the name, the role and the times of the turnovers they have now. Open the person before you give them something.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the person, from people."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "person",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
      }
     },
     {
@@ -165,7 +203,7 @@
      "required": [
       "id"
      ],
-     "tag": "facts",
+     "tag": "stay",
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000"
      }
@@ -174,26 +212,26 @@
      "tool": "property",
      "call": "own_read",
      "name": "property",
-     "about": "The public facts of one place: rooms, amenities, house rules, prices, minimum nights, check-in and check-out times. Never the exact address.",
+     "about": "The public facts of one place: rooms, amenities, house rules, prices, minimum nights, check-in and check-out times. Never the exact address. Its page is page and slug together.",
      "params": {
-      "id": {
+      "place": {
        "type": "string",
        "description": "The id of the place."
       }
      },
      "required": [
-      "id"
+      "place"
      ],
-     "tag": "facts",
+     "tag": "place",
      "sample": {
-      "id": "00000000-0000-4000-8000-000000000000"
+      "place": "00000000-0000-4000-8000-000000000000"
      }
     },
     {
      "tool": "house_facts",
-     "call": "staff_read",
-     "name": "scripts",
-     "about": "The rules in force now that an Admin can change: check-in and check-out times, cancellation refunds, rewards, the fee by number of properties, and the call scripts.",
+     "call": "own_read",
+     "name": "facts",
+     "about": "What we publish, in force now: check-in and check-out times, the cancellation refund, the fee by number of properties, and the call scripts. Read it before you write a time, a date, a price or a rule.",
      "params": {},
      "required": [],
      "tag": "facts"
@@ -275,7 +313,7 @@
       "text"
      ],
      "needs": [
-      "facts"
+      "stay"
      ],
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
@@ -322,9 +360,9 @@
         "place"
        ]
       },
-      "about_id": {
+      "record": {
        "type": "string",
-       "description": "The id of that record."
+       "description": "The id of that record. You opened it in this run."
       },
       "priority": {
        "type": "integer",
@@ -343,7 +381,7 @@
       "detail": "They asked for a call.",
       "role": "guest_support",
       "about": "stay",
-      "about_id": "00000000-0000-4000-8000-000000000000",
+      "record": "00000000-0000-4000-8000-000000000000",
       "priority": 2
      }
     },
@@ -369,7 +407,10 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "note": "Done."
-     }
+     },
+     "needs": [
+      "todo"
+     ]
     },
     {
      "tool": "todo_assign",
@@ -393,7 +434,11 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "staff_id": "00000000-0000-4000-8000-000000000000"
-     }
+     },
+     "needs": [
+      "todo",
+      "person"
+     ]
     }
    ]
   },
@@ -429,6 +474,25 @@
      "required": []
     },
     {
+     "tool": "read_todo",
+     "call": "own_read",
+     "name": "todo",
+     "about": "One open To do of your role, with its words and its link. Open it before you close it or give it to somebody.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the To do."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "todo",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
+     }
+    },
+    {
      "tool": "people",
      "call": "own_read",
      "name": "people",
@@ -450,6 +514,25 @@
      "required": [],
      "sample": {
       "role": "operations"
+     }
+    },
+    {
+     "tool": "read_person",
+     "call": "own_read",
+     "name": "person",
+     "about": "One staff member: the name, the role and the times of the turnovers they have now. Open the person before you give them something.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the person, from people."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "person",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
      }
     },
     {
@@ -494,7 +577,7 @@
      "tool": "leads",
      "call": "own_read",
      "name": "leads",
-     "about": "Leads of one status that wait longest for contact, at most 25, with their ids. Phone numbers are not shown.",
+     "about": "Leads of one status that wait longest for contact, at most 25, with their ids. Phone numbers are not shown. Only for a question of a colleague: a daily check names its one record.",
      "params": {
       "status": {
        "type": "string",
@@ -528,7 +611,7 @@
      "required": [
       "id"
      ],
-     "tag": "facts",
+     "tag": "stay",
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000"
      }
@@ -537,19 +620,19 @@
      "tool": "property",
      "call": "own_read",
      "name": "property",
-     "about": "The public facts of one place: rooms, amenities, house rules, prices, minimum nights, check-in and check-out times. Never the exact address.",
+     "about": "The public facts of one place: rooms, amenities, house rules, prices, minimum nights, check-in and check-out times. Never the exact address. Its page is page and slug together.",
      "params": {
-      "id": {
+      "place": {
        "type": "string",
        "description": "The id of the place."
       }
      },
      "required": [
-      "id"
+      "place"
      ],
-     "tag": "facts",
+     "tag": "place",
      "sample": {
-      "id": "00000000-0000-4000-8000-000000000000"
+      "place": "00000000-0000-4000-8000-000000000000"
      }
     },
     {
@@ -558,7 +641,7 @@
      "name": "quote",
      "about": "The exact price of a place for dates and guests: every line, the taxes, the total and the damage deposit hold. It changes nothing.",
      "params": {
-      "listing_id": {
+      "place": {
        "type": "string",
        "description": "The id of the place."
       },
@@ -576,14 +659,14 @@
       }
      },
      "required": [
-      "listing_id",
+      "place",
       "from",
       "to",
       "guests"
      ],
      "tag": "facts",
      "sample": {
-      "listing_id": "00000000-0000-4000-8000-000000000000",
+      "place": "00000000-0000-4000-8000-000000000000",
       "from": "2031-03-10",
       "to": "2031-03-14",
       "guests": 2
@@ -593,7 +676,7 @@
      "tool": "availability",
      "call": "staff_read",
      "name": "availability",
-     "about": "Every live place, free or not, for the dates, with the next free check-in when it is taken.",
+     "about": "Every live place, open or not, for the dates, with the next open check-in when it is taken.",
      "params": {
       "from": {
        "type": "string",
@@ -628,9 +711,9 @@
     },
     {
      "tool": "house_facts",
-     "call": "staff_read",
-     "name": "scripts",
-     "about": "The rules in force now that an Admin can change: check-in and check-out times, cancellation refunds, rewards, the fee by number of properties, and the call scripts.",
+     "call": "own_read",
+     "name": "facts",
+     "about": "What we publish, in force now: check-in and check-out times, the cancellation refund, the fee by number of properties, and the call scripts. Read it before you write a time, a date, a price or a rule.",
      "params": {},
      "required": [],
      "tag": "facts"
@@ -823,7 +906,7 @@
       "message"
      ],
      "needs": [
-      "facts"
+      "stay"
      ],
      "body_key": "message",
      "target_key": "id",
@@ -856,7 +939,7 @@
       "status": "needs_info"
      },
      "needs": [
-      "facts"
+      "stay"
      ],
      "body_key": "reply",
      "target_key": "id",
@@ -885,7 +968,7 @@
       "text"
      ],
      "needs": [
-      "facts"
+      "stay"
      ],
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
@@ -974,9 +1057,9 @@
         "place"
        ]
       },
-      "about_id": {
+      "record": {
        "type": "string",
-       "description": "The id of that record."
+       "description": "The id of that record. You opened it in this run."
       },
       "priority": {
        "type": "integer",
@@ -995,7 +1078,7 @@
       "detail": "They asked for a call.",
       "role": "guest_support",
       "about": "stay",
-      "about_id": "00000000-0000-4000-8000-000000000000",
+      "record": "00000000-0000-4000-8000-000000000000",
       "priority": 2
      }
     },
@@ -1021,7 +1104,10 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "note": "Done."
-     }
+     },
+     "needs": [
+      "todo"
+     ]
     },
     {
      "tool": "todo_assign",
@@ -1045,7 +1131,11 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "staff_id": "00000000-0000-4000-8000-000000000000"
-     }
+     },
+     "needs": [
+      "todo",
+      "person"
+     ]
     }
    ]
   },
@@ -1081,6 +1171,25 @@
      "required": []
     },
     {
+     "tool": "read_todo",
+     "call": "own_read",
+     "name": "todo",
+     "about": "One open To do of your role, with its words and its link. Open it before you close it or give it to somebody.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the To do."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "todo",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
+     }
+    },
+    {
      "tool": "people",
      "call": "own_read",
      "name": "people",
@@ -1102,6 +1211,25 @@
      "required": [],
      "sample": {
       "role": "operations"
+     }
+    },
+    {
+     "tool": "read_person",
+     "call": "own_read",
+     "name": "person",
+     "about": "One staff member: the name, the role and the times of the turnovers they have now. Open the person before you give them something.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the person, from people."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "person",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
      }
     },
     {
@@ -1137,7 +1265,7 @@
      "required": [
       "id"
      ],
-     "tag": "facts",
+     "tag": "stay",
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000"
      }
@@ -1146,19 +1274,19 @@
      "tool": "property",
      "call": "own_read",
      "name": "property",
-     "about": "The public facts of one place: rooms, amenities, house rules, prices, minimum nights, check-in and check-out times. Never the exact address.",
+     "about": "The public facts of one place: rooms, amenities, house rules, prices, minimum nights, check-in and check-out times. Never the exact address. Its page is page and slug together.",
      "params": {
-      "id": {
+      "place": {
        "type": "string",
        "description": "The id of the place."
       }
      },
      "required": [
-      "id"
+      "place"
      ],
-     "tag": "facts",
+     "tag": "place",
      "sample": {
-      "id": "00000000-0000-4000-8000-000000000000"
+      "place": "00000000-0000-4000-8000-000000000000"
      }
     },
     {
@@ -1167,7 +1295,7 @@
      "name": "quote",
      "about": "The exact price of a place for dates and guests: every line, the taxes, the total and the damage deposit hold. It changes nothing.",
      "params": {
-      "listing_id": {
+      "place": {
        "type": "string",
        "description": "The id of the place."
       },
@@ -1185,14 +1313,14 @@
       }
      },
      "required": [
-      "listing_id",
+      "place",
       "from",
       "to",
       "guests"
      ],
      "tag": "facts",
      "sample": {
-      "listing_id": "00000000-0000-4000-8000-000000000000",
+      "place": "00000000-0000-4000-8000-000000000000",
       "from": "2031-03-10",
       "to": "2031-03-14",
       "guests": 2
@@ -1202,7 +1330,7 @@
      "tool": "availability",
      "call": "staff_read",
      "name": "availability",
-     "about": "Every live place, free or not, for the dates, with the next free check-in when it is taken.",
+     "about": "Every live place, open or not, for the dates, with the next open check-in when it is taken.",
      "params": {
       "from": {
        "type": "string",
@@ -1237,9 +1365,9 @@
     },
     {
      "tool": "house_facts",
-     "call": "staff_read",
-     "name": "scripts",
-     "about": "The rules in force now that an Admin can change: check-in and check-out times, cancellation refunds, rewards, the fee by number of properties, and the call scripts.",
+     "call": "own_read",
+     "name": "facts",
+     "about": "What we publish, in force now: check-in and check-out times, the cancellation refund, the fee by number of properties, and the call scripts. Read it before you write a time, a date, a price or a rule.",
      "params": {},
      "required": [],
      "tag": "facts"
@@ -1294,10 +1422,38 @@
      "tool": "data_checks",
      "call": "staff_read",
      "name": "data_checks",
-     "about": "Guests and owners whose details look wrong or missing, with what to fix.",
+     "about": "Guests and owners whose details look wrong or missing, with what to fix. Only for a question of a colleague.",
      "params": {},
-     "required": [],
-     "tag": "details"
+     "required": []
+    },
+    {
+     "tool": "read_details",
+     "call": "own_read",
+     "name": "data_check",
+     "about": "The wrong or missing details of one guest or one owner, with what to fix.",
+     "params": {
+      "subject": {
+       "type": "string",
+       "description": "Who.",
+       "enum": [
+        "guest",
+        "owner"
+       ]
+      },
+      "subject_id": {
+       "type": "string",
+       "description": "The id of the guest or the owner in data_checks."
+      }
+     },
+     "required": [
+      "subject",
+      "subject_id"
+     ],
+     "tag": "details",
+     "sample": {
+      "subject": "guest",
+      "subject_id": "00000000-0000-4000-8000-000000000000"
+     }
     },
     {
      "tool": "chat_reply",
@@ -1373,7 +1529,7 @@
       "status": "needs_info"
      },
      "needs": [
-      "facts"
+      "stay"
      ],
      "body_key": "reply",
      "target_key": "id",
@@ -1406,7 +1562,7 @@
       "message"
      ],
      "needs": [
-      "facts"
+      "stay"
      ],
      "body_key": "message",
      "target_key": "id",
@@ -1436,7 +1592,7 @@
       "text"
      ],
      "needs": [
-      "facts"
+      "stay"
      ],
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
@@ -1473,7 +1629,7 @@
      ],
      "needs": [
       "issue",
-      "facts"
+      "stay"
      ],
      "body_key": "reply",
      "target_key": "id",
@@ -1547,13 +1703,13 @@
      "tool": "repair_add",
      "call": "staff_do",
      "name": "maint_add",
-     "about": "Opens a repair or a regular check for a place. The owner of the place is told about a repair. At most two for one item.",
+     "about": "Opens a repair or a regular check for a place. The owner of the place is told about a repair. At most two for one item. Open the place or the problem first.",
      "params": {
-      "listing_id": {
+      "place": {
        "type": "string",
-       "description": "The id of the place. Leave out when issue_id is given."
+       "description": "The id of the place. Leave out when problem is given."
       },
-      "issue_id": {
+      "problem": {
        "type": "string",
        "description": "The id of the problem it comes from."
       },
@@ -1604,11 +1760,8 @@
      "required": [
       "title"
      ],
-     "needs": [
-      "facts"
-     ],
      "sample": {
-      "listing_id": "00000000-0000-4000-8000-000000000000",
+      "place": "00000000-0000-4000-8000-000000000000",
       "title": "Plumbing repair",
       "detail": "Kitchen",
       "kind": "repair",
@@ -1656,9 +1809,9 @@
         "place"
        ]
       },
-      "about_id": {
+      "record": {
        "type": "string",
-       "description": "The id of that record."
+       "description": "The id of that record. You opened it in this run."
       },
       "priority": {
        "type": "integer",
@@ -1677,7 +1830,7 @@
       "detail": "They asked for a call.",
       "role": "guest_support",
       "about": "stay",
-      "about_id": "00000000-0000-4000-8000-000000000000",
+      "record": "00000000-0000-4000-8000-000000000000",
       "priority": 2
      }
     },
@@ -1703,7 +1856,10 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "note": "Done."
-     }
+     },
+     "needs": [
+      "todo"
+     ]
     },
     {
      "tool": "todo_assign",
@@ -1727,7 +1883,11 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "staff_id": "00000000-0000-4000-8000-000000000000"
-     }
+     },
+     "needs": [
+      "todo",
+      "person"
+     ]
     }
    ]
   },
@@ -1763,6 +1923,25 @@
      "required": []
     },
     {
+     "tool": "read_todo",
+     "call": "own_read",
+     "name": "todo",
+     "about": "One open To do of your role, with its words and its link. Open it before you close it or give it to somebody.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the To do."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "todo",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
+     }
+    },
+    {
      "tool": "people",
      "call": "own_read",
      "name": "people",
@@ -1784,6 +1963,25 @@
      "required": [],
      "sample": {
       "role": "operations"
+     }
+    },
+    {
+     "tool": "read_person",
+     "call": "own_read",
+     "name": "person",
+     "about": "One staff member: the name, the role and the times of the turnovers they have now. Open the person before you give them something.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the person, from people."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "person",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
      }
     },
     {
@@ -1819,7 +2017,7 @@
      "required": [
       "id"
      ],
-     "tag": "facts",
+     "tag": "stay",
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000"
      }
@@ -1828,26 +2026,26 @@
      "tool": "property",
      "call": "own_read",
      "name": "property",
-     "about": "The public facts of one place: rooms, amenities, house rules, prices, minimum nights, check-in and check-out times. Never the exact address.",
+     "about": "The public facts of one place: rooms, amenities, house rules, prices, minimum nights, check-in and check-out times. Never the exact address. Its page is page and slug together.",
      "params": {
-      "id": {
+      "place": {
        "type": "string",
        "description": "The id of the place."
       }
      },
      "required": [
-      "id"
+      "place"
      ],
-     "tag": "facts",
+     "tag": "place",
      "sample": {
-      "id": "00000000-0000-4000-8000-000000000000"
+      "place": "00000000-0000-4000-8000-000000000000"
      }
     },
     {
      "tool": "house_facts",
-     "call": "staff_read",
-     "name": "scripts",
-     "about": "The rules in force now that an Admin can change: check-in and check-out times, cancellation refunds, rewards, the fee by number of properties, and the call scripts.",
+     "call": "own_read",
+     "name": "facts",
+     "about": "What we publish, in force now: check-in and check-out times, the cancellation refund, the fee by number of properties, and the call scripts. Read it before you write a time, a date, a price or a rule.",
      "params": {},
      "required": [],
      "tag": "facts"
@@ -1943,17 +2141,36 @@
      "name": "maintenance",
      "about": "The repairs and regular checks of one place: open, scheduled and done in the last 60 days.",
      "params": {
-      "listing_id": {
+      "place": {
        "type": "string",
        "description": "The id of the place."
       }
      },
      "required": [
-      "listing_id"
+      "place"
+     ],
+     "tag": "repairs",
+     "sample": {
+      "place": "00000000-0000-4000-8000-000000000000"
+     }
+    },
+    {
+     "tool": "read_job",
+     "call": "own_read",
+     "name": "job",
+     "about": "One repair or regular check: the place, what is wrong, the date and the status.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the job."
+      }
+     },
+     "required": [
+      "id"
      ],
      "tag": "repair",
      "sample": {
-      "listing_id": "00000000-0000-4000-8000-000000000000"
+      "id": "00000000-0000-4000-8000-000000000000"
      }
     },
     {
@@ -1970,7 +2187,7 @@
      "required": [
       "id"
      ],
-     "tag": "place",
+     "tag": "review",
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000"
      }
@@ -2035,7 +2252,7 @@
      ],
      "needs": [
       "issue",
-      "facts"
+      "stay"
      ],
      "body_key": "reply",
      "target_key": "id",
@@ -2065,7 +2282,8 @@
       "staff_id"
      ],
      "needs": [
-      "turnover"
+      "turnover",
+      "person"
      ],
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
@@ -2106,13 +2324,13 @@
      "tool": "repair_add",
      "call": "staff_do",
      "name": "maint_add",
-     "about": "Opens a repair or a regular check for a place. The owner of the place is told about a repair. At most two for one item.",
+     "about": "Opens a repair or a regular check for a place. The owner of the place is told about a repair. At most two for one item. Open the place or the problem first.",
      "params": {
-      "listing_id": {
+      "place": {
        "type": "string",
-       "description": "The id of the place. Leave out when issue_id is given."
+       "description": "The id of the place. Leave out when problem is given."
       },
-      "issue_id": {
+      "problem": {
        "type": "string",
        "description": "The id of the problem it comes from."
       },
@@ -2163,11 +2381,8 @@
      "required": [
       "title"
      ],
-     "needs": [
-      "facts"
-     ],
      "sample": {
-      "listing_id": "00000000-0000-4000-8000-000000000000",
+      "place": "00000000-0000-4000-8000-000000000000",
       "title": "Plumbing repair",
       "detail": "Kitchen",
       "kind": "repair",
@@ -2179,7 +2394,7 @@
      "tool": "repair_update",
      "call": "staff_do",
      "name": "maint_update",
-     "about": "Sets a new date or a new urgency for an open repair or check, or marks it scheduled. A person cancels one.",
+     "about": "Sets a new date or a new urgency for an open repair or check, or marks it scheduled. A person cancels one. Open the job with read_job first.",
      "params": {
       "id": {
        "type": "string",
@@ -2244,7 +2459,7 @@
       "decision": "changes"
      },
      "needs": [
-      "place"
+      "review"
      ],
      "body_key": "note",
      "target_key": "id",
@@ -2259,7 +2474,7 @@
      "name": "block_add",
      "about": "Blocks nights of a place with an open repair: at most 14 nights, starting in the next 90 days. Refused over a stay or a request.",
      "params": {
-      "listing_id": {
+      "place": {
        "type": "string",
        "description": "The id of the place."
       },
@@ -2277,16 +2492,17 @@
       }
      },
      "required": [
-      "listing_id",
+      "place",
       "from",
       "to",
       "reason"
      ],
      "needs": [
-      "facts"
+      "place",
+      "repairs"
      ],
      "sample": {
-      "listing_id": "00000000-0000-4000-8000-000000000000",
+      "place": "00000000-0000-4000-8000-000000000000",
       "from": "2031-03-10",
       "to": "2031-03-14",
       "reason": "Repair"
@@ -2332,9 +2548,9 @@
         "place"
        ]
       },
-      "about_id": {
+      "record": {
        "type": "string",
-       "description": "The id of that record."
+       "description": "The id of that record. You opened it in this run."
       },
       "priority": {
        "type": "integer",
@@ -2353,7 +2569,7 @@
       "detail": "They asked for a call.",
       "role": "guest_support",
       "about": "stay",
-      "about_id": "00000000-0000-4000-8000-000000000000",
+      "record": "00000000-0000-4000-8000-000000000000",
       "priority": 2
      }
     },
@@ -2379,7 +2595,10 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "note": "Done."
-     }
+     },
+     "needs": [
+      "todo"
+     ]
     },
     {
      "tool": "todo_assign",
@@ -2403,7 +2622,11 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "staff_id": "00000000-0000-4000-8000-000000000000"
-     }
+     },
+     "needs": [
+      "todo",
+      "person"
+     ]
     }
    ]
   },
@@ -2439,6 +2662,25 @@
      "required": []
     },
     {
+     "tool": "read_todo",
+     "call": "own_read",
+     "name": "todo",
+     "about": "One open To do of your role, with its words and its link. Open it before you close it or give it to somebody.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the To do."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "todo",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
+     }
+    },
+    {
      "tool": "people",
      "call": "own_read",
      "name": "people",
@@ -2463,6 +2705,25 @@
      }
     },
     {
+     "tool": "read_person",
+     "call": "own_read",
+     "name": "person",
+     "about": "One staff member: the name, the role and the times of the turnovers they have now. Open the person before you give them something.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the person, from people."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "person",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
+     }
+    },
+    {
      "tool": "read_stay",
      "call": "own_read",
      "name": "stay",
@@ -2476,16 +2737,16 @@
      "required": [
       "id"
      ],
-     "tag": "facts",
+     "tag": "stay",
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000"
      }
     },
     {
      "tool": "house_facts",
-     "call": "staff_read",
-     "name": "scripts",
-     "about": "The rules in force now that an Admin can change: check-in and check-out times, cancellation refunds, rewards, the fee by number of properties, and the call scripts.",
+     "call": "own_read",
+     "name": "facts",
+     "about": "What we publish, in force now: check-in and check-out times, the cancellation refund, the fee by number of properties, and the call scripts. Read it before you write a time, a date, a price or a rule.",
      "params": {},
      "required": [],
      "tag": "facts"
@@ -2513,7 +2774,7 @@
      "tool": "holds",
      "call": "staff_read",
      "name": "deposits",
-     "about": "Every damage deposit hold on a card now, with the check-out date, the turnover, damage found and open charges. A hold is not money received.",
+     "about": "Every damage deposit hold on a card now, with the check-out date, the turnover, damage found and open charges. A hold is not money received. Only for a question of a colleague: a daily check names its one record.",
      "params": {},
      "required": [],
      "tag": "holds"
@@ -2522,7 +2783,7 @@
      "tool": "statements",
      "call": "staff_read",
      "name": "statements",
-     "about": "The owner statements of one month with their status and amounts, and the list of owners.",
+     "about": "The owner statements of one month with their status and amounts, and the list of owners. Only for a question of a colleague: a daily check names its one record.",
      "params": {
       "period": {
        "type": "string",
@@ -2576,7 +2837,7 @@
      "tool": "expenses",
      "call": "own_read",
      "name": "expenses",
-     "about": "Expenses that are not on a statement yet and money owed back to staff, oldest first, at most 40.",
+     "about": "Expenses that are not on a statement yet and money owed back to staff, oldest first, at most 40. Only for a question of a colleague: a daily check names its one record.",
      "params": {},
      "required": [],
      "tag": "expenses"
@@ -2637,7 +2898,7 @@
       "text"
      ],
      "needs": [
-      "facts"
+      "stay"
      ],
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
@@ -2723,9 +2984,9 @@
         "place"
        ]
       },
-      "about_id": {
+      "record": {
        "type": "string",
-       "description": "The id of that record."
+       "description": "The id of that record. You opened it in this run."
       },
       "priority": {
        "type": "integer",
@@ -2744,7 +3005,7 @@
       "detail": "They asked for a call.",
       "role": "guest_support",
       "about": "stay",
-      "about_id": "00000000-0000-4000-8000-000000000000",
+      "record": "00000000-0000-4000-8000-000000000000",
       "priority": 2
      }
     },
@@ -2770,7 +3031,10 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "note": "Done."
-     }
+     },
+     "needs": [
+      "todo"
+     ]
     },
     {
      "tool": "todo_assign",
@@ -2794,7 +3058,11 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "staff_id": "00000000-0000-4000-8000-000000000000"
-     }
+     },
+     "needs": [
+      "todo",
+      "person"
+     ]
     }
    ]
   },
@@ -2828,6 +3096,25 @@
      "about": "The open To dos of your role that nobody took, most urgent first, at most 25, with their ids.",
      "params": {},
      "required": []
+    },
+    {
+     "tool": "read_todo",
+     "call": "own_read",
+     "name": "todo",
+     "about": "One open To do of your role, with its words and its link. Open it before you close it or give it to somebody.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the To do."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "todo",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
+     }
     },
     {
      "tool": "people",
@@ -2896,19 +3183,19 @@
      "tool": "property",
      "call": "own_read",
      "name": "property",
-     "about": "The public facts of one place: rooms, amenities, house rules, prices, minimum nights, check-in and check-out times. Never the exact address.",
+     "about": "The public facts of one place: rooms, amenities, house rules, prices, minimum nights, check-in and check-out times. Never the exact address. Its page is page and slug together.",
      "params": {
-      "id": {
+      "place": {
        "type": "string",
        "description": "The id of the place."
       }
      },
      "required": [
-      "id"
+      "place"
      ],
-     "tag": "facts",
+     "tag": "place",
      "sample": {
-      "id": "00000000-0000-4000-8000-000000000000"
+      "place": "00000000-0000-4000-8000-000000000000"
      }
     },
     {
@@ -3120,9 +3407,9 @@
         "place"
        ]
       },
-      "about_id": {
+      "record": {
        "type": "string",
-       "description": "The id of that record."
+       "description": "The id of that record. You opened it in this run."
       },
       "priority": {
        "type": "integer",
@@ -3141,7 +3428,7 @@
       "detail": "They asked for a call.",
       "role": "guest_support",
       "about": "stay",
-      "about_id": "00000000-0000-4000-8000-000000000000",
+      "record": "00000000-0000-4000-8000-000000000000",
       "priority": 2
      }
     },
@@ -3167,7 +3454,10 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "note": "Done."
-     }
+     },
+     "needs": [
+      "todo"
+     ]
     }
    ]
   }
