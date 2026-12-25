@@ -37,6 +37,12 @@ test('saved places, the one list and the date alert', async () => {
   assert.ok(seen[0]!.url.endsWith('/saved?s=loft-one%2Cloft-two')); assert.ok(seen[1]!.url.endsWith('/book?type=stay&home=condo,house'));
   assert.deepEqual(JSON.parse(seen[2]!.body!), { listing: 'loft-one', check_in: '2027-03-01', check_out: '2027-03-04', email: 'gina@example.test' }); assert.equal(seen[3]!.method, 'POST');
 });
+test('a prize game: the app names the game, the server answers with the prize, and the claim is a form', async () => {
+  const { seen, api } = setup();
+  await api.play('coin'); await api.send('game_claim', { name: 'Gina', detail: { play_id: 'p1', game: 'coin' } });
+  assert.ok(seen[0]!.url.endsWith('/game')); assert.deepEqual(JSON.parse(seen[0]!.body!), { game: 'coin' });
+  assert.ok(seen[1]!.url.endsWith('/forms/game_claim')); assert.equal(screenFor('/play?game=coin'), 'FlowsGame');
+});
 test('an offline phone gets the words, not a crash', async () => {
   const api = createFlowsApi(createClient('https://x', 1, 'x-boook-build', async () => null, (async () => { throw new Error('off'); }) as never));
   const r = await api.book({});

@@ -13,6 +13,7 @@ import { FlowsList } from '../screens/Flows/FlowsList';
 import { FlowsCareers } from '../screens/Flows/FlowsCareers';
 import { FlowsSignIn } from '../screens/Flows/FlowsSignIn';
 import { FlowsRewards } from '../screens/Flows/FlowsRewards';
+import { FlowsGame } from '../screens/Flows/FlowsGame';
 import { FlowsAgreement } from '../screens/Flows/FlowsAgreement';
 import { FlowsListing } from '../screens/Flows/FlowsListing';
 import { FLOW_PATHS } from './flows-paths';
@@ -40,6 +41,7 @@ export const FLOW_SCREENS: Array<{ name: string; title: string; component: Compo
   { name: 'FlowsCareers', title: 'Careers', component: FlowsCareers },
   { name: 'FlowsSignIn', title: 'Sign in', component: withParams<{ next?: string; deleted?: string; error?: string }>(FlowsSignIn) },
   { name: 'FlowsRewards', title: 'BOOOK Rewards', component: FlowsRewards },
+  { name: 'FlowsGame', title: 'Prize game', component: withParams<{ game?: string }>(FlowsGame) },
   { name: 'FlowsAgreement', title: 'Agreement', component: withParams<{ token: string }>(FlowsAgreement) },
   { name: 'FlowsPost', title: 'Post a listing', component: listing('/post-a-listing') },
   { name: 'FlowsBusiness', title: 'Local business', component: listing('/find/b/') },

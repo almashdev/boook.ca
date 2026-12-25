@@ -7,6 +7,7 @@ import { space } from '../../theme';
 import type { BookList, Card as Place, ListCard } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
 import { DateField, FormModal, useLoad } from './parts';
+import { GameOffer } from './FlowsGame';
 import { PlaceCard } from './PlaceCard';
 import { RequestForm } from './RequestForm';
 
@@ -47,6 +48,7 @@ export function FlowsBookList(p: Record<string, string | undefined>) {
             {d.near.length ? <H2>Without your other filters</H2> : null}{d.near.map((l) => <View key={l.slug}>{card(l)}</View>)}</View>) : undefined}
         ListFooterComponent={d && cards.length && d.page < d.pages ? <Button kind="quiet" title={busy ? 'Looking' : `Show more (${(d.total - cards.length).toLocaleString('en-CA')} left)`} onPress={() => { if (!busy) { setBusy(true); setWant(change(want, { page: String(d.page + 1) })); } }} /> : undefined}
         renderItem={({ item, index }) => <Enter i={index}>{card(item)}</Enter>} />
+      <GameOffer rules={site.data?.game} />
       <FormModal open={!!sel} onClose={() => setSel(null)} title={sel ? `Request ${sel.title}` : ''} subtitle={sel?.location}>
         {sel ? <RequestForm listing={sel} dateFrom={want.from ?? ''} dateTo={want.to ?? ''} guests={Math.min(Number(want.guests) || 1, sel.max_guests)} replyPromise={site.data?.reply_promise ?? null} contactEmail={site.data?.contact_email ?? 'hello@boook.ca'} onDone={() => setSel(null)} /> : null}
       </FormModal>

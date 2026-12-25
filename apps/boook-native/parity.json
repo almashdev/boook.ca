@@ -99,6 +99,7 @@
   "/partners/portal/[id]/[key]": "PartnerPortal",
   "/pay/card/[id]": "FlowsPayCard",
   "/pay/test/[id]": "FlowsPayTest",
+  "/play": "FlowsGame",
   "/post-a-listing": "FlowsListing",
   "/privacy": "PageScreen",
   "/q/[slug]": "PageScreen",

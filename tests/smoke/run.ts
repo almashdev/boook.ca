@@ -167,6 +167,20 @@ async function main() {
   check('prize game: twelve games are on', gj.games?.length === 12);
   const claim = await post({ form: 'game_claim', name: 'Wynn', email: 'wynn@example.test', detail: { play_id: gj.play_id } }, { 'x-real-ip': '203.0.113.9', 'user-agent': 'smoke' });
   check('prize claim returns a code and queues the branded email', claim.status === 200 && /^BOOOK-/.test(((await claim.json()) as { code: string }).code) && sql(`select count(*) from app.notification_outbox where to_address = 'wynn@example.test' and subject like 'Your BOOOK prize%'`) === '1');
+  // the same games in the phone app: the same draw and claim, and only the visitor that played may claim
+  {
+    const phone = (path: string, b: unknown, agent = 'BOOOK app') => fetch(`${BASE}/api/m/v1${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.19', 'user-agent': agent }, body: JSON.stringify(b) });
+    const appFacts = (await (await get('/api/m/v1/flows/site')).json()) as { data: { game: { kinds: string[]; code_days: number } | null } };
+    const ag = (await (await phone('/game', { game: 'coin' })).json()) as { ok: boolean; data: { play_id: string; game: string; prize: { label: string } } }, again = (await (await phone('/game', { game: 'dice' })).json()) as typeof ag;
+    check('phone app: a prize game is drawn by the server, and a prize not yet claimed is shown again, not drawn again', appFacts.data.game?.kinds.length === 12 && ag.ok && ag.data.game === 'coin' && again.data.play_id === ag.data.play_id && again.data.prize.label === ag.data.prize.label);
+    const appClaim = (agent?: string) => phone('/forms/game_claim', { name: 'Wren', email: 'wren@example.test', detail: { play_id: ag.data.play_id, game: 'coin' } }, agent);
+    const other = await appClaim('another phone'), mine = await appClaim(), twice = await appClaim();
+    check('phone app: the claim gives a code once, to the phone that played', other.status === 422 && mine.status === 200 && /^BOOOK-/.test(((await mine.json()) as { data: { code: string } }).data.code) && twice.status === 422 && sql(`select count(*) from app.notification_outbox where to_address = 'wren@example.test' and subject like 'Your BOOOK prize%'`) === '1', `${other.status} ${mine.status} ${twice.status}`);
+    sql(`update app.setting set value = 'false' where key = 'game_enabled'`);
+    const closed = await phone('/game', {});
+    sql(`update app.setting set value = 'true' where key = 'game_enabled'`);
+    check('phone app: no play while the prize games are off', closed.status === 404);
+  }
   // beacon, tick, unsubscribe
   await fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify({ k: 'page_view', path: '/book', ref: 'https://www.google.com/search?q=x' }) });
   const beacon = (body: unknown) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36' }, body: JSON.stringify(body) });

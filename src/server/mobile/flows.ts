@@ -14,12 +14,14 @@ import { airwallexFor, airwallexOnly } from '../airwallex';
 import { capture, cleanInput, FormProblem } from '../capture';
 import { openRoles, CENTRAL } from '../careers';
 import { clientIp, env, isProduction, origin, rateIp } from '../env';
+import { drawGame } from '../game';
 import { unsubscribeValid } from '../mail';
 import { nounOf, readBrowse, SORTS } from '@/lib/browse';
 import { browse } from '../browse';
 import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
 import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from '../stays';
 import { leadsDeps } from '../leads';
+import { visitorKey } from '../visitor';
 import { savedCards, saveForGuest } from '../saved';
 import { settleCard } from '../actions/pay';
 import { foldEmail } from '@/features/mobile/contract';
@@ -71,7 +73,8 @@ async function cardView(c: Ctx) {
 export const HANDLERS: Record<string, Handler> = {
   'GET /flows/site': async () => {
     const s = await settings();
-    return json({ ok: true, data: { contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name, phone_box: s.phone_box } });
+    return json({ ok: true, data: { contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name, phone_box: s.phone_box,
+      game: s.game_enabled && s.game_kinds.length ? { kinds: s.game_kinds, after_seconds: s.game_trigger_seconds, code_days: s.game_code_days } : null } });
   },
   // /book: the one list of the page, with the same filters in the address (src/lib/browse.ts)
   'GET /book': async ({ url }) => {
@@ -113,8 +116,15 @@ export const HANDLERS: Record<string, Handler> = {
     const slugs = await saveForGuest(c.session, await body(c.req));
     return slugs ? json({ ok: true, data: { slugs } }) : fail('auth', 'Sign in to keep this list on your account.', 401);
   },
-  // the three public forms. The site checks a Turnstile token; the app has no web page to show one on, so this path skips only
+  // the prize games: the website's own draw, with its limits and its on and off setting
+  'POST /game': async (c) => {
+    const r = await drawGame(c.req.headers, (await body(c.req)).game);
+    if ('error' in r) return fail('bad_request', r.error, 400);
+    return r.play ? json({ ok: true, data: r.play }) : fail('not_found', 'The prize game is closed for now.', 404);
+  },
+  // the public forms. The site checks a Turnstile token; the app has no web page to show one on, so this path skips only
   // that check and adds a limit of 10 forms an hour per address (the database's own limit still applies on top).
+  // A prize claim names its visitor, as on the site: only the phone that played may claim.
   // Where app attestation is on (setting app_attest, on by default on the live site) the phone must send a valid proof of the real app bound to a one-use nonce first.
   'POST /forms/:id': async (c) => {
     if (!formOk(c.id)) return fail('not_found', 'Not found.', 404);
@@ -125,7 +135,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (await attestOn() && !(await proofOk(c.req, raw))) return fail('refused', REFUSED, 403);
     const b = parseBody(raw);
     const input = cleanInput({ ...b, form: c.id, path: pageField(b.path), origin: { utm_source: 'boook_app', landing: pageField(b.path, 120) ?? 'app' } });
-    try { return json({ ok: true, data: await capture(input, { ip: c.ip, visitor: null }, { app: true }) }); }
+    try { return json({ ok: true, data: await capture(input, { ip: c.ip, visitor: c.id === 'game_claim' ? await visitorKey(c.req.headers) : null }, { app: true }) }); }
     catch (e) { if (e instanceof FormProblem) return fail('bad_request', e.message, 400); throw e; }
   },
   // kit leads (REQ-123), the same rules as the site's /api/leads

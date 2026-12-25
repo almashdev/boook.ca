@@ -47,6 +47,8 @@ const config: NextConfig = {
       { source: '/for-vehicles', destination: '/post-a-listing', permanent: true },
       { source: '/for-investors', destination: '/owners', permanent: true },
       { source: '/concierge', destination: '/book', permanent: true },
+      // the app's screen of the prize games has an address; the website offers the game on every page
+      { source: '/play', destination: '/', permanent: false },
       { source: '/calculator', destination: '/owners#calculator', permanent: false }
     ];
   }
