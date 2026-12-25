@@ -1,4 +1,4 @@
--- 0180 (platform REQ-112): a business takes over its page by itself: who may, what a stranger never gets, the account that opens,
+-- 0182 (platform REQ-112): a business takes over its page by itself: who may, what a stranger never gets, the account that opens,
 -- and the undo. The rules of every brand are tested in the kit (sql/tests/47_claim.sql); here Boook's side of them.
 select test.suite('claim a business');
 create function pg_temp.id(p text) returns uuid language sql as $$ select id from app.supply_business where source_id = 'claim-' || p $$;

@@ -179,7 +179,7 @@
     "id": "2026-12-25-claims",
     "title": "Businesses claim their page (2026-12-25)",
     "date": "2026-12-25",
-    "summary": "One flow for the website and the phone app. Full list: docs/changes/0180-claim-business.md.",
+    "summary": "One flow for the website and the phone app. Full list: docs/changes/0182-claim-business.md.",
     "points": [
       "Businesses: Claim this business on your page sends a link to the email on your website. Check your details, sign the terms, and the requests that were waiting are there.",
       "Businesses: every step is saved. The link in our email brings you back.",
