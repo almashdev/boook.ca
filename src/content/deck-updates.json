@@ -253,6 +253,18 @@
     ]
   },
   {
+    "id": "2026-12-25-id-photos",
+    "title": "ID photos that can be read (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "Guests learn at once when an ID photo cannot be read, so fewer stays wait on a second photo.",
+    "points": [
+      "The site looks at each ID photo as it arrives. One that is too dark, blurred or small is asked for again at once, and the guest reads why.",
+      "It asks once a day for each side. The next photo comes to you as it is, so nobody is stuck.",
+      "Nothing is approved or refused by the site: a person still decides on Guest ID.",
+      "Change record: docs/changes/0197-id-photos.md."
+    ]
+  },
+  {
     "id": "2026-12-25-deposit-start",
     "title": "Deposits that place themselves, and stays that are ready before the door opens (2026-12-25)",
     "date": "2026-12-25",

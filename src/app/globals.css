@@ -202,6 +202,7 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
 .vz, .vz-faq { --vz-accent: var(--accent-text); --font-display: var(--font-sans); --font-text: var(--font-sans); }
 /* Kit pages that write links and buttons in the accent: gold on sand is too pale to read. */
 .lr { --accent: var(--accent-text); --accent-fg: #ffffff; }
+.lens { --accent: var(--accent-text); }
 /* A phone's file button is wider than the box around it: it never pushes the page sideways. */
 label:has(> input[type='file']), input[type='file'] { min-width: 0; max-width: 100%; }
 input[type='file']::file-selector-button { margin-right: .75rem; padding: .5rem 1rem; border: 1px solid var(--black, #0A0A0A); background: #fff; color: #0A0A0A; font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; }

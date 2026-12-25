@@ -85,7 +85,7 @@ sort: 10
 
 1. Open your stay on the check-in day. Once your photo ID is approved, the address and how to get in show here.
 2. **Open the house guide** for the wifi, parking, heating, garbage day and appliances. The code on the sign inside the place opens it too, once you are signed in. It closes after your stay.
-3. No ID yet? Under **Your photo ID**, press **Choose from your photos** (in the app **Choose photos**), add the front, and the back if it has one, and press **Send my ID**. It is not kept on your device. If we need a better photo, your stay page says exactly what to change. When only the back is missing, send only the back.
+3. No ID yet? Under **Your photo ID**, press **Choose from your photos** (in the app **Choose photos**), add the front, and the back if it has one, and press **Send my ID**. It is not kept on your device. A photo that is too dark, blurred or small is not taken: read what is wrong and choose another one. If we need a better photo, your stay page says exactly what to change. When only the back is missing, send only the back.
 4. When you are inside, press **I have arrived**. Under **Photos on arrival**, press **Choose photos** and pick as many as you like at once: each one is saved as it arrives, and you can carry on. If anything is already broken or dirty, they show it was not you. Report it before you unpack.
 5. When you leave, close the windows, leave the keys as you found them, lock the door and press **I have left**.
 6. Our crew checks the place next. The damage deposit hold is let go by itself once the place is fine, at the latest 30 days after you leave.

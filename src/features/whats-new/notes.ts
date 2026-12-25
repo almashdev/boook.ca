@@ -10,6 +10,12 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Guest support: a guest whose card refused the hold can use another card on their stay page. You get an alert when a stay starts within a day and is not ready, and when a guest is there and nobody has answered.',
       'Operations and crew: a check-in, a check-out or a turnover that nobody recorded comes back as a reminder once a day.'
       ] },
+  { release: 'p2026-12-25-id-photos', date: '2026-12-25', summary: 'An ID photo nobody can read is asked for again at once.',
+    items: [
+      'The site looks at each ID photo as it arrives. One that is too dark, blurred or small is asked for again at once, and the guest reads why.',
+      'It asks once a day for each side. The next photo comes to you as it is, so nobody is stuck.',
+      'Nothing is approved or refused by the site: a person still decides on Guest ID.'
+    ] },
   { release: 'p2026-12-25-todos', date: '2026-12-25', summary: 'One To do for each person, and To dos that close by themselves.',
     items: [
       'Two reasons to contact the same person now make one To do. The other reason shows after "Also:". Do them all in one contact.',
