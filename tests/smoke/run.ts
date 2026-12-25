@@ -32,7 +32,7 @@ let hubClose: (() => Promise<void>) | null = null;
 let feed: Server | null = null;
 const FEED_PORT = PORT + 400;
 // the central feeds (careers roles and the shared phone line) as almash.ca would serve them
-const feedState: { line: string | null; up: boolean; ics: string } = { line: null, up: true, ics: '' };
+const feedState: { line: string | null; up: boolean; ics: string; cars: Array<Record<string, unknown>> } = { line: null, up: true, ics: '', cars: [] };
 async function main() {
   // ---------------------------------------------------------------- database
   execFileSync('bash', ['scripts/db-reset.sh', DB], { env: { ...process.env, ...PG }, stdio: 'ignore' });
@@ -57,14 +57,18 @@ async function main() {
       { id: 'evil-1', title: 'Bad Link Role', business: 'boook', type: null, location: null, summary: '', apply_url: 'https://evil.example.test/apply' }] }));
     else if (u.pathname === '/api/line') res.end(JSON.stringify({ phone_e164: feedState.line }));
     else if (u.pathname === '/feed.ics') { res.setHeader('content-type', 'text/calendar'); res.end(feedState.ics); }
-    else res.writeHead(404).end('{}');
+    else if (u.pathname === '/api/channel/v1/cars' && req.headers.authorization === 'Bearer smoke-cars') {
+      const answer = (status: string) => res.end(JSON.stringify({ ok: true, data: { status } }));
+      if (req.method !== 'POST') return answer('live');
+      let raw = ''; req.on('data', (x) => { raw += String(x); }).on('end', () => { feedState.cars.push(JSON.parse(raw) as Record<string, unknown>); answer('received'); });
+    } else res.writeHead(404).end('{}');
   }).listen(FEED_PORT, '127.0.0.1');
   const key = { id: 'hub-to-boook-test', secret: randomBytes(32).toString('hex') }, other = { id: 'hub-to-other-test', secret: randomBytes(32).toString('hex') };
   const tick = randomBytes(24).toString('hex'), link = randomBytes(24).toString('hex'), stripeSecret = `whsec_${randomBytes(16).toString('hex')}`;
   const sessionSecret = randomBytes(32).toString('hex');
   server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
     DATABASE_URL: `postgres://boook_app:local-only@${PG.PGHOST}:${PG.PGPORT}/${DB}`, HUB_PUBLIC_URL: hubSrv.url, HUB_INTERNAL_URL: hubSrv.url, SESSION_SECRET: sessionSecret, SSO_AUDIENCE: 'boook',
-    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}`, AJAR_FEED_BASE: `http://localhost:${FEED_PORT}` } });
+    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}`, AJAR_FEED_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_KEY: 'smoke-cars' } });
   for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
 
   // ---------------------------------------------------------------- health and headers
@@ -491,6 +495,7 @@ async function main() {
   sql(`select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@' || source_id || '.example.test', 'emailUrl', 'https://' || source_id || '.example.test/contact', 'noSolicit', false, 'offers', '["wifi","pool","pets"]'::jsonb, 'price', '{"cents":9900,"unit":"night","url":"https://x.example.test/"}'::jsonb)) from app.supply_business))`);
   const appList = async (q: string) => ((await (await get(`/api/m/v1/book${q}`)).json()) as { data: { listings: Array<{ slug: string; url?: string }> } }).data.listings;
   check('local: a boat company near Toronto is in the app list with its own link, only for an app that can open it', (await appList('?all=1')).some((l) => l.url?.endsWith('/find/b/harbour-dock-boats-toronto')) && !(await appList('')).some((l) => l.url));
+  check('local: the menu pages show the businesses themselves', (await (await get('/boats')).text()).includes('/find/b/harbour-dock-boats-toronto') && (await get('/stays')).status === 200 && (await get('/chauffeur')).status === 200);
   const bizPage = await get('/find/b/pine-lake-motel-huntsville'), bizHtml = await bizPage.text();
   check('local: a business page is 200, indexable, with its price and no contact details', bizPage.status === 200 && !/noindex/.test(bizHtml) && bizHtml.includes('From $99 a night') && !/5550101|info@pine/.test(bizHtml), String(bizPage.status));
   check('local: it says who made the page and how to claim it', bizHtml.includes('Is this your business?') && bizHtml.includes('overturemaps.org'));
@@ -519,6 +524,9 @@ async function main() {
   check('local app: my listings, new and edit open for the business, and ask a stranger to sign in', appMine.text.includes('Yes, we can do it') && !appMine.text.includes('vera@example.test') && (await appScreen('/account/listings/new', bizSession)).status === 200 && (await appScreen(`/account/listings/${pineItem}`, bizSession)).status === 200 && (await appScreen('/account/listings')).status === 401 && (await appAct('item_state', { id: pineItem, what: 'hide' }, null)).status === 401);
   const appNew = await appAct('item_save', { kind: 'boat', business: 'Sam', town: 'Barrie', region: 'ON', title: 'Pontoon boat for ten', price: '250', price_unit: 'day', capacity: '10', single: true }), newId = (appNew.json.data?.go ?? '').split('/').pop() ?? '';
   check('local app: a new listing is saved and waits for a check', appNew.status === 200 && sql(`select status || price_cents from app.supply_item where id = '${newId}'`) === 'review25000', JSON.stringify(appNew.json));
+  await appAct('item_save', { kind: 'car', business: 'Sam Cars', town: 'Barrie', region: 'ON', title: '2021 sample wagon', share_ok: true });
+  await runTick('supply-cars', 'supply-cars'); const carSent = feedState.cars[0] as { title?: string; agreed_text?: string; owner?: { email?: string } } | undefined;
+  check('local: a posted car goes to the car partner once, with its owner and what they agreed to', feedState.cars.length === 1 && carSent?.title === '2021 sample wagon' && !!carSent.owner?.email && (carSent.agreed_text ?? '').includes('Their team contacts me') && (await appScreen('/account/listings', bizSession)).text.includes('With our car partner'), JSON.stringify(carSent));
   const heldDays = () => sql(`select count(*) from app.supply_hold where item_id = '${newId}'`);
   await appAct('days_block', { id: newId, from: future(40), to: future(42) }); const closed = heldDays();
   await appAct('days_free', { hold: sql(`select id from app.supply_hold where item_id = '${newId}'`) });

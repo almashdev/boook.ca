@@ -1,4 +1,4 @@
-// What the payout pages (site and phone app) say about a payout that Airwallex may hold (0122).
+// What the payout pages (site and phone app) say about a payout that Airwallex may hold (0124).
 export interface AwxPayout { tried?: boolean; waiting?: boolean; stopped?: boolean; awx_ref?: string | null }
 
 /** One plain line for the row, or '' when Airwallex has nothing to do with it. */

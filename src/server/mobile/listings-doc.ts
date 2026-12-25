@@ -1,4 +1,4 @@
-import { CREDIT, KINDS, offerWord, placeText, priceText, REGIONS, statusWord, styleWord, UNITS } from '../../features/supply/words.ts';
+import { CAR_AGREE, CREDIT, KINDS, offerWord, placeText, priceText, REGIONS, statusWord, styleWord, UNITS } from '../../features/supply/words.ts';
 import type { MyBusiness, MyRequest, Mine } from '../../features/supply/account.tsx';
 import type { BusinessPage } from '../supply.ts';
 import { acts, badge, card, f, form, kv, list, opts, text, warnCard, type Act, type Block, type Doc, type Field, type Item } from './staff/doc.ts';
@@ -60,7 +60,7 @@ export function mineDoc(m: { businesses: MyBusiness[]; requests: MyRequest[] }):
     card('Requests', list('No requests yet. We email you the moment someone asks for dates.', m.requests.filter((r) => !r.open).map(past))),
     link('Add a listing', `${MINE}/new`),
     ...m.businesses.map((b) => card(b.name, text(placeText(b.town, b.region), true),
-      list('No listing here yet.', b.items.map((i): Item => ({ key: i.id, title: i.title, sub: [statusWord(i.status, i.kind), priceText(i.price_cents, i.price_unit)].filter(Boolean).join(', '), go: `${MINE}/${i.id}` }))),
+      list('No listing here yet.', b.items.map((i): Item => ({ key: i.id, title: i.title, sub: [statusWord(i.status, i.kind, i.partner), priceText(i.price_cents, i.price_unit)].filter(Boolean).join(', '), go: `${MINE}/${i.id}` }))),
       b.status === 'listed' && b.items.some((i) => i.status === 'live' && i.kind !== 'car') ? link('See your page', `/find/b/${b.slug}`) : null,
       acts(A('business_save', 'Change name, website and description', { id: b.id }, { tone: 'quiet', fields: [f('name', 'Name', 'text', { required: true, max: 160, value: b.name }), f('website', 'Website (optional)', 'url', { value: b.website ?? '' }), f('about', 'About the business', 'long', { max: 4000, value: b.about ?? '' })] })))));
 }
@@ -75,11 +75,11 @@ export function newDoc(mine: MyBusiness[]): Doc {
     ...(mine.length ? [f('business_id', 'Add it to', 'select', { value: mine[0]!.id, options: [...mine.map((b) => ({ value: b.id, label: b.name })), { value: '', label: 'A new name or place (fill in below)' }] })] : []),
     f('business', `Business name, or your first name${mine.length ? ' (only for a new one)' : ''}`, 'text', { required: !mine.length, max: 160 }), f('town', `Town${mine.length ? ' (only for a new one)' : ''}`, 'text', { required: !mine.length, max: 80 }),
     f('region', 'Province', 'select', { value: 'ON', options: Object.entries(REGIONS).map(([value, label]) => ({ value, label })) }), f('website', 'Website (optional)', 'url'), ...listingFields(),
-    f('share_ok', 'Only for a car: I agree that you send it to CarmaCars.ca, the partner that rents out every car on this site. Their team contacts me to approve it.', 'switch')], A('item_save', 'Add the listing')));
+    f('share_ok', `Only for a car: ${CAR_AGREE}`, 'switch')], A('item_save', 'Add the listing')));
 }
 
 export function editDoc(i: Mine): Doc {
-  return doc(`${MINE}/${i.id}`, i.title, statusWord(i.status, i.kind),
+  return doc(`${MINE}/${i.id}`, i.title, statusWord(i.status, i.kind, i.partner),
     card(`Photos (${i.photos.length} of 20)`, pictures(i.photos.map((p) => p.id), 'Photo'), i.photos.length < 20 ? form([], A('upload:supply', 'Add photos', { id: i.id })) : null,
       i.photos.length ? acts(...i.photos.map((p, n) => A('photo_drop', `Remove photo ${n + 1}`, { photo: p.id }, { tone: 'quiet', confirm: `Remove photo ${n + 1}?` }))) : null),
     card('Details', form(listingFields(i), A('item_save', 'Save', { id: i.id }))),
