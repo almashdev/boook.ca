@@ -3,7 +3,7 @@
 //   npm run build && npm run test:smoke
 import { signAirwallexWebhook } from '@almash/kit/payments';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, get as httpGet, type Server } from 'node:http';
@@ -733,7 +733,7 @@ async function main() {
   // ---------------------------------------------------------------- the live settings: production mode, no bot check key, no card keys
   await new Promise<void>((r) => { server!.once('exit', () => r()); server!.kill('SIGTERM'); });
   const files = mkdtempSync(join(tmpdir(), 'boook-live-files-'));
-  await startSite({ APP_ENV: 'production', PAYMENTS_PROVIDER: 'airwallex', LOCAL_FILES_DIR: files, AIRWALLEX_CLIENT_ID: 'smoke', AIRWALLEX_API_KEY: 'smoke', AIRWALLEX_WEBHOOK_SECRET: 'smoke-hook', NODE_OPTIONS: `--import ${new URL('./airwallex-stub.mjs', import.meta.url).href}` });
+  await startSite({ APP_ENV: 'production', PAYMENTS_PROVIDER: 'airwallex', LOCAL_FILES_DIR: files, AIRWALLEX_CLIENT_ID: 'smoke', AIRWALLEX_API_KEY: 'smoke', AIRWALLEX_WEBHOOK_SECRET: 'smoke-hook', AIRWALLEX_STUB_FILE: join(files, 'airwallex.json'), NODE_OPTIONS: `--import ${new URL('./airwallex-stub.mjs', import.meta.url).href}` });
   // Airwallex's messages: a dispute and a refund it could not send, signed, through the route, and read back from the database
   sql(`insert into app.payment (booking_id, kind, amount_cents, status, provider, provider_ref, payment_intent, settled_at) select id, k, 1000, 'succeeded', 'airwallex', r, 'int_smoke', now() from (select id from app.booking order by placed_at limit 1) b, (values ('stay', 'int_smoke'), ('refund', 'rfd_smoke')) v(k, r)`);
   const awxHook = async (name: string, id: string, secret = 'smoke-hook') => { const body = JSON.stringify({ id: `evt_${id}`, name, data: { object: { id, payment_intent_id: 'int_smoke' } } }), at = String(Date.now());
@@ -741,6 +741,33 @@ async function main() {
   check('card messages: a wrong signature is refused and records nothing', (await awxHook('refund.failed', 'rfd_smoke', 'other')) === 400 && sql(`select status from app.payment where provider_ref = 'rfd_smoke'`) === 'succeeded');
   check('card messages: a refund the bank could not send is recorded and goes to Finance once', (await awxHook('refund.failed', 'rfd_smoke')) === 200 && (await awxHook('refund.failed', 'rfd_smoke')) === 200 && sql(`select y.status || (select count(*) from app.todo t where t.ref = 'refundfail:' || y.id) from app.payment y where provider_ref = 'rfd_smoke'`) === 'failed1');
   check('card messages: a dispute opens one To do for Finance', (await awxHook('payment_dispute.requires_response', 'dsp_smoke')) === 200 && (await awxHook('payment_dispute.requires_response', 'dsp_smoke')) === 200 && sql(`select count(*) from app.todo where ref = 'dispute:airwallex:dispute:dsp_smoke'`) === '1');
+  // REQ-1309: a card page opened again. A signed stay, its card page now, hours later, cancelled, at the bank and paid
+  sql(`update app.setting set value = 'true' where key = 'payments_enabled'`);
+  const cardStay = sql(`with b as (select (app.capture(jsonb_build_object('form', 'stay_request', 'listing', 'smoke-loft-three', 'check_in', current_date + 40, 'check_out', current_date + 43, 'guests', 1, 'name', 'Card Again', 'email', 'card.again@example.test'), 'visitor-card-again', 'rk-card-again') ->> 'booking_id')::uuid as id) select id from b`);
+  const cardOffer = door('staff_do', 'offer_send', { id: cardStay }).offer_token!;
+  sql(`select app.offer_sign('${cardOffer}', 'Card Again', true, 'smoke', 'data:image/png;base64,' || repeat('A', 300))`);
+  type Card = { id: string; status: string; created_at: string; amount: number; metadata: Record<string, string> };
+  const awxFile = join(files, 'airwallex.json'), cards = () => JSON.parse(readFileSync(awxFile, 'utf8')) as Card[];
+  const card = (id: string, to: Partial<Card>) => writeFileSync(awxFile, JSON.stringify(cards().map((x) => (x.metadata.payment_id === id && x.status !== 'CANCELLED' ? { ...x, ...to } : x))));
+  const openCards = () => cards().filter((x) => x.status.startsWith('REQUIRES_')).length;
+  const startCard = async () => ((await (await fetch(`${BASE}/api/m/v1/offers/${cardOffer}/pay`, { method: 'POST', headers: { 'x-boook-build': '99' } })).json()) as { data: { pay: { payment_id: string } } }).data.pay.payment_id;
+  const cardPage = async (id: string) => { const r = await get(`/pay/card/${id}?offer=${cardOffer}`); return { status: r.status, to: r.headers.get('location') ?? '', html: visibleText(await r.text()) }; };
+  const cardA = await startCard(), pageA = await cardPage(cardA), owedCents = Number(sql(`select app.booking_balance_cents('${cardStay}')`));
+  check('card page: the form asks for what the database says is owed', pageA.status === 200 && /Pay \$/.test(pageA.html) && !/payment is done/i.test(pageA.html) && Math.round(cards()[0]!.amount * 100) === owedCents, `${pageA.status} ${pageA.html.slice(0, 200)}`);
+  card(cardA, { created_at: new Date(Date.now() - 3 * 3_600_000).toISOString() }); sql(`update app.payment set created_at = now() - interval '3 hours' where id = '${cardA}'`);
+  const again = await cardPage(cardA), cardB = /\/pay\/card\/([0-9a-f-]{36})/.exec(again.to)?.[1] ?? cardA, pageB = await cardPage(cardB);
+  check('card page: opened again three hours later the guest can pay, and one payment is open', pageB.status === 200 && /Pay \$/.test(pageB.html) && !/payment is done/i.test(pageB.html) && openCards() === 1, `${again.status} ${again.to} ${pageB.status} ${JSON.stringify(cards().map((x) => x.status))}`);
+  sql(`update app.booking set status = 'cancelled', cancelled_at = now() where id = '${cardStay}'`);
+  const shut = await cardPage(cardB);
+  check('card page: a cancelled stay takes no money, also while the card form still works', shut.status === 200 && /stay is cancelled/i.test(shut.html) && !/Pay \$/.test(shut.html) && openCards() === 0, shut.html.slice(0, 300));
+  sql(`update app.booking set status = 'accepted', cancelled_at = null where id = '${cardStay}'`);
+  const cardC = await startCard();
+  card(cardC, { status: 'PENDING' }); const waiting = await cardPage(cardC), made = cards().length;
+  check('card page: at the bank there is no form and no second payment', /being checked/i.test(waiting.html) && !/Pay \$/.test(waiting.html) && made === cards().length);
+  card(cardC, { status: 'SUCCEEDED' }); const paidPage = await cardPage(cardC); await cardPage(cardC);
+  check('card page: paid says done and is recorded once, with no message from the bank', /payment is done/i.test(paidPage.html) && sql(`select k.status || (select count(*) from app.payment y where y.booking_id = k.id and y.status = 'succeeded') from app.booking k where k.id = '${cardStay}'`) === 'confirmed1', paidPage.html.slice(0, 200));
+  const after = await cardPage(cardB);
+  check('card page: an older link of a paid stay goes to the offer and opens nothing', after.to.endsWith(`/offer/${cardOffer}?paid=1`) && openCards() === 0, `${after.status} ${after.to}`);
   const form = (origin: string | null) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.77', ...(origin ? { origin } : {}) }, body: JSON.stringify({ form: 'contact', name: 'Live Mode', email: 'live.mode@example.test', message: 'A question from the live settings run.' }) });
   const ownForm = await form(BASE);
   check('live settings: a form from our own page is taken while the bot check has no key', ownForm.status === 200, `${ownForm.status} ${await ownForm.text()}`);

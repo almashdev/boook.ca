@@ -75,6 +75,19 @@ test('the database decides: paid another way or moved on goes to that address, o
   assert.deepEqual([open(), f.all.length], [0, 1]);
 });
 
+test('a form that still works is closed when its payment is not owed any more: paid another way, another amount, a cancelled stay', async (t) => {
+  at(t); const { f, a, make, open } = pretend(); const first = await make();
+  assert.deepEqual(await openCard(a, first.id, async () => '/offer/x?paid=1', async () => false), { state: 'go', url: '/offer/x?paid=1' });
+  assert.equal(open(), 0);
+  const { a: b, make: make2, open: open2 } = pretend(); const second = await make2();
+  await assert.rejects(openCard(b, second.id, async () => { throw new Error('This stay is cancelled.'); }, async () => false), /cancelled/);
+  assert.equal(open2(), 0);
+  // it could not be closed: no form is handed out for money that is not owed
+  const { f: g, a: c, make: make3 } = pretend(); const third = await make3(); g.cancelFails = true;
+  await assert.rejects(openCard(c, third.id, async () => '/x', async () => false), /not cancelled/);
+  assert.equal(f.all.length + g.all.length, 2);
+});
+
 test('every read of a payment is really sent: a page never works from a remembered answer', async (t) => {
   const signals: boolean[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {

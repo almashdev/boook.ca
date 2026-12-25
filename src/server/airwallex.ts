@@ -41,21 +41,18 @@ export async function startAirwallex(a: AirwallexAdapter, p: { payment_id: strin
   return i;
 }
 
-/** A new Airwallex payment for the same app.payment, after its old one was closed (same request key, so asking twice gives
- *  one). Null: the database is not waiting for this payment any more, and the new one is closed at once. */
-export async function renewAirwallex(a: AirwallexAdapter, paymentId: string, old: Intent): Promise<Intent | null> {
-  const i = await a.createIntent({ amountCents: old.amountCents, currency: old.currency, customerId: old.customerId ?? '', capture: 'automatic', saveCard: true, description: old.metadata.description ?? 'BOOOK payment',
-    metadata: { ...old.metadata, payment_id: paymentId }, idempotencyKey: `pay:${paymentId}` });
-  await rpc('payment_ref_set', { p_payment: paymentId, p_ref: i.id, p_provider: 'airwallex' });
-  if (i.status === 'succeeded' || (await rpc<string | null>('payment_ref_get', { p_payment: paymentId })) === i.id) return i;
-  await a.cancelIntent(i.id, `closed:${i.id}`);
-  return null;
-}
-
 /** The Airwallex payment of an app.payment, with a live card form while it is open (null: none was started). */
 export async function airwallexFor(a: AirwallexAdapter, paymentId: string): Promise<Intent | null> {
   const ref = await rpc<string | null>('payment_ref_get', { p_payment: paymentId });
   return ref ? a.retrieveIntent(ref) : null;
+}
+
+/** The card form did not open in the guest's browser: staff are told, only while that payment can still be paid. */
+export async function cardTrouble(paymentId: string): Promise<void> {
+  const aw = airwallexOnly(), i = aw && await airwallexFor(aw, paymentId);
+  if (!i || i.metadata?.payment_id !== paymentId || (i.status !== 'requires_payment_method' && i.status !== 'requires_action')) return;
+  const reference = i.metadata.reference ?? null;
+  await refused({ key: reference ?? paymentId, reference, what: i.metadata.description ?? 'BOOOK payment', reason: "the card form did not load in the guest's browser" });
 }
 
 export { airwallexNotice, paymentEventOf } from '@/lib/card-money';

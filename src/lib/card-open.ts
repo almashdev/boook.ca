@@ -11,17 +11,18 @@ export type CardOpen =
   | { state: 'go'; url: string }                      // the database says this payment goes on at another address
   | { state: 'closed' };                              // this payment is not open any more: start again
 
-/** `again` opens the payment again once the old one is closed: the payment itself, the address where it goes on, or null when it is over. */
-export async function openCard(a: Pick<AirwallexAdapter, 'retrieveIntent' | 'cancelIntent'>, ref: string, again: (old: Intent) => Promise<Intent | string | null>): Promise<CardOpen> {
+/** `again` opens the payment again once the old one is closed: the payment itself, the address where it goes on, or null when
+ *  it is over. `owed` says if this very payment is still what is owed: a working form that is not is closed as well. */
+export async function openCard(a: Pick<AirwallexAdapter, 'retrieveIntent' | 'cancelIntent'>, ref: string, again: (old: Intent) => Promise<Intent | string | null>, owed: (i: Intent) => Promise<boolean> = async () => true): Promise<CardOpen> {
   let i = await a.retrieveIntent(ref);
   const now = view(i);
-  if (now) return now;
+  if (now && (now.state !== 'pay' || await owed(i))) return now;
   if (i.status !== 'canceled') {
     try { i = await a.cancelIntent(i.id, `renew:${i.id}:${Date.now()}`); } catch (e) {
       // it could not be closed: when it was paid meanwhile that is the answer, and while it is open no other one is made
       i = await a.retrieveIntent(ref);
       const late = view(i);
-      if (late) return late;
+      if (late && late.state !== 'pay') return late;
       if (i.status !== 'canceled') throw e;
     }
   }
