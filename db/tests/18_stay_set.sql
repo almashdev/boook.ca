@@ -148,6 +148,21 @@ insert into app.payroll_run (period_start, period_end) values (current_date - 13
 select app.payroll_refresh((select id from app.payroll_run order by created_at desc limit 1));
 select test.eq('the cleaner''s share joins the next pay run on a CAD line', (select tip_cents || ':' || currency from app.payroll_line where staff_id = test.id('staff:Kit') and run_id = (select id from app.payroll_run order by created_at desc limit 1)), '3750:CAD');
 select test.ok('the team reads the tips; a cleaner reads only their own', jsonb_array_length(pg_temp.door('Fay', 'staff_read', 'tips', '{}') -> 'shares') >= 2 and (select bool_and(x ->> 'staff' = 'Kit') and count(*) = 1 from jsonb_array_elements(pg_temp.door('Kit', 'staff_read', 'tips', '{}') -> 'shares') x));
+-- 0192: a tip payment at the card processor is kept when another tip starts, and a second paid tip is recorded for a refund
+create temp table late_b as select pg_temp.stay('lee.late@example.test', current_date - 3, current_date - 1, 'checked_out') as id;
+update app.booking set checked_out_at = now() - interval '1 day' where id = (select id from late_b);
+update app.turnover set status = 'done', done_at = now(), done_by = test.id('staff:Kit') where booking_id = (select id from late_b);
+create function pg_temp.late_tip(p_amount text) returns uuid language sql as $$ select (app.account_tip_start(pg_temp.session(k.customer_id), jsonb_build_object('number', k.number, 'amount', p_amount)) ->> 'payment_id')::uuid from app.booking k where k.id = (select id from late_b) $$;
+create temp table lt as select pg_temp.late_tip('11') as sent, pg_temp.late_tip('12') as never;
+select app.payment_ref_set((select sent from lt), 'int_tip_late', 'airwallex');
+update app.payment set created_at = now() - interval '2 hours' where id in (select sent from lt union select never from lt);
+update app.tip set created_at = now() - interval '2 hours' where payment_id in (select sent from lt union select never from lt);
+create temp table lt2 as select pg_temp.late_tip('13') as id;
+select test.ok('a tip payment at the processor is kept, one never sent there goes', exists (select from app.payment where id = (select sent from lt)) and not exists (select from app.payment where id = (select never from lt)));
+select app.payment_event(jsonb_build_object('event_id', 'evt_tip_new', 'type', 'paid', 'payment_id', (select id from lt2), 'provider', 'airwallex', 'provider_ref', 'int_tip_new'));
+create temp table lte as select app.payment_event(jsonb_build_object('event_id', 'evt_tip_late', 'type', 'paid', 'payment_id', (select sent from lt), 'provider', 'airwallex', 'provider_ref', 'int_tip_late', 'ours', true)) as j;
+select test.eq('a late second tip is recorded', (select status from app.payment where provider_ref = 'int_tip_late'), 'succeeded');
+select test.eq('it is shared with nobody, and Finance refunds it', (select count(*) || ':' || (select count(*) from app.todo where ref like 'tiptwice:%' and role = 'finance') from app.tip_share ts join app.tip x on x.id = ts.tip_id where x.payment_id = (select sent from lt)), '0:1');
 
 -- ---------------------------------------------------------------- listing photos: one standard, the original kept
 insert into app.listing_photo (listing_id, storage_key, content_type, bytes) values ((select id from app.listing where slug = 'ss-loft'), 'listings/ss/raw-1.png', 'image/png', 100);
