@@ -15,7 +15,8 @@ export function readTrip(q: { get(k: string): string | null }): { from: string; 
   const from = isDay(q.get('from')), to = isDay(q.get('to')), g = q.get('guests') ?? '';
   return { from, to: to > from ? to : '', guests: /^\d{1,3}$/.test(g) && Number(g) >= 1 && Number(g) <= 500 ? Number(g) : 1 };
 }
-export const isDay = (s: string | null | undefined): string => (s && /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s) ? s : '');
+/** A day that exists (2026-02-31 does not), or nothing. */
+export const isDay = (s: string | null | undefined): string => (s && /^20\d{2}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s ? s : '');
 /** Places like this one on its page: same category first by shared traits (type of place, city, size, price). */
 export function similarTo<T extends Card & { city_id?: string | null; property_type?: string | null }>(l: T, all: T[], n = 3): T[] {
   const score = (x: T) => (x.property_type && x.property_type === l.property_type ? 3 : 0) + (x.city_id && x.city_id === l.city_id ? 3 : x.market === l.market ? 1 : 0) + (x.max_guests >= l.max_guests ? 1 : 0)

@@ -42,3 +42,9 @@ test('a car of the feed gets plain words for its body, gearbox and fuel', () => 
   assert.deepEqual(carFacts({ class: 'luxury', body_style: 'Sport Utility Vehicle [SUV]/Multipurpose Vehicle [MPV]', transmission: 'Automatic (dual-clutch)', fuel: 'gasoline' }), { homes: ['suv', 'luxury'], has: ['automatic', 'gas'] });
   assert.deepEqual(carFacts({ class: 'suv', body_style: null, transmission: null, fuel: 'electric' }), { homes: ['suv'], has: ['electric'] });
 });
+
+test('strange values in the address are dropped or shown as plain words', () => {
+  assert.equal(readBrowse({ from: '2026-02-31', to: '2026-03-05' }).from, undefined);
+  assert.equal(readBrowse({ where: 'constructor' }).where, undefined);
+  assert.equal(typeof homeWord('constructor'), 'string');
+});

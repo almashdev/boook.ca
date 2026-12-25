@@ -29,7 +29,12 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return meta({ title: w.title, path: HOME_OF[s.type as Type] ?? '/book', noindex: Object.keys(s).some((k) => k !== 'type'), description: `${w.text} Filter by place, price and what you need, then ask for your dates.` });
 }
 export default async function BookPage({ searchParams }: Props) {
-  const s = readBrowse(await searchParams), r = await browse(s), w = wordsOf(s.type), dates = new URLSearchParams(Object.entries({ from: s.from, to: s.to, guests: s.guests }).flatMap(([k, v]) => (v ? [[k, v]] : []))).toString(), query = dates ? `?${dates}` : '';
+  const s = readBrowse(await searchParams), r = await browse(s).catch(() => null), w = wordsOf(s.type), dates = new URLSearchParams(Object.entries({ from: s.from, to: s.to, guests: s.guests }).flatMap(([k, v]) => (v ? [[k, v]] : []))).toString(), query = dates ? `?${dates}` : '';
+  if (!r) return (
+    <div className="min-h-dvh bg-white pt-24 pb-16"><div className="container mx-auto px-4 sm:px-6" data-testid="list-busy">
+      <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-2">{w.h1}</h1>
+      <p className="text-gray-700 mb-4">The list did not load just now. Open this page again in a minute, or <Link href="/contact" className="underline">send us your dates</Link> and a person looks for you.</p>
+    </div></div>);
   return (
     <div className="min-h-dvh bg-white pt-24 pb-16"><div className="container mx-auto px-4 sm:px-6">
       <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Book']], '/book')]} />

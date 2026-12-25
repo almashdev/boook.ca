@@ -22,7 +22,7 @@ const keysIn = (v: string | undefined, max = 12): string => (v ?? '').split(',')
 /** The address, cleaned: a value nobody could pick is dropped, and so is a filter that has no sense in the chosen category. */
 export function readBrowse(params: Record<string, string | string[] | undefined> | URLSearchParams): BrowseState {
   const s = readState(KEYS, params), type = FIVE.some((k) => k.type === s.type) ? s.type! : '', stays = !type || type === 'stay';
-  const from = isDay(s.from), to = isDay(s.to), min = whole(s.min, 1, 100000), max = whole(s.max, 1, 100000), where = s.where === 'near' || REGIONS[s.where ?? ''] ? s.where! : '';
+  const from = isDay(s.from), to = isDay(s.to), min = whole(s.min, 1, 100000), max = whole(s.max, 1, 100000), where = s.where === 'near' || Object.hasOwn(REGIONS, s.where ?? '') ? s.where! : '';
   return change({}, { type, where, town: where && /^[a-z0-9-]{1,80}$/.test(s.town ?? '') ? s.town : '', from, to: from && to > from ? to : '', guests: whole(s.guests, 2, 50),
     home: stays || type === 'car' ? keysIn(s.home) : '', beds: stays ? whole(s.beds, 1, 9) : '', has: type ? keysIn(s.has) : '', min, max: max && (!min || Number(max) >= Number(min)) ? max : '', photo: s.photo === '1' ? '1' : '',
     q: (s.q ?? '').replace(/[^\p{L}\p{N}' .&-]/gu, '').trim().slice(0, 60), [OPEN]: keysIn(s[OPEN]).split(',').filter((k) => ['home', 'beds', 'guests', 'price'].includes(k)).join(','), sort: SORTS.some((o) => o.value === s.sort) ? s.sort : '', page: s.page });
@@ -35,8 +35,10 @@ type Counts = Record<string, number>;
 export interface Found<Card> { total: number; all: number; taken: number; items: Array<{ x: string } | { c: Card }>; type: Counts; region: Counts; near: number; towns: Array<{ slug: string; town: string; n: number }>;
   home: Counts; beds: Counts; guests: Counts; has: Counts; photo: number; untold: { home: number; beds: number; guests: number; price: number } }
 const STAY_KINDS = new Set([...Object.keys(HOME_WORDS), 'hotel', 'motel', 'inn', 'bed_and_breakfast', 'lodge', 'resort', 'hostel', 'loft', 'townhouse', 'studio', 'basement_suite', 'bungalow', 'duplex']);
+/** A word of a list, and never what every object has ("constructor"). */
+const own = (list: object, k: string): string | undefined => (Object.hasOwn(list, k) ? (list as Record<string, string>)[k] : undefined);
 /** A kind of place or car in words. */
-export const homeWord = (k: string): string => (HOME_WORDS as Record<string, string>)[k] ?? (k === 'suv' ? 'SUV' : styleWord(k));
+export const homeWord = (k: string): string => own(HOME_WORDS, k) ?? (k === 'suv' ? 'SUV' : styleWord(k));
 const listed = (c: Counts, word: (k: string) => string, keep: (k: string) => boolean = () => true): Choice[] => Object.entries(c).filter(([k]) => keep(k)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([value, n]) => ({ value, label: word(value), n }));
 const least = (c: Counts, word: string): Choice[] => Object.entries(c).sort((a, b) => Number(a[0]) - Number(b[0])).map(([value, n]) => ({ value, label: `${value} ${word}`, n }));
 /** A chosen value with nothing left behind it still has its word in the list, so it can be seen and taken off. */
@@ -51,7 +53,7 @@ export function carFacts(c: { class?: string | null; body_style?: string | null;
 const HAS_CAR: Record<string, string> = { automatic: 'Automatic', manual: 'Manual', gas: 'Gas', electric: 'Electric', hybrid: 'Hybrid', plug_in_hybrid: 'Plug-in hybrid', diesel: 'Diesel' };
 
 export function filtersOf(s: BrowseState, f: Pick<Found<unknown>, 'type' | 'region' | 'near' | 'towns' | 'home' | 'beds' | 'guests' | 'has' | 'photo' | 'untold'>, today: string): Filter[] {
-  const type = s.type as Type | undefined, stays = !type || type === 'stay', hasWord = (k: string) => HAS_CAR[k] ?? offerWord(k), out: Filter[] = [];
+  const type = s.type as Type | undefined, stays = !type || type === 'stay', hasWord = (k: string) => own(HAS_CAR, k) ?? offerWord(k), out: Filter[] = [];
   out.push({ kind: 'one', key: 'type', label: 'What to book', any: 'Everything', lead: true, resets: ['home', 'beds', 'has', 'min', 'max', OPEN], options: FIVE.map((k) => ({ value: k.type, label: k.label, n: f.type[k.type] ?? 0 })) });
   out.push({ kind: 'one', key: 'where', label: 'Where', any: 'Anywhere in Canada', resets: ['town'], options: [{ value: 'near', label: 'Toronto and the GTA', n: f.near }, ...listed(f.region, (k) => REGIONS[k] ?? k)] });
   if (s.where) out.push({ kind: 'one', key: 'town', label: 'Town', any: 'Every town', options: keep(f.towns.map((t) => ({ value: t.slug, label: t.town, n: t.n })), chosen(s, 'town'), (k) => k.replace(/-/g, ' ')) });

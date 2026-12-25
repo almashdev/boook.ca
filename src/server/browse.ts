@@ -34,10 +34,17 @@ const localCard = (c: Local & { capacity: number | null }): ListCard => ({ slug:
   images: c.photo ? [c.photo] : [], url: c.url ?? `/find/b/${c.slug}`, cta: c.url ? 'Ask for dates on ajar.rent' : 'Ask for your dates' });
 
 export interface Browsed { cards: ListCard[]; total: number; page: number; pages: number; taken: number; filters: Filter[]; /** with nothing found: a few of the same category */ near: ListCard[] }
+// The whole list is read for every new set of filters: two at a time, so that a crawler on the filters never takes the connections a booking needs.
+let busy = 0;
+const line: Array<() => void> = [];
+async function turn<T>(f: () => Promise<T>): Promise<T> {
+  if (busy >= 2) { if (line.length >= 40) throw new Error('the list is busy'); await new Promise<void>((r) => { line.push(r); }); } else busy++;
+  try { return await f(); } finally { const next = line.shift(); if (next) next(); else busy--; }
+}
 async function read(s: BrowseState, size: number): Promise<{ found: Found<Local & { capacity: number | null }>; cards: ListCard[] }> {
   const [own, cars, gone] = await Promise.all([catalogue().catch((): Own[] => []), fleet(), s.from && s.to ? rpc<string[]>('taken_slugs', { p_in: s.from, p_out: s.to }).catch((): string[] => []) : ([] as string[])]);
   const mine = own.flatMap((l) => { const type = typeOfOwn(l.category); return type && type !== 'car' ? [{ l, type }] : []; });   // every car is the partner's (the owner's rule)
-  const found = await rpc<Found<Local & { capacity: number | null }>>('browse', { p: { ...ask(s, size), extra: [...mine.map(({ l, type }) => ownRow(l, type, gone.includes(l.slug))), ...cars.map(carRow)] } });
+  const found = await turn(() => rpc<Found<Local & { capacity: number | null }>>('browse', { p: { ...ask(s, size), extra: [...mine.map(({ l, type }) => ownRow(l, type, gone.includes(l.slug))), ...cars.map(carRow)] } }));
   const by = new Map<string, () => ListCard>([...cars.map((c) => [c.id, () => carCard(c)] as const), ...mine.map(({ l, type }) => [l.slug, () => ownCard(l, type)] as const)]);
   return { found, cards: found.items.flatMap((i) => ('c' in i ? [localCard(i.c)] : by.has(i.x) ? [by.get(i.x)!()] : [])) };
 }

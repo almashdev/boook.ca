@@ -16,7 +16,7 @@ export const REGIONS: Record<string, string> = { ON: 'Ontario', QC: 'Quebec', BC
 const OFFERS: Record<string, string> = { wifi: 'Wi-Fi', hot_tub: 'Hot tub', bbq: 'Barbecue', suv: 'SUV', jet_ski: 'Jet skis', kayak: 'Kayaks', canoe: 'Canoes', pontoon: 'Pontoon boats', fishing_boat: 'Fishing boats', speedboat: 'Speedboats', paddleboard: 'Paddleboards', sedan: 'Sedans', stretch: 'Stretch limousines', sprinter: 'Sprinter vans',
   airport: 'Airport rides', wedding: 'Weddings', corporate: 'Business travel', pets: 'Pets welcome', waterfront: 'On the water', parking: 'Free parking' };
 const sentence = (k: string) => { const t = k.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
-export const offerWord = (k: string): string => OFFERS[k] ?? sentence(k);
+export const offerWord = (k: string): string => (Object.hasOwn(OFFERS, k) ? OFFERS[k]! : sentence(k));
 /** The same word inside a sentence: "hot tub", but "SUV", "EV charging" and "Wi-Fi" keep their capitals. */
 export const offerInText = (k: string): string => offerWord(k).split(' ').map((w) => (/^[A-Z][a-z]+$/.test(w) ? w.toLowerCase() : w)).join(' ');
 export const styleWord = (k: string): string => (k === 'owner' ? 'Listed by its owner' : k === 'bed_and_breakfast' ? 'Bed and breakfast' : sentence(k));
