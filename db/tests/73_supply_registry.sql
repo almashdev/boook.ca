@@ -37,6 +37,7 @@ select test.eq('another registration in the same read stays one page', pg_temp.t
 -- the next week
 select pg_temp.take('b', pg_temp.reg('one', 'Chalet Un Rénové', '{"website":"https://nouveau.example.test/"}'), pg_temp.reg('renewed', 'Chalet Trois'), pg_temp.reg('kayak', 'Kayak Registre', '{"kind":"boat","style":"paddle_rental","listed":false,"ask":true,"facts":{},"offers":[]}'));
 select test.ok('a new web address is read from the start', (select name = 'Chalet Un Rénové' and site_checked_at is null and facts = '{"max_people":8,"year_round":true}' and offers = '{pets}' from app.supply_business where registry_id = 'qc-one'));
+select test.eq('a new name reaches the title of the listing', (select string_agg(distinct i.title, ', ') from app.supply_item i join app.supply_business b on b.id = i.business_id where b.registry_id = 'qc-one'), 'Chalet Un Rénové');
 select test.eq('a proof by its own website lasts', pg_temp.st('kayak'), 'listed');
 select test.eq('a renewed registration keeps its page', (select jsonb_build_array(pg_temp.take('b', pg_temp.reg('renewed', 'Chalet Trois')) ->> 'same', pg_temp.take('c', pg_temp.reg('renewed2', 'Chalet Trois')) ->> 'joined', (select count(*) from app.supply_business where name = 'Chalet Trois'))), '["1","1",1]'::jsonb);
 update app.supply_business set registry_seen = 'b' where registry_id = 'qc-renewed2';
