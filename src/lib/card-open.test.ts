@@ -2,8 +2,8 @@
 // payments that could both be charged. The kit's own adapter runs over a pretend Airwallex.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { airwallexAdapter, airwallexApi, type AirwallexApi } from '@almash/kit/payments';
-import { openCard, readFresh } from './card-open.ts';
+import { airwallexAdapter, type AirwallexApi } from '@almash/kit/payments';
+import { openCard } from './card-open.ts';
 
 interface Raw { id: string; request_id: string; status: string; amount: number; currency: string; client_secret: string; created_at: string; metadata: Record<string, string>; captured_amount?: number }
 function pretend() {
@@ -73,15 +73,4 @@ test('the database decides: paid another way or moved on goes to that address, o
   assert.deepEqual(await openCard(a, first.id, async () => '/offer/x?paid=1'), { state: 'go', url: '/offer/x?paid=1' });
   assert.deepEqual(await openCard(a, first.id, async () => null), { state: 'closed' });
   assert.deepEqual([open(), f.all.length], [0, 1]);
-});
-
-test('every read of a payment is really sent: a page never works from a remembered answer', async (t) => {
-  const signals: boolean[] = [];
-  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
-    signals.push(!!init?.signal);
-    return new Response(JSON.stringify(String(url).endsWith('/login') ? { token: 't' } : { id: 'int_1', status: 'CANCELLED' }), { status: 200 });
-  });
-  const api = airwallexApi({ clientId: 'id', apiKey: 'key', env: 'demo' }, readFresh);
-  await api.intent('int_1'); await api.intent('int_1');
-  assert.deepEqual(signals, [true, true, true], 'the framework only remembers calls without a signal');
 });

@@ -1,8 +1,7 @@
 import 'server-only';
-import { airwallexAdapter, airwallexApi, cardSetupFromEnv, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
+import { airwallexAdapter, airwallexApi, cardRefusedAlert, cardSetupFromEnv, cardTroubleAlert, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
 import { rpc } from '@/lib/db/repo';
 import { env, isProduction } from './env';
-import { readFresh } from '@/lib/card-open';
 
 // Card payments on Airwallex (REQ-064, owner: cards run on Airwallex, one joint Almash account).
 // Airwallex is on only with AIRWALLEX_CLIENT_ID and AIRWALLEX_API_KEY (AIRWALLEX_WEBHOOK_SECRET for the webhook);
@@ -11,13 +10,16 @@ import { readFresh } from '@/lib/card-open';
 // Airwallex's answer runs through app.payment_event as Stripe's did. Payouts stay manual: this module never pays anyone out.
 const g = globalThis as unknown as { __boookAirwallex?: CardSetup | null };
 
+/** A card form that did not open for the guest: an urgent alert and a To do for the Admins and Finance, one for each payment. */
+const refused = cardRefusedAlert(() => ({ rpc }), { url: () => '/staff/requests?status=accepted' });
+
 /** The Airwallex adapter, only when Airwallex is the card processor with its keys (else null: cards off). */
 export function airwallexOnly(): AirwallexAdapter | null {
   if (g.__boookAirwallex === undefined) {
     try {
       const s = cardSetupFromEnv({ PAYMENTS_PROVIDER: env('PAYMENTS_PROVIDER'), AIRWALLEX_CLIENT_ID: env('AIRWALLEX_CLIENT_ID'), AIRWALLEX_API_KEY: env('AIRWALLEX_API_KEY'),
         AIRWALLEX_WEBHOOK_SECRET: env('AIRWALLEX_WEBHOOK_SECRET'), AIRWALLEX_ENV: env('AIRWALLEX_ENV'), ALMASH_ENV: isProduction() ? 'production' : 'development' },
-      (c) => airwallexAdapter(airwallexApi(c, readFresh), { env: c.env, descriptor: 'BOOOK', brand: 'BOOOK', customerPrefix: 'BK' }));
+      (c) => airwallexAdapter(airwallexApi(c), { env: c.env, descriptor: 'BOOOK', brand: 'BOOOK', customerPrefix: 'BK' }));
       g.__boookAirwallex = s.provider === 'airwallex' ? s : null;
     } catch { g.__boookAirwallex = null; }
   }
@@ -50,6 +52,14 @@ export async function renewAirwallex(a: AirwallexAdapter, paymentId: string, old
 export async function airwallexFor(a: AirwallexAdapter, paymentId: string): Promise<Intent | null> {
   const ref = await rpc<string | null>('payment_ref_get', { p_payment: paymentId });
   return ref ? a.retrieveIntent(ref) : null;
+}
+
+/** The card form did not open in the guest's browser: staff are told, only while that payment can still be paid. */
+export async function cardTrouble(paymentId: string, what: string): Promise<void> {
+  const aw = airwallexOnly(), i = aw && await airwallexFor(aw, paymentId);
+  if (!i || i.metadata?.payment_id !== paymentId || !i.status.startsWith('requires_') || i.status === 'requires_capture') return;
+  const about = i.metadata.description ?? 'BOOOK payment';
+  await cardTroubleAlert(refused, what, { reference: i.metadata.reference ?? /BK-\d+/.exec(about)?.[0] ?? about, what: about });
 }
 
 /** What Airwallex says about a payment, as the app.payment_event of Stripe's words (paid or failed); null: nothing yet. */

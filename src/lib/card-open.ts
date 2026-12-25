@@ -39,7 +39,3 @@ function view(i: Intent): CardOpen | null {
   if (i.status === 'processing' || i.status === 'requires_capture') return { state: 'checking', intent: i };
   return i.clientSecret && i.status !== 'canceled' ? { state: 'pay', intent: i, token: i.clientSecret } : null;
 }
-
-/** Fetch for the card provider. While a page is drawn, the framework answers a repeated read from its memory, so a payment
- *  read again after it was closed or paid would still look open. A call that carries a signal is always really sent. */
-export const readFresh: typeof fetch = (url, init) => fetch(url, { ...init, signal: init?.signal ?? new AbortController().signal });
