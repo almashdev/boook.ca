@@ -22,7 +22,7 @@ const FILL = {
   '/staff/issues/[id]': `/staff/issues/${i.issue}`, '/staff/leads/[id]': `/staff/leads/${i.lead}`, '/staff/owners/[id]': `/staff/owners/${i.owner}`, '/staff/owners/listing/[id]': `/staff/owners/listing/${i.property}`, '/staff/statements/[id]': i.statement && `/staff/statements/${i.statement}`, '/staff/turnovers/[id]': `/staff/turnovers/${i.turnover}`,
   '/rentals/[type]/[place]': '/rentals/condo/toronto', '/rentals/[type]/monthly/[place]': '/rentals/condo/monthly/toronto', '/in/[...slug]': '/in/toronto', '/for/[...slug]': null, '/compare/[...slug]': null, '/guide': '/guide',  '/staff/academy/[slug]': null, ...JSON.parse(readFileSync(path.join(here, 'examples.json'), 'utf8'))
 };
-const WHO = (p) => p.startsWith('/admin') || p === '/break-glass' ? ['admin'] : p.startsWith('/staff') ? ['admin', 'sales', 'guest_support', 'operations', 'finance', 'crew'].filter((r) => allowed(matchPage(p.replace('[id]', 'x').replace('[slug]', 'x')).rule, r)) : p.startsWith('/owner/') || p === '/owner' ? ['owner'] : p.startsWith('/investor') ? ['investor'] : p.startsWith('/partners/portal') ? ['partner'] : p.startsWith('/account') || p.startsWith('/my-request') || p.startsWith('/offer') || p.startsWith('/pay/') ? ['guest'] : ['visitor'];
+const WHO = (p) => p.startsWith('/admin') || p === '/break-glass' ? ['admin'] : p.startsWith('/staff') ? ['admin', 'sales', 'guest_support', 'operations', 'finance', 'crew'].filter((r) => ((m) => m && allowed(m.rule, r))(matchPage(p.replace('[id]', 'x').replace('[slug]', 'x')))) : p.startsWith('/owner/') || p === '/owner' ? ['owner'] : p.startsWith('/investor') ? ['investor'] : p.startsWith('/partners/portal') ? ['partner'] : p.startsWith('/account') || p.startsWith('/my-request') || p.startsWith('/offer') || p.startsWith('/pay/') ? ['guest'] : ['visitor'];
 const people = String(arg('who', PEOPLE.join(','))).split(','), sizes = String(arg('size', 'iphone')).split(','), only = arg('path');
 mkdirSync(out, { recursive: true });
 const site = await serve({ bundle, target: w.hold.base }), b = await browser(site.base, () => w.sql('delete from app.rate_limit_hits')), rows = [];
@@ -34,7 +34,7 @@ for (const who of people) {
   const list = parity.filter((p) => WHO(p).includes(who)).map((p) => ({ route: p, url: p in FILL ? FILL[p] || null : p })).concat(only && only !== 'tabs' ? [] : [{ route: 'tabs', url: '' }]);
   for (const { route, url } of list) {
     if (only && !String(only).split(',').includes(route)) continue;
-    if (url === null || /undefined|null/.test(url)) { rows.push({ who, route, state: 'no example' }); continue; }
+    if (url === null || /undefined|null|\[/.test(url)) { rows.push({ who, route, state: 'no example' }); continue; }
     for (const size of sizes) {
       const s = await b.open({ store, path: url, size, os: arg('os', 'ios'), dark: !!arg('dark'), text: Number(arg('text', 1)) }), name = `${who}-${route.replace(/[^a-z0-9]+/gi, '_')}-${size}${arg('dark') ? '-dark' : ''}${arg('text') ? '-text' : ''}.png`;
       const faults = [...new Set([...s.faults, ...await s.page.evaluate(look)])];
