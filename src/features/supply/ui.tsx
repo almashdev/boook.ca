@@ -3,7 +3,7 @@ import type { Card } from '@/server/supply';
 import { KINDS, offerWord, placeText, priceText, styleWord, type PublicKind } from './words';
 
 const chip = 'inline-block bg-[#F5F3F0] border border-gray-200 px-2 py-1 text-xs text-[#0A0A0A]';
-export const Chips = ({ keys }: { keys: string[] }) => (keys.length ? <ul className="flex flex-wrap gap-1.5">{keys.map((k) => <li key={k} className={chip}>{offerWord(k)}</li>)}</ul> : null);
+export const OfferTags = ({ keys }: { keys: string[] }) => (keys.length ? <ul className="flex flex-wrap gap-1.5">{keys.map((k) => <li key={k} className={chip}>{offerWord(k)}</li>)}</ul> : null);
 
 /** One listing. A listing of an Ajar member opens on Ajar, where its calendar and its requests are. */
 export function LocalCard({ c }: { c: Card }) {

@@ -144,7 +144,7 @@ create function app.staff_digest_due(p_now timestamptz default now()) returns js
 declare v_cfg jsonb := coalesce(app.setting('staff_digest'), '{}'::jsonb); v_at timestamp := p_now at time zone 'America/Toronto'; s record; v_day jsonb; out jsonb := '[]'::jsonb;
 begin
   if not coalesce((v_cfg ->> 'on')::boolean, false) or extract(hour from v_at) < coalesce((v_cfg ->> 'hour')::integer, 7) then return out; end if;
-  for s in select x.* from app.staff x left join app.staff_digest_pref f on f.staff_id = x.id where x.active and not coalesce(f.off, false) and f.sent_on is distinct from v_at::date order by x.id for update of x skip locked loop
+  for s in select x.* from app.staff x left join app.staff_digest_pref f on f.staff_id = x.id where x.active and not app.is_agent(x.id) and not coalesce(f.off, false) and f.sent_on is distinct from v_at::date order by x.id for update of x skip locked loop
     insert into app.staff_digest_pref (staff_id, sent_on) values (s.id, v_at::date) on conflict (staff_id) do update set sent_on = excluded.sent_on;
     v_day := app.staff_day(s.id);
     if jsonb_array_length(v_day) > 0 then out := out || jsonb_build_object('staff_id', s.id, 'email', s.email, 'name', s.name, 'day', v_at::date, 'parts', v_day); end if;
@@ -294,5 +294,8 @@ select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$
     when 'staff_read:pricing' then$n$);
 -- a crew member has a day too: their turnovers
 select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$'terms_ack', 'tips', $o$, $n$'terms_ack', 'tips', 'my_day', 'my_day_email', $n$);
+
+-- An open balance, a payment without its stay and what the nightly check finds are money work too: a person closes those To dos.
+select pg_temp.patch_fn('app._agent_call(app.agent_role,app.agent_item,text,jsonb,boolean)'::regprocedure, '(payout|refund|deposit)', '(payout|refund|deposit|payment_unmatched|balance|stay_check)');
 
 update app.schema_marker set version = 148, applied_at = now();

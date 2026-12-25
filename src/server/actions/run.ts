@@ -1,4 +1,5 @@
 import 'server-only';
+import { revalidatePath } from 'next/cache';
 import { redirect } from './go';
 import { safeNext } from '@almash/kit/security';
 import { DbRefusal } from '@/lib/db/repo';
@@ -13,6 +14,7 @@ export async function run(f: FormData, call: 'staff_do' | 'admin_do', name: stri
   let to = back;
   try {
     const r = await door<Record<string, unknown>>(staff, call, name, p);
+    if (call === 'admin_do') revalidatePath('/', 'layout');   // the public pages kept for a while show the save at once
     to = (await after?.(r)) || back;
   } catch (e) {
     if (!(e instanceof DbRefusal)) throw e;

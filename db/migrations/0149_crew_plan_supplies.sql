@@ -40,7 +40,7 @@ begin
     where t.status <> 'done' and k.status not in ('cancelled', 'declined') and k.check_out <= v_today + v_days - 1 and app.turnover_visible(t)),
   r as (select j.*, (est ->> 'minutes')::integer as minutes, (extract(epoch from due_at - greatest(out_at, case when day = v_today then now() else out_at end)) / 60)::integer as window_minutes from j)
   select jsonb_build_object('today', v_today, 'cap', v_cap, 'may_assign', current_setting('app.staff_owner', true) = 'true' or current_setting('app.staff_role', true) in ('admin', 'operations'),
-    'crew', case when current_setting('app.staff_role', true) = 'crew' then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name) order by x.name), '[]'::jsonb) from app.staff x where x.active and x.role in ('crew', 'operations')) end,
+    'crew', case when current_setting('app.staff_role', true) = 'crew' then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name) order by x.name), '[]'::jsonb) from app.staff x where x.active and x.role in ('crew', 'operations') and not app.is_agent(x.id)) end,
     'days', (select jsonb_agg(jsonb_build_object('day', d.d,
         'jobs', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'status', r.status, 'listing', r.title, 'location', r.location_label, 'number', r.number, 'check_out', r.check_out, 'late', r.check_out < v_today, 'out_at', r.out_at, 'due_at', r.due_at,
               'same_day', r.same_day, 'minutes', r.minutes, 'basis', r.est ->> 'basis', 'timed', (r.est ->> 'timed')::integer, 'tight', r.window_minutes < r.minutes, 'assignee_id', r.assignee_staff_id, 'assignee', r.assignee) order by r.due_at, r.title), '[]'::jsonb) from r where r.day = d.d),

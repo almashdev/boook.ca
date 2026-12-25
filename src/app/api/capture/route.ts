@@ -2,6 +2,7 @@ import { DbRefusal } from '@/lib/db/repo';
 import { refusalStatus } from '@/lib/db/postgrest';
 import { capture, cleanInput, FormProblem } from '@/server/capture';
 import { clientIp } from '@/server/env';
+import { fromOwnPage } from '@/lib/own-page';
 import { visitorKey } from '@/server/visitor';
 import { REF_COOKIE } from '@/server/referral';
 
@@ -14,7 +15,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     // the referral partner's code, kept on the device by /r/<code>
     const ref = new RegExp(`(?:^|;\\s*)${REF_COOKIE}=([a-z0-9]{4,24})(?:;|$)`).exec(req.headers.get('cookie') ?? '')?.[1];
-    return Response.json(await capture({ ...cleanInput(body), ref }, { ip: clientIp(req.headers), visitor: await visitorKey(req.headers) }), { headers: { 'cache-control': 'no-store' } });
+    return Response.json(await capture({ ...cleanInput(body), ref }, { ip: clientIp(req.headers), visitor: await visitorKey(req.headers), ownPage: fromOwnPage(req.headers) }), { headers: { 'cache-control': 'no-store' } });
   } catch (e) {
     if (e instanceof FormProblem) return Response.json({ error: e.message }, { status: 400 });
     if (e instanceof DbRefusal) return Response.json({ error: e.message }, { status: refusalStatus(e) });

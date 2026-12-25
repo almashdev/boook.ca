@@ -2,7 +2,9 @@
 // `next build`): a fresh database, a fake hub, the real server on PORT, then every R1 acceptance item over HTTP.
 //   npm run build && npm run test:smoke
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { readdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createServer, get as httpGet, type Server } from 'node:http';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
@@ -72,10 +74,14 @@ async function main() {
   const key = { id: 'hub-to-boook-test', secret: randomBytes(32).toString('hex') }, other = { id: 'hub-to-other-test', secret: randomBytes(32).toString('hex') };
   const tick = randomBytes(24).toString('hex'), link = randomBytes(24).toString('hex'), stripeSecret = `whsec_${randomBytes(16).toString('hex')}`;
   const sessionSecret = randomBytes(32).toString('hex');
-  server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
+  const settings: NodeJS.ProcessEnv = { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
     DATABASE_URL: `postgres://boook_app:local-only@${PG.PGHOST}:${PG.PGPORT}/${DB}`, HUB_PUBLIC_URL: hubSrv.url, HUB_INTERNAL_URL: hubSrv.url, SESSION_SECRET: sessionSecret, SSO_AUDIENCE: 'boook',
-    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', FIELD_KEY_1: randomBytes(32).toString('base64'), INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}`, AJAR_FEED_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_KEY: 'smoke-cars', CAR_FEED_BASE: `http://localhost:${FEED_PORT}` } });
-  for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', FIELD_KEY_1: randomBytes(32).toString('base64'), INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}`, AJAR_FEED_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_KEY: 'smoke-cars', CAR_FEED_BASE: `http://localhost:${FEED_PORT}` };
+  const startSite = async (more: Record<string, string> = {}) => {
+    server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...settings, ...more } });
+    for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  };
+  await startSite();
 
   // ---------------------------------------------------------------- health and headers
   const h = await get('/api/health'); const hj = await h.json() as Record<string, unknown>;
@@ -663,6 +669,22 @@ async function main() {
   const bgCookie = (good.headers.getSetCookie().find((c) => c.startsWith('__Host-boook_staff=')) ?? '').split(';')[0]!;
   check('with the hub away the owner signs in with password and code', good.status === 303 && !!bgCookie, `${good.status} ${good.headers.get('location')}`);
   check('the break-glass session opens Admin, and its use is audited and alerted', (await get('/admin/health', { headers: { cookie: bgCookie } })).status === 200 && sql(`select count(*) from app.audit_log where action = 'break_glass_sign_in'`) === '1' && Number(sql(`select count(*) from app.alert where ref like 'breakglass:%'`)) >= 1);
+
+  // ---------------------------------------------------------------- the live settings: production mode, no bot check key, no card keys
+  await new Promise<void>((r) => { server!.once('exit', () => r()); server!.kill('SIGTERM'); });
+  const files = mkdtempSync(join(tmpdir(), 'boook-live-files-'));
+  await startSite({ APP_ENV: 'production', PAYMENTS_PROVIDER: 'airwallex', LOCAL_FILES_DIR: files });
+  const form = (origin: string | null) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.77', ...(origin ? { origin } : {}) }, body: JSON.stringify({ form: 'contact', name: 'Live Mode', email: 'live.mode@example.test', message: 'A question from the live settings run.' }) });
+  const ownForm = await form(BASE);
+  check('live settings: a form from our own page is taken while the bot check has no key', ownForm.status === 200, `${ownForm.status} ${await ownForm.text()}`);
+  check('live settings: a form from nowhere is refused', (await form(null)).status === 400 && (await form('https://other.example.test')).status === 403);
+  check('live settings: there is no test payment page', (await get(`/pay/test/${prop.id}?offer=${'a'.repeat(40)}`)).status === 404);
+  const liveUp = new FormData(); liveUp.set('listing_id', prop.id); liveUp.append('photos', new Blob([jpg], { type: 'image/jpeg' }), 'live.jpg');
+  const kept = await fetch(`${BASE}/api/owner/photo`, { method: 'POST', redirect: 'manual', headers: { cookie: ownerCookie, origin: BASE }, body: liveUp });
+  const lastPhoto = sql(`select id from app.listing_photo where listing_id = '${prop.id}' order by created_at desc, sort desc limit 1`);
+  check('live settings: an upload lands in the kept folder and opens again', (kept.headers.get('location') ?? '').includes('ok=1') && readdirSync(files, { recursive: true }).some((f) => String(f).endsWith('.jpg')) && (await asOwner(`/api/photos/${lastPhoto}`)).status === 200, kept.headers.get('location') ?? '');
+  check('live settings: the break-glass session still opens Admin and a visitor gets the site', (await get('/admin/health', { headers: { cookie: bgCookie } })).status === 200 && (await get('/')).status === 200 && (await get('/account/sign-in')).status === 200);
+  rmSync(files, { recursive: true, force: true });
 }
 
 main().catch((e) => { check('the smoke run completed', false, String(e instanceof Error ? e.stack : e)); }).finally(async () => {

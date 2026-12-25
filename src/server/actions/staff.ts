@@ -71,7 +71,7 @@ export async function settingSave(_was: SettingAnswer, f: FormData): Promise<Set
     if ('error' in got) return got;
     await door(staff, 'admin_do', 'setting_set', { key, value: got.value });
   } catch (e) { if (!(e instanceof DbRefusal)) throw e; return { error: e.message }; }
-  revalidatePath('/admin/settings');
+  revalidatePath('/', 'layout');   // this page, and the public pages kept for a while
   return { ok: 'Saved. The site follows within a minute.' };
 }
 export async function gscDisconnect(f: FormData) { return run(f, 'admin_do', 'gsc_disconnect', {}); }

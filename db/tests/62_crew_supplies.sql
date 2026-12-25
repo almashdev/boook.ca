@@ -44,6 +44,11 @@ update app.setting set value = '120' where key = 'crew_day_minutes';
 select test.eq('over the day''s limit: marked', pg_temp.load('CsCleo') ->> 'over', 'true');
 select test.ok('a crew member does not see another''s job', pg_temp.job(pg_temp.plan('CsCole'), 'CP-A') is null and pg_temp.job(pg_temp.plan('CsCole'), 'CP-B') is not null);
 select test.eq('and no list of colleagues', pg_temp.plan('CsCole') -> 'crew', '[]'::jsonb);
+select test.mk_staff('CsBot', 'crew');
+update app.agent_role set staff_id = test.id('staff:CsBot') where role = 'crew';
+select test.ok('nobody can pick an agent account for a job', app.is_agent(test.id('staff:CsBot')) and not exists (select from jsonb_array_elements(pg_temp.plan() -> 'crew') w where app.is_agent((w ->> 'id')::uuid)));
+update app.agent_role set staff_id = null where role = 'crew';
+update app.staff set active = false where id = test.id('staff:CsBot');
 select test.throws('finance has no plan', format($$select app.door(%L, 'aal2', 'staff_read', 'crew_plan', '{}')$$, test.id('staff:CsFred')), 'role');
 
 -- ---------------------------------------------------------------- supplies

@@ -5,7 +5,7 @@ import { breadcrumbs, type Node } from '@almash/kit/seo';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
 import { ClaimForm, DatesForm } from '@/features/supply/forms';
-import { CardGrid, Chips, Crumbs, FindShell } from '@/features/supply/ui';
+import { CardGrid, Crumbs, FindShell, OfferTags } from '@/features/supply/ui';
 import { CREDIT, descriptionOf, KINDS, offerWord, placeText, priceText, REGIONS, styleWord, titleOf, type PublicKind } from '@/features/supply/words';
 import { SITE } from '@/lib/site-seo';
 import { businessPage, findList } from '@/server/supply';
@@ -32,7 +32,7 @@ export default async function BusinessPage({ params }: Props) {
     <Crumbs trail={trail} />
     <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-2 [overflow-wrap:anywhere]">{b.name}</h1>
     <p className="text-lg text-gray-700 mb-6">{styleWord(b.style)} in {place}</p>
-    {b.offers.length > 0 && <div className="mb-6"><Chips keys={b.offers} /></div>}
+    {b.offers.length > 0 && <div className="mb-6"><OfferTags keys={b.offers} /></div>}
     {b.about && <p className="text-gray-700 whitespace-pre-line mb-8 max-w-3xl">{b.about}</p>}
     <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr] mb-12">
       <section aria-label="What they offer" className="grid gap-6 content-start">{b.items.map((i) => (
