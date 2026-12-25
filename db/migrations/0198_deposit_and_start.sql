@@ -1,4 +1,4 @@
--- 0197 The deposit and the start of a stay (REQ-112; reference platform REQ-1361, 1367, 1382, 1390).
+-- 0198 The deposit and the start of a stay (REQ-112; reference platform REQ-1361, 1367, 1382, 1390).
 -- A refused deposit hold is tried again sooner near check-in, and the guest can place it with the same card or another one.
 -- A changed deposit replaces the hold. A hold is not let go while somebody wrote about damage, a claim is open, the crew
 -- found damage or money is owed. Staff see Good to go or Not yet before a check-in. A stay that is not ready near its start,
@@ -548,4 +548,4 @@ do $$ declare f regprocedure; begin
     execute format('revoke all on function %s from public, anon, authenticated', f); execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 197, applied_at = now();
+update app.schema_marker set version = 198, applied_at = now();

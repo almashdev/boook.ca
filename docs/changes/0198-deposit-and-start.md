@@ -1,4 +1,4 @@
-# 0197: the deposit hold and a ready start (REQ-112)
+# 0198: the deposit hold and a ready start (REQ-112)
 
 - **A refused hold is tried again faster near check-in**: every 3 hours, then every 30 minutes from an hour before check-in (setting `deposit_hold_tries`, now 5). One email and one To do a stay, not one a try.
 - **The guest places the hold in one press**: on the stay page and in the phone app, with the saved card or with another card. The hold is a card payment that is authorised and never captured on that page. A page nobody came back from is closed after an hour; a second hold goes back at once.
@@ -10,4 +10,4 @@
 - New tables `app.watch_open` (from the kit's start-watch template) and `app.deposit_word_check`; new column `app.guest_id.code`. Admin only.
 - The site before this change keeps working on this database: `app.account_stay_ops` only gains `hold` and `id_back_only`. An older page that checks in a stay that is not ready gets the plain refusal.
 
-Learn content is 0198. Tests: `db/tests/76_deposit_start.sql`, `src/lib/stay-steps.test.ts`, `src/server/mobile/staff/staff.test.ts`, `src/server/mobile/account/handlers.test.ts`.
+Learn content is 0199. Tests: `db/tests/76_deposit_start.sql`, `src/lib/stay-steps.test.ts`, `src/server/mobile/staff/staff.test.ts`, `src/server/mobile/account/handlers.test.ts`.

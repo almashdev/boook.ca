@@ -1,4 +1,4 @@
--- 0197: the deposit and the start of a stay. A refused hold is tried again and placed by the guest, a changed deposit
+-- 0198: the deposit and the start of a stay. A refused hold is tried again and placed by the guest, a changed deposit
 -- replaces it, damage words and open money keep it, a check-in needs a stay that is ready, the watch follows up what is
 -- open, and a refused photo ID asks for the exact fix.
 set timezone to 'America/Toronto';
