@@ -2,7 +2,7 @@
 
 | Migration | What | Source |
 |---|---|---|
-| 0122 role agents | the kit's `role-agents.sql.tmpl` (tables `app.agent_*`, `app.agent_op`, `app.agent_overview`, `app.agent_desk_do`); BOOOK's `app._agent_waits`, `app._agent_work`, `app._agent_own`, `app.is_agent`; six agents from `docs/agents/` | kit 0.53.0 |
+| 0122 role agents | the kit's `role-agents.sql.tmpl` (tables `app.agent_*`, `app.agent_op`, `app.agent_overview`, `app.agent_desk_do`); BOOOK's `app._agent_waits`, `app._agent_work`, `app._agent_own`, `app.is_agent`; six agents from `docs/agents/` | kit 0.56.0 |
 | 0124 learn content | guide sections "Agents" (Admin), "The agent of your role" (staff), "The Crew agent" (crew) | `npm run learn:migration` |
 | 0123 payouts | the kit's `airwallex-payout-proven.sql.tmpl`: what fits in the wallet goes first, a stopped or hanging payout is told, a failed transfer gets a new request id. The kit's payout job (0.50 and later) calls `app.payout_awx_fit`, so it ships with the kit bump | kit 0.50.0 |
 
@@ -13,7 +13,7 @@
 - Repairs found on the way: the crew's Check-ins and My pay pages were refused by `app.door`; blocking nights for an unknown place answered with a database error.
 - Backward compatible: the previous image runs on this schema.
 - An agent's message goes only to somebody its item or a read of that item names, and no agent closes a payout, refund or deposit To do. A role sees what its own agent handed back.
-- The kit goes from 0.51.1 to 0.53.0, in the site and in the native app. Its other optional parts (card refusal alerts, emailing a lead from the portal, the waiting chat, sections excused after graduation) are not in this change.
+- The kit goes from 0.51.1 to 0.56.0, in the site and in the native app. Its other optional parts (card refusal alerts, emailing a lead from the portal, the waiting chat, sections excused after graduation) are not in this change.
 - Seen on the page and repaired in every staff page: the Report a bug icon was 64 px wide, the assistant's Ask button sat at the left edge below the page instead of in the bottom right corner, and the What's new button had white words on gold.
 - Test: db/tests/59_role_agents.sql, db/tests/99_payouts_airwallex.sql. Schema marker 0124.
 
