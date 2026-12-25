@@ -146,6 +146,8 @@ sort: 10
 7. If you do not answer in time, we ask a similar listing nearby. A late yes still counts while nobody else has said yes.
 8. **Hide it for now** takes a listing off the site until you press **Put it back on the site**.
 
+Is your business on BOOOK already? Open its page and press **Claim this business**. Use the email on your website, or one at the same domain, and a link comes at once. Check your details and sign the terms: every step is saved, and the link in our email brings you back. Requests that were waiting are under **Your listings**. Not you, or you want the page gone? Use the form under the button.
+
 > Tip: A car goes to our car rental partner. Their team contacts you to approve it.
 
 ## If something goes wrong {#trouble}

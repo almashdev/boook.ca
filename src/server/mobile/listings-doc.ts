@@ -1,3 +1,4 @@
+import { claimWords, STEP_TITLE, stepLine, type ClaimState, type ClaimView } from '@almash/kit/claim';
 import { factLines } from '@almash/kit/supply';
 import { CAR_AGREE, CREDIT, offerWord, placeText, priceText, REGIONS, statusWord, styleWord, UNITS } from '../../features/supply/words.ts';
 import { addNights } from '../../lib/quote-nudge.ts';
@@ -13,7 +14,7 @@ const doc = (path: string, title: string, lead: string | undefined, ...blocks: A
 const link = (label: string, go: string): Block => ({ t: 'link', label, go });
 const pictures = (ids: string[], alt: string): Block | null => (ids.length ? { t: 'files', ids, alt, base: 'supply' } : null);
 const days = (from: string, to: string) => (from === to ? from : `${from} to ${to}`);
-const MINE = '/account/listings';
+const MINE = '/account/listings', W = claimWords('BOOOK');
 
 /** `near`: others of the same kind close by. `site`: the site's own address, for photos and the shared link. */
 export function businessDoc(b: BusinessPage, near: Card[], site: string): Doc {
@@ -37,8 +38,9 @@ export function businessDoc(b: BusinessPage, near: Card[], site: string): Doc {
     A(send, b.direct ? 'Ask for these dates' : 'Ask our team', many ? {} : { listing: first.id })),
     text(b.direct ? 'Free to ask. They see your name, email and phone only after they say yes, and you pay them directly.' : 'Free to ask. Our team shares your name, email and phone with them only when they can do your dates, and you pay them directly.', true)),
     near.length > 0 && card('Similar ones nearby', list('', near.map((c): Item => ({ key: c.id, title: c.title, sub: [c.title === c.business ? styleWord(c.style) : c.business, placeText(c.town, c.region), priceText(c.price_cents, c.price_unit) ?? 'Ask for the price'].join(', '), go: c.url ?? `/find/b/${c.slug}` })))),
-    !b.claimed && card('Is this your business?', text(`We made this page from public facts. ${b.name} does not manage it yet. Take it over to add photos, prices and your calendar, or ask us to remove it. Both are free.`),
-      form([f('email', 'Your work email', 'email', { required: true }), f('role', 'I want to', 'select', { value: 'claim', options: opts(['claim', 'Manage this page'], ['photos', 'Remove my photos'], ['remove', 'Remove this page']) })], A('form:supply_claim', 'Send me the link', { listing: b.slug }))),
+    !b.claimed && card('Is this your business?', text(`We made this page from public facts. ${b.name} does not manage it yet. Claim it to add photos, prices and your calendar, and to answer the people who ask for dates. It is free and takes about 3 minutes.`),
+      acts(A(`go:/claim/b.${b.slug}`, W.button))),
+    !b.claimed && card('Remove my photos or this page', form([f('email', 'Your work email', 'email', { required: true }), f('role', 'I want to', 'select', { value: 'photos', options: opts(['photos', 'Remove my photos'], ['remove', 'Remove this page']) })], A('form:supply_claim', 'Send me the link', { listing: b.slug }))),
     b.from_map && text(CREDIT, true)), ask: { title: priceOfItem(b, first).price, sub: many ? itemName(b, first) : 'Pick your dates', label: 'Ask for dates', form: send } };
 }
 
@@ -49,14 +51,32 @@ export const postDoc = (): Doc => doc('/post-a-listing', 'Post your listing for 
   link('Do you want us to run your property for you?', '/list-your-property'));
 
 export interface Claim { name: string; slug: string; town: string | null; region: string; claimed: boolean; removed: boolean; photos: boolean; photos_off: boolean }
-export function claimDoc(token: string, b: Claim | null): Doc {
+/** "Claim this business" (platform REQ-112), the same steps as the website: b.<slug> asks for the link, d.<key> sends a document, <token> is the link of the email, s.<secret> are the steps (e.<secret>: the details again). */
+export const claimStartDoc = (b: { slug: string; name: string; town: string | null; region: string; claimed: boolean }): Doc => (b.claimed
+  ? doc(`/claim/b.${b.slug}`, `${b.name} is on BOOOK`, 'This page has an owner. Is it yours? Sign in, or write to us if you think this is wrong.', link('Your listings', MINE), link('Contact us', '/contact'))
+  : doc(`/claim/b.${b.slug}`, W.startTitle(b.name), W.startLead, text(placeText(b.town, b.region), true),
+    form([f('email', W.email, 'email', { required: true, hint: W.emailHint }), f('name', W.name, 'text', { required: true, min: 2, max: 80 })], A('form:supply_claim', W.send, { listing: b.slug, role: 'claim' }))));
+export const claimKeyDoc = (key: string): Doc => doc(`/claim/d.${key}`, 'Look in your inbox', W.answer, card(W.docTitle, text(W.docLead), form([], A('upload:claim', W.docSend, { id: key }))));
+export function claimStepsDoc(session: string, s: ClaimState | null, edit: boolean): Doc {
+  const at = edit ? 'details' : s?.step, path = `/claim/${edit ? 'e' : 's'}.${session}`, d = s?.details ?? {};
+  if (!s || !at) return doc(path, 'These steps are closed', 'Open the link in our email again: what you filled in is saved. If the account is open already, sign in.', link('Your listings', MINE));
+  return doc(path, s.business, `${stepLine(s, at)}. ${STEP_TITLE[at]}.`, ...(at === 'terms' ? [card(undefined, ...s.terms.body.split('\n\n').map((p) => text(p)))] : []),
+    form(at === 'terms' ? [f('agree', W.agree, 'switch'), f('signed', W.sign, 'text', { required: true, min: 2, max: 80 })]
+      : [f('name', W.yourName, 'text', { required: true, min: 2, max: 80, value: d.name ?? '' }), f('business', W.businessName, 'text', { required: true, min: 2, max: 120, value: d.business ?? '' }), f('phone', W.phone, 'text', { max: 40, value: d.phone ?? '' }), f('about', W.about, 'long', { max: 1000, value: d.about ?? '' })],
+      A('claim_step', at === 'terms' ? W.finish : W.next, { session, step: at, ...(at === 'terms' ? { sha256: s.terms.sha256 } : {}) })),
+    at === 'terms' && link(W.back, `/claim/e.${session}`), text(`${W.signInWith} ${s.email}. ${W.fixed}`, true), text(W.saved, true));
+}
+export function claimDoc(token: string, b: Claim | null, v: ClaimView | null = null): Doc {
+  if (v?.state === 'done') return doc(`/claim/${token}`, W.doneTitle, `${v.business} has its account on BOOOK. ${W.doneLead}`, link('Your listings', MINE));
+  if (v?.state === 'again') return doc(`/claim/${token}`, v.business, W.againLead(v.mail), acts(A('claim_again', W.again, { token })));
   if (!b || b.claimed || b.removed) return doc(`/claim/${token}`, 'This link has ended', 'If you already manage your page, sign in with your email. If not, open your business page and ask for a new link.', link('Your listings', MINE), link('Find a business page', '/find'));
-  return doc(`/claim/${token}`, b.name, `This is the free page for your business in ${placeText(b.town, b.region)}. Take it over to add photos and prices, block the days that are taken, and answer the people who ask for dates. There is no fee.`,
+  return doc(`/claim/${token}`, W.openTitle(b.name), `This is the free page for your business in ${placeText(b.town, b.region)}. Take it over to add photos and prices, block the days that are taken, and answer the people who ask for dates. There is no fee.`,
     link('See the page as visitors see it', `/find/b/${b.slug}`),
     b.photos_off && text('The photos of your website are off your page, and we do not take them up again. Your page stays.'),
-    // not "claim:...": an app build from before this button sends every other claim button as "open my account"
-    acts(A('claim:open', 'This is my business: open my account', { token }), !b.photos_off && A('claim_photos', 'Remove my photos', { token }, { tone: 'quiet', confirm: b.photos ? 'The photos on your page are loaded from your own website. They go off at once and your page stays.' : 'We show no photos of your website now, and never will. Your page stays.' }),
-      A('claim:remove', 'Remove my business', { token }, { tone: 'quiet', confirm: 'The page goes off at once and we do not write to you again.' })));
+    v?.state === 'open' && text(W.openLead),
+    // not "claim:...": an app build from before these buttons sends every other claim button as "open my account"
+    acts(v?.state === 'open' && A('claim:open', v.started ? W.goOn : W.open, { token }), !b.photos_off && A('claim_photos', 'Remove my photos', { token }, { tone: 'quiet', confirm: b.photos ? 'The photos on your page are loaded from your own website. They go off at once and your page stays.' : 'We show no photos of your website now, and never will. Your page stays.' }),
+      A('claim:remove', 'Remove my business', { token }, { tone: 'quiet', confirm: 'The page goes off at once and we do not write to you again.' }), v?.state === 'open' && A('claim_stop', W.stop, { token }, { tone: 'quiet', confirm: 'We stop writing to you about this business.' })));
 }
 
 const ANSWER: Record<string, string> = { yes: 'You said yes', no: 'You said no', late: 'No answer in time', taken: 'Someone else took it' };

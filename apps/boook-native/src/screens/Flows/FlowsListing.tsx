@@ -19,17 +19,17 @@ const BASE = extra.apiBase ?? 'https://boook.ca/api/m/v1', BUILD = extra.build ?
 const client = createClient(BASE, BUILD, 'x-boook-build', getToken);
 const auth = async (): Promise<Record<string, string>> => { const t = await getToken(); return { 'x-boook-build': String(BUILD), ...(t ? { authorization: `Bearer ${t}` } : {}) }; };
 const files: Files = {
-  upload: async (_kind, id, picked) => {
+  upload: async (kind, id, picked) => {
     const f = new FormData(); f.append('id', id);
     for (const p of picked) f.append('photos', p as unknown as Blob);
-    try { return (await (await fetch(`${BASE}/listings/upload`, { method: 'POST', headers: await auth(), body: f })).json()) as Answer<{ added: number }>; }
+    try { return (await (await fetch(`${BASE}/listings/${kind === 'claim' ? 'claim-doc' : 'upload'}`, { method: 'POST', headers: await auth(), body: f })).json()) as Answer<{ added: number }>; }
     catch { return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' }; }
   },
   picture: async (id) => ({ uri: `${BASE}/listings/photo/${id}`, headers: await auth() })
 };
 const SENT: Record<string, string> = {
   supply_request: 'We have your request. The email we sent you says who asks the business and what happens next. Nothing is booked or charged yet.',
-  supply_claim: 'Thank you. If this is an address on the business\'s own website, the link is in your inbox now. If not, our team checks it and answers within one business day.',
+  supply_claim: 'Thank you. If this is an address on the business\'s own website, the link is in your inbox now. If not, our team checks it and answers by email.',
   supply_join: 'Check your email. The link there opens your listing form. It works once, for 30 minutes.'
 };
 
@@ -53,7 +53,10 @@ export function FlowsListing({ path }: { path: string }) {
       const { do: what, p } = bodyFor(a, v); setNotice(null); setAt(null);
       if (what.startsWith('form:')) {
         const id = what.slice(5), r = await flows.send(id as FormId, { ...p, guests: Number(p.guests) || undefined, check_out: p.check_out || p.check_in || undefined, path });
-        if (r.ok) { captureSent(id); setNotice(SENT[id] ?? 'Sent.'); setAt(a.do); }
+        const key = r.ok && id === 'supply_claim' ? (r.data as { key?: string } | null)?.key : undefined;
+        if (r.ok) captureSent(id);
+        if (key) { open(`/claim/d.${key}`); return null; }   // the answer everybody gets, and a way to send a document
+        if (r.ok) { setNotice(SENT[id] ?? 'Sent.'); setAt(a.do); }
         return r.ok ? null : r.error;
       }
       if (what === 'claim_photos') {
@@ -61,10 +64,12 @@ export function FlowsListing({ path }: { path: string }) {
         if (!r.ok) return r.error;
         await load(); return null;
       }
-      if (what.startsWith('claim:')) {
-        const r = await client.post<{ token?: string }>('/listings/claim', { token: p.token, remove: what === 'claim:remove' });
+      if (what.startsWith('claim')) {
+        const r = await client.post<{ token?: string; go?: string; said?: string }>('/listings/claim', what === 'claim_step' ? p : { token: p.token, ...({ 'claim:open': { open: true }, claim_again: { again: true }, claim_stop: { stop: true } }[what] ?? { remove: true }) });
         if (!r.ok) return r.error;
         if (r.data.token) { await signIn(r.data.token); open('/account/listings'); }
+        else if (r.data.go) open(r.data.go);
+        else if (r.data.said) { const words = r.data.said; setDoc((d) => (d ? { ...d, lead: words, blocks: [] } : d)); }
         else { setDoc((d) => (d ? { ...d, title: 'Your page is off the site', lead: 'We will not write to you again. If you change your mind, you can add your business yourself at any time.', blocks: [] } : d)); }
         return null;
       }

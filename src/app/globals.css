@@ -318,3 +318,6 @@ body:has(.ckbar) .bk-bar { display: none; }
 .portal-main .akag :is(h2, h3) { font-weight: 700; }
 /* the pop-up button is gold: black words on it read well */
 .aknew .aknew__ok { color: var(--black); }
+
+/* the kit's claim pages (platform REQ-112) in Boook's colours */
+:root { --clm-accent: #C9A84C; --clm-on: #0A0A0A; --clm-ink: #0A0A0A; --clm-muted: #4B5563; --clm-line: #E5E7EB; --clm-line-strong: #6B7280; --clm-soft: #F5F3F0; --clm-radius: 0; }

@@ -7,7 +7,7 @@ import { sendForm, toView } from "@/features/site/SiteContext"
 import { dayRange } from "@/lib/dates"
 import { ChosenDays, ItemCalendar, useAsk } from "./ask"
 
-// The three public forms of local listings (REQ-119): ask for dates, "is this your business", and open a listing account.
+// The three public forms of local listings (REQ-119): ask for dates, take my photos or my page off (the claim itself is features/claim), and open a listing account.
 // Each goes through the one bot-checked endpoint; what was typed stays when it cannot send.
 const input = "w-full border border-gray-300 p-3 text-base bg-white mt-1"
 const label = "text-sm font-medium text-[#0A0A0A]"
@@ -71,7 +71,7 @@ export function DatesForm({ direct }: { direct: boolean }) {
 }
 
 export function ClaimForm({ slug }: { slug: string }) {
-  const [email, setEmail] = useState(""), [why, setWhy] = useState("claim"), [state, setState] = useState<State>("idle"), [problem, setProblem] = useState("")
+  const [email, setEmail] = useState(""), [why, setWhy] = useState("photos"), [state, setState] = useState<State>("idle"), [problem, setProblem] = useState("")
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!okMail(email)) return
@@ -84,7 +84,7 @@ export function ClaimForm({ slug }: { slug: string }) {
     <form onSubmit={submit} method="post" noValidate className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
       <CaptureForm form="supply_claim" />
       <label className={label}>Your work email<input name="email" className={input} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-      <label className={label}>I want to<select className={input} value={why} onChange={(e) => setWhy(e.target.value)}><option value="claim">Manage this page</option><option value="photos">Remove my photos</option><option value="remove">Remove this page</option></select></label>
+      <label className={label}>I want to<select className={input} value={why} onChange={(e) => setWhy(e.target.value)}><option value="photos">Remove my photos</option><option value="remove">Remove this page</option></select></label>
       <button type="submit" disabled={state === "sending" || !okMail(email)} title={okMail(email) ? undefined : "Type your work email first."} className={dark}>{state === "sending" ? "Sending" : "Send me the link"}</button>
       {problem && <p role="alert" className="text-sm text-red-700 sm:col-span-3">{problem}</p>}
     </form>

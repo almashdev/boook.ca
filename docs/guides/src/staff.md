@@ -153,7 +153,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 1. Open **Local businesses**. New listings wait at the top. Check that the listing is real: look at the photos and the website.
 2. Press **Publish**, or write a note and press **Ask for a change**. The owner gets an email either way.
 3. A posted car goes to our car rental partner by itself when that connection is set up, and leaves this list. If it stays, or a To do says the partner refused it, send it by hand and then press **Sent to the car partner**, or press **Ask for a change**.
-4. When a business calls about its page, search its name. Type the email it gives you and press **Send the page link**. The link lets it manage or remove the page.
+4. When a business calls about its page, find its phone number on its own website and call it back there. Then search its name, type its email and press **Send the page link**. The link opens the steps to claim the page, or removes it.
 5. **Hide** takes a page off until you press **Show**. **Remove for good** also stops every email to that business.
 6. **Latest requests** shows who is asked now. When nobody could take the dates, you get a To do: help the visitor find another one.
 7. A page shows photos, the price and where we saw it, a calendar, who the visitor rents from, the details and how booking works. What we do not know is said so. The owner fills it in under **Your listings**, which says what is missing.
@@ -164,6 +164,18 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 Cars on the site are a different thing: **Book** and the cars for rent page show our partner's cars, and the visitor books them on the partner's site, CarmaCars.ca. We do not take those bookings.
 
 > Tip: Never give a business's private email or phone number to a visitor. The visitor gets the details after the business says yes.
+
+## A business claims its page {#claims}
+> blurb: What happens by itself, what to check, and what never to do.
+
+1. **Claim this business** on a page sends a link by itself when the email is written on the business's own website, or is at the same domain. You do nothing. **Local businesses**, part **Claims**, shows each claim and which proof was used.
+2. A claim that says **Needs a check** waits for you, and is a To do. Find the phone number on the website of the business, call it and ask. Never call a number the person gives you: it proves nothing. Write who answered, then press **I called the business: send the link**.
+3. Did they send a document? Press **Open the document**. It must show the name of the business. Each time it is opened is written down, and it is deleted 30 days after the answer.
+4. Not theirs, or not sure: press **Refuse**. They read only that we could not confirm it.
+5. We remind them on day 2, 5 and 10. After that you get a To do to help them finish.
+6. A wrong person got a page? Tell an Admin at once. **Undo this claim** takes the page back and removes what that person entered.
+
+> Watch out: Never tell a person what a page has received before the claim is proved.
 
 ## Visitors, alerts and problems {#visitors}
 > blurb: Who is on the site, what is new, what broke.

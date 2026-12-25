@@ -1,17 +1,30 @@
 import 'server-only';
 import { DbRefusal, rpc } from '@/lib/db/repo';
+import { claimWords, type ClaimMail } from '@almash/kit/claim';
+import { claimSteps, claimView, mailLater, saveClaimDoc } from '../claim';
+import { visitorRate, visitorWithin } from '../visitor';
 import type { MyBusiness, MyRequest } from '@/features/supply/account';
 import { fileStore, UploadProblem } from '../files';
 import { addPhotos, answerAsk, businessPage, nearBusiness, saveItem, uuid } from '../supply';
 import { origin } from '../env';
 import { body, fail, json, type Handler } from './kit';
-import { businessDoc, claimDoc, editDoc, mineDoc, newDoc, postDoc, type Claim } from './listings-doc';
+import { businessDoc, claimDoc, claimKeyDoc, claimStartDoc, claimStepsDoc, editDoc, mineDoc, newDoc, postDoc, type Claim } from './listings-doc';
 
 // Native API handlers for local businesses and people's own listings (REQ-119). The same database functions as the site's
 // pages and actions (src/server/actions/supply.ts): the database checks whose listing it is on every call.
 const MINE = '/account/listings', UUID = /^[0-9a-f-]{36}$/, TOKEN = /^[a-f0-9]{64}$/;
 const GONE = () => fail('not_found', 'This page is not available.', 404);
 const str = (b: Record<string, unknown>) => (k: string): string => (typeof b[k] === 'string' ? (b[k] as string).trim().slice(0, 4000) : typeof b[k] === 'number' ? String(b[k]) : '');
+
+const W = claimWords('BOOOK');
+/** One step of a claim. The last one answers with a session of the account, and the app signs in with it. */
+async function claimStep(s: (k: string) => string, agree: boolean): Promise<Response> {
+  const session = s('session');
+  const r = await rpc<{ done: boolean; session?: string; tell?: ClaimMail | null }>('supply_claim_save', { p: { session, via: 'app', step: s('step'), name: s('name'), business: s('business'), phone: s('phone'), about: s('about'), agree, signed: s('signed'), sha256: s('sha256') } });
+  if (!r.done) return json({ ok: true, data: { go: `/claim/s.${session}` } });
+  mailLater(r.tell);
+  return json({ ok: true, data: { token: r.session } });
+}
 
 export const HANDLERS: Record<string, Handler> = {
   'GET /listings/screen': async ({ url, session }) => {
@@ -20,7 +33,10 @@ export const HANDLERS: Record<string, Handler> = {
     let m = /^\/find\/b\/([a-z0-9-]+)$/.exec(path);
     if (m) { const b = await businessPage(m[1]!); return b?.items.length ? done(businessDoc(b, await nearBusiness(b), origin())) : GONE(); }
     m = /^\/claim\/([a-f0-9]{64})$/.exec(path);
-    if (m) return done(claimDoc(m[1]!, await rpc<Claim | null>('supply_claim_view', { p_token: m[1] })));
+    if (m) return done(claimDoc(m[1]!, ...(await Promise.all([rpc<Claim | null>('supply_claim_view', { p_token: m[1] }), claimView(m[1]!)]))));
+    m = /^\/claim\/([bdse])\.([a-z0-9-]{2,120})$/.exec(path);
+    if (m?.[1] === 'b') { const b = await businessPage(m[2]!); return b ? done(claimStartDoc(b)) : GONE(); }
+    if (m) return m[1] === 'd' ? done(claimKeyDoc(m[2]!)) : done(claimStepsDoc(m[2]!, await claimSteps(m[2]), m[1] === 'e'));
     if (path !== MINE && !path.startsWith(`${MINE}/`)) return GONE();
     if (!session) return fail('auth', 'Sign in to see your listings.', 401);
     const mine = await rpc<{ businesses: MyBusiness[]; requests: MyRequest[] }>('supply_mine', { p_session: session });
@@ -30,11 +46,27 @@ export const HANDLERS: Record<string, Handler> = {
     return i ? done(editDoc(i)) : GONE();
   },
   'POST /listings/claim': async ({ req }) => {
-    const b = await body(req), token = typeof b.token === 'string' && TOKEN.test(b.token) ? b.token : null;
+    if (!(await visitorWithin('claim-app', 60, '15 minutes'))) return fail('rate', 'Too many tries. Wait a few minutes.', 429);
+    const b = await body(req), s = str(b);
+    if (b.step !== undefined) return claimStep(s, b.agree === true);
+    const token = typeof b.token === 'string' && TOKEN.test(b.token) ? b.token : null;
     if (!token) return fail('bad_request', 'This link has ended. Ask for a new one on your business page.', 400);
     if (b.photos_off === true) { await rpc('supply_site_photos_off', { p_token: token }); return json({ ok: true, data: {} }); }
     if (b.remove === true) { await rpc('supply_remove_use', { p_token: token }); return json({ ok: true, data: {} }); }
-    return json({ ok: true, data: { token: (await rpc<{ session: string }>('supply_claim_use', { p_token: token, p_via: 'app' })).session } });
+    if (b.again === true) { mailLater((await rpc<{ send: ClaimMail | null }>('biz_claim_again', { p: { token, rate_key: await visitorRate() } })).send); return json({ ok: true, data: { said: W.againDone } }); }
+    if (b.stop === true) { await rpc('biz_claim_stop', { p_token: token }); return json({ ok: true, data: { said: W.stopped } }); }
+    // an app build from before the steps (0180) cannot show them
+    if (b.open !== true) return fail('refused', 'Update BOOOK to the newest build, or open the link in your browser.', 422);
+    // the app keeps the secret of the steps in the address of the screen: for a day, the email opens them again
+    const r = await rpc<{ session?: string }>('biz_claim_enter', { p: { token, hours: 24 } });
+    return r.session ? json({ ok: true, data: { go: `/claim/s.${r.session}` } }) : json({ ok: true, data: { said: W.taken } });
+  },
+  'POST /listings/claim-doc': async ({ req }) => {
+    if (!(await visitorWithin('claim-doc', 10, '1 hour'))) return fail('rate', 'Too many tries. Wait a while.', 429);
+    const form = await req.formData().catch(() => null), photo = ((form?.getAll('photos') ?? []) as unknown[]).find((x): x is File => x instanceof File && x.size > 0);
+    if (!photo) return fail('bad_request', 'Choose or take a photo of the document.', 400);
+    try { await saveClaimDoc(String(form!.get('id') ?? ''), photo); } catch (e) { if (e instanceof UploadProblem) return fail('refused', e.message, 422); throw e; }
+    return json({ ok: true, data: { added: 1 } });
   },
   'POST /listings/act': async ({ req, session }) => {
     const b = await body(req), p = (b.p && typeof b.p === 'object' && !Array.isArray(b.p) ? b.p : {}) as Record<string, unknown>, s = str(p), p_session = session!;
