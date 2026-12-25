@@ -27,6 +27,8 @@ export type Block =
   | { t: 'chat'; items: Array<{ key: string; mine: boolean; who: string; body: string; at: string }> }
   | { t: 'nights'; days: string[]; rows: Array<{ key: string; title: string; cells: Array<'' | 'stay' | 'confirmed' | 'block' | 'clash'>; note?: string }> }
   | { t: 'link'; label: string; go: string }
+  /** The website's Live map, drawn natively; `data` is the answer of kit live-map/server. */
+  | { t: 'livemap'; data: unknown }
   /** Public photos, one at a time, large when pressed; with none, a drawing and these words. */
   | { t: 'gallery'; urls: string[]; alt: string; /** whose photos they are, when they load from its own website, and the page they stand on */ credit?: string; go?: string; icon: 'boat' | 'car' | 'building'; empty: string }
   /** A month at a time of free and taken days, to look at. */

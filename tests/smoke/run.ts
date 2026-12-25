@@ -3,7 +3,7 @@
 //   npm run build && npm run test:smoke
 import { signAirwallexWebhook } from '@almash/kit/payments';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, get as httpGet, type Server } from 'node:http';
@@ -372,7 +372,8 @@ async function main() {
   const ownerSession = ownerCookie.split('=')[1]!;
   const prop = JSON.parse(sql(`select app.owner_property_add('${ownerSession}', '{"address":"5 Smoke Owner Lane Unit 2","city_id":"toronto","property_type":"condo"}')`)) as { id: string };
   sql(`select app.owner_property_save('${ownerSession}', '{"id":"${prop.id}","title":"Smoke Owner Condo","description":"A bright two bedroom condo with a long view of the lake, a full kitchen and a quiet desk.","bedrooms":"2","beds":"2","baths":"1","max_guests":"4","price":"210"}')`);
-  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
+  // a real picture: the app and the look on a Simulator show these (REQ-120)
+  const jpg = new Uint8Array(readFileSync(new URL('../../public/examples/cabin-2.jpg', import.meta.url)));
   const fd = new FormData(); fd.set('listing_id', prop.id); for (let i = 0; i < 5; i++) fd.append('photos', new Blob([jpg], { type: 'image/jpeg' }), `p${i}.jpg`);
   const up = await fetch(`${BASE}/api/owner/photo`, { method: 'POST', redirect: 'manual', headers: { cookie: ownerCookie, origin: BASE }, body: fd });
   check('the owner uploads photos: checked by their bytes and stored', up.status === 303 && (up.headers.get('location') ?? '').includes('ok=1') && sql(`select count(*) from app.listing_photo where listing_id = '${prop.id}'`) === '5', up.headers.get('location') ?? '');
@@ -556,6 +557,14 @@ async function main() {
       check(`${role}: every link of the menu is on the page and opens for the role`, links.every((h) => mayOpen(role, h) && all.includes(h) && home.includes(`href="${h}"`)), links.filter((h) => !mayOpen(role, h) || !home.includes(`href="${h}"`)).join(', '));
     }
     check('no role refusal raised a "Website crash" to-do', crashes() === before);
+  }
+  // the app's Visitors screen (REQ-112, REQ-120): the Live map above the list for the roles that see it on the site
+  for (const [role, sees] of [['sales', true], ['operations', false]] as const) {
+    const t = randomBytes(32).toString('hex');
+    sql(`insert into app.staff_app_session (token_hash, staff_id, sid, role, aal, sfa, mv, checked_at, device, expires_at) select '${createHash('sha256').update(t).digest('hex')}', id, '${randomUUID()}', '${role}', 'aal2', extract(epoch from now())::bigint, 1, now(), 'smoke', now() + interval '1 hour' from app.staff where email = '${role}.widgets@example.test'`);
+    const r = await fetch(`${BASE}/api/m/v1/staff/screen?path=/staff/visitors`, { headers: { authorization: `Bearer ${t}` } }), j = await r.json() as { data?: { blocks: Array<{ t: string; data?: { pins?: unknown[] } }> } };
+    const map = j.data?.blocks.find((b) => b.t === 'livemap');
+    check(`${role}: the app's Visitors ${sees ? 'has the live map' : 'is the list only'}`, r.status === 200 && (sees ? Array.isArray(map?.data?.pins) : !map), `${r.status} ${JSON.stringify(j).slice(0, 200)}`);
   }
   // no text over text, cut off, under 12 px or off the side, on one page of every kind, at 375 and 1440 (scripts/check-text-fit.mjs)
   { const uid = sql(`select id from app.staff where email = 'admin.widgets@example.test'`), now = Math.floor(Date.now() / 1000);
