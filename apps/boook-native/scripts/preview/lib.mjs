@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 export const PEOPLE = ['visitor', 'guest', 'owner', 'partner', 'investor', 'sales', 'guest_support', 'operations', 'finance', 'crew', 'admin'];
-export const SIZES = { iphone: [393, 852], ipad: [1024, 1366], landscape: [852, 393], ipadland: [1366, 1024], fold: [673, 841], duo: [466, 678], duoopen: [669, 951], duoland: [951, 669], duobeside: [469, 669], iphone14: [390, 844], ipadair: [820, 1180], android: [412, 915] };
+export const SIZES = { small: [320, 568], iphone: [393, 852], ipad: [1024, 1366], landscape: [852, 393], ipadland: [1366, 1024], fold: [673, 841], duo: [466, 678], duoopen: [669, 951], duoland: [951, 669], duobeside: [469, 669], iphone14: [390, 844], ipadair: [820, 1180], android: [412, 915] };
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const hex = () => randomBytes(32).toString('hex');
 
@@ -137,6 +137,7 @@ export function look() {
   const rgb = (v) => { const m = v.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return [m[0], m[1], m[2], m[3] ?? 1]; };
   const lum = (v) => { const [r, g, b] = v.map((x) => { const y = x / 255; return y <= 0.04 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   for (const a of on) {
+    if (a[4].ownerSVGElement) continue; // drawn words take their colour and what is behind them from the drawing
     const e = a[4]; let faint = false, img = false; const under = [];
     for (let p = e; p; p = p.parentElement) { const cs = getComputedStyle(p); if (Number(cs.opacity) < 0.95 || p.getAttribute('aria-disabled') === 'true') faint = true; if (cs.backgroundImage !== 'none' || p.querySelector(':scope > img')) img = true; const b = rgb(cs.backgroundColor); if (b[3] > 0) under.push(b); if (b[3] === 1) break; }
     if (faint || img || !under.length || under.at(-1)[3] !== 1) continue;

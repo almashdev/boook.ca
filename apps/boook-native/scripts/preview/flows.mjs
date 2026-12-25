@@ -54,7 +54,7 @@ const day = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', 
 const ctx = {};
 export { at, eq, flow, FLOWS, day, ctx, sql, w };
 
-for (const part of ['guest', 'owner', 'staff', 'signin']) (await import(`./flows-${part}.mjs`)).default({ at, eq, flow, day, ctx, sql, w });
+for (const part of ['guest', 'owner', 'staff', 'signin', 'games']) (await import(`./flows-${part}.mjs`)).default({ at, eq, flow, day, ctx, sql, w });
 for (const [name, run] of Object.entries(FLOWS)) {
   if (only && !only.split(',').some((x) => name.startsWith(x))) continue;
   const people = []; const start = Date.now();

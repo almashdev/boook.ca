@@ -14,6 +14,7 @@ export const FLOW_PATHS: Record<string, string> = {
   FlowsUnsubscribeLink: 'api/unsubscribe',
   FlowsSignIn: 'account/sign-in',
   FlowsRewards: 'rewards',
+  FlowsGame: 'play',
   FlowsAgreement: 'owner/agreements/:token',
   FlowsPost: 'post-a-listing',
   FlowsBusiness: 'find/b/:slug',

@@ -17,6 +17,8 @@ const SCENES = [
   ['book-filters', 'visitor', '/book', async (p) => p.tap(/^Filters and order/)],
   ['book-calendar', 'visitor', '/book', async (p) => p.tap(/^Check-in: /)],
   ['book-search-none', 'visitor', '/book', async (p) => { await p.tap('Search'); await p.type('Search places', 'zzz'); }],
+  ['game-offer', 'visitor', '/book', async (p) => p.wait('game-offer')], ['game-start', 'visitor', '/play?game=wheel'], ['game-wheel', 'visitor', '/play?game=wheel', async (p) => p.tap('Play now')], ['game-cards', 'visitor', '/play?game=blackjack', async (p) => p.tap('Play now')],
+  ['game-won', 'visitor', '/play?game=coin', async (p) => { await p.tap('Play now'); await p.tap('Heads'); await p.wait('game-won'); }],
   ['place-calendar', 'visitor', place, async (p) => p.tap('Next month')],
   ['place-taken', 'visitor', place, async (p) => { const [a, b] = w.sql(`select check_in, check_out from app.booking where listing_id = '${w.id.listing}' and check_out > current_date + 1 and status in ('confirmed', 'checked_in') order by check_in limit 1`).split('|'); if (a) { await p.day('', a < p.today ? p.today : a); await p.day('', b); } }],
   ['place-photos', 'visitor', place, async (p) => p.press(/^See .* large$/)],
@@ -56,6 +58,7 @@ for (const [name, who, url, run] of SCENES) {
       async tap(x) { await by(x).click({ timeout: 8000 }); await settle(page); },
       /** Presses it when it is there: a wide screen shows some of these open already. */
       async press(x) { await by(x).waitFor({ timeout: 4000 }).then(() => me.tap(x), () => console.log(`      (${name} ${size}: no "${x}")`)); },
+      async wait(id) { await page.getByTestId(id).waitFor({ timeout: 25_000 }); },
       async type(l, v) { await seen(page.getByLabel(l)).first().fill(v); await settle(page); },
       async day(label, iso) {
         if (label) await me.tap(new RegExp(`^${label}: `)); const d = new Date(`${iso}T12:00:00Z`), f = (o) => d.toLocaleDateString('en-US', { timeZone: 'UTC', ...o }), title = f({ month: 'long', year: 'numeric' });

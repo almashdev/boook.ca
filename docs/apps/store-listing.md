@@ -14,7 +14,9 @@ The pack is in `apps/boook-native/store` and is checked by `node node_modules/@a
 
 ## Age rating answers
 
-No violence, no sexual content, no gambling, no drugs, no medical content, no open web browser inside the app. People can write: yes, a guest who finished a stay can post a review, shown with a first name and one letter, and staff can hide it; messages go only to our team. Expected result: 4+ on the App Store, Everyone on Google Play.
+The prize games (Account, Prize game) change these answers. Say yes to **contests**, and yes to **simulated gambling**: the games include a quick hand of blackjack, a slot machine and a wheel. Say no to gambling with real money: a game is free, nothing is staked or bought, every play wins a discount code, and nothing pays cash. Each store works out the rating from these answers; expect it above 4+ and above Everyone, and check it before sending the build. The conditions under each game say that BOOOK runs it and that Apple and Google are not sponsors.
+
+For the rest: no violence, no sexual content, no drugs, no medical content, no open web browser inside the app. People can write: yes, a guest who finished a stay can post a review, shown with a first name and one letter, and staff can hide it; messages go only to our team. To leave the casino games out, an Admin turns off blackjack, slots and wheel under Settings, Rewards, games and tips, Games shown in turn: that changes the website too.
 
 ## Privacy answers (App Store privacy, Google Play data safety)
 

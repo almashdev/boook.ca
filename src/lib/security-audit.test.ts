@@ -98,7 +98,7 @@ test('7: no regex can backtrack catastrophically (no nested unbounded quantifier
 });
 
 test('13: tokens and codes come from the cryptographic generator; Math.random only moves game animations', () => {
-  const allowed = /^src\/features\/(games\/|site\/PrizeGame\.tsx$)/;   // the prize is drawn by the database before the game starts
+  const allowed = /^(src\/features\/(games\/|site\/PrizeGame\.tsx$)|apps\/boook-native\/src\/screens\/(Games\/|Flows\/FlowsGame\.tsx$))/;   // the prize is drawn by the database before the game starts
   for (const f of CODE) if (!allowed.test(f)) assert.doesNotMatch(read(f), /Math\.random/, f);
 });
 
