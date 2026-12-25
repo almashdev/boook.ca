@@ -1047,7 +1047,6 @@ export interface Functions {
   supply_has_site_photos: { b: unknown };
   supply_hold_add: { p_session: unknown; p_item: unknown; p_from: unknown; p_to: unknown };
   supply_hold_drop: { p_session: unknown; p_hold: unknown };
-  supply_homes: { p_kind: unknown; p_style: unknown; p_facts: unknown };
   supply_host: { p: unknown };
   supply_import: { p: unknown };
   supply_import_done: { p_release: unknown; p_regions: unknown };
@@ -1086,11 +1085,13 @@ export interface Functions {
   supply_rich: { b: unknown };
   supply_site_photos_off: { p_token: unknown };
   supply_site_result: { p: unknown };
+  supply_site_shared: { p_id: unknown; p_website: unknown };
   supply_site_shown: { i: unknown; b: unknown };
   supply_sitemap: {  };
   supply_sites_due: { p_regions: unknown; p_limit: unknown };
   supply_slug: { p: unknown };
   supply_website: { b: unknown };
+  supply_with_photo: {  };
   taken_slugs: { p_in: unknown; p_out: unknown };
   terms_ack_put: { p_who: unknown; p_kinds: unknown; p_id: unknown };
   terms_pending: { p_who: unknown; p_kinds: unknown; p_since: unknown };

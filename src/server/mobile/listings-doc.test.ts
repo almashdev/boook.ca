@@ -18,7 +18,7 @@ test('every button of every screen names something the app or the server knows',
 });
 test('a business page has its own photos, the calendar in its form, who it is, the steps and the bar', () => {
   const d = all[0]!, s = JSON.stringify(d);
-  assert.match(s, /"urls":\["https:\/\/boook\.example\.test\/api\/supply-photo\/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f"\]/);
+  assert.match(s, /"urls":\["https:\/\/boook\.example\.test\/api\/supply-photo\/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f","https:\/\/dock\.example\.test\/x\.jpg"\]/);
   assert.match(s, /"kind":"range"[^}]*"to":"check_out","days":true,"by":"listing","taken":\{"":\[\["2027-01-02","2027-01-03"\]/);
   for (const w of ['Who you rent from', 'How booking works', 'House rules: Life jackets on.', 'We do not know which days are free', 'They do not manage it yet']) assert.ok(s.includes(w), w);
   assert.deepEqual([d.ask?.title, d.ask?.form], ['From $99 an hour', 'form:supply_request']);
@@ -36,8 +36,8 @@ test('the edit screen has the details of a listing with a page, says what is mis
 });
 test('the photos of its own website carry their credit and the page they stand on, and the business can remove them', () => {
   const s = JSON.stringify(all[0]);
-  assert.match(s, /"t":"web_photos","urls":\[[^\]]+\],"alt":"Pontoon","credit":"Photo: Dock Boats","go":"https:\/\/dock.example.test\/fleet"/);
-  assert.ok(!JSON.stringify(businessDoc({ ...page, items: [{ ...page.items[0], photo_from: null }] } as never, [], '')).includes('web_photos'));
+  assert.match(s, /"credit":"Photos: Dock Boats","go":"https:\/\/dock.example.test\/fleet"/);
+  assert.ok(!JSON.stringify(businessDoc({ ...page, items: [{ ...page.items[0], photo_from: null }] } as never, [], '')).includes('"credit"'));
   const claim = { ...business, claimed: false, removed: false, photos: true, photos_off: false }, names = (c: typeof claim) => acts(claimDoc('x', c).blocks).map((a) => a.do);
   assert.deepEqual(names(claim), ['claim:open', 'claim_photos', 'claim:remove']);
   assert.deepEqual(names({ ...claim, photos: false, photos_off: true }), ['claim:open', 'claim:remove']);

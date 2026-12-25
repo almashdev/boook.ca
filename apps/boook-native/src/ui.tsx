@@ -180,13 +180,15 @@ export function Row({ title, detail, trailing, icon, below, onPress }: { title: 
   return onPress ? <Pressy onPress={onPress} role="link" label={title}>{body}</Pressy> : body;
 }
 
+/** A photo that stands on another website is asked for as BOOOK, so that website can tell who shows it. */
+export const photoSource = (uri: string) => ({ uri, headers: { Referer: 'https://boook.ca/' } });
 /** A remote photo: the sand colour while it loads, and words when it could not. `alt` is required. */
 export function Photo({ uri, alt, ratio = 4 / 3 }: { uri: string | null; alt: string; ratio?: number }) {
   const { c } = useTheme();
   const [bad, setBad] = useState<string | null>(null);
   return (
     <View style={{ aspectRatio: ratio, backgroundColor: c.surface, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-      {uri && bad !== uri ? <Image alt={alt} source={{ uri }} accessibilityLabel={alt} onError={() => setBad(uri)} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      {uri && bad !== uri ? <Image alt={alt} source={photoSource(uri)} accessibilityLabel={alt} onError={() => setBad(uri)} style={StyleSheet.absoluteFill} resizeMode="cover" />
         : <><Icon name="building" size={32} color={c.text2} /><Text style={{ color: c.text2, fontSize: type.small, padding: space.s, textAlign: 'center' }}>{uri ? 'Photo not loaded' : 'Photo coming soon'}</Text></>}
     </View>
   );

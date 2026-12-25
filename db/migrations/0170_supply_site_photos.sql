@@ -22,8 +22,7 @@ alter table app.supply_business
   add constraint supply_business_photos_off check (not photos_off or site_photos = '{}');
 alter table app.supply_item add column photo_from jsonb check (jsonb_typeof(photo_from) = 'object');                       -- {name, url} of the photos of an item from Ajar
 insert into app.setting (key, value, label, is_public) values
-  -- off until the pages show the credit beside them (the one list release turns it on)
-  ('supply_site_photos', 'false', 'Local businesses: show the photos of a business''s own website, with a credit, until it adds its own', false);
+  ('supply_site_photos', 'true', 'Local businesses: show the photos of a business''s own website, with a credit, until it adds its own', false);
 update app.setting set value = '3' where key = 'supply_reader';   -- every website is read once more, now with its photos
 
 -- ------------------------------------------------------------------ which photos a listing shows
@@ -39,6 +38,12 @@ create function app.supply_photo_from(i app.supply_item) returns jsonb language 
   select case when i.url is not null then case when cardinality(i.photos) > 0 then i.photo_from end
     else (select jsonb_build_object('name', b.name, 'url', coalesce(b.site_photos_url, b.website)) from app.supply_business b where b.id = i.business_id and app.supply_site_shown(i, b)) end $$;
 select pg_temp.patch_fn('app.supply_card(app.supply_item,app.supply_business)'::regprocedure, '''photo'', (app.supply_photo_urls(i))[1],', '''photo'', (app.supply_photo_urls(i))[1], ''photo_from'', app.supply_photo_from(i),');
+-- the one list (0158): the same rule as supply_site_shown, read once for every item
+create or replace function app.supply_with_photo() returns setof uuid language sql stable security definer set search_path = app, pg_temp as $$
+  select id from app.supply_item where photos <> '{}' union select item_id from app.supply_photo
+  union select i.id from app.supply_business b join app.supply_item i on i.business_id = b.id and i.kind = b.kinds[1] and i.url is null
+    where (select app.setting_bool('supply_site_photos')) and b.site_photos <> '{}' and app.supply_website(b) is not null
+      and not exists (select 1 from app.supply_photo p join app.supply_item x on x.id = p.item_id where x.business_id = b.id) $$;
 -- a listing with a photo comes first in a list, also when it is the website's (plain columns: this runs for every row)
 select pg_temp.patch_fn('app.supply_list(jsonb)'::regprocedure, 'exists (select 1 from app.supply_photo f where f.item_id = i.id))::integer * 4',
   'exists (select 1 from app.supply_photo f where f.item_id = i.id) or (cardinality(b.site_photos) > 0 and i.kind = b.kinds[1] and (select app.setting_bool(''supply_site_photos''))))::integer * 4');

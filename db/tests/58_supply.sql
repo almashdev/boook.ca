@@ -180,7 +180,7 @@ select test.eq('one that closed is hidden, and an import does not bring it back'
 
 -- the photos of a business's own website (REQ-129): addresses only, its own upload first, and a no that lasts
 select app.supply_import(jsonb_build_object('release', 'p1', 'rows', jsonb_build_array(pg_temp.biz('rock', 'Rock Boats', '{boat}', 'Dryden'), pg_temp.biz('sand', 'Sand Boats', '{boat}', 'Dryden'), pg_temp.biz('reef', 'Reef Boats', '{boat}', 'Dryden'))));
-update app.setting set value = 'true' where key = 'supply_site_photos';
+select test.eq('photos of a business''s own website show from the start', (select value from app.setting where key = 'supply_site_photos'), 'true');
 create function pg_temp.shots(p_id text, p_n integer default 5) returns jsonb language sql as $$ select jsonb_build_object('photos', (select jsonb_agg('https://' || p_id || '.example.test/' || n || '.jpg' order by n) from generate_series(1, p_n) n), 'photos_url', 'https://' || p_id || '.example.test/fleet', 'offers', '["pontoon","jet_ski"]'::jsonb) $$;
 create function pg_temp.card(p_slug text, p_kind text default 'boat') returns jsonb language sql as $$ select x from jsonb_array_elements(app.supply_page(p_slug) -> 'items') x where x ->> 'kind' = p_kind $$;
 create function pg_temp.fed(p_name text) returns jsonb language sql as $$ select x from jsonb_array_elements(app.supply_feed() -> 'items') x where x ->> 'business' = p_name and x ->> 'kind' = 'boat' $$;
@@ -211,6 +211,7 @@ select app.supply_item_save((select s from sandy), jsonb_build_object('business_
 select test.eq('a new listing of another kind does not take them', app.supply_mine((select s from sandy)) #> '{businesses,0,items}' @? '$[*] ? (@.kind == "stay" && @.site_photos.size() == 0)' and jsonb_array_length(pg_temp.card('sand-boats-dryden') -> 'photos') = 5, true);
 create temp table own as select app.supply_photo_add((select s from sandy), jsonb_build_object('item_id', (select id from sandy), 'key', 'supply/s/1.jpg', 'content_type', 'image/jpeg', 'bytes', 10)) ->> 'id' id;
 select test.ok('its own upload replaces them, with no credit', pg_temp.card('sand-boats-dryden') @> jsonb_build_object('photos', jsonb_build_array('/api/supply-photo/' || (select id from own)), 'photo_from', null) and jsonb_array_length(pg_temp.card('sand-boats-dryden') -> 'photos') = 1);
+select test.eq('the one list knows the same items with a photo as their pages', (select array_agg(id order by id) from app.supply_with_photo() id), (select array_agg(i.id order by i.id) from app.supply_item i where app.supply_photo_urls(i) <> '{}'));
 select app.supply_photo_drop((select s from sandy), (select id::uuid from own)); select app.supply_my_photos_off((select s from sandy), (select id from sandy));
 select test.eq('its account turns them off', pg_temp.card('sand-boats-dryden') -> 'photos', '[]'::jsonb);
 select test.throws('nobody else''s account does', format($$select app.supply_my_photos_off('nope', %L)$$, (select id from sandy)), 'Sign in');

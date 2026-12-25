@@ -12,23 +12,19 @@ const A = (d: string, label: string, p: NonNullable<Act['p']> = {}, o: Partial<A
 const doc = (path: string, title: string, lead: string | undefined, ...blocks: Array<Block | null | false>): Doc => ({ path, title, ...(lead ? { lead } : {}), blocks: blocks.filter(Boolean) as Block[] });
 const link = (label: string, go: string): Block => ({ t: 'link', label, go });
 const pictures = (ids: string[], alt: string): Block | null => (ids.length ? { t: 'files', ids, alt, base: 'supply' } : null);
-const webPictures = (urls: string[], alt: string, from: { name: string; url: string } | null): Block | null => (from && urls.length ? { t: 'web_photos', urls, alt, credit: `Photo: ${from.name}`, go: from.url } : null);
 const days = (from: string, to: string) => (from === to ? from : `${from} to ${to}`);
 const MINE = '/account/listings';
 
 /** `near`: others of the same kind close by. `site`: the site's own address, for photos and the shared link. */
 export function businessDoc(b: BusinessPage, near: Card[], site: string): Doc {
   const first = b.items[0]!, stay = first.kind === 'stay', many = b.items.length > 1, facts = many ? factLines(b.facts) : itemFacts(b, first), send = 'form:supply_request';
-  const photos = (i: PageItem): Array<Block | null> => {
-    const own = i.photos.filter((u) => u.startsWith('/')).map((u) => site + u), web = webPictures(i.photos.filter((u) => !u.startsWith('/')), itemName(b, i), i.photo_from ?? null);
-    return [own.length || !web ? { t: 'gallery', urls: own, alt: itemName(b, i), icon: i.kind === 'stay' ? 'building' : i.kind === 'chauffeur' ? 'car' : 'boat', empty: `No photos yet. ${b.name} has not added any.` } : null, web];
-  };
+  const photos = (i: PageItem): Block => ({ t: 'gallery', urls: i.photos.map((u) => (u.startsWith('/') ? site + u : u)), ...(i.photos.length && i.photo_from ? { credit: `Photos: ${i.photo_from.name}`, go: i.photo_from.url } : {}), alt: itemName(b, i), icon: i.kind === 'stay' ? 'building' : i.kind === 'chauffeur' ? 'car' : 'boat', empty: `No photos yet. ${b.name} has not added any.` });
   const price = (i: PageItem): Block[] => { const p = priceOfItem(b, i); return [{ t: 'stats', items: [{ k: p.note, v: p.price }] }]; };
   const rules = (i: PageItem) => (i.details.rules ? text(`House rules: ${i.details.rules}`) : null);
   const by = <T>(of: (i: PageItem) => T): Record<string, T> => Object.fromEntries(b.items.map((i) => [many ? i.id : '', of(i)]));
   return { ...doc(`/find/b/${b.slug}`, b.name, `${styleWord(b.style)} in ${placeText(b.town, b.region)}`,
-    ...(many ? [] : photos(first)), { t: 'share', label: 'Share this page', title: b.name, url: `${site}/find/b/${b.slug}` },
-    ...(many ? b.items.map((i) => card(itemName(b, i), ...photos(i), ...price(i), i.description ? text(i.description) : null, kv(itemFacts(b, i)), rules(i), { t: 'month', label: `Calendar of ${itemName(b, i)}`, taken: i.taken, note: calendarWords(b, i) }))
+    !many && photos(first), { t: 'share', label: 'Share this page', title: b.name, url: `${site}/find/b/${b.slug}` },
+    ...(many ? b.items.map((i) => card(itemName(b, i), photos(i), ...price(i), i.description ? text(i.description) : null, kv(itemFacts(b, i)), rules(i), { t: 'month', label: `Calendar of ${itemName(b, i)}`, taken: i.taken, note: calendarWords(b, i) }))
       : [...price(first), first.description ? text(first.description) : null]),
     (facts.length > 0 || b.offers.length > 0) && card('The details', kv(facts), b.offers.length ? kv([['What they have', b.offers.map(offerWord).join(', ')]]) : null, b.from_map && !b.claimed ? text('These facts come from their own website.', true) : null, many ? null : rules(first)),
     card('Who you rent from', kv(hostRows(b)), b.about ? text(b.about) : null, b.direct && b.website ? link('Visit their own website', b.website) : null),

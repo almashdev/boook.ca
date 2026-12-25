@@ -46,11 +46,11 @@ begin
       cardinality(v_has) = 0 or has @> v_has t_has,
       (v_min is null and v_max is null) or (price >= coalesce(v_min, 0) and price <= coalesce(v_max, 2147483647)) or ('price' = any (v_open) and price is null) t_price,
       (v_q is null or words like '%' || v_q || '%') and not taken and (not v_photo or photo) t_rest from x),
-  own as (select t.*, row_number() over (partition by kind order by first desc, far, photo desc, says desc, title, id) k, row_number() over (partition by kind, photo order by first desc, far, says desc, title, id) kp
+  own as (select t.*, row_number() over (partition by kind order by first desc, photo and far <= 8 desc, far, photo desc, says desc, title, id) k
       from t where t_type and t_where and t_town and t_home and t_beds and t_guests and t_has and t_price and t_rest),
-  -- Our order: two of each kind with a photo, then by steps of 25 km, and inside a step one of each kind in turn. A step holds
-  -- six of a kind, so that many cars in one town do not push everything else pages away.
-  hit as materialized (select own.*, case when photo and kp <= 2 then 0 else 1 + greatest(far, (k - 1) / 6) end step from own),
+  -- Our order: one of each kind in turn, twice, with those that have a photo within 200 km first; then by steps of 25 km, again one
+  -- of each kind in turn. A step holds six of a kind, so that many cars in one town do not push everything else pages away.
+  hit as materialized (select own.*, case when k <= 2 then 0 else 1 + greatest(far, (k - 1) / 6) end step from own),
   pg as (select id, item, row_number() over (order by
         case v_sort when 'low' then price when 'high' then -price end nulls last, case when v_sort = 'new' then made end desc nulls last,
         step, rn, array_position(array['car', 'stay', 'boat', 'jet_ski', 'chauffeur'], kind), id) o
