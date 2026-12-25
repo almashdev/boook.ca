@@ -1,3 +1,4 @@
+import { factLines } from '@almash/kit/supply';
 import { CAR_AGREE, CREDIT, KINDS, offerWord, placeText, priceText, REGIONS, statusWord, styleWord, UNITS } from '../../features/supply/words.ts';
 import type { MyBusiness, MyRequest, Mine } from '../../features/supply/account.tsx';
 import type { BusinessPage } from '../supply.ts';
@@ -17,7 +18,7 @@ const MINE = '/account/listings';
 export function businessDoc(b: BusinessPage, today: string): Doc {
   const first = b.items[0]!.kind, stay = first === 'stay', name = (i: { title: string; kind: string }) => (i.title === b.name ? KINDS[i.kind as keyof typeof KINDS].plural : i.title);
   return doc(`/find/b/${b.slug}`, b.name, `${styleWord(b.style)} in ${placeText(b.town, b.region)}`,
-    b.offers.length > 0 && kv([['What they have', b.offers.map(offerWord).join(', ')]]), !!b.about && text(b.about),
+    (b.offers.length > 0 || factLines(b.facts).length > 0) && kv([...(b.offers.length ? [['What they have', b.offers.map(offerWord).join(', ')] as [string, string]] : []), ...factLines(b.facts)]), !!b.about && text(b.about),
     ...b.items.map((i) => card(name(i), pictures(photoIds(i.photos), i.title),
       text(priceText(i.price_cents, i.price_unit) ? `${priceText(i.price_cents, i.price_unit)}${i.from_site && i.price_seen_at ? ' on their website' : ''}` : 'Ask for the price with your dates.'),
       i.capacity ? text(`Up to ${i.capacity} people`, true) : null, i.description ? text(i.description) : null,

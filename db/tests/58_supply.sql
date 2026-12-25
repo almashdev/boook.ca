@@ -158,3 +158,22 @@ update app.customer set deleted_at = now(), email = null, phone = '+15555550199'
 select test.eq('takes its pages off', (select count(*) from app.supply_business where status <> 'removed' and customer_id is not null and source_id is distinct from 'ash'), 0::bigint);
 select test.ok('its words and photos go too', not exists (select 1 from app.supply_item i join app.supply_business b on b.id = i.business_id where b.customer_id is not null and b.name like 'Pine%' and (i.title <> 'Deleted' or i.description is not null)) and app.supply_files_gone() ? 'supply/x/1.jpg');
 select test.eq('and the file is deleted once', app.supply_files_gone('["supply/x/1.jpg"]'), '[]'::jsonb);
+-- facts, and businesses that only their own website can prove
+select app.supply_import(jsonb_build_object('release', 'f1', 'rows', jsonb_build_array(pg_temp.biz('dock', 'Dock Marina', '{boat}', 'Kenora', false) || '{"ask":true}', pg_temp.biz('quay', 'Quay Marina', '{boat}', 'Kenora', false) || '{"ask":true}', pg_temp.biz('tower', 'Big Tower', '{stay}', 'Kenora', false), pg_temp.biz('bay', 'Bay Boats', '{boat}', 'Kenora') || '{"phone":""}', pg_temp.biz('cove', 'Cove Boats', '{boat}', 'Kenora'))));
+select test.eq('its website is read when it can prove it; one that is out for good is not', (select string_agg(x ->> 'website', ' ' order by x ->> 'website') from jsonb_array_elements(app.supply_sites_due('{ON}', 500)) x where x ->> 'website' ~ '//(dock|quay|tower)'), 'https://dock.example.test/ https://quay.example.test/');
+create function pg_temp.site(p_id text, p jsonb) returns integer language sql as $$ select app.supply_site_result(jsonb_build_array('{"state":"ok","email":null,"emailUrl":null,"noSolicit":false,"offers":[],"price":null,"confirms":false,"facts":{},"reader":2}'::jsonb || p || jsonb_build_object('id', (select id from app.supply_business where source_id = p_id)))) $$;
+select pg_temp.site('dock', '{"confirms":true,"facts":{"season":{"from":5,"to":10},"since":1987,"max_people":10}}'), pg_temp.site('quay', '{}'), pg_temp.site('tower', '{"confirms":true}');
+select test.eq('only a proven one that may be asked is listed', (select string_agg(source_id, ',') from app.supply_business where source_id in ('dock', 'quay', 'tower') and status = 'listed'), 'dock');
+select test.ok('its page, card and feed show the facts, and three make it worth finding', app.supply_page('dock-marina-kenora') @> '{"rich":true,"facts":{"since":1987}}' and app.supply_list('{"kind":"boat","town":"kenora"}') #>> '{items,0,facts,max_people}' = '10' and app.supply_feed()::text like '%"since": 1987%');
+select app.supply_import(jsonb_build_object('release', 'f2', 'rows', jsonb_build_array(pg_temp.biz('dock', 'Dock Marina', '{boat}', 'Kenora', false) || '{"ask":true}')));
+select test.ok('the next import keeps it', app.supply_page('dock-marina-kenora') is not null);
+select test.ok('a site just read is not due; a newer reader reads it again', app.supply_sites_due('{ON}', 500)::text not like '%//dock.%');
+update app.setting set value = '3' where key = 'supply_reader';
+select test.ok('once', app.supply_sites_due('{ON}', 500)::text like '%//dock.%'); update app.setting set value = '2' where key = 'supply_reader';
+select pg_temp.site('bay', '{"state":"down"}'), pg_temp.site('cove', '{"state":"down"}');
+select test.eq('one bad day changes nothing', app.supply_page('cove-boats-kenora') ->> 'website', 'https://cove.example.test/');
+select pg_temp.site('bay', '{"state":"down"}'), pg_temp.site('cove', '{"state":"down"}');
+select test.ok('after the second its dead link goes and its phone shows; with no phone it is hidden', app.supply_page('cove-boats-kenora') @> '{"website":null,"phone":"+15555550101"}' and app.supply_page('bay-boats-kenora') is null);
+select pg_temp.site('dock', '{"state":"closed"}');
+select app.supply_import(jsonb_build_object('release', 'f3', 'rows', jsonb_build_array(pg_temp.biz('dock', 'Dock Marina', '{boat}', 'Kenora', true))));
+select test.eq('one that closed is hidden, and an import does not bring it back', app.supply_page('dock-marina-kenora'), null::jsonb);

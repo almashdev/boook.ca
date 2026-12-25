@@ -40,3 +40,10 @@ Cars and Ajar listings refresh by themselves (REQ-121): the CarmaCars list is re
 
 - The job supply-photos failed on every run, because the function took a text array and the site sends JSON. No listing or photo in use was touched; dropped files stayed longer than they should.
 - The invitations job now fails with a clear message when invitations are on and `LINK_SIGNING_KEY` is missing. Before, it stopped without a word.
+
+## Migration 0132: facts, and businesses that only their own website can prove (REQ-119)
+
+- `facts` on a business: check-in, check-out, shortest stay, season, size, largest group, since when, family run. They come from the business's own website as numbers or a yes. Page, card, phone app and the feed to Ajar carry them; the words are `factLines` of the kit (0.59.0).
+- `ask`: the import sends businesses that the map alone cannot prove (marinas, companies filed under another category, low map confidence). They stay hidden until their own website shows that they are open and rent. Then they are listed and stay listed at the next import.
+- A web address that is gone, or a site that says it closed, hides the business. A site with no answer twice, two days apart, loses its link and shows its public phone; with no phone it is hidden.
+- `supply_reader`: one higher reads every website again once. Three facts or services make a page worth a place in the sitemap.
