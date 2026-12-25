@@ -22,3 +22,11 @@ Phone app: every page above has its own screen (`FlowsListing`, drawn from `/api
 A car people post goes to the car partner by itself (0122 cars out: `partner_state`, `partner_tries`, `partner_next`; job `supply-cars` every 5 minutes; key `CARS_PARTNER_KEY`). The owner reads how far it is. With no key, or when the partner refuses it, the Sales To do stays open.
 
 The import itself is a server job of the hub repo: it prints counts only.
+
+Cars and Ajar listings refresh by themselves (REQ-121): the CarmaCars list is read live, at most 30 seconds old here; job `fleet-watch` (every 5 minutes) fails when the feed is empty or the pages differ from it, and `supply-ajar` (every 30 minutes) fails when Ajar's feed does not answer or a tenth of it cannot be shown. Three failures in a row raise the site health alert.
+
+## 0124: honest requests (REQ-119)
+
+- A page knows whether a request reaches the business by itself: it has an account, or we may email it. If not, the page says so, its own website (or its public phone when it has no website) comes first, and the form asks our team to contact them.
+- The visitor's email says the same (`supply_request_by_team`). Sales gets a To do for each such request, as before.
+- The "no answer" email no longer says that we asked businesses we could not reach.

@@ -12,14 +12,14 @@ export interface Card { id: string; slug: string; kind: PublicKind; title: strin
 export interface Found { total: number; items: Card[]; town: string | null; pages?: number }
 export interface PageItem extends Card { description: string | null; capacity: number | null; price_seen_at: string | null; from_site: boolean; photos: string[]; single: boolean; taken: Array<[string, string]> }
 export interface BusinessPage { id: string; slug: string; name: string; style: string; kinds: Kind[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; website: string | null; offers: string[]; about: string | null;
-  claimed: boolean; rich: boolean; checked_at: string | null; updated_at: string; from_map: boolean; items: PageItem[] }
+  claimed: boolean; /** a request reaches them by itself; if not, our team contacts them */ direct: boolean; phone: string | null; rich: boolean; checked_at: string | null; updated_at: string; from_map: boolean; items: PageItem[] }
 
 /** The middle of the area most visitors look in. */
 export const NEAR = { lat: 43.7, lng: -79.4 };
 export const findList = (q: { kind: PublicKind; region?: string; town?: string; lat?: number; lng?: number; page?: number; size?: number }): Promise<Found> => cached(`supply:${JSON.stringify(q)}`, () => rpc<Found>('supply_list', { p: q }));
 export const findRegions = (kind: PublicKind): Promise<Array<{ region: string; n: number }>> => cached(`supply-regions:${kind}`, () => rpc('supply_places', { p_kind: kind, p_region: null }));
 export const findTowns = (kind: PublicKind, region: string): Promise<Array<{ slug: string; town: string; n: number }>> => cached(`supply-towns:${kind}:${region}`, () => rpc('supply_places', { p_kind: kind, p_region: region }));
-export const businessPage = (slug: string): Promise<BusinessPage | null> => (/^[a-z0-9][a-z0-9-]{1,119}$/.test(slug) ? rpc<BusinessPage | null>('supply_page', { p_slug: slug }) : Promise.resolve(null));
+export const businessPage = (slug: string): Promise<BusinessPage | null> => (/^[a-z0-9][a-z0-9-]{1,119}$/.test(slug) ? rpc<BusinessPage | null>('supply_page', { p_slug: slug }).then((b) => b && { ...b, direct: b.claimed || (b.direct && openMail()) }) : Promise.resolve(null));
 export const supplyPages = (): Promise<Array<{ path: string; lastmod: string }>> => cached('supply-sitemap', () => rpc('supply_sitemap'));
 
 /** One page of the feed Ajar reads (kit supply): addresses made absolute. */
@@ -34,14 +34,15 @@ export interface SupplyForm { form: 'supply_request' | 'supply_claim' | 'supply_
 export async function supplyForm(f: SupplyForm, rateKey: string | null): Promise<Record<string, unknown>> {
   if (f.form === 'supply_request') {
     const id = /^[0-9a-f-]{36}$/.test(f.listing ?? '') ? f.listing! : '00000000-0000-0000-0000-000000000000';
-    const r = await rpc<{ number: string; item: string; business: string; claimed: boolean; ask_id: string }>('supply_request_new',
+    const r = await rpc<{ number: string; item: string; business: string; claimed: boolean; ask_id: string; website: string | null; phone: string | null }>('supply_request_new',
       { p: { item_id: id, from: f.check_in, to: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message }, p_rate_key: rateKey });
     // stored already: an email that cannot queue never loses the request
+    let sent = false;
+    try { sent = await askMail(r.ask_id); } catch { console.error('a request email could not be queued'); }
     try {
-      await queueMail(f.email!, 'supply_request_received', { name: f.name, number: r.number, item: r.item, business: r.business, from: f.check_in!, to: f.check_out || f.check_in!, guests: f.guests }, r.number);
-      await askMail(r.ask_id);
+      await queueMail(f.email!, sent ? 'supply_request_received' : 'supply_request_by_team', { name: f.name, number: r.number, item: r.item, business: r.business, from: f.check_in!, to: f.check_out || f.check_in!, guests: f.guests, website: r.website, phone: r.phone }, r.number);
     } catch { console.error('a request email could not be queued'); }
-    return { number: r.number, business: r.business };
+    return { number: r.number, business: r.business, sent, website: r.website, phone: r.phone };
   }
   if (f.form === 'supply_claim') {
     const r = await rpc<{ token: string; email: string; name: string } | null>('supply_claim_ask', { p_slug: f.listing ?? '', p_email: f.email ?? '', p_why: f.role === 'remove' ? 'remove' : 'claim', p_rate_key: rateKey });
@@ -59,14 +60,15 @@ interface Ask { ask_id: string; to: string; name: string; claimed: boolean; toke
 const mailAddress = async (): Promise<string> => (await rpc<string | null>('setting_text', { p_key: 'supply_mail_address' })) ?? '';
 /** Emails to a business with no account leave only from their own sending address, with a signed unsubscribe link: a complaint never touches booking emails. */
 const openMail = (): boolean => !!env('EMAIL_FROM_LISTINGS') && !!env('LINK_SIGNING_KEY');
-/** Tells the business that is asked now. With no account and no address we may use, the database makes a Sales To do instead. */
-export async function askMail(ask: string): Promise<void> {
+/** Tells the business that is asked now; false when nobody was told but our own team. With no account and no address we may use, the database makes a Sales To do instead. */
+export async function askMail(ask: string): Promise<boolean> {
   const a = await rpc<Ask | null>('supply_ask_mail', { p_ask: ask, p_open: openMail() });
-  if (!a) return;
+  if (!a) return false;
   const d = { name: a.name, item: a.item, number: a.number, from: a.from, to: a.to_date, guests: a.guests, message: a.message };
   if (a.claimed) await queueMail(a.to, 'supply_ask', { ...d, url: '/account/listings#requests' }, a.ask_id);
   else await queueMail(a.to, 'supply_ask_open', { ...d, url: `/claim/${a.token}`, seenUrl: a.seen_url, address: await mailAddress() }, a.ask_id, unsubscribeUrl(a.to));
   await rpc('supply_mailed', { p_id: a.ask_id });
+  return true;
 }
 interface Answered { yes: boolean; number: string; to: string; name: string; item: string; business: string; website: string | null; slug: string; from: string; to_date: string; guests: number | null; note: string | null; business_email: string }
 /** The business answered. Yes: the visitor learns who it is and how to go on, and the business has the visitor's details in its account. No: the job asks the next business within five minutes. */
@@ -98,7 +100,7 @@ async function each<T>(rows: T[], send: (r: T) => Promise<void>, undo?: (r: T) =
 export async function chase(): Promise<void> {
   const r = await rpc<{ asks: string[]; none: Array<{ id: string; to: string; name: string; number: string; kind: PublicKind }> }>('supply_chase', { p_open: openMail() });
   const none = r.none.map((n) => async () => { await queueMail(n.to, 'supply_request_none', { name: n.name, number: n.number, kind: n.kind }, n.number); await rpc('supply_mailed', { p_id: n.id }); });
-  await each([...r.asks.map((a) => () => askMail(a)), ...none], (send) => send());
+  await each([...r.asks.map((a) => async () => { await askMail(a); }), ...none], (send) => send());
 }
 export async function invites(): Promise<void> {
   if (!openMail()) return;
@@ -114,9 +116,9 @@ export async function purgePhotos(): Promise<void> {
 }
 /** Ajar members' stays, boats, jet skis and chauffeurs, shown here and booked there. A read that fails changes nothing. AJAR_FEED_BASE is for tests only. */
 export async function syncAjar(): Promise<void> {
-  let items: Awaited<ReturnType<typeof readFeed>>;
-  try { items = await readFeed('ajar', { base: env('AJAR_FEED_BASE') }); } catch (e) { if (e instanceof Error && / answered 404$/.test(e.message)) return; throw e; }   // 404: their side is not live yet
-  await rpc('supply_ajar_sync', { p: items });
+  const items = await readFeed('ajar', { base: env('AJAR_FEED_BASE') });
+  const r = await rpc<{ shown: number; odd: number }>('supply_ajar_sync', { p: items });
+  if (r.shown < items.length * 0.9) throw new Error(`only ${r.shown} of ${items.length} listings from Ajar could be shown`);
 }
 interface DueCar { id: string; state: string | null; title: string; note: string | null; town: string; name: string; email: string | null; phone: string | null; agreed_at: string }
 /** Cars people post here go to the car partner, which approves and rents them out (0122). Off until its key is set: Sales then sends each by hand. CARS_PARTNER_BASE is for tests only. */

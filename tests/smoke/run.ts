@@ -32,7 +32,7 @@ let hubClose: (() => Promise<void>) | null = null;
 let feed: Server | null = null;
 const FEED_PORT = PORT + 400;
 // the central feeds (careers roles and the shared phone line) as almash.ca would serve them
-const feedState: { line: string | null; up: boolean; ics: string; cars: Array<Record<string, unknown>> } = { line: null, up: true, ics: '', cars: [] };
+const feedState: { line: string | null; up: boolean; ics: string; cars: Array<Record<string, unknown>>; fleet: Array<[string, number]> } = { line: null, up: true, ics: '', cars: [], fleet: [['Sample Sedan', 81], ['Sample Wagon', 92]] };
 async function main() {
   // ---------------------------------------------------------------- database
   execFileSync('bash', ['scripts/db-reset.sh', DB], { env: { ...process.env, ...PG }, stdio: 'ignore' });
@@ -56,6 +56,8 @@ async function main() {
       { id: 'guest-support-1', title: 'Guest Support Agent', business: 'boook', type: 'Full time', location: 'Remote', summary: 'Answer guests before and during their stay.', apply_url: `http://localhost:${FEED_PORT}/careers/apply?role=guest-support-1` },
       { id: 'evil-1', title: 'Bad Link Role', business: 'boook', type: null, location: null, summary: '', apply_url: 'https://evil.example.test/apply' }] }));
     else if (u.pathname === '/api/line') res.end(JSON.stringify({ phone_e164: feedState.line }));
+    else if (u.pathname === '/api/public/fleet') res.end(JSON.stringify({ v: 1, cars: feedState.fleet.map(([name, daily_cad]) => ({ id: name.toLowerCase().replace(/ /g, '-'), name, make: 'Sample', model: name, year: 2022, class: 'standard', seats: 5, transmission: 'Automatic', fuel: 'Gas', area: 'Toronto',
+      daily_cad, weekly_cad: null, monthly_cad: null, km_per_day: 200, photo: null, photo_alt: null, url: 'https://carmacars.ca/cars/sample', book_url: 'https://carmacars.ca/cars/sample' })) }));
     else if (u.pathname === '/feed.ics') { res.setHeader('content-type', 'text/calendar'); res.end(feedState.ics); }
     else if (u.pathname === '/api/channel/v1/cars' && req.headers.authorization === 'Bearer smoke-cars') {
       const answer = (status: string) => res.end(JSON.stringify({ ok: true, data: { status } }));
@@ -68,7 +70,7 @@ async function main() {
   const sessionSecret = randomBytes(32).toString('hex');
   server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
     DATABASE_URL: `postgres://boook_app:local-only@${PG.PGHOST}:${PG.PGPORT}/${DB}`, HUB_PUBLIC_URL: hubSrv.url, HUB_INTERNAL_URL: hubSrv.url, SESSION_SECRET: sessionSecret, SSO_AUDIENCE: 'boook',
-    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}`, AJAR_FEED_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_KEY: 'smoke-cars' } });
+    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}`, AJAR_FEED_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_KEY: 'smoke-cars', CAR_FEED_BASE: `http://localhost:${FEED_PORT}` } });
   for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
 
   // ---------------------------------------------------------------- health and headers
@@ -477,6 +479,7 @@ async function main() {
   check('local: the menu pages show the businesses themselves', (await (await get('/boats')).text()).includes('/find/b/harbour-dock-boats-toronto') && (await get('/stays')).status === 200 && (await get('/chauffeur')).status === 200);
   const bizPage = await get('/find/b/pine-lake-motel-huntsville'), bizHtml = await bizPage.text();
   check('local: a business page is 200, indexable, with its price and no contact details', bizPage.status === 200 && !/noindex/.test(bizHtml) && bizHtml.includes('From $99 a night') && !/5550101|info@pine/.test(bizHtml), String(bizPage.status));
+  check('local: a business we cannot reach: the page says so, its own website comes first, and our team asks (REQ-119)', bizHtml.includes('does not take requests on BOOOK yet') && bizHtml.includes('Go to their website') && bizHtml.includes('https://pine.example.test/') && bizHtml.includes('Ask our team') && !bizHtml.includes('Ask for these dates'));
   check('local: it says who made the page and how to claim it', bizHtml.includes('Is this your business?') && bizHtml.includes('overturemaps.org'));
   check('local: place pages are 200 and an empty or unknown place is 404', (await get('/find')).status === 200 && (await get('/find/stays/on')).status === 200 && (await get('/find/stays/on/huntsville')).status === 200 && (await get('/find/jet-skis/on')).status === 404 && (await get('/find/tools')).status === 404 && (await get('/find/b/nobody')).status === 404);
   const supplyFeed = await (await get('/api/public/supply?v=1')).json() as { v: number; items: Array<{ url: string; home: string; kind: string }>; next: string | null };
@@ -484,7 +487,7 @@ async function main() {
   const pineItem = sql(`select i.id from app.supply_item i join app.supply_business b on b.id = i.business_id where b.source_id = 'pine'`);
   const postForm = (body: Record<string, unknown>) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', 'x-real-ip': '203.0.113.77' }, body: JSON.stringify(body) });
   const asked = await postForm({ form: 'supply_request', listing: pineItem, check_in: future(20), check_out: future(22), guests: 2, name: 'Vera Visitor', email: 'vera@example.test' }), askedJson = await asked.json() as { number?: string };
-  check('local: a request is stored, the visitor is emailed, and staff call a business we may not email', asked.status === 200 && !!askedJson.number && sql(`select count(*) from app.notification_outbox where to_address = 'vera@example.test' and template = 'supply_request_received'`) === '1' && sql(`select count(*) from app.todo where ref like 'supply-ask:%'`) === '1', JSON.stringify(askedJson));
+  check('local: a request is stored, the visitor is emailed, and staff call a business we may not email', asked.status === 200 && !!askedJson.number && sql(`select count(*) from app.notification_outbox where to_address = 'vera@example.test' and template = 'supply_request_by_team' and body_text not like '%We sent your dates%'`) === '1' && (askedJson as { sent?: boolean }).sent === false && sql(`select count(*) from app.todo where ref like 'supply-ask:%'`) === '1', JSON.stringify(askedJson));
   const claimAsk = await postForm({ form: 'supply_claim', listing: 'pine-lake-motel-huntsville', email: 'boss@pine.example.test', role: 'claim' });
   const claimPath = /\/claim\/[a-f0-9]{64}/.exec(sql(`select body_text from app.notification_outbox where to_address = 'boss@pine.example.test' and template = 'supply_claim_link'`))?.[0] ?? '';
   const claimPageRes = await get(claimPath || '/claim/x'), claimHtml = await claimPageRes.text();
@@ -513,8 +516,14 @@ async function main() {
   const askId = sql(`select id from app.supply_ask where answer is null limit 1`);
   check('local app: a yes shows the visitor to the business', (await appAct('answer', { ask: askId, yes: true, note: '' })).status === 200 && (await appScreen('/account/listings', bizSession)).text.includes('vera@example.test'));
   // ---------------------------------------------------------------- SEO audit (acceptance 3)
+  const carsBefore = await (await get('/cars-for-rent')).text();
+  feedState.fleet = [['Sample Sedan', 87], ['Sample Coupe', 143]];   // a new price, a new car, and one that is gone
   // public lists are kept for 30 seconds each (page-cache.ts): start when none can still miss the businesses added above
   await new Promise((ok) => setTimeout(ok, 31_000));
+  const carsAfter = await (await get('/cars-for-rent')).text();
+  check('cars: a new car, a new price and a car that is gone reach the page by themselves within 31 seconds', carsBefore.includes('Sample Wagon') && carsBefore.includes('81') && !carsAfter.includes('Sample Wagon') && carsAfter.includes('Sample Coupe') && carsAfter.includes('143') && carsAfter.includes('87'));
+  const watch = await (await fetch(`${BASE}/api/tick?job=fleet-watch`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ ok: boolean }> };
+  check('cars: the watch agrees that the pages show the feed', watch.ran[0]?.ok === true, JSON.stringify(watch));
   const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],
     rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);

@@ -10,15 +10,15 @@ import { CREDIT, descriptionOf, KINDS, offerWord, placeText, priceText, REGIONS,
 import { SITE } from '@/lib/site-seo';
 import { businessPage, findList } from '@/server/supply';
 
-// One local business: what it rents, a price it states itself, its own website, and a form that asks it for dates. The street,
-// phone and email are never shown (they are on its own website). Until the business claims the page, the page says so.
+// One local business: what it rents, a price it states itself, its own website, and a form that asks it for dates. The street
+// and email are never shown; the public phone only when it has no website and we cannot reach it ourselves. Until the business claims the page, the page says so.
 type Props = { params: Promise<{ slug: string }> };
 const load = cache(async (slug: string) => { const b = await businessPage(slug); if (!b || !b.items.length) notFound(); return b; });
 const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'America/Toronto' });
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const b = await load((await params).slug), k = b.items[0]!.kind, place = placeText(b.town, b.region);
   return meta({ title: titleOf(`${b.name}, ${place}`, `${b.name}, ${b.town ?? b.region}`, `${b.name}: ${KINDS[k].plural}`, b.name), path: `/find/b/${b.slug}`, noindex: !b.rich,
-    description: descriptionOf(`${b.name} in ${place}: ${styleWord(b.style).toLowerCase()}${b.offers.length ? ` with ${b.offers.slice(0, 4).map((o) => offerWord(o).toLowerCase()).join(', ')}` : ''}. See what they offer and ask for your dates for free on BOOOK.`) });
+    description: descriptionOf(`${b.name} in ${place}: ${styleWord(b.style).toLowerCase()}${b.offers.length ? ` with ${b.offers.slice(0, 4).map((o) => offerWord(o).toLowerCase()).join(', ')}` : ''}. See what they offer and how to ask for your dates.`) });
 }
 export default async function BusinessPage({ params }: Props) {
   const b = await load((await params).slug), first = b.items[0]!.kind, words = KINDS[first], place = placeText(b.town, b.region), region = b.region.toLowerCase();
@@ -45,9 +45,13 @@ export default async function BusinessPage({ params }: Props) {
             {i.description && <p className="text-gray-700 whitespace-pre-line">{i.description}</p>}</div>
         </article>))}
         {taken.map((i) => <p key={i.id} className="text-sm text-gray-600">Taken{b.items.length > 1 ? ` (${i.title})` : ''}: {i.taken.filter(([, to]) => to > today).slice(0, 12).map(([from, to]) => { const last = new Date(Date.parse(`${to}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10); return from === last ? day(from) : `${day(from)} to ${day(last)}`; }).join(', ')}.</p>)}
-        {b.website && <p><a href={b.website} rel="nofollow noopener ugc" target="_blank" className="underline font-medium">Visit their own website</a></p>}
+        {b.direct && b.website && <p><a href={b.website} rel="nofollow noopener ugc" target="_blank" className="underline font-medium">Visit their own website</a></p>}
       </section>
-      <section aria-label="Ask for dates"><h2 className="text-2xl font-semibold mb-3">Ask for your dates</h2><DatesForm items={b.items.map((i) => ({ id: i.id, title: i.title === b.name ? KINDS[i.kind as PublicKind].plural : i.title }))} stay={first === 'stay'} /></section>
+      <section aria-label="Ask for dates">
+        {!b.direct && <div className="border border-[#0A0A0A] p-5 mb-6"><p className="font-semibold text-[#0A0A0A] mb-1">{b.name} does not take requests on BOOOK yet.</p>
+          <p className="text-gray-700 mb-4">The quickest way is to contact them {b.website ? 'on their own website' : 'by phone'}.</p>
+          {b.website ? <a href={b.website} rel="nofollow noopener ugc" target="_blank" className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">Go to their website</a> : b.phone && <a href={`tel:${b.phone}`} className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">Call {b.phone}</a>}</div>}
+        <h2 className="text-2xl font-semibold mb-3">{b.direct ? 'Ask for your dates' : 'Or let our team ask for you'}</h2><DatesForm direct={b.direct} items={b.items.map((i) => ({ id: i.id, title: i.title === b.name ? KINDS[i.kind as PublicKind].plural : i.title }))} stay={first === 'stay'} /></section>
     </div>
     {near.length > 0 && <section className="mb-12"><h2 className="text-2xl font-semibold mb-4">Similar ones nearby</h2><CardGrid items={near} /></section>}
     {!b.claimed && <section className="border border-gray-200 p-5 mb-8"><h2 className="text-xl font-semibold mb-1">Is this your business?</h2><p className="text-gray-700 mb-4">We made this page from public facts. {b.name} does not manage it yet. Take it over to add photos, prices and your calendar, or ask us to remove it. Both are free.</p><ClaimForm slug={b.slug} /></section>}

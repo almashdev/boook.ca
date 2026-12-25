@@ -96,6 +96,7 @@
   {"code": "supply_claim_link", "to": "business", "category": "transactional", "when": "The business asks for the link to its page, or staff send it"},
   {"code": "supply_listing_decided", "to": "business", "category": "transactional", "when": "Staff publish a posted listing or say what to change"},
   {"code": "supply_request_received", "to": "customer", "category": "transactional", "when": "A visitor asks a local business for dates"},
+  {"code": "supply_request_by_team", "to": "customer", "category": "transactional", "when": "A visitor asks for a local business that we cannot reach by email: our team contacts it"},
   {"code": "supply_request_accepted", "to": "customer", "category": "transactional", "when": "A business said yes to the visitor's request"},
   {"code": "supply_request_none", "to": "customer", "category": "transactional", "when": "No business could take the visitor's dates"}
 ]

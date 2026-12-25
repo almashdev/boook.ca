@@ -13,6 +13,7 @@ import { dollars } from '@/lib/money';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
+import { watchFleet } from '../fleet';
 import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { runNotes } from '../notes';
 import { placeDeposits, stayMoments, syncFeeds } from '../stays';
@@ -111,5 +112,7 @@ export const JOBS: readonly Job[] = [
   { name: 'supply-invites', every: 5, run: () => invites() },
   { name: 'supply-photos', every: 30, run: () => purgePhotos() },
   { name: 'supply-ajar', every: 30, run: () => syncAjar() },
-  { name: 'supply-cars', every: 5, run: () => sendCars() }
+  { name: 'supply-cars', every: 5, run: () => sendCars() },
+  // the CarmaCars cars on this site are the ones in their feed (REQ-121)
+  { name: 'fleet-watch', every: 5, run: () => watchFleet() }
 ];

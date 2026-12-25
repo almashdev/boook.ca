@@ -18,6 +18,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `supply_claim_link` | business | transactional | The business asks for the link to its page, or staff send it | yes |
 | `supply_listing_decided` | business | transactional | Staff publish a posted listing or say what to change | yes |
 | `supply_request_received` | customer | transactional | A visitor asks a local business for dates | yes |
+| `supply_request_by_team` | customer | transactional | A visitor asks for a business that we cannot reach by email: our team contacts it | yes |
 | `supply_request_accepted` | customer | transactional | A business said yes to the visitor's request | yes |
 | `supply_request_none` | customer | transactional | No business could take the visitor's dates | yes |
 | `stay_request_received` | guest | transactional | A stay request is sent on a listing page | yes |
