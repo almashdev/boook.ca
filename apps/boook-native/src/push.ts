@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import messaging from '@react-native-firebase/messaging';
+import { getInitialNotification, getMessaging, getToken, onMessage, onNotificationOpenedApp, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
 import { api, platform } from './session';
 
 // Phone alerts: the site sends through Firebase Cloud Messaging on both platforms (@almash/kit/push; iPhone through
@@ -9,8 +9,8 @@ import { api, platform } from './session';
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: true }) });
 
 async function fcmToken(): Promise<string> {
-  if (platform === 'ios') await messaging().registerDeviceForRemoteMessages();
-  return messaging().getToken();
+  if (platform === 'ios') await registerDeviceForRemoteMessages(getMessaging());
+  return getToken(getMessaging());
 }
 /** The channel the site sends to on Android ('alerts' in @almash/kit/push): without it Android files alerts under "Other". */
 const channel = () => (platform === 'android' ? Notifications.setNotificationChannelAsync('alerts', { name: 'BOOOK alerts', importance: Notifications.AndroidImportance.HIGH, lightColor: '#C9A84C' }) : Promise.resolve(null));
@@ -33,16 +33,24 @@ export async function refreshAlerts(): Promise<void> {
   if (p.granted) await channel();
   if (p.granted && Device.isDevice) await api.pushRegister(await fcmToken(), platform, device());
   stopRefresh?.();
-  stopRefresh = messaging().onTokenRefresh((t) => { void api.pushRegister(t, platform, device()); });
+  stopRefresh = onTokenRefresh(getMessaging(), (t) => { void api.pushRegister(t, platform, device()); });
 }
-/** A tapped alert opens its page. An alert that arrives while the app is open is shown too (Firebase only draws it when it is closed). */
+/**
+ * A tapped alert opens its page, once: on an iPhone Firebase and the phone's own alerts both report the same tap. An alert
+ * that arrives while the app is open is shown by the phone itself on an iPhone; Android shows nothing by itself, so the app does.
+ */
 export function onAlertTap(open: (url: string) => void): () => void {
-  const m = messaging(), go = (d?: Record<string, unknown> | null) => { if (typeof d?.url === 'string' && d.url) open(d.url); };
-  m.getInitialNotification().then((x) => go(x?.data)).catch(() => {});
-  const a = m.onNotificationOpenedApp((x) => go(x?.data));
-  const b = m.onMessage((x) => { void Notifications.scheduleNotificationAsync({ content: { title: x.notification?.title ?? 'BOOOK', body: x.notification?.body ?? '', data: x.data }, trigger: platform === 'android' ? { channelId: 'alerts' } : null }).catch(() => {}); });
+  const m = getMessaging(); let last = { url: '', at: 0 };
+  const go = (d?: Record<string, unknown> | null) => {
+    const url = d?.url;
+    if (typeof url !== 'string' || !url || (url === last.url && Date.now() - last.at < 2000)) return;
+    last = { url, at: Date.now() }; open(url);
+  };
+  getInitialNotification(m).then((x) => go(x?.data)).catch(() => {});
+  const a = onNotificationOpenedApp(m, (x) => go(x?.data));
+  const b = platform === 'android' ? onMessage(m, (x) => { void Notifications.scheduleNotificationAsync({ content: { title: x.notification?.title ?? 'BOOOK', body: x.notification?.body ?? '', data: x.data }, trigger: { channelId: 'alerts' } }).catch(() => {}); }) : null;
   const c = Notifications.addNotificationResponseReceivedListener((x) => { go(x.notification.request.content.data as Record<string, unknown> | undefined); });
-  return () => { a(); b(); c.remove(); };
+  return () => { a(); b?.(); c.remove(); };
 }
 export async function turnOffAlerts(): Promise<void> {
   const t = Device.isDevice ? await fcmToken().catch(() => null) : null;

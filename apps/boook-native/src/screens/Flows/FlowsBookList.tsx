@@ -77,7 +77,7 @@ export function FlowsBookList(p: { from?: string; to?: string; guests?: string; 
           <View style={{ gap: space.l }}><Empty title="No place fits every filter." body="Clear the filters, or send us your dates and we will match you with a place." />
             <Button title="Clear the filters" onPress={clear} /><Button kind="quiet" title="Send us your dates" onPress={() => go('/contact')} />
             {near.length ? <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.h3, fontWeight: '700' }}>The closest matches</Text> : null}
-            {near.map((l) => <PlaceCard key={l.slug} l={l} go={go} onCheck={check(l)} />)}</View>) : null}
+            {near.map((l) => <PlaceCard key={l.slug} l={l} go={go} onCheck={check(l)} />)}</View>) : undefined}
         renderItem={({ item, index }) => <Enter i={index}><PlaceCard l={item} go={go} onCheck={check(item)} /></Enter>} />
       <FormModal open={more} onClose={() => setMore(false)} title="Filters and order" subtitle={plural(rows.length, 'place')}>
         <Pills label="Order" value={f.sort} onChange={(v) => set('sort', v)} options={SORTS} />
