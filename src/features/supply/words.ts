@@ -1,3 +1,4 @@
+import { factLines, type Facts } from '@almash/kit/supply';
 import { dollars } from '../../lib/money.ts';
 
 // The words for local businesses and people's own listings (REQ-119). The database keeps keys; every page, email and form
@@ -46,3 +47,5 @@ export function descriptionOf(t: string): string {
   const cut = t.slice(0, 160), end = cut.lastIndexOf('. ');
   return end >= 70 ? cut.slice(0, end + 1) : `${t.slice(0, 158).replace(/[\s,.]+\S*$/, '')}.`;
 }
+/** The facts that help to choose, short enough for a card: kinds of home, bedrooms, the season. */
+export const factWords = (f: Facts | null | undefined): string[] => factLines(f).filter(([k]) => ['Kinds of place', 'Bedrooms', 'Open'].includes(k)).map(([k, v]) => (k === 'Bedrooms' ? `${v} ${v === '1' ? 'bedroom' : 'bedrooms'}` : k === 'Open' ? `open ${v.charAt(0).toLowerCase() === 'a' ? 'all year' : v}` : v.toLowerCase()));

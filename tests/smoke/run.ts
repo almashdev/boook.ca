@@ -1,6 +1,7 @@
 // The smoke, contract, SEO and end-to-end run against the built server (the local stand-in for the CI steps after
 // `next build`): a fresh database, a fake hub, the real server on PORT, then every R1 acceptance item over HTTP.
 //   npm run build && npm run test:smoke
+import { signAirwallexWebhook } from '@almash/kit/payments';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -435,11 +436,11 @@ async function main() {
   const far = (n: number) => sql(`select current_date + ${n}`);
   sql(`insert into app.calendar_block (listing_id, start_date, end_date, reason) select id, current_date + 300, current_date + 310, 'smoke' from app.listing where slug = 'smoke-loft-two'`);
   check('dates open: free nights are refused, taken nights are kept', (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(330), check_out: far(333), email: 'waiter@example.test' })).status === 422 && (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(302), check_out: far(305), email: 'waiter@example.test' })).status === 200);
-  check('dates open: the marketplace leaves the taken place out', ((await (await get(`/api/open-dates?from=${far(302)}&to=${far(305)}`)).json()) as { taken: string[] }).taken.includes('smoke-loft-two') && !(await (await get(`/book?from=${far(302)}&to=${far(305)}`)).text()).includes('href="/book/smoke-loft-two?'));
+  check('dates open: the one list leaves the taken place out', !(await (await get(`/book?from=${far(302)}&to=${far(305)}`)).text()).includes('href="/book/smoke-loft-two?'));
   const appGet = async (path: string) => ((await (await fetch(`${BASE}/api/m/v1${path}`, { headers: { 'x-boook-build': '99' } })).json()) as { ok: boolean; data: Record<string, unknown> }).data;
   const appPlace = await appGet('/book/smoke-loft-two') as { images: string[]; similar: unknown[]; cancel: string };
   check('phone app: a place has whole photo addresses, similar places and the cancel words', appPlace.images.every((u) => u.startsWith('http')) && appPlace.similar.length > 0 && appPlace.cancel.length > 0);
-  check('phone app: saved cards, taken places and the account rule', ((await appGet('/saved?s=smoke-loft-one,nope')).cards as unknown[]).length === 1 && ((await appGet(`/open-dates?from=${far(302)}&to=${far(305)}`)).taken as string[]).includes('smoke-loft-two') && (await postJson('/api/m/v1/saved', { add: ['smoke-loft-one'] })).status === 401);
+  check('phone app: saved cards, taken places and the account rule', ((await appGet('/saved?s=smoke-loft-one,nope')).cards as unknown[]).length === 1 && !((await appGet(`/book?type=stay&from=${far(302)}&to=${far(305)}`)).cards as Array<{ slug: string }>).some((c) => c.slug === 'smoke-loft-two') && (await postJson('/api/m/v1/saved', { add: ['smoke-loft-one'] })).status === 401);
   sql(`delete from app.calendar_block where reason = 'smoke'`);
   const dueWait = JSON.parse(sql(`select app.date_watch_due(50)`)) as Array<{ email: string; token: string }>;
   const stopped = await fetch(`${BASE}/api/date-watch/stop?t=${dueWait[0]?.token}`, { redirect: 'manual' });
@@ -692,7 +693,14 @@ async function main() {
   // ---------------------------------------------------------------- the live settings: production mode, no bot check key, no card keys
   await new Promise<void>((r) => { server!.once('exit', () => r()); server!.kill('SIGTERM'); });
   const files = mkdtempSync(join(tmpdir(), 'boook-live-files-'));
-  await startSite({ APP_ENV: 'production', PAYMENTS_PROVIDER: 'airwallex', LOCAL_FILES_DIR: files });
+  await startSite({ APP_ENV: 'production', PAYMENTS_PROVIDER: 'airwallex', LOCAL_FILES_DIR: files, AIRWALLEX_CLIENT_ID: 'smoke', AIRWALLEX_API_KEY: 'smoke', AIRWALLEX_WEBHOOK_SECRET: 'smoke-hook', NODE_OPTIONS: `--import ${new URL('./airwallex-stub.mjs', import.meta.url).href}` });
+  // Airwallex's messages: a dispute and a refund it could not send, signed, through the route, and read back from the database
+  sql(`insert into app.payment (booking_id, kind, amount_cents, status, provider, provider_ref, payment_intent, settled_at) select id, k, 1000, 'succeeded', 'airwallex', r, 'int_smoke', now() from (select id from app.booking order by created_at limit 1) b, (values ('stay', 'int_smoke'), ('refund', 'rfd_smoke')) v(k, r)`);
+  const awxHook = async (name: string, id: string, secret = 'smoke-hook') => { const body = JSON.stringify({ id: `evt_${id}`, name, data: { object: { id, payment_intent_id: 'int_smoke' } } }), at = String(Date.now());
+    return (await fetch(`${BASE}/api/webhooks/airwallex`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-timestamp': at, 'x-signature': await signAirwallexWebhook(body, at, secret) }, body })).status; };
+  check('card messages: a wrong signature is refused and records nothing', (await awxHook('refund.failed', 'rfd_smoke', 'other')) === 400 && sql(`select status from app.payment where provider_ref = 'rfd_smoke'`) === 'succeeded');
+  check('card messages: a refund the bank could not send is recorded and goes to Finance once', (await awxHook('refund.failed', 'rfd_smoke')) === 200 && (await awxHook('refund.failed', 'rfd_smoke')) === 200 && sql(`select y.status || (select count(*) from app.todo t where t.ref = 'refundfail:' || y.id) from app.payment y where provider_ref = 'rfd_smoke'`) === 'failed1');
+  check('card messages: a dispute opens one To do for Finance', (await awxHook('payment_dispute.requires_response', 'dsp_smoke')) === 200 && (await awxHook('payment_dispute.requires_response', 'dsp_smoke')) === 200 && sql(`select count(*) from app.todo where ref = 'dispute:airwallex:dispute:dsp_smoke'`) === '1');
   const form = (origin: string | null) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.77', ...(origin ? { origin } : {}) }, body: JSON.stringify({ form: 'contact', name: 'Live Mode', email: 'live.mode@example.test', message: 'A question from the live settings run.' }) });
   const ownForm = await form(BASE);
   check('live settings: a form from our own page is taken while the bot check has no key', ownForm.status === 200, `${ownForm.status} ${await ownForm.text()}`);

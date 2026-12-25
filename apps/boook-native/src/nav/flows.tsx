@@ -26,7 +26,7 @@ const listing = (base: string) => function ListingRouted() { const { params } = 
 const unsub = withParams<{ e?: string; t?: string; done?: string }>(FlowsUnsubscribe);
 
 export const FLOW_SCREENS: Array<{ name: string; title: string; component: ComponentType }> = [
-  { name: 'FlowsBook', title: 'Book', component: withParams<{ from?: string; to?: string; guests?: string; city?: string }>(FlowsBookList) },
+  { name: 'FlowsBook', title: 'Book', component: withParams<Record<string, string | undefined>>(FlowsBookList) },
   { name: 'FlowsPlace', title: '', component: withParams<{ slug: string }>(FlowsBookDetail as ComponentType<{ slug: string }>) },
   { name: 'FlowsSaved', title: 'Saved places', component: withParams<{ s?: string }>(FlowsSaved) },
   { name: 'FlowsRequest', title: 'My stay request', component: withParams<{ token: string }>(FlowsMyRequest) },

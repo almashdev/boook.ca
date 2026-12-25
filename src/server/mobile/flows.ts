@@ -6,7 +6,7 @@ import { DbRefusal, rpc } from '@/lib/db/repo';
 import { firstSteps, ownHost } from '@/features/site/booking-steps';
 import { cancelWords } from '@/features/site/chat-answers';
 import { amenities } from '@/lib/amenities';
-import { cleanSlugs, similarTo, toCard, type Card } from '@/lib/cards';
+import { cleanSlugs, similarTo, toCard, type Card, type ListCard } from '@/lib/cards';
 import { dayClock } from '@/lib/clock';
 import { nudgeFor, weekEnd, type QuoteLines } from '@/lib/quote-nudge';
 import { airwallexFor, airwallexOnly } from '../airwallex';
@@ -14,7 +14,8 @@ import { capture, cleanInput, FormProblem } from '../capture';
 import { openRoles, CENTRAL } from '../careers';
 import { clientIp, env, isProduction, origin, rateIp } from '../env';
 import { unsubscribeValid } from '../mail';
-import { bookCards } from '../book-cards';
+import { nounOf, readBrowse, SORTS } from '@/lib/browse';
+import { browse } from '../browse';
 import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
 import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from '../stays';
 import { savedCards, saveForGuest } from '../saved';
@@ -70,13 +71,12 @@ export const HANDLERS: Record<string, Handler> = {
     const s = await settings();
     return json({ ok: true, data: { contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name } });
   },
-  // /book: the same list the page gives the marketplace (one photo a card)
-  // `all=1`: an app that opens a card's own link, so it gets the local businesses and the car fleet too
+  // /book: the one list of the page, with the same filters in the address (src/lib/browse.ts)
   'GET /book': async ({ url }) => {
-    const b = await bookCards().catch(() => null);
-    if (!b) return fail('refused', 'The places could not be loaded. Pull down to try again.', 503);
-    const cards = b.cards.filter((l) => !l.url || url.searchParams.get('all') === '1').map((l) => (l.url ? { ...l, images: l.images.map(abs), url: abs(l.url) } : phoneCard(l as Card)));
-    return json({ ok: true, data: { listings: cards, categories: b.categories, has_samples: false } });
+    const state = readBrowse(url.searchParams), r = await browse(state).catch(() => null);
+    if (!r) return fail('refused', 'The list could not be loaded. Pull down to try again.', 503);
+    const card = (l: ListCard) => (l.url ? { ...l, images: l.images.map(abs), url: abs(l.url) } : { ...phoneCard(l as Card), kind: l.kind });
+    return json({ ok: true, data: { ...r, cards: r.cards.map(card), near: r.near.map(card), state, sorts: SORTS, noun: nounOf(state) } });
   },
   'GET /book/:id': async ({ id }) => {
     if (!slugOk(id)) return fail('not_found', 'This place is not available.', 404);
@@ -100,12 +100,6 @@ export const HANDLERS: Record<string, Handler> = {
       if (r && r.free === false) r.open = await rpc('next_open_dates', { p_slug: c.id, p_in: a, p_out: b }).catch(() => []);
       return r ? json({ ok: true, data: r }) : fail('not_found', 'This place is not available.', 404);
     } catch (e) { return fail('bad_request', e instanceof DbRefusal ? e.message : 'The price could not be worked out. Please try again.', 400); }
-  },
-  'GET /open-dates': async (c) => {
-    const a = c.url.searchParams.get('from') ?? '', b = c.url.searchParams.get('to') ?? '';
-    if (!dayOk(a) || !dayOk(b)) return fail('bad_request', 'Pick your dates.', 400);
-    try { return json({ ok: true, data: { taken: await rpc<string[]>('taken_slugs', { p_in: a, p_out: b }) } }); }
-    catch (e) { return fail('bad_request', e instanceof DbRefusal ? e.message : 'The calendars could not be read. Please try again.', 400); }
   },
   'POST /date-watch': async (c) => {
     const b = await body(c.req), str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');

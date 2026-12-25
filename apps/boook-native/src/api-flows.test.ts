@@ -31,15 +31,15 @@ test('card payment calls carry the offer or the tip address', async () => {
   assert.ok(seen[1]!.url.endsWith('/pay/card/id1?back=%2Faccount%2Fstays%2FBK-10001'));
   assert.equal(seen[2]!.method, 'POST');
 });
-test('saved places, open dates and the date alert', async () => {
+test('saved places, the one list and the date alert', async () => {
   const { seen, api } = setup();
-  await api.savedCards(['loft-one', 'loft-two']); await api.takenBetween('2027-03-01', '2027-03-04'); await api.dateWatch('loft-one', '2027-03-01', '2027-03-04', 'gina@example.test'); await api.saveOnAccount({ add: ['loft-one'] });
-  assert.ok(seen[0]!.url.endsWith('/saved?s=loft-one%2Cloft-two')); assert.ok(seen[1]!.url.endsWith('/open-dates?from=2027-03-01&to=2027-03-04'));
+  await api.savedCards(['loft-one', 'loft-two']); await api.book({ type: 'stay', home: 'condo,house' }); await api.dateWatch('loft-one', '2027-03-01', '2027-03-04', 'gina@example.test'); await api.saveOnAccount({ add: ['loft-one'] });
+  assert.ok(seen[0]!.url.endsWith('/saved?s=loft-one%2Cloft-two')); assert.ok(seen[1]!.url.endsWith('/book?type=stay&home=condo,house'));
   assert.deepEqual(JSON.parse(seen[2]!.body!), { listing: 'loft-one', check_in: '2027-03-01', check_out: '2027-03-04', email: 'gina@example.test' }); assert.equal(seen[3]!.method, 'POST');
 });
 test('an offline phone gets the words, not a crash', async () => {
   const api = createFlowsApi(createClient('https://x', 1, 'x-boook-build', async () => null, (async () => { throw new Error('off'); }) as never));
-  const r = await api.book();
+  const r = await api.book({});
   assert.equal(r.ok, false); if (!r.ok) assert.equal(r.code, 'offline');
 });
 test('every flows path opens the right screen', () => {

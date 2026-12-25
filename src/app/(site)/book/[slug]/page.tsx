@@ -16,7 +16,7 @@ import { cancelWords } from '@/features/site/chat-answers';
 import { ShareButton } from '@/features/app-shell/ShareButton';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
-import { readFilters, similarTo, toCard } from '@/lib/cards';
+import { readTrip, similarTo, toCard } from '@/lib/cards';
 import { clock12 } from '@/lib/dates';
 import { dollars, unitLabel } from '@/lib/money';
 import { SITE } from '@/lib/site-seo';
@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: Pick<Props, 'params'>): Promi
 export default async function ListingPage({ params, searchParams }: Props) {
   const l = await listingPage((await params).slug).catch(() => null);
   if (!l) notFound();
-  const q = await searchParams, want = readFilters({ get: (k) => { const v = q[k]; return (Array.isArray(v) ? v[0] : v) ?? null; } });
+  const q = await searchParams, want = readTrip({ get: (k) => { const v = q[k]; return (Array.isArray(v) ? v[0] : v) ?? null; } });
   const today = torontoToday(), dated = want.from >= today;
   const [s, all, gated, rv] = await Promise.all([settings(), catalogue().catch(() => []), l.is_sample || !l.property_type ? [] : gatedPages().catch(() => []), l.is_sample ? null : listingReviews(l.slug).catch(() => null)]);
   const rated = rv && rv.count > 0 && rv.average ? { average: Number(rv.average), count: rv.count } : undefined;
