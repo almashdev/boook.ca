@@ -17,8 +17,8 @@ const TOO_MANY: ClaimAnswer = { ok: false, message: 'Too many tries. Wait a few 
 export async function claimEnter(f: FormData): Promise<ClaimAnswer> {
   if (!(await visitorWithin('claim', 20, '15 minutes'))) return TOO_MANY;
   try {
-    const r = await rpc<{ ok: boolean; session?: string }>('biz_claim_enter', { p: { token: s(f, 'token'), hours: STEP_HOURS } });
-    if (!r.session) return { ok: true, message: W.taken };
+    const r = await rpc<{ ok: boolean; check?: boolean; session?: string }>('biz_claim_enter', { p: { token: s(f, 'token'), hours: STEP_HOURS } });
+    if (!r.session) return { ok: true, message: r.check ? W.check : W.taken };
     await setClaimCookie(r.session);
     return { ok: true, go: '/claim/setup' };
   } catch (e) { return said(e); }

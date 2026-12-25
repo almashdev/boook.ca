@@ -58,8 +58,8 @@ export const HANDLERS: Record<string, Handler> = {
     // an app build from before the steps (0180) cannot show them
     if (b.open !== true) return fail('refused', 'Update BOOOK to the newest build, or open the link in your browser.', 422);
     // the app keeps the secret of the steps in the address of the screen: for a day, the email opens them again
-    const r = await rpc<{ session?: string }>('biz_claim_enter', { p: { token, hours: 24 } });
-    return r.session ? json({ ok: true, data: { go: `/claim/s.${r.session}` } }) : json({ ok: true, data: { said: W.taken } });
+    const r = await rpc<{ check?: boolean; session?: string }>('biz_claim_enter', { p: { token, hours: 24 } });
+    return r.session ? json({ ok: true, data: { go: `/claim/s.${r.session}` } }) : json({ ok: true, data: { said: r.check ? W.check : W.taken } });
   },
   'POST /listings/claim-doc': async ({ req }) => {
     if (!(await visitorWithin('claim-doc', 10, '1 hour'))) return fail('rate', 'Too many tries. Wait a while.', 429);
