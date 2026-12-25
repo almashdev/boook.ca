@@ -76,6 +76,8 @@ update app.supply_business b set offers = '{}', facts = '{}'::jsonb, contact_ema
   where b.source = 'overture' and b.customer_id is null and b.website is not null and app.supply_site_shared(b.id, b.website);
 select pg_temp.patch_fn('app.supply_sites_due(text[],integer)'::regprocedure, 'select id, website, kinds from', 'select id, website, kinds, photos_off from');
 select pg_temp.patch_fn('app.supply_sites_due(text[],integer)'::regprocedure, '''kind'', kinds[1])', '''kind'', kinds[1], ''photos'', not photos_off, ''shared'', app.supply_site_shared(id, website))');
+-- a claimed page keeps being read while it shows photos of its website, for those photos only: a website that says no or was sold loses them
+select pg_temp.patch_fn('app.supply_sites_due(text[],integer)'::regprocedure, 'website is not null and customer_id is null and', 'website is not null and (customer_id is null or site_photos <> ''{}'') and');
 -- An address that is not a plain https one is left out. A site that is gone, closed, sold or says no loses its photos at once; one
 -- with no answer keeps them until the second time in a row.
 select pg_temp.patch_fn('app.supply_site_result(jsonb)'::regprocedure, 'v_ok boolean;', 'v_ok boolean; v_photos text[];');
@@ -84,11 +86,35 @@ select pg_temp.patch_fn('app.supply_site_result(jsonb)'::regprocedure, 'v_ok := 
 select pg_temp.patch_fn('app.supply_site_result(jsonb)'::regprocedure, 'site_fails = case when r ->> ''state'' = ''down''', 'site_photos = case when photos_off then ''{}'' when r ->> ''state'' = ''down'' and site_fails < 1 then site_photos else v_photos end,
       site_photos_url = case when photos_off then null when r ->> ''state'' = ''down'' and site_fails < 1 then site_photos_url when cardinality(v_photos) > 0 and length(r ->> ''photos_url'') <= 300 and r ->> ''photos_url'' ~ ''^https://[^\s<>"'''']+$'' then r ->> ''photos_url'' end,
       site_fails = case when r ->> ''state'' = ''down''');
+select pg_temp.patch_fn('app.supply_site_result(jsonb)'::regprocedure, 'if not found then continue; end if;', 'if not found then
+      update app.supply_business set site_checked_at = now(), site_reader = coalesce((r ->> ''reader'')::smallint, 1), site_fails = case when r ->> ''state'' = ''down'' then least(site_fails + 1, 100) else 0 end,
+        site_photos = case when r ->> ''state'' = ''down'' and site_fails < 1 then site_photos else v_photos end
+      where id = (r ->> ''id'')::uuid and customer_id is not null and site_photos <> ''{}'';
+      continue;
+    end if;');
+-- A second business comes in on the website of one that was read as its only one: what that read took may be the portal's, so it goes
+-- and is read again.
+create function app.supply_site_joined(p_id uuid, p_website text) returns void language plpgsql security definer set search_path = app, pg_temp as $$
+declare v uuid[] := array(select o.id from app.supply_business o where app.supply_host(o.website) = app.supply_host(p_website) and o.website is not null and o.id <> p_id and o.status <> 'removed' limit 2);
+begin
+  if cardinality(v) <> 1 then return; end if;
+  update app.supply_item i set price_cents = null, price_unit = null, price_url = null, price_seen_at = null, updated_at = now() from app.supply_business b
+    where b.id = v[1] and i.business_id = b.id and b.source = 'overture' and b.customer_id is null and i.price_url is not null;
+  update app.supply_business b set offers = '{}', facts = '{}'::jsonb, contact_email = case when b.email_url is null then b.contact_email end, email_url = null, site_photos = '{}', site_photos_url = null, site_reader = 0
+    where b.id = v[1] and b.source = 'overture' and b.customer_id is null;
+end $$;
+select pg_temp.patch_fn('app.supply_import(jsonb)'::regprocedure, 'returning * into b;', 'returning * into b;
+    perform app.supply_site_joined(b.id, b.website);');
+select pg_temp.patch_fn('app.supply_import(jsonb)'::regprocedure, 'v_same := v_same + 1; continue;', 'if b.website is distinct from nullif(r ->> ''website'', '''') then perform app.supply_site_joined(b.id, r ->> ''website''); end if;
+      v_same := v_same + 1; continue;');
 -- another website: the photos of the old one go
 select pg_temp.patch_fn('app.supply_import(jsonb)'::regprocedure, 'then ''{}''::jsonb else b.facts end,', 'then ''{}''::jsonb else b.facts end,
         site_photos = case when b.website is distinct from nullif(r ->> ''website'', '''') then ''{}'' else b.site_photos end, site_photos_url = case when b.website is not distinct from nullif(r ->> ''website'', '''') then b.site_photos_url end,');
 select pg_temp.patch_fn('app.supply_business_save(text,jsonb)'::regprocedure, 'website = nullif(p ->> ''website'', '''') where', 'website = nullif(p ->> ''website'', ''''),
     site_photos = case when website is distinct from nullif(p ->> ''website'', '''') then ''{}'' else site_photos end, site_photos_url = case when website is not distinct from nullif(p ->> ''website'', '''') then site_photos_url end where');
+-- its own first photo ends the website's for good, also when it takes that photo off later
+select pg_temp.patch_fn('app.supply_photo_add(text,jsonb)'::regprocedure, 'update app.supply_item set updated_at', 'perform app.supply_photos_stop(i.business_id);
+  update app.supply_item set updated_at');
 -- a listing of another kind never moves the business's first kind, and with it the photos
 select pg_temp.patch_fn('app.supply_item_save(text,jsonb)'::regprocedure, 'kinds = array(select distinct unnest(kinds || v_kind))', 'kinds = case when v_kind = any (kinds) then kinds else kinds || v_kind end');
 
@@ -130,7 +156,7 @@ select pg_temp.patch_fn('app.supply_counts()'::regprocedure, '''by_region'',', '
 do $$
 declare f regprocedure;
 begin
-  foreach f in array array['app.supply_photos_ok(text[])', 'app.supply_site_shown(app.supply_item,app.supply_business)', 'app.supply_photo_from(app.supply_item)', 'app.supply_feed_photos(uuid)', 'app.supply_photos_stop(uuid)',
+  foreach f in array array['app.supply_photos_ok(text[])', 'app.supply_site_shown(app.supply_item,app.supply_business)', 'app.supply_photo_from(app.supply_item)', 'app.supply_feed_photos(uuid)', 'app.supply_photos_stop(uuid)', 'app.supply_site_joined(uuid,text)',
     'app.supply_site_photos_off(text)', 'app.supply_my_photos_off(text,uuid)', 'app.supply_has_site_photos(app.supply_business)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);

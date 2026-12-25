@@ -207,12 +207,19 @@ select pg_temp.site('sand', pg_temp.shots('sand'));
 -- its own upload comes first; its account can end them too
 create temp table sandy as select app.supply_claim_use(app.supply_claim_ask('sand-boats-dryden', 'boss@sand.example.test', 'claim', 'p1') ->> 'token') ->> 'session' s, (select i.id from app.supply_item i join app.supply_business b on b.id = i.business_id where b.source_id = 'sand' and i.kind = 'boat') id;
 select test.eq('a claimed page keeps them until it adds its own', jsonb_array_length(pg_temp.card('sand-boats-dryden') -> 'photos'), 5);
+update app.supply_business set site_checked_at = null where source_id = 'sand';
+select test.ok('its website is still read, for the photos', app.supply_sites_due('{ON}', 500) @> '[{"website":"https://sand.example.test/","photos":true}]');
+select pg_temp.site('sand', '{"photos":["https://sand.example.test/new.jpg"],"email":"other@sand.example.test","offers":["wifi"]}');
+select test.ok('and nothing else of a claimed page changes', pg_temp.card('sand-boats-dryden') -> 'photos' = '["https://sand.example.test/new.jpg"]' and (select contact_email is distinct from 'other@sand.example.test' and not 'wifi' = any (offers) from app.supply_business where source_id = 'sand'));
+select pg_temp.site('sand', pg_temp.shots('sand'));
 select app.supply_item_save((select s from sandy), jsonb_build_object('business_id', (select id from app.supply_business where source_id = 'sand'), 'kind', 'stay', 'title', 'Cabin on the bay'));
 select test.eq('a new listing of another kind does not take them', app.supply_mine((select s from sandy)) #> '{businesses,0,items}' @? '$[*] ? (@.kind == "stay" && @.site_photos.size() == 0)' and jsonb_array_length(pg_temp.card('sand-boats-dryden') -> 'photos') = 5, true);
 create temp table own as select app.supply_photo_add((select s from sandy), jsonb_build_object('item_id', (select id from sandy), 'key', 'supply/s/1.jpg', 'content_type', 'image/jpeg', 'bytes', 10)) ->> 'id' id;
 select test.ok('its own upload replaces them, with no credit', pg_temp.card('sand-boats-dryden') @> jsonb_build_object('photos', jsonb_build_array('/api/supply-photo/' || (select id from own)), 'photo_from', null) and jsonb_array_length(pg_temp.card('sand-boats-dryden') -> 'photos') = 1);
 select test.eq('the one list knows the same items with a photo as their pages', (select array_agg(id order by id) from app.supply_with_photo() id), (select array_agg(i.id order by i.id) from app.supply_item i where app.supply_photo_urls(i) <> '{}'));
-select app.supply_photo_drop((select s from sandy), (select id::uuid from own)); select app.supply_my_photos_off((select s from sandy), (select id from sandy));
+select app.supply_photo_drop((select s from sandy), (select id::uuid from own));
+select test.eq('and they do not come back when it takes its own off', pg_temp.card('sand-boats-dryden') -> 'photos', '[]'::jsonb);
+update app.supply_business set photos_off = false, site_photos = '{https://sand.example.test/1.jpg}' where source_id = 'sand'; select app.supply_my_photos_off((select s from sandy), (select id from sandy));
 select test.eq('its account turns them off', pg_temp.card('sand-boats-dryden') -> 'photos', '[]'::jsonb);
 select test.throws('nobody else''s account does', format($$select app.supply_my_photos_off('nope', %L)$$, (select id from sandy)), 'Sign in');
 -- the link
@@ -227,6 +234,11 @@ select test.ok('its link still opens the page and says so', app.supply_claim_vie
 update app.supply_business set site_checked_at = null where source_id = 'rock';
 select app.supply_import(jsonb_build_object('release', 'p3', 'rows', jsonb_build_array(pg_temp.biz('port1', 'Port One', '{stay}', 'Dryden') || '{"website":"https://portal.example.test/one"}', pg_temp.biz('port2', 'Port Two', '{stay}', 'Dryden') || '{"website":"https://www.portal.example.test/two"}')));
 select test.eq('a website of several businesses is read one page each', (select string_agg(x ->> 'shared', ' ') from jsonb_array_elements(app.supply_sites_due('{ON}', 500)) x where x ->> 'website' ~ 'portal'), 'true true');
+-- the second business of a website comes in after the first was read
+select app.supply_import(jsonb_build_object('release', 'p3', 'rows', jsonb_build_array(pg_temp.biz('inn1', 'Inn One', '{stay}', 'Dryden') || '{"website":"https://inns.example.test/one"}')));
+select pg_temp.site('inn1', pg_temp.shots('inns') || '{"email":"desk@inns.example.test","emailUrl":"https://inns.example.test/","price":{"cents":9900,"unit":"night","url":"https://inns.example.test/"}}');
+select app.supply_import(jsonb_build_object('release', 'p3', 'rows', jsonb_build_array(pg_temp.biz('inn2', 'Inn Two', '{stay}', 'Dryden') || '{"website":"https://inns.example.test/two"}')));
+select test.ok('what was read from the shared website goes, and it is read again', (select b.site_photos = '{}' and b.email_url is null and b.contact_email is null and b.site_reader = 0 and i.price_cents is null from app.supply_business b join app.supply_item i on i.business_id = b.id where b.source_id = 'inn1'));
 select test.ok('the reader is told not to look at its photos', app.supply_sites_due('{ON}', 500) @> '[{"website":"https://rock.example.test/","photos":false,"shared":false}]');
 select pg_temp.site('rock', pg_temp.shots('rock')); select app.supply_import(jsonb_build_object('release', 'p2', 'rows', jsonb_build_array(pg_temp.biz('rock', 'Rock Boats', '{boat}', 'Dryden'))));
 select test.ok('a later read and import do not bring them back', (select photos_off and site_photos = '{}' and site_photos_url is null from app.supply_business where source_id = 'rock'));
