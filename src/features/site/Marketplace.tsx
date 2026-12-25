@@ -4,20 +4,22 @@ import { torontoToday } from "@/lib/toronto-day"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { SlidersHorizontal } from "lucide-react"
-import { MARKETS, NO_FILTERS, SORTS, activeCount, amenityOptions, closest, filterCards, filterQuery, type Card, type Filters } from "@/lib/cards"
+import { MARKETS, NO_FILTERS, SORTS, activeCount, amenityOptions, closest, filterCards, filterQuery, type Filters, type ListCard } from "@/lib/cards"
 import { PlaceCard } from "@/features/site/PlaceCard"
 
 const box = "mt-1 block w-full h-11 min-w-0 border border-gray-300 bg-white px-2"
 const label = "block min-w-0 text-xs font-medium text-gray-600"
+const PAGE = 24
 const num = (v: string): number | null => (/^\d{1,6}$/.test(v) ? Number(v) : null)
 
 // The /book marketplace. The filters live in the web address (src/lib/cards.ts), so a search can be shared, reloaded and
 // reached from the home page; the database says which places are taken on the dates (/api/open-dates).
-export function Marketplace({ listings, categories, initial, initialTaken }: { listings: Card[]; categories: Array<{ id: string; label: string }>; initial: Filters; initialTaken: string[] }) {
+export function Marketplace({ listings, categories, initial, initialTaken }: { listings: ListCard[]; categories: Array<{ id: string; label: string }>; initial: Filters; initialTaken: string[] }) {
   const [f, setF] = useState(initial)
   const [taken, setTaken] = useState({ key: `${initial.from}/${initial.to}`, slugs: initialTaken, error: "" })
   const [open, setOpen] = useState(false)
-  const set = (p: Partial<Filters>) => setF((x) => ({ ...x, ...p }))
+  const [more, setMore] = useState(1)
+  const set = (p: Partial<Filters>) => { setF((x) => ({ ...x, ...p })); setMore(1) }
   const tabs = [{ value: "all", label: "All" }, ...categories.filter((c) => listings.some((l) => l.category === c.id)).map((c) => ({ value: c.id, label: c.label }))]
   const am = useMemo(() => amenityOptions(f.type === "all" ? listings : listings.filter((l) => l.category === f.type)), [listings, f.type])
   const today = torontoToday(), dated = !!f.from && f.to > f.from, key = dated ? `${f.from}/${f.to}` : "/"
@@ -37,7 +39,7 @@ export function Marketplace({ listings, categories, initial, initialTaken }: { l
   const hits = useMemo(() => filterCards(listings, f, gone), [listings, f, gone])
   const near = useMemo(() => (hits.length ? [] : closest(listings, f, gone)), [hits.length, listings, f, gone])
   const active = activeCount(f), query = filterQuery({ ...NO_FILTERS, from: dated ? f.from : "", to: dated ? f.to : "", guests: f.guests })
-  const clear = () => setF({ ...NO_FILTERS, sort: f.sort })
+  const clear = () => set({ ...NO_FILTERS, sort: f.sort })
 
   return (
     <>
@@ -70,7 +72,7 @@ export function Marketplace({ listings, categories, initial, initialTaken }: { l
       </div>
       <div className="container mx-auto px-4 sm:px-6 py-8">
         <div className="flex flex-wrap items-center gap-x-4 min-h-11 mb-4">
-          <p role="status" className="font-semibold" data-testid="result-count">{checking ? "Checking the calendars." : `${hits.length} ${hits.length === 1 ? "place" : "places"}${dated ? " open on your dates" : ""}`}</p>
+          <p role="status" className="font-semibold" data-testid="result-count">{checking ? "Checking the calendars." : `${hits.length} ${hits.length === 1 ? "place" : "places"}`}{dated && !checking ? ". Places taken on your dates are left out." : ""}</p>
           {active > 0 && <button type="button" onClick={clear} className="min-h-11 underline text-sm">Clear filters</button>}
           {taken.error && dated && taken.key === key && <p role="alert" className="text-sm text-red-700">{taken.error}</p>}
         </div>
@@ -80,7 +82,8 @@ export function Marketplace({ listings, categories, initial, initialTaken }: { l
             <p className="text-gray-600 mb-6">Change a filter, or <Link href="/contact" className="underline">send us your dates</Link> and we look for a place for you.</p>
             {near.length > 0 && <><h2 className="text-lg font-bold mb-4">The closest matches</h2><div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">{near.map((l) => <PlaceCard key={l.slug} l={l} query={query} level="h3" />)}</div></>}
           </div>
-        ) : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">{hits.map((l) => <PlaceCard key={l.slug} l={l} query={query} />)}</div>}
+        ) : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">{hits.slice(0, more * PAGE).map((l) => <PlaceCard key={l.slug} l={l} query={query} />)}</div>}
+        {hits.length > more * PAGE && <p className="text-center mt-8"><button type="button" onClick={() => setMore(more + 1)} className="min-h-12 px-8 border border-[#0A0A0A] font-medium">Show {Math.min(PAGE, hits.length - more * PAGE)} more</button></p>}
       </div>
     </>
   )

@@ -15,16 +15,16 @@ import { goto, type Nav } from './router';
 type Link = [label: string, href: string];
 const MODE_ICON: Record<Mode, IconName> = { guest: 'home', owner: 'building', staff: 'dashboard', investor: 'chart', partner: 'partner' };
 const MINE: Partial<Record<Mode, Link[]>> = {
-  guest: [['Your profile', '/account/profile'], ['Your rewards', '/account/rewards'], ['How we keep you posted', '/account/notifications']],
+  guest: [['Your profile', '/account/profile'], ['Your listings', '/account/listings'], ['Your rewards', '/account/rewards'], ['How we keep you posted', '/account/notifications']],
   owner: [['Documents', '/owner/documents'], ['Updates', '/owner/updates'], ['Your profile', '/owner/profile'], ['Add a property', '/owner/properties/new'], ['How we keep you posted', '/account/notifications']]
 };
 /** The site's menus and footer (src/features/site/menu.ts, footer.tsx), in groups of at most seven. */
 export const SITE_MENUS: Array<{ title: string; icon: IconName; links: Link[] }> = [
   { title: 'Places and extras', icon: 'search', links: [['Stays by type and size', '/stays'], ['Rentals by place', '/rentals'], ['Boats and jet skis', '/boats'], ['Car rentals', '/cars'], ['Cars for rent now', '/cars-for-rent'], ['Chauffeur service', '/chauffeur'], ['Tickets', '/tickets']] },
-  { title: 'Find what fits', icon: 'pin', links: [['By place', '/in'], ['By occasion', '/for'], ['Compare', '/compare'], ['Cars by make and model', '/car-models'], ['Cars, boats and more with your stay', '/services']] },
-  { title: 'For owners and partners', icon: 'building', links: [['For owners', '/owners'], ['List your property', '/list-your-property'], ['List a boat or car too', '/host'], ['How we manage it', '/manage'], ['Owner guide', '/owners/guide'], ['Referral partners', '/partners'], ['Partner guide', '/partners/guide']] },
+  { title: 'Find what fits', icon: 'pin', links: [['Local businesses', '/find'], ['By place', '/in'], ['By occasion', '/for'], ['Compare', '/compare'], ['Cars by make and model', '/car-models'], ['Cars, boats and more with your stay', '/services']] },
+  { title: 'For owners and partners', icon: 'building', links: [['For owners', '/owners'], ['List your property', '/list-your-property'], ['List a boat or car too', '/host'], ['How we manage it', '/manage'], ['Owner guide', '/owners/guide'], ['Referral partners', '/partners'], ['Post a listing', '/post-a-listing']] },
   { title: 'Help and guides', icon: 'book', links: [['How it works', '/how-it-works'], ['Questions and answers', '/faq'], ['Guest guide', '/guide'], ['Guides', '/guides'], ['BOOOK Rewards', '/rewards'], ['Cancellations', '/cancellation-policy'], ['Contact', '/contact']] },
-  { title: 'About BOOOK', icon: 'file', links: [['About', '/about'], ['Careers', '/careers'], ['Notes', '/notes'], ['Terms', '/terms'], ['Privacy', '/privacy']] }
+  { title: 'About BOOOK', icon: 'file', links: [['About', '/about'], ['Careers', '/careers'], ['Partner guide', '/partners/guide'], ['Notes', '/notes'], ['Terms', '/terms'], ['Privacy', '/privacy']] }
 ];
 
 /** A heading that opens its links in place, so the screen starts with a few choices. */

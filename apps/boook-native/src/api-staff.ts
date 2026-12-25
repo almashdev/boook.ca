@@ -1,3 +1,4 @@
+import type { UploadKind } from './screens/Staff/logic';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
@@ -30,7 +31,7 @@ export const staffApi = {
   screen: (path: string) => client.get<Doc>(`/staff/screen${query({ path })}`),
   act: (d: string, p: Record<string, Val>) => client.post<ActResult>('/staff/act', { do: d, p }) as Promise<Answer<ActResult> & StepUp>,
   /** Photos from the camera or library, as multipart, with the bearer session (the site's own routes read a cookie). */
-  async upload(kind: 'turnover' | 'checkin' | 'listing', id: string, files: Array<{ uri: string; name: string; type: string }>, damage = false): Promise<Answer<{ added: number }>> {
+  async upload(kind: UploadKind, id: string, files: Array<{ uri: string; name: string; type: string }>, damage = false): Promise<Answer<{ added: number }>> {
     const token = await getStaffToken();
     const f = new FormData();
     f.append('id', id); if (damage) f.append('kind', 'damage_photo');
@@ -41,7 +42,7 @@ export const staffApi = {
     } catch { return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' }; }
   },
   /** A stored file as an image source: the bearer session travels in the header. */
-  async fileSource(id: string, base: 'files' | 'photos' | 'evidence'): Promise<{ uri: string; headers?: Record<string, string> }> {
+  async fileSource(id: string, base: string): Promise<{ uri: string; headers?: Record<string, string> }> {
     const token = await getStaffToken();
     return { uri: `${BASE}/staff/file/${id}${base === 'photos' ? `${id.includes('?') ? '&' : '?'}of=photo` : ''}`, headers: { authorization: `Bearer ${token ?? ''}`, 'x-boook-build': String(BUILD) } };
   }

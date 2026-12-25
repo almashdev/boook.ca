@@ -1,4 +1,4 @@
--- 0101 The site chat answers the common questions at once. The server works the answer out from the settings and the
+-- 0143 The site chat answers the common questions at once. The server works the answer out from the settings and the
 -- listing (src/features/site/chat-answers.ts, fixed words, no model) and passes it as p.auto; the database stores it as a
 -- system message and leaves the thread open without an alert. Any other question waits for a person exactly as before, and
 -- so does every message after a person has joined, and every message sent while an earlier one still waits for a person.
@@ -19,4 +19,4 @@ select pg_temp.patch_fn('app.visitor_chat_send(text,text,jsonb)'::regprocedure, 
     return app.visitor_chat_read(p_key);
   end if;
   perform app.alert_raise('chat_waiting'$n$);
-update app.schema_marker set version = 101, applied_at = now();
+update app.schema_marker set version = 143, applied_at = now();

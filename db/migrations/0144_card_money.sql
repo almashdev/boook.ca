@@ -1,4 +1,4 @@
--- 0102 Card money follows the processor that took it. Cards moved to Airwallex (0067), but the deposit hold and the refund
+-- 0144 Card money follows the processor that took it. Cards moved to Airwallex (0067), but the deposit hold and the refund
 -- still asked for provider 'stripe': a stay paid by card never got its deposit hold, and a refund was marked sent without
 -- being sent. Every real processor is now one rule (app.card_provider). A stay where no hold can be placed gives staff one
 -- To do before check-in; a hold that lapses is placed again while the guest is still in; a balance left open is reminded.
@@ -223,4 +223,4 @@ select app.todo_open('refund', 'Check that a refund of ' || app.money(y.amount_c
 revoke all on function app.refunds_open(), app.card_provider(text), app.deposits_no_card(), app.refund_source(uuid,integer), app.refund_failed(text), app.booking_balance_cents(uuid), app.balance_reminders(), app.balance_todo_close(), app.balance_todo_cancel() from public, anon, authenticated;
 grant execute on function app.refunds_open(), app.card_provider(text), app.deposits_no_card(), app.refund_source(uuid,integer), app.refund_failed(text), app.booking_balance_cents(uuid), app.balance_reminders() to service_role;
 
-update app.schema_marker set version = 102, applied_at = now();
+update app.schema_marker set version = 144, applied_at = now();

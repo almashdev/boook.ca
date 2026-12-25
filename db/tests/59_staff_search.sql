@@ -1,4 +1,4 @@
--- 0098: the staff search, the occupancy strip and the crew's own pages.
+-- 0140: the staff search, the occupancy strip and the crew's own pages.
 select test.suite('staff search');
 create function pg_temp.d(n integer) returns date language sql as $$ select (now() at time zone 'America/Toronto')::date + n $$;
 create function pg_temp.find(who text, q text) returns jsonb language sql as $$ select app.door(test.id('staff:' || who), 'aal2', 'staff_read', 'search', jsonb_build_object('q', q)) $$;

@@ -7,7 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import { ThemeProvider } from '@almash/kit/native-app/theme';
 import { Boundary, Button, H1, P, Screen, Skeleton, success, useTheme } from './src/ui';
-import { api, setToken, unlock } from './src/session';
+import { api, goNext, onSignIn, setToken, takeNext, unlock } from './src/session';
 import { isOffline, onOffline } from './src/net';
 import { onAlertTap, refreshAlerts } from './src/push';
 import { ContentHome, ContentPage } from './src/nav/content';
@@ -55,11 +55,14 @@ function SignInLinks() {
       const r = guest ? await api.link(url) : await account.investorLink(url);
       if (!r.ok) { Alert.alert('Sign-in link', r.error); return; }
       await (guest ? setToken(r.data.token) : setInvestorToken(r.data.token));
+      if (guest) { const next = Linking.parse(url).queryParams?.next; goNext(typeof next === 'string' ? next : null); }
       success(); await latest.current.refresh(investor ? 'investor' : undefined); nav.navigate('Tabs');
+      const to = takeNext(); if (to) goto(nav, to); // the page that asked for the sign-in
     }
     Linking.getInitialURL().then(use).catch(() => {});
     const s = Linking.addEventListener('url', ({ url }) => { use(url); });
-    return () => s.remove();
+    onSignIn(() => { latest.current.refresh(); }); // signed in by the claim link of a business
+    return () => { s.remove(); onSignIn(null); };
   }, []);
   useEffect(() => { if (!p.signedIn) return; refreshAlerts().catch(() => {}); return onAlertTap((url) => goto(nav, url)); }, [p.signedIn]);
   return null;

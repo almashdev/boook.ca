@@ -11,6 +11,15 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 | Code | Goes to | Category | Moment | Wired in code |
 | --- | --- | --- | --- | --- |
+| `supply_invite` | business | marketing | Invitation to claim the free page of a business found in open map data (off until an Admin turns it on; one per address, daily cap, own sending address) | yes |
+| `supply_ask_open` | business | marketing | A visitor asks a business with no account yet for dates (only when emails to businesses are on) | yes |
+| `supply_ask` | business | transactional | A visitor asks a business with an account for dates | yes |
+| `supply_booked` | business | transactional | The business said yes to a request | yes |
+| `supply_claim_link` | business | transactional | The business asks for the link to its page, or staff send it | yes |
+| `supply_listing_decided` | business | transactional | Staff publish a posted listing or say what to change | yes |
+| `supply_request_received` | customer | transactional | A visitor asks a local business for dates | yes |
+| `supply_request_accepted` | customer | transactional | A business said yes to the visitor's request | yes |
+| `supply_request_none` | customer | transactional | No business could take the visitor's dates | yes |
 | `stay_request_received` | guest | transactional | A stay request is sent on a listing page | yes |
 | `stay_request_needs_info` | guest | transactional | Staff ask the guest for more information | yes |
 | `stay_request_confirmed` | guest | transactional | Staff confirm the dates | yes |
@@ -105,7 +114,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `balance_overdue` | guest | transactional | A stay still has money left to pay after the reminder hours: a part payment, a change or added nights | yes |
 | `owner_fix_details` | owner | transactional | Staff send the owner the details to fix on their account (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `guest_fix_details` | guest | transactional | Staff send the guest the details to fix before their stay (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
-| `dates_open` | customer | transactional | Nights a visitor asked to be told about are free again: one email, one-click stop; a signed-in guest also gets the update in the account ("Rewards and news" choice) | yes (db/migrations/0100_saved_places_dates_open.sql, tick job dates-open) |
+| `dates_open` | customer | transactional | Nights a visitor asked to be told about are free again: one email, one-click stop; a signed-in guest also gets the update in the account ("Rewards and news" choice) | yes (db/migrations/0142_saved_places_dates_open.sql, tick job dates-open) |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
@@ -113,8 +122,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 ## Gaps against the CarmaCars standard
 
 - n/a: account_security_notice and password reset: guests have no password, they sign in by emailed link (src/server/guest.ts:7).
-- `balance_overdue`: reminders on the hours in the setting `balance_reminders`, then one staff To do; stops when paid or cancelled (db/migrations/0102_card_money.sql).
-- `stay_ask` (staff alert): a guest asks to change their stay (db/migrations/0103_stay_asks.sql).
+- `balance_overdue`: reminders on the hours in the setting `balance_reminders`, then one staff To do; stops when paid or cancelled (db/migrations/0144_card_money.sql).
+- `stay_ask` (staff alert): a guest asks to change their stay (db/migrations/0145_stay_asks.sql).
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.

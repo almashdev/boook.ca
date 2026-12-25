@@ -1,4 +1,4 @@
--- Rows as production has them before 0102: made by the functions of 0101, then set to the state a stay reaches in time.
+-- Rows as production has them before 0140: made by the functions of that day, then set to the state a stay reaches in time.
 insert into app.staff (id, name, email, role) values (gen_random_uuid(), 'Up Fin', 'up.fin@example.test', 'finance'), (gen_random_uuid(), 'Up Gus', 'up.gus@example.test', 'guest_support');
 insert into app.listing (slug, category, title, location_label, city_id, price_cents, price_unit, property_type, max_guests, deposit_cents)
   select 'up-' || n, 'property', 'Upgrade ' || n, 'Downtown', 'toronto', 10000, 'night', 'condo', 2, 50000 from generate_series(1, 60) n;

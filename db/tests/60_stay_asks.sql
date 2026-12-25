@@ -1,4 +1,4 @@
--- 0103: a guest asks to stay longer, come in earlier or leave later. Nights are checked, priced by the one quote function,
+-- 0145: a guest asks to stay longer, come in earlier or leave later. Nights are checked, priced by the one quote function,
 -- answered by staff, and added only by the guest's own yes; the added price becomes a balance to pay, never a charge.
 set timezone to 'America/Toronto';
 select test.suite('stay asks');

@@ -1,4 +1,4 @@
--- 0104: the agreement and the notices say a time the way people read it.
+-- 0146: the agreement and the notices say a time the way people read it.
 select test.suite('agreement times');
 select test.eq('afternoon', app.clock_words('16:00'), '4:00 p.m.');
 select test.eq('morning', app.clock_words('11:30'), '11:30 a.m.');

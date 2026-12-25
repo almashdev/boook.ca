@@ -1,4 +1,4 @@
--- 0100: one rule for taken nights, the next open dates, saved places on an account, and the "tell me when these dates open" alerts.
+-- 0142: one rule for taken nights, the next open dates, saved places on an account, and the "tell me when these dates open" alerts.
 select test.suite('saved places and open dates');
 create function pg_temp.d(n integer) returns date language sql as $$ select current_date + n $$;
 create function pg_temp.w(l text, a integer, b integer, e text) returns jsonb language sql as $$ select jsonb_build_object('listing', l, 'check_in', pg_temp.d(a), 'check_out', pg_temp.d(b), 'email', e) $$;

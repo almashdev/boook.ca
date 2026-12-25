@@ -13,7 +13,7 @@ function Fields({ i }: { i?: Item }) {
     <label className="text-sm">Low level<input name="low_at" type="number" inputMode="numeric" min="0" max="99999" step="1" required defaultValue={i?.low_at} className={input} /></label>
     <label className="text-sm col-span-2">Where to buy (optional)<input name="buy_note" maxLength={300} defaultValue={i?.buy_note ?? ''} className={input} /></label></>);
 }
-// Supplies (0107): what each place and the store room hold. At or under its low level an item opens one reorder To do for Operations.
+// Supplies (0149): what each place and the store room hold. At or under its low level an item opens one reorder To do for Operations.
 export default async function SuppliesPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff(back);
   if (!['admin', 'operations', 'guest_support', 'crew'].includes(staff.role)) redirect('/staff');

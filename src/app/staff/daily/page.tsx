@@ -8,7 +8,7 @@ import { door, requireStaff } from '@/server/session';
 // the email's lines carry 24 hour times and calendar dates
 const plain = (t: string) => datesInWords(t).replace(/\b([01]\d|2[0-3]):[0-5]\d\b/g, (c) => clock12(c));
 type Data = { parts: Array<{ title: string; url: string; count: number; items: Array<[string, string]> }>; email_on: boolean; hour: number; all_on: boolean };
-// The daily summary (0106) on a page: the same parts, by role, as the morning email, always up to date.
+// The daily summary (0148) on a page: the same parts, by role, as the morning email, always up to date.
 export default async function MyDayPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/daily');
   const [sp, d] = await Promise.all([searchParams, door<Data>(staff, 'staff_read', 'my_day')]);

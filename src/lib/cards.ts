@@ -6,10 +6,12 @@ import { amenity } from './amenities.ts';
 
 export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number;
   images: string[]; available: boolean; is_sample: boolean; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[]; min_nights?: number }
+/** A card of the list on /book. With `url` it opens there: a car on CarmaCars.ca, or a local business's own page. */
+export interface ListCard extends Omit<Card, 'price_cents'> { price_cents: number | null; url?: string; cta?: string }
 export const toCard = (l: Card): Card => ({ slug: l.slug, category: l.category, title: l.title, location: l.location, market: l.market, description: l.description, price_cents: l.price_cents, price_unit: l.price_unit,
   max_guests: l.max_guests, images: l.images.slice(0, 1), available: l.available, is_sample: l.is_sample, bedrooms: l.bedrooms, beds: l.beds, baths: l.baths, amenities: l.amenities, min_nights: l.min_nights });
 
-export const CATEGORY_LABELS: Record<string, string> = { property: 'Property', vehicle: 'Vehicle', boat: 'Boat', club: 'Club & Lounge', event: 'Event' };
+export const CATEGORY_LABELS: Record<string, string> = { property: 'Property', vehicle: 'Vehicle', boat: 'Boat', club: 'Club & Lounge', event: 'Event', chauffeur: 'Chauffeur' };
 export const MARKETS = [{ value: 'all', label: 'Anywhere' }, { value: 'Toronto', label: 'Toronto' }, { value: 'GTA', label: 'GTA' }, { value: 'USA', label: 'USA' }];
 export const SORTS = [{ value: 'best', label: 'Our order' }, { value: 'low', label: 'Price, low to high' }, { value: 'high', label: 'Price, high to low' }, { value: 'guests', label: 'Most guests' }];
 
@@ -35,23 +37,23 @@ export function filterQuery(f: Filters): string {
 }
 export const activeCount = (f: Filters): number => [f.type !== 'all', f.city !== 'all', !!f.from && !!f.to, f.guests > 1, f.min !== null || f.max !== null, f.beds > 0].filter(Boolean).length + f.am.length;
 
-const tests = (f: Filters, taken: ReadonlySet<string>): Array<(l: Card) => boolean> => [
+const tests = (f: Filters, taken: ReadonlySet<string>): Array<(l: ListCard) => boolean> => [
   (l) => f.type === 'all' || l.category === f.type, (l) => f.city === 'all' || l.market === f.city, (l) => f.guests <= 1 || l.max_guests >= f.guests,
-  (l) => f.min === null || l.price_cents >= f.min * 100, (l) => f.max === null || l.price_cents <= f.max * 100, (l) => f.beds === 0 || (l.bedrooms ?? 0) >= f.beds,
-  (l) => !taken.has(l.slug), ...f.am.map((a) => (l: Card) => l.amenities.some((x) => amenity(x).label === amenity(a).label))
+  (l) => f.min === null || (l.price_cents !== null && l.price_cents >= f.min * 100), (l) => f.max === null || (l.price_cents !== null && l.price_cents <= f.max * 100), (l) => f.beds === 0 || (l.bedrooms ?? 0) >= f.beds,
+  (l) => !taken.has(l.slug), ...f.am.map((a) => (l: ListCard) => l.amenities.some((x) => amenity(x).label === amenity(a).label))
 ];
-export function filterCards(all: Card[], f: Filters, taken: ReadonlySet<string> = new Set()): Card[] {
+export function filterCards<T extends ListCard>(all: T[], f: Filters, taken: ReadonlySet<string> = new Set()): T[] {
   const t = tests(f, taken), hits = all.filter((l) => t.every((ok) => ok(l)));
-  const by: Record<string, (a: Card, b: Card) => number> = { low: (a, b) => a.price_cents - b.price_cents, high: (a, b) => b.price_cents - a.price_cents, guests: (a, b) => b.max_guests - a.max_guests };
+  const by: Record<string, (a: ListCard, b: ListCard) => number> = { low: (a, b) => (a.price_cents ?? 1e9) - (b.price_cents ?? 1e9), high: (a, b) => (b.price_cents ?? -1) - (a.price_cents ?? -1), guests: (a, b) => b.max_guests - a.max_guests };
   return by[f.sort] ? [...hits].sort(by[f.sort]) : hits;
 }
 /** With no match: the places that miss the fewest of the filters (never a different category, nor one taken on the dates). */
-export function closest(all: Card[], f: Filters, taken: ReadonlySet<string> = new Set(), n = 3): Card[] {
+export function closest<T extends ListCard>(all: T[], f: Filters, taken: ReadonlySet<string> = new Set(), n = 3): T[] {
   const t = tests(f, taken);
   return all.filter((l) => (f.type === 'all' || l.category === f.type) && !taken.has(l.slug)).map((l, i) => ({ l, i, miss: t.filter((ok) => !ok(l)).length })).sort((a, b) => a.miss - b.miss || a.i - b.i).slice(0, n).map((x) => x.l);
 }
 /** Amenities to offer as filters: the ones on at least one place, most common first. */
-export function amenityOptions(all: Card[], n = 8): string[] {
+export function amenityOptions(all: ListCard[], n = 8): string[] {
   const c = new Map<string, number>();
   for (const l of all) for (const a of new Set(l.amenities.map((x) => amenity(x).label))) c.set(a, (c.get(a) ?? 0) + 1);
   return [...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([a]) => a);

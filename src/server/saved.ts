@@ -4,7 +4,7 @@ import { cleanSlugs, toCard, type Card } from '@/lib/cards';
 import { queueMail, stopDatesUrl } from './mail';
 import { catalogue } from './public';
 
-// Saved places and the "tell me when these dates open" alerts (migration 0100).
+// Saved places and the "tell me when these dates open" alerts (migration 0142).
 /** Cards for the saved slugs, in that order. A place that is no longer listed is left out. */
 export async function savedCards(slugs: string[]): Promise<Card[]> {
   if (!slugs.length) return [];

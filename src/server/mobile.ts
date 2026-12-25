@@ -14,12 +14,13 @@ import { HANDLERS as ACCOUNT } from './mobile/account';
 import { HANDLERS as STAFF } from './mobile/staff';
 import { HANDLERS as ADMIN } from './mobile/admin';
 import { HANDLERS as ATTEST } from './mobile/attest';
+import { HANDLERS as LISTINGS } from './mobile/listings';
 import { makeDispatch } from './mobile/dispatch';
 import { requireMobileAdmin } from './mobile/admin';
 import { json, fail, body, S, type Handler, type Me } from './mobile/kit';
 import { ownerTodo, type OwnerTodoIn } from '@/lib/owner-todo';
 const HANDLERS: Record<string, Handler> = {
-  ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST,
+  ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST, ...LISTINGS,
   'GET /meta': async () => json({ ok: true, data: { version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: origin(), help: `${origin()}/faq`, privacy: `${origin()}/privacy`, terms: `${origin()}/terms`, delete_account: `${origin()}/account` } }),
   // a fault in the app joins the site's own error list (Site health, self-healing), one To do per error
   'POST /client-error': async ({ req }) => {

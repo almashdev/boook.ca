@@ -5,7 +5,7 @@ import { RecordSearch } from '@/features/staff/RecordSearch';
 import { isKind, kindsFor, type Records } from '@/lib/records';
 import { door, requireStaff } from '@/server/session';
 
-// Stays, payments and guests (0106): search by words, status and dates, and take the list as a file. The words are sent in a form post,
+// Stays, payments and guests (0148): search by words, status and dates, and take the list as a file. The words are sent in a form post,
 // never in the address.
 export default async function RecordsPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
   const staff = await requireStaff('/staff/records');

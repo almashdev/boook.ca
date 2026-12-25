@@ -1,0 +1,11 @@
+import type { MobileRoute } from '../contract.ts';
+
+// Native API routes for local businesses and people's own listings (REQ-119, REQ-094): each screen arrives as a document the
+// app draws. The pages of a person's own listings ask for a sign-in in the handler; the three public forms go through /forms/:id.
+export const ROUTES: readonly MobileRoute[] = [
+  { method: 'GET', path: '/listings/screen', auth: 'public', perMinute: 120, what: 'A business page, posting a listing, a claim link, or my own listings, as a screen document' },
+  { method: 'POST', path: '/listings/claim', auth: 'public', perMinute: 10, what: 'The emailed claim link: open my account, or take the page off the site' },
+  { method: 'POST', path: '/listings/act', auth: 'guest', perMinute: 30, what: 'Save, hide or remove my listing, block days, answer a request' },
+  { method: 'POST', path: '/listings/upload', auth: 'guest', perMinute: 10, what: 'Photos of my listing' },
+  { method: 'GET', path: '/listings/photo/:id', auth: 'public', perMinute: 240, what: 'A listing photo; before the listing is live only for its owner' }
+];

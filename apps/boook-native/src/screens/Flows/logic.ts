@@ -1,5 +1,5 @@
 // Screen logic of the flows slice: pure functions with the site's own words (no React Native import, so node --test runs them).
-import type { Card, GridPage, Listing, PriceUnit, Review, Rewards } from '../../api-flows.ts';
+import type { Card, ListCard, GridPage, Listing, PriceUnit, Review, Rewards } from '../../api-flows.ts';
 
 export const dollars = (cents: number, exact = false): string => { const d = exact || cents % 100 !== 0 ? 2 : 0; return `$${(cents / 100).toLocaleString('en-CA', { maximumFractionDigits: d, minimumFractionDigits: d })}`; };
 export const signed = (cents: number): string => (cents < 0 ? `-${dollars(-cents, true)}` : dollars(cents, true));
@@ -54,7 +54,7 @@ export const HEARD = ['Google or another search', 'A friend or family', 'Instagr
 export const CONTACT_ROLES: Array<[string, string]> = [['Property Owner', 'property_owner'], ['Vehicle Owner', 'vehicle_owner'], ['Investor', 'investor'], ['Guest', 'guest'], ['Traveler', 'guest']];
 export const OWNER_FIELDS: Array<[string, string]> = [['city', 'City of the property'], ['properties', 'How many properties'], ['listed', 'Listed anywhere now? (Airbnb, VRBO, none)']];
 export const CITIES = [{ value: 'all', label: 'All Cities' }, { value: 'Toronto', label: 'Toronto' }, { value: 'GTA', label: 'GTA' }, { value: 'USA', label: 'USA' }];
-export const CATEGORY: Record<string, string> = { property: 'Property', vehicle: 'Vehicle', boat: 'Boat', club: 'Club & Lounge', event: 'Event' };
+export const CATEGORY: Record<string, string> = { property: 'Property', vehicle: 'Vehicle', boat: 'Boat', club: 'Club & Lounge', event: 'Event', chauffeur: 'Chauffeur' };
 
 /** The marketplace filters, the same as the site's (src/lib/cards.ts). Prices are in dollars; amenities arrive by name. */
 export interface Filters { tab: string; city: string; guests: number; min: number | null; max: number | null; beds: number; am: string[]; sort: string }
@@ -62,22 +62,22 @@ export const NO_FILTERS: Filters = { tab: 'all', city: 'all', guests: 1, min: nu
 export const SORTS = [{ value: 'best', label: 'Our order' }, { value: 'low', label: 'Price, low to high' }, { value: 'high', label: 'Price, high to low' }, { value: 'guests', label: 'Most guests' }];
 export const activeFilters = (f: Filters): number => [f.min !== null || f.max !== null, f.beds > 0, f.sort !== 'best'].filter(Boolean).length + f.am.length;
 const NONE: ReadonlySet<string> = new Set();
-const tests = (f: Filters, taken: ReadonlySet<string>): Array<(l: Card) => boolean> => [
-  (l) => f.tab === 'all' || l.category === f.tab, (l) => f.city === 'all' || l.market === f.city, (l) => f.guests <= 1 || l.max_guests >= f.guests, (l) => f.min === null || l.price_cents >= f.min * 100,
-  (l) => f.max === null || l.price_cents <= f.max * 100, (l) => f.beds === 0 || (l.bedrooms ?? 0) >= f.beds, (l) => !taken.has(l.slug), ...f.am.map((a) => (l: Card) => l.amenities.includes(a))
+const tests = (f: Filters, taken: ReadonlySet<string>): Array<(l: ListCard) => boolean> => [
+  (l) => f.tab === 'all' || l.category === f.tab, (l) => f.city === 'all' || l.market === f.city, (l) => f.guests <= 1 || l.max_guests >= f.guests, (l) => f.min === null || (l.price_cents !== null && l.price_cents >= f.min * 100),
+  (l) => f.max === null || (l.price_cents !== null && l.price_cents <= f.max * 100), (l) => f.beds === 0 || (l.bedrooms ?? 0) >= f.beds, (l) => !taken.has(l.slug), ...f.am.map((a) => (l: ListCard) => l.amenities.includes(a))
 ];
-export function filterListings(all: Card[], f: Filters, taken: ReadonlySet<string> = NONE): Card[] {
+export function filterListings<T extends ListCard>(all: T[], f: Filters, taken: ReadonlySet<string> = NONE): T[] {
   const t = tests(f, taken), hits = all.filter((l) => t.every((ok) => ok(l)));
-  const by: Record<string, (a: Card, b: Card) => number> = { low: (a, b) => a.price_cents - b.price_cents, high: (a, b) => b.price_cents - a.price_cents, guests: (a, b) => b.max_guests - a.max_guests };
+  const by: Record<string, (a: ListCard, b: ListCard) => number> = { low: (a, b) => (a.price_cents ?? 1e9) - (b.price_cents ?? 1e9), high: (a, b) => (b.price_cents ?? -1) - (a.price_cents ?? -1), guests: (a, b) => b.max_guests - a.max_guests };
   return by[f.sort] ? [...hits].sort(by[f.sort]) : hits;
 }
 /** With no match: the places that miss the fewest filters (same category, free on the dates). */
-export function closest(all: Card[], f: Filters, taken: ReadonlySet<string> = NONE, n = 3): Card[] {
+export function closest<T extends ListCard>(all: T[], f: Filters, taken: ReadonlySet<string> = NONE, n = 3): T[] {
   const t = tests(f, taken);
   return all.filter((l) => (f.tab === 'all' || l.category === f.tab) && !taken.has(l.slug)).map((l, i) => ({ l, i, miss: t.filter((ok) => !ok(l)).length })).sort((a, b) => a.miss - b.miss || a.i - b.i).slice(0, n).map((x) => x.l);
 }
 /** Amenities to offer as filters: most common first. */
-export function amenityOptions(all: Card[], n = 8): string[] {
+export function amenityOptions(all: ListCard[], n = 8): string[] {
   const m = new Map<string, number>();
   for (const l of all) for (const a of new Set(l.amenities)) m.set(a, (m.get(a) ?? 0) + 1);
   return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([a]) => a);
@@ -110,7 +110,7 @@ export function savedList(v: unknown): string[] {
   }
   return out;
 }
-export function tabsOf(all: Card[], categories: Array<{ id: string; label: string }>): Array<{ value: string; label: string }> {
+export function tabsOf(all: Array<Pick<Card, 'category'>>, categories: Array<{ id: string; label: string }>): Array<{ value: string; label: string }> {
   return [{ value: 'all', label: 'All' }, ...categories.filter((c) => all.some((l) => l.category === c.id)).map((c) => ({ value: c.id, label: c.label }))];
 }
 

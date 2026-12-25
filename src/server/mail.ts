@@ -9,12 +9,13 @@ import { settings } from './public';
 // Every email is rendered in BOOOK's own theme (emails/) and queued in the database outbox; the minute tick sends:
 // Amazon SES only. Nothing is sent from a request. The template code travels with the row, so a staff
 // email to an Admin passes the Admin's gate (0057: at once, the 07:00 daily email, or off).
-/** `once`: a key for the moment ("offer:<id>:sent"); the same moment is mailed one time however often it is queued. */
-export async function queueMail<K extends Code>(to: string, code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], once?: string): Promise<void> {
+/** `once`: a key for the moment ("offer:<id>:sent"); the same moment is mailed one time however often it is queued.
+ *  `unsubscribe`: the person's one-click link, on every marketing email. */
+export async function queueMail<K extends Code>(to: string, code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], once?: string, unsubscribe: string | null = null): Promise<void> {
   const s = await settings();
-  const m = render(code, data, { origin: origin(), contactEmail: s.contact_email, replyPromise: s.reply_promise, unsubscribeUrl: null });
-  if (once) await rpc('outbox_queue_once', { p_key: `${code}:${once}:${to.toLowerCase()}`, p_to: to, p_subject: m.subject, p_html: m.html, p_text: m.text, p_category: m.category, p_template: code });
-  else await rpc('outbox_queue', { p_to: to, p_subject: m.subject, p_html: m.html, p_text: m.text, p_category: m.category, p_template: code });
+  const m = render(code, data, { origin: origin(), contactEmail: s.contact_email, replyPromise: s.reply_promise, unsubscribeUrl: unsubscribe });
+  if (once) await rpc('outbox_queue_once', { p_key: `${code}:${once}:${to.toLowerCase()}`, p_to: to, p_subject: m.subject, p_html: m.html, p_text: m.text, p_category: m.category, p_unsubscribe_url: unsubscribe, p_template: code });
+  else await rpc('outbox_queue', { p_to: to, p_subject: m.subject, p_html: m.html, p_text: m.text, p_category: m.category, p_unsubscribe_url: unsubscribe, p_template: code });
 }
 
 /** One click in a date alert email stops them all (app.date_watch_stop). */
@@ -27,18 +28,23 @@ export function unsubscribeValid(email: string, token: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-interface Due { rows: OutboxRow[]; suppressed: string[]; unsubscribed: string[]; ses_today: number; resend_today: number; ses_cap: number; resend_cap: number; quiet: { from: number; until: number } }
+// Emails to businesses that have no account yet leave from their own address on its own subdomain (REQ-119).
+const LISTING_MAIL: ReadonlySet<string | null | undefined> = new Set<Code>(['supply_invite', 'supply_ask_open']);
+interface Due { rows: Array<OutboxRow & { template?: string | null }>; suppressed: string[]; unsubscribed: string[]; ses_today: number; resend_today: number; ses_cap: number; resend_cap: number; quiet: { from: number; until: number } }
 export async function sendOutbox(): Promise<{ due: number; sent: number }> {
   const due = await rpc<Due>('outbox_due', { p_limit: 50 });
   if (!due.rows.length) return { due: 0, sent: 0 };
   const ses = sesConfig(env);
   const senders: Senders = ses ? { ses: sesSender(ses) } : {};
   const s = await settings();
-  const outcomes = await runOutbox(due.rows, env('EMAIL_FROM') ?? `BOOOK <${s.contact_email}>`, senders, {
+  const from = env('EMAIL_FROM') ?? `BOOOK <${s.contact_email}>`, options = {
     now: Date.now(), suppressed: new Set(due.suppressed), unsubscribed: new Set(due.unsubscribed ?? []),
     sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: !!ses,
     quiet: { ...due.quiet, offsetMinutes: -300 }
-  });
+  };
+  const outcomes = await runOutbox(due.rows.filter((r) => !LISTING_MAIL.has(r.template)), from, senders, options);
+  // the first part counts against the day's cap before the second starts
+  outcomes.push(...await runOutbox(due.rows.filter((r) => LISTING_MAIL.has(r.template)), env('EMAIL_FROM_LISTINGS') ?? from, senders, { ...options, sesUsedToday: due.ses_today + outcomes.filter((o) => o.status === 'sent').length }));
   await rpc('outbox_result', { p: outcomes });
   return { due: due.rows.length, sent: outcomes.filter((o) => o.status === 'sent').length };
 }

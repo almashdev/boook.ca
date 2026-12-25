@@ -16,7 +16,7 @@ const UUID = /^[0-9a-f-]{36}$/;
 const itemFields = (i?: J): Field[] => [f('name', 'Item', 'text', { required: true, max: 80, value: i?.name ?? '' }), f('unit', 'Counted in', 'text', { max: 30, value: i?.unit ?? 'pieces' }), ...(i ? [] : [f('count', 'Count now', 'number', { required: true, min: 0 })]),
   f('low_at', 'Low level', 'number', { required: true, min: 0, value: i?.low_at ?? '' }), f('buy_note', 'Where to buy (optional)', 'text', { max: 300, value: i?.buy_note ?? '' })];
 
-// The pricing, my day, crew plan, supplies and search screens (0105 to 0107), with the same words and rules as the site's pages.
+// The pricing, my day, crew plan, supplies and search screens (0147 to 0149), with the same words and rules as the site's pages.
 export const PAGE_E: Record<string, Page> = {
   '/staff/daily': {
     reads: () => [{ key: 'd', name: 'my_day' }],
@@ -44,9 +44,9 @@ export const PAGE_E: Record<string, Page> = {
       const places = [...new Set((d.items as J[]).map((i) => i.place as string))].sort();
       return doc('/staff/supplies', 'Supplies', { lead: 'Count what is left. When an item reaches its low level, Operations get a To do to reorder it.' }, places.length === 0 ? text('No supplies are listed yet.', true) : null,
         ...places.map((p): Block => card(p, list('', (d.items as J[]).filter((i) => i.place === p).map((i) => ({ key: i.id, title: i.name, sub: `${i.count} ${i.unit}, low at ${i.low_at}${i.buy_note ? `. ${i.buy_note}` : ''}${i.counted_at ? `. Counted ${when(i.counted_at)}${i.counted_by ? ` by ${i.counted_by}` : ''}` : ''}`, badges: i.low ? [badge('Reorder', 'warn')] : undefined,
-          acts: [A('supply_count', 'Count', { id: i.id }, { fields: [f('count', `How many ${i.unit} are left`, 'number', { required: true, min: 0, value: i.count })] }),
-            ...(d.may_edit ? [A('supply_save', 'Change', { id: i.id }, { tone: 'quiet', fields: itemFields(i) }), A('supply_remove', 'Remove', { id: i.id }, { tone: 'quiet', confirm: `Remove ${i.name} from the list?` })] : [])] }))))),
-        d.may_edit ? card('Add an item', form([f('listing_id', 'Kept at', 'select', { options: opts(['', 'Store room'], ...d.places.map((p: J): [string, string] => [p.id, p.title])), value: '' }), ...itemFields()], A('supply_save', 'Add'))) : null);
+          acts: [A('stock_count', 'Count', { id: i.id }, { fields: [f('count', `How many ${i.unit} are left`, 'number', { required: true, min: 0, value: i.count })] }),
+            ...(d.may_edit ? [A('stock_save', 'Change', { id: i.id }, { tone: 'quiet', fields: itemFields(i) }), A('stock_remove', 'Remove', { id: i.id }, { tone: 'quiet', confirm: `Remove ${i.name} from the list?` })] : [])] }))))),
+        d.may_edit ? card('Add an item', form([f('listing_id', 'Kept at', 'select', { options: opts(['', 'Store room'], ...d.places.map((p: J): [string, string] => [p.id, p.title])), value: '' }), ...itemFields()], A('stock_save', 'Add'))) : null);
     }
   },
   '/staff/pricing': {

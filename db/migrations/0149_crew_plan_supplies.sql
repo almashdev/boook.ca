@@ -1,4 +1,4 @@
--- 0107: planning the turnovers and the cupboard. A plan of the coming days (same-day turnovers marked, how long each place takes
+-- 0149: planning the turnovers and the cupboard. A plan of the coming days (same-day turnovers marked, how long each place takes
 -- worked out from past jobs, each person's load), a stock list per place with a To do when something runs low; and fixes from
 -- the December security pass: crew open Check-ins and My pay (their pages were refused by the door), and see only their files.
 -- Tests: db/tests/62_crew_supplies.sql.
@@ -51,7 +51,7 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ supplies
-create table app.supply_item (
+create table app.stock_item (
   id         uuid primary key default gen_random_uuid(),
   listing_id uuid references app.listing (id) on delete cascade,   -- null: the shared store room
   name       text not null check (length(name) between 2 and 80),
@@ -63,26 +63,26 @@ create table app.supply_item (
   counted_by uuid references app.staff (id) on delete set null,
   created_at timestamptz not null default now()
 );
-create unique index supply_item_once on app.supply_item (coalesce(listing_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(name));
-create index supply_item_listing on app.supply_item (listing_id);
-create index supply_item_counted_by on app.supply_item (counted_by);
-alter table app.supply_item enable row level security;
-revoke all on app.supply_item from public, anon, authenticated;
-grant select on app.supply_item to service_role;
+create unique index stock_item_once on app.stock_item (coalesce(listing_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(name));
+create index stock_item_listing on app.stock_item (listing_id);
+create index stock_item_counted_by on app.stock_item (counted_by);
+alter table app.stock_item enable row level security;
+revoke all on app.stock_item from public, anon, authenticated;
+grant select on app.stock_item to service_role;
 
-create function app.supply_place(i app.supply_item) returns text language sql stable set search_path = app, pg_temp as $$ select coalesce((select title from app.listing where id = i.listing_id), 'Store room') $$;
+create function app.stock_place(i app.stock_item) returns text language sql stable set search_path = app, pg_temp as $$ select coalesce((select title from app.listing where id = i.listing_id), 'Store room') $$;
 -- One open To do while an item is at or under its low level; it closes by itself when the count is above it or the item is gone.
-create function app.supply_todo(p_id uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
-declare i app.supply_item; v_open uuid; v_text text;
+create function app.stock_todo(p_id uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
+declare i app.stock_item; v_open uuid; v_text text;
 begin
-  select * into i from app.supply_item where id = p_id;
-  select id into v_open from app.todo where kind = 'supply_low' and ref like 'supply:' || p_id || ':%' and done_at is null limit 1;
+  select * into i from app.stock_item where id = p_id;
+  select id into v_open from app.todo where kind = 'stock_low' and ref like 'supply:' || p_id || ':%' and done_at is null limit 1;
   if i.id is null or i.count > i.low_at then
     update app.todo set done_at = now(), closed_note = case when i.id is null then 'The item was removed' else 'Counted again: ' || i.count || ' ' || i.unit end where id = v_open;
   else
     v_text := i.count || ' ' || i.unit || ' left, the low level is ' || i.low_at || '.' || coalesce(' ' || i.buy_note, '');
     if v_open is not null then update app.todo set detail = v_text where id = v_open;
-    else perform app.todo_open('supply_low', 'Reorder ' || i.name || ': ' || app.supply_place(i), v_text, 'operations', '/staff/supplies', 'supply:' || i.id || ':' || gen_random_uuid(), 2, (now() at time zone 'America/Toronto')::date); end if;
+    else perform app.todo_open('stock_low', 'Reorder ' || i.name || ': ' || app.stock_place(i), v_text, 'operations', '/staff/supplies', 'supply:' || i.id || ':' || gen_random_uuid(), 2, (now() at time zone 'America/Toronto')::date); end if;
   end if;
   perform app.live_bump(array['todos']);
 end $$;
@@ -91,8 +91,8 @@ begin
   perform app.need_role('operations', 'guest_support', 'crew');
   return jsonb_build_object('may_edit', current_setting('app.staff_owner', true) = 'true' or current_setting('app.staff_role', true) in ('admin', 'operations'),
     'places', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'title', l.title) order by l.title), '[]'::jsonb) from app.listing l where l.category = 'property' and not l.is_sample),
-    'items', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'listing_id', i.listing_id, 'place', app.supply_place(i), 'name', i.name, 'unit', i.unit, 'count', i.count, 'low_at', i.low_at, 'buy_note', i.buy_note, 'low', i.count <= i.low_at, 'counted_at', i.counted_at,
-        'counted_by', (select name from app.staff where id = i.counted_by)) order by i.count <= i.low_at desc, app.supply_place(i), lower(i.name)), '[]'::jsonb) from app.supply_item i));
+    'items', (select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'listing_id', i.listing_id, 'place', app.stock_place(i), 'name', i.name, 'unit', i.unit, 'count', i.count, 'low_at', i.low_at, 'buy_note', i.buy_note, 'low', i.count <= i.low_at, 'counted_at', i.counted_at,
+        'counted_by', (select name from app.staff where id = i.counted_by)) order by i.count <= i.low_at desc, app.stock_place(i), lower(i.name)), '[]'::jsonb) from app.stock_item i));
 end $$;
 create function app.d_supply_save(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare v uuid := nullif(p ->> 'id', '')::uuid; v_name text := btrim(coalesce(p ->> 'name', '')); v_unit text := coalesce(nullif(btrim(p ->> 'unit'), ''), 'pieces'); v_place uuid := nullif(p ->> 'listing_id', '')::uuid; v_count integer; v_low integer;
@@ -104,13 +104,13 @@ begin
   v_low := (p ->> 'low_at')::integer; v_count := nullif(p ->> 'count', '')::integer;
   if v_place is not null and not exists (select from app.listing where id = v_place and category = 'property') then raise exception 'Pick a place from the list.'; end if;
   begin
-    if v is null then insert into app.supply_item (listing_id, name, unit, count, low_at, buy_note, counted_at, counted_by) values (v_place, v_name, v_unit, v_count, v_low, left(nullif(btrim(p ->> 'buy_note'), ''), 300), now(), app.me()) returning id into v;
+    if v is null then insert into app.stock_item (listing_id, name, unit, count, low_at, buy_note, counted_at, counted_by) values (v_place, v_name, v_unit, v_count, v_low, left(nullif(btrim(p ->> 'buy_note'), ''), 300), now(), app.me()) returning id into v;
     else
-      update app.supply_item set name = v_name, unit = v_unit, low_at = v_low, buy_note = left(nullif(btrim(p ->> 'buy_note'), ''), 300) where id = v;
+      update app.stock_item set name = v_name, unit = v_unit, low_at = v_low, buy_note = left(nullif(btrim(p ->> 'buy_note'), ''), 300) where id = v;
       if not found then raise exception 'That item is gone. Refresh the page.'; end if;
     end if;
   exception when unique_violation then raise exception 'This place already has %.', v_name; end;
-  perform app.supply_todo(v);
+  perform app.stock_todo(v);
   return jsonb_build_object('id', v);
 end $$;
 create function app.d_supply_count(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
@@ -118,23 +118,23 @@ declare v uuid := nullif(p ->> 'id', '')::uuid;
 begin
   perform app.need_role('operations', 'guest_support', 'crew');
   if coalesce(p ->> 'count', '') !~ '^\d{1,5}$' then raise exception 'Give the count as a whole number.'; end if;
-  update app.supply_item set count = (p ->> 'count')::integer, counted_at = now(), counted_by = app.me() where id = v;
+  update app.stock_item set count = (p ->> 'count')::integer, counted_at = now(), counted_by = app.me() where id = v;
   if not found then raise exception 'That item is gone. Refresh the page.'; end if;
-  perform app.supply_todo(v);
+  perform app.stock_todo(v);
   return jsonb_build_object('id', v);
 end $$;
 create function app.d_supply_remove(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare v uuid := nullif(p ->> 'id', '')::uuid;
 begin
   perform app.need_role('operations');
-  delete from app.supply_item where id = v;
+  delete from app.stock_item where id = v;
   if not found then raise exception 'That item is gone. Refresh the page.'; end if;
-  perform app.supply_todo(v);
+  perform app.stock_todo(v);
   return jsonb_build_object('id', v);
 end $$;
 -- the low items stand in the daily summary of the people who buy them
-select pg_temp.patch_fn('app.staff_day(uuid)'::regprocedure, $o$      union all select 10, 'Repairs due'$o$, $n$      union all select 11, 'Supplies to reorder', '/staff/supplies', array['admin', 'operations'], i.name || ', ' || app.supply_place(i) || ': ' || i.count || ' ' || i.unit || ' left', '/staff/supplies', lower(i.name)
-        from app.supply_item i where i.count <= i.low_at
+select pg_temp.patch_fn('app.staff_day(uuid)'::regprocedure, $o$      union all select 10, 'Repairs due'$o$, $n$      union all select 11, 'Supplies to reorder', '/staff/supplies', array['admin', 'operations'], i.name || ', ' || app.stock_place(i) || ': ' || i.count || ' ' || i.unit || ' left', '/staff/supplies', lower(i.name)
+        from app.stock_item i where i.count <= i.low_at
       union all select 10, 'Repairs due'$n$);
 
 -- What waits for this person (new requests, chats and leads; for crew, jobs not started): the portal plays a soft sound when it goes up.
@@ -168,18 +168,18 @@ select pg_temp.patch_fn('app.capture(jsonb,text,text)'::regprocedure, $o$from ap
     and (v_email is null or (email is null and (name is null or lower(name) = lower(v_name)) and not exists (select from app.booking b where b.customer_id = c.id))) order by$n$);
 
 do $$ declare f text; begin
-  foreach f in array array['app.turnover_minutes(uuid)', 'app.s_crew_plan(jsonb)', 'app.supply_place(app.supply_item)', 'app.supply_todo(uuid)', 'app.s_supplies(jsonb)', 'app.d_supply_save(jsonb)', 'app.d_supply_count(jsonb)', 'app.d_supply_remove(jsonb)', 'app.staff_waiting(uuid)'] loop
+  foreach f in array array['app.turnover_minutes(uuid)', 'app.s_crew_plan(jsonb)', 'app.stock_place(app.stock_item)', 'app.stock_todo(uuid)', 'app.s_supplies(jsonb)', 'app.d_supply_save(jsonb)', 'app.d_supply_count(jsonb)', 'app.d_supply_remove(jsonb)', 'app.staff_waiting(uuid)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
 select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$    when 'staff_read:pricing' then$o$, $n$    when 'staff_read:crew_plan' then return app.s_crew_plan(p);
     when 'staff_read:supplies' then return app.s_supplies(p);
-    when 'staff_do:supply_save' then return app.d_supply_save(p);
-    when 'staff_do:supply_count' then return app.d_supply_count(p);
-    when 'staff_do:supply_remove' then return app.d_supply_remove(p);
+    when 'staff_do:stock_save' then return app.d_supply_save(p);
+    when 'staff_do:stock_count' then return app.d_supply_count(p);
+    when 'staff_do:stock_remove' then return app.d_supply_remove(p);
     when 'staff_read:pricing' then$n$);
 -- the crew's own pages: the plan and the counts are new; Check-ins and My pay were in their menu and refused here
-select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$'my_day', 'my_day_email')$o$, $n$'my_day', 'my_day_email', 'crew_plan', 'supplies', 'supply_count', 'checkin_queue', 'checkin_visit', 'checkin', 'my_pay')$n$);
+select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$'my_day', 'my_day_email')$o$, $n$'my_day', 'my_day_email', 'crew_plan', 'supplies', 'stock_count', 'checkin_queue', 'checkin_visit', 'checkin', 'my_pay')$n$);
 
-update app.schema_marker set version = 107, applied_at = now();
+update app.schema_marker set version = 149, applied_at = now();

@@ -14,6 +14,7 @@ import { guestOps, operationsMoments, purgeIds } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
 import { sendDatesOpen } from '../saved';
+import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { runNotes } from '../notes';
 import { placeDeposits, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
 
@@ -35,7 +36,7 @@ async function sendAdminDigests(): Promise<number> {
   return due.length;
 }
 
-/** Each person's day by role, once a day from the set hour (0106). The database marks it sent before it is queued, so nobody gets two. */
+/** Each person's day by role, once a day from the set hour (0148). The database marks it sent before it is queued, so nobody gets two. */
 async function sendStaffDay(): Promise<number> {
   const due = await rpc<Array<{ staff_id: string; email: string; name: string; day: string; parts: Array<{ title: string; url: string; count: number; items: Array<[string, string]> }> }>>('staff_digest_due');
   for (const d of due) await queueMail(d.email, 'staff_daily', { name: d.name, day: d.day, parts: d.parts }, `day:${d.staff_id}:${d.day}`).catch(() => console.error('a daily summary could not be queued'));
@@ -112,11 +113,17 @@ export const JOBS: readonly Job[] = [
   // CarmaCars release 50 port (0057): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
   { name: 'crash_sweep', every: 60, run: () => rpc('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
-  // 0106: the staff day, dates picked with nothing sent (a To do only, never an email), and the nightly look at stay data
+  // 0148: the staff day, dates picked with nothing sent (a To do only, never an email), and the nightly look at stay data
   { name: 'staff-day', every: 15, run: () => sendStaffDay() },
   { name: 'abandoned-requests', every: 10, run: () => rpc('abandoned_requests') },
   { name: 'stay-sweep', every: 30, run: () => rpc('stay_sweep_run') },
   { name: 'reply-watch', every: 1, run: () => rpc('reply_watch') },
   // Lens (0083): recordings, clicks and frames past the keep days go once an hour
-  { name: 'lens', every: 60, run: () => rpc('lens_housekeeping') }
+  { name: 'lens', every: 60, run: () => rpc('lens_housekeeping') },
+  // local businesses (0120): ask the next one when nobody answers, invitations, and Ajar members' listings
+  { name: 'supply-chase', every: 5, run: () => chase() },
+  { name: 'supply-invites', every: 5, run: () => invites() },
+  { name: 'supply-photos', every: 30, run: () => purgePhotos() },
+  { name: 'supply-ajar', every: 30, run: () => syncAjar() },
+  { name: 'supply-cars', every: 5, run: () => sendCars() }
 ];

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from './go';
 import { safeNext } from '@almash/kit/security';
 import { DbRefusal } from '@/lib/db/repo';
+import { decidedMail, linkMail } from '../supply';
 import { queueMail } from '../mail';
 import { door, requireStaff } from '../session';
 import { run, s } from './run';
@@ -73,6 +74,9 @@ export async function settingSave(_was: SettingAnswer, f: FormData): Promise<Set
 }
 export async function gscDisconnect(f: FormData) { return run(f, 'admin_do', 'gsc_disconnect', {}); }
 export async function citySet(f: FormData) { return run(f, 'admin_do', 'city_set', { id: s(f, 'id'), active: s(f, 'active') === 'true' }); }
+/** Local businesses (REQ-119): publish a posted listing or say what to change; hide, show, remove a business, or send it its link. */
+export async function supplyItem(f: FormData) { return run(f, 'staff_do', 'supply_item', { id: s(f, 'id'), do: s(f, 'do'), note: s(f, 'note') }, (r) => decidedMail(r)); }
+export async function supplyBusiness(f: FormData) { return run(f, 'staff_do', 'supply_business', { id: s(f, 'id'), do: s(f, 'do'), email: s(f, 'email') }, (r) => linkMail(r)); }
 export async function bugReport(f: FormData) { return run(f, 'staff_do', 'bug_report', { page: s(f, 'page'), body: s(f, 'body') }); }
 export async function bugReportSet(f: FormData) { return run(f, 'admin_do', 'bug_report_set', { id: s(f, 'id'), status: s(f, 'status'), note: s(f, 'note'), fixed_in: s(f, 'fixed_in') }); }
 export async function bugClose(f: FormData) { return run(f, 'admin_do', 'bug_close', { id: s(f, 'id'), status: s(f, 'status') }); }
@@ -288,6 +292,6 @@ export async function dataCheckAnswer(f: FormData) {
 }
 export async function dataCheckRemind(f: FormData) { return run(f, 'staff_do', 'data_check_remind', { subject: s(f, 'subject'), subject_id: s(f, 'subject_id') }); }
 
-// ---------------------------------------------------------------- what a guest asked to change, and the house guide (0103)
+// ---------------------------------------------------------------- what a guest asked to change, and the house guide (0145)
 export async function stayAskAnswer(f: FormData) { return run(f, 'staff_do', 'stay_ask', { ask_id: s(f, 'ask_id'), action: s(f, 'action'), amount: s(f, 'amount'), note: s(f, 'note') }); }
 export async function houseGuideSave(f: FormData) { return run(f, 'staff_do', 'house_guide', { listing_id: s(f, 'listing_id'), ...Object.fromEntries(['wifi_name', 'wifi_password', 'parking', 'heating', 'garbage', 'appliances', 'shutoffs', 'nearby'].map((k) => [k, s(f, k)])) }); }

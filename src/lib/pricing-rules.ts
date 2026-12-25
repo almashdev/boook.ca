@@ -1,4 +1,4 @@
-// The kinds of pricing rule (0105) and the fields each one has: one list for the Admin page and the app's screen. Pure.
+// The kinds of pricing rule (0147) and the fields each one has: one list for the Admin page and the app's screen. Pure.
 export type RuleKind = 'season' | 'weekend' | 'length' | 'last_minute' | 'far_ahead' | 'gap' | 'limits';
 export type RuleField = { name: string; label: string; kind: 'date' | 'number' | 'switch'; required?: boolean; min?: number; max?: number; step?: number };
 export interface Rule { id: string; listing_id: string | null; listing: string | null; kind: RuleKind; name: string; active: boolean; words: string; start_date: string | null; end_date: string | null; yearly: boolean; pct: number | null; price_cents: number | null;

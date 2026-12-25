@@ -20,7 +20,13 @@ export const FLOW_PATHS: Record<string, string> = {
   FlowsUnsubscribeLink: 'api/unsubscribe',
   FlowsSignIn: 'account/sign-in',
   FlowsRewards: 'rewards',
-  FlowsAgreement: 'owner/agreements/:token'
+  FlowsAgreement: 'owner/agreements/:token',
+  FlowsPost: 'post-a-listing',
+  FlowsBusiness: 'find/b/:slug',
+  FlowsClaim: 'claim/:token',
+  FlowsListings: 'account/listings',
+  FlowsListingNew: 'account/listings/new',
+  FlowsListingEdit: 'account/listings/:id'
 };
 // The emailed unsubscribe link is /api/unsubscribe?e=..&t=.. (FlowsUnsubscribeLink); opened in the app it is the unsubscribe screen.
 export const screenFor = (path: string): string | null => {

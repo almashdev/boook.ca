@@ -1,4 +1,4 @@
-// The search of stays, payments and guests (0106) and its CSV files. Pure.
+// The search of stays, payments and guests (0148) and its CSV files. Pure.
 
 export const RECORD_KINDS = ['stays', 'payments', 'guests'] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];

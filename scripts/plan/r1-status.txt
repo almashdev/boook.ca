@@ -112,7 +112,7 @@ DONE|Quiet hours on phone|kept at the hub
 DONE|First-party beacon|
 PART|Live visitors|Visitors page; the kit has a map for the phone app only, none for the site
 PART|Visitor signals (29 rules)|page, form and game signals; the scoring rules are not ported
-DONE|Booking likelihood score|one lead heat score, 0 to 100, with its reasons, /staff/leads (0106)
+DONE|Booking likelihood score|one lead heat score, 0 to 100, with its reasons, /staff/leads (0148)
 OPEN|Signal alerts on their own|
 PART|Visitor history|by visitor key for 90 days
 DONE|Lead capture from every form|
@@ -121,7 +121,7 @@ PART|Claims with timers|hold with a timer; no claim pacing
 DONE|Open pool (no auto-assign)|
 DONE|Unassigned lead alerts|
 PART|Outcomes + attribution|won and lost with source; no revenue attribution until stays are paid
-DONE|Lead intent score|lead heat with its reasons, hottest first (0106); plain rules, no AI reading
+DONE|Lead intent score|lead heat with its reasons, hottest first (0148); plain rules, no AI reading
 DONE|Lead alerts|
 OPEN|Sales tracking + first reply target|
 DONE|SEO foundation|
@@ -186,7 +186,7 @@ NA|Site-check hardening, Workers AI guard|no Workers here
 NA|Emails card and Cloudflare binding check|no Cloudflare Email here
 OPEN|Guide upkeep trigger|
 NA|Test bookings marked and deleted with the car|sample listings make leads, never stays
-DONE|Data health checks (17)|7 stay checks of our own on /staff/data-checks, swept each night (0106)
+DONE|Data health checks (17)|7 stay checks of our own on /staff/data-checks, swept each night (0148)
 NA|Encrypted pay identity|owner payouts are R4
 NA|Public sign-in code limits|no customer sign-in until R2
 DONE|Never-send-twice guard|outbox dedupe key
@@ -245,7 +245,7 @@ OPEN|Lead intent score settings|
 OPEN|My sales figures|
 DONE|What is recorded, privacy of visitor signals|
 DONE|Beacon path and rate limits|
-DONE|Visitor follow-up tasks|an abandoned request with a contact opens a To do; nobody is emailed without consent (0106)
+DONE|Visitor follow-up tasks|an abandoned request with a contact opens a To do; nobody is emailed without consent (0148)
 DONE|Contact capture rules|
 NA|Account opened by a captured form|accounts are R2
 NA|Unverified session (cc-pending)|accounts are R2
@@ -298,7 +298,7 @@ OPEN|Car card photo hover and swipe|
 PART|Renter quick links|my request link in emails
 OPEN|Logo watermark|
 NA|Customer reviews added from outside|reviews only when real; R3
-PART|Turnaround and cleaning blocks|a cleaning job for every check-out, crew plan with estimated time (0107); no blocked hours on the calendar
+PART|Turnaround and cleaning blocks|a cleaning job for every check-out, crew plan with estimated time (0149); no blocked hours on the calendar
 DONE|Confirming one booking pushes competitors back|a clashing stay cannot be confirmed
 DONE|Calendar blocking switch|
 DONE|Availability, public calendar and master calendar|

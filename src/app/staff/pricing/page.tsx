@@ -34,7 +34,7 @@ function Nights({ days }: { days: Day[] }) {
         <span className="text-[var(--text-2)] max-md:order-last max-md:col-span-2">{d.min_nights} {d.min_nights === 1 ? 'night' : 'nights'} at least</span><span className="max-md:col-span-2">{whyNight(d)}</span></li>))}</ul></details>); })}</>);
 }
 
-// Pricing rules (0105): the rules, the switch, what each of the next 90 nights costs and why, and suggestions from the place's own bookings.
+// Pricing rules (0147): the rules, the switch, what each of the next 90 nights costs and why, and suggestions from the place's own bookings.
 // The prices come from the same database function that makes every quote. Only an Admin changes anything.
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; listing?: string; add?: string; drafts?: string }> }) {
   const staff = await requireStaff('/staff/pricing');

@@ -1,4 +1,4 @@
--- 0101: the chat answers a common question at once; everything else still waits for a person.
+-- 0143: the chat answers a common question at once; everything else still waits for a person.
 select test.suite('chat answers');
 select test.mk_staff('ca_gs', 'guest_support');
 create function pg_temp.k(c text) returns text language sql as $$ select repeat(c, 64) $$;

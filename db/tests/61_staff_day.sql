@@ -1,4 +1,4 @@
--- 0106: the daily summary per role, lead heat, the offer reminder, dates picked and nothing sent, search and files, the nightly stay sweep.
+-- 0148: the daily summary per role, lead heat, the offer reminder, dates picked and nothing sent, search and files, the nightly stay sweep.
 set timezone to 'America/Toronto';
 select test.suite('staff day');
 select test.mk_staff('SdDora', 'admin');

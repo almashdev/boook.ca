@@ -1,4 +1,4 @@
--- 0104 The agreement and the notices say a time the way people read it: "4:00 p.m.", not "16:00". Signed agreements keep
+-- 0146 The agreement and the notices say a time the way people read it: "4:00 p.m.", not "16:00". Signed agreements keep
 -- the words they were signed with. Test: db/tests/64_agreement_times.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -37,4 +37,4 @@ select pg_temp.patch_fn('app.d_agreement_send(jsonb)'::regprocedure, $o$coalesce
 select pg_temp.patch_fn('app.d_agreement_send(jsonb)'::regprocedure, $o$  update app.party_agreement set status = 'void'$o$, $n$  v_doc := replace(v_doc, 'for the property at every property', 'for every property');
   update app.party_agreement set status = 'void'$n$);
 
-update app.schema_marker set version = 104, applied_at = now();
+update app.schema_marker set version = 146, applied_at = now();

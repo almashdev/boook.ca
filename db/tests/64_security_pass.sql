@@ -1,4 +1,4 @@
--- 0107, the December security pass: a repeated refund or payment counts once, requests at the same moment take turns, and a phone number alone never opens another person's record.
+-- 0149, the December security pass: a repeated refund or payment counts once, requests at the same moment take turns, and a phone number alone never opens another person's record.
 set timezone to 'America/Toronto';
 select test.suite('security pass, December 2026');
 select test.mk_staff('SpFina', 'finance');

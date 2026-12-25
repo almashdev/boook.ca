@@ -1,4 +1,4 @@
--- 0105: Pricing rules. Seasons and named dates, a weekend change, length of stay discounts, last minute and far ahead
+-- 0147: Pricing rules. Seasons and named dates, a weekend change, length of stay discounts, last minute and far ahead
 -- changes, one or two empty nights between stays, and a lowest and highest nightly price: for every place or for one place.
 -- Everything is worked out inside app.price_quote, the one price the site, the offer, the app and the emails read, so they
 -- agree to the cent. Every rule starts off and the main switch (setting pricing_rules_on) starts off: with no rule in
@@ -359,4 +359,4 @@ select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$
     when 'admin_do:pricing_apply' then return app.d_pricing_apply(p);
     when 'admin_read:taxes' then$n$);
 
-update app.schema_marker set version = 105, applied_at = now();
+update app.schema_marker set version = 147, applied_at = now();

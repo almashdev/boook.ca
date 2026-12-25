@@ -1,4 +1,4 @@
--- 0105: pricing rules. Money: with no rule in use every quote is what it was; each rule to the cent; taxes on the ruled
+-- 0147: pricing rules. Money: with no rule in use every quote is what it was; each rule to the cent; taxes on the ruled
 -- price; the owner's range holds; a sent offer never changes; the staff preview equals the quote.
 set timezone to 'America/Toronto';
 select test.suite('pricing rules');
@@ -31,7 +31,7 @@ select test.throws('crew cannot read prices', format($$select app.door(%L, 'aal2
 
 update app.listing set price_cents = 250000 where id = test.id('listing:pr2');
 select test.eq('4 nights at $2,500: HST to the cent', pg_temp.line(app.price_quote(test.id('listing:pr2'), pg_temp.d(0), pg_temp.d(4), 2, 0), 'tax_hst'), 130000);
-select test.lives('a month at $2,500 a night is priced (its tax sum was too large for a whole number before 0105)', $$select pg_temp.q('pr2', 0, 28)$$);
+select test.lives('a month at $2,500 a night is priced (its tax sum was too large for a whole number before 0147)', $$select pg_temp.q('pr2', 0, 28)$$);
 update app.listing set price_cents = 15000 where id = test.id('listing:pr2');
 
 -- ---------------------------------------------------------------- off means off

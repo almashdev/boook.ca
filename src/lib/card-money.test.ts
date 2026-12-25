@@ -41,7 +41,7 @@ test('a card that was not kept is no card: nothing is asked of Airwallex', async
 });
 
 test('a refused hold is a decline; an outage records nothing and asks again under the same key', async () => {
-  const no = stub({ '/payment_intents/int_stay': () => ({ body: paid() }), '/payment_intents/create': () => ({ body: hold('REQUIRES_PAYMENT_METHOD') }), '/confirm': () => ({ status: 400, body: { code: 'issuer_declined', message: 'The card issuer declined.' } }) });
+  const no = stub({ '/payment_intents/int_stay': () => ({ body: paid() }), '/payment_intents/create': () => ({ body: hold('REQUIRES_PAYMENT_METHOD') }), '/payment_intents/int_hold': () => ({ body: hold('REQUIRES_PAYMENT_METHOD') }), '/confirm': () => ({ status: 400, body: { code: 'issuer_declined', message: 'The card issuer declined.' } }) });
   assert.deepEqual(await holdDeposit(no.adapter, due), { ok: false, why: 'declined', error: 'The card issuer declined.' });
   const down = stub({ '/payment_intents/int_stay': () => ({ body: paid() }), '/payment_intents/create': () => ({ body: hold('REQUIRES_PAYMENT_METHOD') }), '/confirm': () => ({ status: 503, body: { message: 'busy' } }) });
   const a = await holdDeposit(down.adapter, due); await holdDeposit(down.adapter, due);

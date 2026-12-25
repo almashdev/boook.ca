@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Empty, Enter, Field, H1, Note, P, Skeleton, useTheme, useWide, PullActionsList } from '../../ui';
 import { space, type } from '../../theme';
-import type { Card as Place } from '../../api-flows';
+import type { Card as Place, ListCard } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
 import { DateField, FormModal, Pills, Tick, useLoad } from './parts';
 import { CITIES, NO_FILTERS, SORTS, activeFilters, amenityOptions, closest, dayRange, filterListings, plural, tabsOf, type Filters } from './logic';
@@ -40,13 +40,15 @@ export function FlowsBookList(p: { from?: string; to?: string; guests?: string; 
     return s ? base.filter((l) => `${l.title} ${l.location} ${l.description}`.toLowerCase().includes(s)) : base;
   }, [d, f, q, busy]);
   const near = d && !rows.length ? closest(d.listings, f, busy) : [];
+  /** The button of a card: its own page when it has one, else the request form here. */
+  const check = (l: ListCard) => () => { if (l.url) go(l.url); else setSel({ ...l, price_cents: l.price_cents ?? 0 }); };
   const n = activeFilters(f);
   const clear = () => { setQ(null); setF(NO_FILTERS); setFrom(''); setTo(''); };
 
   const header = (
     <View style={{ gap: space.m, paddingBottom: space.m }}>
       <H1>Book an experience</H1>
-      <P quiet>Properties, vehicles, boats, clubs, and events across the GTA.</P>
+      <P quiet>Cars from CarmaCars.ca, and stays, boats and chauffeurs from local businesses across the GTA.</P>
       {d?.has_samples ? <P quiet>Listings marked Sample show the kind of listing we arrange. Ask about one and we match you with a real one.</P> : null}
       <Button kind="quiet" title="Saved places" onPress={() => go('/saved')} />
       {q !== null ? <Field label="Search places" value={q} onChangeText={setQ} autoFocus returnKeyType="search" /> : null}
@@ -66,7 +68,7 @@ export function FlowsBookList(p: { from?: string; to?: string; guests?: string; 
   );
   return (
     <View style={{ flex: 1 }}>
-      <PullActionsList<Place> columns={columns}
+      <PullActionsList<ListCard> columns={columns}
         data={d ? rows : []} keyExtractor={(l) => l.slug} contentContainerStyle={{ padding: space.l, gap: space.l }} header={header}
         actions={[{ id: 'filters', label: 'Clear filters' }, { id: 'dates', label: 'Send dates' }, { id: 'rewards', label: 'Rewards' }]}
         onAction={(id) => (id === 'filters' ? clear() : id === 'dates' ? go('/contact') : go('/rewards'))}
@@ -75,8 +77,8 @@ export function FlowsBookList(p: { from?: string; to?: string; guests?: string; 
           <View style={{ gap: space.l }}><Empty title="No place fits every filter." body="Clear the filters, or send us your dates and we will match you with a place." />
             <Button title="Clear the filters" onPress={clear} /><Button kind="quiet" title="Send us your dates" onPress={() => go('/contact')} />
             {near.length ? <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.h3, fontWeight: '700' }}>The closest matches</Text> : null}
-            {near.map((l) => <PlaceCard key={l.slug} l={l} go={go} onCheck={() => setSel(l)} />)}</View>) : null}
-        renderItem={({ item, index }) => <Enter i={index}><PlaceCard l={item} go={go} onCheck={() => setSel(item)} /></Enter>} />
+            {near.map((l) => <PlaceCard key={l.slug} l={l} go={go} onCheck={check(l)} />)}</View>) : null}
+        renderItem={({ item, index }) => <Enter i={index}><PlaceCard l={item} go={go} onCheck={check(item)} /></Enter>} />
       <FormModal open={more} onClose={() => setMore(false)} title="Filters and order" subtitle={plural(rows.length, 'place')}>
         <Pills label="Order" value={f.sort} onChange={(v) => set('sort', v)} options={SORTS} />
         <Pills label="Bedrooms" value={String(f.beds)} onChange={(v) => set('beds', Number(v))} options={['0', '1', '2', '3', '4'].map((x) => ({ value: x, label: x === '0' ? 'Any' : `${x} or more` }))} />

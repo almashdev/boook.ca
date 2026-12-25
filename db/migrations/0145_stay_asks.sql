@@ -1,4 +1,4 @@
--- 0103 The guest's stay and the owner's month. Guests ask to stay longer, come in earlier or leave later: the nights are
+-- 0145 The guest's stay and the owner's month. Guests ask to stay longer, come in earlier or leave later: the nights are
 -- checked, priced by app.price_quote, answered by staff, and only the guest's own yes adds them (never a charge by itself).
 -- A house guide per property that opens only with the check-in details. The owner's month calendar and performance, own
 -- nights with a reason, and data checks told to the owner or guest in their own words.
@@ -398,4 +398,4 @@ grant execute on function app.stay_time(app.booking,boolean), app.nights_free(uu
   app.stay_ask_apply(uuid), app.account_ask_accept(text,text,uuid), app.d_stay_ask(jsonb), app.s_stay_asks(jsonb), app.house_guide_json(uuid), app.house_guide_put(uuid,jsonb,text), app.owner_house_guide(text,jsonb), app.owner_house_guide_save(text,jsonb), app.s_house_guide(jsonb), app.d_house_guide(jsonb), app.account_house_guide(text,jsonb),
   app.account_stay_plan(text,text), app.owner_calendar(text,jsonb), app.owner_performance(text,jsonb), app.owner_year(text,integer), app.data_issue_told(text), app.data_issues_told(text,uuid) to service_role;
 
-update app.schema_marker set version = 103, applied_at = now();
+update app.schema_marker set version = 145, applied_at = now();

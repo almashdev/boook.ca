@@ -1,4 +1,4 @@
-# 0100: saved places and "Tell me when these dates open"
+# 0142: saved places and "Tell me when these dates open"
 
 - A signed-in guest's saved places live on the account (`app.saved_place`, 60 at most). A visitor's list stays in the browser. `/saved` compares them side by side and is not indexed.
 - A visitor can leave an email for a place and dates that are taken (`app.date_watch`, 10 an hour per address, 10 open waits per email). The minute tick (`dates-open`) sends one email when every night is free, then the wait is done. One click in the email stops all waits of that address. A signed-in guest also sees it in the app.

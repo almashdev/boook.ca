@@ -3,6 +3,7 @@ import { queueMail } from '../../mail';
 import { captureCharge } from '../../operations';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../../files';
+import { decidedMail, linkMail } from '../../supply';
 import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../../stays';
 
 // What the site does after a write comes back from the door (mail, refund, capture): the same calls, with the same
@@ -45,6 +46,8 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
     case 'owner_approve':
       await queueMail(String(r.email), 'owner_welcome', { name: r.name as string | null, url: `/account-link/${String(r.token)}?next=/owner` }, `welcome:${String(r.id)}`);
       return `/staff/owners/${String(r.id)}`;
+    case 'supply_item': return decidedMail(r);
+    case 'supply_business': return linkMail(r);
     case 'partner':
       await queueMail(String(r.email), 'partner_welcome', { name: r.name as string | null, portal: `/partners/portal/${String(r.id)}/${String(r.key)}`, link: `/r/${String(r.code)}` }, `partner_link:${String(r.id)}:${Date.now()}`);
       return;

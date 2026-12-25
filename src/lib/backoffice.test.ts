@@ -15,7 +15,7 @@ test('a rule goes into its form as it was typed', () => {
   assert.equal(ruleValue(r, 'floor'), '99.5'); assert.equal(ruleValue(r, 'ceiling'), ''); assert.equal(ruleValue(r, 'pct'), '');
 });
 test('every field of every rule kind is sent and read by the database', () => {
-  const sql = readFileSync('db/migrations/0105_pricing_rules.sql', 'utf8');
+  const sql = readFileSync('db/migrations/0147_pricing_rules.sql', 'utf8');
   for (const k of Object.values(KINDS)) for (const x of k.fields) assert.ok(sql.includes(`p ->> '${x.name}'`), x.name);
   assert.ok(RULE_FIELDS.includes('price') && !RULE_FIELDS.includes('yearly'));
 });

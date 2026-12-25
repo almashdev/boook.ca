@@ -1,4 +1,4 @@
--- 0106: the staff day. A daily summary email per role (each person may switch theirs off), a heat score with its reasons on every open lead
+-- 0148: the staff day. A daily summary email per role (each person may switch theirs off), a heat score with its reasons on every open lead
 -- and the hottest first, one reminder to the guest before an offer ends, a To do when a visitor picks dates and stops (nobody
 -- is emailed), a search over stays, payments and guests with CSV files (by role, every file in the audit log), and a
 -- nightly sweep that finds stays whose data does not add up.
@@ -295,4 +295,4 @@ select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$
 -- a crew member has a day too: their turnovers
 select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$'terms_ack', 'tips')$o$, $n$'terms_ack', 'tips', 'my_day', 'my_day_email')$n$);
 
-update app.schema_marker set version = 106, applied_at = now();
+update app.schema_marker set version = 148, applied_at = now();

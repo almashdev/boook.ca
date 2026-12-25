@@ -1,4 +1,4 @@
--- 0103: the house guide opens with the check-in details and nowhere else; the owner's calendar, own nights, performance,
+-- 0145: the house guide opens with the check-in details and nowhere else; the owner's calendar, own nights, performance,
 -- year summary and data checks in the owner's own words.
 set timezone to 'America/Toronto';
 select test.suite('house guide and owner');

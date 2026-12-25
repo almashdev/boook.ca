@@ -1,4 +1,4 @@
-// The site chat's quick answers (migration 0101). Fixed words filled with the settings and, on a place's page, that
+// The site chat's quick answers (migration 0143). Fixed words filled with the settings and, on a place's page, that
 // place's own facts; no model and nothing guessed: a fact we do not have goes to a person. Pure, so it is unit tested.
 import { dollars, unitLabel } from '../../lib/money.ts';
 import { clock12 } from '../../lib/dates.ts';

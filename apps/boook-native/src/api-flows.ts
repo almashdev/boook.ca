@@ -7,8 +7,10 @@ type Client = { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: st
 export type PriceUnit = 'night' | 'day' | 'evening' | 'person' | 'half-day' | 'hour';
 export interface SiteFacts { contact_email: string; phone: string | null; reply_promise: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>; categories: Array<{ id: string; label: string }>; brand: string }
 export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number; images: string[]; available: boolean; is_sample: boolean; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[]; min_nights?: number }
+/** A card of the list. With `url` it opens there: a car on CarmaCars.ca, or a local business's own page. */
+export interface ListCard extends Omit<Card, 'price_cents'> { price_cents: number | null; url?: string; cta?: string }
 export interface DateRange { from: string; to: string }
-export interface BookList { listings: Card[]; categories: Array<{ id: string; label: string }>; has_samples: boolean }
+export interface BookList { listings: ListCard[]; categories: Array<{ id: string; label: string }>; has_samples: boolean }
 export interface Review { rating: number; body: string | null; author: string; stayed_on: string | null; source: string; reply: string | null; at: string }
 export interface Listing extends Card {
   search_copy: string | null; city: string | null; property_type: string | null; property_type_label: string | null; cleaning_fee_cents?: number | null; cancel?: string; similar?: Card[];
@@ -31,13 +33,13 @@ export interface Role { id: string; title: string; summary: string; type: string
 export interface OwnerAgreement { token: string; title: string; status: string; document: string; sha256: string; fee_pct: number; listing: string | null; signer_name: string | null; signed_at: string | null; reviewed: boolean; drawn_png: string | null }
 export type Stroke = Array<[number, number]>;
 export type Signing = { name: string; agree: boolean; strokes: Stroke[] };
-export type FormId = 'stay_request' | 'contact' | 'owner_application';
+export type FormId = 'stay_request' | 'contact' | 'owner_application' | 'supply_request' | 'supply_claim' | 'supply_join';
 
 /** `sendForm` posts a public form with the app's attestation over the exact body (screens/Flows/flowsApi.ts); without it the plain client posts. */
 export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknown) => Promise<Answer<unknown>>) {
   return {
     site: () => c.get<SiteFacts>('/flows/site'),
-    book: () => c.get<BookList>('/book'),
+    book: () => c.get<BookList>('/book?all=1'),
     listing: (slug: string) => c.get<Listing>(`/book/${seg(slug)}`),
     quote: (slug: string, checkIn: string, checkOut: string, guests: number) => c.get<Quote>(`/book/${seg(slug)}/quote${query({ check_in: checkIn, check_out: checkOut, guests })}`),
     takenBetween: (from: string, to: string) => c.get<{ taken: string[] }>(`/open-dates${query({ from, to })}`),

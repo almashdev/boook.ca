@@ -15,6 +15,7 @@ import { FlowsManage } from '../screens/Flows/FlowsManage';
 import { FlowsSignIn } from '../screens/Flows/FlowsSignIn';
 import { FlowsRewards } from '../screens/Flows/FlowsRewards';
 import { FlowsAgreement } from '../screens/Flows/FlowsAgreement';
+import { FlowsListing } from '../screens/Flows/FlowsListing';
 import { FLOW_PATHS } from './flows-paths';
 
 // What App.tsx needs from the flows slice: the screens to register on the stack (name, title, component) and the deep link
@@ -22,6 +23,8 @@ import { FLOW_PATHS } from './flows-paths';
 type P = Record<string, string | undefined>;
 const withParams = <C extends object>(C: ComponentType<C>) => function Routed() { const { params } = useRoute(); return <C {...((params ?? {}) as unknown as C)} />; };
 const manage = function ManageRouted() { const { params } = useRoute(); const q = (params ?? {}) as P; return <FlowsManage slug={[q.s1, q.s2, q.s3, q.s4, q.s5].filter((x): x is string => !!x)} />; };
+/** Local businesses and a person's own listings: one screen that draws what the server sends for the path. */
+const listing = (base: string) => function ListingRouted() { const { params } = useRoute(); const q = (params ?? {}) as P; return <FlowsListing path={`${base}${q.slug ?? q.token ?? q.id ?? ''}`} />; };
 const unsub = withParams<{ e?: string; t?: string; done?: string }>(FlowsUnsubscribe);
 
 export const FLOW_SCREENS: Array<{ name: string; title: string; component: ComponentType }> = [
@@ -45,7 +48,13 @@ export const FLOW_SCREENS: Array<{ name: string; title: string; component: Compo
   { name: 'FlowsManage5', title: 'Guides', component: manage },
   { name: 'FlowsSignIn', title: 'Sign in', component: withParams<{ next?: string; deleted?: string; error?: string }>(FlowsSignIn) },
   { name: 'FlowsRewards', title: 'BOOOK Rewards', component: FlowsRewards },
-  { name: 'FlowsAgreement', title: 'Agreement', component: withParams<{ token: string }>(FlowsAgreement) }
+  { name: 'FlowsAgreement', title: 'Agreement', component: withParams<{ token: string }>(FlowsAgreement) },
+  { name: 'FlowsPost', title: 'Post a listing', component: listing('/post-a-listing') },
+  { name: 'FlowsBusiness', title: 'Local business', component: listing('/find/b/') },
+  { name: 'FlowsClaim', title: 'Your business page', component: listing('/claim/') },
+  { name: 'FlowsListings', title: 'Your listings', component: listing('/account/listings') },
+  { name: 'FlowsListingNew', title: 'Add a listing', component: listing('/account/listings/new') },
+  { name: 'FlowsListingEdit', title: 'Your listing', component: listing('/account/listings/') }
 ];
 /** Deep link config for these screens (merge into the `screens` of the linking config). Includes the emailed unsubscribe link. */
 export const FLOW_LINKS: Record<string, string> = FLOW_PATHS;

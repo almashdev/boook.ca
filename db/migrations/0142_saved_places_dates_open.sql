@@ -1,4 +1,4 @@
--- 0100 Saved places and "Tell me when these dates open", with the search helpers both need.
+-- 0142 Saved places and "Tell me when these dates open", with the search helpers both need.
 -- One rule for "taken" on the public side (app.listing_taken): blocks, confirmed and checked-in stays. The listing page's
 -- calendar, the marketplace date filter, the next open dates and the date alerts all read it.
 -- Test: db/tests/59_saved_dates_open.sql.
@@ -161,4 +161,4 @@ revoke all on function app.listing_taken(uuid), app.taken_slugs(date,date), app.
 grant execute on function app.listing_taken(uuid), app.taken_slugs(date,date), app.next_open_dates(text,date,date), app.account_saved(text), app.account_saved_set(text,jsonb),
   app.date_watch_add(jsonb,text,text), app.date_watch_stop(text), app.date_watch_due(integer) to service_role;
 
-update app.schema_marker set version = 100, applied_at = now();
+update app.schema_marker set version = 142, applied_at = now();

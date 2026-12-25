@@ -1,4 +1,4 @@
--- 0102: money follows the processor that took it. Airwallex stays get their deposit hold and their refunds are sent, a
+-- 0144: money follows the processor that took it. Airwallex stays get their deposit hold and their refunds are sent, a
 -- stay with no card gives staff one To do, a hold is renewed before it lapses, and an open balance is reminded, not twice.
 set timezone to 'America/Toronto';
 select test.suite('card money');

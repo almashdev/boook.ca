@@ -73,6 +73,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/account/listings"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/account/notifications"
             },
             {
@@ -253,6 +258,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/find"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/for"
             },
             {
@@ -384,6 +394,11 @@
               "scheme": "https",
               "host": "boook.ca",
               "path": "/partners/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/post-a-listing"
             },
             {
               "scheme": "https",
@@ -608,6 +623,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/staff/supply"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/staff/tasks"
             },
             {
@@ -668,6 +688,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "pathPrefix": "/account/listings/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "pathPrefix": "/account/stays/"
             },
             {
@@ -703,7 +728,17 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "pathPrefix": "/claim/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "pathPrefix": "/compare/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/find/"
             },
             {
               "scheme": "https",
@@ -868,6 +903,11 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/account/listings"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/account/notifications"
             },
             {
@@ -1048,6 +1088,11 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/find"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/for"
             },
             {
@@ -1179,6 +1224,11 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "path": "/partners/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/post-a-listing"
             },
             {
               "scheme": "https",
@@ -1403,6 +1453,11 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/staff/supply"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/staff/tasks"
             },
             {
@@ -1463,6 +1518,11 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "pathPrefix": "/account/listings/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "pathPrefix": "/account/stays/"
             },
             {
@@ -1498,7 +1558,17 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "pathPrefix": "/claim/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "pathPrefix": "/compare/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/find/"
             },
             {
               "scheme": "https",

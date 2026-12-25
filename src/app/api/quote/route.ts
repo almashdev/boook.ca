@@ -7,7 +7,7 @@ import { nudgeFor, weekEnd, type QuoteLines } from '@/lib/quote-nudge';
 
 // The price beside the request form: the same function the offer uses, so the guest sees the nights, the cleaning fee
 // and each tax before sending. 120 an hour per address.
-// The place and the dates are kept under the visitor's daily key (0106), so Sales can see that dates were picked and nothing was sent.
+// The place and the dates are kept under the visitor's daily key (0148), so Sales can see that dates were picked and nothing was sent.
 async function picked(req: Request, slug: string, a: string, b: string, refused: boolean): Promise<void> {
   if (isBot(req.headers.get('user-agent'))) return;
   const visitor = await visitorKey(req.headers);

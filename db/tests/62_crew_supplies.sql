@@ -1,4 +1,4 @@
--- 0107: the turnover plan (days, same-day marks, time from past jobs, load), the stock list with its reorder To do, and the crew's door.
+-- 0149: the turnover plan (days, same-day marks, time from past jobs, load), the stock list with its reorder To do, and the crew's door.
 set timezone to 'America/Toronto';
 select test.suite('crew plan and supplies');
 select test.mk_staff('CsOpal', 'operations');
@@ -47,28 +47,28 @@ select test.eq('and no list of colleagues', pg_temp.plan('CsCole') -> 'crew', '[
 select test.throws('finance has no plan', format($$select app.door(%L, 'aal2', 'staff_read', 'crew_plan', '{}')$$, test.id('staff:CsFred')), 'role');
 
 -- ---------------------------------------------------------------- supplies
-create temp table it as select (pg_temp.door('CsOpal', 'staff_do', 'supply_save', '{"name":"Hand soap","unit":"bottles","count":"5","low_at":"2"}') ->> 'id')::uuid as id;
-create function pg_temp.open_todos() returns integer language sql as $$ select count(*)::integer from app.todo where kind = 'supply_low' and ref like 'supply:' || (select id from it) || ':%' and done_at is null $$;
-create function pg_temp.cnt(who text, n text) returns jsonb language sql as $$ select pg_temp.door(who, 'staff_do', 'supply_count', jsonb_build_object('id', (select id from it), 'count', n)) $$;
+create temp table it as select (pg_temp.door('CsOpal', 'staff_do', 'stock_save', '{"name":"Hand soap","unit":"bottles","count":"5","low_at":"2"}') ->> 'id')::uuid as id;
+create function pg_temp.open_todos() returns integer language sql as $$ select count(*)::integer from app.todo where kind = 'stock_low' and ref like 'supply:' || (select id from it) || ':%' and done_at is null $$;
+create function pg_temp.cnt(who text, n text) returns jsonb language sql as $$ select pg_temp.door(who, 'staff_do', 'stock_count', jsonb_build_object('id', (select id from it), 'count', n)) $$;
 select test.eq('enough: no To do', pg_temp.open_todos(), 0);
 select pg_temp.cnt('CsCole', '2');
 select test.eq('crew count it down to the low level: one To do', pg_temp.open_todos(), 1);
 select pg_temp.cnt('CsCole', '1');
 select test.eq('lower still: the same one', pg_temp.open_todos(), 1);
-select test.ok('with the new count', exists (select from app.todo where kind = 'supply_low' and done_at is null and detail like '1 bottles left%'));
+select test.ok('with the new count', exists (select from app.todo where kind = 'stock_low' and done_at is null and detail like '1 bottles left%'));
 select test.ok('and in the summary for Operations', app.staff_day(test.id('staff:CsOpal'))::text like '%Hand soap, Store room: 1 bottles left%');
 select pg_temp.cnt('CsOpal', '9');
 select test.eq('filled up: it closes', pg_temp.open_todos(), 0);
 select pg_temp.cnt('CsOpal', '0');
 select test.eq('empty again: a new one', pg_temp.open_todos(), 1);
-select test.throws('the same item twice in a place', format($$select app.door(%L, 'aal2', 'staff_do', 'supply_save', '{"name":"hand SOAP","count":"1","low_at":"1"}')$$, test.id('staff:CsOpal')), 'already has');
-select test.throws('a count is a whole number', format($$select app.door(%L, 'aal2', 'staff_do', 'supply_count', '{"count":"-1"}')$$, test.id('staff:CsOpal')), 'whole number');
-select test.throws('crew cannot add items', format($$select app.door(%L, 'aal2', 'staff_do', 'supply_save', '{"name":"Towels","count":"1","low_at":"1"}')$$, test.id('staff:CsCole')), 'role');
-select test.throws('or remove them', format($$select app.door(%L, 'aal2', 'staff_do', 'supply_remove', '{}')$$, test.id('staff:CsCole')), 'role');
-select pg_temp.door('CsOpal', 'staff_do', 'supply_remove', jsonb_build_object('id', (select id from it)));
+select test.throws('the same item twice in a place', format($$select app.door(%L, 'aal2', 'staff_do', 'stock_save', '{"name":"hand SOAP","count":"1","low_at":"1"}')$$, test.id('staff:CsOpal')), 'already has');
+select test.throws('a count is a whole number', format($$select app.door(%L, 'aal2', 'staff_do', 'stock_count', '{"count":"-1"}')$$, test.id('staff:CsOpal')), 'whole number');
+select test.throws('crew cannot add items', format($$select app.door(%L, 'aal2', 'staff_do', 'stock_save', '{"name":"Towels","count":"1","low_at":"1"}')$$, test.id('staff:CsCole')), 'role');
+select test.throws('or remove them', format($$select app.door(%L, 'aal2', 'staff_do', 'stock_remove', '{}')$$, test.id('staff:CsCole')), 'role');
+select pg_temp.door('CsOpal', 'staff_do', 'stock_remove', jsonb_build_object('id', (select id from it)));
 select test.eq('removed: its To do closes', pg_temp.open_todos(), 0);
 
--- ---------------------------------------------------------------- the crew's own pages, refused by the door before 0107
+-- ---------------------------------------------------------------- the crew's own pages, refused by the door before 0149
 select test.lives('crew open ' || n, format($$select app.door(%L, 'aal2', 'staff_read', %L, '{}')$$, test.id('staff:CsCole'), n)) from unnest(array['checkin_queue', 'my_pay', 'supplies', 'crew_plan']) n;
 select test.throws('and still not ' || n, format($$select app.door(%L, 'aal2', 'staff_read', %L, '{}')$$, test.id('staff:CsCole'), n), 'role') from unnest(array['requests', 'request', 'leads', 'records', 'payroll', 'pricing', 'evidence_file']) n;
 insert into app.stay_file (id, booking_id, kind, storage_key, content_type, bytes) values (test.id('file:arr'), test.id('bk:A'), 'arrival_photo', 'checkin/CP-A/x.jpg', 'image/jpeg', 10), (test.id('file:gid'), test.id('bk:A'), 'guest_id', 'guest-id/CP-A/x.jpg', 'image/jpeg', 10);

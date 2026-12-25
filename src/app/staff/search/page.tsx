@@ -9,7 +9,7 @@ type Found = { q: string; stays: Array<{ id: string; number: string; status: str
   owners: Array<{ id: string; name: string | null; company: string | null; status: string; phone: string | null; places: number }>; leads: Array<{ id: string; name: string | null; status: string; source: string; phone: string | null; created_at: string }> };
 export const metadata = { title: 'Search' };
 
-// The search box of the portal's header (0098): stays, guests, places, owners and leads in one read. Sales find only the
+// The search box of the portal's header (0140): stays, guests, places, owners and leads in one read. Sales find only the
 // leads they may open; a phone number always shows its last 4 digits only.
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const staff = await requireStaff('/staff/search');

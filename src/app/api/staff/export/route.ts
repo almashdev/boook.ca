@@ -4,7 +4,7 @@ import { DbRefusal, rpc } from '@/lib/db/repo';
 import { currentStaff, door } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
-// The search of stays, payments or guests as a file (0106). A POST, so what was searched for never stands in an address; the database checks the role and
+// The search of stays, payments or guests as a file (0148). A POST, so what was searched for never stands in an address; the database checks the role and
 // writes who took which list to the audit log. 30 files an hour per person.
 export async function POST(req: Request): Promise<Response> {
   const staff = await currentStaff();

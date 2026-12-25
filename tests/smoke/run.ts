@@ -3,7 +3,7 @@
 //   npm run build && npm run test:smoke
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { readdirSync, writeFileSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
+import { createServer, get as httpGet, type Server } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
 import { runConformance } from '@almash/kit/src/internal/conformance.ts';
@@ -36,7 +36,7 @@ let hubClose: (() => Promise<void>) | null = null;
 let feed: Server | null = null;
 const FEED_PORT = PORT + 400;
 // the central feeds (careers roles and the shared phone line) as almash.ca would serve them
-const feedState: { line: string | null; up: boolean; ics: string } = { line: null, up: true, ics: '' };
+const feedState: { line: string | null; up: boolean; ics: string; cars: Array<Record<string, unknown>> } = { line: null, up: true, ics: '', cars: [] };
 async function main() {
   // ---------------------------------------------------------------- database
   execFileSync('bash', ['scripts/db-reset.sh', DB], { env: { ...process.env, ...PG }, stdio: 'ignore' });
@@ -61,14 +61,18 @@ async function main() {
       { id: 'evil-1', title: 'Bad Link Role', business: 'boook', type: null, location: null, summary: '', apply_url: 'https://evil.example.test/apply' }] }));
     else if (u.pathname === '/api/line') res.end(JSON.stringify({ phone_e164: feedState.line }));
     else if (u.pathname === '/feed.ics') { res.setHeader('content-type', 'text/calendar'); res.end(feedState.ics); }
-    else res.writeHead(404).end('{}');
+    else if (u.pathname === '/api/channel/v1/cars' && req.headers.authorization === 'Bearer smoke-cars') {
+      const answer = (status: string) => res.end(JSON.stringify({ ok: true, data: { status } }));
+      if (req.method !== 'POST') return answer('live');
+      let raw = ''; req.on('data', (x) => { raw += String(x); }).on('end', () => { feedState.cars.push(JSON.parse(raw) as Record<string, unknown>); answer('received'); });
+    } else res.writeHead(404).end('{}');
   }).listen(FEED_PORT, '127.0.0.1');
   const key = { id: 'hub-to-boook-test', secret: randomBytes(32).toString('hex') }, other = { id: 'hub-to-other-test', secret: randomBytes(32).toString('hex') };
   const tick = randomBytes(24).toString('hex'), link = randomBytes(24).toString('hex'), stripeSecret = `whsec_${randomBytes(16).toString('hex')}`;
   const sessionSecret = randomBytes(32).toString('hex');
   server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
     DATABASE_URL: `postgres://boook_app:local-only@${PG.PGHOST}:${PG.PGPORT}/${DB}`, HUB_PUBLIC_URL: hubSrv.url, HUB_INTERNAL_URL: hubSrv.url, SESSION_SECRET: sessionSecret, SSO_AUDIENCE: 'boook',
-    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', FIELD_KEY_1: randomBytes(32).toString('base64'), INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}` } });
+    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', FIELD_KEY_1: randomBytes(32).toString('base64'), INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}`, AJAR_FEED_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_KEY: 'smoke-cars' } });
   for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
 
   // ---------------------------------------------------------------- health and headers
@@ -97,8 +101,8 @@ async function main() {
     const r = await get(from); check(`redirect ${from} is kept`, [301, 302, 307, 308].includes(r.status) && (r.headers.get('location') ?? '').endsWith(to), `${r.status} ${r.headers.get('location')}`); }
   for (const p of ['/nope', '/book/no-such-place', '/rentals/castle/toronto', '/rentals/loft/atlantis', '/rentals/villa/toronto', '/my-request/' + 'a'.repeat(40)]) check(`missing page ${p} answers 404`, await is404(await get(p)));
   const sample = sql(`select slug from app.listing where is_sample order by slug limit 1`);
-  const sampleHtml = await (await get(`/book/${sample}`)).text();
-  check('a sample listing page is labelled and noindex', /Sample listing/.test(sampleHtml) && /<meta name="robots" content="noindex/.test(sampleHtml));
+  const sampleRes = await get(`/book/${sample}`), sampleHtml = await sampleRes.text(), bookHtml = await (await get('/book')).text();
+  check('no sample listing is on the site: its page is 404 and /book shows none', await is404(sampleRes) && bookHtml.includes('/book/smoke-loft-one') && !bookHtml.includes('Sample listing') && !bookHtml.includes(sample));
   check('samples are not in the sitemap; real listings and gated place pages are', !bodies.get('/sitemap.xml')!.includes(sample) && bodies.get('/sitemap.xml')!.includes('/book/smoke-loft-one') && bodies.get('/sitemap.xml')!.includes('/rentals/loft/toronto'));
   // acceptance 5: no exact address anywhere public
   check('no exact address on any public page or in page source', [...bodies.values(), sampleHtml].every((b) => !/Hidden Mews|exact_address/i.test(b)));
@@ -161,9 +165,15 @@ async function main() {
     && sql(`select count(*) from app.lens_view v join app.lens_session s on s.id = v.session_id where v.path = '/stays' and s.channel = 'chatgpt' and v.clicks = 1`) === '1');
   check('Lens refuses a booking page', (await lens({ sid: randomUUID(), pv: randomUUID(), path: '/book/x', start: true })).status === 400);
   check('Lens staff reads need a staff session', (await get('/api/staff/lens?what=lens_overview')).status === 401);
+  // node:http, because fetch adds a Sec-Fetch header by itself
+  { const as = (ua: string, h: Record<string, string> = {}) => new Promise<{ status: number; cookie: string }>((ok, no) => { httpGet(`${BASE}/boats/no-such-page`, { headers: { 'user-agent': ua, ...h } }, (r) => { r.resume(); ok({ status: r.statusCode ?? 0, cookie: String(r.headers['set-cookie'] ?? '') }); }).on('error', no); });
+    const chrome = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 Safari/537.36', flood = await Promise.all(Array.from({ length: 80 }, () => as(chrome))), told = flood.find((x) => x.status === 429);
+    check('crowd: a program posing as a browser is told to wait; a real browser, an old one on its next try, and Google go on', !!told?.cookie && (await as(chrome, { 'sec-fetch-dest': 'document' })).status === 404 && (await as(chrome, { cookie: told.cookie.split(';')[0]! })).status === 404
+      && (await as('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')).status === 404, String(flood.filter((x) => x.status === 429).length)); }
   check('tick is closed without the secret', (await fetch(`${BASE}/api/tick`, { method: 'POST' })).status === 404);
   const t = await fetch(`${BASE}/api/tick`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } });
-  check('tick runs the jobs with the secret', t.status === 200 && ((await t.json()) as { ran: Array<{ ok: boolean }> }).ran.every((j) => j.ok));
+  const tickText = await t.text();
+  check('tick runs the jobs with the secret', t.status === 200 && (JSON.parse(tickText) as { ran: Array<{ ok: boolean }> }).ran.every((j) => j.ok), tickText.slice(0, 1500));
   check('with no mail provider the outbox waits, nothing is lost', Number(sql(`select count(*) from app.notification_outbox where status = 'queued'`)) >= 3);
 
   // ---------------------------------------------------------------- acceptance 4: hub SSO with 2FA
@@ -393,7 +403,7 @@ async function main() {
   door('staff_do', 'chat_reply', { id: thread, body: 'Small pets are welcome at most places.' });
   const chatBack = await (await get('/api/chat', { headers: { cookie: chatCookie } })).json() as { messages: Array<{ author: string }> };
   check('the visitor reads the staff reply in the chat box', chatBack.messages.length === 3 && chatBack.messages[2]!.author === 'staff');
-  // ---- saved places, "Tell me when these dates open" and the header search (0100)
+  // ---- saved places, "Tell me when these dates open" and the header search (0142)
   const postJson = (path: string, body: unknown, cookie = '') => fetch(`${BASE}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.62', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
   const savedPage = await get('/saved?s=smoke-loft-one,smoke-loft-two'), savedHtml = await savedPage.text();
   check('saved places: a shared list compares the places and is not indexed', savedPage.status === 200 && /noindex/.test(savedHtml + savedPage.headers.get('x-robots-tag')) && savedHtml.includes('Compare the places') && savedHtml.includes('/book/smoke-loft-two'));
@@ -524,8 +534,55 @@ async function main() {
   await signed('POST', '/internal/v1/staff/revoke', { sid });
   check('a session the hub revoked is refused at once', (await as('/staff')).status === 307);
 
+  // ---- local businesses (REQ-119): import, page, request, answer, claim, feed
+  const mapRow = (id: string, name: string, kinds: string[], lat: number) => ({ id, name, kinds, style: 'motel', listed: true, town: 'Huntsville', region: 'ON', lat, lng: -79.22, website: `https://${id}.example.test/`, phone: '+15555550101', email: null });
+  sql(`select app.supply_import('${JSON.stringify({ release: 'smoke', rows: [mapRow('pine', 'Pine Lake Motel', ['stay'], 45.33), mapRow('oak', 'Oak Hill Inn', ['stay'], 45.35), mapRow('elm', 'Elm Road Cabins', ['stay'], 45.37)] })}'::jsonb)`);
+  sql(`select app.supply_import('${JSON.stringify({ release: 'smoke', rows: [['dock', 'Harbour Dock Boats', 43.64], ['pier', 'Pier Six Boats', 43.66], ['quay', 'Old Quay Boats', 43.68]].map(([id, name, lat]) => ({ ...mapRow(String(id), String(name), ['boat'], Number(lat)), lng: -79.38, town: 'Toronto' })) })}'::jsonb)`);
+  sql(`select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@' || source_id || '.example.test', 'emailUrl', 'https://' || source_id || '.example.test/contact', 'noSolicit', false, 'offers', '["wifi","pool","pets"]'::jsonb, 'price', '{"cents":9900,"unit":"night","url":"https://x.example.test/"}'::jsonb)) from app.supply_business))`);
+  const appList = async (q: string) => ((await (await get(`/api/m/v1/book${q}`)).json()) as { data: { listings: Array<{ slug: string; url?: string }> } }).data.listings;
+  check('local: a boat company near Toronto is in the app list with its own link, only for an app that can open it', (await appList('?all=1')).some((l) => l.url?.endsWith('/find/b/harbour-dock-boats-toronto')) && !(await appList('')).some((l) => l.url));
+  check('local: the menu pages show the businesses themselves', (await (await get('/boats')).text()).includes('/find/b/harbour-dock-boats-toronto') && (await get('/stays')).status === 200 && (await get('/chauffeur')).status === 200);
+  const bizPage = await get('/find/b/pine-lake-motel-huntsville'), bizHtml = await bizPage.text();
+  check('local: a business page is 200, indexable, with its price and no contact details', bizPage.status === 200 && !/noindex/.test(bizHtml) && bizHtml.includes('From $99 a night') && !/5550101|info@pine/.test(bizHtml), String(bizPage.status));
+  check('local: it says who made the page and how to claim it', bizHtml.includes('Is this your business?') && bizHtml.includes('overturemaps.org'));
+  check('local: place pages are 200 and an empty or unknown place is 404', (await get('/find')).status === 200 && (await get('/find/stays/on')).status === 200 && (await get('/find/stays/on/huntsville')).status === 200 && (await get('/find/jet-skis/on')).status === 404 && (await get('/find/tools')).status === 404 && (await get('/find/b/nobody')).status === 404);
+  const supplyFeed = await (await get('/api/public/supply?v=1')).json() as { v: number; items: Array<{ url: string; home: string; kind: string }>; next: string | null };
+  check('local: the feed answers with absolute addresses and no car', supplyFeed.v === 1 && supplyFeed.next === null && supplyFeed.items.length >= 3 && supplyFeed.items.every((i) => i.home === 'boook' && i.url.startsWith(BASE) && i.kind !== 'car'), JSON.stringify(supplyFeed).slice(0, 300));
+  const pineItem = sql(`select i.id from app.supply_item i join app.supply_business b on b.id = i.business_id where b.source_id = 'pine'`);
+  const postForm = (body: Record<string, unknown>) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { origin: BASE, 'content-type': 'application/json', 'x-real-ip': '203.0.113.77' }, body: JSON.stringify(body) });
+  const asked = await postForm({ form: 'supply_request', listing: pineItem, check_in: future(20), check_out: future(22), guests: 2, name: 'Vera Visitor', email: 'vera@example.test' }), askedJson = await asked.json() as { number?: string };
+  check('local: a request is stored, the visitor is emailed, and staff call a business we may not email', asked.status === 200 && !!askedJson.number && sql(`select count(*) from app.notification_outbox where to_address = 'vera@example.test' and template = 'supply_request_received'`) === '1' && sql(`select count(*) from app.todo where ref like 'supply-ask:%'`) === '1', JSON.stringify(askedJson));
+  const claimAsk = await postForm({ form: 'supply_claim', listing: 'pine-lake-motel-huntsville', email: 'boss@pine.example.test', role: 'claim' });
+  const claimPath = /\/claim\/[a-f0-9]{64}/.exec(sql(`select body_text from app.notification_outbox where to_address = 'boss@pine.example.test' and template = 'supply_claim_link'`))?.[0] ?? '';
+  const claimPageRes = await get(claimPath || '/claim/x'), claimHtml = await claimPageRes.text();
+  check('local: an address on its own domain gets the claim link; opening it changes nothing', claimAsk.status === 200 && !!claimPath && claimPageRes.status === 200 && /noindex/.test(claimHtml) && claimHtml.includes('This is my business') && sql(`select count(*) from app.supply_business where customer_id is not null`) === '0');
+  const bizSession = (JSON.parse(sql(`select app.supply_claim_use('${claimPath.slice(7)}')`)) as { session: string }).session, bizCookie = { headers: { cookie: `__Host-boook_guest=${bizSession}` } };
+  const desk = await (await get('/account/listings', bizCookie)).text();
+  check('local: the business sees its page and the request, not who asks', desk.includes('Pine Lake Motel') && desk.includes('Yes, we can do it') && !desk.includes('vera@example.test'));
+  check('local: its edit, new and photo pages open; a stranger is sent to sign-in', (await get(`/account/listings/${pineItem}`, bizCookie)).status === 200 && (await get('/account/listings/new', bizCookie)).status === 200 && await redirectsTo(await get('/account/listings'), '/account/sign-in'));
+  // the same in the phone app: every screen, a save, a day closed and opened, an answer, and nothing for a stranger
+  const appScreen = async (path: string, token?: string) => { const r = await get(`/api/m/v1/listings/screen?path=${encodeURIComponent(path)}`, token ? { headers: { authorization: `Bearer ${token}` } } : {}); return { status: r.status, text: await r.text() }; };
+  const appAct = async (d: string, p: Record<string, unknown>, token: string | null = bizSession) => { const r = await fetch(`${BASE}/api/m/v1/listings/act`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ do: d, p }) }); return { status: r.status, json: await r.json() as { ok: boolean; data?: { go?: string } } }; };
+  const appBiz = await appScreen('/find/b/pine-lake-motel-huntsville');
+  check('local app: a business page has its price and forms and no contact details', appBiz.status === 200 && appBiz.text.includes('From $99 a night') && appBiz.text.includes('form:supply_request') && !/5550101|info@pine/.test(appBiz.text), appBiz.text.slice(0, 200));
+  check('local app: posting and a used claim link open; an unknown page is 404', (await appScreen('/post-a-listing')).status === 200 && (await appScreen(claimPath)).text.includes('This link has ended') && (await appScreen('/find/b/nope')).status === 404 && (await appScreen('/admin')).status === 404);
+  const appMine = await appScreen('/account/listings', bizSession);
+  check('local app: my listings, new and edit open for the business, and ask a stranger to sign in', appMine.text.includes('Yes, we can do it') && !appMine.text.includes('vera@example.test') && (await appScreen('/account/listings/new', bizSession)).status === 200 && (await appScreen(`/account/listings/${pineItem}`, bizSession)).status === 200 && (await appScreen('/account/listings')).status === 401 && (await appAct('item_state', { id: pineItem, what: 'hide' }, null)).status === 401);
+  const appNew = await appAct('item_save', { kind: 'boat', business: 'Sam', town: 'Barrie', region: 'ON', title: 'Pontoon boat for ten', price: '250', price_unit: 'day', capacity: '10', single: true }), newId = (appNew.json.data?.go ?? '').split('/').pop() ?? '';
+  check('local app: a new listing is saved and waits for a check', appNew.status === 200 && sql(`select status || price_cents from app.supply_item where id = '${newId}'`) === 'review25000', JSON.stringify(appNew.json));
+  await appAct('item_save', { kind: 'car', business: 'Sam Cars', town: 'Barrie', region: 'ON', title: '2021 sample wagon', share_ok: true });
+  await runTick('supply-cars', 'supply-cars'); const carSent = feedState.cars[0] as { title?: string; agreed_text?: string; owner?: { email?: string } } | undefined;
+  check('local: a posted car goes to the car partner once, with its owner and what they agreed to', feedState.cars.length === 1 && carSent?.title === '2021 sample wagon' && !!carSent.owner?.email && (carSent.agreed_text ?? '').includes('Their team contacts me') && (await appScreen('/account/listings', bizSession)).text.includes('With our car partner'), JSON.stringify(carSent));
+  const heldDays = () => sql(`select count(*) from app.supply_hold where item_id = '${newId}'`);
+  await appAct('days_block', { id: newId, from: future(40), to: future(42) }); const closed = heldDays();
+  await appAct('days_free', { hold: sql(`select id from app.supply_hold where item_id = '${newId}'`) });
+  check('local app: days close and open again', closed === '1' && heldDays() === '0');
+  const askId = sql(`select id from app.supply_ask where answer is null limit 1`);
+  check('local app: a yes shows the visitor to the business', (await appAct('answer', { ask: askId, yes: true, note: '' })).status === 200 && (await appScreen('/account/listings', bizSession)).text.includes('vera@example.test'));
   // ---------------------------------------------------------------- SEO audit (acceptance 3)
-  const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/book/${sample}`, `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],
+  // public lists are kept for 30 seconds each (page-cache.ts): start when none can still miss the businesses added above
+  await new Promise((ok) => setTimeout(ok, 31_000));
+  const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],
     rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }) });
   for (const p of audit.problems) check(`seo: ${p.where} ${p.message}`, false);
   check(`seo audit: ${audit.pages} pages, ${audit.sitemapUrls} sitemap URLs, no problems`, audit.problems.length === 0 && audit.pages >= 12);

@@ -56,5 +56,6 @@
   "/staff/supplies": "StaffScreen",
   "/staff/pricing": "StaffScreen",
   "/staff/records": "StaffScreen",
-  "/staff/search": "StaffScreen"
+  "/staff/search": "StaffScreen",
+  "/staff/supply": "StaffScreen"
 }

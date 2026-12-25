@@ -1,6 +1,6 @@
 # December 24, 2026: what is new on BOOOK
 
-Migrations 0098 to 0108. Everything works on the site and in the phone app unless it says otherwise.
+Migrations 0140 to 0150. Everything works on the site and in the phone app unless it says otherwise.
 
 ## Guests
 - Search from the home page with dates, guests and city. Filters for price, bedrooms and what a place has.
@@ -50,7 +50,7 @@ Migrations 0098 to 0108. Everything works on the site and in the phone app unles
 ## Behind the scenes
 - A security check of who may see what, with tests that try every door: docs/security.
 - Seven checks of stay data every night.
-- The guides and the academy describe today's screens (0108).
+- The guides and the academy describe today's screens (0150).
 
 ## Waiting for you
 - Look at the pricing rules and switch them on, if you want them.
