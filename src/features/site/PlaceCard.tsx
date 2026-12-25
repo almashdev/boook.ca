@@ -21,6 +21,7 @@ export function PlaceCard({ l, query = '', level: H = 'h2' }: { l: ListCard; que
       <div className="p-5 flex flex-col flex-1">
         <H className="font-semibold text-[#0A0A0A] mb-1 leading-tight text-base"><Link href={href} {...away} className="hover:underline">{l.title}</Link></H>
         <p className="text-gray-600 text-xs mb-1">{l.location}</p>
+        {l.credit && <p className="text-gray-600 text-xs mb-1">{l.credit}</p>}
         {size && <p className="text-gray-600 text-xs mb-2 first-letter:uppercase">{size}</p>}
         <p className="text-sm text-gray-600 mb-4 flex-1 line-clamp-2">{l.description}</p>
         <p className="font-bold text-[#0A0A0A] mb-4">{l.price_cents === null ? 'Ask for the price' : <>{dollars(l.price_cents)} <span className="font-normal text-gray-600 text-sm">/ {unitLabel(l.price_unit)}</span></>}</p>

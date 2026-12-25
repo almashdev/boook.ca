@@ -5,15 +5,15 @@ import { matchRoute } from '../../features/mobile/contract.ts';
 import { screenFor } from '../../../apps/boook-native/src/nav/flows-paths.ts';
 import type { Act, Block, Doc } from './staff/doc.ts';
 
-const item = { id: 'i1', kind: 'boat', title: 'Pontoon', description: null, price_cents: 9900, price_unit: 'hour', capacity: 8, single: true, status: 'live', photos: [{ id: 'p1' }], holds: [{ id: 'h1', from: '2027-01-02', to: '2027-01-02', booked: false }, { id: 'h2', from: '2027-02-02', to: '2027-02-04', booked: true }] };
+const item = { id: 'i1', kind: 'boat', title: 'Pontoon', description: null, price_cents: 9900, price_unit: 'hour', capacity: 8, single: true, status: 'live', photos: [{ id: 'p1' }], site_photos: ['https://dock.example.test/1.jpg'], holds: [{ id: 'h1', from: '2027-01-02', to: '2027-01-02', booked: false }, { id: 'h2', from: '2027-02-02', to: '2027-02-04', booked: true }] };
 const business = { id: 'b1', slug: 'dock', name: 'Dock Boats', town: 'Barrie', region: 'ON', website: null, about: null, status: 'listed', items: [item] };
 const ask = { ask_id: 'a1', number: 'L-1', item: 'Pontoon', from: '2027-01-05', to: '2027-01-05', guests: 2, message: null, asked_at: '', answer: null, open: true, contact: null };
-const page = { ...business, since: '2026-12-01T10:00:00-05:00', claimed_at: null, answer_hours: 24, answers: null, direct: false, phone: null, checked_at: null, style: 'boat_rental', offers: ['wifi'], facts: { since: 1987, season: { from: 5, to: 10 } }, claimed: false, from_map: true, items: [{ ...item, calendar: false, details: { rules: 'Life jackets on.' }, photos: ['/api/supply-photo/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f', 'https://ajar.rent/x.jpg'], from_site: false, price_seen_at: null, taken: [['2027-01-02', '2027-01-03'], ['2026-01-01', '2026-01-02']] }] };
+const page = { ...business, since: '2026-12-01T10:00:00-05:00', claimed_at: null, answer_hours: 24, answers: null, direct: false, phone: null, checked_at: null, style: 'boat_rental', offers: ['wifi'], facts: { since: 1987, season: { from: 5, to: 10 } }, claimed: false, from_map: true, items: [{ ...item, calendar: false, details: { rules: 'Life jackets on.' }, photos: ['/api/supply-photo/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f', 'https://dock.example.test/x.jpg'], photo_from: { name: 'Dock Boats', url: 'https://dock.example.test/fleet' }, from_site: false, price_seen_at: null, taken: [['2027-01-02', '2027-01-03'], ['2026-01-01', '2026-01-02']] }] };
 const acts = (bs: Block[]): Act[] => bs.flatMap((b) => (b.t === 'card' ? acts(b.body) : b.t === 'form' ? [b.act] : b.t === 'acts' ? b.items : b.t === 'list' ? b.items.flatMap((i) => i.acts ?? []) : []));
-const all: Doc[] = [businessDoc(page as never, [], 'https://boook.example.test'), postDoc(), claimDoc('x', { ...business, claimed: false, removed: false }), claimDoc('x', null), mineDoc({ businesses: [business], requests: [ask] }), mineDoc({ businesses: [], requests: [] }), newDoc([business]), newDoc([]), editDoc(item)];
+const all: Doc[] = [businessDoc(page as never, [], 'https://boook.example.test'), postDoc(), claimDoc('x', { ...business, claimed: false, removed: false, photos: true, photos_off: false }), claimDoc('x', null), mineDoc({ businesses: [business], requests: [ask] }), mineDoc({ businesses: [], requests: [] }), newDoc([business]), newDoc([]), editDoc(item)];
 
 test('every button of every screen names something the app or the server knows', () => {
-  const known = ['item_save', 'business_save', 'item_state', 'days_block', 'days_free', 'photo_drop', 'answer', 'claim:open', 'claim:remove', 'upload:supply'];
+  const known = ['item_save', 'business_save', 'item_state', 'days_block', 'days_free', 'photo_drop', 'answer', 'claim:open', 'claim:remove', 'claim_photos', 'site_photos_off', 'upload:supply'];
   for (const a of all.flatMap((d) => acts(d.blocks))) assert.ok(known.includes(a.do) || matchRoute('POST', `/forms/${a.do.replace('form:', '')}`), a.do);
 });
 test('photos of a business\'s own website are shown only with its name', () => {
@@ -22,7 +22,7 @@ test('photos of a business\'s own website are shown only with its name', () => {
 });
 test('a business page has its own photos, the calendar in its form, who it is, the steps and the bar', () => {
   const d = all[0]!, s = JSON.stringify(d);
-  assert.match(s, /"urls":\["https:\/\/boook\.example\.test\/api\/supply-photo\/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f"\]/);
+  assert.match(s, /"urls":\["https:\/\/boook\.example\.test\/api\/supply-photo\/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f","https:\/\/dock\.example\.test\/x\.jpg"\]/);
   assert.match(s, /"kind":"range"[^}]*"to":"check_out","days":true,"by":"listing","taken":\{"":\[\["2027-01-02","2027-01-03"\]/);
   for (const w of ['Who you rent from', 'How booking works', 'House rules: Life jackets on.', 'We do not know which days are free', 'They do not manage it yet']) assert.ok(s.includes(w), w);
   assert.deepEqual([d.ask?.title, d.ask?.form], ['From $99 an hour', 'form:supply_request']);
@@ -37,6 +37,14 @@ test('the edit screen has the details of a listing with a page, says what is mis
   const edit = (i: object) => JSON.stringify(editDoc({ ...item, complete: { pct: 57, missing: ['photos', 'rules', 'about'] }, details: { season: { from: 5, to: 10 }, min_hours: 3 }, ...i }));
   assert.match(edit({}), /Your page is 57% complete: add 3 photos or more\./); assert.match(edit({}), /"name":"season_from"[^}]*/); assert.match(edit({}), /"name":"min"[^}]*"value":"3"/); assert.ok(!edit({}).includes('checkin'));
   assert.match(edit({ kind: 'stay' }), /"name":"checkin"/); assert.ok(!edit({ kind: 'car', complete: null }).includes('rules'));
+});
+test('the photos of its own website carry their credit and the page they stand on, and the business can remove them', () => {
+  const s = JSON.stringify(all[0]);
+  assert.match(s, /"credit":"Photos: Dock Boats","go":"https:\/\/dock.example.test\/fleet"/);
+  assert.ok(!JSON.stringify(businessDoc({ ...page, items: [{ ...page.items[0], photo_from: null }] } as never, [], '')).includes('"credit"'));
+  const claim = { ...business, claimed: false, removed: false, photos: true, photos_off: false }, names = (c: typeof claim) => acts(claimDoc('x', c).blocks).map((a) => a.do);
+  assert.deepEqual(names(claim), ['claim:open', 'claim_photos', 'claim:remove']);
+  assert.deepEqual(names({ ...claim, photos: false, photos_off: true }), ['claim:open', 'claim:remove']);
 });
 test('a booked day cannot be opened by hand', () => { assert.equal(acts(editDoc(item).blocks).filter((a) => a.do === 'days_free').length, 1); });
 test('each path opens its own screen in the app', () => {

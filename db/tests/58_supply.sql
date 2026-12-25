@@ -161,15 +161,15 @@ select test.eq('and the file is deleted once', app.supply_files_gone('["supply/x
 -- facts, and businesses that only their own website can prove
 select app.supply_import(jsonb_build_object('release', 'f1', 'rows', jsonb_build_array(pg_temp.biz('dock', 'Dock Marina', '{boat}', 'Kenora', false) || '{"ask":true}', pg_temp.biz('quay', 'Quay Marina', '{boat}', 'Kenora', false) || '{"ask":true}', pg_temp.biz('tower', 'Big Tower', '{stay}', 'Kenora', false), pg_temp.biz('bay', 'Bay Boats', '{boat}', 'Kenora') || '{"phone":""}', pg_temp.biz('cove', 'Cove Boats', '{boat}', 'Kenora'))));
 select test.eq('its website is read when it can prove it; one that is out for good is not', (select string_agg(x ->> 'website', ' ' order by x ->> 'website') from jsonb_array_elements(app.supply_sites_due('{ON}', 500)) x where x ->> 'website' ~ '//(dock|quay|tower)'), 'https://dock.example.test/ https://quay.example.test/');
-create function pg_temp.site(p_id text, p jsonb) returns integer language sql as $$ select app.supply_site_result(jsonb_build_array('{"state":"ok","email":null,"emailUrl":null,"noSolicit":false,"offers":[],"price":null,"confirms":false,"facts":{},"reader":2}'::jsonb || p || jsonb_build_object('id', (select id from app.supply_business where source_id = p_id)))) $$;
+create function pg_temp.site(p_id text, p jsonb) returns integer language sql as $$ select app.supply_site_result(jsonb_build_array('{"state":"ok","email":null,"emailUrl":null,"noSolicit":false,"offers":[],"price":null,"confirms":false,"facts":{},"reader":3}'::jsonb || p || jsonb_build_object('id', (select id from app.supply_business where source_id = p_id)))) $$;
 select pg_temp.site('dock', '{"confirms":true,"facts":{"season":{"from":5,"to":10},"since":1987,"max_people":10}}'), pg_temp.site('quay', '{}'), pg_temp.site('tower', '{"confirms":true}');
 select test.eq('only a proven one that may be asked is listed', (select string_agg(source_id, ',') from app.supply_business where source_id in ('dock', 'quay', 'tower') and status = 'listed'), 'dock');
 select test.ok('its page, card and feed show the facts, and three make it worth finding', app.supply_page('dock-marina-kenora') @> '{"rich":true,"facts":{"since":1987}}' and app.supply_list('{"kind":"boat","town":"kenora"}') #>> '{items,0,facts,max_people}' = '10' and app.supply_feed()::text like '%"since": 1987%');
 select app.supply_import(jsonb_build_object('release', 'f2', 'rows', jsonb_build_array(pg_temp.biz('dock', 'Dock Marina', '{boat}', 'Kenora', false) || '{"ask":true}')));
 select test.ok('the next import keeps it', app.supply_page('dock-marina-kenora') is not null);
 select test.ok('a site just read is not due; a newer reader reads it again', app.supply_sites_due('{ON}', 500)::text not like '%//dock.%');
-update app.setting set value = '3' where key = 'supply_reader';
-select test.ok('once', app.supply_sites_due('{ON}', 500)::text like '%//dock.%'); update app.setting set value = '2' where key = 'supply_reader';
+update app.setting set value = '4' where key = 'supply_reader';
+select test.ok('once', app.supply_sites_due('{ON}', 500)::text like '%//dock.%'); update app.setting set value = '3' where key = 'supply_reader';
 select pg_temp.site('bay', '{"state":"down"}'), pg_temp.site('cove', '{"state":"down"}');
 select test.eq('one bad day changes nothing', app.supply_page('cove-boats-kenora') ->> 'website', 'https://cove.example.test/');
 select pg_temp.site('bay', '{"state":"down"}'), pg_temp.site('cove', '{"state":"down"}');
@@ -177,3 +177,78 @@ select test.ok('after the second its dead link goes and its phone shows; with no
 select pg_temp.site('dock', '{"state":"closed"}');
 select app.supply_import(jsonb_build_object('release', 'f3', 'rows', jsonb_build_array(pg_temp.biz('dock', 'Dock Marina', '{boat}', 'Kenora', true))));
 select test.eq('one that closed is hidden, and an import does not bring it back', app.supply_page('dock-marina-kenora'), null::jsonb);
+
+-- the photos of a business's own website (REQ-129): addresses only, its own upload first, and a no that lasts
+select app.supply_import(jsonb_build_object('release', 'p1', 'rows', jsonb_build_array(pg_temp.biz('rock', 'Rock Boats', '{boat}', 'Dryden'), pg_temp.biz('sand', 'Sand Boats', '{boat}', 'Dryden'), pg_temp.biz('reef', 'Reef Boats', '{boat}', 'Dryden'))));
+select test.eq('photos of a business''s own website show from the start', (select value from app.setting where key = 'supply_site_photos'), 'true');
+create function pg_temp.shots(p_id text, p_n integer default 5) returns jsonb language sql as $$ select jsonb_build_object('photos', (select jsonb_agg('https://' || p_id || '.example.test/' || n || '.jpg' order by n) from generate_series(1, p_n) n), 'photos_url', 'https://' || p_id || '.example.test/fleet', 'offers', '["pontoon","jet_ski"]'::jsonb) $$;
+create function pg_temp.card(p_slug text, p_kind text default 'boat') returns jsonb language sql as $$ select x from jsonb_array_elements(app.supply_page(p_slug) -> 'items') x where x ->> 'kind' = p_kind $$;
+create function pg_temp.fed(p_name text) returns jsonb language sql as $$ select x from jsonb_array_elements(app.supply_feed() -> 'items') x where x ->> 'business' = p_name and x ->> 'kind' = 'boat' $$;
+select pg_temp.site('rock', pg_temp.shots('rock')), pg_temp.site('sand', pg_temp.shots('sand')), pg_temp.site('reef', pg_temp.shots('reef', 40));
+select test.ok('all of them are on its page, with whose they are and where they stand', pg_temp.card('rock-boats-dryden') @> '{"photo":"https://rock.example.test/1.jpg","photo_from":{"name":"Rock Boats","url":"https://rock.example.test/fleet"}}' and jsonb_array_length(pg_temp.card('rock-boats-dryden') -> 'photos') = 5);
+select test.ok('a listing of another kind shows none of them', pg_temp.card('rock-boats-dryden', 'jet_ski') @> '{"photo":null,"photo_from":null,"photos":[]}');
+select test.eq('30 at most', jsonb_array_length(pg_temp.card('reef-boats-dryden') -> 'photos'), 30);
+select test.ok('the feed carries 3 of them with their credit, and says none for its own', jsonb_array_length(pg_temp.fed('Rock Boats') -> 'photos') = 3 and pg_temp.fed('Rock Boats') #>> '{photo_from,name}' = 'Rock Boats' and pg_temp.fed('Rock Boats') ->> 'home' = 'boook' and (select bool_and(x ? 'photo_from') from jsonb_array_elements(app.supply_feed() -> 'items') x));
+select test.ok('a list counts them as photos', (select (x ->> 'photo') is not null from jsonb_array_elements(app.supply_list('{"kind":"boat","region":"ON"}') -> 'items') with ordinality t (x, n) order by n limit 1));
+select pg_temp.site('sand', '{"photos":["http://sand.example.test/1.jpg","https://sand.example.test/a b.jpg","https://sand.example.test/\"onerror=x","javascript:alert(1)","https://sand.example.test/ok.jpg",null,7],"photos_url":"javascript:alert(1)"}');
+select test.ok('an address that is not a plain https one is left out, and never the whole read', pg_temp.card('sand-boats-dryden') @> '{"photos":["https://sand.example.test/ok.jpg"],"photo_from":{"url":"https://sand.example.test/"}}' and jsonb_array_length(pg_temp.card('sand-boats-dryden') -> 'photos') = 1);
+select test.throws('the table refuses one too', $$update app.supply_business set site_photos = '{javascript:alert(1)}' where source_id = 'sand'$$);
+select test.ok('the counts say how many', (app.supply_counts() ->> 'photos')::integer = 3 and (app.supply_counts() ->> 'photos_n')::integer = 36);
+update app.setting set value = 'false' where key = 'supply_site_photos';
+select test.ok('the off switch hides them all', pg_temp.card('rock-boats-dryden') @> '{"photo":null,"photo_from":null,"photos":[]}' and pg_temp.fed('Rock Boats') @> '{"photos":[],"photo_from":null}');
+update app.setting set value = 'true' where key = 'supply_site_photos';
+select pg_temp.site('sand', '{"state":"down"}');
+select test.eq('one bad day keeps them', jsonb_array_length(pg_temp.card('sand-boats-dryden') -> 'photos'), 1);
+select pg_temp.site('sand', '{"state":"down"}');
+select test.eq('the second in a row does not', (select site_photos::text || coalesce(site_photos_url, '') from app.supply_business where source_id = 'sand'), '{}');
+select pg_temp.site('sand', pg_temp.shots('sand')), pg_temp.site('sand', '{"state":"robots"}');
+select test.eq('a website that says no loses them at once', (select site_photos::text from app.supply_business where source_id = 'sand'), '{}');
+select pg_temp.site('sand', pg_temp.shots('sand'));
+-- its own upload comes first; its account can end them too
+create temp table sandy as select app.supply_claim_use(app.supply_claim_ask('sand-boats-dryden', 'boss@sand.example.test', 'claim', 'p1') ->> 'token') ->> 'session' s, (select i.id from app.supply_item i join app.supply_business b on b.id = i.business_id where b.source_id = 'sand' and i.kind = 'boat') id;
+select test.eq('a claimed page keeps them until it adds its own', jsonb_array_length(pg_temp.card('sand-boats-dryden') -> 'photos'), 5);
+update app.supply_business set site_checked_at = null where source_id = 'sand';
+select test.ok('its website is still read, for the photos', app.supply_sites_due('{ON}', 500) @> '[{"website":"https://sand.example.test/","photos":true}]');
+select pg_temp.site('sand', '{"photos":["https://sand.example.test/new.jpg"],"email":"other@sand.example.test","offers":["wifi"]}');
+select test.ok('and nothing else of a claimed page changes', pg_temp.card('sand-boats-dryden') -> 'photos' = '["https://sand.example.test/new.jpg"]' and (select contact_email is distinct from 'other@sand.example.test' and not 'wifi' = any (offers) from app.supply_business where source_id = 'sand'));
+select pg_temp.site('sand', pg_temp.shots('sand'));
+select app.supply_item_save((select s from sandy), jsonb_build_object('business_id', (select id from app.supply_business where source_id = 'sand'), 'kind', 'stay', 'title', 'Cabin on the bay'));
+select test.eq('a new listing of another kind does not take them', app.supply_mine((select s from sandy)) #> '{businesses,0,items}' @? '$[*] ? (@.kind == "stay" && @.site_photos.size() == 0)' and jsonb_array_length(pg_temp.card('sand-boats-dryden') -> 'photos') = 5, true);
+create temp table own as select app.supply_photo_add((select s from sandy), jsonb_build_object('item_id', (select id from sandy), 'key', 'supply/s/1.jpg', 'content_type', 'image/jpeg', 'bytes', 10)) ->> 'id' id;
+select test.ok('its own upload replaces them, with no credit', pg_temp.card('sand-boats-dryden') @> jsonb_build_object('photos', jsonb_build_array('/api/supply-photo/' || (select id from own)), 'photo_from', null) and jsonb_array_length(pg_temp.card('sand-boats-dryden') -> 'photos') = 1);
+select test.eq('the one list knows the same items with a photo as their pages', (select array_agg(id order by id) from app.supply_with_photo() id), (select array_agg(i.id order by i.id) from app.supply_item i where app.supply_photo_urls(i) <> '{}'));
+select app.supply_photo_drop((select s from sandy), (select id::uuid from own));
+select test.eq('and they do not come back when it takes its own off', pg_temp.card('sand-boats-dryden') -> 'photos', '[]'::jsonb);
+update app.supply_business set photos_off = false, site_photos = '{https://sand.example.test/1.jpg}' where source_id = 'sand'; select app.supply_my_photos_off((select s from sandy), (select id from sandy));
+select test.eq('its account turns them off', pg_temp.card('sand-boats-dryden') -> 'photos', '[]'::jsonb);
+select test.throws('nobody else''s account does', format($$select app.supply_my_photos_off('nope', %L)$$, (select id from sandy)), 'Sign in');
+-- the link
+create temp table rocky as select app.supply_claim_ask('rock-boats-dryden', 'boss@rock.example.test', 'photos', 'p2') l;
+select test.eq('the link says that there are photos', (select l ->> 'photos' from rocky), 'true');
+select app.supply_claim_ask('rock-boats-dryden', 'someone@other.example.test', 'photos', 'p2');
+select test.ok('a stranger''s wish goes to staff', exists (select 1 from app.todo where title = 'Check a request to remove photos: Rock Boats'));
+select test.throws('a made-up link removes nothing', $$select app.supply_site_photos_off('nope')$$, 'has ended');
+select test.eq('Remove my photos answers with the name', app.supply_site_photos_off((select l ->> 'token' from rocky)), '{"name": "Rock Boats"}'::jsonb);
+select test.ok('they are gone at once from page, list and feed, and the page stays', pg_temp.card('rock-boats-dryden') @> '{"photo":null,"photo_from":null,"photos":[]}' and pg_temp.fed('Rock Boats') @> '{"photos":[]}' and app.supply_list('{"kind":"boat","town":"dryden"}')::text not like '%rock.example.test%');
+select test.ok('its link still opens the page and says so', app.supply_claim_view((select l ->> 'token' from rocky)) @> '{"photos":false,"photos_off":true,"removed":false}');
+update app.supply_business set site_checked_at = null where source_id = 'rock';
+select app.supply_import(jsonb_build_object('release', 'p3', 'rows', jsonb_build_array(pg_temp.biz('port1', 'Port One', '{stay}', 'Dryden') || '{"website":"https://portal.example.test/one"}', pg_temp.biz('port2', 'Port Two', '{stay}', 'Dryden') || '{"website":"https://www.portal.example.test/two"}')));
+select test.eq('a website of several businesses is read one page each', (select string_agg(x ->> 'shared', ' ') from jsonb_array_elements(app.supply_sites_due('{ON}', 500)) x where x ->> 'website' ~ 'portal'), 'true true');
+-- the second business of a website comes in after the first was read
+select app.supply_import(jsonb_build_object('release', 'p3', 'rows', jsonb_build_array(pg_temp.biz('inn1', 'Inn One', '{stay}', 'Dryden') || '{"website":"https://inns.example.test/one"}')));
+select pg_temp.site('inn1', pg_temp.shots('inns') || '{"email":"desk@inns.example.test","emailUrl":"https://inns.example.test/","price":{"cents":9900,"unit":"night","url":"https://inns.example.test/"}}');
+select app.supply_import(jsonb_build_object('release', 'p3', 'rows', jsonb_build_array(pg_temp.biz('inn2', 'Inn Two', '{stay}', 'Dryden') || '{"website":"https://inns.example.test/two"}')));
+select test.ok('what was read from the shared website goes, and it is read again', (select b.site_photos = '{}' and b.email_url is null and b.contact_email is null and b.site_reader = 0 and i.price_cents is null from app.supply_business b join app.supply_item i on i.business_id = b.id where b.source_id = 'inn1'));
+select test.ok('the reader is told not to look at its photos', app.supply_sites_due('{ON}', 500) @> '[{"website":"https://rock.example.test/","photos":false,"shared":false}]');
+select pg_temp.site('rock', pg_temp.shots('rock')); select app.supply_import(jsonb_build_object('release', 'p2', 'rows', jsonb_build_array(pg_temp.biz('rock', 'Rock Boats', '{boat}', 'Dryden'))));
+select test.ok('a later read and import do not bring them back', (select photos_off and site_photos = '{}' and site_photos_url is null from app.supply_business where source_id = 'rock'));
+select app.door(test.id('staff:Sela'), 'aal2', 'staff_do', 'supply_business', jsonb_build_object('id', (select id from app.supply_business where source_id = 'reef'), 'do', 'photos_off'));
+select test.ok('Sales turns them off for a business that calls, and it is on record', pg_temp.card('reef-boats-dryden') -> 'photos' = '[]'::jsonb and exists (select 1 from app.audit_log where action = 'staff_do' and subject = 'supply_business' and detail ->> 'id' = (select id::text from app.supply_business where source_id = 'reef')) and (app.supply_counts() ->> 'photos_off')::integer >= 3);
+select test.throws('Finance does not', format($$select app.door(%L, 'aal2', 'staff_do', 'supply_business', jsonb_build_object('id', (select id from app.supply_business where source_id = 'reef'), 'do', 'photos_off'))$$, test.id('staff:Finn')));
+-- another website: the photos of the old one go
+select app.supply_import(jsonb_build_object('release', 'p3', 'rows', jsonb_build_array(pg_temp.biz('kelp', 'Kelp Boats', '{boat}', 'Dryden')))); select pg_temp.site('kelp', pg_temp.shots('kelp'));
+select app.supply_import(jsonb_build_object('release', 'p4', 'rows', jsonb_build_array(pg_temp.biz('kelp', 'Kelp Boats', '{boat}', 'Dryden') || '{"website":"https://kelp-new.example.test/"}')));
+select test.eq('the photos of an old website go with it', (select site_photos::text from app.supply_business where source_id = 'kelp'), '{}');
+-- an item from Ajar says whose photos it shows, or nothing; an odd one is left out
+select app.supply_ajar_sync('[{"id":"b1","home":"ajar","url":"https://ajar.rent/i/21","kind":"boat","title":"Bow rider","business":"Bay Rent","region":"ON","photos":["https://bayrent.example.test/1.jpg"],"photo_from":{"name":"Bay Rent","url":"https://bayrent.example.test/"}},{"id":"b2","home":"ajar","url":"https://ajar.rent/i/22","kind":"boat","title":"Row boat","business":"Kim","region":"ON","photos":["https://ajar.rent/2.jpg"],"photo_from":{"name":"Kim","url":"javascript:alert(1)"}},{"id":"b3","home":"ajar","url":"https://ajar.rent/i/23","kind":"boat","title":"Sail boat","business":"Kim","region":"ON","photos":[]}]');
+select test.eq('the credit of a photo from Ajar', (select jsonb_object_agg(i.source_id, coalesce(app.supply_photo_from(i) ->> 'url', '-')) from app.supply_item i where i.source_id in ('b1', 'b2', 'b3')), '{"b1": "https://bayrent.example.test/", "b2": "-", "b3": "-"}'::jsonb);

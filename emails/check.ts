@@ -27,7 +27,7 @@ const SAMPLE = {
   chat_reply_visitor: { name: 'Pat <b>Guest</b>', body: 'Line <two>', page: '/book' }, lead_reply: { name: 'Pat <b>Guest</b>', body: 'Line <two>' }, chat_transcript: { name: 'Pat', lines: [['Pat', 'Do you allow dogs?'], ['Gwen', 'Line <two>']] },
   dates_open: { listing: 'Test <two> Loft', location: 'King West', checkIn: '2026-12-01', checkOut: '2026-12-04', url: '/book/test-loft?from=2026-12-01&to=2026-12-04', stopUrl: '/api/date-watch/stop?t=abc' },
   ...Object.fromEntries(['supply_ask_open', 'supply_ask', 'supply_booked', 'supply_request_received', 'supply_request_by_team', 'supply_request_accepted', 'supply_request_none'].map((k) => [k, { name: 'Gina <b>Guest</b>', number: 'BR-10001', item: 'Lake pontoon <two>', business: 'Pine Lake Boats', from: '2026-12-01', to: '2026-12-02', guests: 4, message: 'Line <two>', note: 'Line <two>', website: 'https://pine.example.test/', url: '/claim/abc', seenUrl: 'https://pine.example.test/contact', address: '100 Example Street, Toronto ON', kind: 'boat' }])),
-  supply_invite: { name: 'Pine Lake <b>Guest</b>', page: '/find/b/pine', url: '/claim/abc', seenUrl: 'https://pine.example.test/contact', address: '100 Example Street, Toronto ON', french: true }, supply_claim_link: { name: 'Pine Lake', url: '/claim/abc' },
+  supply_invite: { name: 'Pine Lake <b>Guest</b>', page: '/find/b/pine', url: '/claim/abc', photosUrl: '/claim/abc?do=photos', seenUrl: 'https://pine.example.test/contact', address: '100 Example Street, Toronto ON', french: true }, supply_claim_link: { name: 'Pine Lake', url: '/claim/abc', photosUrl: '/claim/abc?do=photos' },
   ...Object.fromEntries((NOTICE_CODES ).map((k) => [k, { name: 'Olga <b>Guest</b>', title: 'Your statement for October 2026 is ready', body: 'Line <two>', url: '/owner/statements/x', facts: [['Amount for you', '$404.50']], note: 'Line <two>' }]))
 } as Record<Code, unknown>;
 const OTHER_BRANDS = /carmacars|almash|zillions|cleanguys|adrunners|tokenrocket|piggybank|buyback|ajar/i;
@@ -45,6 +45,7 @@ for (const code of codes) {
   if (/\b20\d\d-\d\d-\d\d\b|\b\d\d:00\b(?! [ap]\.m)/.test(m.text.replace(/https?:\S+/g, ''))) problems.push(`${code}: a date or time is written the way a computer keeps it`);
   if (/[ap]\.m\.\./.test(m.html + m.subject + m.text)) problems.push(`${code}: two full stops after a time`);
   if (/[\u2014\u2013]/.test(m.html + m.subject + m.text)) problems.push(`${code}: has a long dash`);
+  if ((code === 'supply_invite' || code === 'supply_claim_link') && ![m.html, m.text].every((x) => x.includes('loaded from your own website') && x.includes('https://boook.ca/claim/abc?do=photos'))) problems.push(`${code}: no way to remove the photos`);
   const pn = privateName(m.html + ' ' + m.subject + ' ' + m.text); if (pn) problems.push(`${code}: names an owner: "${pn}"`);
   if (/<b>Guest<\/b>|<two>/.test(m.html)) problems.push(`${code}: input is not escaped`);
   if (!m.subject.trim() || m.subject.length > 90) problems.push(`${code}: subject missing or too long`);

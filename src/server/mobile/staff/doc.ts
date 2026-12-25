@@ -28,7 +28,7 @@ export type Block =
   | { t: 'nights'; days: string[]; rows: Array<{ key: string; title: string; cells: Array<'' | 'stay' | 'confirmed' | 'block' | 'clash'>; note?: string }> }
   | { t: 'link'; label: string; go: string }
   /** Public photos, one at a time, large when pressed; with none, a drawing and these words. */
-  | { t: 'gallery'; urls: string[]; alt: string; credit?: string; icon: 'boat' | 'car' | 'building'; empty: string }
+  | { t: 'gallery'; urls: string[]; alt: string; /** whose photos they are, when they load from its own website, and the page they stand on */ credit?: string; go?: string; icon: 'boat' | 'car' | 'building'; empty: string }
   /** A month at a time of free and taken days, to look at. */
   | { t: 'month'; label: string; taken: Array<[string, string]>; note: string }
   | { t: 'steps'; items: Array<[string, string]> }

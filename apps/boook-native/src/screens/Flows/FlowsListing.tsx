@@ -54,6 +54,11 @@ export function FlowsListing({ path }: { path: string }) {
         if (r.ok) { setNotice(SENT[id] ?? 'Sent.'); setAt(a.do); }
         return r.ok ? null : r.error;
       }
+      if (what === 'claim_photos') {
+        const r = await client.post('/listings/claim', { token: p.token, photos_off: true });
+        if (!r.ok) return r.error;
+        await load(); return null;
+      }
       if (what.startsWith('claim:')) {
         const r = await client.post<{ token?: string }>('/listings/claim', { token: p.token, remove: what === 'claim:remove' });
         if (!r.ok) return r.error;
