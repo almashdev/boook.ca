@@ -14,11 +14,11 @@ end $$;
 -- a mailbox of the business, not of a person: a word for the desk, or the name of its own website
 create function app.is_shared_mailbox(p text) returns boolean language sql immutable set search_path = app, pg_temp as $$
   select coalesce(split_part(lower(p), '@', 1) ~ '^(info|information|contact|contactus|hello|hi|office|shop|store|desk|frontdesk|frontoffice|reception|admin|team|support|help|service|services|guestservices|customerservice|sales|order|orders|rent|rental|rentals|hire|booking|bookings|book|reservation|reservations|events|event|party|quotes?|inquiry|inquiries|enquiry|enquiries|general|mail|email|tools?|tents?|bikes?|boats?|boating|canoes?|paddles?|kayaks?|skis?|jetskis?|pontoons?|costumes?|equipment|stays?|guests?|hotel|motel|inn|lodge|resort|cottages?|cabins?|cottagerentals|suites?|camp|camping|bnb|marina|charters?|cruises?|sailing|limos?|limousines?|chauffeurs?|dispatch|transport|transportation)([^a-z]|$)'
-    or split_part(lower(p), '@', 1) = split_part(split_part(lower(p), '@', 2), '.', 1), false) $$;
+    or (split_part(p, '@', 1) <> '' and split_part(lower(p), '@', 1) = split_part(split_part(lower(p), '@', 2), '.', 1)), false) $$;
 -- an address at the business's own website, so not a private mailbox somewhere else
 create function app.is_own_domain(p_email text, p_website text) returns boolean language sql immutable set search_path = app, pg_temp as $$
-  select coalesce(('.' || h.host like '%.' || h.dom or '.' || h.dom like '%.' || h.host) and not app.biz_claim_shared(h.dom), false)
-    from (select app.biz_claim_host(p_website) as host, split_part(lower(p_email), '@', 2) as dom) h where h.dom <> '' $$;
+  select coalesce(h.dom <> '' and ('.' || h.host like '%.' || h.dom or '.' || h.dom like '%.' || h.host) and not app.biz_claim_shared(h.dom), false)
+    from (select app.biz_claim_host(p_website) as host, split_part(lower(p_email), '@', 2) as dom) h $$;
 
 -- why a business may not be written to; null: it may
 create function app.supply_mail_block(b app.supply_business) returns text language sql stable security definer set search_path = app, pg_temp as $$
