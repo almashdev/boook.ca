@@ -59,6 +59,8 @@ jobs:
         run: npm run check:agents
       - name: Notification registry (REQ-030)
         run: npm run check:registry
+      - name: Notification map, every event and the screen a tap opens (REQ-120)
+        run: npm run check:notifications
       - run: npm run test:unit
       # The Expo app's own types (its packages are not part of the site's install)
       - name: Native app types and API client tests

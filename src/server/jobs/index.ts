@@ -13,6 +13,7 @@ import { dollars } from '@/lib/money';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
+import { runGlance } from '../glance';
 import { followLeads } from '../leads';
 import { sendDatesOpen } from '../saved';
 import { watchFleet } from '../fleet';
@@ -94,6 +95,7 @@ export const JOBS: readonly Job[] = [
   { name: 'social-plan', every: 720, run: () => rpc('social_generate', {}) },
   { name: 'staff-mail', every: 1, run: () => sendStaffMail() },
   { name: 'push', every: 1, run: () => sendPush() },
+  { name: 'glance', every: 1, run: () => runGlance() },
   { name: 'owner-money', every: 60, run: () => ownerMoney() },
   { name: 'payouts', every: 5, run: () => sendPayouts() },
   { name: 'deposits', every: 5, run: () => placeDeposits() },

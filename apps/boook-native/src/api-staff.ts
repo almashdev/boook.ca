@@ -1,3 +1,4 @@
+import type { GlanceRead } from './api';
 import type { UploadKind } from './screens/Staff/logic';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
@@ -27,6 +28,8 @@ export const staffApi = {
   start: () => client.post<{ verifier: string; state: string; url: string; fresh_url: string }>('/staff/auth/start'),
   redeem: (code: string, verifier: string) => client.post<{ token: string; role: Role; expires_in_hours: number }>('/staff/auth/redeem', { code, verifier, device: `${Platform.OS} app` }),
   signOut: () => client.post<Record<string, never>>('/staff/auth/sign-out'),
+  glance: (p: object) => client.post<GlanceRead>('/staff/glance', p),
+  glanceCard: (c: object) => client.post<{ ok: boolean }>('/staff/glance/card', c),
   menu: () => client.get<StaffMenu>('/staff/menu'),
   screen: (path: string) => client.get<Doc>(`/staff/screen${query({ path })}`),
   act: (d: string, p: Record<string, Val>) => client.post<ActResult>('/staff/act', { do: d, p }) as Promise<Answer<ActResult> & StepUp>,

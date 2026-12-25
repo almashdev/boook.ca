@@ -7,6 +7,9 @@ It replaces the older Capacitor shell in `apps/boook` and its workflow `apps.yml
 
 - The app, its API client tests, the mobile API and phone alert registration.
 - Phone alerts: each in-app notice is also a phone alert on every phone that turned alerts on, unless the person turned phones off for that topic. The words are the notice title only. Turning alerts on sends a test alert. Alerts leave the server from the minute tick through Firebase (`FCM_SERVICE_ACCOUNT`); without it the queue waits.
+- Outside the app (REQ-120, app 1.1.0): a Home Screen and Lock Screen widget, one card on the Lock Screen and in the Dynamic Island (guest: the check-in day and the check-out day; crew: the turnover in progress), a menu on the app icon, and a tap on an alert opens its page. The words come from the site and are only fixed phrases with a reference, a time or a count. What each event shows: `docs/notifications/map.json`.
+- The widget is a second iPhone target, `ca.boook.app.ExpoWidgetsTarget`: it needs its own provisioning profile. EAS makes it once in an interactive `eas build`, and Xcode's automatic signing does too. No App Group to register. With the Team ID in `APP_APPLE_TEAM_ID` the shared keychain group is written out; without it Xcode fills it in.
+- Cards need the same Apple push key in Firebase as alerts, and go only to app 1.1.0 and later.
 - Universal links and app links: `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` answer 404 until the two values below are set, then serve the file.
 - The manual EAS build workflow `.github/workflows/apps-native.yml`. Store listing words: `docs/apps/store-listing.md`.
 - `node node_modules/@almash/kit/bin/native-app-check.mjs` lists any gap in all of the above (CI runs it).

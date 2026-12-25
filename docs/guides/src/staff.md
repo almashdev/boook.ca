@@ -289,6 +289,8 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 4. A photo of a property has one button, **Edit photo**: turn it, crop it or make it brighter. **Undo edit** brings the original back.
 5. Money actions ask you to sign in again when your last sign-in is more than 15 minutes old.
 6. Turn on **Unlock BOOOK with Face ID or fingerprint** under **Account** so nobody else reads your phone.
+7. Add the **BOOOK** widget to your Home Screen: it counts what is in **My day**. It shows counts only, never a name or an amount. It needs your staff sign-in, so open the app when it is empty.
+8. Hold the app icon to open the pages of your role.
 
 > Tip: Files (CSV) from **Search and files** come from the website only.
 ## The agent of your role {#agents}

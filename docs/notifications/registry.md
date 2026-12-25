@@ -3,7 +3,9 @@
 Source: this repo's email catalogue plus the kit investor emails. Reference: the CarmaCars alert matrix. Email goes through the notification outbox (Amazon SES).
 
 - Portals: public site, guest account, owner portal, partners, staff, admin, investor, native app
-- Push: FCM (src/server/push.ts)
+- Push: FCM (src/server/push.ts), for guests and owners. Staff, partners and investors have none
+- Widget, Lock Screen and Dynamic Island card: db/migrations/0174_glance.sql, src/features/mobile/glance-view.ts
+- What each event shows on a phone and the page a tap opens: map.json, checked by `npm run check:notifications`
 - SMS: text_outbox through the hub gateway (src/integrations/hub-text; app.notice_add)
 - In-app: account notifications page; no rule table
 

@@ -5,12 +5,18 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
+import * as Notifications from 'expo-notifications';
+import * as QuickActions from 'expo-quick-actions';
+import { getInitialNotification, getMessaging, onNotificationOpenedApp } from '@react-native-firebase/messaging';
 import { ThemeProvider } from '@almash/kit/native-app/theme';
 import { ScreenGuard, setHere } from '@almash/kit/native-app/problem';
+import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
 import { Button, H1, P, Screen, Sides, Skeleton, success, useTheme } from './src/ui';
 import { api, goNext, onSignIn, setToken, takeNext, unlock } from './src/session';
 import { isOffline, onOffline } from './src/net';
-import { onAlertTap, refreshAlerts } from './src/push';
+import { refreshAlerts, showWhileOpen } from './src/push';
+import { glance } from './src/glance';
+import { QUICK, quickRoles } from './src/quick';
 import { ContentHome, ContentPage } from './src/nav/content';
 import { FLOW_SCREENS } from './src/nav/flows';
 import { AccountScreen } from './src/nav/account';
@@ -31,6 +37,9 @@ const S = createNativeStackNavigator<Record<string, Params | undefined>>();
 const navRef = createNavigationContainerRef<Record<string, Params | undefined>>();
 const nav: Nav = { navigate: (n, p) => { if (navRef.isReady()) (navRef.navigate as (n: string, p?: object) => void)(n, p); } };
 
+const openPath = (path: string) => goto(nav, path);
+const taps = { initial: () => getInitialNotification(getMessaging()), opened: (l: (m: { data?: Record<string, unknown> }) => void) => onNotificationOpenedApp(getMessaging(), l) };
+
 // Every link to boook.ca or boook:// opens its screen over the tabs, so Back always leads home (nav/routes.ts has the table).
 const linking: LinkingOptions<Record<string, Params | undefined>> = {
   prefixes: [SITE, 'https://www.boook.ca', 'boook://', Linking.createURL('/')],
@@ -46,7 +55,7 @@ const linking: LinkingOptions<Record<string, Params | undefined>> = {
 };
 
 /** Finishes the links that sign a person in (emailed to them), whichever screen is open. Each works once. */
-function SignInLinks() {
+function SignInLinks({ ready }: { ready: boolean }) {
   const p = usePerson(); const latest = useRef(p); const used = useRef(new Set<string>());
   useEffect(() => { latest.current = p; });
   useEffect(() => {
@@ -68,7 +77,11 @@ function SignInLinks() {
     onSignIn(() => { latest.current.refresh(); }); // signed in by the claim link of a business
     return () => { s.remove(); onSignIn(null); };
   }, []);
-  useEffect(() => { if (!p.signedIn) return; refreshAlerts().catch(() => {}); return onAlertTap((url) => goto(nav, url)); }, [p.signedIn]);
+  useEffect(() => { if (!p.signedIn) return; refreshAlerts().catch(() => {}); return showWhileOpen(); }, [p.signedIn]);
+  // outside the app (REQ-120): a tap on an alert, the icon's menu, and the widget and card of the person on this phone
+  useAlertTaps(Notifications, taps, openPath, ready && p.signedIn);
+  useQuickActions(QuickActions, QUICK, quickRoles(p), openPath, ready);
+  useGlance(glance, `${p.email}|${p.signedIn}|${p.staff?.id ?? ''}`);
   return null;
 }
 
@@ -84,10 +97,10 @@ function OfflineBar() {
 const targetOf = (p: Params | undefined) => (p ?? { portal: 'guest', screen: 'stays' }) as unknown as AccountTarget;
 function Main() {
   const { c, dark } = useTheme();
-  const base = dark ? DarkTheme : DefaultTheme;
+  const base = dark ? DarkTheme : DefaultTheme; const [ready, setReady] = useState(false);
   return (
-    <NavigationContainer ref={navRef} onStateChange={() => setHere(navRef.getCurrentRoute()?.name ?? '/')} linking={linking as never} documentTitle={{ enabled: false }} theme={{ ...base, colors: { ...base.colors, primary: c.text, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
-      <SignInLinks />
+    <NavigationContainer ref={navRef} onReady={() => setReady(true)} onStateChange={() => setHere(navRef.getCurrentRoute()?.name ?? '/')} linking={linking as never} documentTitle={{ enabled: false }} theme={{ ...base, colors: { ...base.colors, primary: c.text, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
+      <SignInLinks ready={ready} />
       <S.Navigator screenLayout={({ children, route }) => <ScreenGuard>{route.name === 'Tabs' ? children : <Sides>{children}</Sides>}</ScreenGuard>} screenOptions={{ title: '', headerBackTitle: 'Back', headerTintColor: c.text, headerShadowVisible: false, headerStyle: { backgroundColor: c.bg } }}>
         <S.Screen name="Tabs" options={{ headerShown: false }} component={Tabs} />
         <S.Screen name="Home">{({ navigation }) => <ContentHome navigation={navigation as unknown as Nav} />}</S.Screen>
@@ -142,6 +155,13 @@ function Root() {
   return <Lock><PersonProvider wait={wait}>{Platform.OS === 'android' ? <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>{body}</KeyboardAvoidingView> : <View style={{ flex: 1 }}>{body}</View>}</PersonProvider></Lock>;
 }
 
+/** An alert can start the app behind the Lock Screen (it renews the widget): Face ID and the sign-in wait until the app is in front. */
+function Front({ children }: { children: ReactNode }) {
+  const [front, setFront] = useState(AppState.currentState !== 'background');
+  useEffect(() => { if (front) return; const s = AppState.addEventListener('change', (a) => { if (a === 'active') setFront(true); }); return () => s.remove(); }, [front]);
+  return front ? children : null;
+}
+
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider theme={BRAND}><StatusBar style="auto" /><ScreenGuard><Root /></ScreenGuard></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider theme={BRAND}><StatusBar style="auto" /><ScreenGuard><Front><Root /></Front></ScreenGuard></ThemeProvider></SafeAreaProvider>;
 }

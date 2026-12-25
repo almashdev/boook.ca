@@ -1,6 +1,8 @@
 // The BOOOK API client (server contract: src/features/mobile/contract.ts in the site). Pure TypeScript: no React Native
 // import, so it runs under node --test. The token is passed in; storage is session.ts's job.
 
+import type { GlanceView } from '@almash/kit/glance';
+
 export const API_VERSION = 1;
 export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'offline' };
 export type Answer<T> = { ok: true; data: T } | ApiError;
@@ -14,6 +16,9 @@ export interface Stay extends StayRow { checkin: { address: string | null; acces
   ops: { charges: Charge[]; tip: { open: boolean; paid_cents: number | null } | null } | null }
 export interface Update { id: number; title: string; body: string; url: string | null; at: string; read: boolean }
 export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; delete_account: string }
+
+/** The widget's and the card's answer (src/server/mobile/glance.ts). */
+export interface GlanceRead { view: GlanceView; showing: string | null; seen: string[] }
 
 type Fetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ status: number; json: () => Promise<unknown> }>;
 
@@ -49,6 +54,9 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
     termsAck: (id: number) => call<Record<string, never>>('POST', '/terms/ack', { id }),
     answerCharge: (charge: string, agree: boolean, answer: string) => call<Record<string, never>>('POST', '/charges/answer', { charge, agree, answer }),
     pushRegister: (token: string, platform: 'ios' | 'android', device?: string) => call<Record<string, never>>('POST', '/push', { token, platform, device }),
+    glance: (p: object) => call<GlanceRead>('POST', '/glance', p),
+    glanceCard: (c: object) => call<{ ok: boolean }>('POST', '/glance/card', c),
+    glanceForget: (token: string) => call<Record<string, never>>('POST', '/glance/forget', { token }),
     pushRemove: (token: string | null) => call<Record<string, never>>('POST', '/push/remove', { token })
   };
 }

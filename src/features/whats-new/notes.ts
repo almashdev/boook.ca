@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25g', date: '2026-12-25', summary: 'The BOOOK app shows your day on the Home Screen and the Lock Screen.',
+    items: [
+      'Admins, Sales, Guest support, Operations and Finance: the new widget counts what waits in My day. It shows counts only, never a name or an amount.',
+      'Crew: the widget shows your next turnover and when it must be ready. On an iPhone, a card with a timer runs on the Lock Screen from the start of a turnover until you finish it.',
+      'Guests see their next stay and what it still needs, and a card on the check-in and check-out days. Property owners see the next arrival or departure at their places.',
+      'Hold the app icon to open the main pages of your role. This needs version 1.1.0 of the app.'
+    ] },
   { release: 'p2026-12-25f', date: '2026-12-25', summary: 'A form that was started and not sent is now a lead, and so is a phone number left to see the photos.',
     items: [
       'Admins, Sales and Guest support: when a person types an email or a phone number into a form and stops, Leads shows them after a few minutes with what they typed and the page they were on.',
