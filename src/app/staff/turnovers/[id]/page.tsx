@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { mayDo } from '@/server/mobile/staff/actions';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when, words } from '@/features/portal/ui';
+import { FinishForm, VisitPhotos } from '@/features/uploads/parts';
 import { maintAdd, turnoverAssign, turnoverCheck, turnoverDone, turnoverStart } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 import { clock12, day } from '@/lib/dates';
@@ -50,17 +51,12 @@ export default async function TurnoverPage({ params, searchParams }: { params: P
       {t.checklist.some((c) => c.charge) && <p className="text-xs text-[var(--text-2)] mt-2">A problem on a line proposes the charge to Finance when you finish, with this checklist and your photos as the evidence. Take a photo of what you found.</p>}</Card>}
     {t.status !== 'open' && <Card title={`Photos (${t.photos.length}; at least ${t.min_photos})`}>
       {t.photos.length > 0 && <ul className="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-3">{t.photos.map((p) => <li key={p.id}><a href={`/api/files/${p.id}`} target="_blank" rel="noopener"><Image unoptimized width={240} height={240} src={`/api/files/${p.id}`} alt={p.kind === 'damage_photo' ? 'Damage photo' : 'Check-out photo'} loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a>{p.kind === 'damage_photo' && <Badge tone="warn">damage</Badge>}</li>)}</ul>}
-      {works && t.status === 'started' && <form action="/api/staff/turnover-photo" method="post" encType="multipart/form-data" className="grid gap-2">
-        <input type="hidden" name="id" value={t.id} />
-        <label className="text-sm">Photos of every room as you leave it<input type="file" name="photos" accept="image/jpeg,image/png" capture="environment" multiple required className={input} /></label>
-        <label className="text-sm flex items-center gap-2"><input type="checkbox" name="kind" value="damage_photo" /> These show damage</label>
-        <div><button className={btn2}>Add photos</button></div></form>}
+      {works && t.status === 'started' && <VisitPhotos kind="turnover" id={t.id} files={t.photos.map((p) => p.id)} label="Photos of every room as you leave it" damage />}
       {t.status === 'started' && checkouts < t.min_photos && <p className="text-xs text-[var(--text-2)] mt-2">{t.min_photos - Math.min(checkouts, t.min_photos)} more photo{t.min_photos - checkouts === 1 ? '' : 's'} needed.</p>}</Card>}
     {works && t.status === 'started' && <Card title="Finish">
-      <form action={turnoverDone} className="grid gap-2"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} />
+      <FinishForm kind="turnover" id={t.id} have={t.photos.length} min={t.min_photos} ready={ticked === t.checklist.length} action={turnoverDone} label={`The turnover at ${t.listing}`} list="/staff/turnovers" className="grid gap-2" button={btn}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm flex items-center gap-2"><input type="checkbox" name="damage" /> I found damage or something missing</label>
-        <label className="text-sm">What and where (needed with damage; add a damage photo above)<textarea name="notes" rows={3} maxLength={2000} className={input} /></label>
-        <div><button className={btn}>The place is ready</button></div></form></Card>}
+        <label className="text-sm">What and where (needed with damage; add a damage photo above)<textarea name="notes" rows={3} maxLength={2000} className={input} /></label></FinishForm></Card>}
     {t.status !== 'open' && <Card title="Report a repair">
       <form action={maintAdd} className="grid gap-2"><input type="hidden" name="turnover_id" value={t.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">What needs fixing (a dripping tap, a broken blind, a light out)<input name="title" required minLength={3} maxLength={160} className={input} /></label>

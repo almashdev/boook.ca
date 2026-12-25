@@ -8,6 +8,7 @@ import { getToken, goNext, signIn } from '../../session';
 import { goto } from '../../nav/router';
 import { BlockView, type Files, type Run } from '../Staff/StaffBlocks';
 import { bodyFor } from '../Staff/logic';
+import { onArrived } from '../../uploads';
 import { captureSent, captureTyped } from './leads';
 import { flows } from './flowsApi';
 import type { FormId } from '../../api-flows';
@@ -19,10 +20,9 @@ const BASE = extra.apiBase ?? 'https://boook.ca/api/m/v1', BUILD = extra.build ?
 const client = createClient(BASE, BUILD, 'x-boook-build', getToken);
 const auth = async (): Promise<Record<string, string>> => { const t = await getToken(); return { 'x-boook-build': String(BUILD), ...(t ? { authorization: `Bearer ${t}` } : {}) }; };
 const files: Files = {
-  upload: async (kind, id, picked) => {
-    const f = new FormData(); f.append('id', id);
-    for (const p of picked) f.append('photos', p as unknown as Blob);
-    try { return (await (await fetch(`${BASE}/listings/${kind === 'claim' ? 'claim-doc' : 'upload'}`, { method: 'POST', headers: await auth(), body: f })).json()) as Answer<{ added: number }>; }
+  claimDoc: async (id, photo) => {
+    const f = new FormData(); f.append('id', id); f.append('photos', photo as unknown as Blob);
+    try { return (await (await fetch(`${BASE}/listings/claim-doc`, { method: 'POST', headers: await auth(), body: f })).json()) as Answer<{ added: number }>; }
     catch { return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' }; }
   },
   picture: async (id) => ({ uri: `${BASE}/listings/photo/${id}`, headers: await auth() })
@@ -45,9 +45,10 @@ export function FlowsListing({ path }: { path: string }) {
   }, [path]);
   // back from another screen (a new listing, the sign-in) the page reads again
   useEffect(() => { if (shown) Promise.resolve().then(load); }, [shown, load]);
+  useEffect(() => onArrived(() => { if (shown) load(); }), [shown, load]);
 
   const run: Run = useMemo(() => ({
-    ...files, open, refresh: () => { load(); },
+    ...files, open, refresh: load,
     about: path, left: (a, v) => { if (a.do.startsWith('form:')) captureTyped(a.do.slice(5), { name: String(v.name ?? ''), email: String(v.email ?? ''), phone: String(v.phone ?? '') }, path); },
     act: async (a: Act, v: Record<string, Val>) => {
       const { do: what, p } = bodyFor(a, v); setNotice(null); setAt(null);

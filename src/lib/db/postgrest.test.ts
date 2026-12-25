@@ -19,3 +19,8 @@ test('a message the database wrote for people is shown; anything else is not', a
   assert.deepEqual(await say(200, { ok: true }), { ok: true });
   assert.equal(refusal({ code: '23505', message: 'duplicate key value (email)=(a@example.test)' }).message, GENERIC);
 });
+
+test('an upload queue tries again when the database could not answer, and never when a rule said no', () => {
+  for (const code of ['', 'P0429', '08006', '53300', '57014']) assert.equal(new DbRefusal('x', code).later, true, code);
+  for (const code of ['P0001', 'P0002', '22023', '23505', '42501']) assert.equal(new DbRefusal('x', code).later, false, code);
+});

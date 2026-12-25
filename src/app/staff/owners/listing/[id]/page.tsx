@@ -1,3 +1,4 @@
+import { Photos } from '@/features/uploads/parts';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -37,8 +38,7 @@ export default async function ListingReview({ params, searchParams }: { params: 
         {ops && <form action={staffPhotoChange} className="flex flex-wrap gap-1 mt-1 text-xs"><input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="photo_id" value={p.id} /><input type="hidden" name="back" value={back} />
           {p.cover ? <Badge tone="gold">cover</Badge> : <button name="action" value="cover" className="underline">Make cover</button>}<button name="action" value="up" className="underline">Earlier</button><button name="action" value="down" className="underline">Later</button><button name="action" value="remove" className="underline">Remove</button><button name="action" value="original" className="underline">Use the original</button><button name="action" value="standard" className="underline">Standardise again</button>{p.edit && <button name="action" value="undo" className="underline">Undo edit</button>}</form>}
         {ops && <PhotoEdit action="/api/staff/photo-edit" listingId={l.id} photoId={p.id} />}</li>)}</ul>
-      {ops && <form action="/api/staff/listing-photo" method="post" encType="multipart/form-data" className="flex flex-wrap gap-2 items-end"><input type="hidden" name="listing_id" value={l.id} />
-        <label className="text-sm">Add photos<input name="photos" type="file" accept="image/jpeg,image/png" multiple required className="block" /></label><button className={btn2}>Upload</button></form>}
+      {ops && <Photos queue="staff" group={`listing:${l.id}`} sender="listing" args={{ listing_id: l.id }} label="Add photos" max={100} already={l.photos.length} />}
       {ops && <form action={driveImport} className="flex flex-wrap gap-2 items-end mt-3"><input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm grow">Or bring them in from a shared Google Drive folder<input name="link" type="url" inputMode="url" required placeholder="https://drive.google.com/drive/folders/..." className={input} /></label><button className={btn2}>Import from Drive</button></form>}
       {imports.length > 0 && <ul className="mt-2 text-sm text-[var(--text-2)]">{imports.slice(0, 3).map((d) => <li key={d.id}>Drive import {words(d.status)}{d.status === 'done' ? `: ${d.imported} added${d.skipped ? `, ${d.skipped} skipped` : ''}` : d.error ? `: ${d.error}` : ''}</li>)}</ul>}

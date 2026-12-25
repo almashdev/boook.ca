@@ -7,6 +7,6 @@ export const ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/listings/claim', auth: 'public', perMinute: 20, what: 'The emailed claim link: open the steps, save one, send a new link, stop, remove the photos of my website, or take the page off the site' },
   { method: 'POST', path: '/listings/claim-doc', auth: 'public', perMinute: 5, what: 'A photo of a document for a claim, with the key of its form' },
   { method: 'POST', path: '/listings/act', auth: 'guest', perMinute: 30, what: 'Save, hide or remove my listing, block days, answer a request' },
-  { method: 'POST', path: '/listings/upload', auth: 'guest', perMinute: 10, what: 'Photos of my listing' },
+  { method: 'POST', path: '/listings/upload', auth: 'guest', perMinute: 60, what: 'Photos of my listing' },
   { method: 'GET', path: '/listings/photo/:id', auth: 'public', perMinute: 240, what: 'A listing photo; before the listing is live only for its owner' }
 ];

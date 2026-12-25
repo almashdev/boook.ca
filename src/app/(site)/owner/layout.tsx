@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { StuckHelp } from '@/features/help/StuckHelp';
 import { AccountNotices } from '@/features/account/AccountNotices';
+import { Tray } from '@/features/uploads/parts';
 import { currentGuest } from '@/server/guest';
 import { currentOwner } from '@/server/owners';
 
@@ -11,10 +12,11 @@ export const metadata = { title: 'Owner account', robots: { index: false, follow
 export const dynamic = 'force-dynamic';
 export default async function OwnerLayout({ children }: { children: React.ReactNode }) {
   const path = (await headers()).get('x-path') ?? '/owner';
+  const g = await currentGuest();
   if (path !== '/owner/not-yet') {
-    if (!(await currentGuest())) redirect(`/account/sign-in?next=${encodeURIComponent(path)}`);
+    if (!g) redirect(`/account/sign-in?next=${encodeURIComponent(path)}`);
     if (!(await currentOwner())) redirect('/owner/not-yet');
   }
   // REQ-029: what to fix on the owner's record is in the To do list on the owner's home, once
-  return <><AccountNotices back={path} />{children}<StuckHelp /></>;
+  return <><AccountNotices back={path} />{children}<StuckHelp /><Tray queue="account" user={g?.id ?? null} /></>;
 }

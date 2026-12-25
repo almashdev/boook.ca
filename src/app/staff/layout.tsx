@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { gateAllows } from '@almash/kit/learn';
 import { requireStaff } from '@/server/session';
 import { learn, LEARN } from '@/features/learn/server';
+import { Tray } from '@/features/uploads/parts';
 import { StaffTerms } from '@/features/staff/StaffTerms';
 
 export const metadata = { title: 'BOOOK staff', robots: { index: false, follow: false } };
@@ -13,5 +14,5 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const staff = await requireStaff(path);
   // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
   if (!gateAllows(path, LEARN) && (await learn.gate(staff.id).catch(() => null))?.blocked) redirect(LEARN.academy);
-  return <Shell role={staff.role}><StaffTerms staff={staff} back={path} />{children}</Shell>;
+  return <Shell role={staff.role}><StaffTerms staff={staff} back={path} />{children}<Tray queue="staff" user={staff.id} /></Shell>;
 }

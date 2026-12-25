@@ -5,7 +5,7 @@ import { CAR_AGREE, CAR_STATES, type Kind, type PublicKind } from '@/features/su
 import type { ClaimMail } from '@almash/kit/claim';
 import { later, sendClaimMail, startClaim } from './claim';
 import { env, origin } from './env';
-import { removeFiles, saveUpload } from './files';
+import { removeFiles } from './files';
 import { queueMail, unsubscribeUrl } from './mail';
 import { cached } from './page-cache';
 
@@ -128,8 +128,9 @@ export async function invites(): Promise<void> {
   await each(due, (b) => queueMail(b.to, 'supply_invite', { name: b.name, page: `/find/b/${b.slug}`, url: `/claim/${b.token}`, photosUrl: b.photos ? photosPath(b.token) : null, seenUrl: b.seen_url, address, french: b.region === 'QC' }, b.id, unsubscribeUrl(b.to)),
     (b) => rpc('supply_invite_undo', { p_business: b.id }));
 }
-/** The files of dropped photos leave the store. */
+/** The files of dropped photos leave the store, and those no save ever used. */
 export async function purgePhotos(): Promise<void> {
+  await rpc('uploads_sweep', { p_owner: null });   // files sent for a save that never came (0192)
   const keys = await rpc<string[]>('supply_files_gone', { p_done: [] });
   if (keys.length) { await removeFiles(keys); await rpc('supply_files_gone', { p_done: keys }); }
 }
@@ -175,12 +176,4 @@ export async function saveItem(session: string, s: (k: string) => string, on: (k
 export async function answerAsk(session: string, ask: string, yes: boolean, note: string): Promise<void> {
   const r = await rpc<Answered>('supply_answer', { p_session: session, p_ask: uuid(ask), p_yes: yes, p_note: note });
   await answered(r).catch(() => console.error('an answer email could not be queued'));
-}
-/** Photos of a person's own listing, one after the other. Each is checked by its bytes; one that is refused leaves no file. */
-export async function addPhotos(me: { id: string; session: string }, item: string, photos: File[]): Promise<number> {
-  for (const p of photos) {
-    const saved = await saveUpload(p, `supply/${item}`, false, me.id, true);
-    try { await rpc('supply_photo_add', { p_session: me.session, p: { item_id: item, ...saved } }); } catch (e) { await removeFiles([saved.key]); throw e; }
-  }
-  return photos.length;
 }

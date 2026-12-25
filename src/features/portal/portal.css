@@ -41,6 +41,8 @@
   @keyframes pn-in { from { opacity: 0; translate: 0 -6px; } }
 }
 @media (max-width: 63.99rem) {
+  /* the line about photos on their way stands above the bar */
+  body:has(.pn__bar) { --akup-bottom: 58px; }
   .pn { position: sticky; top: 0; padding-top: env(safe-area-inset-top, 0px); }
   .pn__wide { display: none !important; }
   /* 320 px holds the name, four icons and the menu: the role goes under the name, the sound switch into the menu */

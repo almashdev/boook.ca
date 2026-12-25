@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Box, btnGold, btnLine, money, Note, OwnerPage, STATUS } from '@/features/owner/ui';
-import { signOut } from '@/server/actions/guest';
+import { SignOut } from '@/features/uploads/parts';
 import { dataCheckLater } from '@/server/actions/owner';
 import { requireOwner } from '@/server/owners';
 import { ownerTodo } from '@/lib/owner-todo';
@@ -40,7 +40,7 @@ export default async function OwnerHome({ searchParams }: { searchParams: Promis
           <ul className="grid gap-2">{h.upcoming.map((s) => <li key={s.number} className="flex flex-wrap justify-between gap-2 border-b border-gray-100 pb-2"><span>{s.listing}: {dayRange(s.check_in, s.check_out)}, {s.guests} guest{s.guests === 1 ? '' : 's'}{s.own ? ' (your own stay)' : ''}</span>
             <span className="font-medium">{s.own ? '$0' : `Your share ${money(s.split.owner_cents)}`}</span></li>)}</ul>)}
       </Box>
-      <form action={signOut}><button className={btnLine}>Sign out</button></form>
+      <SignOut queue="account" className={btnLine} />
     </OwnerPage>
   );
 }

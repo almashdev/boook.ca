@@ -2,6 +2,7 @@
 import './app-shell.css';
 import KitAppShell from '@almash/kit/native/AppShell';
 import { signOut } from '@/server/actions/guest';
+import { forget } from '@/features/uploads/queue';
 import { registerAppPush, sendAppToken } from './push';
 import { appPathOf } from '@/lib/native/shell';
 import { UNLOCK_KEY } from './unlock';
@@ -12,6 +13,6 @@ export default function AppShell() {
   return <KitAppShell appName="BOOOK" androidTitle="Unlock Boook" unlockKey={UNLOCK_KEY} appPathOf={appPathOf}
     mark={<>BOO<b>O</b>K</>}
     onPushToken={(token) => void sendAppToken(token)}
-    onStart={() => void registerAppPush()} signOut={signOut}
+    onStart={() => void registerAppPush()} signOut={async () => { await forget('account'); await signOut(); }}
     buttons={{ open: { className: 'as-btn as-btn--sm' }, close: { className: 'as-btn as-btn--sm as-btn--quiet' }, unlock: { className: 'as-btn' } }} />;
 }

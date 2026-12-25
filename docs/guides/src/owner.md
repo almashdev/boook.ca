@@ -20,7 +20,7 @@ sort: 11
 1. Press **Add a property**. Type the street address with the unit number, pick the city and the kind of property, and press **Start this property**.
 2. On the property page, fill in the title, a description of at least 80 characters, the rooms, how many it sleeps, the amenities and the house rules, and press **Save details**.
 3. Set your **Lowest nightly price ($)** and **Highest nightly price ($)**. We set the rate for each date inside them. Leave them empty to let us set it.
-4. Under **Photos**, choose real photos of this property and press **Upload photos**. Add at least five. Use **Make cover** for the photo guests see first, and **Earlier** or **Later** to change the order. Press **Edit** to turn, crop or brighten a photo, and **Undo edit** to go back to the original.
+4. Under **Photos**, press **Choose photos** and pick real photos of this property, as many at once as you like. They are saved in the order you pick them, and you can carry on with the rest of the page. Add at least five. Use **Make cover** for the photo guests see first, and **Earlier** or **Later** to change the order. Press **Edit** to turn, crop or brighten a photo, and **Undo edit** to go back to the original.
 5. When nothing is listed under **Before it goes live** except the agreement, press **Send for review**.
 
 > Tip: The address stays private. Guests see only the area until their stay is signed and paid.
@@ -95,7 +95,7 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 > blurb: Your owner account on your phone.
 
 1. Sign in under **Account** with the email address of your owner account. The tabs are **Overview**, **Stays**, **Statements**, **Payouts** and **Account**.
-2. A photo can be taken right from the phone. **Edit** turns, crops or brightens it.
+2. Pick many photos at once, or take one right from the phone. They go on being sent while you use another screen. **Edit** turns, crops or brightens it.
 3. If you are a guest too, **Switch to** under **Account** changes between your stays and your property.
 4. Add the **BOOOK** widget to your Home Screen or Lock Screen: it shows the next arrival or departure at your places, with the photo of the place on the Home Screen, and what waits for you. It never shows a guest's name or an amount.
 

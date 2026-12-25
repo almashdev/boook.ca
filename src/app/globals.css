@@ -15,6 +15,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /* the phone box (kit leads): black, gold, square corners */
+:root { --akup-radius: 0; --akup-tray: #0A0A0A; --akup-focus: #C9A84C; }
+:root :is(.akup-thumb, .akup-item--bad, .akup-tray) { border-radius: 0; }
 .akpb { --akpb-radius: 0; --akpb-field: 0; --akpb-button: 0; --akpb-ink: #0A0A0A; --akpb-soft: #F5F3F0; --akpb-line: #767676; --akpb-accent: #C9A84C; --akpb-on-accent: #0A0A0A; --akpb-muted: #5C5C5C; --akpb-focus: #0A0A0A; }
 
 :root {

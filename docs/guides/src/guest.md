@@ -78,8 +78,8 @@ sort: 10
 
 1. Open your stay on the check-in day. Once your photo ID is approved, the address and how to get in show here.
 2. **Open the house guide** for the wifi, parking, heating, garbage day and appliances. The code on the sign inside the place opens it too, once you are signed in. It closes after your stay.
-3. No ID yet? Under **Your photo ID**, add the **Front** (and the **Back** if it has one) and press **Send my ID**.
-4. When you are inside, press **I have arrived**. Under **Photos on arrival**, add a few photos and press **Save the photos**: if anything is already broken or dirty, they show it was not you. Report it before you unpack.
+3. No ID yet? Under **Your photo ID**, press **Choose from your photos** (in the app **Choose photos**), add the front, and the back if it has one, and press **Send my ID**. It is not kept on your device.
+4. When you are inside, press **I have arrived**. Under **Photos on arrival**, press **Choose photos** and pick as many as you like at once: each one is saved as it arrives, and you can carry on. If anything is already broken or dirty, they show it was not you. Report it before you unpack.
 5. When you leave, close the windows, leave the keys as you found them, lock the door and press **I have left**.
 6. Our crew checks the place next. The damage deposit hold is let go by itself once the place is fine, at the latest 30 days after you leave.
 7. If you liked how the place was looked after, **Leave the tip** for the team: pick 10, 15 or 20 percent or write your own amount.
@@ -88,8 +88,8 @@ sort: 10
 > blurb: Something wrong during your stay? Tell us here.
 
 1. On your stay, under **Report a problem**, pick what it is about and say what is wrong.
-2. Add photos if they help, and tick **It was like this when I arrived** when that is true.
-3. Press **Send the report**. Cannot get in, safety, water and heating problems are urgent and reach our team at once.
+2. Add photos if they help, up to six at once, and tick **It was like this when I arrived** when that is true.
+3. Press **Send the report**. Your words reach us at once and the photos follow by themselves. Cannot get in, safety, water and heating problems are urgent and reach our team at once.
 4. Our answer shows under your report and comes by email. The first answer to an urgent problem also comes by text.
 
 > Watch out: Someone hurt, a fire or a gas smell? Call 911 first, then tell us.
@@ -101,7 +101,7 @@ sort: 10
 2. The day after check-out we ask for a review. Pick the stars, add a few words if you like and press **Post my review**.
 3. Your review shows on the place's page with your first name and the first letter of your last name. Every review is published.
 4. If we find damage the deposit hold did not cover, you get a damage claim. Press **I accept the claim**, or say why you disagree and press **Send my answer**.
-5. If we find something after your stay (smoking, damage, extra cleaning, keys not returned, an overstay, extra guests, a party), you see it under **Charges after the stay** with the photos and the checklist. Pick **I agree** or **I do not agree**, say why, and press **Send my answer**. **Add it** sends your own photo or document. You have 3 days.
+5. If we find something after your stay (smoking, damage, extra cleaning, keys not returned, an overstay, extra guests, a party), you see it under **Charges after the stay** with the photos and the checklist. Pick **I agree** or **I do not agree**, say why, and press **Send my answer**. **Add to the charge** sends your own photos or documents, several at once. You have 3 days.
 6. **Download everything about this charge (PDF)** gives you the same evidence our team decides on.
 7. On any page of the site, press **Questions? Chat with us** to ask about a place before you book. Common questions get an answer at once; for anything else, or when you want a person, our team answers.
 
@@ -138,7 +138,7 @@ sort: 10
 > blurb: Rent out a stay, a boat, a jet ski, a car or your chauffeur service.
 
 1. Open **Your listings** in your account and press **Add a listing**. It is free. We check each new listing and email you when it is on the site.
-2. Add photos under **Add photos (JPG or PNG, up to 12 MB each)** and press **Add these photos**. Listings with photos and a price get the most requests. Until you add one, your page shows an **Example picture**, marked as one.
+2. Under photos, press **Choose photos** and pick several at once. They are saved in the order you pick them while you carry on. Listings with photos and a price get the most requests. Until you add one, your page shows an **Example picture**, marked as one.
 3. A line says how complete your page is and what to add next. Fill in the price, how many people, the check-in and check-out times, the season, the shortest stay or booking and **House rules (optional)**, then press **Save**.
 4. Write **About you or the business** under **Business name, website and description**.
 5. Under **Days that are taken**, press the first and the last day in the calendar, then **Close these days**. Press **Free these days** to open them again. Visitors see these days in the calendar of your page and cannot ask for them.

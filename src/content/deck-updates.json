@@ -123,6 +123,20 @@
     ]
   },
   {
+    "id": "2026-12-25-todos",
+    "title": "To dos that close by themselves (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "Staff contact each person once for everything that waits, and finished work leaves the list by itself.",
+    "points": [
+      "Two reasons to contact the same person now make one To do. The other reason shows after \"Also:\". Do them all in one contact.",
+      "Work an agent handed back closes by itself once somebody answered the person.",
+      "A To do goes to the role that can do it. An Admin only gets what no other role may do.",
+      "You get an alert when an Admin says yes or no to a refund you asked for.",
+      "Admins: a bug report opens again if the fault comes back after the fix.",
+      "Change record: docs/changes/0195-todo-rules.md."
+    ]
+  },
+  {
     "id": "2026-12-25-seo",
     "title": "One list for five things, and no claim without proof (2026-12-25)",
     "date": "2026-12-25",
@@ -158,6 +172,20 @@
       "A business with no picture shows an example of its kind, marked \"Example picture\". Its page says who made it.",
       "Listings with real photos come first. An example never counts as a photo.",
       "The phone widget shows the photo of the place of the next stay, arrival or turnover."
+    ]
+  },
+  {
+    "id": "2026-12-25-photos",
+    "title": "Many photos at once, sent while you carry on (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "Every place that takes photos opens the camera roll, takes several at once, and sends them while the person does the next thing (REQ-112).",
+    "points": [
+      "Crew and staff: turnovers, check-in visits, photos of a property and evidence of a charge. The last button can be pressed at once: the job is saved when the last photo is in, never without them.",
+      "Guests: photo ID, photos on arrival, a problem during the stay, their own evidence, and their own listing. The words of a problem reach the team at once, before the photos.",
+      "Owners: photos of a property, kept in the order they were picked.",
+      "A line at the bottom of the screen says what is still on its way, on every page. A lost connection is tried again by itself.",
+      "A photo ID is never kept on the phone or the computer. Signing out removes every photo that was still waiting.",
+      "The phone app does the same with its next build. Installed builds go on working as before."
     ]
   },
   {
@@ -234,6 +262,16 @@
       "Businesses: every step is saved. The link in our email brings you back.",
       "Sales, Operations, Guest support and Admins: Local businesses has a part called Claims with the proof of each claim.",
       "Admins: Undo this claim takes a page back and removes what the wrong person entered."
+    ]
+  },
+  {
+    "id": "2026-12-25-agents-sooner",
+    "title": "The agents answer a live chat sooner (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "A guest or visitor no longer waits ten minutes for the first answer. Change record: docs/changes/2026-12-25-agents-answer-sooner.md.",
+    "points": [
+      "An agent answers a live chat after about two minutes when nobody on the team has it.",
+      "Open the chat, or answer it, and it is yours for ten minutes. The agent helps only after that."
     ]
   }
 ]

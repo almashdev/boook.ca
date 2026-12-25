@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { signOut } from '@/server/actions/guest';
+import { SignOut } from '@/features/uploads/parts';
 import { currentGuest } from '@/server/guest';
 
 export default async function NotYet() {
@@ -10,7 +10,7 @@ export default async function NotYet() {
       <p className="text-gray-700 mb-4">{g ? `You are signed in as ${g.email}, which is not an owner account yet.` : 'You are not signed in.'} Owner accounts are made by our team after a short call about your property.</p>
       <p className="text-gray-700 mb-6">Apply on <Link href="/list-your-property" className="underline">list your property</Link>, or sign in with the email address we made your owner account with.</p>
       <div className="flex flex-wrap gap-2"><Link href="/list-your-property" className="px-4 py-2 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">List your property</Link>
-        {g && <form action={signOut}><button className="px-4 py-2 border border-[#0A0A0A] bg-white text-sm font-medium">Sign out</button></form>}</div>
+        {g && <SignOut queue="account" className="px-4 py-2 border border-[#0A0A0A] bg-white text-sm font-medium" />}</div>
     </div></div>
   );
 }
