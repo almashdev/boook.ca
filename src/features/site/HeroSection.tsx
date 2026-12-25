@@ -1,5 +1,6 @@
 "use client"
 
+import { torontoToday } from "@/lib/toronto-day"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { MARKETS, filterQuery, readFilters } from "@/lib/cards"
@@ -12,7 +13,7 @@ const WORDS = ["night", "stay", "guest", "day", "km", "smile", "O"]
 function HeroSearch() {
   const router = useRouter()
   const [from, setFrom] = useState("")
-  const today = new Date().toISOString().slice(0, 10)
+  const today = torontoToday()
   const field = "mt-1 block w-full h-11 min-w-0 bg-white text-[#0A0A0A] border border-gray-300 px-2 appearance-none"
   const label = "block min-w-0 text-xs font-medium text-white/80"
   return (

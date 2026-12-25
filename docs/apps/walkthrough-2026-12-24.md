@@ -58,6 +58,7 @@ This round looked at the pages added with migrations 0098 to 0107, at the iPhone
 | A link to the house guide or to the owner's figures opened the page with that part closed, far down | It opens that part, at the top |
 | Five new staff pages were not in `parity.json`, so their links on Android opened the website | All are in it, and a test fails when one is missing |
 | The code on the sign inside a place opened a missing page | Opens the guest's stays |
+| After 7 p.m. in Toronto the staff calendar and every date field, on the site and in the app, started tomorrow | They use the Toronto day |
 | Small gold headings on the light pages (2.1 to 1) | Dark gold |
 | Month arrows of the calendar were 41 points; "To do" broke over two lines; number tiles stood ragged; two buttons touched on Careers; "-$0.00" on a statement | Fixed |
 | Saved places told signed-in people to sign in | Says the list is kept on their account |

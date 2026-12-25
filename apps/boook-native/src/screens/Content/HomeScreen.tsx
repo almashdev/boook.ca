@@ -1,3 +1,4 @@
+import { torontoToday } from '../Flows/logic';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { StickyCta } from './Sticky';
@@ -49,7 +50,7 @@ function Wheel() {
 /** The home search: where, dates and guests, then the marketplace with them set. */
 function HomeSearch({ go }: { go: (href: string) => void }) {
   const [city, setCity] = useState('all'), [from, setFrom] = useState(''), [to, setTo] = useState(''), [guests, setGuests] = useState('2');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = torontoToday();
   const search = () => go(`/book?guests=${Math.max(1, Number(guests) || 1)}&city=${city}${from && to ? `&from=${from}&to=${to}` : ''}`);
   return (
     <Card>

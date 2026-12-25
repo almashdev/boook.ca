@@ -25,6 +25,7 @@ Migrations 0098 to 0108. Everything works on the site and in the phone app unles
 - Leads show the hottest first, with the reasons.
 - Search and files: find stays, payments and guests, and save the list as a spreadsheet file (the file on the site only).
 - The Menu button of the staff site is on the screen on every phone. On narrow phones it stood off the right side.
+- In the evening the calendars and the date fields still start today. They started tomorrow, because they read the world clock.
 - Crew plan with working times, and Supplies with a To do when something runs low.
 - Crews can open Check-ins and My pay again.
 

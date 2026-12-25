@@ -1,5 +1,6 @@
 "use client"
 
+import { torontoToday } from "@/lib/toronto-day"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { SlidersHorizontal } from "lucide-react"
@@ -19,7 +20,7 @@ export function Marketplace({ listings, categories, initial, initialTaken }: { l
   const set = (p: Partial<Filters>) => setF((x) => ({ ...x, ...p }))
   const tabs = [{ value: "all", label: "All" }, ...categories.filter((c) => listings.some((l) => l.category === c.id)).map((c) => ({ value: c.id, label: c.label }))]
   const am = useMemo(() => amenityOptions(f.type === "all" ? listings : listings.filter((l) => l.category === f.type)), [listings, f.type])
-  const today = new Date().toISOString().slice(0, 10), dated = !!f.from && f.to > f.from, key = dated ? `${f.from}/${f.to}` : "/"
+  const today = torontoToday(), dated = !!f.from && f.to > f.from, key = dated ? `${f.from}/${f.to}` : "/"
 
   useEffect(() => { window.history.replaceState(window.history.state, "", `/book${filterQuery(f)}`) }, [f])
   useEffect(() => {

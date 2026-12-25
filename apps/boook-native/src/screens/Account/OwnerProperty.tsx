@@ -1,3 +1,4 @@
+import { torontoToday } from '../Flows/logic';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
@@ -46,7 +47,7 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
   const load = useCallback(async () => { const r = await account.property(id); if (r.ok) { setV(r.data); setErr(null); setF((x) => x ?? propertyForm(r.data.property)); } else setErr(r.error); }, [id]);
   useFresh(load);
   if (!v || !f) return <Screen>{back ? <Button title="Back" kind="quiet" onPress={back} /> : null}{err ? <Card><Note kind="bad">{err}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={6} />}</Screen>;
-  const p = v.property, editable = propertyEditable(p), today = new Date().toISOString().slice(0, 10);
+  const p = v.property, editable = propertyEditable(p), today = torontoToday();
   const set = (k: keyof PropertyForm) => (x: string) => setF({ ...f, [k]: x });
   const refresh = async () => { await load(); };
   async function save() {

@@ -1,3 +1,4 @@
+import { torontoToday } from './logic';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Empty, Enter, Field, H1, Note, P, Skeleton, useTheme, useWide, PullActionsList } from '../../ui';
@@ -24,7 +25,7 @@ export function FlowsBookList(p: { from?: string; to?: string; guests?: string; 
   const [q, setQ] = useState<string | null>(null);
   const [sel, setSel] = useState<Place | null>(null);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF((x) => ({ ...x, [k]: v }));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = torontoToday();
   const d = list.data, key = from && to > from ? `${from}/${to}` : '';
   useEffect(() => {
     if (!key) return;

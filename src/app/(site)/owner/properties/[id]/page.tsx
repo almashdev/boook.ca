@@ -1,3 +1,4 @@
+import { torontoToday } from '@/lib/toronto-day';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PhotoEdit } from '@/features/portal/PhotoEdit';
@@ -29,7 +30,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
   const refs = p.status === 'live' ? await ownerReferrals(guest.session, id).catch(() => null) : null;
   const editable = p.review === 'draft' || p.review === 'changes';
   const cal = await rpc<CalendarView>('owner_calendar', { p_session: guest.session, p: { listing_id: id, month: /^20\d\d-(0[1-9]|1[0-2])$/.test(sp.month ?? '') ? sp.month : '' } }).catch(() => null);
-  const today = cal?.today ?? new Date().toISOString().slice(0, 10);
+  const today = cal?.today ?? torontoToday();
   return (
     <OwnerPage title={p.title} lead={`${p.address}. ${STATUS[p.status === 'live' ? 'live' : p.review] ?? p.review}.`} current="/owner" unread={home.unread}>
       <Note sp={sp} />

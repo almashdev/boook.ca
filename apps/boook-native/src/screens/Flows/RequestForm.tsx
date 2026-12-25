@@ -1,3 +1,4 @@
+import { torontoToday } from './logic';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Card, Field, H2, Note, P, success, useTheme } from '../../ui';
@@ -24,7 +25,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
   const [sent, setSent] = useState<Sent | null>(null);
   const [quote, setQuote] = useState<{ key: string; q: Quote } | null>(null);
   const [quoteNote, setQuoteNote] = useState('');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = torontoToday();
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const nights = nightsBetween(f.check_in, f.check_out);
   const total = estimateCents(listing.price_cents, listing.price_unit, nights, f.guests);
