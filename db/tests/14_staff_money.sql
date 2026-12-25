@@ -85,6 +85,9 @@ select test.eq('approved: Gil sees her stub', jsonb_array_length(pg_temp.door('G
 select pg_temp.door('Al', 'staff_do', 'payroll', jsonb_build_object('step', 'paid', 'id', (select id from run), 'method', 'wise', 'reference', 'WISE-77'));
 select test.eq('paid: the run is closed', (select status from app.payroll_run where id = (select id from run)), 'paid');
 select test.eq('the commissions on it are paid by payroll', (select count(*) from app.staff_commission where paid_method = 'payroll'), 2::bigint);
+-- REQ-112: the statement carries what its PDF needs, and the email about pay sent lists the lines
+select test.eq('a statement carries the name, the tips and the reference', (select concat_ws('|', d ->> 'name', d -> 'stubs' -> 0 ->> 'tip_cents', d -> 'stubs' -> 0 ->> 'paid_ref') from (select pg_temp.door('Gil', 'staff_read', 'my_pay', '{}') as d) x), 'Gil|0|WISE-77');
+select test.ok('the pay email lists the lines and the total', (select line like 'For %: salary $560.15%. Total $560.15 %Sent by wise, reference WISE-77. The PDF is in My pay.' from app.staff_mail where staff_id = test.id('staff:Gil') and once_key like 'stubpaid:%'));
 
 -- ---------------------------------------------------------------- company statement
 select app.tick_staff_money();
@@ -96,3 +99,10 @@ select pg_temp.door('Al', 'staff_do', 'company', jsonb_build_object('step', 'fin
 select test.throws('a final statement never changes', format($$select pg_temp.door('Fay', 'staff_do', 'company', %L)$$, jsonb_build_object('step', 'build', 'month', (date_trunc('month', current_date) - interval '1 month')::date)), 'is final');
 select test.throws('Sales cannot read the company statement', $$select pg_temp.door('Sid', 'staff_read', 'company', '{}')$$, 'role does not allow');
 select test.ok('staff mail waits for the tick', jsonb_array_length(app.staff_mail_take(100)) >= 3);
+-- a person who has left still gets the email about their own pay, and no other
+update app.staff set active = false where id = test.id('staff:Gil');
+select app.staff_tell(test.id('staff:Gil'), 'Another note', 'Not about pay sent.', '/staff/pay', 'left:other');
+select test.ok('no other note reaches a person who left', not exists (select from app.staff_mail where once_key = 'left:other'));
+update app.staff_mail set queued = false where staff_id = test.id('staff:Gil') and once_key like 'stubpaid:%';
+select test.eq('the pay email still goes to them', jsonb_array_length(app.staff_mail_take(100)), 1);
+update app.staff set active = true where id = test.id('staff:Gil');

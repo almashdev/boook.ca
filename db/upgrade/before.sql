@@ -26,3 +26,8 @@ create table public.up as select
 insert into app.payment (booking_id, kind, method, amount_cents, status, provider, payment_intent, settled_at) select refunded, 'refund', 'card', 2500, 'succeeded', 'airwallex', 'int_up_6', now() - interval '20 days' from public.up;
 -- many finished stays with something that does not add up
 select pg_temp.old(n, -30, 3, 'completed', 900, 'manual', 1000) from generate_series(11, 60) n;
+-- businesses from the public map: one that came in when the release that was read last was out, one that was there before it
+insert into app.supply_business (source, source_id, slug, name, kinds, region, website, release, created_at) values
+  ('overture', 'up-same', 'up-same', 'Upgrade Same', '{boat}', 'NU', 'https://up-same.example.test/', '2026-10-21.0', '2026-10-28 12:00Z'),
+  ('overture', 'up-late', 'up-late', 'Upgrade Late', '{boat}', 'NU', 'https://up-late.example.test/', '2026-11-18.0', '2026-10-28 12:00Z'),
+  ('overture', 'up-none', 'up-none', 'Upgrade None', '{boat}', 'NU', 'https://up-none.example.test/', null, '2026-10-28 12:00Z');

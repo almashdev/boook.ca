@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { env, origin } from '../env';
 import { liveMap, MAP_ROLES } from '../live-map';
 import { fileStore, saveUpload, removeFiles, UploadProblem, type Saved } from '../files';
+import { alertSeen } from '../alert-seen';
 import { door } from '../session';
 import { learn } from '@/features/learn/server';
 import { body, fail, json, type Handler } from './kit';
@@ -59,6 +60,8 @@ export const HANDLERS: Record<string, Handler> = {
     if (!allowed(m.rule, s.role)) return fail('refused', 'This page is not for your role.', 403);
     if (m.id && !/^[0-9a-f-]{36}$/.test(m.id) && m.rule.pattern !== '/staff/academy/[slug]') return fail('not_found', 'This page is not available.', 404);
     const ctx = { role: s.role, id: m.id, q, me: s.id };
+    // the page a staff member opened in the app reads the alerts that point at it, as on the website
+    await alertSeen(s.id, [], want.pathname + want.search);
     let out: Doc;
     try {
       if (m.rule.pattern === '/staff/guide') out = guideDoc(await learn.guides(s.id), q.portal);

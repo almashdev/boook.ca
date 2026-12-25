@@ -1,5 +1,5 @@
 import 'server-only';
-import { airwallexAdapter, airwallexApi, cardRefusedAlert, cardSetupFromEnv, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
+import { airwallexAdapter, airwallexApi, cardRefusedAlert, cardSetupFromEnv, cardTroubleAlert, type AirwallexAdapter, type CardSetup, type Intent } from '@almash/kit/payments';
 import { rpc } from '@/lib/db/repo';
 import { env, isProduction } from './env';
 import { queueMail } from './mail';
@@ -47,12 +47,11 @@ export async function airwallexFor(a: AirwallexAdapter, paymentId: string): Prom
   return ref ? a.retrieveIntent(ref) : null;
 }
 
-/** The card form did not open in the guest's browser: staff are told, only while that payment can still be paid. */
-export async function cardTrouble(paymentId: string): Promise<void> {
+/** The card form did not open in the guest's browser, or stayed empty: staff are told, only while that payment can still be paid. */
+export async function cardTrouble(paymentId: string, trouble: unknown): Promise<void> {
   const aw = airwallexOnly(), i = aw && await airwallexFor(aw, paymentId);
   if (!i || i.metadata?.payment_id !== paymentId || (i.status !== 'requires_payment_method' && i.status !== 'requires_action')) return;
-  const reference = i.metadata.reference ?? null;
-  await refused({ key: reference ?? paymentId, reference, what: i.metadata.description ?? 'BOOOK payment', reason: "the card form did not load in the guest's browser" });
+  await cardTroubleAlert(refused, trouble, { reference: i.metadata.reference ?? paymentId, what: i.metadata.description ?? 'BOOOK payment' });
 }
 
 export { airwallexNotice, paymentEventOf } from '@/lib/card-money';

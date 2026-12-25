@@ -154,7 +154,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 1. Open **Local businesses**. New listings wait at the top. Check that the listing is real: look at the photos and the website.
 2. Press **Publish**, or write a note and press **Ask for a change**. The owner gets an email either way.
 3. A posted car goes to our car rental partner by itself when that connection is set up, and leaves this list. If it stays, or a To do says the partner refused it, send it by hand and then press **Sent to the car partner**, or press **Ask for a change**.
-4. When a business calls about its page, search its name. Type the email it gives you and press **Send the page link**. The link lets it manage or remove the page.
+4. When a business calls about its page, find its phone number on its own website and call it back there. Then search its name, type its email and press **Send the page link**. The link opens the steps to claim the page, or removes it.
 5. **Hide** takes a page off until you press **Show**. **Remove for good** also stops every email to that business.
 6. **Latest requests** shows who is asked now. When nobody could take the dates, you get a To do: help the visitor find another one.
 7. A page shows photos, the price and where we saw it, a calendar, who the visitor rents from, the details and how booking works. A business with no picture of its own shows an **Example picture**, marked as one. What we do not know is said so. The owner fills it in under **Your listings**, which says what is missing.
@@ -166,13 +166,25 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 
 > Tip: Never give a business's private email or phone number to a visitor. The visitor gets the details after the business says yes.
 
+## A business claims its page {#claims}
+> blurb: What happens by itself, what to check, and what never to do.
+
+1. **Claim this business** on a page sends a link by itself when the email is written on the business's own website, or is at the same domain. You do nothing. **Local businesses**, part **Claims**, shows each claim and which proof was used.
+2. A claim that says **Needs a check** waits for you, and is a To do. Find the phone number on the website of the business, call it and ask. Never call a number the person gives you: it proves nothing. If the claim says that its website changed after we listed it, do not use the number there: take one from a business registry or another place this person cannot edit. Write who answered, then press **I called the business: send the link**.
+3. Did they send a document? Press **Open the document**. It must show the name of the business. Each time it is opened is written down, and it is deleted 30 days after the answer.
+4. Not theirs, or not sure: press **Refuse**. They read only that we could not confirm it, and that address gets no link for 30 days. Other claims of the page wait for you in that time.
+5. We remind them on day 2, 5 and 10. After that you get a To do to help them finish.
+6. A wrong person got a page? Tell an Admin at once. **Undo this claim** takes the page back and removes what that person entered. Sales gets a To do with the visitors to tell. From then on every claim of the page waits for a check. If the person has deleted the account, the page is free already: the Admin presses **This claim was wrong**.
+
+> Watch out: Never tell a person what a page has received before the claim is proved.
+
 ## Visitors, alerts and problems {#visitors}
 > blurb: Who is on the site, what is new, what broke.
 
 1. **Visitors** opens with the live map (Sales, Guest support and Admins): who is on the site now, and the leads and stays of the last 7 days. It updates by itself. Tap a pin or a line of the list for the town, the page and how the person found us; a lead or a stay opens from its card. **World** shows people outside Ontario. A place on the map is about a town, never an address.
    Under it is the list of the last 24 hours from the site's own beacon: no cookies, no names.
    Sales and Admins also see **Lens** there: where people get stuck, replays, heat maps and **Live**, where **Watch page** shows the page a visitor has open now (only visitors who accept all cookies, never what they type).
-2. **Alerts** lists yours, newest first. Press **Mark all read** when you have seen them.
+2. **Alerts** lists yours, the unread ones first. Open an alert, or the page it is about, and it stops counting on your phone and your computer. A chat that a colleague opened stops counting for you too, and still says waiting until somebody answers. **Mark all read** clears the rest.
 3. **Activity** shows what happened, newest first, with ids and never contact details.
 4. **What's new** in the top bar lists what changed in each release.
 5. See something wrong? Press **Report a bug** in the top bar. A picture of the page is taken, then say what happened, how bad it is and send it. Your reports and their status are under **Bug reports**.
@@ -248,7 +260,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 ## Your pay, commissions and scorecard {#pay}
 > blurb: My pay, credit for stays, commissions, payroll and the company statement.
 
-1. **My pay** shows your week against your role's targets, your commissions and your pay statements. Only you and Finance see your money.
+1. **My pay** shows your week against your role's targets, your commissions and your pay statements, each with a **PDF**. Only you and Finance see your money.
 2. Sales: the first Sales person to send an offer on a request is credited with the stay, and a returning guest goes back to their last salesperson. An Admin can change the credit on the stay page with a reason.
 3. Commission is counted on the nights of a completed stay paid in full, after discounts and refunds. The month's tier covers all its stays and is final when the month ends.
 4. Support, operations, finance and crews are never paid commission. Every piece of work you log counts in **Helped** on your scorecard and on the stay's "Helped by" line.

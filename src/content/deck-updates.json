@@ -137,6 +137,18 @@
     ]
   },
   {
+    "id": "2026-12-25-seen",
+    "title": "A number goes away once the thing is opened (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "Unread alerts and chats count only what nobody looked at. Full list: docs/changes/0187-alert-seen.md.",
+    "points": [
+      "Open an alert, or the page it is about, and it stops counting on every device.",
+      "A chat that one person of the team opened no longer counts for the others. It stays waiting until somebody answers.",
+      "A guest who writes again counts again.",
+      "The Alerts page lists every unread alert first, however old."
+    ]
+  },
+  {
     "id": "2026-12-25-pictures",
     "title": "Real pictures of local businesses, and marked examples (2026-12-25)",
     "date": "2026-12-25",
@@ -146,6 +158,18 @@
       "A business with no picture shows an example of its kind, marked \"Example picture\". Its page says who made it.",
       "Listings with real photos come first. An example never counts as a photo.",
       "The phone widget shows the photo of the place of the next stay, arrival or turnover."
+    ]
+  },
+  {
+    "id": "2026-12-25-pay-statements",
+    "title": "Pay statements as a PDF (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "Each person on the team downloads their own pay statements from My pay.",
+    "points": [
+      "Every approved pay statement has a PDF with each part of the pay, the total and how it was paid.",
+      "The email about pay sent lists the same lines. It also reaches a person who has left, for their last pay.",
+      "A guest who comes back hours later pays the same payment, never a second one beside it.",
+      "A second tip on one stay is recorded, and Finance is asked to refund it."
     ]
   },
   {
@@ -198,6 +222,18 @@
       "Staff see who is on the site on a live street map in the app too.",
       "Refunds of one stay count together, so a large one always gets a second pair of eyes.",
       "A stop link in an email asks before it stops anything."
+    ]
+  },
+  {
+    "id": "2026-12-25-claims",
+    "title": "Businesses claim their page (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "One flow for the website and the phone app. Full list: docs/changes/0185-claim-business.md.",
+    "points": [
+      "Businesses: Claim this business on your page sends a link to the email on your website. Check your details, sign the terms, and the requests that were waiting are there.",
+      "Businesses: every step is saved. The link in our email brings you back.",
+      "Sales, Operations, Guest support and Admins: Local businesses has a part called Claims with the proof of each claim.",
+      "Admins: Undo this claim takes a page back and removes what the wrong person entered."
     ]
   }
 ]

@@ -27,6 +27,8 @@ export interface DigestData { name?: string | null; weekly: boolean; items: Arra
 /** A request to a local business (REQ-119). `name` is who the email is to: the visitor, or the business. */
 export interface SupplyMail { name?: string | null; number: string; item: string; business?: string; from: string; to: string; guests?: number | null; message?: string | null; note?: string | null; website?: string | null; phone?: string | null; url?: string; seenUrl?: string | null; address?: string }
 /** `photosUrl`: set when the page shows photos of the business's own website. */
+/** The emails of a claim (platform REQ-112). `by`: the person who has the page now, masked. */
+export interface ClaimMailData { name?: string | null; business: string; place?: string | null; url: string; proven?: boolean; last?: boolean; by?: string | null }
 export interface SupplyInvite { name: string; page: string; url: string; photosUrl?: string | null; seenUrl: string | null; address: string; french: boolean }
 
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
@@ -45,6 +47,9 @@ const go = (d: { url: string }, c: Ctx, label: string) => ({ label, href: `${c.o
 const supplyRows = (d: SupplyMail): Array<[string, string]> => [['Request', d.number], ['For', d.item], ...(d.business ? [['Business', d.business] as [string, string]] : []), ['From', day(d.from)], ['To', day(d.to)], ...(d.guests ? [['People', String(d.guests)] as [string, string]] : [])];
 const seenAt = (u: string | null) => (u ? `We found this address on your website: ${u}.` : 'We found this address on your website.');
 const photosLink = (u: string | null | undefined, c: Ctx) => (u ? { link: { text: 'The photos on your page are loaded from your own website.', label: 'Remove my photos', href: `${c.origin}${u}` } } : {});
+const WHY_CLAIM = 'You are getting this email because someone asked for this link on boook.ca with your address.';
+/** The other ways out of a claim, on every email of one. */
+const claimOut = (d: { url: string }, c: Ctx) => ({ link: { text: 'Do you not want to be on this site?', label: 'Remove my business', href: `${c.origin}${d.url}?do=remove` }, stop: { label: 'I did not ask for this', href: `${c.origin}${d.url}?stop=1` } });
 const WHY_REQUEST = 'You are getting this email because you sent a request on boook.ca.';
 const WHY_LISTING = 'You are getting this email because you have a listing on boook.ca.';
 
@@ -253,9 +258,9 @@ export const TEMPLATES = {
       'Open the link below to make the page yours. You can add your photos and prices, block the days that are taken, and answer the people who ask for dates. It costs nothing, and we take no fee from you or your customers.',
       'You can also use the link to take the page off the site. That works at once, and we will not write again.',
       ...(d.french ? ['En français : votre entreprise a une page gratuite sur boook.ca. Le lien ci-dessous vous permet de la gérer ou de la retirer du site. Vous pouvez aussi vous désabonner ci-dessous.'] : [])],
-    facts: [['Your page now', `${c.origin}${d.page}`]], button: go(d, c, 'Open my page'), ...photosLink(d.photosUrl, c), why: `${seenAt(d.seenUrl)} BOOOK, ${d.address}.` } })) as Builder<SupplyInvite>,
+    facts: [['Your page now', `${c.origin}${d.page}`]], button: go(d, c, 'Claim my business'), ...photosLink(d.photosUrl, c), why: `${seenAt(d.seenUrl)} BOOOK, ${d.address}.` } })) as Builder<SupplyInvite>,
   supply_ask_open: ((d, c) => ({ subject: `Someone asks for dates: ${d.item}`.slice(0, 88), category: 'marketing', block: {
-    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'A visitor on boook.ca asked if you are free on the dates below. Open the link to answer yes or no. When you say yes you get their name, phone and email, and you settle the rest with them.', 'It is free. If you do not answer, we ask a similar business nearby.'],
+    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'A visitor on boook.ca asked if you are free on the dates below. Open the link, claim your free page in about 3 minutes, and answer yes or no. When you say yes you get their name, phone and email, and you settle the rest with them.', 'It is free. If you do not answer, we ask a similar business nearby.'],
     facts: supplyRows(d), button: go({ url: d.url! }, c, 'See the request'), why: `${seenAt(d.seenUrl ?? null)} BOOOK, ${d.address}.` } })) as Builder<SupplyMail>,
   supply_ask: ((d, c) => ({ subject: `New request ${d.number}: ${d.item}`.slice(0, 88), category: 'transactional', block: {
     heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'Please say yes or no in your account. When you say yes you get their name, phone and email. If you do not answer, we ask a similar business nearby.'],
@@ -263,9 +268,20 @@ export const TEMPLATES = {
   supply_booked: ((d, c) => ({ subject: `You said yes to ${d.number}`, category: 'transactional', block: {
     heading: 'The dates are yours to host', lines: [`Hello ${d.name},`, 'We told the visitor. Their name, phone and email are in your account. Please contact them today to agree on payment and the details.'],
     facts: supplyRows({ ...d, business: undefined }), button: go({ url: d.url! }, c, 'See their details'), why: WHY_LISTING } })) as Builder<SupplyMail>,
-  supply_claim_link: ((d, c) => ({ subject: 'Your link to manage your page on boook.ca', category: 'transactional', block: {
+  supply_claim_link: ((d, c) => (d.claim ? { subject: `Your link to claim ${d.business}`.slice(0, 88), category: 'transactional', block: {
+    heading: 'Claim your page', lines: [hi(d.name), `You asked for the page of ${d.business}${d.place ? ` in ${d.place}` : ''} on boook.ca. Press the button: your address is confirmed, then you check your details, sign the terms, and your free account is open.`, 'The link works once and only for this address. Do not pass it on.'],
+    button: go(d, c, d.proven ? 'Go on where I left off' : 'Claim my business'), ...claimOut(d, c), why: WHY_CLAIM } } : { subject: 'Your link to manage your page on boook.ca', category: 'transactional', block: {
     heading: 'Open your page', lines: [`Hello ${d.name ?? ''},`.replace(' ,', ','), 'You asked for the link to your business page. Use it to manage the page, to remove your photos or to take the page off the site. If you did not ask, ignore this email and nothing changes.'],
-    button: go(d, c, d.photos ? 'Remove my photos' : 'Open my page'), ...photosLink(d.photosUrl, c), why: 'You are getting this email because someone asked for this link on boook.ca with your address.' } })) as Builder<LinkData & { photosUrl?: string | null; /** the link was asked for to remove the photos */ photos?: boolean }>,
+    button: go(d, c, d.photos ? 'Remove my photos' : 'Open my page'), ...photosLink(d.photosUrl, c), why: WHY_CLAIM } })) as Builder<LinkData & Partial<ClaimMailData> & { claim?: boolean; photosUrl?: string | null; /** the link was asked for to remove the photos */ photos?: boolean }>,
+  supply_claim_reminder: ((d, c) => ({ subject: `${d.last ? 'Last reminder: your page' : 'Finish claiming your page'} on boook.ca`, category: 'transactional', block: {
+    heading: 'You are almost there', lines: [hi(d.name), `The page of ${d.business} on boook.ca is not yours yet. ${d.proven ? 'Your address is confirmed and what you filled in is saved.' : 'Press the button to confirm your address. Then you check your details and sign the terms.'}`, ...(d.last ? ['This is our last email about it. The page stays free to claim.'] : [])],
+    button: go(d, c, d.proven ? 'Go on where I left off' : 'Claim my business'), ...claimOut(d, c), why: WHY_CLAIM } })) as Builder<ClaimMailData>,
+  supply_claim_refused: ((d, c) => ({ subject: 'Your claim of a page on boook.ca', category: 'transactional', block: {
+    heading: 'We could not confirm your claim', lines: [hi(d.name), `We checked your claim of ${d.business} and could not confirm that the business is yours. Nothing on the page has changed.`, 'If it is yours, write to us from the address on its website, or tell us which number on the website we can call.'],
+    button: { label: 'Write to us', href: `${c.origin}/contact` }, why: WHY_CLAIM } })) as Builder<ClaimMailData>,
+  supply_claim_told: ((d, c) => ({ subject: `${d.business.slice(0, 50)} has been claimed on boook.ca`, category: 'transactional', block: {
+    heading: 'Your page has an owner now', lines: ['Hello,', `${d.by} claimed the page of ${d.business} on boook.ca and proved an address at its website.`, 'If that is right, there is nothing to do. If you do not know this person, tell us and we take the page back.'],
+    button: { label: 'This is not right', href: `${c.origin}/contact` }, why: 'You are getting this email because this address is on the website of the business.' } })) as Builder<ClaimMailData>,
   supply_listing_decided: notice('Open my listings', WHY_LISTING, '/account/listings'),
   supply_request_received: ((d) => ({ subject: `We asked for you: ${d.number}`, category: 'transactional', block: {
     heading: 'We are asking them now', lines: [hi(d.name), `We sent your dates to ${d.business}. If they cannot do it or do not answer, we ask a similar one nearby, until somebody can.`, 'Nothing is booked and nothing is charged yet. We email you as soon as there is an answer.'],
