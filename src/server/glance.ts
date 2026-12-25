@@ -10,7 +10,7 @@ export async function runGlance() {
   const send = liveSender();
   if (!send) return { waiting: true };
   return runLive({
-    due: (limit) => rpc<LivePhone[]>('glance_due', { p_limit: limit }),
+    due: (limit) => rpc<LivePhone[]>('glance_look', { p_limit: limit }),
     view: async (who) => glanceView(await rpc<GlanceFacts>('glance_facts', { p_who: who })).view,
     send,
     done: (results) => rpc('glance_result', { p: results })

@@ -70,7 +70,7 @@ export interface Tables {
   game_prize: { id: string; label: string; kind: string; value: number; weight: number; active: boolean; short: string };
   gazetteer: { id: string; kind: string; name: string; city_id: string; region: string; country: string; lat: number; lng: number; poi_kind: string | null; aliases: string[]; loaded_at: string; verified: boolean };
   glance_card: { token: string; key: string; given_at: string; ended_at: string | null; ended: string | null };
-  glance_phone: { token: string; who: string; platform: string; app: string | null; start_token: string | null; activity: string | null; activity_token: string | null; activity_at: string | null; key: string | null; said: string | null; checked_at: string | null; opened_at: string; created_at: string };
+  glance_phone: { token: string; who: string; platform: string; app: string | null; start_token: string | null; activity: string | null; activity_token: string | null; activity_at: string | null; key: string | null; said: string | null; checked_at: string | null; opened_at: string; created_at: string; session: string | null };
   glance_send: { id: number; token: string; event: string; key: string; outcome: string; error: string | null; at: string };
   gsc_link: { id: boolean; status: string; account_email: string | null; property: string | null; connected_at: string | null; connected_by: string | null; last_attempt_at: string | null; last_sync_at: string | null; last_sync_day: string | null; last_error: string | null; last_error_at: string | null; window_start: string | null; window_end: string | null; clicks: number; impressions: number; ctr: number | null; position: number | null; sitemap_path: string | null; sitemap_at: string | null; sitemap_error: string | null; inspected_last: number; updated_at: string };
   gsc_page_queries: { page: string; query: string; clicks: number; impressions: number; ctr: number | null; position: number | null; window_start: string; window_end: string; stored_at: string };
@@ -613,6 +613,7 @@ export interface Functions {
   glance_due: { p_limit?: unknown };
   glance_facts: { p_who: unknown };
   glance_from: { p_at: unknown };
+  glance_look: { p_limit: unknown };
   glance_nudge: { p_who: unknown };
   glance_open: { p_session: unknown; p_staff: unknown; p: unknown };
   glance_over: { p_token: unknown; p_why: unknown };

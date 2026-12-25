@@ -90,6 +90,8 @@ begin
     -- the app hands the start token over when Apple gives it, which is not at every open
     start_token = case when v_draws then coalesce(excluded.start_token, t.start_token) end
   returning * into g;
+  -- ten phones a person, the ones opened last: nobody can fill the tick with phones
+  delete from app.glance_phone where token in (select token from app.glance_phone where who = v_who and token <> v_token order by opened_at desc, token offset 9);
   if g.activity_at < now() - interval '8 hours' then perform app.glance_over(v_token, 'eight_hours'); g.key := null; end if;
   return jsonb_build_object('showing', g.key, 'seen', (select coalesce(jsonb_agg(c.key order by c.given_at), '[]'::jsonb) from app.glance_card c where c.token = v_token));
 end $$;
@@ -197,6 +199,8 @@ begin
   raise exception 'Sign in again to continue.' using errcode = '42501';
 end $$;
 
+-- the sign-in the phone was opened with, as its hash: when that sign-in ends, the phone shows nothing more of the person
+alter table app.glance_phone add column session text check (length(session) <= 200);
 -- the app opened: keep the phone (one with no alert address is only read) and answer what it shows
 create function app.glance_open(p_session text, p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare v_who text := app.glance_who(p_session, p_staff); v jsonb := '{"showing": null, "seen": []}'; v_card boolean;
@@ -205,16 +209,26 @@ begin
   v_card := p_staff is null or exists (select from app.staff where id = p_staff and role = 'crew');
   if length(coalesce(p ->> 'token', '')) >= 20 then
     v := app.glance_phone_put(p || jsonb_build_object('who', v_who, 'draws', v_card and coalesce((p ->> 'draws')::boolean, true)));
+    update app.glance_phone set session = case when p_staff is null then app.token_hash(p_session) else p ->> 'session' end where token = btrim(p ->> 'token');
   end if;
   return v || jsonb_build_object('facts', app.glance_facts(v_who));
+end $$;
+-- the minute tick asks here: a phone whose sign-in ended (signed out, expired, ended by the hub) belongs to nobody first, so its card is taken away
+create function app.glance_look(p_limit integer) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  update app.glance_phone g set who = 'over:' || split_part(g.who, ':', 2), checked_at = null
+   where g.who not like 'over:%' and not case when g.who like 'guest:%'
+     then exists (select from app.customer_session s where s.token_hash = g.session and s.ended_at is null and s.expires_at > now())
+     else exists (select from app.staff_app_session s where s.token_hash = g.session and s.expires_at > now() and app.session_ok(s.sid, s.staff_id)) end;
+  return app.glance_due(p_limit);
 end $$;
 create function app.glance_card_save(p_session text, p_staff uuid, p jsonb) returns jsonb language sql security definer set search_path = app, pg_temp as $$
   select app.glance_card_put(p || jsonb_build_object('who', app.glance_who(p_session, p_staff))) $$;
 
 -- ------------------------------------------------------------------ what a phone may know: references, counts, times, states
--- the card of a day starts 7 hours before its time and not before 08:00: iOS takes a card away after 8 hours
+-- the card of a day starts 7 hours before its time and not before 08:00 (2 hours before an earlier time): iOS takes a card away after 8 hours
 create function app.glance_from(p_at timestamptz) returns timestamptz language sql stable security definer set search_path = app, pg_temp as $$
-  select greatest(p_at - interval '7 hours', ((p_at at time zone 'America/Toronto')::date + time '08:00') at time zone 'America/Toronto') $$;
+  select greatest(p_at - interval '7 hours', least(((p_at at time zone 'America/Toronto')::date + time '08:00') at time zone 'America/Toronto', p_at - interval '2 hours')) $$;
 create function app.glance_stays(p_customer uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce(jsonb_agg(to_jsonb(x) order by x.in_at, x.id), '[]'::jsonb) from (
     select k.id, k.number, k.status, t.in_at, t.out_at, app.glance_from(t.in_at) as in_from, app.glance_from(t.out_at) as out_from,
@@ -276,10 +290,10 @@ end $$;
 create trigger turnover_glance after update of status, assignee_staff_id, due_at on app.turnover for each row execute function app.glance_turnover_moved();
 -- a deleted account takes its phones with it
 select pg_temp.patch_fn('app.account_delete(text)'::regprocedure, $o$delete from app.push_device where customer_id = v;$o$, $n$delete from app.push_device where customer_id = v;
-  delete from app.glance_phone where who = 'guest:' || v;$n$);
+  delete from app.glance_phone where who in ('guest:' || v, 'over:' || v);$n$);
 
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('glance_who', 'glance_open', 'glance_card_save', 'glance_from', 'glance_stays', 'glance_owner', 'glance_facts', 'glance_booking_moved', 'glance_turnover_moved') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('glance_who', 'glance_open', 'glance_look', 'glance_card_save', 'glance_from', 'glance_stays', 'glance_owner', 'glance_facts', 'glance_booking_moved', 'glance_turnover_moved') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

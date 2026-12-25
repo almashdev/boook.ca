@@ -14,7 +14,7 @@ export async function build(outfile) {
     entryPoints: [path.join(here, 'entry.tsx')], bundle: true, outfile, format: 'iife', platform: 'browser', target: 'es2022', jsx: 'automatic', logLevel: 'error', sourcemap: 'inline',
     // the browser drivers of the navigation library and safe areas are the .web files, as Metro picks .ios or .android
     resolveExtensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.json'], mainFields: ['browser', 'module', 'main'], conditions: ['browser', 'import', 'default'],
-    define: { 'process.env.NODE_ENV': '"development"', __DEV__: 'false', global: 'globalThis' }, loader: { '.js': 'jsx', '.png': 'dataurl' }, nodePaths: [nm, own],
+    define: { 'process.env.NODE_ENV': '"development"', 'process.env.EXPO_OS': '"web"', 'process.env.EXPO_SERVER': 'undefined', __DEV__: 'false', global: 'globalThis' }, loader: { '.js': 'jsx', '.png': 'dataurl' }, nodePaths: [nm, own],
     plugins: [{ name: 'phone', setup(b) {
       // links open screens the phone's way (Linking), not through the browser's address bar
       b.onResolve({ filter: /^\.\/useLinking(\.js)?$/ }, (a) => ({ path: path.join(a.resolveDir, 'useLinking.native.js') }));

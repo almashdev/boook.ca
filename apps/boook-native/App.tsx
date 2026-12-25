@@ -158,7 +158,7 @@ function Root() {
 /** An alert can start the app behind the Lock Screen (it renews the widget): Face ID and the sign-in wait until the app is in front. */
 function Front({ children }: { children: ReactNode }) {
   const [front, setFront] = useState(AppState.currentState !== 'background');
-  useEffect(() => { if (front) return; const s = AppState.addEventListener('change', (a) => { if (a === 'active') setFront(true); }); return () => s.remove(); }, [front]);
+  useEffect(() => { if (front) return; const s = AppState.addEventListener('change', (a) => { if (a === 'active') setFront(true); }); const t = setTimeout(() => { if (AppState.currentState === 'active') setFront(true); }, 0); return () => { s.remove(); clearTimeout(t); }; }, [front]);
   return front ? children : null;
 }
 

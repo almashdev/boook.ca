@@ -6,10 +6,12 @@ create function pg_temp.at(n integer, t text) returns timestamptz language sql a
 create function pg_temp.sess(who text) returns text language sql as $$ select encode(sha256(convert_to('gl-' || who, 'UTF8')), 'hex') $$;
 create function pg_temp.guest(who text, p jsonb default '{}') returns jsonb language sql as $$ select app.glance_open(pg_temp.sess(who), null, p) $$;
 create function pg_temp.phone(c text) returns jsonb language sql as $$ select jsonb_build_object('token', repeat(c, 40), 'platform', 'ios', 'app', '1.1.0', 'start', repeat('ab', 32), 'draws', true) $$;
-create function pg_temp.due() returns text language sql as $$ select coalesce(string_agg(x ->> 'who', ',' order by x ->> 'who'), 'none') from jsonb_array_elements(app.glance_due(50)) x $$;
+create function pg_temp.crew(s text, p jsonb default '{}') returns jsonb language sql as $$ select app.glance_open(null, test.id('staff:' || s), p || jsonb_build_object('session', 'gl-app-' || s)) $$;
+create function pg_temp.due() returns text language sql as $$ select coalesce(string_agg(x ->> 'who', ',' order by x ->> 'who'), 'none') from jsonb_array_elements(app.glance_look(50)) x $$;
 select test.mk_staff('gl_crew', 'crew'); select test.mk_staff('gl_crew2', 'crew'); select test.mk_staff('gl_sales', 'sales');
 insert into app.customer (id, name, email) values (test.id('cust:gl1'), 'Gina Glance', 'gl-guest@example.test'), (test.id('cust:gl2'), 'Olga Owner', 'gl-owner@example.test'), (test.id('cust:gl3'), 'Zed Other', 'gl-other@example.test');
 insert into app.customer_session (token_hash, customer_id, expires_at, via) select app.token_hash(pg_temp.sess(w)), test.id('cust:' || w), now() + interval '1 day', 'app' from unnest(array['gl1', 'gl2', 'gl3']) w;
+insert into app.staff_app_session (token_hash, staff_id, sid, role, aal, sfa, mv, expires_at) select 'gl-app-' || w, test.id('staff:' || w), 'gl-sid-' || w, 'crew', 'aal2', 0, 1, now() + interval '1 hour' from unnest(array['gl_crew', 'gl_crew2', 'gl_sales']) w;
 insert into app.owner (id, customer_id, status) values (test.id('owner:gl'), test.id('cust:gl2'), 'active');
 insert into app.listing (id, slug, category, property_type, title, location_label, price_cents, price_unit, description, owner_id, exact_address, check_in_time) values
   (test.id('listing:gl'), 'gl-loft', 'property', 'condo', 'Glance loft', 'Queen West', 15000, 'night', repeat('A bright loft near the park. ', 4), test.id('owner:gl'), '12 Example Street', '15:00');
@@ -53,7 +55,7 @@ select test.eq('swiped away, it is over and stays on the list', (select ended fr
 -- the crew
 select test.ok('the stay has its turnover', exists (select from app.turnover where booking_id = test.id('book:gl1')));
 update app.turnover set assignee_staff_id = test.id('staff:gl_crew') where booking_id = test.id('book:gl1');
-create function pg_temp.jobs(s text) returns text language sql as $$ select coalesce(string_agg((x ->> 'number') || ':' || (x ->> 'status'), ','), 'none') from jsonb_array_elements(app.glance_open(null, test.id('staff:' || s), pg_temp.phone(case s when 'gl_crew' then 'c' else 'd' end)) -> 'facts' -> 'turnovers') x where x ->> 'number' like 'BK-97%' $$;
+create function pg_temp.jobs(s text) returns text language sql as $$ select coalesce(string_agg((x ->> 'number') || ':' || (x ->> 'status'), ','), 'none') from jsonb_array_elements(pg_temp.crew(s, pg_temp.phone(case s when 'gl_crew' then 'c' else 'd' end)) -> 'facts' -> 'turnovers') x where x ->> 'number' like 'BK-97%' $$;
 select test.eq('a crew member sees their turnover', pg_temp.jobs('gl_crew'), 'BK-970001:open');
 select test.eq('another crew member does not', pg_temp.jobs('gl_crew2'), 'none');
 select pg_temp.due();
@@ -62,13 +64,26 @@ select test.eq('started: the crew phone is looked at', pg_temp.due(), 'staff:' |
 select test.eq('and says so', pg_temp.jobs('gl_crew'), 'BK-970001:started');
 
 -- the other staff: counts, no card
-create temp table s as select app.glance_open(null, test.id('staff:gl_sales'), pg_temp.phone('s')) v;
+create temp table s as select pg_temp.crew('gl_sales', pg_temp.phone('s')) v;
 select test.eq('sales see their day', (select v -> 'facts' ->> 'kind' from s), 'staff');
 select test.ok('as titles and counts only', (select not exists (select from s, jsonb_array_elements(v -> 'facts' -> 'parts') p, jsonb_object_keys(p) k where k not in ('title', 'url', 'count')) ));
 select test.ok('and their phone is never given a card', (select start_token is null from app.glance_phone where token = repeat('s', 40)));
 -- a new part of the day needs its words in DAY_PARTS (src/features/mobile/glance-view.ts), or the widget leaves it out
 select test.eq('the parts of the day are the ones the widget has words for', (select string_agg(m[1], '|' order by m[1]) from pg_proc p, regexp_matches(p.prosrc, 'select \d+(?: as n)?, ''([^'']+)''', 'g') m where p.oid = 'app.staff_day(uuid)'::regprocedure),
   (select string_agg(x, '|' order by x) from unnest(array['Arriving today', 'Leaving today', 'Turnovers today', 'Requests waiting for an answer', 'Offers that end today', 'Hottest leads', 'Tasks past their day', 'Money to collect', 'Deposit holds to settle', 'Repairs due', 'Supplies to reorder']) x));
+
+select test.eq('an early time still has its card 2 hours before', app.glance_from(pg_temp.at(0, '07:00')), pg_temp.at(0, '05:00'));
+
+-- a sign-in that ended: the phone is nobody's on the next minute, so its card goes, even when the app is never opened again
+select pg_temp.guest('gl3', pg_temp.phone('e')); select pg_temp.due();
+update app.customer_session set ended_at = now() where token_hash = app.token_hash(pg_temp.sess('gl3'));
+select test.eq('signed out: the phone is looked at as nobody', pg_temp.due(), 'over:' || test.id('cust:gl3'));
+select test.eq('and shows nothing', app.glance_facts('over:' || test.id('cust:gl3')) ->> 'kind', 'none');
+update app.customer_session set ended_at = null where token_hash = app.token_hash(pg_temp.sess('gl3'));
+select pg_temp.guest('gl3', pg_temp.phone('e'));
+select test.eq('signed in again it is theirs', (select who from app.glance_phone where token = repeat('e', 40)), 'guest:' || test.id('cust:gl3'));
+update app.staff_app_session set expires_at = now() - interval '1 minute' where token_hash = 'gl-app-gl_crew';
+select test.ok('a staff sign-in that ran out: the same', pg_temp.due() like '%over:' || test.id('staff:gl_crew') || '%');
 
 -- access that ended
 update app.staff set active = false where id = test.id('staff:gl_crew');

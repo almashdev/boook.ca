@@ -1,9 +1,10 @@
 # 0174: widgets, the Lock Screen and Dynamic Island card, and the notification map (REQ-120)
 
-- Uses the shared kit part `glance` (kit 0.66.0).
+- Uses the shared kit part `glance` (kit 0.68).
 - **Widget.** Home Screen and Lock Screen on iPhone, Home Screen on Android. A guest sees the next stay and what it needs (offer, payment, photo ID). An owner sees the next arrival or departure at their places and what waits. Crew see the next turnover. Other staff see the counts of My day.
-- **Card.** One card on the Lock Screen and in the Dynamic Island. Guest: "Check-in from" on the check-in day until checked in, "Check-out by" with a clock on the check-out day. Crew: the turnover in progress with its timer. It starts 7 hours before the time and not before 08:00, because iOS takes a card away after 8 hours. A card swiped away does not come back.
+- **Card.** One card on the Lock Screen and in the Dynamic Island. Guest: "Check-in from" on the check-in day until checked in, "Check-out by" with a clock on the check-out day. Crew: the turnover in progress with its timer. It starts 7 hours before the time and not before 08:00 (2 hours before an earlier time), because iOS takes a card away after 8 hours. A card swiped away does not come back.
 - **No card** for owners (nothing of theirs is in progress), for other staff, or for a chauffeur on the way: the database keeps no such state.
+- **A sign-in that ends.** Signed out, run out or ended by the hub: on the next minute the phone belongs to nobody and its card is taken away, even when the app is not opened again (`app.glance_look`).
 - **What it may say.** Fixed phrases with a reference, a time or a count (`src/features/mobile/glance-view.ts`). Names, places, addresses, phone numbers and money are refused.
 - **Icon menu.** Hold the icon: up to four pages for the person's role.
 - **Alerts.** A tap opens the page on both phones (kit `useAlertTaps` in place of the app's own code). An alert also renews the widget while the app is closed.
