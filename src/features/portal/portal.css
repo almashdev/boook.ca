@@ -87,7 +87,13 @@
 /* the kit draws the dialog's own buttons with the header button's class: inside the dialog they are plain outlined buttons with their words */
 .akbr-dialog .pn__tool { width: auto; min-width: 0; padding: 0 .9rem; border: 1px solid var(--black); background: var(--bg); color: var(--black); font-weight: 500; }
 .akbr-dialog .pn__tool:hover { color: var(--black); }
-.akbr-dialog { --akbr-surface: var(--bg); --akbr-radius: 0; }
+.akbr-dialog { margin: auto; --akbr-surface: var(--bg); --akbr-radius: 0; }
 .akbr-dialog .akbr-field { gap: .35rem; align-content: start; }
 .portal-main .lr-row > form { flex: none; }
 .portal-main .lr-row .lr-btn { white-space: nowrap; }
+/* "Speak instead of typing" sits inside the foot of the text box, where room is kept for it: under the box it covered the Send button. */
+.pn textarea:not([data-voice='off'], [data-voice='own'], dialog *) { padding-bottom: 46px; }
+[data-voice-button] { transform: translateY(calc(-100% - 10px)); padding-left: 6px; }
+[data-voice-button] .br-mic { min-height: 34px; padding: .25rem .6rem; font-size: .8rem; }
+/* A label in a list of facts keeps its words together: the value beside it wraps instead. */
+.pn dl > .flex > dt:not(:only-child) { flex: 0 0 auto; max-width: 55%; }

@@ -17,7 +17,7 @@ type Property = { id: string; title: string; status: string; review: string; rev
   max_guests: number; amenities: string[] | null; house_rules: string | null; price_cents: number; owner_min_cents: number | null; owner_max_cents: number | null; blockers: string[]; min_photos: number;
   photos: Array<{ id: string; cover: boolean; edit: string | null }>; calendar: Array<{ from: string; to: string; what: string; id: string | null; mine: boolean }>; offline: Array<{ from: string; to: string | null; status: string; note: string | null }>;
   agreement: { status: string; token: string; fee_pct: number; signed_at: string | null } | null };
-const cents = (c: number | null) => (c === null || c === undefined ? '' : String(c / 100));
+const cents = (c: number | null) => (!c ? '' : String(c / 100));
 
 export default async function PropertyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string; month?: string }> }) {
   const { id } = await params;

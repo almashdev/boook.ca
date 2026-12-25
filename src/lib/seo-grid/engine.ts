@@ -124,7 +124,7 @@ function build(ctx: Ctx): GridPage {
     if (down.length) links.push({ title: 'Narrow it down', links: down });
     if (sib.length) links.push({ title: 'Other choices', links: sib });
   } else {
-    links.push({ title: 'More comparisons', links: group!.items.filter((i) => i.slug !== sel[0]!.slug && i.slug !== sel[1]!.slug).slice(0, 6).map((i) => ({ href: `/compare/${group!.slug}/${sel[0]!.slug}-vs-${i.slug}${tail}`, label: `${sel[0]!.name} vs ${i.name}` })) });
+    links.push({ title: 'More comparisons', links: group!.items.filter((i) => i.slug !== sel[0]!.slug && i.slug !== sel[1]!.slug).slice(0, 6).map((i) => ({ href: `/compare/${group!.slug}/${[sel[0]!.slug, i.slug].sort().join('-vs-')}${tail}`, label: `${sel[0]!.name} vs ${i.name}` })) });
   }
   if (fam?.related) links.push({ title: 'For guests', links: fam.related });
   if (!uc && !(fam?.noOccasions)) links.push({ title: 'By use case', links: brand.useCases.map((u) => ({ href: `${basePath}/for/${u.slug}${tail}`, label: `${h1Core} for ${u.audience}` })) });

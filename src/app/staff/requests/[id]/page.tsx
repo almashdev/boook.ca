@@ -6,6 +6,7 @@ import { dollars } from '@/lib/money';
 import { bookingNote, bookingStatus, creditSet, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
 import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { phoneWords } from '@/lib/phone';
+import { untilCheckIn } from '@/lib/clock';
 import { door, requireStaff } from '@/server/session';
 import { StayAsks, type StaffAsks } from '@/features/portal/StayAsks';
 import { StaffCharges } from '@/features/charges/StaffCharges';
@@ -107,7 +108,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <button className={btn}>{r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out'}</button></form></Card>}
     {['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) && <Card title="Cancel">
       <form action={stayCancel} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
-        {r.paid_cents > 0 && <p className="text-sm">Check-in is {r.cancel.days_before} days away: the cancellation rule refunds {r.cancel.refund_pct}%, {dollars(r.cancel.refund_cents, true)} of {dollars(r.cancel.paid_cents, true)}. Finance sends the refund after you cancel.</p>}
+        {r.paid_cents > 0 && <p className="text-sm">{untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds {r.cancel.refund_pct}%, {dollars(r.cancel.refund_cents, true)} of {dollars(r.cancel.paid_cents, true)}. Finance sends the refund after you cancel.</p>}
         <label className="text-sm">Reason (the guest reads it)<input name="reason" required maxLength={500} className={input} /></label>
         <label className="text-sm flex items-center gap-2"><input type="checkbox" name="by_us" /> We are cancelling (refund everything)</label>
         <div><button className={btn2}>Cancel the stay</button></div></form></Card>}

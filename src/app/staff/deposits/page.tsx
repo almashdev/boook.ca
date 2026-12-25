@@ -18,7 +18,7 @@ export default async function Deposits() {
         <tr key={r.payment_id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{day(r.check_out)}</td>
           <td className="p-3"><Link href={`/staff/requests/${r.booking_id}`} className="underline">{r.number}</Link></td><td className="p-3">{r.listing}</td>
           <td className="p-3 whitespace-nowrap">{dollars(r.amount_cents)}<span className="block text-xs text-[var(--text-2)]">since {when(r.held_at)}</span></td>
-          <td className="p-3">{r.turnover === 'none' ? 'No turnover' : r.turnover}{r.damage_found && <> <Badge tone="warn">damage found</Badge></>}</td>
+          <td className="p-3 first-letter:uppercase">{r.turnover === 'none' ? 'No turnover' : r.turnover}{r.damage_found && <> <Badge tone="warn">damage found</Badge></>}</td>
           <td className="p-3">{r.open_charges > 0 ? <Badge tone="warn">{r.open_charges} open</Badge> : 'None open'}</td>
           <td className="p-3">{ready(r) ? <Badge tone="gold">Ready to release</Badge> : <Badge>{r.past_check_out ? 'Waiting' : 'Stay not over'}</Badge>}</td></tr>))}</Table>)}</Card>
   </>);

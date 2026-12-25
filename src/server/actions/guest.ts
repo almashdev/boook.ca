@@ -1,7 +1,7 @@
 'use server';
 
 import { cookies, headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { redirect } from './go';
 import { addressKey } from '@almash/kit/security';
 import { normalisePhone } from '@almash/kit/track';
 import { DbRefusal, rpc } from '@/lib/db/repo';
@@ -46,20 +46,21 @@ export async function payAgain(f: FormData) {
 /** The stand-in payment page outside production: marks the pending payment paid, exactly as the provider's event would. */
 export async function testPay(f: FormData) {
   if (isProduction() || payProvider() !== 'fake') redirect('/');
-  const id = s(f, 'payment_id'), t = token(s(f, 'offer')), back = /^\/account\/stays\/BK-\d{4,9}$/.test(s(f, 'back')) ? s(f, 'back') : null;
+  const id = s(f, 'payment_id'), t = token(s(f, 'offer')), refused = s(f, 'outcome') === 'fail', back = /^\/account\/stays\/BK-\d{4,9}$/.test(s(f, 'back')) ? s(f, 'back') : null;
   if (!/^[0-9a-f-]{36}$/.test(id) || (!t && !back)) redirect('/');
-  await paymentEvent({ event_id: `fake_evt_${id}_${s(f, 'outcome') === 'fail' ? 'fail' : 'paid'}`, type: s(f, 'outcome') === 'fail' ? 'failed' : 'paid', payment_id: id, payment_intent: `fake_pi_${id}`, customer: 'fake_cus' });
+  await paymentEvent({ event_id: `fake_evt_${id}_${refused ? 'fail' : 'paid'}`, type: refused ? 'failed' : 'paid', payment_id: id, payment_intent: `fake_pi_${id}`, customer: 'fake_cus' });
+  if (refused) redirect(`${back ?? `/offer/${t}`}?error=${encodeURIComponent('The card was refused and nothing was charged. Try again or use another card.')}`);
   redirect(back ? `${back}?tipped=1#tip` : `/offer/${t}?paid=1`);
 }
 
 export async function signInLink(f: FormData) {
-  const email = foldEmail(s(f, 'email')), next = s(f, 'next');
-  if (!email) redirect(`/account/sign-in?error=${encodeURIComponent('Type the email address you used for your stay.')}`);
+  const email = foldEmail(s(f, 'email')), next = s(f, 'next'), keep = /^\/(account|owner)(\/|$)/.test(next) ? `&next=${encodeURIComponent(next)}` : '';
+  if (!email) redirect(`/account/sign-in?error=${encodeURIComponent('Type the email address of your account.')}${keep}`);
   try {
     const r = await rpc<{ token: string; email: string; name: string | null } | null>('account_link_start', { p_email: email, p_rate_key: await rateKeyNow() });
     if (r) await queueMail(r.email, 'account_sign_in', { name: r.name, url: `/account-link/${r.token}${next.startsWith('/account') || next.startsWith('/owner') ? `?next=${encodeURIComponent(next)}` : ''}` });
   } catch (e) { fail('/account/sign-in', e); }
-  redirect('/account/sign-in?sent=1');
+  redirect(`/account/sign-in?sent=1${keep}`);
 }
 export async function signOut() {
   const jar = await cookies();

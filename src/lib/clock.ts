@@ -24,3 +24,5 @@ export const datesInWords = (text: string | null | undefined): string => (text ?
   .replace(/(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])/g, (d) => day(d) || d)
   .replace(/(?<!\d)1 guests\b/g, '1 guest')
   .replace(/\$-(?=\d)/g, '-$');
+/** How far off check-in is, as a sentence start: "Check-in is 3 days away". */
+export const untilCheckIn = (days: number): string => (days > 1 ? `Check-in is ${days} days away` : days === 1 ? 'Check-in is tomorrow' : 'Check-in day is here');

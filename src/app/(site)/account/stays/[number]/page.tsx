@@ -5,7 +5,7 @@ import { DbRefusal, rpc } from '@/lib/db/repo';
 import { askCancel, checkinPick, secondContact } from '@/server/actions/guest';
 import { requireGuest } from '@/server/guest';
 import { STATUS_WORDS } from '@/features/site/stay-words';
-import { dayClock } from '@/lib/clock';
+import { dayClock, untilCheckIn } from '@/lib/clock';
 import { torontoToday } from '@/lib/toronto-day';
 import { clock12, day, dayRange } from '@/lib/dates';
 import { arrivalList, stayNext, staySteps, stayFacts } from '@/lib/stay-steps';
@@ -61,7 +61,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
             <dl className="text-sm divide-y divide-gray-100" data-private="checkin">
               {([['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', clock12(s.checkin.check_in_time)], ['Check-out by', clock12(s.checkin.check_out_time)]] as Array<[string, string | null]>)
                 .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium text-right whitespace-pre-line">{v}</dd></div>)}
-            </dl>) : <p className="text-sm text-gray-700">The address and how to get in appear here and arrive by email {late ? 'once the steps above are done' : <>from {at(s.checkin_opens_at)}</>}<br />Check-in from {clock12(facts.in_time)}, check-out by {clock12(facts.out_time)}</p>}
+            </dl>) : <p className="text-sm text-gray-700">The address and how to get in appear here and arrive by email {late ? 'once the steps above are done.' : <>from {at(s.checkin_opens_at)}</>}<br />Check-in from {clock12(facts.in_time)}, check-out by {clock12(facts.out_time)}</p>}
           <p className="text-sm mt-3 flex flex-wrap gap-x-5 gap-y-2">{plan?.guide && <Link href={`/account/stays/${s.number}/guide`} className="underline font-semibold">Open the house guide (wifi, heating, garbage day)</Link>}<a href={`/api/booking-ics/${s.token}`} className="underline">Add the stay to my calendar</a></p>
         </section>)}
       {plan && <ArrivalList items={arrivalList(facts, plan)} token={token} />}
@@ -105,7 +105,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
 
       {open && <Fold id="cancel" title="Cancel this stay" hint={s.cancel_asked ? 'We have your request' : undefined}>
         {s.cancel_asked ? <p className="text-sm">We have your request to cancel. A person on our team will confirm it by email.</p> : (<>
-          <p className="text-sm text-gray-700 mb-3">{s.paid_cents > 0 ? `Check-in is ${s.cancel.days_before} days away. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you: ${dollars(s.cancel.refund_cents, true)}.` : 'Nothing has been charged. Cancelling is free.'}</p>
+          <p className="text-sm text-gray-700 mb-3">{s.paid_cents > 0 ? `${untilCheckIn(s.cancel.days_before)}. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you: ${dollars(s.cancel.refund_cents, true)}.` : 'Nothing has been charged. Cancelling is free.'}</p>
           <form action={askCancel} className="grid gap-2"><input type="hidden" name="number" value={s.number} />
             <label className="text-sm" htmlFor="reason">Reason (optional)<input id="reason" name="reason" maxLength={300} className="block w-full border border-gray-300 p-2 mt-1 text-base" /></label>
             <div><button className="px-4 py-2 min-h-11 border border-red-600 text-red-700 text-sm font-medium">Ask to cancel</button></div></form></>)}

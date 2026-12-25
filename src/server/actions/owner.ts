@@ -1,7 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { redirect } from './go';
 import { addressKey } from '@almash/kit/security';
 import { encryptField, fieldKeysFromEnv, last4 } from '@almash/kit/security';
 import { normalisePhone } from '@almash/kit/track';

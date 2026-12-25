@@ -196,6 +196,10 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
 .lr { --accent: var(--accent-text); --accent-fg: #ffffff; }
 /* A phone's file button is wider than the box around it: it never pushes the page sideways. */
 label:has(> input[type='file']), input[type='file'] { min-width: 0; max-width: 100%; }
+input[type='file']::file-selector-button { margin-right: .75rem; padding: .5rem 1rem; border: 1px solid var(--black, #0A0A0A); background: #fff; color: #0A0A0A; font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; }
+/* Guide me beside worded buttons (the guest's account): one line, with its words on a phone too. */
+.gm-anchor > .gm-btn.px-4 { display: inline-flex; align-items: center; gap: .4rem; }
+.gm-anchor > .gm-btn.px-4 .gm-lbl { position: static; width: auto; height: auto; clip: auto; clip-path: none; }
 
 /* a figure never breaks in the middle: on a phone it goes under its icon and shrinks to the tile */
 :root .vz-stat .vz-stat__v b { overflow-wrap: normal; white-space: nowrap; }
