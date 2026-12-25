@@ -20,6 +20,9 @@ select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'st
 select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', null, 'emailUrl', null, 'noSolicit', false, 'offers', '["pontoon","jet_ski"]'::jsonb, 'price', null)) from app.supply_business where source_id = 'wave'));
 select test.eq('a boat company that rents jet skis is under both', (app.supply_list('{"kind":"jet_ski","region":"ON"}') ->> 'total')::integer, 1);
 select test.ok('the page shows price and facts', app.supply_page('pine-lake-motel-huntsville') @> '{"rich":true,"claimed":false,"offers":["wifi","pool","pets"],"items":[{"price_cents":9900,"price_unit":"night"}]}'::jsonb);
+select test.eq('with no account and no emails a request does not reach it by itself; its website is the way', app.supply_page('pine-lake-motel-huntsville') ->> 'direct', 'false');
+select test.ok('a business with a website never shows its phone; one without shows the public one, until it has an account', (select app.supply_public_phone(b) is null and app.supply_public_phone(jsonb_populate_record(b, '{"website":null}')) = b.contact_phone
+  and app.supply_public_phone(jsonb_populate_record(b, jsonb_build_object('website', null, 'customer_id', gen_random_uuid()))) is null and app.supply_direct(jsonb_populate_record(b, jsonb_build_object('customer_id', gen_random_uuid()))) from app.supply_business b where b.slug = 'pine-lake-motel-huntsville'));
 select test.ok('no address, phone or email in any public read', (app.supply_page('pine-lake-motel-huntsville')::text || app.supply_list('{"kind":"stay"}')::text || app.supply_feed()::text) !~ '5550101|info@|contact_');
 select test.ok('a rich page and its town are in the sitemap', app.supply_sitemap()::text like '%/find/b/pine-lake-motel-huntsville%' and app.supply_sitemap()::text like '%"/find/stays/on/huntsville"%' and app.supply_sitemap()::text not like '%/find/stays/bc%');
 select test.ok('the page of a kind is in the sitemap from its first business', app.supply_sitemap()::text like '%"/find/stays"%');
@@ -35,14 +38,17 @@ select test.eq('what staff hid stays hidden', (select status from app.supply_bus
 update app.supply_business set status = 'listed' where source_id = 'a9';
 select test.eq('gone from the feed: hidden', app.supply_ajar_sync('[]') ->> 'hidden', '1');
 -- invitations
-select test.eq('off by default', jsonb_array_length(app.supply_invites_take(10)), 0);
-update app.setting set value = 'true' where key = 'supply_invites_on';
+select test.ok('on, from their own address, at most 200 a day', app.setting_bool('supply_invites_on') and app.setting_text('supply_mail_from') like '%@listings.boook.ca>' and app.setting_int('supply_invite_daily') = 200);
 select test.eq('none without our mailing address', jsonb_array_length(app.supply_invites_take(10)), 0);
 update app.setting set value = '"100 Example Street, Toronto ON"' where key = 'supply_mail_address'; update app.setting set value = '1' where key = 'supply_invite_daily';
 create temp table inv as select x from jsonb_array_elements(app.supply_invites_take(10)) x;
+select test.eq('the first day is 1 when the setting says 1', app.supply_invite_cap(), 1);
 select test.eq('the daily cap holds', (select count(*) from inv), 1::bigint);
 select test.eq('no more today', jsonb_array_length(app.supply_invites_take(10)), 0);
-update app.setting set value = '50' where key = 'supply_invite_daily';
+update app.setting set value = '200' where key = 'supply_invite_daily';
+select test.eq('it starts at 25 a day', app.supply_invite_cap(), 25);
+create function pg_temp.cap_after(p integer) returns integer language plpgsql as $$ declare v integer; begin update app.supply_business set invited_at = invited_at - make_interval(days => p) where invited_at is not null; v := app.supply_invite_cap(); update app.supply_business set invited_at = invited_at + make_interval(days => p) where invited_at is not null; return v; end $$;
+select test.eq('and doubles every 5 days up to the setting', array[pg_temp.cap_after(4), pg_temp.cap_after(5), pg_temp.cap_after(10), pg_temp.cap_after(15), pg_temp.cap_after(40)], array[25, 50, 100, 200, 200]);
 insert into inv select x from jsonb_array_elements(app.supply_invites_take(10)) x;
 select test.eq('only published addresses in the chosen provinces, never one that said no', (select string_agg(x ->> 'name', ',' order by x ->> 'name') from inv), 'Oak Inn,Pine Lake Motel');
 -- claim

@@ -26,7 +26,7 @@ export function unsubscribeValid(email: string, token: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-// Emails to businesses that have no account yet leave from their own address on its own subdomain (REQ-119).
+// Emails to businesses that have no account yet leave from their own address on its own subdomain (REQ-119); an answer comes to our desk.
 const LISTING_MAIL: ReadonlySet<string | null | undefined> = new Set<Code>(['supply_invite', 'supply_ask_open']);
 interface Due { rows: Array<OutboxRow & { template?: string | null }>; suppressed: string[]; unsubscribed: string[]; ses_today: number; resend_today: number; ses_cap: number; resend_cap: number; quiet: { from: number; until: number } }
 export async function sendOutbox(): Promise<{ due: number; sent: number }> {
@@ -42,7 +42,8 @@ export async function sendOutbox(): Promise<{ due: number; sent: number }> {
   };
   const outcomes = await runOutbox(due.rows.filter((r) => !LISTING_MAIL.has(r.template)), from, senders, options);
   // the first part counts against the day's cap before the second starts
-  outcomes.push(...await runOutbox(due.rows.filter((r) => LISTING_MAIL.has(r.template)), env('EMAIL_FROM_LISTINGS') ?? from, senders, { ...options, sesUsedToday: due.ses_today + outcomes.filter((o) => o.status === 'sent').length }));
+  const listing = due.rows.filter((r) => LISTING_MAIL.has(r.template)).map((r) => ({ ...r, replyTo: s.contact_email }));
+  if (listing.length) outcomes.push(...await runOutbox(listing, (await rpc<string | null>('setting_text', { p_key: 'supply_mail_from' })) ?? from, senders, { ...options, sesUsedToday: due.ses_today + outcomes.filter((o) => o.status === 'sent').length }));
   await rpc('outbox_result', { p: outcomes });
   return { due: due.rows.length, sent: outcomes.filter((o) => o.status === 'sent').length };
 }

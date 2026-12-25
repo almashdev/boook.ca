@@ -7,7 +7,7 @@ import { fleet } from '@/server/fleet';
 // REQ-104 (CarmaCars REQ-1193): every car comes from CarmaCars.ca; booking happens there, credited to us by the ref tag.
 export const metadata = meta({ title: 'Cars for Rent in Toronto and the GTA', path: '/cars-for-rent',
   description: 'Rent a car for your stay in Toronto and the GTA. Every car is booked through CarmaCars.ca, with the price, photos and pickup shown before you ask.' });
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';   // the cars are read live (server/fleet.ts)
 
 export default async function CarsForRent() {
   const cars = await fleet();

@@ -22,13 +22,14 @@ export function businessDoc(b: BusinessPage, today: string): Doc {
       text(priceText(i.price_cents, i.price_unit) ? `${priceText(i.price_cents, i.price_unit)}${i.from_site && i.price_seen_at ? ' on their website' : ''}` : 'Ask for the price with your dates.'),
       i.capacity ? text(`Up to ${i.capacity} people`, true) : null, i.description ? text(i.description) : null,
       i.single && i.taken.some(([, to]) => to > today) ? text(`Taken: ${i.taken.filter(([, to]) => to > today).slice(0, 12).map(([from, to]) => days(from, lastDay(to))).join(', ')}`, true) : null)),
-    card('Ask for your dates', form([
+    !b.direct && card(`${b.name} does not take requests on BOOOK yet`, text(`The quickest way is to contact them ${b.website ? 'on their own website' : 'by phone'}. Or send your dates here: a person on our team contacts them for you and writes to you.`), b.website ? link('Go to their website', b.website) : b.phone ? link(`Call ${b.phone}`, `tel:${b.phone}`) : null),
+    card(b.direct ? 'Ask for your dates' : 'Or let our team ask', form([
       ...(b.items.length > 1 ? [f('listing', 'What would you like', 'select', { required: true, value: b.items[0]!.id, options: b.items.map((i) => ({ value: i.id, label: name(i) })) })] : []),
       f('check_in', stay ? 'Check-in' : 'First day', 'date', { required: true }), f('check_out', stay ? 'Check-out' : 'Last day (optional)', 'date', { required: stay }), f('guests', 'People', 'number', { value: '2', min: 1, max: 60 }),
       f('name', 'Your name', 'text', { required: true, max: 120 }), f('email', 'Email', 'email', { required: true }), f('phone', 'Phone (optional)', 'phone'), f('message', 'Anything they should know (optional)', 'long', { max: 2000 })],
     A('form:supply_request', 'Ask for these dates', b.items.length > 1 ? {} : { listing: b.items[0]!.id })),
     text('Free to ask. They see your name, email and phone only after they say yes, and you pay them directly.', true)),
-    !!b.website && link('Visit their own website', b.website),
+    b.direct && !!b.website && link('Visit their own website', b.website),
     !b.claimed && card('Is this your business?', text(`We made this page from public facts. ${b.name} does not manage it yet. Take it over to add photos, prices and your calendar, or ask us to remove it. Both are free.`),
       form([f('email', 'Your work email', 'email', { required: true }), f('role', 'I want to', 'select', { value: 'claim', options: opts(['claim', 'Manage this page'], ['remove', 'Remove this page']) })], A('form:supply_claim', 'Send me the link', { listing: b.slug }))),
     b.from_map && text(CREDIT, true));

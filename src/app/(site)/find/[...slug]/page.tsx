@@ -24,7 +24,7 @@ async function load({ params, searchParams }: Props) {
 export async function generateMetadata(p: Props): Promise<Metadata> {
   const d = await load(p);
   return meta({ title: titleOf(`${d.words.plural} in ${d.where}`, `${d.words.plural} in ${d.found.town ?? d.where}`), path: d.path, noindex: d.page > 1 || d.found.total < (d.region ? 3 : 1),
-    description: descriptionOf(`${d.words.plural} in ${d.where}: ${d.found.total} local ${d.found.total === 1 ? 'business' : 'businesses'}. ${d.words.lead}. Ask for your dates for free and they answer you.`) });
+    description: descriptionOf(`${d.words.plural} in ${d.where}: ${d.found.total} local ${d.found.total === 1 ? 'business' : 'businesses'}. ${d.words.lead}. See what each one offers and how to ask for your dates.`) });
 }
 export default async function FindPage(p: Props) {
   const d = await load(p), { words, found, page } = d;
@@ -33,7 +33,7 @@ export default async function FindPage(p: Props) {
     <JsonLd nodes={[breadcrumbs(SITE, trail.map(([n, h]) => (h ? [n, h] : [n]) as [string, string]), d.path)]} />
     <Crumbs trail={trail} />
     <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{words.plural} in {d.where}</h1>
-    <p className="text-lg text-gray-700 mb-8 max-w-3xl">{words.lead}. {found.total > 0 ? `${found.total.toLocaleString('en-CA')} here now.` : 'The first ones are being added.'} Ask for your dates for free; if one cannot do it, we ask a similar one nearby.</p>
+    <p className="text-lg text-gray-700 mb-8 max-w-3xl">{words.lead}. {found.total > 0 ? `${found.total.toLocaleString('en-CA')} here now.` : 'The first ones are being added.'} Open one to see what it offers and how to ask for your dates.</p>
     <KindTabs on={d.kind} />
     <CardGrid items={found.items} />
     {(found.pages ?? 1) > 1 && <nav aria-label="Pages" className="flex items-center gap-4 mt-8 text-sm">{page > 1 && <Link rel="prev" href={page === 2 ? d.path : `${d.path}?page=${page - 1}`} className="underline">Previous</Link>}<span>Page {page} of {found.pages}</span>{page < found.pages! && <Link rel="next" href={`${d.path}?page=${page + 1}`} className="underline">Next</Link>}</nav>}

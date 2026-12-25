@@ -19,7 +19,7 @@ export default async function FindHub() {
     <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Local businesses']], '/find')]} />
     <Crumbs trail={[['Home', '/'], ['Local businesses']]} />
     <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-4">Local stays, boats and chauffeurs in Canada</h1>
-    <p className="text-lg text-gray-700 mb-8 max-w-3xl">Small businesses across the country. Ask for your dates for free. If one cannot do it, we ask a similar one nearby.</p>
+    <p className="text-lg text-gray-700 mb-8 max-w-3xl">Small businesses across the country. Open one to see what it offers and how to ask for your dates.</p>
     <KindTabs />
     <div className="grid gap-6 md:grid-cols-2">{kinds.map((k, i) => (
       <section key={k} className="border border-gray-200 p-5"><h2 className="text-xl font-semibold mb-1"><Link href={`/find/${KINDS[k].path}`} className="underline">{KINDS[k].plural}</Link></h2><p className="text-sm text-gray-600 mb-4">{KINDS[k].lead}.</p>
