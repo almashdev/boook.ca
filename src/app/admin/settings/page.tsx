@@ -1,25 +1,24 @@
 import '@almash/kit/learn/learn.css';
 import { AdminEmailRules, type EmailRuleRow } from '@almash/kit/ui';
-import { btn2, Flash, Head, input } from '@/features/portal/ui';
+import { Flash, Head } from '@/features/portal/ui';
 import { rpc } from '@/lib/db/repo';
+import { settingForm, SETTINGS, TOPICS, type SettingRow } from '@/lib/settings-form';
 import { emailRuleSet } from '@/server/actions/heal';
-import { settingSet } from '@/server/actions/staff';
 import { door, requireAdmin } from '@/server/session';
+import { SettingsForms } from './SettingsForms';
 
-type S = { key: string; value: unknown; label: string; is_public: boolean; updated_at: string };
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
+// Admin, Settings: one topic at a time or by the find box. Each setting has ordinary controls (lib/settings-form.ts) and
+// its own Save; dollars and percents are typed as people say them, whatever the database stores.
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ topic?: string; error?: string; ok?: string }> }) {
   const staff = await requireAdmin('/admin/settings');
-  const [rows, emailRules] = await Promise.all([door<S[]>(staff, 'admin_read', 'settings'), rpc<EmailRuleRow[]>('admin_email_rules_read', { p_by: staff.id })]);
+  const [sp, rows, emailRules] = await Promise.all([searchParams, door<SettingRow[]>(staff, 'admin_read', 'settings'), rpc<EmailRuleRow[]>('admin_email_rules_read', { p_by: staff.id })]);
+  const order = Object.keys(SETTINGS), at = (k: string) => (order.indexOf(k) + 1) || order.length + 1;
+  const forms = rows.map(settingForm).sort((a, b) => at(a.key) - at(b.key)), topics = TOPICS.filter((t) => forms.some((f) => f.topic === t));
+  const topic = topics.find((t) => t === sp.topic) ?? topics[0] ?? '';
   return (<>
-    <Head title="Settings" lead='Prices, fees, limits and wording. Values are JSON: text goes in "quotes", numbers and true or false do not. The site follows within a minute.' />
-    <Flash sp={await searchParams} />
-    <div className="mb-4"><AdminEmailRules rows={emailRules} set={emailRuleSet} /></div>
-    <div className="grid gap-3">{rows.map((s) => (
-      <form key={s.key} action={settingSet} className="bg-white border border-gray-200 p-4 grid md:grid-cols-[1fr_2fr_auto] gap-3 items-end">
-        <input type="hidden" name="key" value={s.key} /><input type="hidden" name="back" value="/admin/settings" />
-        <div><p className="font-medium text-sm">{s.label}</p><p className="text-xs text-gray-500 font-mono">{s.key}{s.is_public ? ', shown on the site' : ''}</p></div>
-        <label className="text-xs">Value<textarea name="value" rows={JSON.stringify(s.value).length > 80 ? 4 : 1} defaultValue={JSON.stringify(s.value)} className={`${input} font-mono`} /></label>
-        <button className={btn2}>Save</button>
-      </form>))}</div>
+    <Head title="Settings" lead="Prices, fees, limits and wording. The site follows within a minute of a save." />
+    <Flash sp={sp} />
+    <SettingsForms forms={forms} topics={[...topics]} topic={topic} />
+    {topic === 'Emails, texts and alerts' && <div className="mt-6"><AdminEmailRules rows={emailRules} set={emailRuleSet} /></div>}
   </>);
 }

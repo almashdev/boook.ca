@@ -1,11 +1,14 @@
+import { torontoToday } from '@/lib/toronto-day';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PhotoEdit } from '@/features/portal/PhotoEdit';
 import { notFound } from 'next/navigation';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { Box, btn, btnGold, btnLine, day, field, money, Note, OwnerPage, STATUS } from '@/features/owner/ui';
-import { offlineAsk, ownStay, ownStayCancel, photoChange, propertySave, propertySubmit } from '@/server/actions/owner';
+import { offlineAsk, ownStay, photoChange, propertySave, propertySubmit } from '@/server/actions/owner';
+import { MonthCalendar, type CalendarView } from '@/features/owner/MonthCalendar';
 import { requireOwner } from '@/server/owners';
+import { dayRange } from '@/lib/dates';
 import { ownerReferrals } from '@/server/referrals';
 import { SERVICES } from '@/lib/cross-sell';
 import type { Track } from '@almash/kit/steps';
@@ -15,9 +18,9 @@ type Property = { id: string; title: string; status: string; review: string; rev
   max_guests: number; amenities: string[] | null; house_rules: string | null; price_cents: number; owner_min_cents: number | null; owner_max_cents: number | null; blockers: string[]; min_photos: number;
   photos: Array<{ id: string; cover: boolean; edit: string | null }>; calendar: Array<{ from: string; to: string; what: string; id: string | null; mine: boolean }>; offline: Array<{ from: string; to: string | null; status: string; note: string | null }>;
   agreement: { status: string; token: string; fee_pct: number; signed_at: string | null } | null };
-const cents = (c: number | null) => (c === null || c === undefined ? '' : String(c / 100));
+const cents = (c: number | null) => (!c ? '' : String(c / 100));
 
-export default async function PropertyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string }> }) {
+export default async function PropertyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string; month?: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { guest, home } = await requireOwner(`/owner/properties/${id}`);
@@ -26,7 +29,8 @@ export default async function PropertyPage({ params, searchParams }: { params: P
   const steps = await rpc<Track>('owner_stages', { p_session: guest.session, p_listing: id }).catch(() => null);
   const refs = p.status === 'live' ? await ownerReferrals(guest.session, id).catch(() => null) : null;
   const editable = p.review === 'draft' || p.review === 'changes';
-  const today = new Date().toISOString().slice(0, 10);
+  const cal = await rpc<CalendarView>('owner_calendar', { p_session: guest.session, p: { listing_id: id, month: /^20\d\d-(0[1-9]|1[0-2])$/.test(sp.month ?? '') ? sp.month : '' } }).catch(() => null);
+  const today = cal?.today ?? torontoToday();
   return (
     <OwnerPage title={p.title} lead={`${p.address}. ${STATUS[p.status === 'live' ? 'live' : p.review] ?? p.review}.`} current="/owner" unread={home.unread}>
       <Note sp={sp} />
@@ -39,6 +43,20 @@ export default async function PropertyPage({ params, searchParams }: { params: P
           {p.agreement?.status === 'sent' && <p className="mt-3"><Link className={btnLine} href={`/owner/agreements/${p.agreement.token}`}>Read and sign the agreement</Link></p>}
         </Box>)}
       {p.status === 'live' && <p className="mb-4"><Link className="underline" href={`/book/${p.slug}`}>See the page guests see</Link></p>}
+
+      <Box title="Calendar" id="calendar">
+        {cal && <MonthCalendar c={cal} base={`/owner/properties/${p.id}`} />}
+        {p.status === 'live' && cal?.limits.on && (<div className="border-t border-gray-200 mt-5 pt-4">
+          <h3 className="font-semibold mb-1">Block nights for yourself</h3>
+          <p className="text-sm text-gray-700 mb-2">Your own nights cost nothing and are not on your statement. Pick nights that are free, up to {cal.limits.max_nights} at a time{cal.limits.max_per_year ? ` and ${cal.limits.max_per_year} in a year` : ''}. Our team sees them on the calendar.</p>
+          <form action={ownStay} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="month" value={cal.month} />
+            <label className="text-sm font-medium">First night<input name="check_in" type="date" min={today} required className={field} /></label>
+            <label className="text-sm font-medium">Day you leave<input name="check_out" type="date" min={today} required className={field} /></label>
+            <label className="text-sm font-medium">Guests<input name="guests" type="number" inputMode="numeric" min={1} max={50} defaultValue={1} className={field} /></label>
+            <label className="text-sm font-medium">Reason (optional)<input name="reason" maxLength={200} placeholder="Family visit" className={field} /></label>
+            <div className="sm:col-span-2 lg:col-span-4"><button className={btn}>Block these nights</button></div></form>
+        </div>)}
+      </Box>
 
       {p.status === 'live' && (
         <Box title="Guest QR code">
@@ -64,7 +82,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
             <label className="text-sm font-medium">House rules<textarea name="house_rules" defaultValue={p.house_rules ?? ''} rows={4} maxLength={4000} className={field} /></label>
             <label className="text-sm font-medium">Nightly price you suggest ($)<input name="price" type="number" inputMode="numeric" min={0} step="1" defaultValue={cents(p.price_cents) || ''} className={field} /></label>
           </fieldset>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 items-end">
             <label className="text-sm font-medium">Lowest nightly price ($)<input name="owner_min" type="number" inputMode="numeric" min={0} step="1" defaultValue={cents(p.owner_min_cents)} className={field} /></label>
             <label className="text-sm font-medium">Highest nightly price ($)<input name="owner_max" type="number" inputMode="numeric" min={0} step="1" defaultValue={cents(p.owner_max_cents)} className={field} /></label>
           </div>
@@ -78,18 +96,23 @@ export default async function PropertyPage({ params, searchParams }: { params: P
         {p.photos.length > 0 && <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">{p.photos.map((ph, i) => (
           <li key={ph.id} className="border border-gray-200 p-2 has-[details[open]]:col-span-2">
             <Image unoptimized width={320} height={240} src={`/api/photos/${ph.id}${ph.edit ? `?v=${ph.edit}` : ''}`} alt={`${p.title}, photo ${i + 1}${ph.cover ? ', the cover' : ''}`} className="aspect-[4/3] w-full object-cover" />
-            <form action={photoChange} className="flex flex-wrap gap-1 mt-2"><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="photo_id" value={ph.id} />
-              {ph.cover ? <span className="text-xs font-semibold px-2 py-1 bg-[#C9A84C]">Cover</span> : <button name="action" value="cover" className="text-xs underline">Make cover</button>}
-              <button name="action" value="up" className="text-xs underline">Earlier</button><button name="action" value="down" className="text-xs underline">Later</button>
-              <button name="action" value="remove" className="text-xs underline text-red-700">Remove</button>
-              {ph.edit && <button name="action" value="undo" className="text-xs underline">Undo edit</button>}</form>
+            <form action={photoChange} className="flex flex-wrap items-center gap-x-2 mt-2"><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="photo_id" value={ph.id} />
+              {ph.cover ? <span className="text-xs font-semibold px-2 py-1 bg-[#C9A84C]">Cover</span> : <button name="action" value="cover" className="text-sm underline min-h-11 px-1">Make cover</button>}
+              <button name="action" value="up" className="text-sm underline min-h-11 px-1">Earlier</button><button name="action" value="down" className="text-sm underline min-h-11 px-1">Later</button>
+              <button name="action" value="remove" className="text-sm underline text-red-700 min-h-11 px-1">Remove</button>
+              {ph.edit && <button name="action" value="undo" className="text-sm underline min-h-11 px-1">Undo edit</button>}</form>
             <PhotoEdit action="/api/owner/photo-edit" listingId={p.id} photoId={ph.id} />
           </li>))}</ul>}
         <form action="/api/owner/photo" method="post" encType="multipart/form-data" className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="listing_id" value={p.id} />
-          <label className="text-sm font-medium">Add photos<input name="photos" type="file" accept="image/jpeg,image/png" multiple required className="block mt-1" /></label>
+          <label className="text-sm font-medium">Add photos<input name="photos" type="file" accept="image/jpeg,image/png" multiple required className="block mt-1 w-full" /></label>
           <button className={btn}>Upload photos</button>
         </form>
+      </Box>
+
+      <Box title="House guide">
+        <p className="text-gray-700">Wifi, parking, heating, garbage day, appliances and shut-offs, in one place for your guests. Only a guest with a signed, paid stay sees it, from shortly before check-in.</p>
+        <p className="mt-3"><Link className={btnLine} href={`/owner/properties/${p.id}/guide`}>Write the house guide</Link></p>
       </Box>
 
       <Box title="Agreement">
@@ -97,27 +120,12 @@ export default async function PropertyPage({ params, searchParams }: { params: P
           : <p>{STATUS[p.agreement.status]}: {p.agreement.fee_pct}% management fee{p.agreement.signed_at ? `, signed ${day(p.agreement.signed_at)}` : ''}. <Link className="underline" href={`/owner/agreements/${p.agreement.token}`}>{p.agreement.status === 'sent' ? 'Read and sign' : 'Read it'}</Link></p>}
       </Box>
 
-      <Box title="Calendar">
-        {p.calendar.length === 0 ? <p className="text-gray-600">Nothing booked or blocked ahead.</p> : (
-          <ul className="grid gap-2 mb-4">{p.calendar.map((c, i) => <li key={i} className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2"><span>{day(c.from)} to {day(c.to)}: {c.what}</span>
-            {c.mine && c.id && c.from > today && <form action={ownStayCancel}><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="id" value={c.id} /><button className="text-sm underline">Cancel my stay</button></form>}</li>)}</ul>)}
-        {p.status === 'live' && (<>
-          <h3 className="font-semibold mb-2">Block your own stay</h3>
-          <p className="text-sm text-gray-700 mb-2">Your own nights cost nothing and are not on your statement. Pick nights that are free.</p>
-          <form action={ownStay} className="flex flex-wrap items-end gap-3"><input type="hidden" name="listing_id" value={p.id} />
-            <label className="text-sm font-medium">First night<input name="check_in" type="date" min={today} required className={field} /></label>
-            <label className="text-sm font-medium">Day you leave<input name="check_out" type="date" min={today} required className={field} /></label>
-            <label className="text-sm font-medium">Guests<input name="guests" type="number" inputMode="numeric" min={1} max={50} defaultValue={1} className={field} /></label>
-            <button className={btn}>Block my stay</button></form>
-        </>)}
-      </Box>
-
       {p.status === 'live' && (
         <Box title="Take the property offline">
           <p className="text-sm text-gray-700 mb-2">For repairs, a sale or a break. An Admin answers within one business day. Stays already booked on those dates are moved to a similar place or cancelled with a full refund to the guest, and we tell you each one.</p>
-          {p.offline.length > 0 && <ul className="mb-3 text-sm">{p.offline.map((o, i) => <li key={i}>{day(o.from)} to {o.to ? day(o.to) : 'further notice'}: {STATUS[o.status] ?? o.status}{o.note ? `. ${o.note}` : ''}</li>)}</ul>}
+          {p.offline.length > 0 && <ul className="mb-3 text-sm">{p.offline.map((o, i) => <li key={i}>{o.to ? dayRange(o.from, o.to) : `${day(o.from)} until further notice`}: {STATUS[o.status] ?? o.status}{o.note ? `. ${o.note}` : ''}</li>)}</ul>}
           <form action={offlineAsk} className="grid gap-3"><input type="hidden" name="listing_id" value={p.id} />
-            <div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium">From<input name="from" type="date" min={today} required className={field} /></label>
+            <div className="grid grid-cols-2 gap-3 items-end"><label className="text-sm font-medium">From<input name="from" type="date" min={today} required className={field} /></label>
               <label className="text-sm font-medium">Until (empty: until you tell us)<input name="to" type="date" min={today} className={field} /></label></div>
             <label className="text-sm font-medium">Why<input name="reason" required minLength={3} maxLength={1000} className={field} /></label>
             <div><button className={btnLine}>Ask to take it offline</button></div></form>

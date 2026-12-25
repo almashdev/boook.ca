@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adjustOk, auditLine, dollars, feedUrlOk, filterListings, healCounts, healSections, healthFacts, kpiShow, kpiTarget, listingBody, listingForm, listingLead, matches, optionsOk, passPctOk, payTermLine, scenesText, settingJsonError, slideLines, taxBody, taxCodeOk, termsOk, weekBefore, when, words, crawlerVerdict } from './logic.ts';
-import { ADMIN_LINKS, ADMIN_PAGES, adminTabs } from './pages.ts';
+import { adjustOk, auditLine, dollars, feedUrlOk, filterListings, healCounts, healSections, healthFacts, kpiShow, kpiTarget, listingBody, listingForm, listingLead, matches, optionsOk, passPctOk, rowsOf, payTermLine, scenesText, settingPart, settingStart, settingTick, slideLines, taxBody, taxCodeOk, termsOk, weekBefore, when, words, crawlerVerdict } from './logic.ts';
+import { ADMIN_LINKS } from './pages.ts';
+import { findPages, menuGroups } from '../Staff/menu.ts';
+import { menuFor, TABS } from '../../../../../src/server/mobile/staff/access.ts';
 import { createAdminApi } from '../../api-admin.ts';
 
 test('dates are Toronto time in the site\'s words', () => {
@@ -35,8 +37,10 @@ test('the listing form fills as the site does and posts the same fields', () => 
 });
 test('feed addresses must be https', () => { assert.ok(feedUrlOk('https://x.test/a.ics')); assert.ok(!feedUrlOk('http://x.test/a.ics')); assert.ok(!feedUrlOk('')); });
 test('a setting must be JSON, with the site\'s own message', () => {
-  assert.equal(settingJsonError('fee', '{"a":1}'), null); assert.equal(settingJsonError('fee', '12'), null);
-  assert.equal(settingJsonError('fee', 'abc'), 'fee: the value must be valid JSON (text goes in "quotes").');
+  const cs = [{ name: 'v.0.a', label: 'A', kind: 'text' as const, value: 'x', group: 'Step 1', row: 0 }, { name: 'v.0.b', label: 'B', kind: 'switch' as const, value: true, group: 'Step 1', row: 0 }, { name: 'v.1.a', label: 'A', kind: 'text' as const, value: '', group: 'Add a step', row: 1 }, { name: 'v.2.a', label: 'A', kind: 'text' as const, value: '', group: 'Add a step', row: 2 }];
+  assert.deepEqual(settingStart(cs), { 'v.0.a': 'x', 'v.0.b': true, 'v.1.a': '', 'v.2.a': '' });
+  assert.deepEqual(cs.map((_, i) => settingPart(cs, i)), ['Step 1', null, 'Add a step', 'Add a step']);
+  assert.deepEqual(settingTick(['a'], 'b'), ['a', 'b']); assert.deepEqual(settingTick(['a', 'b'], 'a'), ['b']);
 });
 test('audit lines and health facts use the site\'s words', () => {
   assert.deepEqual(auditLine({ action: 'setting_set', subject: 'setting', target: '1234567890', via: 'portal', actor: 'Gina', at: '2026-11-08T20:05:00Z' }), { title: 'Gina: setting set', detail: 'setting, 12345678, portal, Nov 8, 2026, 3:05 p.m.' });
@@ -74,12 +78,31 @@ test('self-healing sections, counts and crawler verdicts', () => {
   assert.equal(crawlerVerdict([{ hits: 10, e5xx: 0, slow: 0 }]), '10 crawler visits in the last 24 hours, no server error, none slow.');
   assert.equal(crawlerVerdict([{ hits: 10, e5xx: 1, slow: 2 }]), '10 crawler visits in the last 24 hours: 1 server error, 2 slow answers (5 seconds or more).');
 });
-test('every site admin page is reachable from a tab, and the API client uses the contract paths', async () => {
-  const keys = new Set(adminTabs.flatMap((t) => t.keys));
-  assert.deepEqual([...keys].sort(), Object.keys(ADMIN_PAGES).sort());
-  for (const k of Object.values(ADMIN_LINKS)) assert.ok(k === 'listing' || keys.has(k));
+test('every site admin page is in the menu, and the API client uses the contract paths', async () => {
+  const groups = menuGroups({ more: menuFor('admin'), tabs: TABS.admin, admin: true });
+  const paths = groups.flatMap((g) => [...g.entries, ...(g.reports?.entries ?? [])]).map((e) => e.path);
+  for (const [path, k] of Object.entries(ADMIN_LINKS)) assert.ok(k === 'listing' || path === '/admin' || paths.includes(path), `${path} is not in the menu`);
   const seen: string[] = [];
   const api = createAdminApi({ get: async (p) => { seen.push(`GET ${p}`); return { ok: true, data: {} as never }; }, post: async (p, b) => { seen.push(`POST ${p} ${JSON.stringify(b)}`); return { ok: true, data: {} as never }; } });
   await api.kpis('2026-11-23'); await api.kpis(''); await api.listing('new'); await api.payoutApprove('p1'); await api.archiveDocument('i1', true);
   assert.deepEqual(seen, ['GET /admin/kpis?week=2026-11-23', 'GET /admin/kpis', 'GET /admin/listings/new', 'POST /admin/payouts/approve {"id":"p1"}', 'POST /admin/investors/archive {"item":"i1","archived":"true"}']);
+});
+test('the staff menu: at most seven groups of at most seven for every role, every page there once, and a find box', () => {
+  for (const role of ['admin', 'sales', 'guest_support', 'operations', 'finance', 'crew'] as const) {
+    const groups = menuGroups({ more: menuFor(role), tabs: TABS[role], admin: role === 'admin' });
+    assert.ok(groups.length <= 7, `${role}: ${groups.length} groups`);
+    for (const g of groups) assert.ok(g.entries.length + (g.reports ? 1 : 0) <= 7, `${role}: ${g.title} has ${g.entries.length}`);
+    const got = groups.flatMap((g) => [...g.entries, ...(g.reports?.entries ?? [])].map((e) => e.path)), bar = TABS[role].map((t) => t.path);
+    assert.equal(new Set(got).size, got.length);
+    for (const e of menuFor(role)) assert.ok(got.includes(e.path) || bar.includes(e.path), `${role}: ${e.path} is nowhere`);
+    assert.ok(role === 'admin' || !got.some((p) => p.startsWith('/admin')));
+  }
+  const admin = menuGroups({ more: menuFor('admin'), tabs: TABS.admin, admin: true });
+  assert.deepEqual(findPages(admin, 'tax').map((e) => e.path), ['/admin/taxes']);
+  assert.ok(findPages(admin, 'site health').some((e) => e.path === '/admin/health'));
+  assert.deepEqual(findPages(admin, '  '), []);
+});
+test('a heading keeps its own row on a tablet and every block its place on a phone', () => {
+  const b = ['a', 'b', 'c', 'h-x', 'd', 'e'].map((key) => ({ key })), keys = (n: number) => rowsOf(b, n).map((r) => r.map((x) => x.key).join('+'));
+  assert.deepEqual(keys(2), ['a+b', 'c', 'h-x', 'd+e']); assert.equal(keys(1).length, 6);
 });

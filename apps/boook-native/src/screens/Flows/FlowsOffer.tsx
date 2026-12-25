@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking } from 'react-native';
+import { openOutside } from '../../links';
 import { Button, Card, Field, H1, H2, P, Screen, success } from '../../ui';
 import type { PayStep, Stroke } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
@@ -32,19 +32,18 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
   return (
     <Loaded s={s} lines={8}>{(o) => {
       const typed = name ?? o.guest_name ?? '';
-      const done = o.paid && o.signed, action = offerAction(o);
+      const done = o.paid && o.signed && o.due_cents <= 0, due = o.signed && o.due_cents > 0 ? o.due_cents : o.total_cents, action = offerAction(o);
       return (
         <Screen>
           <P quiet>{`Stay ${o.number}`}</P>
           <H1>{offerTitle(o)}</H1>
           <P>{offerLead(o)}</P>
-          {error ? <Callout kind="bad" text={error} /> : null}
           {paid && !o.paid ? <Callout text="Your payment is being confirmed. This page updates in a moment: pull down to reload it, and we will email your receipt." /> : null}
           {done ? (
             <Callout title="Signed and paid. Thank you.">
               <P>The address and how to get in arrive by email before check-in.</P>
-              <Button kind="quiet" title="Sign in to see your stay" onPress={() => go('/account/sign-in')} />
-              <Button kind="quiet" title="Add it to your calendar" onPress={() => { Linking.openURL(o.ics_url).catch(() => {}); }} />
+              <Button kind="quiet" title="See your stay" onPress={() => go(`/account/stays/${o.number}`)} />
+              <Button kind="quiet" title="Add it to your calendar" onPress={() => { openOutside(o.ics_url); }} />
             </Callout>) : null}
           {o.expired && !o.signed ? (
             <Callout kind="bad" title="This offer has ended.">
@@ -58,15 +57,16 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
               <Fact k="Total" v={dollars(o.total_cents, true)} strong />
             </Card>
             {o.deposit_cents > 0 ? <P quiet>{`Damage deposit: a hold of ${dollars(o.deposit_cents, true)} is placed on your card before check-in. It is not a charge and is released after check-out.`}</P> : null}
-            {!o.signed && !o.expired ? <P quiet>{`This offer is open until ${o.expires_label}.`}</P> : null}
+            {!o.signed && !o.expired ? <P quiet>{`This offer is open until ${o.expires_label}`}</P> : null}
           </Section>
-          <Section title="Stay agreement and house rules"><Card><P>{o.agreement}</P></Card></Section>
+          <Section title="Stay agreement and house rules"><Card><P exact>{o.agreement}</P></Card></Section>
           {action === 'sign' ? (
             <Card>
               <H2>Sign and pay</H2>
               <Tick on={agree} onChange={setAgree}>I have read and agree to the stay agreement and the house rules above.</Tick>
               <Field label="Your full name" value={typed} onChangeText={setName} autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={120} />
               <SignaturePad value={strokes} onChange={setStrokes} />
+              {error ? <Callout kind="bad" text={error} /> : null}
               <Button busy={busy} title={`Sign and pay ${dollars(o.total_cents, true)}`} onPress={() => signAndPay(typed)} />
               <P quiet>You pay on our payment provider&apos;s secure sheet. We never see your card number.</P>
             </Card>) : null}
@@ -80,8 +80,9 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
           {action === 'pay' ? (
             <Card>
               <H2>Pay to confirm</H2>
-              <P>Your agreement is signed. Pay the total to confirm the stay.</P>
-              <Button busy={busy} title={`Pay ${dollars(o.total_cents, true)}`} onPress={payAgain} />
+              <P>{due < o.total_cents ? 'This is what is left for your stay.' : 'Your agreement is signed. Pay the total to confirm the stay.'}</P>
+              {error ? <Callout kind="bad" text={error} /> : null}
+              <Button busy={busy} title={`Pay ${dollars(due, true)}`} onPress={payAgain} />
             </Card>) : null}
         </Screen>);
     }}</Loaded>

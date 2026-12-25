@@ -23,7 +23,7 @@ export function addFile(form: FormData, key: string, f: Picked): void { form.app
 /** Saves base64 data to a file and opens the phone's share sheet (save, print, send). */
 export async function shareFile(name: string, b64: string, mime: string): Promise<string | null> {
   try {
-    const FS = await import('expo-file-system'), Sharing = await import('expo-sharing');
+    const FS = await import('expo-file-system/legacy'), Sharing = await import('expo-sharing');
     const uri = `${FS.cacheDirectory}${name.replace(/[^\w.-]/g, '-')}`;
     await FS.writeAsStringAsync(uri, b64, { encoding: FS.EncodingType.Base64 });
     if (!(await Sharing.isAvailableAsync())) return 'This phone cannot open the share sheet for files.';

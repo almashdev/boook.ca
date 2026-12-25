@@ -5,8 +5,12 @@ import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } f
 import { dollars } from '@/lib/money';
 import { bookingNote, bookingStatus, creditSet, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
 import { StaffDataChecks } from '@/features/portal/DataChecks';
+import { phoneWords } from '@/lib/phone';
+import { untilCheckIn } from '@/lib/clock';
 import { door, requireStaff } from '@/server/session';
+import { StayAsks, type StaffAsks } from '@/features/portal/StayAsks';
 import { StaffCharges } from '@/features/charges/StaffCharges';
+import { day, dayRange } from '@/lib/dates';
 
 type Line = { code: string; label: string; amount_cents: number };
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Deposit hold' };
@@ -36,23 +40,25 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const back = `/staff/requests/${r.id}`;
   const movable = ['offered', 'accepted', 'confirmed'].includes(r.status) && r.source !== 'owner' && ['admin', 'operations', 'guest_support'].includes(r.role);
   const places = movable ? (await door<Array<{ id: string; title: string; category: string; status: string; is_sample: boolean; city: string | null }>>(staff, 'staff_read', 'listings')).filter((l) => l.category === 'property' && l.status === 'live' && !l.is_sample && l.id !== r.listing.id) : [];
+  const asks = await door<StaffAsks | null>(staff, 'staff_read', 'stay_asks', { id }).catch(() => null);
   const finance = r.role === 'finance' || r.role === 'admin';
   return (<>
     <Head title={`Stay request ${r.number}`} lead={`${r.listing.title}, asked ${when(r.placed_at)}`}><Badge tone={statusTone(r.status)}>{words(r.status)}</Badge>{r.book_choice_note ? <Badge tone="gold">Asked to book instantly</Badge> : r.book_choice === 'request' ? <Badge>Chose Request to book</Badge> : null}</Head>
     {r.book_choice_note && <p className="text-sm mb-3" data-testid="asked-instant">{r.book_choice_note}</p>}
     <Flash sp={await searchParams} />
     <StaffDataChecks issues={r.data_checks} who={r.customer.name ?? 'the guest'} subject="guest" subjectId={r.customer.id} back={back} />
+    <StayAsks v={asks} back={back} may={['admin', 'guest_support', 'operations'].includes(r.role)} listingId={r.listing.id} />
     {r.conflicts.length > 0 && <Card title="These dates clash" warn>
-      <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {c.from} to {c.to}</li>)}</ul>
+      <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {dayRange(c.from, c.to)}</li>)}</ul>
       <p className="text-sm mt-2">Move the dates with the guest, remove the block on the <Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">calendar</Link>, or decline. A clashing stay cannot be confirmed.</p></Card>}
     <div className="grid lg:grid-cols-2 gap-4">
       <Card title="The request">
-        <dl className="text-sm divide-y divide-gray-100">{([['Place', r.listing.title], ['Check-in', r.check_in], ['Check-out', r.check_out], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'], ['Second contact', r.secondary_contact ? `${r.secondary_contact.name}${r.secondary_contact.phone ? `, ${r.secondary_contact.phone}` : ''}` : ''], ['Purpose', r.purpose ?? ''], ['Message', r.message ?? '']] as Array<[string, string]>)
+        <dl className="text-sm divide-y divide-gray-100">{([['Place', r.listing.title], ['Check-in', day(r.check_in)], ['Check-out', day(r.check_out)], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'], ['Second contact', r.secondary_contact ? `${r.secondary_contact.name}${r.secondary_contact.phone ? `, ${r.secondary_contact.phone}` : ''}` : ''], ['Purpose', r.purpose ?? ''], ['Message', r.message ?? '']] as Array<[string, string]>)
           .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium text-right whitespace-pre-line">{v}</dd></div>)}</dl>
         <p className="mt-3 text-sm"><Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">Open the calendar for this place</Link> · <Link href={`/book/${r.listing.slug}`} className="underline">Public page</Link></p>
       </Card>
       <Card title="The guest">
-        <dl className="text-sm divide-y divide-gray-100">{([['Name', r.customer.name ?? ''], ['Email', r.customer.email ?? ''], ['Phone', r.customer.phone ?? '']] as Array<[string, string]>).filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
+        <dl className="text-sm divide-y divide-gray-100">{([['Name', r.customer.name ?? ''], ['Email', r.customer.email ?? ''], ['Phone', phoneWords(r.customer.phone)]] as Array<[string, string]>).filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
         {r.lead_id && <p className="mt-3 text-sm"><Link href={`/staff/leads/${r.lead_id}`} className="underline">Open the lead</Link></p>}
       </Card>
     </div>
@@ -102,7 +108,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <button className={btn}>{r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out'}</button></form></Card>}
     {['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) && <Card title="Cancel">
       <form action={stayCancel} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
-        {r.paid_cents > 0 && <p className="text-sm">Check-in is {r.cancel.days_before} days away: the cancellation rule refunds {r.cancel.refund_pct}%, {dollars(r.cancel.refund_cents, true)} of {dollars(r.cancel.paid_cents, true)}. Finance sends the refund after you cancel.</p>}
+        {r.paid_cents > 0 && <p className="text-sm">{untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds {r.cancel.refund_pct}%, {dollars(r.cancel.refund_cents, true)} of {dollars(r.cancel.paid_cents, true)}. Finance sends the refund after you cancel.</p>}
         <label className="text-sm">Reason (the guest reads it)<input name="reason" required maxLength={500} className={input} /></label>
         <label className="text-sm flex items-center gap-2"><input type="checkbox" name="by_us" /> We are cancelling (refund everything)</label>
         <div><button className={btn2}>Cancel the stay</button></div></form></Card>}

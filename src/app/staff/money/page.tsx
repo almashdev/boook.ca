@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Badge, Card, Empty, Head, Table, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { door, requireStaff } from '@/server/session';
@@ -10,7 +9,6 @@ const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', r
 // Payments view (Finance and Admin). Deposit holds are listed, and are never part of the money received.
 export default async function MoneyPage() {
   const staff = await requireStaff('/staff/money');
-  if (staff.role !== 'finance' && staff.role !== 'admin') redirect('/staff');
   const m = await door<Money>(staff, 'staff_read', 'money');
   return (<>
     <Head title="Money" lead="Payments, refunds and deposit holds, newest first. A hold is not money received." />
@@ -19,7 +17,7 @@ export default async function MoneyPage() {
     <Card>{m.payments.length === 0 ? <Empty>No payments yet.</Empty> : (
       <Table head={['When', 'Stay', 'What', 'How', 'Amount', 'State']}>{m.payments.map((p) => (
         <tr key={p.id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{when(p.at)}</td><td className="p-3"><Link href={`/staff/requests/${p.booking_id}`} className="underline">{p.number}</Link></td><td className="p-3">{KIND[p.kind] ?? p.kind}</td>
-          <td className="p-3">{words(p.method)}{p.provider === 'manual' ? ', recorded by hand' : p.provider === 'fake' ? ', test' : ''}</td><td className="p-3 font-medium">{p.kind === 'refund' ? '-' : ''}{dollars(p.amount_cents, true)}</td>
+          <td className="p-3 first-letter:uppercase">{words(p.method)}{p.provider === 'manual' ? ', recorded by hand' : p.provider === 'fake' ? ', test' : ''}</td><td className="p-3 font-medium">{p.kind === 'refund' ? '-' : ''}{dollars(p.amount_cents, true)}</td>
           <td className="p-3"><Badge tone={p.status === 'failed' || p.status === 'expired' ? 'warn' : p.status === 'held' ? 'gold' : 'plain'}>{words(p.status)}</Badge></td></tr>))}</Table>)}</Card>
   </>);
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { AdminProps } from './kit';
-import { Badge, Button, Choice, ListPage, P, Say, Section, T, sure, useAct, useForm } from './kit';
+import { Badge, Button, Choice, ListPage, P, Say, Section, Strong, T, sure, useAct, useForm } from './kit';
 import type { LibItem } from '../../api-admin';
 import { httpsOk, longDate, matches, versionLine } from './logic';
 import { openSigned, pdfForm, pickPdf, type PickedPdf } from './media';
@@ -32,7 +32,7 @@ function Doc({ api, i, reload }: { api: AdminProps['api']; i: LibItem; reload: (
   const choose = async () => { const r = await pickPdf(); if (!r.ok) { setPickErr(r.error); return; } setPickErr(null); if (r.file) setPdf(r.file); };
   return (
     <View style={{ gap: space.s }}>
-      <Text style={{ fontWeight: '700', fontSize: 16 }}>{i.title}</Text>{i.archived ? <Badge>Hidden</Badge> : null}
+      <Strong>{i.title}</Strong>{i.archived ? <Badge>Hidden</Badge> : null}
       <P quiet>{versionLine(i)}</P>
       <Button kind="quiet" title={i.archived ? 'Show to investors' : 'Hide from investors'} busy={a.busy} onPress={() => a.run(() => api.archiveDocument(i.id, !i.archived), i.archived ? 'Shown to investors again.' : 'Hidden from investors.')} />
       <Button kind="quiet" title="Replace or see versions" onPress={() => setOpen(!open)} />

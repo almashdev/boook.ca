@@ -1,10 +1,11 @@
 import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
-import { applyCheck, moneyAllowed, standing, type CheckReply, type StaffSession } from '@almash/kit/sso';
+import { moneyAllowed, open, standing, type CheckReply, type StaffSession } from '@almash/kit/sso';
 import { bearerToken } from '@/features/mobile/contract';
 import { rpc } from '@/lib/db/repo';
-import { SLUG } from '../../env';
-import { ROLE_MAP, type Role, type Staff } from '../../session';
+import { env, SLUG } from '../../env';
+import type { Role, Staff } from '../../session';
+import { afterCheck } from '../../staff-standing';
 import { hubPost } from '../../sso';
 
 // Staff sign-in for the app (docs/apps/staff-signin.md). The person signs in on the site exactly as always (hub SSO and
@@ -47,10 +48,9 @@ export async function staffFrom(req: Request): Promise<AppStaff | null> {
   if (st.state === 'check') {
     const reply = await hubCheck(s.sid);
     if (reply) {
-      const next = applyCheck(s, reply);
-      const role = next ? (next.role === s.role ? s.role : (ROLE_MAP[next.role] ?? null)) : null;
-      if (!next || !role) { await rpc('staff_app_end', { p_token_hash: th }).catch(() => undefined); return null; }
-      s = { ...next, role }; st = { state: 'ok' };
+      const next = afterCheck(s, reply);
+      if (!next) { await rpc('staff_app_end', { p_token_hash: th }).catch(() => undefined); return null; }
+      s = next; st = { state: 'ok' };
       await rpc('staff_app_touch', { p: { token_hash: th, sfa: s.sfa, role: s.role, mv: s.mv } }).catch(() => undefined);
     } else {
       st = standing(s, false, undefined, false);
@@ -59,5 +59,17 @@ export async function staffFrom(req: Request): Promise<AppStaff | null> {
   }
   if (st.state === 'ended') { await rpc('staff_app_end', { p_token_hash: th }).catch(() => undefined); return null; }
   return { id: s.staff_id, role: s.role as Role, aal: s.aal === 'aal2' ? 'aal2' : 'aal1', sid: s.sid, session: s, token_hash: th, name: row.name, grace: st.state === 'grace', step_up_ok: moneyAllowed(s, st).allowed };
+}
+/** Break-glass only: the short sealed token (30 minutes at most) minted by POST /admin/break-glass while the hub is down. The database is asked whether the person is still active. */
+export const BG_MINUTES = 30;
+export async function breakGlassFrom(req: Request): Promise<AppStaff | null> {
+  const secret = env('SESSION_SECRET');
+  const m = /^Bearer ([A-Za-z0-9._~+/=-]{20,4096})$/.exec(req.headers.get('authorization') ?? '');
+  if (!secret || !m) return null;
+  const s = await open(m[1], secret).catch(() => null);
+  if (!s || s.exp - Math.floor(Date.now() / 1000) > BG_MINUTES * 60) return null;
+  if (!(await rpc<boolean>('session_ok', { p_sid: s.sid, p_staff: s.staff_id }).catch(() => false))) return null;
+  // the hub is down, so the money rules of its grace period apply (staff.ts answers with those words)
+  return { id: s.staff_id, role: s.role as Role, aal: s.aal === 'aal2' ? 'aal2' : 'aal1', sid: s.sid, session: s, token_hash: '', name: null, grace: true, step_up_ok: false };
 }
 export const endSession = (th: string) => rpc('staff_app_end', { p_token_hash: th });

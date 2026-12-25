@@ -1,15 +1,17 @@
+import { torontoToday } from './logic';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Card, Field, H2, Note, P, success, useTheme } from '../../ui';
 import { space, type } from '../../theme';
 import type { Quote, Sent } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
-import { Callout, DateField, Fact, Pills, Tick } from './parts';
-import { HEARD, addNightsTo, dollars, estimateCents, nightsBetween, nightsOverlap, requestMissing, signed, stillNeeded, unitLabel } from './logic';
+import { DateField, Fact, Pills, Tick } from './parts';
+import { DatesOpen } from './DatesOpen';
+import { HEARD, addNightsTo, dayRange, dollars, estimateCents, nightsBetween, nightsOverlap, plural, requestMissing, signed, stillNeeded, unitLabel } from './logic';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import type { Card as PlaceCard, PriceUnit } from '../../api-flows';
 
-export type RequestListing = Pick<PlaceCard, 'slug' | 'title' | 'price_cents' | 'max_guests' | 'is_sample'> & { price_unit: PriceUnit; taken?: Array<[string, string]> };
+export type RequestListing = Pick<PlaceCard, 'slug' | 'title' | 'price_cents' | 'max_guests' | 'is_sample'> & { price_unit: PriceUnit; taken?: Array<[string, string]>; min_nights?: number };
 
 // The stay request form, the same fields and words as the site's: dates, guests, name, email, phone, message. It lists what is
 // missing beside the send button, keeps what was typed when sending fails, and shows the real price for the dates.
@@ -23,7 +25,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
   const [sent, setSent] = useState<Sent | null>(null);
   const [quote, setQuote] = useState<{ key: string; q: Quote } | null>(null);
   const [quoteNote, setQuoteNote] = useState('');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = torontoToday();
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const nights = nightsBetween(f.check_in, f.check_out);
   const total = estimateCents(listing.price_cents, listing.price_unit, nights, f.guests);
@@ -37,6 +39,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
     return () => { live = false; clearTimeout(t); };
   }, [key, listing.slug, listing.is_sample, f.check_in, f.check_out, f.guests]);
   const priced = quote && quote.key === key && !listing.is_sample && f.check_in && f.check_out > f.check_in ? quote.q : null;
+  const taken = clash || priced?.free === false, least = listing.min_nights ?? 1;
   const missing = useMemo(() => requestMissing(f, listing.max_guests), [f, listing.max_guests]);
 
   async function submit() {
@@ -52,7 +55,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
     <View accessibilityLiveRegion="polite" style={{ gap: space.m, alignItems: 'center', padding: space.l }}>
       <Text style={{ fontSize: 44, color: c.accent }} accessibilityElementsHidden>✓</Text>
       <H2>{sent.number ? `Request ${sent.number} sent.` : 'Message sent.'}</H2>
-      <P quiet>{`${listing.is_sample ? 'This is a sample listing, so we will match you with a real place like it.' : 'We are checking the calendar. Nothing is charged at this step.'} ${replyPromise ? `${replyPromise}.` : ''} A copy is on its way to your email.`}</P>
+      <P quiet>{`${listing.is_sample ? 'This is a sample listing, so we will match you with a real one like it.' : 'We are checking the calendar. Nothing is charged at this step.'} ${replyPromise ? `${replyPromise}.` : ''} A copy is on its way to your email.`}</P>
       {sent.offer_token ? <Button kind="accent" title="These dates are free: sign and pay now" onPress={() => go(`/offer/${sent.offer_token}`)} /> : null}
       {sent.token ? <Button title="See my request" onPress={() => go(`/my-request/${sent.token}`)} /> : null}
       {onDone ? <Button kind="quiet" title="Close" onPress={onDone} /> : null}
@@ -62,11 +65,13 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
   return (
     <View style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', gap: space.m }}>
-        <DateField label="Check In" value={f.check_in} min={today} taken={listing.taken} onChange={(d) => setF((x) => ({ ...x, check_in: d, check_out: x.check_out <= d ? '' : x.check_out }))} />
-        <DateField label="Check Out" value={f.check_out} min={f.check_in || today} onChange={(d) => set('check_out', d)} />
+        <DateField label="Check-in" value={f.check_in} min={today} taken={listing.taken} onChange={(d) => setF((x) => ({ ...x, check_in: d, check_out: x.check_out <= d ? '' : x.check_out }))} />
+        <DateField label="Check-out" value={f.check_out} min={f.check_in || today} taken={listing.taken} onChange={(d) => set('check_out', d)} />
       </View>
       <Field label={`Guests (up to ${listing.max_guests})`} value={String(f.guests)} keyboardType="number-pad" inputMode="numeric" onChangeText={(t) => set('guests', Math.max(1, Number(t.replace(/\D/g, '')) || 1))} />
-      {clash ? <Callout text="Some of these nights are already taken. Send the request anyway and we will suggest the closest free dates." /> : null}
+      {nights > 0 ? <P quiet>{`${dayRange(f.check_in, f.check_out)}, ${plural(nights, 'night')}.`}</P> : null}
+      {nights > 0 && nights < least ? <Note kind="warn">{`This place takes stays of ${least} nights or more.`}</Note> : null}
+      {taken && !listing.is_sample ? <DatesOpen slug={listing.slug} from={f.check_in} to={f.check_out} open={priced?.open ?? []} onPick={(o) => setF((x) => ({ ...x, check_in: o.from, check_out: o.to }))} /> : null}
       {quoteNote ? <Note kind="bad">{quoteNote}</Note> : null}
       {priced ? (
         <Card>
@@ -99,12 +104,9 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
       <Pills label="How did you hear about us? (optional)" value={f.heard} onChange={(v) => set('heard', f.heard === v ? '' : v)} options={HEARD.map((x) => ({ value: x, label: x }))} />
       <Tick on={f.consent} onChange={(v) => set('consent', v)}>Email me BOOOK offers and new places. Optional. Unsubscribe with one click at any time.</Tick>
       {error ? <Note kind="bad">{`${error} You can also write to ${contactEmail}.`}</Note> : missing.length > 0 ? <P quiet>{stillNeeded(missing)}</P> : null}
-      <Button busy={busy} title={listing.is_sample ? 'Ask about a place like this' : priced?.instant_book ? (how === 'instant' ? 'Book instantly' : 'Request to book') : 'Send stay request'} onPress={submit} />
+      <Button busy={busy} title={listing.is_sample ? 'Ask about one like this' : priced?.instant_book ? (how === 'instant' ? 'Book instantly' : 'Request to book') : 'Send stay request'} onPress={submit} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignItems: 'center' }}>
-        <Text style={{ color: c.text2, fontSize: type.small }}>By sending you agree to our</Text>
-        <Text accessibilityRole="link" onPress={() => go('/terms')} style={{ color: c.text, textDecorationLine: 'underline', fontSize: type.small }}>Terms of Service</Text>
-        <Text style={{ color: c.text2, fontSize: type.small }}>and</Text>
-        <Text accessibilityRole="link" onPress={() => go('/privacy')} style={{ color: c.text, textDecorationLine: 'underline', fontSize: type.small }}>Privacy Policy</Text>
+        <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 22 }}>By sending you agree to our <Text accessibilityRole="link" onPress={() => go('/terms')} style={{ color: c.text, textDecorationLine: 'underline' }}>Terms of Service</Text> and <Text accessibilityRole="link" onPress={() => go('/privacy')} style={{ color: c.text, textDecorationLine: 'underline' }}>Privacy Policy</Text></Text>
       </View>
     </View>
   );

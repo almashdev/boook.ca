@@ -1,0 +1,20 @@
+[
+  { "id": "2026-12-24", "date": "2026-12-24", "title": "Better accounts for guests and owners", "summary": "Better accounts for guests and owners.", "points": [
+    "A guest sees the next step of their stay first, and can ask to stay longer or check in early.",
+    "Every property can have a digital house guide that opens for the guest shortly before check-in.",
+    "Owners see a month calendar, how their property performs, and a summary for the tax year.",
+    "Guests and owners can download their receipts, agreements and statements as PDF." ] },
+  { "id": "2026-11-20", "date": "2026-11-20", "title": "Charges after a stay, and the books", "summary": "Charges after a stay, and the books.", "points": [
+    "A charge after a stay comes with its evidence, and the guest can answer it before it is decided.",
+    "The books now give a trial balance, a profit and loss statement, a balance sheet and the sales tax return.",
+    "Guests can thank the cleaner with a tip.",
+    "Property photos are brought to one standard size and look." ] },
+  { "id": "2026-11-15", "date": "2026-11-15", "title": "Accounts for property owners", "summary": "Accounts for property owners.", "points": [
+    "An owner applies online, signs the management agreement online and adds the property and its photos.",
+    "Our team checks each property before guests can book it.",
+    "Owners see each stay, their share of it, their monthly statements and their payouts." ] },
+  { "id": "2026-11-13", "date": "2026-11-13", "title": "Stays that guests can book and pay online", "summary": "Stays that guests can book and pay online.", "points": [
+    "A guest asks for dates, gets one offer, signs the stay agreement and pays online.",
+    "The damage deposit is a hold on the card, not a charge.",
+    "Cleaning jobs are made for each check-out, with a checklist and photos." ] }
+]

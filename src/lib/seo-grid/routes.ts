@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
 import { retiredSlug } from './retired.ts';
 import { meta } from '@/features/seo/meta';
-import { resolve, type Resolved } from './engine.ts';
+import { resolve, widerPath, type Resolved } from './engine.ts';
 import { BOOOK } from './defs.ts';
 
 /** Shared by the route trees: an unknown or invalid address answers 404; a page outside the core scope is served noindex, follow. */
@@ -11,6 +11,8 @@ export const resolveFor = (root: string, parts: string[]): Resolved | null => re
 export const pageFor = (root: string, parts: string[]): Resolved => {
   const r = resolveFor(root, parts);
   if (r) return r;
+  const wider = widerPath(BOOOK, `/${root}/${parts.join('/')}`);
+  if (wider && resolve(BOOOK, wider)) permanentRedirect(wider);
   redirectIfRetired(`/${root}/${parts.join('/')}`, retiredSlug);
   return notFound();
 };

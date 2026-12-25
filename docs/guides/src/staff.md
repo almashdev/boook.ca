@@ -10,24 +10,35 @@ sort: 1
 
 1. Open the BOOOK staff portal. You are sent to the Almash hub to sign in with your two steps, then brought back.
 2. You land on **Today**: new requests, stays waiting on the guest, open leads, leads with no owner and unread alerts.
-3. The menu shows what your role uses: **Now**, **Requests**, **Calendar**, **Unanswered**, **Leads**, **Phone**, **Visitors**, **Alerts**, **Activity**, **Guide** and **Academy** for most roles; **Turnovers** and **Guest ID** for Operations and Guest support; **Money** for Finance.
-4. Press **Sign out** when you finish on a shared computer.
+3. The menu has up to 7 groups: **Today**, **Stays**, **Operations**, **Guests**, **Money**, **Owners** and **Admin**. Press a group to see its pages. You only see the pages your role may open.
+4. **You**, at the top right, holds **My pay**, **Guide**, **Academy**, **Bug reports** and **Sign out**. Sign out when you finish on a shared computer.
+5. On a phone your four main pages sit in a bar at the bottom. Everything else is behind the menu button at the top right: type in its box to find a page.
+6. The box at the top finds stays, guests, places, owners and leads by name, stay number, email, a whole phone number or its last 4 digits. A phone number in the results shows only its last 4 digits.
+7. A soft sound plays when a new request, chat or lead starts to wait for you. The sound button in the top bar turns it off on this browser.
 
 | Role | Mostly works in |
 | --- | --- |
 | Sales | Leads, Requests, Phone |
 | Guest support | Requests, offers, changes and cancellations, Guest ID |
-| Operations | Now, Turnovers, Guest ID, calls about stays in progress |
+| Operations | Now, Turnovers, Crew plan, Supplies, Guest ID, calls about stays in progress |
 | Finance | Money, payments, refunds and deposit holds |
-| Crew | Turnovers only (see the crew guide) |
+| Crew | Turnovers, Check-ins, Crew plan and Supplies (see the crew guide) |
 | Admin | Everything, plus Listings, Taxes, Settings and Staff |
 
 ## Answer what is waiting {#today}
-> blurb: Today, Now and Unanswered.
+> blurb: Today, My day, Now and Unanswered.
 
 1. **Today** lists what needs an answer now, newest first. Press **Done** when one is handled, or **Snooze a day**.
-2. **Now** shows arrivals and departures for today and tomorrow, guests in the house, money owed and holds to release.
-3. **Unanswered** lists everyone waiting on us, longest wait first: stay requests with no answer and new leads nobody has contacted. Work it from the top.
+2. **My day** is your own list, by role: stays, tasks and people that wait for you today. The same list comes once by email each morning; press **Stop the email** or **Send me the email** at the bottom of the page.
+3. **Now** shows arrivals and departures for today and tomorrow, guests in the house, money owed and holds to release.
+4. **Unanswered** lists everyone waiting on us, longest wait first: stay requests with no answer and new leads nobody has contacted. Work it from the top.
+
+Two To dos need a call before check-in:
+
+- "No deposit is held on" a stay: the stay was not paid by card on the site, or the card refused the hold. Ask the guest for a card, or ask Finance to waive the hold.
+- "Balance of" an amount "open on" a stay: the guest got the reminder emails and still has money to pay. Call them.
+
+Each night the site also checks the data of every stay. A problem opens a To do and closes by itself once it is fixed.
 
 ## Answer a stay request {#requests}
 > blurb: From a request to a signed, paid stay.
@@ -38,15 +49,70 @@ sort: 1
 4. Press **Send the offer**. The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.
 5. To change an offer, press **Withdraw** and send a new one.
 6. A guest who signed on paper: press **Record a paper signature**.
+7. An offer still open near its end gets one reminder email by itself. A person who picked dates and stopped becomes a To do for Sales.
 
 > Tip: A guest calling to book? Press **New request by phone**, take their details and press **Make the request**. You send the offer on the next page.
 
-## Keep the calendar right {#calendar}
-> blurb: Which places are free, and blocks.
+## When a guest asks to change the stay {#stay-asks}
+> blurb: More nights, an earlier check-in or a later check-out.
 
-1. Open **Calendar**. At the top, choose a check-in and a check-out and press **Show** to see which places are free and why not.
-2. To hold nights (an owner stay, a deep clean, a guest on hold), fill in the first night, the night it is free again and the reason, then press **Block nights**.
-3. Press **Remove block** to free the nights again.
+1. A guest with a confirmed or current stay asks from their stay page. Guest support and Operations get an alert.
+2. Open the stay. Under **Changes the guest asked for** you see what they want, the price and their note. If the nights were taken since they asked, it says so.
+3. More nights are priced by the site, with no second cleaning fee; you may take something off. For a time change, type a price or leave it empty for free.
+4. Press **Approve**, or write why and press **Decline**. The guest accepts and pays on their own page. Nothing is charged by itself.
+5. Accepted but not paid? Press **Not paid: take the change back** and the stay goes back to its old dates.
+
+## Find a stay, a payment or a guest {#records}
+> blurb: Search the whole list and take it as a file.
+
+1. Open **Search and files** and pick stays, payments or guests. You see the lists your role may use.
+2. Search by stay number, place, name or email, by status and by dates.
+3. **Take this list as a file (CSV)** saves up to 5,000 rows for a spreadsheet. Every file is written in the audit log with your name.
+
+> Watch out: A file holds guest details. Keep it only as long as you need it and never send it to anyone outside the team.
+
+## Keep the calendar right {#calendar}
+> blurb: Today at a glance, which places are free, and blocks.
+
+1. **Calendar** opens with today: **Check-ins**, **Check-outs**, **In house** and **Free tonight**. Press a number to see the names.
+2. Under it, choose a check-in and a check-out and press **Show** to see which places are free, why not, and when they are free next.
+3. Each place has its own nights below, with colours for an open request, a stay, a block and a clash. **Earlier** and **Later** move the dates.
+4. To hold nights (an owner stay, a deep clean, a guest on hold), press **Block nights** under the place, fill in the first night, the day it is free again and the reason, and press **Block nights** again.
+5. Press **Remove block** to free the nights again. People who asked to be told when those dates open get an email by themselves.
+
+## The house guide of a place {#house-guide}
+> blurb: Wifi, parking, heating and more, for the guest who is staying.
+
+1. The owner writes it, and Operations and Guest support can too: open a stay and press **House guide for this place**.
+2. Fill in the wifi, parking, heating, garbage day, appliances, shut-offs and what is nearby, then press **Save the house guide**.
+3. The guest reads it only while their check-in details are open. The code on the sign inside the place opens it for that guest only.
+
+> Watch out: Never put the wifi password in a message or a listing text. It belongs in the house guide.
+
+## Plan the crew {#crew-plan}
+> blurb: Turnovers by day, how long they take and who has them (Operations and Guest support).
+
+1. **Crew plan** shows the turnovers of the next **7 days** or **14 days**, with the time between check-out and the next check-in.
+2. The time a job takes comes from past turnovers of that place. Before there are enough, it is the time in the settings.
+3. **Next guests the same day** and **Little time** mark the jobs to give out first. The line at the top of each day shows how much each person has, and says when it is too much.
+4. Choose a person and press **Give**. They get an email with the place and the time.
+
+## Supplies {#supplies}
+> blurb: What each place and the store room hold.
+
+1. **Supplies** lists every item by place, with how many are left and its low level.
+2. Counted it? Type the number and press **Save the count**. The crew can do this too.
+3. At its low level an item shows **Reorder** and Operations get one To do.
+4. Operations, Guest support and Admins add an item at the bottom: where it is kept, how it is counted, its low level and where to buy it.
+
+## Prices by rule {#pricing}
+> blurb: Seasons, weekends, longer stays and gaps, and what the site suggests.
+
+1. **Pricing** shows whether the rules are on. They start switched off, and only an Admin switches them on or changes them.
+2. Pick a place and press **Show**: you see the price of each coming night and the reason for it.
+3. **Rules that are on** shows what guests pay now. The view beside it adds the rules that are still off, so you can see their effect first.
+4. The suggestions come from the bookings of that place alone. An Admin presses **Apply** to use one. Nothing changes until then.
+5. An offer that was already sent keeps its price, and a price never goes outside the owner's limits.
 
 ## Check a guest's ID {#guest-id}
 > blurb: Before the check-in details open.
@@ -58,7 +124,7 @@ sort: 1
 ## Money (Finance) {#money}
 > blurb: Payments, refunds and deposit holds.
 
-1. **Money** lists payments, refunds and deposit holds, newest first. A hold is not money received.
+1. **Payments**, in the **Money** group, lists payments, refunds and deposit holds, newest first. A hold is not money received.
 2. On a stay, **Record payment** records money received another way (e-transfer, cash, card terminal).
 3. **Send refund** refunds the guest, with a reason they read.
 4. **Release the hold** releases the damage deposit hold after the stay.
@@ -69,7 +135,7 @@ sort: 1
 ## Leads and the shared line {#leads}
 > blurb: Forms, prize claims and missed calls; greet with your own name.
 
-1. **Leads** lists every form, prize claim and missed call, newest first. Phone numbers are masked in lists; open the lead to see them.
+1. **Leads** lists every form, prize claim and missed call, the hottest first. The number from 0 to 100 says how likely the person is to book, with the reasons under it. Press **Newest first** for the order they came in. Phone numbers are masked in lists; open the lead to see them.
 2. Open a lead and press **Take or assign** to make it yours. If a colleague has it open, check with them first.
 3. Press **Call on the shared line**. The call opens in the Almash hub from the shared number. Greet with your own name, never a business name.
 4. Write what was agreed under **Add a note (calls, what was agreed)** and press **Save note**. Set the status and the next step and press **Save**.
@@ -96,7 +162,8 @@ sort: 1
    Sales and Admins also see **Lens** there: where people get stuck, replays, heat maps and **Live**, where **Watch page** shows the page a visitor has open now (only visitors who accept all cookies, never what they type).
 2. **Alerts** lists yours, newest first. Press **Mark all read** when you have seen them.
 3. **Activity** shows what happened, newest first, with ids and never contact details.
-4. See something wrong? Press **Report a bug** in the top bar. A picture of the page is taken, then say what happened, how bad it is and send it. Your reports and their status are under **Bug reports**.
+4. **What's new** in the top bar lists what changed in each release.
+5. See something wrong? Press **Report a bug** in the top bar. A picture of the page is taken, then say what happened, how bad it is and send it. Your reports and their status are under **Bug reports**.
 
 ## Property owners {#owners}
 > blurb: Applications, accounts, agreements and reviews.
@@ -142,7 +209,7 @@ sort: 1
 
 1. **Problems** lists what guests report from their stay page, urgent ones first. Open one, write your answer and press **Send: we are on it** or **Send: it is fixed**. The guest reads it on their stay and by email; the first answer to an urgent problem is also texted.
 2. If the place needs work, press **Make a repair job**. It goes to Maintenance and the owner is told.
-3. **Inbox** holds the site chat and guests' messages about a stay. Answer waiting ones first, sign with your own name only, and press **Close the chat** when it is done.
+3. **Inbox** holds the site chat and guests' messages about a stay. Answer waiting ones first, sign with your own name only, and press **Close the chat** when it is done. The chat answers common questions (price, check-in time, deposit, pets, parking) by itself; those need nothing from you. When it does not know, or the visitor asks for a person, the chat waits for you.
 4. Damage the hold does not cover: on the stay, under **Damage claims**, write what was damaged and how the amount was worked out and press **Draft a claim**.
 5. Another person in Finance presses **Send the claim to the guest**. When the guest pays, pick the outcome, type the payment reference and press **Settle**. Only an Admin writes a claim off.
 
@@ -192,6 +259,17 @@ sort: 1
 4. On **Leads**, possible duplicates (the same email or phone) are listed first: **Merge into the first** keeps the notes and where each came from.
 5. **Ask** (bottom right on every page) answers from this guide. Press **Yes** or **No** under the answer so the guide gets better.
 
+## The BOOOK app {#app}
+> blurb: The same pages on your phone.
+
+1. In the BOOOK app, open **Account**, then **Staff sign-in**, and sign in through the hub as on the site.
+2. Your main pages are the tabs at the bottom (on a tablet or an open foldable, on the left). **Menu** has every other page in groups, and **Find a page** looks for one by name. For a stay or a person, press the search button that shows under the box.
+3. Pull a list down to load it again. A form keeps what you typed.
+4. A photo of a property has one button, **Edit photo**: turn it, crop it or make it brighter. **Undo edit** brings the original back.
+5. Money actions ask you to sign in again when your last sign-in is more than 15 minutes old.
+6. Turn on **Unlock BOOOK with Face ID or fingerprint** under **Account** so nobody else reads your phone.
+
+> Tip: Files (CSV) from **Search and files** come from the website only.
 ## The agent of your role {#agents}
 > blurb: Ask it for desk work, and take over what it gives back.
 
@@ -212,6 +290,8 @@ The agent never moves money, checks an ID, sends an agreement, cancels a stay or
 | You cannot send a second offer | One offer is open at a time; press **Withdraw** first |
 | A refund or payment button is refused | It is a Finance or Admin action |
 | The guest says the offer has ended | Send a new offer from the request |
+| The page says it is for another role | The page names the roles that open it; ask an Admin if you need it for your work |
+| Some nights a guest asked for are taken | Press **Decline** with a message, or free the nights first |
 | A guest's ID is unreadable | Press **Ask for it again** with what is wrong |
 | A lead says a colleague has it open | Check with them before you call or write |
 | "Not yet" when publishing a property | Read what is missing; the owner adds it, or the agreement is still to sign |

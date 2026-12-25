@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Badge, btn2, Card, Empty, Flash, Head, input, when } from '@/features/portal/ui';
 import { checkinSettings } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
+import { day } from '@/lib/dates';
 
 type Visit = { id: string; seq: number; due_on: string; status: string; bucket: 'booked' | 'due' | 'overdue' | 'done'; slot_at: string | null; picked_by: string | null; done_at: string | null; damage_found: boolean | null;
   number: string; listing: string; location: string; guest: string | null };
@@ -23,7 +24,7 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
       <Card key={b} title={`${TITLE[b]} (${list.length})`}>
         <ul className="divide-y divide-[var(--line)]">{list.map((v) => <li key={v.id} className="py-2 flex flex-wrap justify-between gap-2">
           <span className="min-w-0 break-words"><Link className="underline font-medium" href={`/staff/checkins/${v.id}`}>{v.listing}</Link> <span className="text-sm text-[var(--text-2)]">{v.location}, stay {v.number}{v.guest ? `, ${v.guest}` : ''}, visit {v.seq}</span></span>
-          <span className="text-sm flex gap-2 items-center"><Badge tone={TONE[v.bucket]}>{b === 'booked' ? when(v.slot_at) : b === 'done' ? when(v.done_at) : `due ${v.due_on}`}</Badge>{v.damage_found && <Badge tone="warn">damage</Badge>}</span></li>)}</ul>
+          <span className="text-sm flex gap-2 items-center"><Badge tone={TONE[v.bucket]}>{b === 'booked' ? when(v.slot_at) : b === 'done' ? when(v.done_at) : `due ${day(v.due_on)}`}</Badge>{v.damage_found && <Badge tone="warn">damage</Badge>}</span></li>)}</ul>
       </Card>))}
     {staff.role === 'admin' && <Card title="Settings (Admin)">
       <form action={checkinSettings} className="grid gap-2 sm:grid-cols-3"><input type="hidden" name="back" value="/staff/checkins" />

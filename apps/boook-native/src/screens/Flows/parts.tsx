@@ -1,7 +1,11 @@
+import { torontoToday } from './logic';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { useFresh } from '../../nav/fresh';
+import { openOutside } from '../../links';
+import { nice } from '../../words';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { Button, Card, H2, Note, P, Pressy, Screen, Skeleton, useTheme } from '../../ui';
+import { Button, Card, H2, Note, P, Pressy, Screen, Sheet, Skeleton, useTheme } from '../../ui';
 import { HIT, radius, space, type } from '../../theme';
 import type { Stroke } from '../../api-flows';
 import { calendarDay, dayPickable, monthGrid, monthTitle } from './logic';
@@ -14,7 +18,7 @@ export function useLoad<T>(fetcher: () => Promise<Answer<T>>, deps: unknown[] = 
   const key = deps.join('|');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const load = useCallback(async () => { setLoading(true); const r = await fetcher(); if (r.ok) { setData(r.data); setError(null); } else setError({ text: r.error, code: r.code }); setLoading(false); }, [key]);
-  useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useFresh(load);
   return { data, error, loading, load, set: setData };
 }
 
@@ -47,8 +51,8 @@ export function Fact({ k, v, strong }: { k: string; v: string; strong?: boolean 
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.l, paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: c.line }}>
-      <Text style={{ color: strong ? c.text : c.text2, fontSize: type.body, fontWeight: strong ? '700' : '400', flexShrink: 1 }}>{k}</Text>
-      <Text style={{ color: c.text, fontSize: type.body, fontWeight: strong ? '700' : '600', textAlign: 'right', flexShrink: 1 }}>{v}</Text>
+      <Text style={{ color: strong ? c.text : c.text2, fontSize: type.body, fontWeight: strong ? '700' : '400', flexShrink: 1 }}>{nice(k)}</Text>
+      <Text style={{ color: c.text, fontSize: type.body, fontWeight: strong ? '700' : '600', textAlign: 'right', flexShrink: 1 }}>{nice(v)}</Text>
     </View>
   );
 }
@@ -82,7 +86,7 @@ export function Tick({ on, onChange, children }: { on: boolean; onChange: (v: bo
   );
 }
 export function Lines({ lines }: { lines: string[] }) { return <>{lines.map((l, i) => <P key={i}>{l}</P>)}</>; }
-export const linkOut = (url: string) => { Linking.openURL(url).catch(() => {}); };
+export const linkOut = (url: string) => { openOutside(url); };
 
 /** The shared line: Call, Text and WhatsApp (nothing until the number is in settings). */
 export function LineButtons({ phone }: { phone: string | null }) {
@@ -98,26 +102,12 @@ export function LineButtons({ phone }: { phone: string | null }) {
 }
 
 /** A form in a sheet that scrolls and moves with the keyboard (the site's pop-up form). */
-export function FormModal({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
-  const { c } = useTheme();
-  return (
-    <Modal visible={open} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }} onPress={onClose} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ maxHeight: '92%', backgroundColor: c.bg, borderTopLeftRadius: radius.outer, borderTopRightRadius: radius.outer }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', padding: space.l, gap: space.m, borderBottomWidth: 1, borderBottomColor: c.line }}>
-          <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.text, fontSize: type.h3, fontWeight: '700' }}>{title}</Text>{subtitle ? <Text numberOfLines={1} style={{ color: c.text2, fontSize: type.small }}>{subtitle}</Text> : null}</View>
-          <Pressy onPress={onClose} label="Close"><Text style={{ color: c.text2, fontSize: 28, paddingHorizontal: space.s }}>×</Text></Pressy>
-        </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, gap: space.m }}>{children}</ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
+export const FormModal = Sheet;
 
 /** A date field: shows the day and opens a month grid (taken nights are greyed out). */
-export function DateField({ label, value, min, taken, onChange }: { label: string; value: string; min: string; taken?: Array<[string, string]>; onChange: (d: string) => void }) {
+export function DateField({ label, value, min, taken, onChange }: { label: string; value: string; min?: string; taken?: Array<[string, string]>; onChange: (d: string) => void }) {
   const { c } = useTheme();
-  const start = value || min;
+  const start = value || min || torontoToday();
   const [open, setOpen] = useState(false);
   const [ym, setYm] = useState<[number, number]>([+start.slice(0, 4), +start.slice(5, 7) - 1]);
   const cells = monthGrid(ym[0], ym[1]);
@@ -128,32 +118,29 @@ export function DateField({ label, value, min, taken, onChange }: { label: strin
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value ? calendarDay(value) : 'pick a date'}`} onPress={() => setOpen(true)} style={{ minHeight: HIT, justifyContent: 'center', borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: space.m }}>
         <Text style={{ color: value ? c.text : c.text2, fontSize: 15 }}>{value ? calendarDay(value) : 'Pick a date'}</Text>
       </Pressable>
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={() => setOpen(false)} />
-        <View style={{ backgroundColor: c.card, padding: space.l, gap: space.m, borderTopLeftRadius: radius.outer, borderTopRightRadius: radius.outer }}>
-          <H2>{label}</H2>
+      <Sheet open={open} onClose={() => setOpen(false)} title={label}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressy onPress={() => move(-1)} label="Previous month"><Text style={{ color: c.ink, fontSize: 24, paddingHorizontal: space.l }}>‹</Text></Pressy>
+            <Pressy onPress={() => move(-1)} label="Previous month"><Text style={{ color: c.ink, fontSize: 24, minWidth: HIT, minHeight: HIT, lineHeight: HIT, textAlign: 'center' }}>‹</Text></Pressy>
             <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{monthTitle(ym[0], ym[1])}</Text>
-            <Pressy onPress={() => move(1)} label="Next month"><Text style={{ color: c.ink, fontSize: 24, paddingHorizontal: space.l }}>›</Text></Pressy>
+            <Pressy onPress={() => move(1)} label="Next month"><Text style={{ color: c.ink, fontSize: 24, minWidth: HIT, minHeight: HIT, lineHeight: HIT, textAlign: 'center' }}>›</Text></Pressy>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <Text key={i} style={{ width: '14.28%', textAlign: 'center', color: c.text2, fontSize: type.small }}>{d}</Text>)}
             {cells.map((d, i) => {
-              const ok = d !== null && dayPickable(d, min, taken);
+              const ok = d !== null && dayPickable(d, min ?? '0000-01-01'), gone = ok && !dayPickable(d, min ?? '0000-01-01', taken);
               return (
                 <View key={i} style={{ width: '14.28%', alignItems: 'center' }}>
                   {d ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={calendarDay(d)} accessibilityState={{ disabled: !ok, selected: d === value }} disabled={!ok} onPress={() => { onChange(d); setOpen(false); }}
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${calendarDay(d)}${gone ? ', taken' : ''}`} accessibilityState={{ disabled: !ok, selected: d === value }} disabled={!ok} onPress={() => { onChange(d); setOpen(false); }}
                       style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center', backgroundColor: d === value ? c.ink : 'transparent', borderRadius: HIT / 2 }}>
-                      <Text style={{ color: d === value ? c.onInk : ok ? c.text : c.text2, opacity: ok ? 1 : 0.4, fontSize: 15 }}>{+d.slice(8)}</Text>
+                      <Text style={{ color: d === value ? c.onInk : ok ? c.text : c.text2, opacity: ok ? 1 : 0.4, fontSize: 15, textDecorationLine: gone ? 'line-through' : 'none' }}>{+d.slice(8)}</Text>
                     </Pressable>) : null}
                 </View>);
             })}
           </View>
+          {taken?.length ? <Text style={{ color: c.text2, fontSize: type.small }}>Days with a line through them are taken.</Text> : null}
           <Button title="Close" kind="quiet" onPress={() => setOpen(false)} />
-        </View>
-      </Modal>
+      </Sheet>
     </View>
   );
 }

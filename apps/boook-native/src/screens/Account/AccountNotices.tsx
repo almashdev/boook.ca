@@ -12,11 +12,12 @@ export type DataCheck = { code: string; level: 'block' | 'warn'; title: string; 
 
 export function TermsSheet({ terms, done }: { terms: Terms | null; done: () => void }) {
   const [, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg); const { ext } = useNav();
-  if (!terms) return null;
+  const [later, setLater] = useState(false);
+  if (!terms || later) return null;
   return (
-    <Sheet open onClose={() => {}} title="We've updated our terms">
+    <Sheet open onClose={() => setLater(true)} title="We've updated our terms">
       <P>{terms.title}</P><P quiet>{terms.summary}</P>
-      <Button title="Read the full terms" kind="quiet" onPress={() => ext.open('/terms')} />
+      <Button title="Read the full terms" kind="quiet" onPress={() => { setLater(true); ext.open('/terms'); }} />
       <P quiet>{`By tapping the button you accept the updated ${terms.title}.`}</P>
       {note}
       <Button title="Accept new terms" kind="accent" busy={busy} onPress={() => run(() => api.termsAck(terms.id), 'Thank you.', done)} />
@@ -24,8 +25,9 @@ export function TermsSheet({ terms, done }: { terms: Terms | null; done: () => v
   );
 }
 
+const GO: Record<string, string> = { id_missing: 'Send my photo ID', address_region: 'Check the address', agreement: 'Read and sign', payout_account: 'Set up payouts' };
 function CheckCard({ c, done }: { c: DataCheck; done: () => void }) {
-  const [value, setValue] = useState(''); const [, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg);
+  const [value, setValue] = useState(''); const [, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg); const { ext } = useNav();
   async function save() {
     const v = c.fix === 'phone' ? checkPhone(value) : checkName(value);
     if (!v.ok) return setMsg({ kind: 'bad', text: v.error });
@@ -35,7 +37,7 @@ function CheckCard({ c, done }: { c: DataCheck; done: () => void }) {
     <Card>
       <H2>{`${c.level === 'block' ? 'Needed: ' : ''}${c.title}`}</H2><P quiet>{c.body}</P>
       {c.fix ? <><Field label={c.fix === 'name' ? 'First and last name' : 'Phone number'} value={value} onChangeText={setValue} autoComplete={c.fix === 'name' ? 'name' : 'tel'} keyboardType={c.fix === 'phone' ? 'phone-pad' : 'default'} />
-        {note}<Button title="Save" busy={busy} onPress={save} /></> : null}
+        {note}<Button title="Save" busy={busy} onPress={save} /></> : c.url ? <Button kind={c.level === 'block' ? 'primary' : 'quiet'} title={GO[c.code] ?? 'Open'} onPress={() => ext.open(c.url!)} /> : null}
     </Card>
   );
 }

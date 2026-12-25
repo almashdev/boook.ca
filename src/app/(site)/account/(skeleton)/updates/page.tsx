@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { rpc } from '@/lib/db/repo';
+import { torontoDay } from '@/lib/toronto-day';
 import { requireGuest } from '@/server/guest';
 
 export const metadata = { title: 'Your updates', robots: { index: false, follow: false } };
@@ -16,7 +17,7 @@ export default async function GuestUpdates() {
       {rows.length === 0 ? <p className="bg-white border border-dashed border-gray-300 p-6 text-center text-gray-600">No updates yet.</p> : (
         <ul className="grid gap-3 bg-white border border-gray-200 p-4">{rows.map((n) => <li key={n.id} className="border-l-4 border-[#C9A84C] pl-3">
           <p className="font-semibold">{n.url ? <Link className="underline" href={n.url}>{n.title}</Link> : n.title}</p><p className="text-sm text-gray-700">{n.body}</p>
-          <p className="text-xs text-gray-500">{new Date(n.at).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'America/Toronto' })}</p></li>)}</ul>)}
+          <p className="text-xs text-gray-500">{torontoDay(n.at)}</p></li>)}</ul>)}
     </div></div>
   );
 }

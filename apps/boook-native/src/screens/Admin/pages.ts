@@ -23,16 +23,16 @@ export const ADMIN_PAGES: Record<Menu, { title: string; lead: string; group: str
   investors: { title: 'Investors', lead: 'Investor documents with their versions, and the people let in.', group: 'Investors' },
   deck: { title: 'Investor deck', lead: 'The slides and the updates written from the release notes.', group: 'Investors' }
 };
-export const adminTabs: Array<{ id: string; label: string; keys: Menu[] }> = [
-  { id: 'listings', label: 'Listings', keys: ['listings'] },
-  { id: 'money', label: 'Money', keys: ['payouts', 'taxes', 'rewards'] },
-  { id: 'site', label: 'Site', keys: ['health', 'seo', 'email', 'logs', 'self-healing', 'reply-channels', 'lens', 'settings', 'terms'] },
-  { id: 'team', label: 'Team', keys: ['staff', 'agents', 'kpis', 'academy'] },
-  { id: 'investors', label: 'Investors', keys: ['investors', 'deck'] }
-];
 /** Site path (as in src/app) to the page it opens in the app. A listing id opens the editor. */
 export const ADMIN_LINKS: Record<string, PageKey> = {
   '/admin': 'listings', '/admin/listings': 'listings', '/admin/listings/[id]': 'listing', '/admin/payouts': 'payouts', '/admin/taxes': 'taxes', '/admin/rewards': 'rewards', '/admin/health': 'health', '/admin/seo': 'seo',
   '/admin/email': 'email', '/admin/logs': 'logs', '/admin/self-healing': 'self-healing', '/admin/reply-channels': 'reply-channels', '/admin/lens': 'lens', '/admin/settings': 'settings', '/admin/terms': 'terms', '/admin/staff': 'staff', '/admin/agents': 'agents', '/admin/kpis': 'kpis',
   '/admin/academy': 'academy', '/admin/investors': 'investors', '/admin/deck': 'deck'
 };
+/** The Admin page of a site path, with the listing id for the editor. Null when it is not one. */
+export function adminPageFor(path: string): { page: PageKey; arg?: string } | null {
+  const clean = path.split('?')[0]!.replace(/(.)\/+$/, '$1');
+  if (ADMIN_LINKS[clean]) return { page: ADMIN_LINKS[clean]! };
+  const m = /^\/admin\/listings\/([0-9a-f-]{36}|new)$/.exec(clean);
+  return m ? { page: 'listing', arg: m[1]! } : null;
+}

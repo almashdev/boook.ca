@@ -44,7 +44,7 @@ test('link cards, breadcrumb and call to action', () => {
 test('title, description and size caps', () => {
   const d = doc('<html><head><title>About | BOOOK</title><meta name="description" content="Words &amp; more"></head><main><p>x</p></main></html>');
   assert.equal(d.title, 'About'); assert.equal(d.description, 'Words & more');
-  const big = doc(`<main>${'<p>row</p>'.repeat(1000)}</main>`);
+  const big = doc(`<main>${'<p>Row.</p>'.repeat(1000)}</main>`);
   assert.equal(big.blocks.length, 400); assert.equal(big.truncated, true);
   assert.doesNotThrow(() => doc('<main><p>unclosed <a href="/x"><div><<>'.repeat(50)));
 });
@@ -55,4 +55,9 @@ test('hrefs and images resolve against the own origin only', () => {
   assert.equal(resolveHref('#top', '/', O), null);
   assert.equal(resolveImage('/a.png', O), 'https://boook.ca/a.png');
   assert.equal(resolveImage('javascript:1', O), null);
+});
+test('a row of buttons stays two buttons, and short lines under a title become a list', () => {
+  const d = doc('<main><h1>Owners</h1><div><span>Listing help</span></div><div><span>Cleaning</span></div><div><span>Reviews</span></div><p><a class="px-6 py-3 bg-black" href="/book">Browse stays</a><a class="px-6 py-3 border" href="/contact">Send us your dates</a></p></main>');
+  assert.deepEqual(d.blocks.map((b) => b.type), ['hero', 'list', 'button', 'button']);
+  assert.equal((d.blocks[0] as { sub?: string }).sub, undefined);
 });

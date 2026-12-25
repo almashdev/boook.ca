@@ -1,15 +1,20 @@
+import { torontoToday } from '../Flows/logic';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { StickyCta } from './Sticky';
-import { Button, Empty, Note, Reveal, Skeleton, useTheme } from '../../ui';
+import { Button, Card, Empty, Field, Note, Reveal, Skeleton, useTheme } from '../../ui';
 import { motion, radius, space, type } from '../../theme';
 import { PageBlocks } from './PageBlocks';
 import { usePage } from './PageScreen';
+import { DateField, Pills } from '../Flows/parts';
+import { CITIES } from '../Flows/logic';
 
 // The site's home, section for section: the "book with an extra ..." word wheel (night, stay, guest, day, km, smile, O,
 // then BOOOK), then every section of the home page as native blocks. Under reduced motion the wheel shows the end state.
 const WORDS = ['night', 'stay', 'guest', 'day', 'km', 'smile', 'O'];
 const SLOT = 64;
+// the gold word stands on black in light and dark: the theme's ink turns gold in dark
+const BLACK = '#0A0A0A', WHITE = '#FFFFFF';
 
 function Wheel() {
   const { c, reduce } = useTheme();
@@ -28,17 +33,35 @@ function Wheel() {
   }, [step, y, reveal]);
   const done = step >= WORDS.length;
   return (
-    <View accessible accessibilityLabel="Book with an extra night, stay, guest, day, km, smile, BOOOK" style={{ backgroundColor: c.ink, borderRadius: radius.outer, paddingVertical: space.xl, paddingHorizontal: space.l, gap: space.s, overflow: 'hidden' }}>
-      <Text style={{ fontSize: type.display, fontWeight: '800', color: c.onInk }}>book</Text>
-      <Animated.Text style={{ fontSize: type.small, letterSpacing: 2, textTransform: 'uppercase', color: c.onInk, opacity: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] }) }}>with an extra</Animated.Text>
+    <View accessible accessibilityLabel="Book with an extra night, stay, guest, day, km, smile, BOOOK" style={{ backgroundColor: BLACK, borderRadius: radius.outer, paddingVertical: space.xl, paddingHorizontal: space.l, gap: space.s, overflow: 'hidden' }}>
+      <Text style={{ fontSize: type.display, fontWeight: '800', color: WHITE }}>book</Text>
+      <Animated.Text style={{ fontSize: type.small, letterSpacing: 2, textTransform: 'uppercase', color: WHITE, opacity: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] }) }}>with an extra</Animated.Text>
       <View style={{ height: SLOT, overflow: 'hidden' }}>
         <Animated.View style={{ transform: [{ translateY: y.interpolate({ inputRange: [0, WORDS.length], outputRange: [0, -SLOT * WORDS.length] }) }], opacity: reveal.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
           {WORDS.map((w) => <Text key={w} style={{ height: SLOT, fontSize: 52, lineHeight: SLOT, fontWeight: '800', color: c.accent }}>{w}</Text>)}
         </Animated.View>
         <Animated.Text style={{ position: 'absolute', fontSize: 52, lineHeight: SLOT, fontWeight: '800', color: c.accent, opacity: reveal }}>BOOOK</Animated.Text>
       </View>
-      {done ? null : <Text style={{ fontSize: type.small, color: c.onInk, opacity: 0.4 }}>BOOOK</Text>}
+      {done ? null : <Text style={{ fontSize: type.small, color: WHITE, opacity: 0.4 }}>BOOOK</Text>}
     </View>
+  );
+}
+
+/** The home search: where, dates and guests, then the marketplace with them set. */
+function HomeSearch({ go }: { go: (href: string) => void }) {
+  const [city, setCity] = useState('all'), [from, setFrom] = useState(''), [to, setTo] = useState(''), [guests, setGuests] = useState('2');
+  const today = torontoToday();
+  const search = () => go(`/book?guests=${Math.max(1, Number(guests) || 1)}&city=${city}${from && to ? `&from=${from}&to=${to}` : ''}`);
+  return (
+    <Card>
+      <Pills label="Where" value={city} onChange={setCity} options={CITIES} />
+      <View style={{ flexDirection: 'row', gap: space.m }}>
+        <DateField label="Check-in" value={from} min={today} onChange={(x) => { setFrom(x); if (to && to <= x) setTo(''); }} />
+        <DateField label="Check-out" value={to} min={from || today} onChange={setTo} />
+      </View>
+      <Field label="Guests" value={guests} keyboardType="number-pad" inputMode="numeric" onChangeText={(t) => setGuests(t.replace(/\D/g, '').slice(0, 3))} />
+      <Button title="Search" onPress={search} />
+    </Card>
   );
 }
 
@@ -46,12 +69,14 @@ export function HomeScreen({ go }: { go: (href: string) => void }) {
   const { c } = useTheme();
   const { doc, err, busy, load } = usePage('/');
   const [away, setAway] = useState(false);
-  // the word wheel above is the page's hero; the page's own h1 block would repeat it
-  const blocks = doc?.blocks.filter((b) => b.type !== 'hero') ?? [];
+  // the word wheel above is the page's hero; the site's own wheel words and h1 would repeat it
+  const at = doc?.blocks.findIndex((b) => b.type === 'hero') ?? -1;
+  const blocks = doc?.blocks.slice(at + 1) ?? [];
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
     <ScrollView scrollEventThrottle={64} onScroll={(e) => { const a = e.nativeEvent.contentOffset.y > 360; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, gap: space.xl, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
       <Reveal><Wheel /></Reveal>
+      <HomeSearch go={go} />
       {err && doc ? <Note kind="warn">{err.offline ? 'No connection. Showing the copy saved on this phone.' : err.text}</Note> : null}
       {!doc && !err ? <Skeleton lines={5} /> : null}
       {!doc && err ? <View style={{ gap: space.m }}><Empty title={err.offline ? 'No connection' : 'The home page could not load'} body={err.text} /><Button title="Try again" onPress={load} busy={busy} /></View> : null}

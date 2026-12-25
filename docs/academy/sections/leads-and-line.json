@@ -12,6 +12,9 @@
             "Take or assign to make it yours",
             "A colleague has it open: check first"
           ]
+        },
+        {
+          "caption": "The hottest lead is first. The number from 0 to 100 says how likely the person is to book, with the reasons under it."
         }
       ]
     },
@@ -150,6 +153,16 @@
       ],
       "answer": 0,
       "explain": "Notes keep the story for the next person."
+    },
+    {
+      "prompt": "Which lead do you call first?",
+      "options": [
+        "The oldest one",
+        "Any of them",
+        "The one with the highest heat"
+      ],
+      "answer": 2,
+      "explain": "The reasons for the number are under it."
     }
   ]
 }

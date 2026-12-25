@@ -12,8 +12,24 @@
       "kind": "start",
       "title": "Getting started",
       "blurb": "Your jobs on your phone.",
-      "body_md": "1. Sign in through the Almash hub. You see **Turnovers**, **Check-ins**, **Alerts**, **My pay**, **Agents**, **Guide** and **Academy**.\n2. When a job is given to you, you get an email with the place and the time.\n3. Open **Turnovers**: each job shows the place, when it must be ready, the checklist, the photos and the crew.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Sign in through the Almash hub. You see <b class=\"gd-ui\">Turnovers</b>, <b class=\"gd-ui\">Check-ins</b>, <b class=\"gd-ui\">Alerts</b>, <b class=\"gd-ui\">My pay</b>, <b class=\"gd-ui\">Agents</b>, <b class=\"gd-ui\">Guide</b> and <b class=\"gd-ui\">Academy</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">When a job is given to you, you get an email with the place and the time.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Turnovers</b>: each job shows the place, when it must be ready, the checklist, the photos and the crew.</div></li></ol></div>"
+      "body_md": "1. Sign in through the Almash hub. Your menu has **Turnovers**, **Crew plan**, **Supplies**, **Check-ins**, **My day**, **Alerts**, and under **You** also **My pay**, **Agents**, **Guide** and **Academy**.\n2. When a job is given to you, you get an email with the place and the time.\n3. Open **Turnovers**: each job shows the place, when it must be ready, the checklist, the photos and the crew.\n\n4. On a phone, **Turnovers**, **Check-ins**, **Alerts** and **My pay** are in the bar at the bottom.\n5. The BOOOK app has the same pages: open **Account**, then **Staff sign-in**. The camera opens right from the job.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Sign in through the Almash hub. Your menu has <b class=\"gd-ui\">Turnovers</b>, <b class=\"gd-ui\">Crew plan</b>, <b class=\"gd-ui\">Supplies</b>, <b class=\"gd-ui\">Check-ins</b>, <b class=\"gd-ui\">My day</b>, <b class=\"gd-ui\">Alerts</b>, and under <b class=\"gd-ui\">You</b> also <b class=\"gd-ui\">My pay</b>, <b class=\"gd-ui\">Agents</b>, <b class=\"gd-ui\">Guide</b> and <b class=\"gd-ui\">Academy</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">When a job is given to you, you get an email with the place and the time.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Turnovers</b>: each job shows the place, when it must be ready, the checklist, the photos and the crew.</div></li></ol></div><div class=\"gd-stepblock\"><ol class=\"gd-ol\" start=\"4\"><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">On a phone, <b class=\"gd-ui\">Turnovers</b>, <b class=\"gd-ui\">Check-ins</b>, <b class=\"gd-ui\">Alerts</b> and <b class=\"gd-ui\">My pay</b> are in the bar at the bottom.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">The BOOOK app has the same pages: open <b class=\"gd-ui\">Account</b>, then <b class=\"gd-ui\">Staff sign-in</b>. The camera opens right from the job.</div></li></ol></div>"
+    },
+    {
+      "slug": "crew-plan",
+      "kind": "chapter",
+      "title": "Your week",
+      "blurb": "Which places, when, and how long they take.",
+      "body_md": "1. **Crew plan** shows your turnovers and those nobody has yet, by day, for **7 days** or **14 days**.\n2. Each one shows when the guests leave, when it must be ready and about how long it takes.\n3. **Next guests the same day** means new guests arrive that day: do that place first.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Crew plan</b> shows your turnovers and those nobody has yet, by day, for <b class=\"gd-ui\">7 days</b> or <b class=\"gd-ui\">14 days</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Each one shows when the guests leave, when it must be ready and about how long it takes.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\"><b class=\"gd-ui\">Next guests the same day</b> means new guests arrive that day: do that place first.</div></li></ol></div>"
+    },
+    {
+      "slug": "supplies",
+      "kind": "chapter",
+      "title": "Count the supplies",
+      "blurb": "So nothing runs out.",
+      "body_md": "1. Open **Supplies** and find the place, or the store room.\n2. Count what is left, type the number and press **Save the count** (in the app, press **Count**).\n3. When an item is low, Operations get a To do to reorder it. You do not have to tell anyone.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Supplies</b> and find the place, or the store room.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Count what is left, type the number and press <b class=\"gd-ui\">Save the count</b> (in the app, press <b class=\"gd-ui\">Count</b>).</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">When an item is low, Operations get a To do to reorder it. You do not have to tell anyone.</div></li></ol></div>"
     },
     {
       "slug": "turnover",
@@ -38,6 +54,14 @@
       "blurb": "Something broken? Send it to Operations from the job.",
       "body_md": "1. On your turnover, under **Report a repair**, say what needs fixing.\n2. Pick how urgent it is: urgent when the next guests cannot use it.\n3. Press **Send to Operations**. They book the repair and the owner is told.",
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">On your turnover, under <b class=\"gd-ui\">Report a repair</b>, say what needs fixing.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Pick how urgent it is: urgent when the next guests cannot use it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Send to Operations</b>. They book the repair and the owner is told.</div></li></ol></div>"
+    },
+    {
+      "slug": "pay",
+      "kind": "chapter",
+      "title": "Your pay",
+      "blurb": "Your week, your tips and your pay statements.",
+      "body_md": "1. **My pay** shows your week and your pay statements. Only you and Finance see your money.\n2. Tips from guests are added to your next pay.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">My pay</b> shows your week and your pay statements. Only you and Finance see your money.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Tips from guests are added to your next pay.</div></li></ol></div>"
     },
     {
       "slug": "agents",

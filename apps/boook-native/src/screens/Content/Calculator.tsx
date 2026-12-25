@@ -54,7 +54,7 @@ function Pick({ label, options, value, onChange, note }: { label: string; option
         {options.map((o) => {
           const on = o === value; const n = on ? note?.(o) : null;
           return (
-            <Pressable key={o} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o)} style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.l, backgroundColor: on ? BLACK : c.card, borderWidth: 1, borderColor: on ? BLACK : c.line, borderRadius: radius.inner }}>
+            <Pressable key={o} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o)} style={{ minHeight: HIT, minWidth: HIT, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, backgroundColor: on ? BLACK : c.card, borderWidth: 1, borderColor: on ? BLACK : c.line, borderRadius: radius.inner }}>
               <Text style={{ fontSize: type.small, fontWeight: '600', color: on ? '#FFFFFF' : c.text }}>{o}</Text>
               {n ? <View style={{ position: 'absolute', top: -8, right: -6, backgroundColor: c.accent, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 }}><Text style={{ fontSize: 11, color: BLACK, fontWeight: '700' }}>{n}</Text></View> : null}
             </Pressable>
@@ -65,7 +65,7 @@ function Pick({ label, options, value, onChange, note }: { label: string; option
   );
 }
 
-function Estimate({ children, annualLabel, annual, go }: { children: React.ReactNode; annualLabel: string; annual: number; go: (h: string) => void }) {
+function Estimate({ children, annualLabel, annual, ask, go }: { children: React.ReactNode; annualLabel: string; annual: number; ask: { role: string; city?: string; message: string }; go: (h: string) => void }) {
   const { c } = useTheme();
   const a = useCountUp(annual);
   return (
@@ -79,7 +79,7 @@ function Estimate({ children, annualLabel, annual, go }: { children: React.React
         </View>
       </View>
       <Text style={{ fontSize: type.small, color: c.text2 }}>Estimates are illustrative. Actual results vary by market, season, and property condition.</Text>
-      <Pressy label="Get a Custom Estimate" onPress={() => go('/contact')} style={{ alignSelf: 'flex-start' }}>
+      <Pressy label="Get a Custom Estimate" onPress={() => go(`/contact?${Object.entries(ask).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`)} style={{ alignSelf: 'flex-start' }}>
         <View style={{ backgroundColor: BLACK, paddingHorizontal: space.xl, minHeight: HIT, justifyContent: 'center', borderRadius: radius.inner }}><Text style={{ color: '#FFFFFF', fontWeight: '600', fontSize: type.body }}>Get a Custom Estimate</Text></View>
       </Pressy>
     </View>
@@ -104,7 +104,9 @@ export function Calculator({ data, go }: { data?: CalculatorData; go: (h: string
   const [ins, setIns] = useState(d(data?.vehicle, 'insurance', 200));
   const pct = feePct(size, tiers);
   const note = () => `${Math.round(pct * 100)}%`;
-  const p = property({ rate, occupancy: occ, cleaning: clean, pct });
+  const p = property({ rate, occupancy: occ, cleaning: clean, pct, stay: data?.property.average_stay, cleaningTo: data?.cleaning_to });
+  const [rLo, rHi, oLo, oHi] = [d(data?.property, 'rate_min', 50), d(data?.property, 'rate_max', 1500), d(data?.property, 'occupancy_min', 50), d(data?.property, 'occupancy_max', 95)];
+  const [vLo, vHi, dHi] = [d(data?.vehicle, 'rate_min', 20), d(data?.vehicle, 'rate_max', 500), d(data?.vehicle, 'days_max', 30)];
   const v = vehicle({ rate: vRate, days, insurance: ins, pct });
   const fade = useRef(new Animated.Value(1)).current;
   const { reduce } = useTheme();
@@ -133,31 +135,31 @@ export function Calculator({ data, go }: { data?: CalculatorData; go: (h: string
           <>
             <Pick label="City" options={['Toronto', 'GTA', 'USA Market']} value={city} onChange={setCity} />
             <Pick label="Property Type" options={['Studio', '1BR', '2BR', '3BR+']} value={propType} onChange={setPropType} />
-            <Num label="Avg Nightly Rate" value={rate} max={1500} onChange={setRate} />
-            <Slider label="Avg Nightly Rate" value={rate} min={50} max={1500} onChange={setRate} hint={['$50', '$1,500']} />
+            <Num label="Avg Nightly Rate" value={rate} max={rHi} onChange={setRate} />
+            <Slider label="Avg Nightly Rate" value={rate} min={rLo} max={rHi} onChange={setRate} hint={[money(rLo), money(rHi)]} />
             <View style={{ gap: space.xs }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ fontSize: type.small, fontWeight: '600', color: c.text }}>Occupancy Rate</Text><Text style={{ fontSize: type.small, fontWeight: '700', color: c.accentInk }}>{occ}%</Text></View>
-              <Slider label="Occupancy Rate" value={occ} min={50} max={95} onChange={setOcc} hint={['50%', '95%']} />
+              <Slider label="Occupancy Rate" value={occ} min={oLo} max={oHi} onChange={setOcc} hint={[`${oLo}%`, `${oHi}%`]} />
             </View>
             <Num label="Cleaning Fee / Turnover" value={clean} max={5000} onChange={setClean} />
             <Pick label="Portfolio Size" options={tiers.map((t) => t.label)} value={size} onChange={setSize} note={note} />
-            <Estimate annualLabel="Annual Projection" annual={p.annual} go={go}>
-              <Result label="Gross Monthly Revenue" value={p.gross} /><Result label="Est. Bookings / Month" value={p.bookings} raw />
-              <Result label="Cleaning Revenue" value={p.cleaningRev} /><Result label={`BOOOK Fee (${Math.round(pct * 100)}%)`} value={p.fee} negative /><Result label="Net Owner Payout" value={p.net} />
+            <Estimate annualLabel="Annual Projection" annual={p.annual} go={go} ask={{ role: 'Property Owner', city, message: `I would like an estimate for my ${propType} in ${city}. I tried ${money(rate)} a night at ${occ}% occupancy.` }}>
+              <Result label="Gross Monthly Revenue" value={p.gross} /><Result label="Bookings per month, about" value={p.bookings} raw />
+              {data?.cleaning_to === 'owner' ? <Result label="Cleaning Revenue" value={p.cleaningRev} /> : null}<Result label={`BOOOK Fee (${Math.round(pct * 100)}%)`} value={p.fee} negative /><Result label="Net Owner Payout" value={p.net} />
             </Estimate>
           </>
         ) : (
           <>
             <Pick label="Vehicle Type" options={['Economy', 'Standard', 'Premium', 'Luxury']} value={vType} onChange={setVType} />
-            <Num label="Daily Rental Rate" value={vRate} max={500} onChange={setVRate} />
-            <Slider label="Daily Rental Rate" value={vRate} min={20} max={500} onChange={setVRate} hint={['$20', '$500']} />
+            <Num label="Daily Rental Rate" value={vRate} max={vHi} onChange={setVRate} />
+            <Slider label="Daily Rental Rate" value={vRate} min={vLo} max={vHi} onChange={setVRate} hint={[money(vLo), money(vHi)]} />
             <View style={{ gap: space.xs }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ fontSize: type.small, fontWeight: '600', color: c.text }}>Days Rented / Month</Text><Text style={{ fontSize: type.small, fontWeight: '700', color: c.accentInk }}>{days} days</Text></View>
-              <Slider label="Days Rented / Month" value={days} min={0} max={30} onChange={setDays} hint={['0', '30']} />
+              <Slider label="Days Rented / Month" value={days} min={0} max={dHi} onChange={setDays} hint={['0', String(dHi)]} />
             </View>
             <Num label="Monthly Insurance" value={ins} max={5000} onChange={setIns} />
             <Pick label="Fleet Size" options={tiers.map((t) => t.label)} value={size} onChange={setSize} note={note} />
-            <Estimate annualLabel="Annual Projection" annual={v.annual} go={go}>
+            <Estimate annualLabel="Annual Projection" annual={v.annual} go={go} ask={{ role: 'Vehicle Owner', message: `I would like an estimate for my ${vType.toLowerCase()} vehicle. I tried ${money(vRate)} a day, ${days} days a month.` }}>
               <Result label="Gross Monthly Revenue" value={v.gross} /><Result label={`BOOOK Fee (${Math.round(pct * 100)}%)`} value={v.fee} negative />
               <Result label="Insurance" value={ins} negative /><Result label="Net Monthly Payout" value={v.net} />
             </Estimate>

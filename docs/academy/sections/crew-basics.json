@@ -7,10 +7,21 @@
       "title": "Your portal",
       "scenes": [
         {
-          "caption": "You sign in through the Almash hub and see Turnovers, Alerts, Guide and Academy."
+          "caption": "You sign in through the Almash hub and see Turnovers, Crew plan, Supplies, Check-ins, My day and Alerts. My pay, Guide and Academy are yours too."
         },
         {
           "caption": "Each job shows the place, when it must be ready, the checklist, the photos and the crew."
+        }
+      ]
+    },
+    {
+      "title": "Your week and the supplies",
+      "scenes": [
+        {
+          "caption": "Crew plan shows your turnovers by day, how long each takes and which places have new guests the same day."
+        },
+        {
+          "caption": "Supplies: count what is left and save the count. A low item asks Operations to reorder it by itself."
         }
       ]
     },
@@ -47,7 +58,7 @@
             "alt": "Do report a problem from the page; do not wait for a job that is not yours yet",
             "pairs": [
               {
-                "do": "Press Report a problem and say what happened",
+                "do": "Report it and say what happened",
                 "dont": "Keep quiet about a broken page"
               },
               {
@@ -97,10 +108,10 @@
         "Everything",
         "Only the snack cupboard",
         "Money and Leads",
-        "Turnovers, Alerts, Guide and Academy"
+        "Turnovers, Crew plan, Supplies, Check-ins and My pay"
       ],
       "answer": 3,
-      "explain": "Crews reach only their jobs.",
+      "explain": "Crews reach their own work and their own pay.",
       "joke": 1
     },
     {
@@ -136,7 +147,7 @@
     {
       "prompt": "Something on the page is broken. What do you do?",
       "options": [
-        "Report a problem",
+        "Report it from the page",
         "Kick the vacuum gently and hope",
         "Skip the job",
         "Call the guest"
@@ -144,6 +155,26 @@
       "answer": 0,
       "explain": "An Admin gets a to-do with your report.",
       "joke": 1
+    },
+    {
+      "prompt": "Two places today. One says Next guests the same day. Which is first?",
+      "options": [
+        "The nearest one",
+        "The one with new guests the same day",
+        "It does not matter"
+      ],
+      "answer": 1,
+      "explain": "New guests arrive there today."
+    },
+    {
+      "prompt": "You count two bottles of soap and the low level is two. What happens?",
+      "options": [
+        "Nothing",
+        "You buy more yourself",
+        "Operations get a To do to reorder it"
+      ],
+      "answer": 2,
+      "explain": "Saving the count is enough."
     }
   ]
 }

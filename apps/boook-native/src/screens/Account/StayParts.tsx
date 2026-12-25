@@ -1,3 +1,4 @@
+import { clock } from '../../words';
 import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { Button, Card, Field, H2, P, Photo, useTheme } from '../../ui';
@@ -6,7 +7,7 @@ import type { StayCharge, StayFull, StayMore, CheckinVisits } from '../../api-ac
 import { account } from './store';
 import { addFile, pickPhotos, shareFile, type Picked } from './media';
 import { Chips, KV, Section, Stars, Toggle, useAction, useMsg, useNav } from './common';
-import { CLAIM_WORDS, EVIDENCE_WORDS, ISSUE_KINDS, answerWords, checkChargeAnswer, checkClaimAnswer, checkIssue, checkPhone, checkReview, dayClock, isPhoto, money, tipAmount } from './logic';
+import { CLAIM_WORDS, EVIDENCE_WORDS, ISSUE_KINDS, answerWords, checkChargeAnswer, checkClaimAnswer, checkIssue, checkPhone, checkReview, dayClock, isPhoto, money, plural, tipAmount } from './logic';
 
 type Reload = () => unknown;
 const Said = ({ node }: { node: React.ReactNode }) => <>{node}</>;
@@ -17,7 +18,7 @@ export function PhotoPicker({ files, setFiles, many = true, label = 'Add photos'
   async function add(camera: boolean) { const r = await pickPhotos({ camera, many }); if (!r.ok) return setErr(r.error); setErr(null); setFiles(many ? [...files, ...r.files].slice(0, 20) : r.files.slice(0, 1)); }
   return (
     <View style={{ gap: space.s }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{files.map((f, i) => <Image key={i} source={{ uri: f.uri }} accessibilityLabel={`Photo ${i + 1}`} alt={`Photo ${i + 1}`} style={{ width: 72, height: 72, borderRadius: 8 }} />)}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{files.map((f, i) => <Image key={i} source={{ uri: f.uri }} accessibilityLabel={`Photo ${i + 1}`} alt={`Photo ${i + 1}`} style={{ width: 72, height: 72, borderRadius: 0 }} />)}</View>
       {err ? <P>{err}</P> : null}
       <Button kind="quiet" title={`${label}: take a photo`} onPress={() => add(true)} /><Button kind="quiet" title={`${label}: choose from my library`} onPress={() => add(false)} />
       {files.length ? <Button kind="quiet" title="Clear" onPress={() => setFiles([])} /> : null}
@@ -28,10 +29,10 @@ const form = (kv: Record<string, string>, files: Array<[string, Picked]>) => { c
 
 export function CheckinDetails({ s }: { s: StayFull }) {
   const [m, , note] = useMsg();
-  const rows: Array<[string, string | null | undefined]> = s.checkin ? [['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', s.checkin.check_in_time], ['Check-out by', s.checkin.check_out_time]] : [];
+  const rows: Array<[string, string | null | undefined]> = s.checkin ? [['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', s.checkin.check_in_time && clock(s.checkin.check_in_time)], ['Check-out by', s.checkin.check_out_time && clock(s.checkin.check_out_time)]] : [];
   return (
     <Section title="Check-in details">
-      {s.checkin ? rows.filter(([, v]) => v).map(([k, v]) => <KV key={k} k={k} v={v!} />) : <P quiet>{`The address and how to get in appear here and arrive by email from ${dayClock(s.checkin_opens_at)}.`}</P>}
+      {s.checkin ? rows.filter(([, v]) => v).map(([k, v]) => <KV key={k} k={k} v={v!} />) : <P quiet>{`The address and how to get in appear here and arrive by email ${new Date(s.checkin_opens_at) <= new Date() ? 'once the steps above are done' : `from ${dayClock(s.checkin_opens_at)}`}`}</P>}
       <Said node={m ? note : null} />
     </Section>
   );
@@ -48,7 +49,7 @@ export function MonthlyCheckin({ ci, number, reload }: { ci: CheckinVisits; numb
   return (
     <Section title="Monthly check-in">
       <P quiet>{`You are with us a while, so our team looks in about every ${ci.settings.interval_days} days to check all is well and fix anything that needs it. It takes about 15 minutes and costs nothing.`}</P>
-      {n ? (n.slot_at ? <P>{`Booked: ${dayClock(n.slot_at)}. You can change it below.`}</P> : <P>{`Your next check-in is due around ${n.due_on}. Pick a time that suits you.`}</P>) : null}
+      {n ? (n.slot_at ? <P>{`Booked: ${dayClock(n.slot_at)} (you can change it below)`}</P> : <P>{`Your next check-in is due around ${n.due_on}. Pick a time that suits you.`}</P>) : null}
       {n && n.slots.length > 0 ? <><Chips label="A time" value={at} options={n.slots.map((t) => [t, dayClock(t)] as [string, string])} onChange={setAt} />{msg ? note : null}
         <Button title={n.slot_at ? 'Change the time' : 'Book this time'} busy={busy} onPress={() => run(() => account.checkinPick(number, n.id, at), 'Saved.', reload)} /></> : null}
       {n && n.slots.length === 0 ? <P quiet>Times open five days before the visit is due. Reply to our email if you would like another day.</P> : null}
@@ -121,7 +122,7 @@ export function Messages({ s, more, reload }: { s: StayFull; more: StayMore; rel
       <P quiet>Write to our team about this stay. We answer here and by email.</P>
       {(more.chat?.messages ?? []).map((m, i) => (
         <View key={i} style={{ alignItems: m.author === 'guest' ? 'flex-end' : 'flex-start' }}>
-          <View style={{ maxWidth: '85%', padding: space.m, borderRadius: 12, backgroundColor: m.author === 'guest' ? c.surface : c.ink }}><Text style={{ color: m.author === 'guest' ? c.text : c.onInk }}>{m.body}</Text></View>
+          <View style={{ maxWidth: '85%', padding: space.m, borderRadius: 0, backgroundColor: m.author === 'guest' ? c.surface : c.ink }}><Text style={{ color: m.author === 'guest' ? c.text : c.onInk }}>{m.body}</Text></View>
           <P quiet>{`${m.author === 'staff' ? `${m.by ?? 'BOOOK'}, ` : ''}${dayClock(m.at)}`}</P>
         </View>))}
       <Field label="Your message" value={body} onChangeText={setBody} multiline maxLength={2000} />{msg ? note : null}
@@ -257,7 +258,7 @@ export function CancelStay({ s, reload }: { s: StayFull; reload: Reload }) {
   return (
     <Section title="Cancel this stay">
       {s.cancel_asked ? <P>We have your request to cancel. A person on our team will confirm it by email.</P> : <>
-        <P quiet>{s.paid_cents > 0 ? `Check-in is ${s.cancel.days_before} days away. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you: ${money(s.cancel.refund_cents)}.` : 'Nothing has been charged. Cancelling is free.'}</P>
+        <P quiet>{s.paid_cents > 0 ? `Check-in is ${s.cancel.days_before > 0 ? `${plural(s.cancel.days_before, 'day')} away` : 'here'}. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you: ${money(s.cancel.refund_cents)}.` : 'Nothing has been charged. Cancelling is free.'}</P>
         <Field label="Reason (optional)" value={reason} onChangeText={setReason} maxLength={300} />{msg ? note : null}
         <Button kind="quiet" title="Ask to cancel" busy={busy} onPress={() => run(() => account.askCancel(s.number, reason), 'We have your request to cancel. A person on our team will confirm it by email.', reload)} /></>}
     </Section>

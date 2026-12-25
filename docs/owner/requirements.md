@@ -362,6 +362,33 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Rule: the jar is one of the prize games; the database still draws the prize; every play wins.
 - Done when: deployed and the jar can show on the live site.
 
+### REQ-032 Test every part of Boook thoroughly and fix what is found
+- Status: in progress
+- Proof: added with the work
+- Test: tests/smoke/run.ts (every portal page opened as every staff role; no error panel, no unreadable header)
+- Asked: Dec 24 2026, 15:14 Toronto
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: every page is opened as a visitor, a guest, an owner and each staff role, on a phone and on a computer, and looked at; every fault found is fixed with a check that stops it coming back.
+- Done when: the faults found are fixed, the checks are in CI, and it is deployed and checked live.
+
+### REQ-033 Improvements to Boook brainstormed and built
+- Status: in progress
+- Proof: docs/changes/2026-12-24-improvements.md lists each one with its files
+- Test: db/tests and unit tests named in that file
+- Asked: Dec 24 2026, 15:14 Toronto
+- Owner: "Brainstorm as many things that would make any of the builds better ... and then implement it."
+- Rule: improvements that help guests book, owners earn, and staff work faster; built in the site and the phone app together, with their notifications; money rules start switched off until an Admin turns them on.
+- Done when: each improvement in the list is live on the site and in the app code.
+
+### REQ-034 The Boook website and phone app are both fully built
+- Status: in progress
+- Proof: apps/boook-native/parity.json (a native screen for every page), walk notes in docs/apps/walkthrough-2026-12-24.md
+- Test: almash native-parity-check in CI; the app's own tests
+- Asked: Dec 24 2026, 15:15 Toronto
+- Owner: "Make sure you build the agents for every single type of staff, for every single build, and then also make sure that the apps and websites are all built for every single business."
+- Rule: every page of the site has a working screen in the app for the same people, opened and used in a phone-size run, not only listed.
+- Done when: every app screen was opened as each kind of person with no fault left, and the app is ready for its store build.
+
 ### REQ-050 One agent for every staff role (platform REQ-050)
 - Status: in progress (built and tested; every agent is off until an Admin switches it on)
 - Proof: db/migrations/0127_role_agents.sql, docs/agents/ (agents.json, rules.md, one brief per role), src/app/api/agent/route.ts, src/server/agent-step.ts, src/features/agents/AgentsPage.tsx (/admin/agents and /staff/agents), src/server/mobile/staff/agents.ts and apps/boook-native/src/screens/Admin/AdminAgents.tsx; kit 0.56.0

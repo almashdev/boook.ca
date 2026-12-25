@@ -2,6 +2,7 @@
   "/account/sign-in": "FlowsSignIn",
   "/book": "FlowsBookList",
   "/book/[slug]": "FlowsBookDetail",
+  "/saved": "FlowsSaved",
   "/careers": "FlowsCareers",
   "/contact": "FlowsContact",
   "/list-your-property": "FlowsList",

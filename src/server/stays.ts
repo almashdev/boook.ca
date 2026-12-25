@@ -9,21 +9,22 @@ import { queueMail } from './mail';
 import { queuePush } from './push';
 import { logGuestNotice } from './notices';
 import { airwallexOnly, startAirwallex } from './airwallex';
+import { holdDeposit, refundOnce, type DepositDue } from '@/lib/card-money';
 
 // Stays after the request: offers, payments, deposit holds, reminders and calendar feeds. The database decides every
 // rule and hands back what to email; this side talks to the payment provider and renders the branded emails.
 export interface MailRow { to: string | null; name: string | null; number: string; listing: string; check_in: string; check_out: string; guests: number; token: string; total: string; booking_id: string;
   check_in_time: string; check_out_time: string; customer_id?: string | null; offer_token?: string; expires_at?: string; message?: string | null; lines?: Array<{ label: string; amount_cents: number }>; deposit?: string; amount?: string; reason?: string | null }
 const money = (cents: number) => `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toFixed(2)}`;
-type StayCode = Extract<Code, 'stay_offer_sent' | 'stay_agreement_signed' | 'stay_confirmed' | 'payment_receipt' | 'payment_failed' | 'check_in_details' | 'check_in_soon' | 'check_out_due' | 'stay_cancelled_by_us' | 'stay_cancelled_paid' | 'refund_issued' | 'deposit_declined' | 'deposit_released' | 'deposit_charge' | 'late_check_out_notice' | 'late_check_out_fee' | 'guest_id_needed' | 'guest_id_refused' | 'stay_moved'>;
+type StayCode = Extract<Code, 'stay_offer_sent' | 'stay_agreement_signed' | 'stay_confirmed' | 'payment_receipt' | 'payment_failed' | 'check_in_details' | 'check_in_soon' | 'check_out_due' | 'stay_cancelled_by_us' | 'stay_cancelled_paid' | 'refund_issued' | 'deposit_declined' | 'deposit_released' | 'deposit_charge' | 'late_check_out_notice' | 'late_check_out_fee' | 'payment_reminder' | 'balance_overdue' | 'stay_offer_reminder' | 'guest_id_needed' | 'guest_id_refused' | 'stay_moved'>;
 
 /** One stay email, once per moment (`once`). A failure to queue never undoes what the database already did. */
 export async function stayMail(code: StayCode, m: MailRow, once: string, extra: { address?: string | null; accessCode?: string | null; accessNotes?: string | null; amount?: string | null; reason?: string | null } = {}): Promise<void> {
   if (!m.to || m.to.endsWith('@deleted.invalid')) return;
   // reminders follow the guest's notification choices; every other stay email is locked on (booking, money, legal)
-  const optional = code === 'check_in_soon' || code === 'check_out_due';
+  const optional = code === 'check_in_soon' || code === 'check_out_due' || code === 'stay_offer_reminder';
   if (optional && m.customer_id && !(await rpc<boolean>('notify_email_ok', { p_customer: m.customer_id, p_code: code }).catch(() => true))) return;
-  const url = code === 'stay_offer_sent' || code === 'stay_agreement_signed' || code === 'payment_failed' ? `/offer/${m.offer_token ?? ''}` : `/account/stays/${m.number}`;
+  const url = code === 'stay_offer_sent' || code === 'stay_offer_reminder' || code === 'stay_agreement_signed' || code === 'payment_failed' || code === 'balance_overdue' ? `/offer/${m.offer_token ?? ''}` : `/account/stays/${m.number}`;
   await queueMail(m.to, code, { name: m.name, number: m.number, listing: m.listing, checkIn: m.check_in, checkOut: m.check_out, guests: m.guests, total: m.total, url,
     amount: extra.amount ?? m.amount ?? null, lines: m.lines?.map((l) => [l.label, money(l.amount_cents)] as [string, string]), expires: m.expires_at ?? null, message: m.message ?? null, deposit: m.deposit ?? null,
     address: extra.address ?? null, accessCode: extra.accessCode ?? null, accessNotes: extra.accessNotes ?? null, time: code === 'check_out_due' || code === 'late_check_out_notice' ? m.check_out_time : m.check_in_time, reason: extra.reason ?? m.reason ?? null }, once)
@@ -37,12 +38,16 @@ export async function stayMail(code: StayCode, m: MailRow, once: string, extra: 
 }
 const PUSH: Partial<Record<StayCode, [string, string]>> = {
   stay_offer_sent: ['Your offer is ready', 'See the price for {place}, sign and pay.'], stay_confirmed: ['Your stay is confirmed', '{place} is yours.'],
+  payment_reminder: ['Pay to confirm your stay', 'The payment for {place} is the last step.'], balance_overdue: ['A balance is open on your stay', 'Open your stay at {place} to pay it.'],
   check_in_details: ['Your check-in details are ready', 'Open your stay for the address and how to get in.'], check_out_due: ['Check-out is today', 'Thank you for staying at {place}.'] };
 const NOTICE: Partial<Record<StayCode, [string, string]>> = {
   stay_offer_sent: ['Your offer for {place} is ready', 'Read the price and the agreement, then sign and pay on one page.'],
+  stay_offer_reminder: ['Your offer for {place} ends soon', 'Sign and pay before it ends to keep your dates and your price.'],
   stay_agreement_signed: ['You signed the agreement for {place}', 'Payment confirms the stay.'],
   stay_confirmed: ['Your stay at {place} is confirmed', 'The address and how to get in arrive before check-in.'],
   payment_receipt: ['We received your payment', 'Your receipt for {number} is in your stay.'],
+  payment_reminder: ['Pay to confirm your stay at {place}', 'You signed the agreement. The payment for {number} is the last step.'],
+  balance_overdue: ['A balance is open on your stay {number}', 'Open your stay to see the amount and pay it.'],
   payment_failed: ['Your payment did not go through', 'Please try again for {number}. Your dates are held while the offer is open.'],
   check_in_details: ['Your check-in details for {place} are ready', 'Open your stay for the address and how to get in.'],
   check_in_soon: ['Your stay at {place} starts soon', 'Your check-in details are in your stay.'],
@@ -102,7 +107,7 @@ export async function startPayment(offerToken: string): Promise<{ url: string }>
 
 type EventResult = Partial<MailRow> & { seen?: boolean; matched?: boolean; mail?: string; confirmed?: boolean; amount?: string; notify?: Array<{ email: string }>; url?: string };
 /** One provider event: paid, failed or dispute. Handled once (the database keeps the event id). */
-export async function paymentEvent(e: { event_id: string; type: 'paid' | 'failed' | 'dispute'; payment_id?: string | null; provider_ref?: string | null; payment_intent?: string | null; customer?: string | null }): Promise<EventResult> {
+export async function paymentEvent(e: { event_id: string; type: 'paid' | 'failed' | 'dispute'; payment_id?: string | null; provider?: string; provider_ref?: string | null; payment_intent?: string | null; customer?: string | null; due?: string | null; ours?: boolean }): Promise<EventResult> {
   const r = await rpc<EventResult>('payment_event', { p: e });
   if (r.seen || !r.matched) return r;
   const m = r as MailRow;
@@ -114,23 +119,30 @@ export async function paymentEvent(e: { event_id: string; type: 'paid' | 'failed
   return r;
 }
 
-/** After Finance records a refund: send it to the provider when the money came by card there, then record the result. */
-export async function sendRefund(r: MailRow & { refund_id: string; provider: string; payment_intent: string | null; amount_cents: number; amount: string; pending: boolean }, note: string | null): Promise<void> {
+/** After Finance records a refund: send it to the provider when the money came by card there, then record the result. With no
+ *  answer from the provider the refund stays waiting (false) and sendOpenRefunds asks again: it is never sent twice. */
+export async function sendRefund(r: MailRow & { refund_id: string; provider: string; payment_intent: string | null; amount_cents: number; amount: string; pending: boolean }, note: string | null): Promise<boolean> {
   if (r.pending) {
-    const adapter = adapterFor(r.provider);
-    let ok = false, ref: string | null = null;
-    if (adapter && r.payment_intent) {
-      try { const out = await adapter.refund({ paymentIntentId: r.payment_intent, chargeId: null, amountCents: r.amount_cents, idempotencyKey: `refund:${r.refund_id}`, metadata: { refund_id: r.refund_id } }); ok = out.status === 'succeeded' || out.status === 'pending'; ref = out.id; }
-      catch { console.error('a refund was refused by the payment provider'); }
-    }
-    await rpc('refund_result', { p_refund: r.refund_id, p_ok: ok, p_ref: ref });
-    if (!ok) return;
+    const a = r.provider === 'airwallex' ? airwallexOnly() : null;   // Airwallex is the only live processor
+    const out = a && r.payment_intent ? await refundOnce(a, { refund_id: r.refund_id, payment_intent: r.payment_intent, amount_cents: r.amount_cents }) : { ok: false, ref: null };
+    if ('retry' in out) { console.error('the payment provider did not answer about a refund; it is asked again'); return false; }
+    await rpc('refund_result', { p_refund: r.refund_id, p_ok: out.ok, p_ref: out.ref });
+    if (!out.ok) return true;
   }
   await stayMail('refund_issued', r, `refund:${r.refund_id}`, { amount: r.amount, reason: note });
+  return true;
+}
+/** The tick: refunds that never got an answer. The staff note stays out of the email here: it may be meant for an Admin. */
+export async function sendOpenRefunds(): Promise<{ due: number }> {
+  const due = await rpc<Array<Parameters<typeof sendRefund>[0]>>('refunds_open');
+  let waiting = 0;
+  for (const r of due) if (!(await sendRefund(r, null))) waiting++;
+  if (waiting) throw new Error(`refunds: ${waiting} without an answer from the provider`);   // three in a row alert an Admin
+  return { due: due.length };
 }
 export async function releaseHold(r: MailRow & { provider: string; payment_intent: string | null; amount: string }): Promise<void> {
   const adapter = adapterFor(r.provider);
-  if ((r.provider === 'stripe' || r.provider === 'airwallex') && adapter && r.payment_intent) {
+  if (adapter && r.payment_intent) {
     try { await adapter.cancelIntent(r.payment_intent, `release:${r.payment_intent}`); } catch { console.error('a hold could not be released at the provider; it lapses there by itself'); }
   }
   await stayMail('deposit_released', r, `released:${r.booking_id}`, { amount: r.amount });
@@ -139,41 +151,31 @@ export async function releaseHold(r: MailRow & { provider: string; payment_inten
 // ---------------------------------------------------------------- jobs of the minute tick
 /** Offers that ended, reminders and check-in details. */
 export async function stayMoments(): Promise<{ mails: number }> {
-  const r = await rpc<{ mails: Array<MailRow & { mail: 'check_in_details' | 'check_in_soon' | 'check_out_due' }> }>('tick_stays');
+  const r = await rpc<{ mails: Array<MailRow & { offer_id?: string; mail: 'check_in_details' | 'check_in_soon' | 'check_out_due' | 'payment_reminder' | 'balance_overdue' | 'stay_offer_reminder'; step?: string }> }>('tick_stays');
   for (const m of r.mails) {
     if (m.mail === 'check_in_details') {
       const d = await rpc<{ address: string | null; access_code: string | null; access_notes: string | null } | null>('checkin_details', { p_booking: m.booking_id });
       if (d) await stayMail('check_in_details', m, `details:${m.booking_id}`, { address: d.address, accessCode: d.access_code, accessNotes: d.access_notes });
-    } else await stayMail(m.mail, m, `${m.mail}:${m.booking_id}`);
+    } else await stayMail(m.mail, m, `${m.mail}:${m.offer_id ?? m.booking_id}${m.step ? `:${m.step}` : ''}`);
   }
   return { mails: r.mails.length };
 }
 
-/** Damage deposit holds that are due: placed on the card used for the stay. A refusal alerts staff and emails the guest. */
-export async function placeDeposits(): Promise<{ due: number; held: number }> {
-  const due = await rpc<Array<{ booking_id: string; number: string; amount_cents: number; provider: string; customer: string | null; payment_intent: string | null }>>('deposits_due');
-  let held = 0;
+/** Damage deposit holds that are due: placed on the card used for the stay. A refusal alerts staff and emails the guest;
+ *  a stay with no card to hold on gives staff a To do before check-in (once). An outage at the processor records nothing:
+ *  the same hold is asked for again at the next run, under the same key, so it is never placed twice. */
+export async function placeDeposits(): Promise<{ due: number; held: number; no_card: number }> {
+  const due = await rpc<DepositDue[]>('deposits_due');
+  let held = 0, outage: string | null = null;
   for (const d of due) {
-    let ok = false, ref: string | null = null, error: string | null = null;
-    if (d.provider === 'fake' && !isProduction()) { ok = true; ref = `fake_hold_${d.booking_id}`; }
-    else {
-      const adapter = adapterFor(d.provider);
-      if (!adapter || !d.payment_intent) error = 'no card on file';
-      else try {
-        // the card used for the stay, held (never captured here) with the guest away
-        const stay = await adapter.retrieveIntent(d.payment_intent);
-        if (!stay.paymentMethodId || !(stay.customerId ?? d.customer)) error = 'the card used for the stay was not kept';
-        else {
-          const hold = await adapter.chargeOffSession({ amountCents: d.amount_cents, customerId: (stay.customerId ?? d.customer)!, paymentMethodId: stay.paymentMethodId, capture: 'manual', description: `Damage deposit hold ${d.number}`,
-            metadata: { booking_id: d.booking_id, kind: 'deposit_hold' }, idempotencyKey: `hold:${d.booking_id}:${new Date().toISOString().slice(0, 10)}` });
-          ok = hold.status === 'requires_capture'; ref = hold.id; error = ok ? null : hold.lastError ?? `the hold is ${hold.status}`;
-        }
-      } catch (e) { error = e instanceof Error ? e.message.slice(0, 200) : 'the hold was refused'; }
-    }
-    const out = await rpc<MailRow & { ok: boolean; mail: string | null; amount: string }>('deposit_result', { p: { booking_id: d.booking_id, ok, ref, amount_cents: d.amount_cents, provider: d.provider, error } });
-    if (ok) held++; else await stayMail('deposit_declined', out, `holdfail:${d.booking_id}:${new Date().toISOString().slice(0, 10)}`, { amount: out.amount });
+    const h = d.provider === 'fake' && !isProduction() ? { ok: true as const, ref: `fake_hold_${d.booking_id}_${d.try}` } : await holdDeposit(adapterFor(d.provider), d);
+    if ('retry' in h) { outage = h.retry; continue; }
+    const out = await rpc<MailRow & { ok: boolean; mail: string | null; amount: string }>('deposit_result', { p: { booking_id: d.booking_id, ok: h.ok, ref: h.ok ? h.ref : null, amount_cents: d.amount_cents, provider: d.provider, error: h.ok ? null : h.error, why: h.ok ? null : h.why } });
+    if (h.ok) held++; else if (out.mail) await stayMail('deposit_declined', out, `holdfail:${d.booking_id}`, { amount: out.amount });
   }
-  return { due: due.length, held };
+  const no_card = await rpc<number>('deposits_no_card');
+  if (outage) throw new Error(`deposit holds: ${outage}`);      // the job is marked failed; three in a row alert an Admin
+  return { due: due.length, held, no_card };
 }
 
 /** A feed address is typed by staff and fetched by the server, so it must point at the public internet: https only,

@@ -1,5 +1,6 @@
 import { btn2, Card, Flash, Head } from '@/features/portal/ui';
 import { payoutApprove, payoutBankVerify, payoutSwitch } from '@/server/actions/staff';
+import { dollars } from '@/lib/money';
 import { door, requireAdmin } from '@/server/session';
 
 type Data = {
@@ -8,14 +9,14 @@ type Data = {
   failed: Array<{ id: string; reference: string; amount_cents: number; error: string | null }>;
   on: boolean;
 };
-const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+const money = (c: number) => dollars(c, true);
 // Owner payouts through Airwallex (REQ-088). An owner's bank account is verified here first; each payout is approved here
 // before the job sends it. A payout with no approval, or whose owner has no verified account, is paid by hand (an Admin To do).
 export default async function PayoutsPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireAdmin('/admin/payouts');
   const d = await door<Data>(staff, 'admin_read', 'payout_approvals');
   return (<>
-    <Head title="Payouts" lead="Verify an owner's bank account, then approve each payout. Nothing is sent without your approval." />
+    <Head title="Payout approvals" lead="Verify an owner's bank account, then approve each payout. Nothing is sent without your approval." />
     <Flash sp={await searchParams} />
     <Card title="Sending">
       <form action={payoutSwitch} className="flex items-center gap-3"><input type="hidden" name="back" value="/admin/payouts" /><input type="hidden" name="on" value={d.on ? 'false' : 'true'} />

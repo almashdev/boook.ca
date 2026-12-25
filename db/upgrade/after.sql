@@ -1,0 +1,17 @@
+set timezone to 'America/Toronto';
+select test.suite('first tick after the deploy');
+create temp table M as select m from jsonb_array_elements(app.tick_stays() -> 'mails') m;
+select test.eq('no reminder goes out for a balance that was open before', (select count(*) from M where m ->> 'mail' = 'balance_overdue'), 0::bigint);
+select test.eq('an old open balance gives staff one To do each', (select count(*) from app.todo where kind = 'balance'), 2::bigint);
+select test.eq('a reminder still to come is not lost', (select count(*) from app.booking_moment b, public.up where b.booking_id = up.fresh and b.moment like 'balance:%'), 1::bigint);
+select test.ok('no hold is put on the card of a guest who is already in', not exists (select from jsonb_array_elements(app.deposits_due()) d, public.up where d ->> 'booking_id' = up.in_house::text));
+select test.ok('staff get a To do about that deposit', exists (select from app.todo, public.up where ref = 'nohold:' || up.in_house and done_at is null));
+select test.ok('a guest who arrives soon gets the hold the offer names', exists (select from jsonb_array_elements(app.deposits_due()) d, public.up where d ->> 'booking_id' = up.arriving::text));
+select test.ok('a card refund that was marked sent and never sent reaches Finance', exists (select from app.todo t join app.payment y on t.ref = 'refundcheck:' || y.id join public.up on up.refunded = y.booking_id where t.role = 'finance' and y.kind = 'refund'));
+select test.eq('and it is not sent by itself', jsonb_array_length(app.refunds_open()), 0);
+select test.eq('nobody gets a daily summary on the day of the deploy', jsonb_array_length(app.staff_digest_due((current_date + time '23:00') at time zone 'America/Toronto')), 0);
+select test.ok('they get it the next morning', jsonb_array_length(app.staff_digest_due((current_date + 1 + time '07:05') at time zone 'America/Toronto')) > 0);
+select app.stay_sweep_run((current_date + time '03:05') at time zone 'America/Toronto');
+select test.ok('the first night opens 20 To dos at most', (select count(*) between 1 and 20 from app.todo where kind = 'stay_check'));
+select app.stay_sweep_run((current_date + 1 + time '03:05') at time zone 'America/Toronto');
+select test.ok('the next night takes the next ones and closes none of the first', (select count(*) between 21 and 40 and bool_and(done_at is null) from app.todo where kind = 'stay_check'));

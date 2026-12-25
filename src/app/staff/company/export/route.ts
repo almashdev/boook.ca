@@ -1,9 +1,9 @@
+import { csvFile } from '@/lib/csv';
 import { DbRefusal } from '@/lib/db/repo';
 import { currentStaff, door } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
 type Flat = Record<string, unknown>;
-const cell = (v: unknown) => { const s = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 // leaves of the figures as rows: section, item, value (cents as dollars)
 function rows(o: Flat, path: string[] = []): string[][] {
   return Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? rows(v as Flat, [...path, k])
@@ -21,7 +21,7 @@ export async function GET(req: Request): Promise<Response> {
     const { stays, ...figures } = d.figures;
     const lines = [['Section', 'Item', 'Value'], ...rows(figures), [], ['Stay', 'Place', 'Check-in', 'Check-out', 'Owner place', 'Credited to'],
       ...stays.map((s) => [s.number, s.listing, s.check_in, s.check_out, s.owned ? 'yes' : 'no', s.sales ?? ''])];
-    return new Response(lines.map((l) => l.map(cell).join(',')).join('\r\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="boook-company-${month.slice(0, 7)}.csv"`, 'cache-control': 'no-store' } });
+    return new Response(csvFile(lines), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="boook-company-${month.slice(0, 7)}.csv"`, 'cache-control': 'no-store' } });
   } catch (e) {
     if (e instanceof DbRefusal) return new Response(e.message, { status: 403 });
     throw e;

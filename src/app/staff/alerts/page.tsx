@@ -1,6 +1,7 @@
 import { btn2, Flash, Head } from '@/features/portal/ui';
 import { AlertList } from '@almash/kit/alerts/list';
 import '@almash/kit/alerts/alert-list.css';
+import { datesInWords } from '@/lib/clock';
 import { alertsRead } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
@@ -11,6 +12,6 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
   return (<>
     <Head title="Alerts" lead="Yours, newest first."><form action={alertsRead}><input type="hidden" name="back" value="/staff/alerts" /><button className={btn2}>Mark all read</button></form></Head>
     <Flash sp={await searchParams} />
-    <AlertList items={rows} empty="No alerts yet." />
+    <AlertList items={rows.map((a) => ({ ...a, title: datesInWords(a.title), body: a.body && datesInWords(a.body) }))} empty="No alerts yet." />
   </>);
 }

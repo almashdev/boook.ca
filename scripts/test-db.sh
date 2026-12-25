@@ -4,6 +4,7 @@ set -euo pipefail
 # psql's own error lines can carry table values (DETAIL, literal): the log shows them hidden (scripts/mask-sql-errors.sed).
 psql() { command psql "$@" 2> >(sed -E -f "$(dirname "${BASH_SOURCE[0]}")/mask-sql-errors.sed" >&2); }
 cd "$(dirname "$0")/.."
+export PGTZ=America/Toronto  # as the app connects (src/lib/db/repo.ts)
 export PGHOST="${PGHOST:-127.0.0.1}" PGPORT="${PGPORT:-55406}" PGUSER="${PGUSER:-postgres}"
 DB="${TEST_DB:-boook_test}"
 scripts/db-reset.sh "$DB" >/dev/null
@@ -14,3 +15,4 @@ for f in db/tests/*.sql; do psql -q -v ON_ERROR_STOP=1 -v newest="$NEWEST" -d "$
 psql -Atq -d "$DB" -c "select 'FAIL  ' || suite || ': ' || name || coalesce('  (' || detail || ')', '') from test.results where not passed order by id"
 N=$(psql -Atq -d "$DB" -c "select count(*) from test.results"); F=$(psql -Atq -d "$DB" -c "select count(*) from test.results where not passed")
 echo "db tests: $N run, $F failed"; [ "$F" = "0" ]
+bash scripts/test-upgrade.sh

@@ -28,7 +28,7 @@ export function FlowsAgreement({ token }: { token: string }) {
           <P quiet>{`${a.listing ?? 'All your properties'}. ${STATUS[a.status] ?? a.status}${a.signed_at ? ` on ${calendarDay(a.signed_at)} by ${a.signer_name}` : ''}.`}</P>
           {a.status === 'signed' && a.signed_at ? <Callout text="Signed. Your copy is kept under Documents and we emailed you a note." /> : null}
           <Card>
-            <P>{a.document}</P>
+            <P exact>{a.document}</P>
             {a.drawn_png && a.signer_name ? <View accessible accessibilityLabel={`Signature of ${a.signer_name}`}><Image alt={`Signature of ${a.signer_name}`} source={{ uri: a.drawn_png }} style={{ width: 300, height: 90 }} resizeMode="contain" /><P quiet>{`Signed by ${a.signer_name}${a.signed_at ? ` on ${calendarDay(a.signed_at)}` : ''}`}</P></View> : null}
             <P quiet>{`Document fingerprint: ${a.sha256.slice(0, 16)}`}</P>
             <Button kind="quiet" title="Share or save a copy" onPress={() => Share.share({ title: a.title, message: a.document })} />

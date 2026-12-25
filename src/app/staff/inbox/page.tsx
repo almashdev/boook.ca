@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Badge, Card, Empty, Head, when } from '@/features/portal/ui';
 import { door, requireStaff } from '@/server/session';
 
@@ -7,7 +6,6 @@ type Row = { id: string; status: string; name: string; email: string | null; pag
 // Chats from the site and messages from guests about their stays. Waiting ones first; the page updates by itself.
 export default async function Inbox() {
   const staff = await requireStaff('/staff/inbox');
-  if (!['admin', 'guest_support', 'sales', 'operations'].includes(staff.role)) redirect('/staff');
   const rows = await door<Row[]>(staff, 'staff_read', 'inbox', {});
   return (<>
     <Head title="Inbox" lead="The site chat and guests' messages about their stays. Answer waiting ones first: visitors watch the chat box for a few minutes." />

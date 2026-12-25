@@ -57,7 +57,7 @@ not been written.
 | `INDEXNOW_KEY`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | IndexNow, Search Console sync |
 | `APP_APPLE_TEAM_ID`, `APP_ANDROID_CERT_SHA256`, `FCM_SERVICE_ACCOUNT` | Universal links and phone alerts for the store apps |
 
-Never set in production: `PAYMENTS_PROVIDER=fake`, `LOCAL_FILES_DIR`.
+Never set in production: `PAYMENTS_PROVIDER=fake`. `LOCAL_FILES_DIR` is `/data/files` on the server (the Almash compose file sets it): uploads stay there across releases.
 
 ## Checks
 

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { useRoute } from '@react-navigation/native';
 import { FlowsBookList } from '../screens/Flows/FlowsBookList';
 import { FlowsBookDetail } from '../screens/Flows/FlowsBookDetail';
+import { FlowsSaved } from '../screens/Flows/FlowsSaved';
 import { FlowsMyRequest } from '../screens/Flows/FlowsMyRequest';
 import { FlowsOffer } from '../screens/Flows/FlowsOffer';
 import { FlowsPayCard } from '../screens/Flows/FlowsPayCard';
@@ -27,15 +28,16 @@ const listing = (base: string) => function ListingRouted() { const { params } = 
 const unsub = withParams<{ e?: string; t?: string; done?: string }>(FlowsUnsubscribe);
 
 export const FLOW_SCREENS: Array<{ name: string; title: string; component: ComponentType }> = [
-  { name: 'FlowsBook', title: 'Book', component: FlowsBookList },
+  { name: 'FlowsBook', title: 'Book', component: withParams<{ from?: string; to?: string; guests?: string; city?: string }>(FlowsBookList) },
   { name: 'FlowsPlace', title: '', component: withParams<{ slug: string }>(FlowsBookDetail as ComponentType<{ slug: string }>) },
+  { name: 'FlowsSaved', title: 'Saved places', component: withParams<{ s?: string }>(FlowsSaved) },
   { name: 'FlowsRequest', title: 'My stay request', component: withParams<{ token: string }>(FlowsMyRequest) },
   { name: 'FlowsOffer', title: 'Your BOOOK offer', component: withParams<{ token: string; paid?: string; pay?: string }>(FlowsOffer) },
   { name: 'FlowsPayCard', title: 'Pay by card', component: withParams<{ id: string; offer?: string; back?: string }>(FlowsPayCard) },
   { name: 'FlowsPayTest', title: 'Test payment', component: withParams<{ id: string; offer?: string; back?: string }>(FlowsPayTest) },
   { name: 'FlowsUnsubscribe', title: 'Unsubscribe', component: unsub },
   { name: 'FlowsUnsubscribeLink', title: 'Unsubscribe', component: unsub },
-  { name: 'FlowsContact', title: 'Contact BOOOK', component: FlowsContact },
+  { name: 'FlowsContact', title: 'Contact BOOOK', component: withParams<{ role?: string; city?: string; message?: string }>(FlowsContact) },
   { name: 'FlowsList', title: 'List your property', component: FlowsList },
   { name: 'FlowsCareers', title: 'Careers', component: FlowsCareers },
   { name: 'FlowsManageHub', title: 'Guides', component: manage },

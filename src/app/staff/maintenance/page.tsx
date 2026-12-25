@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Badge, btn, btn2, Card, Empty, Flash, Head, input } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { maintAdd, maintDone, maintUpdate } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
+import { day } from '@/lib/dates';
 
 type Row = { id: string; listing_id: string; listing: string; title: string; detail: string | null; kind: string; priority: string; status: string; due_on: string | null; every_days: number | null; issue_id: string | null;
   turnover_id: string | null; cost_cents: number | null; done_at: string | null; done_note: string | null; by: string | null; done_by: string | null; overdue: boolean };
@@ -12,7 +12,6 @@ type Data = { rows: Row[]; listings: Array<{ id: string; title: string; owned: b
 // owner when the place has one; a regular check comes back by itself.
 export default async function Maintenance({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; id?: string; listing?: string }> }) {
   const staff = await requireStaff('/staff/maintenance');
-  if (!['admin', 'operations', 'guest_support'].includes(staff.role)) redirect('/staff');
   const sp = await searchParams;
   const d = await door<Data>(staff, 'staff_read', 'maintenance', { listing_id: sp.listing && /^[0-9a-f-]{36}$/.test(sp.listing) ? sp.listing : '' });
   const ops = staff.role === 'operations' || staff.role === 'admin';
@@ -35,11 +34,11 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
     <Card title={`To do (${open.length})`}>{open.length === 0 ? <Empty>Nothing waiting.</Empty> : <ul className="divide-y divide-[var(--line)]">{open.map((r) => (
       <li key={r.id} id={r.id} className={`py-3 ${sp.id === r.id ? 'bg-[var(--grey-50)]' : ''}`}>
         <p className="text-sm"><strong>{r.title}</strong>, {r.listing} {r.priority === 'urgent' && <Badge tone="warn">urgent</Badge>} {r.overdue && <Badge tone="warn">overdue</Badge>} <Badge>{r.status}</Badge></p>
-        <p className="text-xs text-[var(--text-2)]">{r.kind === 'check' ? `Regular check${r.every_days ? `, every ${r.every_days} days` : ''}` : 'Repair'}{r.due_on ? `, due ${r.due_on}` : ''}{r.by ? `, added by ${r.by}` : ''}
+        <p className="text-xs text-[var(--text-2)]">{r.kind === 'check' ? `Regular check${r.every_days ? `, every ${r.every_days} days` : ''}` : 'Repair'}{r.due_on ? `, due ${day(r.due_on)}` : ''}{r.by ? `, added by ${r.by}` : ''}
           {r.issue_id && <> , from a <Link href={`/staff/issues/${r.issue_id}`} className="underline">guest&apos;s report</Link></>}{r.turnover_id && <> , from a <Link href={`/staff/turnovers/${r.turnover_id}`} className="underline">turnover</Link></>}</p>
         {r.detail && <p className="text-sm mt-1">{r.detail}</p>}
         {ops && <div className="grid md:grid-cols-2 gap-3 mt-2">
-          <form action={maintUpdate} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+          <form action={maintUpdate} className="flex flex-wrap gap-2 items-end content-start"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
             <label className="text-sm">Date<input name="due_on" type="date" defaultValue={r.due_on ?? ''} className={input} /></label>
             <button name="status" value="scheduled" className={btn2}>Booked for this date</button><button name="status" value="cancelled" className={btn2}>Not needed</button></form>
           <form action={maintDone} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />

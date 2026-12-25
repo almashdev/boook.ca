@@ -6,7 +6,8 @@ import { callback } from './logic';
 
 // Staff sign-in (docs/apps/staff-signin.md). The hub sign-in and the second step happen on the site, in the phone's
 // browser, exactly as on a computer. The site then opens this app with a one-time code; the app trades it, with a
-// verifier that never left this phone, for a staff session kept in the Keychain.
+// verifier that never left this phone, for a staff session kept in the Keychain. On Android the hand-off address is not
+// one the app opens itself (nav/android-links.ts), so it stays in the browser until the code comes back.
 export function StaffSignIn({ onDone, onBack, again = false }: { onDone: () => void; onBack?: () => void; again?: boolean }) {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const flow = useRef<{ verifier: string; state: string } | null>(null);

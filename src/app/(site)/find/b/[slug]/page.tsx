@@ -2,13 +2,15 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { breadcrumbs, type Node } from '@almash/kit/seo';
+import { factLines } from '@almash/kit/supply';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
 import { ClaimForm, DatesForm } from '@/features/supply/forms';
-import { CardGrid, Chips, Crumbs, FindShell } from '@/features/supply/ui';
+import { CardGrid, Crumbs, FindShell, OfferTags } from '@/features/supply/ui';
 import { CREDIT, descriptionOf, KINDS, offerWord, placeText, priceText, REGIONS, styleWord, titleOf, type PublicKind } from '@/features/supply/words';
 import { SITE } from '@/lib/site-seo';
 import { businessPage, findList } from '@/server/supply';
+import { torontoToday } from '@/lib/toronto-day';
 
 // One local business: what it rents, a price it states itself, its own website, and a form that asks it for dates. The street
 // and email are never shown; the public phone only when it has no website and we cannot reach it ourselves. Until the business claims the page, the page says so.
@@ -25,13 +27,14 @@ export default async function BusinessPage({ params }: Props) {
   const near = b.lat === null || b.lng === null ? [] : (await findList({ kind: first, lat: Number(b.lat), lng: Number(b.lng), size: 7 }).catch(() => null))?.items.filter((c) => c.slug !== b.slug).slice(0, 6) ?? [];
   const trail: Array<[string, string?]> = [['Home', '/'], ['Local businesses', '/find'], [words.plural, `/find/${words.path}`], [REGIONS[b.region] ?? b.region, `/find/${words.path}/${region}`], ...(b.town && b.town_slug ? [[b.town, `/find/${words.path}/${region}/${b.town_slug}`] as [string, string]] : []), [b.name]];
   const node: Node = { '@type': first === 'stay' ? 'LodgingBusiness' : 'LocalBusiness', name: b.name, url: `${SITE.origin}/find/b/${b.slug}`, address: { '@type': 'PostalAddress', ...(b.town ? { addressLocality: b.town } : {}), addressRegion: b.region, addressCountry: 'CA' }, ...(b.website ? { sameAs: [b.website] } : {}) };
-  const taken = b.items.filter((i) => i.single && i.taken.length), today = new Date().toISOString().slice(0, 10);
+  const taken = b.items.filter((i) => i.single && i.taken.length), today = torontoToday(), facts = factLines(b.facts);
   return (<FindShell>
     <JsonLd nodes={[breadcrumbs(SITE, trail.map(([n, h]) => (h ? [n, h] : [n]) as [string, string]), `/find/b/${b.slug}`), node]} />
     <Crumbs trail={trail} />
     <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-2 [overflow-wrap:anywhere]">{b.name}</h1>
     <p className="text-lg text-gray-700 mb-6">{styleWord(b.style)} in {place}</p>
-    {b.offers.length > 0 && <div className="mb-6"><Chips keys={b.offers} /></div>}
+    {b.offers.length > 0 && <div className="mb-6"><OfferTags keys={b.offers} /></div>}
+    {facts.length > 0 && <dl aria-label="Good to know" className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 mb-8 max-w-4xl">{facts.map(([k, v]) => <div key={k}><dt className="text-sm text-gray-600">{k}</dt><dd className="text-[#0A0A0A] [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>}
     {b.about && <p className="text-gray-700 whitespace-pre-line mb-8 max-w-3xl">{b.about}</p>}
     <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr] mb-12">
       <section aria-label="What they offer" className="grid gap-6 content-start">{b.items.map((i) => (

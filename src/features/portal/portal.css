@@ -1,0 +1,105 @@
+/* The staff portal's frame: one header row and a menu sheet on a phone, a row of groups with drop-downs on a computer.
+   Built on <details>, so it opens without JavaScript; PortalNav.tsx adds Escape, tap outside and close on navigation. */
+.pn { position: relative; z-index: 40; background: var(--black); color: var(--white); }
+.pn summary { list-style: none; cursor: pointer; }
+.pn summary::-webkit-details-marker { display: none; }
+.pn :is(a, button, summary, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pn__row { display: flex; align-items: center; gap: .25rem; min-height: 56px; }
+.pn__brand { display: inline-flex; align-items: center; min-height: 44px; margin-right: auto; font-weight: 700; letter-spacing: .3em; white-space: nowrap; }
+.pn__role { margin-left: .35rem; font-weight: 400; font-size: .875rem; letter-spacing: 0; color: rgb(255 255 255 / .7); }
+.pn__tool { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-width: 44px; min-height: 44px; padding: 0 .6rem; font-size: .875rem; color: rgb(255 255 255 / .85); white-space: nowrap; }
+.pn__tool svg { width: 20px; height: 20px; flex: none; }
+.pn .gm-btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+@media (hover: hover) { .pn__tool:hover, .pn__group > summary:hover, .pn__single:hover { color: var(--white); } .pn__link:hover { background: rgb(255 255 255 / .1); } }
+.pn__find input { width: 100%; min-height: 44px; padding: 0 .75rem; color: var(--white); background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .3); }
+.pn__find input::placeholder { color: rgb(255 255 255 / .7); opacity: 1; }
+.pn__link { display: flex; align-items: center; min-height: 44px; padding: 0 .75rem; font-size: .9375rem; color: rgb(255 255 255 / .85); border-left: 2px solid transparent; width: 100%; text-align: left; }
+.pn__link[aria-current] { color: var(--white); font-weight: 600; border-left-color: var(--accent); background: rgb(255 255 255 / .08); }
+.pn__h { padding: 0 .75rem; font-size: .75rem; font-weight: 600; color: var(--accent); }
+
+/* the row of groups */
+.pn__groups { display: flex; gap: .25rem; }
+.pn__group, .pn__you { position: relative; }
+.pn__group > summary, .pn__single { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .85rem; font-size: .9375rem; font-weight: 500; color: rgb(255 255 255 / .75); border-bottom: 2px solid transparent; }
+.pn__group > summary svg, .pn__you > summary svg { width: 14px; height: 14px; transition: rotate 150ms ease-in-out; }
+:is(.pn__group, .pn__you)[open] > summary svg { rotate: 180deg; }
+.pn__group.is-on > summary, .pn__single[aria-current] { color: var(--white); border-bottom-color: var(--accent); }
+.pn__drop { position: absolute; top: 100%; left: 0; z-index: 41; min-width: 13.5rem; padding: .35rem 0; background: var(--black); border: 1px solid rgb(255 255 255 / .2); box-shadow: 0 12px 32px rgb(0 0 0 / .3); transform-origin: top left; }
+.pn__you .pn__drop { left: auto; right: 0; transform-origin: top right; }
+
+/* the phone's sheet and its bar of four pages */
+.pn__sheet { position: fixed; inset: calc(56px + env(safe-area-inset-top, 0px)) 0 0 0; z-index: 41; overflow-y: auto; overscroll-behavior: contain; background: var(--black);
+  padding: .5rem max(1rem, env(safe-area-inset-right, 0px)) calc(2rem + env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px)); }
+.pn__cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0 .5rem; }
+.pn__bar { position: fixed; inset: auto 0 0 0; z-index: 39; display: flex; background: var(--black); color: var(--white); padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 1px solid rgb(255 255 255 / .15); }
+.pn__bar a { flex: 1 1 0; min-width: 0; min-height: 56px; display: grid; place-content: center; justify-items: center; gap: 2px; font-size: .75rem; color: rgb(255 255 255 / .75); border-top: 2px solid transparent; }
+.pn__bar a[aria-current] { color: var(--white); font-weight: 600; border-top-color: var(--accent); }
+.pn__bar a:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.pn__bar svg { width: 20px; height: 20px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pn__drop, .pn__sheet { animation: pn-in 150ms ease-in-out; }
+  @keyframes pn-in { from { opacity: 0; translate: 0 -6px; } }
+}
+@media (max-width: 63.99rem) {
+  .pn { position: sticky; top: 0; padding-top: env(safe-area-inset-top, 0px); }
+  .pn__wide { display: none !important; }
+  /* 320 px holds the name, four icons and the menu: the role goes under the name, the sound switch into the menu */
+  .pn__brand { display: block; min-height: 0; line-height: 1.15; padding-block: .3rem; }
+  .pn__role { display: block; margin-left: 0; font-size: .75rem; }
+  /* the header keeps its icons; their words stay for screen readers */
+  .pn__tool--icon { width: 44px; padding: 0; }
+  .pn__tool--icon span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html:has(.pn__menu[open]) { overflow: hidden; }
+  .pn__row > :not(.pn__brand) { flex: none; }
+  .portal-main { padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
+  .portal [data-ak-card] { bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px)) !important; }
+  .portal { --portal-bar: calc(56px + env(safe-area-inset-bottom, 0px)); }
+}
+/* a phone's width holds the name and five buttons, so the role word goes (screen readers keep it); the narrowest also drops Search, which tops the menu */
+@media (max-width: 28.99rem) { .pn__role { display: none; } }
+@media (max-width: 22.4rem) { .pn__row > .pn__narrow[href] { display: none; } }
+@media (min-width: 64rem) { .pn__narrow { display: none !important; } }
+@media print { .pn, .pn__bar { display: none; } }
+
+.portal-main input[type=file] { max-width: 100%; min-width: 0; }
+.portal-main summary:not(.ak-summary) { min-height: 2.5rem; padding-block: .5rem; }
+/* The kit's learn pages: links and quiet buttons in the brand's readable gold, and their tables slide inside their card. */
+.portal-main .lr a:not(.lr-btn), .portal-main .lr-ghost, .portal-main .lr-tabs a { color: var(--accent-text); }
+.portal-main .rw__table :is(th, td) { overflow-wrap: break-word; min-width: 6.5rem; }
+
+/* Tables: a row is a line on a computer and a labelled card on a phone (the labels come from the column heads, see Table in ui.tsx). */
+.pt { width: 100%; font-size: .875rem; }
+.pt td { padding: .75rem; vertical-align: top; overflow-wrap: break-word; }
+.pt__v { display: block; }
+@media (max-width: 47.99rem) {
+  .portal-main .pt :is(td, th) { overflow-wrap: break-word; }
+  .pt, .pt tbody { display: block; }
+  .pt thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pt tr { display: block; padding: .6rem .75rem; border-bottom: 1px solid var(--line); }
+  .pt tr:last-child { border-bottom: 0; }
+  .pt td { display: grid; grid-template-columns: minmax(6rem, 32%) minmax(0, 1fr); gap: .75rem; align-items: baseline; padding: .28rem 0; white-space: normal; }
+  .pt td::before { content: attr(data-label); color: var(--text-2); font-size: .8125rem; }
+  .pt td[data-empty] { display: none; }
+  .pt td[colspan], .pt td:not([data-label]) { display: block; }
+  .pt td:first-child { font-size: 1rem; }
+}
+
+/* a switch's button keeps its two words on one line beside a long sentence, and the sound switch looks like the other tools */
+.portal-main form > :is(span, p) + button { flex: none; white-space: nowrap; }
+.pn .fx-mute.pn__tool { inline-size: auto; block-size: auto; border: 0; border-radius: 0; opacity: 1; }
+@media (max-width: 47.99rem) { .portal-main .rw__table { min-width: 34rem; } .portal-main .rw { max-height: none; height: auto; } }
+/* the kit draws the dialog's own buttons with the header button's class: inside the dialog they are plain outlined buttons with their words */
+.akbr-dialog .pn__tool { width: auto; min-width: 0; padding: 0 .9rem; border: 1px solid var(--black); background: var(--bg); color: var(--black); font-weight: 500; }
+.akbr-dialog .pn__tool:hover { color: var(--black); }
+.akbr-dialog { margin: auto; --akbr-surface: var(--bg); --akbr-radius: 0; }
+.akbr-dialog .akbr-field { gap: .35rem; align-content: start; }
+.portal-main .lr-row > form { flex: none; }
+.portal-main .lr-row .lr-btn { white-space: nowrap; }
+/* "Speak instead of typing" sits inside the foot of the text box, where room is kept for it: under the box it covered the Send button. */
+.pn textarea:not([data-voice='off'], [data-voice='own'], dialog *) { padding-bottom: 46px; }
+[data-voice-button] { transform: translateY(calc(-100% - 10px)); padding-left: 6px; }
+[data-voice-button] .br-mic { min-height: 34px; padding: .25rem .6rem; font-size: .8rem; }
+/* A label in a list of facts keeps its words together: the value beside it wraps instead. */
+.pn dl > .flex > dt:not(:only-child) { flex: 0 0 auto; max-width: 55%; }
+/* A stay number (BK-10001) never breaks at its hyphen. */
+.pn td a[href^="/staff/requests/"] { white-space: nowrap; }

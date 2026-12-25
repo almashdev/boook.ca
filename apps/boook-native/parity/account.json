@@ -4,6 +4,7 @@
   "/account/profile": "AccountProfile",
   "/account/rewards": "AccountRewards",
   "/account/stays/[number]": "AccountStay",
+  "/account/stays/[number]/guide": "AccountStay",
   "/account/updates": "AccountUpdates",
   "/investor": "InvestorHome",
   "/investor/documents": "InvestorDocuments",
@@ -13,13 +14,16 @@
   "/owner/documents": "OwnerDocuments",
   "/owner/not-yet": "OwnerNotYet",
   "/owner/payouts": "OwnerPayouts",
+  "/owner/performance": "OwnerHome",
   "/owner/profile": "OwnerProfile",
   "/owner/properties/[id]": "OwnerProperty",
+  "/owner/properties/[id]/guide": "OwnerProperty",
   "/owner/properties/[id]/sign": "OwnerPropertySign",
   "/owner/properties/new": "OwnerPropertyNew",
   "/owner/statements": "OwnerStatements",
   "/owner/statements/[id]": "OwnerStatement",
   "/owner/stays": "OwnerStays",
   "/owner/updates": "OwnerUpdates",
-  "/partners/portal/[id]/[key]": "PartnerPortal"
+  "/partners/portal/[id]/[key]": "PartnerPortal",
+  "/account/house/[id]": "AccountHome"
 }

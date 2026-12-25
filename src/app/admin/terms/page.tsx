@@ -14,7 +14,7 @@ export default async function TermsPage({ searchParams }: { searchParams: Promis
     <Card title="Publish an update">
       <form action={termsPublish} className="grid md:grid-cols-2 gap-3"><input type="hidden" name="back" value="/admin/terms" />
         <label className="text-sm">For<select name="audience" className={input} defaultValue="all">{[['all', 'Everyone'], ['guest', 'Guests'], ['owner', 'Property owners'], ['partner', 'Partners'], ['staff', 'Staff']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-        <label className="text-sm">The page with the full text<input name="url" defaultValue="/terms" pattern="^/[a-z0-9/_-]*$" className={input} /></label>
+        <label className="text-sm">The page with the full text<input name="url" defaultValue="/terms" pattern="/[a-z0-9/_\-]*" className={input} /></label>
         <label className="text-sm md:col-span-2">Title<input name="title" required minLength={5} maxLength={120} className={input} /></label>
         <label className="text-sm md:col-span-2">What changed, in plain words<textarea name="summary" required minLength={20} maxLength={1000} rows={4} className={input} /></label>
         <div><button className={btn}>Publish</button></div></form></Card>

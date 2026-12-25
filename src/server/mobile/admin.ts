@@ -1,5 +1,5 @@
 import 'server-only';
-import { open, seal, newSession } from '@almash/kit/sso';
+import { seal, newSession } from '@almash/kit/sso';
 import { addressKey } from '@almash/kit/security';
 import { signFileUrl } from '@almash/kit/storage';
 import { adminRead, validLink, adminSaveInvestor, adminSendLink, adminSaveDocument, adminArchive } from '@almash/kit/investor';
@@ -13,13 +13,12 @@ import { investorDeps } from '../investor';
 import { cacheStats } from '../page-cache';
 import { door, type Staff } from '../session';
 import { env, origin, rateIp } from '../env';
-import { staffFrom } from './staff/auth';
+import { BG_MINUTES, breakGlassFrom, staffFrom } from './staff/auth';
 import { breakGlassSignIn, hubReachable } from '../break-glass';
 import type { Handler } from './kit';
 import { makeAdminHandlers, type AdminDeps } from './admin/core';
 import { gscNativeStart } from './admin/gsc-server';
 
-const BG_MINUTES = 30;
 /**
  * The staff session behind a bearer token, checked exactly as the site's currentStaff checks its cookie: the signed
  * value is opened with SESSION_SECRET (so it carries its role, its second step and its expiry) and the database is asked
@@ -31,15 +30,7 @@ export async function requireMobileAdmin(req: Request): Promise<Staff | null> {
   // The normal app sign-in: the staff slice's bearer session, with the hub re-check, grace and step-up rules.
   const app = await staffFrom(req).catch(() => null);
   if (app) return app;
-  // Break-glass only: a short sealed token (30 minutes at most) that this file's own sign-in route minted.
-  const secret = env('SESSION_SECRET');
-  const m = /^Bearer ([A-Za-z0-9._~+/=-]{20,4096})$/.exec(req.headers.get('authorization') ?? '');
-  if (!secret || !m) return null;
-  const sess = await open(m[1], secret).catch(() => null);
-  if (!sess || sess.exp - Math.floor(Date.now() / 1000) > BG_MINUTES * 60) return null;
-  const live = await rpc<boolean>('session_ok', { p_sid: sess.sid, p_staff: sess.staff_id }).catch(() => false);
-  if (!live) return null;
-  return { id: sess.staff_id, role: sess.role as Staff['role'], aal: sess.aal === 'aal2' ? 'aal2' : 'aal1', sid: sess.sid, session: sess };
+  return breakGlassFrom(req);
 }
 
 const deps: AdminDeps = {

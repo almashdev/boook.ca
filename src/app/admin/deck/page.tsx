@@ -3,6 +3,7 @@ import type { DeckUpdate } from '@almash/kit/learn';
 import { DeckView } from '@almash/kit/learn/ui';
 import { requireAdmin } from '@/server/session';
 import { LEARN } from '@/features/learn/server';
+import { day } from '@/lib/dates';
 import { deck } from '@/content/deck';
 import updates from '@/content/deck-updates.json';
 
@@ -10,5 +11,5 @@ import updates from '@/content/deck-updates.json';
 export const metadata = { title: 'Investor deck', robots: { index: false, follow: false } };
 export default async function DeckPage() {
   await requireAdmin(LEARN.deck);
-  return <DeckView deck={deck} updates={updates as DeckUpdate[]} />;
+  return <DeckView deck={{ ...deck, asOf: deck.asOf && day(deck.asOf) }} updates={updates as DeckUpdate[]} />;
 }

@@ -43,6 +43,7 @@ export function PageScreen({ path, go }: { path: string; go: (href: string) => v
       ) : null}
       {doc && doc.blocks.length === 0 ? <Empty title={doc.title || 'Nothing here yet'} body="This page has no content to show yet." /> : null}
       {doc ? <PageBlocks blocks={doc.blocks} go={go} /> : null}
+      {doc && doc.blocks.length > 0 && doc.blocks.every((b) => b.type === 'hero' || b.type === 'breadcrumb') ? <Empty title="Nothing here yet" body="New ones show here as soon as they are out." /> : null}
     </ScrollView>
     {doc?.sticky ? <StickyCta cta={doc.sticky} shown={away} go={go} /> : null}
     </View>

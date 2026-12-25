@@ -153,14 +153,13 @@
 
 /* Phone net (ported from the reference platform's Release 46). At 375 and 320 px: every dialog and panel (the prize
    game, the enquiry box) stays inside the screen and its safe area, a long word, number or link wraps instead of running
-   past the sides, and the portal menu wraps with each label inside its own button. */
+   past the sides. The portal's menu and tables have their own rules in features/portal/portal.css. */
 dialog, [role="dialog"], .bkg { max-width: calc(100vw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
 @media (max-width: 47.99rem) {
   dialog, [role="dialog"], .bkg { overflow-wrap: anywhere; }
   :is(dialog, [role="dialog"], .bkg) :is(h1, h2, h3, p, li, label, legend, dd, dt) { min-width: 0; }
-  .portal-nav a { flex: 1 0 auto; overflow-wrap: anywhere; }
-  .portal-nav, .portal-main { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
-  .portal-main :is(td, th, dd, p, li) { overflow-wrap: anywhere; }
+  .portal-main { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+  .portal-main :is(td, th, dd, p, li) { overflow-wrap: break-word; }
 }
 
 /* Loading skeletons (features/site/Skeleton.tsx): a soft shimmer, still under reduced motion. */
@@ -193,6 +192,19 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
 
 /* REQ-081: the SEO data board takes the brand's readable gold */
 .vz, .vz-faq { --vz-accent: var(--accent-text); --font-display: var(--font-sans); --font-text: var(--font-sans); }
+/* Kit pages that write links and buttons in the accent: gold on sand is too pale to read. */
+.lr { --accent: var(--accent-text); --accent-fg: #ffffff; }
+/* A phone's file button is wider than the box around it: it never pushes the page sideways. */
+label:has(> input[type='file']), input[type='file'] { min-width: 0; max-width: 100%; }
+input[type='file']::file-selector-button { margin-right: .75rem; padding: .5rem 1rem; border: 1px solid var(--black, #0A0A0A); background: #fff; color: #0A0A0A; font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; }
+/* Guide me beside worded buttons (the guest's account): one line, with its words on a phone too. */
+.gm-anchor > .gm-btn.px-4 { display: inline-flex; align-items: center; gap: .4rem; }
+.gm-anchor > .gm-btn.px-4 .gm-lbl { position: static; width: auto; height: auto; clip: auto; clip-path: none; }
+
+/* a figure never breaks in the middle: on a phone it goes under its icon and shrinks to the tile */
+:root .vz-stat .vz-stat__v b { overflow-wrap: normal; white-space: nowrap; }
+:root .vz-stat[data-text] .vz-stat__v b { white-space: normal; }
+@media (max-width: 39.99rem) { :root .vz-stat { grid-template-areas: "ico ." "v v" "l l" "m m"; } :root .vz-stat .vz-stat__v b { font-size: clamp(1.0625rem, 5.6vw, 1.375rem); } }
 
 /* REQ-081: a long word or web address in SEO text wraps, never runs off the screen */
 .seo-body { overflow-wrap: anywhere; }
@@ -205,6 +217,82 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
   --akal-ink: #0A0A0A; --akal-line: #E5E5E5; --akal-muted: #5C5C5C; --akal-surface: #FFFFFF; --akal-accent: #7A5F14; --akal-urgent: #B91C1C; --akal-radius: 0;
   --akld-ink: #0A0A0A; --akld-line: #E5E5E5; --akld-muted: #5C5C5C; --akld-surface: #FFFFFF; --akld-accent: #7A5F14; --akld-second: #1D4ED8; --akld-third: #15803D; --akld-radius: 0;
 }
+
+/* The public header's menu and search button, and the home hero (navbar.tsx, HeroSection.tsx). */
+.bk-menu { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; width: 100vw; max-width: none !important; height: 100dvh; max-height: none; flex-direction: column; }
+.bk-menu[open] { display: flex; }
+.bk-search .aksr-btn { min-height: 44px; min-width: 44px; justify-content: center; background: transparent; color: #fff; border-color: rgb(255 255 255 / 0.3); }
+@media (max-width: 63.99rem) { .bk-search .aksr-btn { border-color: transparent; } .bk-search :is(.aksr-btn__label, .aksr-btn__kbd) { display: none; } }
+.bk-hero { height: 160dvh; background: #0A0A0A; }
+.bk-hero__pin { position: sticky; top: 0; height: 100dvh; min-height: 34rem; overflow: hidden; padding: 4.5rem 1.25rem 7rem; display: flex; flex-direction: column; justify-content: center; gap: clamp(0.5rem, 3dvh, 2rem); }
+.bk-hero__words { --slot: clamp(3.25rem, 9vw, 7.5rem); position: relative; color: #fff; font-weight: 700; line-height: 1; font-size: clamp(2.25rem, 6vw, 5.5rem); }
+.bk-hero__line { display: flex; flex-direction: column; gap: 0.25rem; transition: opacity 250ms ease; }
+.bk-hero__reel { display: block; height: calc(var(--slot) * 3); overflow: hidden; font-size: 1.25em; }
+.bk-hero__track { display: block; transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (max-width: 47.99rem) { .bk-hero__reel { height: calc(var(--slot) * 2); } .bk-hero__track { margin-top: calc(var(--slot) * -1); } }
+.bk-hero__track > span { display: flex; align-items: center; height: var(--slot); opacity: 0; transition: opacity 250ms ease; }
+.bk-hero__track > [data-near="0"] { opacity: 1; }
+.bk-hero__track > [data-near="1"] { opacity: 0.28; }
+.bk-hero__name { position: absolute; inset: 0; display: grid; grid-auto-flow: column; place-content: center; align-items: center; font-size: clamp(4.5rem, 12vw, 10rem); opacity: 0; transform: scale(0.94); transition: opacity 280ms ease, transform 280ms ease; }
+.bk-hero__words[data-done] .bk-hero__line { opacity: 0; }
+.bk-hero__words[data-done] .bk-hero__name { opacity: 1; transform: none; }
+.bk-hero__search { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; width: 100%; max-width: 62rem; margin: 0 auto; padding: 0.875rem; background: rgb(10 10 10 / 0.72); border: 1px solid rgb(255 255 255 / 0.18); }
+.bk-hero__go { grid-column: 1 / -1; }
+@media (min-width: 48rem) {
+  .bk-hero__line { flex-direction: row; align-items: center; justify-content: center; gap: 0.35em; }
+  .bk-hero__reel { font-size: 1em; min-width: 3.2em; }
+  .bk-hero__search { grid-template-columns: 1.3fr 0.7fr 1fr 1fr auto; align-items: end; padding: 1.25rem; }
+  .bk-hero__go { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .bk-hero { height: auto; } .bk-hero__track, .bk-hero__name, .bk-hero__line, .bk-hero__track > span { transition: none; } }
+html[data-motion="reduced"] .bk-hero { height: auto; }
+
+/* A place's page: the photo strip, and the bar with the price that stays at the foot of a phone (RequestForm.tsx). The bar
+   gives way to the cookie bar and to an open dialog; the corner buttons sit above it. */
+.bk-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.bk-strip::-webkit-scrollbar { display: none; }
+.bk-strip > * { scroll-snap-align: center; scroll-snap-stop: always; }
+.bk-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 1rem calc(0.625rem + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid #0A0A0A; }
+.bk-bar[data-away] { visibility: hidden; transform: translateY(100%); transition: transform 200ms ease, visibility 0s 200ms; }
+.bk-bar { transition: transform 200ms ease; }
+@media (min-width: 64rem) { .bk-bar { display: none; } }
+body:has(.ckbar) .bk-bar { display: none; }
+@media (max-width: 63.99rem) { body:has(.bk-bar:not([data-away])):not(:has(.ckbar)) [data-ak-float] { bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px) + var(--ak-slot) * var(--ak-step, 4rem)) !important; } }
+@media (max-width: 63.99rem) { body:has(.bk-bar:not([data-away])) .ckbar-chip { bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .bk-bar, .bk-bar[data-away] { transition: none; } }
+
+/* The header search takes readable greys (our --muted is a background colour) and the whole width of a phone. */
+.aksr { --muted: #5C5C5C; --line: #D4D4D4; --surface: #FFFFFF; --soft: #F5F3F0; --brand: #7A5F14; }
+.aksr__panel { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 47.99rem) {
+  .aksr { width: 100vw; max-width: none; }
+  .bk-hero .bk-sky__moon { top: 4.75rem; right: 1.5rem; }
+  /* the corner buttons wait while the cookie bar has the foot of a phone */
+  body:has(.ckbar) [data-ak-float] { visibility: hidden; }
+}
+
+/* Kit parts that need a hand (kit files are never edited). Two line chips keep air above and below, and the "All" row
+   does not touch the last chip; a guide's step number sits beside its words, and a list in a guide keeps its bullets. */
+:root .vz-chips a { padding-block: 0.5rem; }
+:root .vz-chips + .vz-more { margin-top: 1rem; }
+:root .gd .gd-ol { list-style: none; margin-left: 0; }
+:root .gd .gd-ol > li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.6rem; margin-bottom: 0.6rem; }
+:root .gd .gd-n { width: 1.5rem; min-width: 1.5rem; height: 1.5rem; margin-right: 0; align-self: start; }
+:root .gd .gd-pcap { display: flex; gap: 0.6rem; }
+:root .gd .gd-ul, :root .lr-points, :root .lr ul:not([class]) { list-style: disc; padding-left: 0; }
+:root .lr-toc ol, :root .lr-scenes { list-style: decimal; }
+:root .lr-q legend { float: left; width: 100%; padding: 0 0 0.4rem; }
+:root .lr-q legend + * { clear: both; }
+/* a seven figure number fits its tile, and a box to type in is seen on the sand */
+@media (min-width: 40rem) { :root .vz-stats--glance { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); } }
+:root .iv-field :is(input, select) { background: #fff; border-color: #8a8a8a; }
+/* a link or a photo's "Edit" drawn as a button: its word sits in the middle */
+:is(a, summary).btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+/* Kit parts that read --muted as a text colour, or no colour at all: in this brand --muted is the sand of a background, so
+   the words were sand on sand, and the button of a CarmaCars car was white on white. */
+:root { --fs-accent: #0A0A0A; --fs-radius: 0; --akbr-muted: #5C5C5C; }
+.aksr, .akch, .akch-note, .akch-empty, .akch-reason, .akch-list small, .aksr__sub, .aksr__foot { --muted: #5C5C5C; }
+
 /* the Agents page (REQ-050, kit agents/agents.css) in BOOOK's colours, square corners */
 .akag { --akag-ink: var(--text); --akag-muted: var(--text-2); --akag-surface: var(--bg); --akag-line: var(--line); --akag-radius: 0; --akag-accent: var(--black); --akag-on-accent: var(--white); --akag-bad: #B91C1C; }
 .portal-main .akag :is(button, input:not([type=hidden]), select, textarea), .akag-note { border-radius: 0; }

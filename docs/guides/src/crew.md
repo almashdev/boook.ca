@@ -8,9 +8,26 @@ sort: 3
 > kind: start
 > blurb: Your jobs on your phone.
 
-1. Sign in through the Almash hub. You see **Turnovers**, **Check-ins**, **Alerts**, **My pay**, **Agents**, **Guide** and **Academy**.
+1. Sign in through the Almash hub. Your menu has **Turnovers**, **Crew plan**, **Supplies**, **Check-ins**, **My day**, **Alerts**, and under **You** also **My pay**, **Agents**, **Guide** and **Academy**.
 2. When a job is given to you, you get an email with the place and the time.
 3. Open **Turnovers**: each job shows the place, when it must be ready, the checklist, the photos and the crew.
+
+4. On a phone, **Turnovers**, **Check-ins**, **Alerts** and **My pay** are in the bar at the bottom.
+5. The BOOOK app has the same pages: open **Account**, then **Staff sign-in**. The camera opens right from the job.
+
+## Your week {#crew-plan}
+> blurb: Which places, when, and how long they take.
+
+1. **Crew plan** shows your turnovers and those nobody has yet, by day, for **7 days** or **14 days**.
+2. Each one shows when the guests leave, when it must be ready and about how long it takes.
+3. **Next guests the same day** means new guests arrive that day: do that place first.
+
+## Count the supplies {#supplies}
+> blurb: So nothing runs out.
+
+1. Open **Supplies** and find the place, or the store room.
+2. Count what is left, type the number and press **Save the count** (in the app, press **Count**).
+3. When an item is low, Operations get a To do to reorder it. You do not have to tell anyone.
 
 ## Do a turnover {#turnover}
 > blurb: Start, tick, photograph, finish.
@@ -39,6 +56,11 @@ sort: 3
 2. Pick how urgent it is: urgent when the next guests cannot use it.
 3. Press **Send to Operations**. They book the repair and the owner is told.
 
+## Your pay {#pay}
+> blurb: Your week, your tips and your pay statements.
+
+1. **My pay** shows your week and your pay statements. Only you and Finance see your money.
+2. Tips from guests are added to your next pay.
 ## The Crew agent {#agents}
 > blurb: It does the desk side: reminders, notes and repairs.
 

@@ -140,6 +140,8 @@ select test.eq('Finance takes what the Admin asked', (select x ->> 'source' from
 select test.ok('Finance has no refund', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'refund', jsonb_build_object('id', pg_temp.i('out'))) like 'That tool is not one of yours%');
 insert into app.todo (id, title, role, source) values (pg_temp.i('todo_payout'), 'Pay out $250.00 CAD by e-Transfer for BK-A4, then mark this done', 'finance', 'payout:' || gen_random_uuid());
 select test.ok('it cannot close a payout To do, which would record the money as sent', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'todo_close', jsonb_build_object('id', pg_temp.i('todo_payout'), 'note', 'Done.')) like 'This To do is about money%');
+update app.todo set source = null, kind = 'payment_unmatched' where id = pg_temp.i('todo_payout');
+select test.ok('nor one about a payment without its stay', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'todo_close', jsonb_build_object('id', pg_temp.i('todo_payout'), 'note', 'Done.')) like 'This To do is about money%');
 select test.eq('it reads the stay', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'read_stay', jsonb_build_object('id', pg_temp.i('out'))), 'done');
 select test.eq('writes the note', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'stay_note', jsonb_build_object('id', pg_temp.i('out'), 'text', 'No damage and no open charge on record.')), 'done');
 select test.eq('and hands the money step to a person', pg_temp.op('finance', 'finish', jsonb_build_object('id', (select x ->> 'id' from n_fin), 'result', 'hand_back', 'summary', 'Release the hold on BK-A4.')) ->> 'status', 'handed_back');

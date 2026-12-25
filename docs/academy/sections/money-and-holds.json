@@ -22,6 +22,9 @@
       "scenes": [
         {
           "caption": "The hold is placed before check-in and never counted as revenue. After the stay, release it, or propose a charge and charge from the hold, or waive it."
+        },
+        {
+          "caption": "No card on the stay, or the card refused the hold: a To do asks Guest support to arrange it with the guest before check-in."
         }
       ]
     },
@@ -153,6 +156,16 @@
       ],
       "answer": 2,
       "explain": "On hold now is shown apart from revenue."
+    },
+    {
+      "prompt": "A To do says no deposit is held on a stay. When do you act?",
+      "options": [
+        "Before check-in",
+        "After check-out",
+        "Never"
+      ],
+      "answer": 0,
+      "explain": "Ask the guest for a card, or have Finance waive the hold."
     }
   ]
 }

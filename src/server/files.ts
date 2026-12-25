@@ -10,8 +10,9 @@ import { env, isProduction } from './env';
 import { plainJpeg } from './photo-edit-image';
 
 // Stored files (turnover photos, guest ID). On the server: the storage service of the slim Supabase set over its S3
-// API (STORAGE_ENDPOINT, STORAGE_BUCKET, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY). Outside production with
-// nothing set, a folder on this machine stands in. In production with nothing set, uploads are off (never a guess).
+// API (STORAGE_ENDPOINT, STORAGE_BUCKET, STORAGE_ACCESS_KEY_ID, STORAGE_SECRET_ACCESS_KEY), else the folder LOCAL_FILES_DIR
+// (the live site: /data/files, a folder of the server that releases keep and the nightly backup takes). With neither, a
+// temporary folder stands in outside production, and in production uploads are off (never a guess).
 // Files are private: they are read back only through /api/files/[id] after the database allows it.
 class DiskStore implements Store {
   constructor(private root: string) {}
@@ -26,7 +27,7 @@ export function fileStore(): Store | null {
   if (store !== undefined) return store;
   const endpoint = env('STORAGE_ENDPOINT'), bucket = env('STORAGE_BUCKET'), accessKeyId = env('STORAGE_ACCESS_KEY_ID'), secretAccessKey = env('STORAGE_SECRET_ACCESS_KEY');
   if (endpoint && bucket && accessKeyId && secretAccessKey) store = s3Store({ endpoint, bucket, accessKeyId, secretAccessKey, region: env('STORAGE_REGION') });
-  else store = isProduction() ? null : new DiskStore(env('LOCAL_FILES_DIR') ?? join(tmpdir(), 'boook-files'));
+  else { const dir = env('LOCAL_FILES_DIR') ?? (isProduction() ? null : join(tmpdir(), 'boook-files')); store = dir ? new DiskStore(dir) : null; }
   return store;
 }
 

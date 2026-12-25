@@ -12,7 +12,6 @@ export function Kpis({ api }: AdminProps) {
   const [week, setWeek] = useState('');
   return (
     <ListPage title="Team KPIs" lead="Each person's week, Monday to Sunday, against their role's targets. Targets are in Settings. Helped counts every piece of work a person logged." searchable load={() => api.kpis(week)} key={week} emptyTitle="Nobody on the team has signed in yet."
-      actions={[{ id: 'before', label: 'The week before' }, { id: 'this', label: 'This week' }]} onAction={(id, d) => setWeek(id === 'this' ? '' : weekBefore(d?.week ?? new Date().toISOString().slice(0, 10)))}
       header={(d) => (<View style={{ gap: space.m }}>
         <View style={{ flexDirection: 'row', gap: space.s }}><View style={{ flex: 1 }}><Button kind="quiet" title="The week before" onPress={() => setWeek(weekBefore(d.week))} /></View>{week ? <View style={{ flex: 1 }}><Button kind="quiet" title="This week" onPress={() => setWeek('')} /></View> : null}</View>
         <P quiet>{`Week of ${d.week}`}</P>

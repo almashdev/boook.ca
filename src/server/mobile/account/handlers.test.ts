@@ -19,6 +19,7 @@ function setup(answers: Record<string, unknown> = {}) {
     evidence: async (s, id) => (id === LISTING ? { content_type: 'image/png', b64: 'AAA' } : null),
     photo: async (s, id) => (id === LISTING ? { content_type: 'image/png', b64: 'AAA' } : null),
     photoEdit: async () => null,
+    paper: { stay: async (_s, kind) => ({ name: `${kind}.pdf`, b64: 'AAA' }), statement: async () => ({ name: 's.pdf', b64: 'AAA' }), year: async (_y, csv) => ({ name: csv ? 'y.csv' : 'y.pdf', content_type: csv ? 'text/csv' : 'application/pdf', b64: 'AAA' }) },
     payoutSetup: async (_w, back) => `https://pay.example/setup?back=${back}`, payoutRefresh: async () => undefined,
     qr: () => ['101', '010', '101'], qrAddress: (slug) => `https://boook.ca/q/${slug}`, ipKey: async () => 'k', foldEmail: (v) => (typeof v === 'string' && /@/.test(v) ? v.toLowerCase() : ''),
     investor: { start: async () => undefined, use: async (t) => (t === 'C'.repeat(43) ? INV : null), me: async (s) => (s === INV ? { name: 'Ina' } : null), library: async () => ({ kinds: [] }), feed: () => [], read: async () => undefined,
@@ -91,10 +92,10 @@ test('stay routes refuse a bad stay number', async () => {
   assert.equal(t.calls.length, 0);
 });
 test('stay more: loads extras and the monthly check-in only while confirmed', async () => {
-  const t = setup({ account_stay: { status: 'confirmed' }, account_stay_more: { can_review: false }, account_checkin: { visits: [] } });
+  const t = setup({ account_stay: { status: 'confirmed' }, account_stay_plan: null, account_stay_more: { can_review: false }, account_checkin: { visits: [] } });
   const r = await t.call('GET /stays/:id/more', { id: 'BK-10001' });
-  assert.deepEqual(r.json.data, { more: { can_review: false }, checkin: { visits: [] } });
-  const u = setup({ account_stay: { status: 'completed' }, account_stay_more: {} });
+  assert.deepEqual(r.json.data, { more: { can_review: false }, checkin: { visits: [] }, plan: null, steps: [], next: null, ready: [] });
+  const u = setup({ account_stay: { status: 'completed' }, account_stay_plan: null, account_stay_more: {} });
   assert.equal((await u.call('GET /stays/:id/more', { id: 'BK-10001' })).json.data.checkin, null);
   const none = setup({ account_stay: null });
   assert.equal((await none.call('GET /stays/:id/more', { id: 'BK-10001' })).status, 404);
@@ -302,4 +303,33 @@ test('pure readers', () => {
   assert.equal(investorLinkToken('https://boook.ca/investor/in/short'), null);
   assert.equal(accountDigits('12-34'), null);
   assert.equal(accountDigits('1234 5678'), '12345678');
+});
+
+test('a stay answers the same steps, next thing and changes as the site', async () => {
+  const stay = { status: 'confirmed', check_in: '2027-01-03', check_out: '2027-01-06', paid_at: 'x', signed_at: 'x', checkin: null, checkin_opens_at: '2027-01-01T05:00:00Z', offer: { token: 't' }, listing: { check_in_time: '16:00', check_out_time: '11:00' } };
+  const plan = { balance_cents: 0, offer_token: 't', in_time: '16:00', out_time: '11:00', reviewed: false, has_phone: true, has_second_contact: false, asks: [{ id: LISTING, status: 'asked', kind: 'extend', want_date: '2027-01-08', want_time: null }] };
+  const t = setup({ account_stay: stay, account_stay_ops: { id_required: true, id_status: null }, account_stay_plan: plan });
+  const d = (await t.call('GET /stays/:id/more', { id: 'BK-10001' })).json.data;
+  assert.equal(d.steps.find((s: { state: string }) => s.state === 'now').key, 'id'); assert.equal(d.next.go, 'id');
+  assert.equal(d.plan.asks[0].what, 'Stay to Jan 8, 2027'); assert.deepEqual(d.plan.late[0], ['11:30', '11:30 a.m.']); assert.equal(d.ready.length > 2, true);
+  assert.ok(t.calls.every((c) => c.args.p_session === SESSION));
+});
+test('asks, the house guide and papers go through the guest\'s own session', async () => {
+  const t = setup({ account_ask_accept: { offer_token: 't', amount_cents: 47600 }, account_house_guide: null, account_stay: { number: 'BK-10001' }, account_stay_plan: { balance_cents: 0 } });
+  assert.equal((await t.call('POST /stays/:id/ask', { id: 'BK-10001', body: { kind: 'extend', check_out: '2027-01-08' } })).json.ok, true);
+  assert.deepEqual(t.calls[0]!.args.p, { kind: 'extend', check_out: '2027-01-08', time: '', note: '' });
+  assert.equal((await t.call('POST /stays/:id/extend-quote', { id: 'BK-10001', body: { check_out: 'soon' } })).status, 400);
+  assert.equal((await t.call('POST /stays/:id/ask-accept', { id: 'BK-10001', body: { id: LISTING } })).json.data.amount_cents, 47600);
+  assert.equal((await t.call('GET /stays/:id/house-guide', { id: 'BK-10001' })).status, 404);
+  assert.equal((await t.call('GET /stays/:id/receipt', { id: 'BK-10001' })).json.data.name, 'receipt.pdf');
+  assert.equal((await t.call('GET /stays/:id/agreement', { id: 'nope' })).status, 404);
+});
+test('the owner reads the month, the numbers and the year, for their own property', async () => {
+  const t = setup({ owner_performance: { today: '2026-12-24', months: [{ month: '2026-12', nights: 31, available: 20, booked: 10, revenue_cents: 200000 }], next90: { available: 90, booked: 9, revenue_cents: 90000 } }, owner_year: { year: 2026 } });
+  const p = (await t.call('GET /owner/performance')).json.data;
+  assert.equal(p.total.occupancy, 0.5); assert.equal(p.rows.length, 12); assert.equal(p.ahead.nightly_cents, 10000);
+  assert.equal((await t.call('GET /owner/year/:id', { id: '2026' })).json.data.name, 'y.pdf');
+  assert.equal((await t.call('GET /owner/year/:id', { id: 'all' })).status, 404);
+  await t.call('POST /owner/properties/:id/house-guide', { id: LISTING, body: { wifi_name: 'Loft', listing_id: 'other' } });
+  assert.equal((t.calls.at(-1)!.args.p as { listing_id: string }).listing_id, LISTING);
 });

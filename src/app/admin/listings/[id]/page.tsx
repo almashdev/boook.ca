@@ -2,14 +2,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/portal/ui';
 import { feedAdd, feedRemove, listingOwner, listingSave } from '@/server/actions/staff';
+import { dayRange } from '@/lib/dates';
 import { origin } from '@/server/env';
 import { door, requireAdmin } from '@/server/session';
 
 type L = Record<string, unknown> & { id: string; title: string };
-type Data = { listing: L | null; cities: Array<{ id: string; name: string }>; areas: Array<{ id: string; name: string }>; types: Array<{ id: string; label: string }> };
+type Data = { listing: L | null; cities: Array<{ id: string; name: string }>; areas: Array<{ id: string; name: string }>; types: Array<{ id: string; label: string }>; waits: Array<{ check_in: string; check_out: string; people: number }> };
 const v = (l: L | null, k: string) => (l && l[k] !== null && l[k] !== undefined ? String(l[k]) : '');
 const F = ({ label, name, l, type = 'text', hint, required }: { label: string; name: string; l: L | null; type?: string; hint?: string; required?: boolean }) => (
-  <label className="text-sm block">{label}{hint && <span className="text-xs text-gray-500"> ({hint})</span>}<input name={name} type={type} inputMode={type === 'number' ? 'decimal' : undefined} defaultValue={v(l, name)} required={required} className={input} /></label>);
+  <label className="text-sm block">{label}{hint && <span className="text-xs text-gray-500"> ({hint})</span>}<input name={name} type={type} inputMode={type === 'number' ? 'decimal' : undefined} defaultValue={type === 'time' ? v(l, name).slice(0, 5) : v(l, name)} required={required} className={input} /></label>);
 
 // Admin only: one listing. The exact address is stored here and shown nowhere on the public site.
 export default async function ListingEdit({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string }> }) {
@@ -21,6 +22,7 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
   if (!isNew && !d.listing) notFound();
   const l = d.listing;
   const feeds = isNew ? null : await door<{ ical_token: string; feeds: Array<{ id: string; name: string; url: string; last_ok_at: string | null; last_error: string | null; fails_in_row: number; events: number }> } | null>(staff, 'staff_read', 'feeds', { id });
+  const waits = isNew ? [] : d.waits;
   const sel = (name: string, label: string, opts: Array<[string, string]>, blank?: string) => (
     <label className="text-sm block">{label}<select name={name} defaultValue={v(l, name)} className={input}>{blank !== undefined && <option value="">{blank}</option>}{opts.map(([val, text]) => <option key={val} value={val}>{text}</option>)}</select></label>);
   const check = (name: string, label: string, dflt = false) => <label className="text-sm flex items-center gap-2"><input type="checkbox" role="switch" className="switch" name={name} defaultChecked={l ? l[name] === true : dflt} />{label}</label>;
@@ -46,16 +48,16 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
         {sel('area_id', 'Neighbourhood', d.areas.map((a) => [a.id, a.name]), 'No neighbourhood')}
         <label className="text-sm block md:col-span-2">Exact address <span className="text-xs text-gray-500">(private: never on the site; a guest sees it only with a paid, signed stay)</span><input name="exact_address" defaultValue={v(l, 'exact_address')} autoComplete="off" className={input} /></label>
       </div></Card>
-      <Card title="Price and space"><div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <Card title="Price and space"><div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
         <label className="text-sm block">Price (dollars)<input name="price" type="number" inputMode="decimal" min="0" step="0.01" required defaultValue={l ? String(Number(l.price_cents) / 100) : ''} className={input} /></label>
         {sel('price_unit', 'Per', [['night', 'night'], ['day', 'day'], ['evening', 'evening'], ['person', 'person'], ['half-day', 'half day'], ['hour', 'hour']])}
         <label className="text-sm block">Monthly price (dollars)<input name="monthly_price" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={l?.monthly_price_cents ? String(Number(l.monthly_price_cents) / 100) : ''} className={input} /></label>
         <F label="Max guests" name="max_guests" l={l} type="number" /><F label="Bedrooms" name="bedrooms" l={l} type="number" /><F label="Beds" name="beds" l={l} type="number" /><F label="Bathrooms" name="baths" l={l} type="number" />
-        <F label="Check-in from" name="check_in_time" l={l} hint="HH:MM, empty uses Settings" /><F label="Check-out by" name="check_out_time" l={l} hint="HH:MM" />
+        <F label="Check-in from" name="check_in_time" l={l} type="time" hint="empty uses Settings" /><F label="Check-out by" name="check_out_time" l={l} type="time" />
         <label className="text-sm block col-span-2 md:col-span-4">Amenities <span className="text-xs text-gray-500">(comma separated)</span><input name="amenities" defaultValue={Array.isArray(l?.amenities) ? (l!.amenities as string[]).join(', ') : ''} className={input} /></label>
         <label className="text-sm block col-span-2 md:col-span-4">House rules<textarea name="house_rules" rows={2} defaultValue={v(l, 'house_rules')} className={input} /></label>
       </div></Card>
-      <Card title="Stays: rates, deposit and access"><div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <Card title="Stays: rates, deposit and access"><div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
         <label className="text-sm block">Weekend night (dollars)<input name="weekend_price" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={l?.weekend_price_cents != null ? String(Number(l.weekend_price_cents) / 100) : ''} className={input} /></label>
         <label className="text-sm block">Cleaning fee (dollars)<input name="cleaning_fee" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={l?.cleaning_fee_cents ? String(Number(l.cleaning_fee_cents) / 100) : ''} className={input} /></label>
         <F label="Weekly discount %" name="weekly_discount_pct" l={l} type="number" hint="7 nights or more" /><F label="Monthly discount %" name="monthly_discount_pct" l={l} type="number" hint="28 nights or more" />
@@ -65,9 +67,11 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
         <label className="text-sm block col-span-2">Access code <span className="text-xs text-gray-500">(private, like the address)</span><input name="access_code" defaultValue={v(l, 'access_code')} autoComplete="off" className={input} /></label>
         <label className="text-sm block col-span-2">How to get in <span className="text-xs text-gray-500">(private)</span><input name="access_notes" defaultValue={v(l, 'access_notes')} autoComplete="off" className={input} /></label>
       </div></Card>
-      <button className={btn}>Save listing</button>
+      <div className="mb-6"><button className={btn}>Save listing</button></div>
     </form>
     {!isNew && <OwnerCard id={id} staff={staff} current={(l as Record<string, unknown> | null)?.owner_id as string | null ?? null} />}
+    {waits.length > 0 && <div id="waits"><Card title="Waiting for dates"><p className="text-sm mb-2">These guests asked to be told when the nights open. Free the nights and each one gets an email by itself.</p>
+      <ul className="text-sm list-disc pl-5">{waits.map((w) => <li key={w.check_in + w.check_out}>{dayRange(w.check_in, w.check_out)}: {w.people} {w.people === 1 ? 'person' : 'people'}</li>)}</ul></Card></div>}
     {!isNew && feeds && <Card title="Calendars with listing sites">
       <p className="text-sm mb-2">Give this address to Airbnb, VRBO or any site that imports a calendar. It shows this listing&apos;s confirmed stays and blocks as busy days, with no names.</p>
       <p className="text-xs font-mono break-all bg-[var(--grey-50)] border border-[var(--line)] p-2 mb-4" data-testid="ical-out">{`${origin()}/api/ical/${feeds.ical_token}.ics`}</p>

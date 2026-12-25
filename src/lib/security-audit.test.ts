@@ -124,3 +124,36 @@ test('1 and 9: the front door is Caddy with one proxy chain, and the image is a 
   assert.match(read('infra/Dockerfile'), /FROM node:22-bookworm-slim/);
   assert.match(read('infra/site.caddy'), /request_header X-Forwarded-Host \{host\}/);
 });
+
+// audit of December 24, 2026 (docs/security/audit-2026-12-24.md)
+test('redirects name the site\'s own address, never the address inside the request', () => {
+  for (const f of CODE) assert.doesNotMatch(read(f), /redirect\([^;]*\breq(uest)?\.(url|nextUrl)/, f);
+});
+
+test('the front door keeps email addresses and private links out of its log', () => {
+  const caddy = read('infra/site.caddy');
+  assert.equal(caddy.match(/format filter/g)?.length, 2);
+  assert.doesNotMatch(caddy, /^\t\tformat console/m);
+  const m = caddy.match(/request>uri regexp "([^"]+)" "([^"]+)"/)!;
+  const clean = (u: string) => u.replace(new RegExp(m[1]!, 'g'), m[2]!.replace('${1}', '$1'));
+  assert.equal(clean('/api/unsubscribe?e=guest%40example.test&t=abc'), '/api/unsubscribe?e=hidden&t=hidden');
+  assert.equal(clean(`/offer/${'ab'.repeat(32)}?page=2`), '/offer/hidden?page=2');
+});
+
+test('the same goes for the headers that repeat an address: redirects, and the page router\'s own', () => {
+  const caddy = read('infra/site.caddy');
+  const hide = /request>uri (regexp .+)/.exec(caddy)![1]!;
+  for (const h of ['request>headers>Referer', 'request>headers>Next-Url', 'resp_headers>Location', 'resp_headers>X-Action-Redirect', 'resp_headers>Link', 'resp_headers>Refresh']) assert.equal(caddy.split(`${h} ${hide}`).length, 3, h);
+  assert.equal(caddy.match(/request>headers>Next-Router-State-Tree delete/g)?.length, 2);
+});
+
+test('the open error endpoint has one small bucket per address, so nobody can fill the site\'s error list', () => {
+  for (const f of ['src/app/api/track/route.ts']) {
+    const s = read(f), limit = s.search(/rate_check', \{ p_key: `crash:\$\{key \?\? 'none'\}`, p_max: 10, p_window: '1 hour' \}\)\.catch\(\(\) => false\)/);
+    assert.ok(limit > 0 && limit < s.indexOf("rpc('site_error_log'"), f);
+  }
+});
+
+test('signing out ends every kind of app session, the emergency one too', () => {
+  assert.match(read('src/server/mobile/staff.ts'), /'POST \/staff\/auth\/sign-out'[^\n]*s\.token_hash \? endSession\(s\.token_hash\) : rpc\('session_end', \{ p_sid: s\.sid/);
+});

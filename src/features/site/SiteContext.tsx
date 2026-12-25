@@ -1,14 +1,15 @@
 "use client"
 
+import { phoneWords } from "@/lib/phone"
 import { createContext, useContext, type AnchorHTMLAttributes, type ReactNode } from "react"
 import { botToken } from "@/features/site/bot-check"
 
 // What the public pages read from settings: the desk address, the shared phone line (empty hides the buttons) and the
 // reply promise. Set once by the site layout.
 export interface FeeTier { from: number; to: number | null; pct: number }
-export interface SiteFacts { contactEmail: string; phone: string | null; replyPromise: string | null; feeTiers: FeeTier[]; calculator: { property: Record<string, number>; vehicle: Record<string, number> } }
+export interface SiteFacts { contactEmail: string; phone: string | null; replyPromise: string | null; feeTiers: FeeTier[]; calculator: { property: Record<string, number>; vehicle: Record<string, number> }; cleaningFeeTo: string }
 export const tierLabel = (t: FeeTier): string => (t.to === null ? `${t.from}+` : t.to === t.from ? String(t.from) : `${t.from} to ${t.to}`)
-const Ctx = createContext<SiteFacts>({ contactEmail: "hello@boook.ca", phone: null, replyPromise: null, feeTiers: [], calculator: { property: {}, vehicle: {} } })
+const Ctx = createContext<SiteFacts>({ contactEmail: "hello@boook.ca", phone: null, replyPromise: null, feeTiers: [], calculator: { property: {}, vehicle: {} }, cleaningFeeTo: "boook" })
 export const useSite = () => useContext(Ctx)
 export function SiteProvider({ value, children }: { value: SiteFacts; children: ReactNode }) { return <Ctx.Provider value={value}>{children}</Ctx.Provider> }
 
@@ -24,7 +25,7 @@ export function WhatsApp({ children, ...rest }: AnchorHTMLAttributes<HTMLAnchorE
 export function LineButtons({ className = "", label = true }: { className?: string; label?: boolean }) {
   const { phone } = useSite()
   if (!phone) return null
-  const shown = phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3")
+  const shown = phoneWords(phone)
   return (
     <div className={`flex flex-wrap gap-3 ${className}`} data-testid="line-buttons">
       <a href={`tel:${phone}`} className="px-5 py-3 bg-[#0A0A0A] text-white font-medium">Call {label ? shown : ""}</a>

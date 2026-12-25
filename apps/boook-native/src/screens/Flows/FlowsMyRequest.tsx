@@ -1,4 +1,4 @@
-import { Linking } from 'react-native';
+import { openOutside } from '../../links';
 import { Button, Card, H1, H2, P, Screen } from '../../ui';
 import { flows, useGo } from './flowsApi';
 import { Callout, Fact, Loaded, useLoad } from './parts';
@@ -19,11 +19,11 @@ export function FlowsMyRequest({ token }: { token: string }) {
           <P>{line}</P>
           {r.staff_reply ? <Callout title="Message from our team" text={r.staff_reply} /> : null}
           {r.offer_token && ['offered', 'accepted'].includes(r.status) ? <Button kind="accent" title={r.status === 'offered' ? 'See the offer, sign and pay' : 'Pay to confirm'} onPress={() => go(`/offer/${r.offer_token}`)} /> : null}
-          {['confirmed', 'checked_in'].includes(r.status) ? <Button title="Sign in to see your stay" onPress={() => go('/account/sign-in')} /> : null}
+          {['confirmed', 'checked_in'].includes(r.status) ? <Button title="See your stay" onPress={() => go(`/account/stays/${r.number}`)} /> : null}
           <H2>Your request</H2>
           <Card>{rows.map(([k, v]) => <Fact key={k} k={k} v={v} />)}</Card>
           <Button title="See the place" onPress={() => go(`/book/${r.listing.slug}`)} />
-          <Button kind="quiet" title="Email us about it" onPress={() => { Linking.openURL(`mailto:${r.contact_email}?subject=${encodeURIComponent(`Stay request ${r.number}`)}`).catch(() => {}); }} />
+          <Button kind="quiet" title="Email us about it" onPress={() => { openOutside(`mailto:${r.contact_email}?subject=${encodeURIComponent(`Stay request ${r.number}`)}`); }} />
         </Screen>);
     }}</Loaded>
   );

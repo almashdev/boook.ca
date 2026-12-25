@@ -1,6 +1,6 @@
 'use server';
 
-import { redirect } from 'next/navigation';
+import { redirect } from './go';
 import { safeNext } from '@almash/kit/security';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { requireGuest } from '../guest';

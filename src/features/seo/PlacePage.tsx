@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { breadcrumbs, faq } from '@almash/kit/seo';
 import { VizBoard, VizFaq, type VizSection } from '@almash/kit/seo-viz';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
+import { Photo } from '@/features/site/Photo';
+import { amenities } from '@/lib/amenities';
 import { dollars } from '@/lib/money';
 import { SITE } from '@/lib/site-seo';
 import { gatedPages, nearby, seoPage, type SeoPage } from '@/server/public';
@@ -13,7 +14,9 @@ import { gatedPages, nearby, seoPage, type SeoPage } from '@/server/public';
 // Place pages: "<type> for rent in <place>" and the monthly version. Generated on demand from one database function
 // (app.seo_page). Every sentence is this page's own data; a missing fact drops its sentence. A page below the quality
 // gate (fewer than 3 real properties or 8 facts) is noindex and in no sitemap; an unknown type or place is a 404.
-const fact = (p: SeoPage, label: string) => p.facts.find(([k]) => k === label)?.[1] ?? null;
+const fact = (p: SeoPage, label: string) => { const v = p.facts.find(([k]) => k === label)?.[1]; return v === undefined ? null : value(label, v); };
+// the database writes $3800 and amenity codes: here they read as on every other page
+const value = (k: string, v: string) => (/amenit/i.test(k) ? amenities(v.split(/,\s*/)).map((a) => a.label).join(', ') : v.replace(/\$(\d{4,})(?=\D|$)/g, (_m, n: string) => `$${Number(n).toLocaleString('en-CA')}`));
 const heading = (p: SeoPage) => (p.length === 'monthly' ? `Monthly ${p.type.plural.toLowerCase()} in ${p.place.name}` : `${p.type.plural} for rent in ${p.place.name}`);
 
 function questions(p: SeoPage): Array<{ question: string; answer: string }> {
@@ -45,7 +48,7 @@ export async function PlacePage({ type, length, place }: { type: string; length:
   const h = heading(p);
   const keyFacts = new Set(['From, per night', 'Typical night', 'From, per month', 'Typical month', 'Open for the next 30 days', 'Largest place sleeps']);
   const sections: VizSection[] = [
-    { id: 'glance', heading: 'Prices and availability', icon: 'chart', paras: [], stats: p.facts.map(([k, v]) => ({ value: v, label: k, icon: /night|month|From/i.test(k) ? 'dollar' : /sleeps/i.test(k) ? 'users' : /open/i.test(k) ? 'calendar' : 'home', key: keyFacts.has(k) })) },
+    { id: 'glance', heading: 'Prices and availability', icon: 'chart', paras: [], stats: p.facts.map(([k, v]) => ({ value: value(k, v), label: k, icon: /night|month|From/i.test(k) ? 'dollar' : /sleeps/i.test(k) ? 'users' : /open/i.test(k) ? 'calendar' : 'home', key: keyFacts.has(k) })) },
     ...(pois.length || hoods.length ? [{ id: 'around', heading: `Around ${p.place.name}`, icon: 'pin', paras: [], chart: { caption: `Distance from the centre of ${p.place.name}`, bars: [...pois, ...hoods].map((n) => ({ label: n.name, value: Math.max(n.km, 0.1), text: about(n.km) })) } } satisfies VizSection] : []),
   ];
   const relatedBoard: VizSection[] = related.length ? [{ id: 'related', heading: 'Nearby and similar', icon: 'arrow', paras: [], links: related.map((g) => ({ href: g.path, label: g.title })) }] : [];
@@ -61,7 +64,7 @@ export async function PlacePage({ type, length, place }: { type: string; length:
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
           {p.properties.map((l) => (
             <article key={l.slug} className="border border-gray-200 flex flex-col">
-              {l.images[0] && <div className="relative aspect-video overflow-hidden"><Image src={l.images[0]} alt={l.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" /></div>}
+              <div className="relative aspect-video overflow-hidden"><Photo src={l.images[0]} alt={l.title} sizes="(max-width: 768px) 100vw, 33vw" /></div>
               <div className="p-5 flex flex-col flex-1">
                 <h3 className="font-semibold text-[#0A0A0A] mb-1"><Link href={`/book/${l.slug}`} className="hover:text-[#C9A84C]">{l.title}</Link></h3>
                 <p className="text-xs text-gray-500 mb-2">{l.location}{l.bedrooms !== null ? `, ${l.bedrooms} bedroom${l.bedrooms === 1 ? '' : 's'}` : ''}, sleeps {l.max_guests}</p>

@@ -6,7 +6,7 @@ import { upsell, upsellText } from '@almash/kit/upsell';
 export interface QuoteLines { lines: Array<{ code: string; label: string; amount_cents: number }>; free?: boolean }
 export interface Nudge { text: string; button: string; addNights: number }
 const NIGHTS = { one: 'night', many: 'nights' };
-const STAY = new Set(['nights', 'weekend_nights', 'length_discount', 'lead_time', 'price']);
+const STAY = new Set(['nights', 'weekend_nights', 'rule_nights', 'length_discount', 'lead_time', 'price_limit', 'price']);
 /** What the stay itself costs: the night lines and their discounts, before fees and tax. */
 export const stayCents = (q: QuoteLines): number => q.lines.filter((l) => STAY.has(l.code)).reduce((n, l) => n + l.amount_cents, 0);
 const day = (d: string) => Date.parse(`${d}T12:00:00Z`);

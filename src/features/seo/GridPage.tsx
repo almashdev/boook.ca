@@ -4,6 +4,7 @@ import { VizBoard, VizFaq, type VizSection, type VizStat } from '@almash/kit/seo
 import { JsonLd } from '@/features/seo/JsonLd';
 import { SITE } from '@/lib/site-seo';
 import { PlaceBoard } from '@/features/seo/PlaceBoard';
+import { BOOOK } from '@/lib/seo-grid/defs';
 import type { GridPage as Page } from '@/lib/seo-grid/engine';
 
 
@@ -55,6 +56,6 @@ export function GridView({ page, children }: { page: Page; children?: React.Reac
 }
 
 /** A hub: a heading, an intro, what there is now (children) and groups of links. */
-export function HubView({ h1, intro, trail, groups, children }: { children?: React.ReactNode; h1: string; intro: string; trail: Array<[string, string?]>; groups: Array<{ title: string; links: Array<{ href: string; label: string }> }> }) {
-  return <GridView page={{ path: '/', canonical: '/', title: h1, description: intro, h1, lead: intro, trail, sections: [], faqs: [], links: groups, cta: { label: 'Browse stays', href: '/book' }, facts: 0, credit: null }}>{children}</GridView>;
+export function HubView({ h1, intro, trail, groups, cta = BOOOK.cta, children }: { children?: React.ReactNode; h1: string; intro: string; trail: Array<[string, string?]>; cta?: Page['cta']; groups: Array<{ title: string; links: Array<{ href: string; label: string }> }> }) {
+  return <GridView page={{ path: '/', canonical: '/', title: h1, description: intro, h1, lead: intro, trail, sections: [], faqs: [], links: groups, cta, facts: 0, credit: null }}>{children}</GridView>;
 }

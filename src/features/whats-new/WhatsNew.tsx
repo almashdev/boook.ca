@@ -11,5 +11,5 @@ export async function WhatsNew() {
   const r = s ? await door<{ seen: string[] }>(s, 'staff_read', 'release_seen').catch(() => null) : null;
   const pick = r ? pickRelease(STAFF_NOTES, r.seen) : null;
   if (!pick) return null;
-  return <Popup {...pick.latest} autoOpen={pick.autoOpen} onSeen={markReleaseSeen} className="text-sm text-white/80 underline" />;
+  return <Popup {...pick.latest} autoOpen={pick.autoOpen} onSeen={markReleaseSeen} className="pn__tool pn__wide" />;
 }

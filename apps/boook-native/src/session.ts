@@ -3,6 +3,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createApi } from './api';
+import { netFetch } from './net';
 
 // The token lives in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked.
 const KEY = 'boook.token';
@@ -22,7 +23,7 @@ export const goNext = (path: string | null | undefined): void => { if (path && /
 export const takeNext = (): string | null => { const n = next; next = null; return n; };
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-export const api = createApi(extra.apiBase ?? 'https://boook.ca/api/m/v1', extra.build ?? 1, getToken);
+export const api = createApi(extra.apiBase ?? 'https://boook.ca/api/m/v1', extra.build ?? 1, getToken, netFetch as never);
 export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 
 /** Face ID or fingerprint unlock, when the member turned it on in Settings. */

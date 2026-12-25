@@ -12,18 +12,20 @@ const stay = { name: 'Gina <b>Guest</b>', number: 'BK-10001', listing: 'Test Lof
 const mail = { name: 'Gina <b>Guest</b>', number: 'BK-10001', listing: 'Test Loft & Co', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, total: '$804.40', amount: '$804.40', url: '/offer/abc', lines: [['3 nights at $200.00', '$600.00']] as Array<[string, string]>,
   expires: '2026-11-20T15:00:00Z', message: 'Line one\nLine <two>', deposit: '$300.00', address: '1 Example Road', accessCode: '1234#', accessNotes: 'Lockbox', time: '16:00', reason: 'Line <two>' };
 const SAMPLE = {
-  stay_offer_sent: mail, stay_agreement_signed: mail, stay_confirmed: mail, payment_receipt: mail, payment_failed: mail, payment_reminder: mail, check_in_details: mail, check_in_soon: mail, check_out_due: mail, stay_cancelled_by_us: mail, stay_cancelled_paid: mail,
+  stay_offer_sent: mail, stay_offer_reminder: mail, stay_agreement_signed: mail, stay_confirmed: mail, payment_receipt: mail, payment_failed: mail, payment_reminder: mail, balance_overdue: mail, check_in_details: mail, check_in_soon: mail, check_out_due: mail, stay_cancelled_by_us: mail, stay_cancelled_paid: mail,
   refund_issued: mail, deposit_declined: mail, deposit_released: mail, deposit_charge: mail, late_check_out_notice: mail, late_check_out_fee: mail, guest_id_needed: mail, guest_id_refused: mail, account_sign_in: { name: 'Gina', url: '/account/link/abc' }, staff_note: { title: 'Calendar feed failing', line: 'The Airbnb calendar for Test Loft could not be read three times.', url: '/admin/listings/x' },
   stay_request_received: stay, stay_request_needs_info: stay, stay_request_confirmed: stay, stay_request_declined: stay, stay_request_cancelled: stay,
   enquiry_received: { name: 'Gina', about: 'a sample listing' }, prize_code: { name: 'Pat', prize: '10% off your first stay', code: 'BOOOK-ABC123', expires: '2026-12-01' },
   staff_stay_request_new: { number: 'BK-10001', listing: 'Test Loft', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, url: '/staff/requests/x' },
   staff_calendar_conflict: { number: 'BK-10001', listing: 'Test Loft', url: '/staff/requests/x', clashes: ['Deep clean, Dec 3 to Dec 5'] },
   staff_enquiry_new: { source: 'contact form', url: '/staff/leads/x' },
+  staff_daily: { name: 'Ada <b>Guest</b>', day: '2026-12-01', parts: [{ title: 'Arriving today', url: '/staff/now', count: 6, items: [['BK-1001, Loft <two>', '/staff/requests/x']] }] },
   admin_digest: { name: 'Ada <b>Guest</b>', items: [{ line: 'Line <two>', more: 2 }], count: 3, url: '/admin' },
   stay_moved: mail, owner_application_received: { name: 'Olga' }, partner_application_received: { name: 'Paula' }, owner_welcome: { name: 'Olga', url: '/account-link/abc?next=/owner' },
   partner_welcome: { name: 'Paula <b>Guest</b>', portal: '/partners/portal/x/y', link: '/r/paula1234' },
   notice_digest: { name: 'Gina <b>Guest</b>', weekly: true, items: [['Line <two>', 'https://boook.ca/account']] },
   chat_reply_visitor: { name: 'Pat <b>Guest</b>', body: 'Line <two>', page: '/book' }, lead_reply: { name: 'Pat <b>Guest</b>', body: 'Line <two>' }, chat_transcript: { name: 'Pat', lines: [['Pat', 'Do you allow dogs?'], ['Gwen', 'Line <two>']] },
+  dates_open: { listing: 'Test <two> Loft', location: 'King West', checkIn: '2026-12-01', checkOut: '2026-12-04', url: '/book/test-loft?from=2026-12-01&to=2026-12-04', stopUrl: '/api/date-watch/stop?t=abc' },
   ...Object.fromEntries(['supply_ask_open', 'supply_ask', 'supply_booked', 'supply_request_received', 'supply_request_by_team', 'supply_request_accepted', 'supply_request_none'].map((k) => [k, { name: 'Gina <b>Guest</b>', number: 'BR-10001', item: 'Lake pontoon <two>', business: 'Pine Lake Boats', from: '2026-12-01', to: '2026-12-02', guests: 4, message: 'Line <two>', note: 'Line <two>', website: 'https://pine.example.test/', url: '/claim/abc', seenUrl: 'https://pine.example.test/contact', address: '100 Example Street, Toronto ON', kind: 'boat' }])),
   supply_invite: { name: 'Pine Lake <b>Guest</b>', page: '/find/b/pine', url: '/claim/abc', seenUrl: 'https://pine.example.test/contact', address: '100 Example Street, Toronto ON', french: true }, supply_claim_link: { name: 'Pine Lake', url: '/claim/abc' },
   ...Object.fromEntries((NOTICE_CODES ).map((k) => [k, { name: 'Olga <b>Guest</b>', title: 'Your statement for October 2026 is ready', body: 'Line <two>', url: '/owner/statements/x', facts: [['Amount for you', '$404.50']], note: 'Line <two>' }]))
@@ -40,6 +42,8 @@ for (const code of codes) {
   if (!m.html.includes(THEME.gold) || !m.html.includes(THEME.black) || !/BOO<span[^>]*>O<\/span>K/.test(m.html)) problems.push(`${code}: not in the BOOOK theme`);
   if (!m.html.includes(THEME.legal) || !m.text.includes(THEME.legal)) problems.push(`${code}: no legal line`);
   if (OTHER_BRANDS.test(m.html + m.subject + m.text)) problems.push(`${code}: names another brand`);
+  if (/\b20\d\d-\d\d-\d\d\b|\b\d\d:00\b(?! [ap]\.m)/.test(m.text.replace(/https?:\S+/g, ''))) problems.push(`${code}: a date or time is written the way a computer keeps it`);
+  if (/[ap]\.m\.\./.test(m.html + m.subject + m.text)) problems.push(`${code}: two full stops after a time`);
   if (/[\u2014\u2013]/.test(m.html + m.subject + m.text)) problems.push(`${code}: has a long dash`);
   const pn = privateName(m.html + ' ' + m.subject + ' ' + m.text); if (pn) problems.push(`${code}: names an owner: "${pn}"`);
   if (/<b>Guest<\/b>|<two>/.test(m.html)) problems.push(`${code}: input is not escaped`);
