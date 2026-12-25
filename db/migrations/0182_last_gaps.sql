@@ -16,6 +16,8 @@ end $$;
 
 -- ---------------------------------------------------------------- 1. a yes that ends
 update app.setting set value = value || '{"approve_hours": 48}' where key = 'stay_asks' and not value ? 'approve_hours';
+-- a yes given before this day gets its full time from now
+update app.stay_ask set decided_at = now() where status = 'approved';
 create function app.stay_ask_ends(a app.stay_ask) returns timestamptz language sql stable security definer set search_path = app, pg_temp as $$
   select case when a.status = 'approved' then a.decided_at + make_interval(hours => coalesce((app.setting('stay_asks') ->> 'approve_hours')::integer, 48)) end $$;
 create function app.stay_asks_close() returns integer language plpgsql security definer set search_path = app, pg_temp as $$
@@ -53,15 +55,15 @@ select pg_temp.patch_fn('app.stay_ask_apply(uuid)'::regprocedure, $o$    perform
       select coalesce(sum((l ->> 'amount_cents')::integer), 0)::integer as cents, min(x.max_nights) as nights into t
         from jsonb_array_elements(o.quote -> 'lines') l join lateral (select r.max_nights from app.tax_rule r join app.listing g on g.id = k.listing_id
           where r.active and 'tax_' || r.code = l ->> 'code' and (r.city_id is null or r.city_id = g.city_id) order by r.city_id nulls last limit 1) x on true
-       where coalesce((l ->> 'tax')::boolean, false) and x.max_nights < k.check_out - k.check_in;
+       where coalesce((l ->> 'tax')::boolean, false) and x.max_nights between (select (y.before ->> 'check_out')::date from app.stay_ask y where y.id = a.id) - k.check_in and k.check_out - k.check_in - 1;
       if t.cents > 0 then
         perform app.todo_open('tax_check', 'Check the short-stay tax on ' || k.number, 'The stay is now ' || (k.check_out - k.check_in) || ' nights. The tax for stays up to ' || t.nights || ' nights was charged before: ' || app.money(t.cents)
-          || '. Ask the accountant if it goes back to the guest. If so, refund it on the stay.', 'finance', '/staff/requests/' || k.id, 'taxcheck:' || k.id, 2, current_date);
+          || '. Ask the accountant if it goes back to the guest. If so, refund it on the stay.', 'finance', '/staff/requests/' || k.id, 'taxcheck:' || a.id, 2, current_date);
       end if;
     end;$n$);
--- the change is taken back: so is the question
+-- the change that passed the limit is taken back: so is its question
 select pg_temp.patch_fn('app.d_stay_ask(jsonb)'::regprocedure, $o$t.ref like 'balance:' || o.id || ':%');$o$, $n$t.ref like 'balance:' || o.id || ':%');
-    update app.todo set done_at = now() where done_at is null and ref = 'taxcheck:' || k.id;$n$);
+    update app.todo set done_at = now() where done_at is null and ref = 'taxcheck:' || a.id;$n$);
 
 -- ---------------------------------------------------------------- 3. the refund limit counts the whole stay
 select pg_temp.patch_fn('app.d_refund(jsonb)'::regprocedure, $o$  if v_amount is null or v_amount <= 0 or v_amount <= (app.setting('refund_finance_limit_cents'))::integer then return app.refund_do(p); end if;
@@ -114,5 +116,9 @@ select pg_temp.patch_fn('app.s_tasks(jsonb)'::regprocedure, $o$from app.todo d w
 select pg_temp.patch_fn('app.s_today(jsonb)'::regprocedure, $o$from app.todo where done_at is null)$o$, $n$from app.todo where app.todo_seen(role, assignee_staff_id) and done_at is null)$n$);
 select pg_temp.patch_fn('app.s_today(jsonb)'::regprocedure, $o$where done_at is null and (snoozed_until$o$, $n$where app.todo_seen(role, assignee_staff_id) and done_at is null and (snoozed_until$n$);
 grant execute on function app.todo_admin_role() to service_role;
+-- and only they may close, give away or snooze one
+select pg_temp.patch_fn('app.d_todo_close(jsonb)'::regprocedure, $o$  if not found then raise$o$, $n$  if not found or not app.todo_seen(t.role, t.assignee_staff_id) then raise$n$);
+select pg_temp.patch_fn('app.d_todo_assign(jsonb)'::regprocedure, $o$ where id = (p ->> 'id')::uuid;$o$, $n$ where id = (p ->> 'id')::uuid and app.todo_seen(role, assignee_staff_id);$n$);
+select pg_temp.patch_fn('app.d_todo_snooze(jsonb)'::regprocedure, $o$ where id = (p ->> 'id')::uuid;$o$, $n$ where id = (p ->> 'id')::uuid and app.todo_seen(role, assignee_staff_id);$n$);
 
 update app.schema_marker set version = 182, applied_at = now();

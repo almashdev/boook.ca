@@ -48,16 +48,27 @@ select test.ok('the minute job runs it', (select pg_get_functiondef('app.tick_op
 create temp table R2 as select (app.account_ask(s, number, jsonb_build_object('kind', 'extend', 'check_out', check_out + 3)) ->> 'id')::uuid as id from A;
 select pg_temp.answer(id, 'approve') from R2;
 select app.account_ask_accept(s, number, (select id from R2)) from A;
-select test.eq('a stay still inside the limit asks nothing', (select count(*) from app.todo where ref = 'taxcheck:' || (select id from A)), 0::bigint);
+select test.eq('a stay still inside the limit asks nothing', (select count(*) from app.todo where kind = 'tax_check' and url = '/staff/requests/' || (select id from A)), 0::bigint);
 insert into app.payment (booking_id, kind, method, amount_cents, status, provider, settled_at) select id, 'stay', 'etransfer', app.booking_balance_cents(id), 'succeeded', 'manual', now() from A;
 create temp table R3 as select (app.account_ask(s, number, jsonb_build_object('kind', 'extend', 'check_out', check_out + 13)) ->> 'id')::uuid as id from A;
 select pg_temp.answer(id, 'approve') from R3;
 select app.account_ask_accept(s, number, (select id from R3)) from A;
 select test.ok('past the limit Finance is asked, with the amount charged', (select role = 'finance' and done_at is null and detail like '%33 nights%27 nights%' || app.money((select sum((l ->> 'amount_cents')::integer)::integer from app.offer o, jsonb_array_elements(o.quote -> 'lines') l where o.booking_id = (select id from A) and o.status = 'accepted' and l ->> 'code' = 'tax_mat')) || '%'
-  from app.todo where ref = 'taxcheck:' || (select id from A)));
+  from app.todo where ref = 'taxcheck:' || (select id from R3)));
 select test.eq('no money moves by itself', (select count(*) from app.payment where booking_id = (select id from A) and kind = 'refund'), 0::bigint);
 select pg_temp.answer(id, 'undo') from R3;
-select test.ok('the change taken back closes the question', (select done_at is not null from app.todo where ref = 'taxcheck:' || (select id from A)));
+select test.ok('the change taken back closes the question', (select done_at is not null from app.todo where ref = 'taxcheck:' || (select id from R3)));
+
+create temp table R4 as select (app.account_ask(s, number, jsonb_build_object('kind', 'extend', 'check_out', check_out + 12)) ->> 'id')::uuid as id from A;
+select pg_temp.answer(id, 'approve') from R4;
+select app.account_ask_accept(s, number, (select id from R4)) from A;
+select test.ok('past the limit again: asked again', (select done_at is null from app.todo where ref = 'taxcheck:' || (select id from R4)));
+insert into app.payment (booking_id, kind, method, amount_cents, status, provider, settled_at) select id, 'stay', 'etransfer', app.booking_balance_cents(id), 'succeeded', 'manual', now() from A;
+create temp table R5 as select (app.account_ask(s, number, jsonb_build_object('kind', 'extend', 'check_out', check_out + 14)) ->> 'id')::uuid as id from A;
+select pg_temp.answer(id, 'approve') from R5;
+select app.account_ask_accept(s, number, (select id from R5)) from A;
+select pg_temp.answer(id, 'undo') from R5;
+select test.eq('a later change asks no second time, and taking it back leaves the question open', (select count(*) filter (where done_at is null) || ':' || count(*) from app.todo where kind = 'tax_check' and url = '/staff/requests/' || (select id from A)), '1:2');
 
 -- 3. the refund limit is for the stay
 create function pg_temp.back(who text, a text) returns jsonb language sql as $$ select pg_temp.door(who, 'staff_do', 'refund', jsonb_build_object('id', (select id from A), 'amount', a)) $$;
@@ -86,6 +97,7 @@ select test.eq('a To do from the site itself is for Admins', (select role from a
 create function pg_temp.sees(who text) returns text language sql as $$ select string_agg(t ->> 'title', ',' order by t ->> 'title') from jsonb_array_elements(pg_temp.door(who, 'staff_read', 'tasks', '{}') -> 'open') t where t ->> 'title' like 'Lg %' $$;
 select test.eq('an Admin sees both', pg_temp.sees('LgAdmin'), 'Lg crash,Lg shared');
 select test.eq('Finance sees the shared one only', pg_temp.sees('LgFina'), 'Lg shared');
+select test.throws('nor can Finance close the other one', $$select pg_temp.door('LgFina', 'staff_do', 'todo_close', (select jsonb_build_object('id', id) from app.todo where ref = 'lg:crash'))$$, 'not found');
 update app.todo set assignee_staff_id = test.id('staff:LgFina') where ref = 'lg:crash';
 select test.eq('unless an Admin gave it to them', pg_temp.sees('LgFina'), 'Lg crash,Lg shared');
 select test.eq('no browser role may call these', (select count(*) from pg_proc p where p.proname in ('stay_asks_close', 'stay_ask_ends', 'todo_seen', 'todo_admin_role') and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);

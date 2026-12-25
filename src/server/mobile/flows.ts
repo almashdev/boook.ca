@@ -1,5 +1,6 @@
 import { pageField } from '@almash/kit/track';
 import 'server-only';
+import { randomInt } from 'node:crypto';
 import { leadOp } from '@almash/kit/leads/server';
 import { addressKey } from '@almash/kit/security';
 import { eTransferSteps, readDropInToken } from '@almash/kit/payments';
@@ -121,7 +122,7 @@ export const HANDLERS: Record<string, Handler> = {
   'POST /game': async (c) => {
     const kinds = appGames((await settings()).game_kinds), wanted = (await body(c.req)).game;
     if (!kinds.length) return fail('not_found', 'The prize game is closed for now.', 404);
-    const r = await drawGame(c.req.headers, kinds.find((k) => k === wanted) ?? kinds[Math.floor(Math.random() * kinds.length)]!);
+    const r = await drawGame(c.req.headers, kinds.find((k) => k === wanted) ?? kinds[randomInt(kinds.length)]!);
     if ('error' in r) return fail('bad_request', r.error, 400);
     return r.play ? json({ ok: true, data: { ...r.play, games: appGames(r.play.games) } }) : fail('not_found', 'The prize game is closed for now.', 404);
   },
