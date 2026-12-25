@@ -69,7 +69,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 2. A refund: press **Approve and send**, or write why and press **Decline**. You cannot decide a refund you asked for; another Admin does.
 3. An offline request shows the stays on those dates. Press **Approve** to block the dates (or hide the place when there is no end date); each stay gets a To do to move or cancel it. Or write why and press **Decline**; the owner reads it.
 4. On an owner's page, **Terms and notes (Admin)** sets a fee for that owner with a reason, the status and staff notes. On a listing, **Owner and photos** puts the place under an owner.
-5. In **Settings**, **Owners and payouts** has the management fee, who keeps the cleaning fee, damage charges, the statement day and the payout wait. **Prices, deposits and fees** has the refund limit for Finance, **Partners and links** the partner's share and reward, and **Emails, texts and alerts** the texts for urgent notices.
+5. In **Settings**, **Owners and payouts** has the management fee, who keeps the cleaning fee, damage charges, the statement day and the payout wait. **Prices, deposits and fees** has the refund limit for Finance (for all refunds of one stay together), **Partners and links** the partner's share and reward, and **Emails, texts and alerts** the texts for urgent notices.
 
 ## Terms updates and charge settings {#terms}
 > blurb: Tell people the terms changed; the money defaults of the stay set.

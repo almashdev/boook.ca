@@ -55,7 +55,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
     <View accessibilityLiveRegion="polite" style={{ gap: space.m, alignItems: 'center', padding: space.l }}>
       <Text style={{ fontSize: 44, color: c.accent }} accessibilityElementsHidden>✓</Text>
       <H2>{sent.number ? `Request ${sent.number} sent.` : 'Message sent.'}</H2>
-      <P quiet>{`${listing.is_sample ? 'This is a sample listing, so we will match you with a real one like it.' : 'We are checking the calendar. Nothing is charged at this step.'} ${replyPromise ? `${replyPromise}.` : ''} A copy is on its way to your email.`}</P>
+      <P quiet>{`${listing.is_sample ? 'This is a sample listing, so we will match you with a real one like it.' : 'We are checking the calendar. Nothing is charged at this step.'} ${replyPromise ? `${replyPromise}.` : ''} ${sent.by_email ? 'Open the link in the email we just sent you to follow it.' : 'A copy is on its way to your email.'}`}</P>
       {sent.offer_token ? <Button kind="accent" title="These dates are free: sign and pay now" onPress={() => go(`/offer/${sent.offer_token}`)} /> : null}
       {sent.token ? <Button title="See my request" onPress={() => go(`/my-request/${sent.token}`)} /> : null}
       {onDone ? <Button kind="quiet" title="Close" onPress={onDone} /> : null}

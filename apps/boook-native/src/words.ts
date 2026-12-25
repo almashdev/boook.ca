@@ -18,8 +18,8 @@ export function niceDoc<T>(x: T, badge = false): T {
   if (typeof x === 'string') return nice(x) as T;
   if (Array.isArray(x)) return x.map((y) => niceDoc(y, badge)) as T;
   if (!x || typeof x !== 'object') return x;
-  // a file keeps its own dates: a spreadsheet reads 2027-01-03
-  if ((x as { t?: string }).t === 'file') return x;
+  // a file keeps its own dates (a spreadsheet reads 2027-01-03), and the map's data is read by the map, not by a person
+  if (['file', 'livemap'].includes((x as { t?: string }).t ?? '')) return x;
   // "t" is a block's kind, except in a badge, where it is the words
   return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, KEEP.has(k) && !(k === 't' && badge) ? v : niceDoc(v, k === 'badges')])) as T;
 }

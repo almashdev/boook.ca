@@ -59,8 +59,9 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 1. A guest with a confirmed or current stay asks from their stay page. Guest support and Operations get an alert.
 2. Open the stay. Under **Changes the guest asked for** you see what they want, the price and their note. If the nights were taken since they asked, it says so.
 3. More nights are priced by the site, with no second cleaning fee; you may take something off. For a time change, type a price or leave it empty for free.
-4. Press **Approve**, or write why and press **Decline**. The guest accepts and pays on their own page. Nothing is charged by itself.
+4. Press **Approve**, or write why and press **Decline**. The guest accepts and pays on their own page. Nothing is charged by itself. Your yes stays open for 48 hours; then it closes, the guest is told, and they can ask again.
 5. Accepted but not paid? Press **Not paid: take the change back** and the stay goes back to its old dates.
+6. A stay that grows past 27 nights in a city with a tax for short stays gives Finance a To do: ask the accountant if the tax charged before goes back to the guest.
 
 ## Find a stay, a payment or a guest {#records}
 > blurb: Search the whole list and take it as a file.
@@ -206,7 +207,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 2. Press **Send to the owner**. The owner is emailed, the statement is kept in their account and its payout is queued.
 3. **Expenses**: add repairs and supplies with **Add the expense**. Charged to the owner, they come off the next statement and the owner is told.
 4. **Payouts**: the site sends each payout to the person's payout account when its hold ends. For a person with no payout account, pay by bank transfer, type the reference and press **Record as paid**.
-5. A refund above the Finance limit waits on **Approvals** for an Admin other than you.
+5. The Finance limit is for everything refunded on one stay. A refund that passes it waits on **Approvals** for an Admin other than you.
 
 ## Referral partners {#partners}
 > blurb: Links, partner pages and commissions.

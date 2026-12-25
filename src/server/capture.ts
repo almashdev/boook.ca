@@ -16,7 +16,7 @@ export type Form = (typeof FORMS)[number];
 export interface CaptureInput { form: Form; name?: string; email?: string; phone?: string; message?: string; role?: string; market?: string; listing?: string;
   check_in?: string; check_out?: string; guests?: number; purpose?: string; how?: 'instant' | 'request'; consent_marketing?: boolean; path?: string; detail?: Record<string, unknown>; turnstile?: string; ref?: string; origin?: Record<string, string> }
 interface Captured { lead_id: string; booking_id: string | null; number: string | null; token: string | null; estimate_cents: number | null; listing_title: string | null; is_sample: boolean;
-  conflicts: Array<{ kind: string; label: string; from: string; to: string }>; code: string | null; prize: string | null; code_expires_at: string | null; offer_token: string | null; notify: Array<{ email: string; name: string }> }
+  conflicts: Array<{ kind: string; label: string; from: string; to: string }>; code: string | null; prize: string | null; code_expires_at: string | null; offer_token: string | null; by_email: boolean | null; notify: Array<{ email: string; name: string }> }
 export class FormProblem extends Error {}
 
 const str = (v: unknown, n: number): string | undefined => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : undefined);
@@ -66,5 +66,7 @@ export async function capture(input: CaptureInput, who: { ip: string | null; vis
       for (const s of r.notify) await queueMail(s.email, 'staff_enquiry_new', { source: input.form.replace(/_/g, ' '), url: `/staff/leads/${r.lead_id}` });
     }
   } catch { console.error('capture: mail could not be queued'); }
-  return { ok: true as const, number: r.number, token: r.token, is_sample: r.is_sample, code: r.code, prize: r.prize, estimate_cents: r.estimate_cents, offer_token: r.offer_token ?? null };
+  // the address is known under another name (mig 0182): the links go to that inbox only, never to this screen
+  const byEmail = r.by_email === true;
+  return { ok: true as const, number: r.number, token: byEmail ? null : r.token, by_email: byEmail, is_sample: r.is_sample, code: r.code, prize: r.prize, estimate_cents: r.estimate_cents, offer_token: byEmail ? null : r.offer_token ?? null };
 }

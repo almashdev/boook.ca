@@ -7,6 +7,8 @@ import { biometricOn, setBiometric } from '../session';
 import { turnOffAlerts, turnOnAlerts } from '../push';
 import { Button, Card, Columns, H1, H2, Note, P, Row, Screen, useTheme } from '../ui';
 import { space } from '../theme';
+import { flows } from '../screens/Flows/flowsApi';
+import { GAME_TEXT } from '../../../../src/features/games/words.ts';
 import { MODE_WORDS, type Mode } from './modes';
 import { usePerson } from './person';
 import { goto, type Nav } from './router';
@@ -38,6 +40,8 @@ export function Account() {
   const p = usePerson(); const { c } = useTheme(); const nav = useNavigation() as unknown as Nav;
   const go = (h: string) => goto(nav, h);
   const [bio, setBio] = useState(false); const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null); const [open, setOpen] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+  const [game, setGame] = useState(false);
+  useEffect(() => { flows.site().then((r) => { if (r.ok) setGame(!!r.data.game); }).catch(() => {}); }, []);
   useEffect(() => { biometricOn().then(setBio).catch(() => {}); }, []);
   const mine = p.signedIn ? MINE[p.mode] ?? [] : [];
   const others = p.modes.filter((m) => m !== p.mode);
@@ -49,6 +53,7 @@ export function Account() {
       <Columns>{[
         !p.signedIn && p.mode === 'guest' ? <Card key="in"><H2>Your stays and your property</H2><P quiet>Sign in with your email address. We send you a link: no password.</P><Button title="Sign in" onPress={() => go('/account/sign-in')} /></Card> : null,
         mine.length ? <Card key="mine">{mine.map(([l, h]) => <Row key={h} title={l} onPress={() => go(h)} />)}</Card> : null,
+        game && p.mode === 'guest' ? <Card key="game"><Row title={GAME_TEXT.kicker} icon="star" detail="One quick game. Every play wins a saving." onPress={() => go('/play')} /></Card> : null,
         others.length ? <Card key="sides"><H2>Switch to</H2>{others.map((m) => <Row key={m} icon={MODE_ICON[m]} title={MODE_WORDS[m]} onPress={() => p.setMode(m)} />)}</Card> : null,
         p.signedIn ? (
           <Card key="alerts">

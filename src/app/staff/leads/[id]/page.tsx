@@ -50,19 +50,19 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           <label className="text-xs">If lost, why<select name="lost_why" className={input}><option value="">Not lost</option>{LOST.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
           <label className="text-xs sm:col-span-2">Note (optional)<input name="note" maxLength={1500} className={input} /></label>
           <div><button className={btn}>Save what happened</button></div></form>}
-        <form action={leadAssign} className="flex flex-wrap items-end gap-2 mb-4"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} />
+        {works && <form action={leadAssign} className="flex flex-wrap items-end gap-2 mb-4"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} />
           <label className="text-xs flex-1 min-w-[12rem]">Owner<select name="staff_id" defaultValue={l.owner_id ?? staff.id} className={input}>{l.staff.map((s) => <option key={s.id} value={s.id}>{s.name} ({words(s.role)})</option>)}</select></label>
-          <button className={btn}>{l.owner_id ? 'Change owner' : 'Assign'}</button></form>
-        <form action={leadStatus} className="flex flex-wrap items-end gap-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} />
+          <button className={btn}>{l.owner_id ? 'Change owner' : 'Assign'}</button></form>}
+        {works && <form action={leadStatus} className="flex flex-wrap items-end gap-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} />
           <label className="text-xs">Status<select name="status" defaultValue={l.status} className={input}>{STATUSES.map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}</select></label>
           <label className="text-xs flex-1 min-w-[12rem]">Next step<input name="next_step" defaultValue={l.next_step ?? ''} maxLength={200} className={input} /></label>
-          <button className={btn2}>Save</button></form>
+          <button className={btn2}>Save</button></form>}
       </Card>
     </div>
     <Card title="Notes">
       {l.notes.length > 0 && <ul className="divide-y divide-gray-100 mb-3 text-sm">{l.notes.map((n) => <li key={n.at} className="py-2"><p className="whitespace-pre-line">{n.body}</p><p className="text-xs text-gray-500">{n.author ?? (n.via === 'system' ? 'By itself' : 'Staff')}, {when(n.at)}{n.via === 'hub' ? ', from the hub' : ''}</p></li>)}</ul>}
-      <form action={leadNote} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} />
-        <label className="text-sm font-medium" htmlFor="note">Add a note (calls, what was agreed)</label><textarea id="note" name="text" rows={2} required maxLength={2000} className={input} /><div><button className={btn2}>Save note</button></div></form>
+      {works && <form action={leadNote} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} />
+        <label className="text-sm font-medium" htmlFor="note">Add a note (calls, what was agreed)</label><textarea id="note" name="text" rows={2} required maxLength={2000} className={input} /><div><button className={btn2}>Save note</button></div></form>}
     </Card>
   </>);
 }

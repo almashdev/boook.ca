@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { mayDo } from '@/server/mobile/staff/actions';
 import { Chips } from '@/features/portal/Chips';
 import { Badge, btn, btn2, Empty, Head, statusTone, Table, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
@@ -12,7 +13,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   const status = FILTERS.includes((await searchParams).status ?? '') ? (await searchParams).status! : null;
   const rows = await door<Row[]>(staff, 'staff_read', 'requests', status ? { status } : {});
   return (<>
-    <Head title="Stay requests" lead="Newest first. A request that clashes with a block or another stay says so."><Link href="/staff/records" className={btn2}>Search and files</Link><Link href="/staff/requests/new" className={btn}>New request by phone</Link></Head>
+    <Head title="Stay requests" lead="Newest first. A request that clashes with a block or another stay says so."><Link href="/staff/records" className={btn2}>Search and files</Link>{mayDo(staff.role, 'booking_create') && <Link href="/staff/requests/new" className={btn}>New request by phone</Link>}</Head>
     <Chips label="Status" items={[{ href: '/staff/requests', label: 'All', on: !status }, ...FILTERS.map((f) => ({ href: `/staff/requests?status=${f}`, label: words(f), on: status === f }))]} />
     {rows.length === 0 ? <Empty>No requests here yet. They arrive from the listing pages.</Empty> : (
       <Table head={['Request', 'Place', 'Guest', 'Dates', 'Guests', 'Estimate', 'Status', 'Asked']}>{rows.map((r) => (

@@ -13,6 +13,7 @@ import { FlowsList } from '../screens/Flows/FlowsList';
 import { FlowsCareers } from '../screens/Flows/FlowsCareers';
 import { FlowsSignIn } from '../screens/Flows/FlowsSignIn';
 import { FlowsRewards } from '../screens/Flows/FlowsRewards';
+import { FlowsGame } from '../screens/Flows/FlowsGame';
 import { FlowsAgreement } from '../screens/Flows/FlowsAgreement';
 import { FlowsListing } from '../screens/Flows/FlowsListing';
 import { FLOW_PATHS } from './flows-paths';
@@ -23,7 +24,7 @@ type P = Record<string, string | undefined>;
 const withParams = <C extends object>(C: ComponentType<C>) => function Routed() { const { params } = useRoute(); return <C {...((params ?? {}) as unknown as C)} />; };
 /** Local businesses and a person's own listings: one screen that draws what the server sends for the path. */
 const listing = (base: string) => function ListingRouted() { const { params } = useRoute(); const q = (params ?? {}) as P; return <FlowsListing path={`${base}${q.slug ?? q.token ?? q.id ?? ''}`} />; };
-const unsub = withParams<{ e?: string; t?: string; done?: string }>(FlowsUnsubscribe);
+const unsub = withParams<{ e?: string; t?: string; ask?: string; done?: string }>(FlowsUnsubscribe);
 
 export const FLOW_SCREENS: Array<{ name: string; title: string; component: ComponentType }> = [
   { name: 'FlowsBook', title: 'Book', component: withParams<Record<string, string | undefined>>(FlowsBookList) },
@@ -40,6 +41,7 @@ export const FLOW_SCREENS: Array<{ name: string; title: string; component: Compo
   { name: 'FlowsCareers', title: 'Careers', component: FlowsCareers },
   { name: 'FlowsSignIn', title: 'Sign in', component: withParams<{ next?: string; deleted?: string; error?: string }>(FlowsSignIn) },
   { name: 'FlowsRewards', title: 'BOOOK Rewards', component: FlowsRewards },
+  { name: 'FlowsGame', title: 'Prize game', component: withParams<{ game?: string }>(FlowsGame) },
   { name: 'FlowsAgreement', title: 'Agreement', component: withParams<{ token: string }>(FlowsAgreement) },
   { name: 'FlowsPost', title: 'Post a listing', component: listing('/post-a-listing') },
   { name: 'FlowsBusiness', title: 'Local business', component: listing('/find/b/') },

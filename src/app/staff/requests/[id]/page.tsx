@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { mayDo } from '@/server/mobile/staff/actions';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
@@ -63,7 +64,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       </Card>
     </div>
 
-    {['requested', 'needs_info', 'offered'].includes(r.status) && <Card title={r.status === 'offered' ? 'Send a new offer (replaces the open one)' : 'Send the offer'}>
+    {mayDo(r.role, 'offer_send') && ['requested', 'needs_info', 'offered'].includes(r.status) && <Card title={r.status === 'offered' ? 'Send a new offer (replaces the open one)' : 'Send the offer'}>
       {r.quote && <dl className="text-sm divide-y divide-gray-100 mb-3 max-w-xl">{r.quote.lines.map((l) => <div key={l.code + l.label} className="py-1.5 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{amount(l.amount_cents)}</dd></div>)}
         <div className="py-1.5 flex justify-between gap-4"><dt className="font-bold">Total today</dt><dd className="font-bold">{dollars(r.quote.total_cents, true)}</dd></div>
         <div className="py-1.5 flex justify-between gap-4"><dt>Damage deposit hold</dt><dd>{dollars(r.quote.deposit_cents, true)}</dd></div></dl>}
@@ -79,8 +80,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       <ul className="divide-y divide-gray-100 text-sm">{r.offers.map((o) => <li key={o.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
         <span><Badge tone={o.status === 'accepted' ? 'dark' : o.status === 'sent' ? 'gold' : 'plain'}>{words(o.status)}</Badge> {dollars(o.total_cents, true)}, hold {dollars(o.deposit_cents, true)}, sent {when(o.sent_at)}{o.by ? ` by ${o.by}` : ' (instant book)'}{o.status === 'sent' ? `, open until ${when(o.expires_at)}` : ''}</span>
         {o.status === 'sent' && <span className="flex gap-2"><Link href={`/offer/${o.token}`} className="underline">Guest page</Link>
-          <form action={offerWithdraw}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><button className="underline">Withdraw</button></form></span>}</li>)}</ul>
-      {r.status === 'offered' && <form action={signPaper} className="mt-3 flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+          {mayDo(r.role, 'offer_withdraw') && <form action={offerWithdraw}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><button className="underline">Withdraw</button></form>}</span>}</li>)}</ul>
+      {mayDo(r.role, 'sign_paper') && r.status === 'offered' && <form action={signPaper} className="mt-3 flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">Signed on paper by<input name="name" required minLength={2} className={input} /></label><button className={btn2}>Record a paper signature</button></form>}</Card>}
     {(r.signature || r.payments.length > 0 || ['accepted', 'confirmed', 'checked_in', 'checked_out'].includes(r.status)) && <Card title="Agreement and money">
       <dl className="text-sm divide-y divide-gray-100 max-w-xl mb-3">
@@ -103,10 +104,10 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <label className="text-sm">Reason for the guest<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Send refund</button></div>
           <p className="text-xs text-gray-600">Above the Finance limit a refund waits on <Link href="/staff/approvals" className="underline">Approvals</Link> for an Admin other than you.</p></form></div>}
       {!finance && <p className="text-xs text-gray-600">Recording money, refunds and releasing a hold are Finance actions.</p>}</Card>}
-    {(r.status === 'confirmed' || r.status === 'checked_in') && <Card title={r.status === 'confirmed' ? 'Arrival' : 'Departure'}>
+    {mayDo(r.role, 'check_in') && (r.status === 'confirmed' || r.status === 'checked_in') && <Card title={r.status === 'confirmed' ? 'Arrival' : 'Departure'}>
       <form action={r.status === 'confirmed' ? checkIn : checkOut}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         <button className={btn}>{r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out'}</button></form></Card>}
-    {['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) && <Card title="Cancel">
+    {mayDo(r.role, 'stay_cancel') && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) && <Card title="Cancel">
       <form action={stayCancel} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         {r.paid_cents > 0 && <p className="text-sm">{untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds {r.cancel.refund_pct}%, {dollars(r.cancel.refund_cents, true)} of {dollars(r.cancel.paid_cents, true)}. Finance sends the refund after you cancel.</p>}
         <label className="text-sm">Reason (the guest reads it)<input name="reason" required maxLength={500} className={input} /></label>
@@ -120,7 +121,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <div><button className={btn2}>Move the stay</button></div></form></Card>}
     {r.source === 'owner' && <Card title="Owner's own stay"><p className="text-sm">The owner blocked these nights for themselves at $0. It is not on their statement.</p></Card>}
     {r.cancel_reason && <Card title="Cancelled"><p className="text-sm">{r.cancel_reason}</p></Card>}
-    {NEXT[r.status] && <Card title="Answer">
+    {mayDo(r.role, 'booking_status') && NEXT[r.status] && <Card title="Answer">
       <form action={bookingStatus} className="grid gap-3 max-w-2xl">
         <input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm font-medium" htmlFor="reply">Message to the guest (goes in the email; needed when you ask a question)</label>

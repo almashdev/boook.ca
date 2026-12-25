@@ -11,6 +11,8 @@ import { nice } from '../../words';
 import { shareFile } from '../Account/media';
 import { CELL, firstError, goTarget, initialValues, isUpload, type UploadKind, type Values } from './logic';
 import { pickPhotos, photosAvailable } from './photos';
+import { LiveMap } from '@almash/kit/native-app/LiveMap';
+import { siteOrigin } from '../../session';
 
 export type Run = { open: (path: string) => void; act: (a: Act, v: Values) => Promise<string | null>; refresh: () => void;
   /** A person left a field of a form (public pages only), and the page the photos are of. */ left?: (a: Act, v: Values) => void; about?: string } & Files;
@@ -168,6 +170,7 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
     case 'files': return <Pictures ids={b.ids} alt={b.alt} base={b.base} picture={run.picture} />;
     case 'file': return <FileButton b={b} />;
     case 'gallery': return <PhotoGallery urls={b.urls} alt={(i) => `${b.alt}, photo ${i + 1}`} icon={b.icon} empty={b.empty} inset={0} credit={b.credit} onCredit={b.go ? () => run.open(b.go!) : undefined} about={run.about} />;
+    case 'livemap': return <LiveMap site={siteOrigin} data={b.data} area="Ontario" words={{ lead: 'Lead', order: 'Stay' }} onOpen={run.open} />;
     case 'month': return <View style={{ gap: space.xs }}><MonthDays label={b.label} from="" min={torontoToday()} taken={b.taken} /><P quiet>{b.note}</P></View>;
     case 'steps': return <StepList items={b.items} />;
     case 'share': return <ShareButton label={b.label} title={b.title} url={b.url} />;

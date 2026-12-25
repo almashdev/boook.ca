@@ -4,14 +4,15 @@ import type { MobileRoute } from '../contract.ts';
 // Guest flows (a stay request, an offer, a payment) work with the private link token and no sign-in, as on the site;
 // the owner agreement needs the owner's session.
 export const ROUTES: readonly MobileRoute[] = [
-  { method: 'GET', path: '/flows/site', auth: 'public', perMinute: 60, what: 'Contact address, phone line, reply promise, fee tiers, categories' },
+  { method: 'GET', path: '/flows/site', auth: 'public', perMinute: 60, what: 'Contact address, phone line, reply promise, fee tiers, categories, prize games' },
   { method: 'GET', path: '/book', auth: 'public', perMinute: 60, what: 'The one list of everything to book: a page of cards, the filters with their counts, the order' },
   { method: 'GET', path: '/book/:id', auth: 'public', perMinute: 120, what: 'One place: gallery, details, taken nights, reviews' },
   { method: 'GET', path: '/book/:id/quote', auth: 'public', perMinute: 60, what: 'The price for dates, line by line' },
   { method: 'POST', path: '/date-watch', auth: 'public', perMinute: 6, what: 'Tell me when these dates open: an email for a place and dates that are taken' },
   { method: 'GET', path: '/saved', auth: 'public', perMinute: 60, what: 'The cards of a list of saved places' },
   { method: 'POST', path: '/saved', auth: 'guest', perMinute: 60, what: 'Add to or remove from the saved places of the account; answers with the list' },
-  { method: 'POST', path: '/forms/:id', auth: 'public', perMinute: 6, what: 'Send the stay request, contact or owner application form' },
+  { method: 'POST', path: '/forms/:id', auth: 'public', perMinute: 6, what: 'Send the stay request, contact, owner application or prize claim form' },
+  { method: 'POST', path: '/game', auth: 'public', perMinute: 10, what: 'One play of a prize game: the database draws the prize before the game starts' },
   { method: 'POST', path: '/leads', auth: 'public', perMinute: 60, what: 'A contact typed into a form that is not sent yet, the form sent, and the phone box on the photos' },
   { method: 'GET', path: '/requests/:id', auth: 'public', perMinute: 60, what: 'The guest\'s own view of a request, by its private token' },
   { method: 'GET', path: '/offers/:id', auth: 'public', perMinute: 60, what: 'An offer by its private token: price lines, agreement, payment state' },
@@ -21,7 +22,7 @@ export const ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/pay/card/:id', auth: 'public', perMinute: 20, what: 'The card sheet said yes: the server confirms the payment with Airwallex' },
   { method: 'GET', path: '/pay/test/:id', auth: 'public', perMinute: 30, what: 'The test payment page (outside production only)' },
   { method: 'POST', path: '/pay/test/:id', auth: 'public', perMinute: 20, what: 'Pay or refuse a test payment (outside production only)' },
-  { method: 'POST', path: '/unsubscribe', auth: 'public', perMinute: 10, what: 'One-click unsubscribe from a signed email link' },
+  { method: 'POST', path: '/unsubscribe', auth: 'public', perMinute: 10, what: 'The button of a stop link in an email: offers (address and key) or date alerts (key only)' },
   { method: 'GET', path: '/careers', auth: 'public', perMinute: 30, what: 'Open roles' },
   { method: 'GET', path: '/rewards', auth: 'public', perMinute: 30, what: 'BOOOK Rewards: ladder, ways to earn, rules' },
   { method: 'GET', path: '/agreements/:id', auth: 'guest', perMinute: 60, what: 'An owner agreement by its token' },

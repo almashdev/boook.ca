@@ -56,7 +56,7 @@ export function ChangeStay({ number, checkOut, v, reload }: { number: string; ch
           {a.staff_note ? <P>{`BOOOK: ${a.staff_note}`}</P> : null}
           {a.status === 'approved' ? <>
             <Lines lines={a.lines} label="To pay" total={a.amount_cents} />
-            <P quiet>Yes, we can do this. Accept it and pay on the next screen. Nothing is charged until you pay.</P>
+            <P quiet>{`Yes, we can do this. Accept it${a.until ? ` by ${a.until}` : ''} and pay on the next screen. Nothing is charged until you pay.`}</P>
             <Button kind="accent" title={`Accept and pay ${money(a.amount_cents)}`} busy={busy} onPress={async () => { const r = await run(() => account.askAccept(number, a.id), 'Added to your stay.', reload); if (r.ok && r.data.offer_token && r.data.amount_cents > 0) ext.offer(r.data.offer_token); }} />
             <Button kind="quiet" title="No thank you" busy={busy} onPress={() => run(() => account.askWithdraw(number, a.id), 'Taken back.', reload)} /></>
             : <><P quiet>{SAID[a.status] ?? a.status}</P>{a.status === 'asked' ? <Button kind="quiet" title="Take it back" busy={busy} onPress={() => run(() => account.askWithdraw(number, a.id), 'Taken back.', reload)} /> : null}</>}
