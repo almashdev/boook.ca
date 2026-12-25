@@ -10,7 +10,8 @@ import { amenities } from '@/lib/amenities';
 import { cleanSlugs, similarTo, toCard, type Card, type ListCard } from '@/lib/cards';
 import { dayClock } from '@/lib/clock';
 import { nudgeFor, weekEnd, type QuoteLines } from '@/lib/quote-nudge';
-import { airwallexFor, airwallexOnly } from '../airwallex';
+import type { CardOpen } from '@/lib/card-open';
+import { cardPage } from '../card-page';
 import { capture, cleanInput, FormProblem } from '../capture';
 import { openRoles, CENTRAL } from '../careers';
 import { clientIp, env, isProduction, origin, rateIp } from '../env';
@@ -57,15 +58,19 @@ interface Offer { offer_token: string; status: string; expired: boolean; expires
   message: string | null; number: string; booking_status: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; due_cents: number; paid: boolean; booking_token: string; agreement: string; agreement_reviewed: boolean;
   listing: { title: string; location: string; slug: string }; payments_enabled: boolean }
 
-async function cardView(c: Ctx) {
+async function cardView(c: Ctx): Promise<Response> {
   const id = c.id!, offer = c.url.searchParams.get('offer'), back = c.url.searchParams.get('back');
   const tip = tipBackOk(back) ? back : null, forOffer = offerTokenOk(offer) ? offer : null;
-  const aw = airwallexOnly();
-  if (!aw || !paymentIdOk(id) || (!forOffer && !tip)) return null;
-  const i = await airwallexFor(aw, id).catch(() => null);
-  if (!i || i.metadata?.payment_id !== id) return null;
-  const sheet = i.clientSecret ? readDropInToken(i.clientSecret) : null;
-  return { amount_cents: i.amountCents, currency: i.currency, kind: tip ? 'tip' : 'stay', done: !i.clientSecret, sheet: sheet ? { env: sheet.env, intent: sheet.intent, secret: sheet.secret, currency: sheet.currency, customer: sheet.customer, save: sheet.save, mode: sheet.mode } : null, offer: forOffer, back: tip };
+  const gone = () => fail('not_found', `This payment page is not open any more. Start again from your ${tip ? 'stay' : 'offer'}.`, 404);
+  if (!paymentIdOk(id) || (!forOffer && !tip)) return gone();
+  let o: CardOpen | null;
+  try { o = await cardPage(id, tip ? { tip } : { offer: forOffer! }); }
+  catch (e) { return fail('refused', e instanceof DbRefusal ? e.message : 'The card form could not open. Please try again in a moment: you are never charged twice.', 422); }
+  if (!o || o.state === 'closed' || o.state === 'go') return gone();
+  // no form and no "done" while the bank is working on it
+  if (o.state === 'checking') return fail('refused', 'Your payment is being checked. Please do not pay again. We email you when it is done.', 409);
+  const i = o.intent, sheet = o.state === 'pay' ? readDropInToken(o.token) : null;
+  return json({ ok: true, data: { amount_cents: i.amountCents, currency: i.currency, kind: tip ? 'tip' : 'stay', done: o.state === 'done', sheet: sheet ? { env: sheet.env, intent: sheet.intent, secret: sheet.secret, currency: sheet.currency, customer: sheet.customer, save: sheet.save, mode: sheet.mode } : null, offer: forOffer, back: tip } });
 }
 
 export const HANDLERS: Record<string, Handler> = {
@@ -162,7 +167,7 @@ export const HANDLERS: Record<string, Handler> = {
     const p = await payFor(c.id);
     return 'error' in p ? fail('refused', p.error, 422) : json({ ok: true, data: { pay: p.step } });
   },
-  'GET /pay/card/:id': async (c) => { const v = await cardView(c); return v ? json({ ok: true, data: v }) : fail('not_found', 'This payment was not found. Start again from your offer.', 404); },
+  'GET /pay/card/:id': cardView,
   'POST /pay/card/:id': async (c) => {
     if (!paymentIdOk(c.id)) return fail('not_found', 'This payment was not found. Start again from your offer.', 404);
     const r = await settleCard(c.id);
