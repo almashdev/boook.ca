@@ -37,7 +37,7 @@
       "title": "If something goes wrong",
       "blurb": "",
       "body_md": "| What you see | What to do |\n| --- | --- |\n| Your partner page does not open | Ask us for a new page link; the old one may have been replaced |\n| A referral is missing | Tell us the person's name and the date; we check where they came from |\n| A commission is not approved | Sign the partner agreement on your page first |",
-      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">What you see</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>Your partner page does not open</td><td>Ask us for a new page link; the old one may have been replaced</td></tr><tr><td>A referral is missing</td><td>Tell us the person&#39;s name and the date; we check where they came from</td></tr><tr><td>A commission is not approved</td><td>Sign the partner agreement on your page first</td></tr></tbody></table></div>"
+      "html": "<div class=\"gd-tablewrap\" role=\"region\" aria-label=\"Table: What you see, What to do\" tabindex=\"0\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">What you see</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td data-label=\"What you see\">Your partner page does not open</td><td data-label=\"What to do\">Ask us for a new page link; the old one may have been replaced</td></tr><tr><td data-label=\"What you see\">A referral is missing</td><td data-label=\"What to do\">Tell us the person&#39;s name and the date; we check where they came from</td></tr><tr><td data-label=\"What you see\">A commission is not approved</td><td data-label=\"What to do\">Sign the partner agreement on your page first</td></tr></tbody></table></div>"
     }
   ]
 }

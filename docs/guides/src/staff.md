@@ -118,7 +118,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 ## Check a guest's ID {#guest-id}
 > blurb: Before the check-in details open.
 
-1. Open **Guest ID**. Each ID waits with its stay, guest and place.
+1. Open **Guest ID**. Each ID waits with its stay, guest and place. The site asks the guest once for a new photo when one is too dark, blurred or small; the next one comes to you as it is.
 2. Check the ID against the name on the stay.
 3. Press **The ID matches: approve**, or write what is wrong and press **Ask for it again**. The guest reads your reason and sends it again.
 
