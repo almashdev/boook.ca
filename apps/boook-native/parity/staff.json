@@ -57,6 +57,7 @@
   "/staff/supplies": "StaffScreen",
   "/staff/pricing": "StaffScreen",
   "/staff/records": "StaffScreen",
+  "/staff/no-access": "none: the app says it in place, on the page itself",
   "/staff/search": "StaffScreen",
   "/staff/supply": "StaffScreen"
 }

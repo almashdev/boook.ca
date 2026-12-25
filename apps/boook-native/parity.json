@@ -138,6 +138,7 @@
   "/staff/leads/[id]": "StaffScreen",
   "/staff/maintenance": "StaffScreen",
   "/staff/money": "StaffScreen",
+  "/staff/no-access": "none: the app says it in place, on the page itself",
   "/staff/now": "StaffScreen",
   "/staff/owners": "StaffScreen",
   "/staff/owners/[id]": "StaffScreen",

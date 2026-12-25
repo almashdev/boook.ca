@@ -28,8 +28,7 @@ test('every page of the site has a link that opens its own native screen', () =>
 test('parity.json has every page of the site', () => {
   const dir = fileURLToPath(new URL('../../../../src/app', import.meta.url).href);
   const pages = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /(^|\/)page\.tsx$/.test(f)).map((f) => `/${f.split('/').slice(0, -1).filter((x) => !x.startsWith('(')).join('/')}`);
-  // the app never sends anyone to the site's "not for your role" page: its menu and its errors say it in place
-  assert.deepEqual(pages.filter((p) => !(p in parity) && p !== '/staff/no-access').sort(), [], 'add them to parity/<slice>.json, then node scripts/merge-parity.mjs');
+  assert.deepEqual(pages.filter((p) => !(p in parity)).sort(), [], 'add them to parity/<slice>.json, then node scripts/merge-parity.mjs at the top of the repo');
 });
 test('the address, the query and the app scheme reach the screen', () => {
   assert.deepEqual(routeFor('https://boook.ca/staff/requests?view=open'), { name: 'StaffPage', params: { path: '/staff/requests?view=open' } });
@@ -52,7 +51,7 @@ test('sign-in links are left to the sign-in screens', () => {
 test('Android opens the app for its pages and leaves the server its own addresses', () => {
   const read = (f: string) => JSON.parse(String(readFileSync(fileURLToPath(new URL(`../../${f}`, import.meta.url).href))));
   const data = read('app.json').expo.android.intentFilters[0].data as LinkData[];
-  assert.deepEqual(data, androidLinks(Object.keys(parity)), 'app.json is behind parity.json: node --experimental-strip-types scripts/android-links.mjs');
+  assert.deepEqual(data, androidLinks(Object.keys(parity).filter((p) => !parity[p]!.startsWith('none'))), 'app.json is behind parity.json: node --experimental-strip-types scripts/android-links.mjs');
   const opens = (p: string) => data.some((d) => d.path === p || (d.pathPrefix && p.startsWith(d.pathPrefix)));
   for (const p of ['/', '/book/loft', '/account', '/account-link/abc', '/investor/in/abc', '/staff', '/staff/requests/1', '/admin/seo', '/owner/properties/new', '/unsubscribe']) assert.ok(opens(p), p);
   for (const p of ['/sso/start', '/staff/app-handoff', '/api/m/v1/meta', '/investor/file/x', '/internal/x', '/sitemap.xml', '/go/cars', '/app']) assert.ok(!opens(p), p);
