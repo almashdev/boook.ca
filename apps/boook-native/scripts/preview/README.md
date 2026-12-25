@@ -20,7 +20,7 @@ What it proves: every screen opens, has content, fits, and its workflows run aga
 - `screens.mjs` names every screen of each person, from parity.json, the staff roles and the tabs. The Simulator look uses the same list.
 - `server.mjs` serves the page and passes /api to the site. It sends no Origin and no cookie, as a phone does.
 - `lib.mjs` signs a person in the way the app stores it: the same secure-storage keys, and session rows in the local database. It refuses any site that is not local.
-- The browser's own back button in the header is a stand-in; the phone draws its own.
+- The bar at the top is the kit's drawn one, as on Android. An iPhone shows its own system bar with the same buttons (src/bar-map.ts): look at it on a Simulator.
 
 ## The real app on a Simulator
 `.github/workflows/simulator-look.yml` (by hand, no secrets) builds the app for the Simulator and opens every screen of every role on an iPhone, an iPad and an iPhone Duo, against a demo site on the same Mac. The pictures are the look-<device> artifacts. The scripts are in `../sim`:

@@ -56,6 +56,15 @@ select test.ok('its file is queued to be deleted', exists (select from app.suppl
 select pg_temp.held(who, 3, 'charges/x/c.jpg') from B;
 select test.eq('an account that goes takes its files with it', (select app.uploads_sweep(who) from B), 1);
 
+-- a picture of a bug report (0198): kept once its report names it, gone after eight days when none does
+create function pg_temp.shot(n int) returns jsonb language sql as $$ select jsonb_build_object('path', format('bug-reports/%s/%s.jpg', pg_temp.u(90), pg_temp.u(90 + n)), 'mime', 'image/jpeg', 'bytes', 1, 'kind', 'upload') $$;
+insert into app.upload_receipt (owner, place, key, answer) select test.id('staff:UpFina')::text, 'bug-shot', pg_temp.u(90 + n)::uuid, jsonb_build_object('shot', pg_temp.shot(n)) from generate_series(1, 2) n;
+select app.door(test.id('staff:UpFina'), 'aal2', 'staff_do', 'bug_report_send', jsonb_build_object('id', pg_temp.u(90), 'severity', 'annoying', 'page_path', '/staff', 'happened', 'The page of statements stays white after the update', 'screenshots', jsonb_build_array(pg_temp.shot(1))));
+select test.eq('pictures wait for their report', app.uploads_sweep(), 0);
+update app.upload_receipt set created_at = now() - interval '9 days' where place = 'bug-shot';
+select test.eq('one that no report names goes', app.uploads_sweep(), 1);
+select test.ok('the other stays', exists (select from app.supply_file_gone where storage_key = pg_temp.shot(2) ->> 'path') and not exists (select from app.supply_file_gone where storage_key = pg_temp.shot(1) ->> 'path'));
+
 -- 4. the order photos were picked in
 create temp table L as select id from app.listing where slug = 'up-1';
 create function pg_temp.add(p_staff text, n int) returns jsonb language sql as $$ select app.door(test.id('staff:' || p_staff), 'aal2', 'staff_do', 'photo_add', jsonb_build_object('listing_id', (select id from L), 'key', 'listings/up/' || p_staff || n, 'content_type', 'image/jpeg', 'bytes', 1, 'picked', n)) $$;

@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import { Badge, Button, P, useTheme } from '../../ui';
+import { Badge, Button, H1, P, useTheme } from '../../ui';
 import { space } from '../../theme';
 import { account } from './store';
 import { Performance } from './OwnerTools';
@@ -16,7 +16,7 @@ export function OwnerHome({ at }: { at?: string }) {
     <PullList rows={h ? h.properties : null} loading={l.loading} keyOf={(p) => p.id} text={(p) => `${p.title} ${p.location}`} actions={PULL.properties} onAction={(id) => id === 'new' && go({ portal: 'owner', screen: 'new' })} onRefresh={async () => { await l.reload(); }}
       emptyTitle="No properties yet" emptyBody="Add your first property. Start with its address."
       header={<View style={{ gap: space.m }}>
-        <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: '700', color: c.text }}>{`Hello${h?.name ? `, ${h.name.split(' ')[0]}` : ''}`}</Text>
+        <H1>{`Hello${h?.name ? `, ${h.name.split(' ')[0]}` : ''}`}</H1>
         {l.err ? <><P>{l.err}</P><Button title="Try again" kind="quiet" onPress={l.reload} /></> : null}
         {h ? <P quiet>{`Signed in as ${h.email}. Your management fee is ${h.fee_pct}% of nightly revenue.`}</P> : null}
         {h && at === 'performance' ? <Performance start /> : null}

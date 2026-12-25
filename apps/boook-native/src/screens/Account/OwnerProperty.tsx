@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
 import { actionWords, progressWords, STATE_WORDS, waitsOn, type Track } from '@almash/kit/steps';
-import { Badge, Button, Card, Field, H2, Note, P, Screen, Skeleton, useTheme } from '../../ui';
+import { Badge, Button, Card, Field, H2, Note, H1, P, Screen, Skeleton, useTheme } from '../../ui';
 import { space } from '../../theme';
 import type { PropertyForm, PropertyView } from '../../api-account';
 import { DateField } from '../Flows/parts';
@@ -36,7 +36,7 @@ function Steps({ t }: { t: Track }) {
 
 // One property (site: /owner/properties/[id]): steps to go live, the details form, photos, calendar, own stays, take offline.
 export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
-  const { c } = useTheme(); const { go, ext, back } = useNav();
+  const { go, ext, back } = useNav();
   const [v, setV] = useState<PropertyView | null>(null); const [err, setErr] = useState<string | null>(null); const [f, setF] = useState<PropertyForm | null>(null);
   const [m, setM, note] = useMsg(); const { busy, run: act } = useAction(setM);
   // the answer shows in the section whose button was pressed: the page is long and its top is far away
@@ -57,7 +57,7 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
   return (
     <Screen>
       {back ? <Button title="Back" kind="quiet" onPress={back} /> : null}
-      <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: '700', color: c.text }}>{p.title}</Text>
+      <H1>{p.title}</H1>
       <P quiet>{`${p.address}. ${OWNER_WORDS[p.status === 'live' ? 'live' : p.review] ?? p.review}.`}</P>
       {err ? <Note kind="warn">{`${err} Showing what we had last.`}</Note> : null}
       {at('top')}

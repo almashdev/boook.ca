@@ -1,4 +1,5 @@
 'use client';
+import { bugReportFinisher, bugShotSender } from '@almash/kit/bug-report/queue';
 import { createUploads, formSender, readAnswer, Refused, WORDS, type Finisher, type Sender } from '@almash/kit/uploads';
 
 // The two upload queues of this site (kit uploads, REQ-112): staff and guests sign in side by side, so each has its own. A photo
@@ -20,8 +21,8 @@ const save = (url: string): Finisher => async (args, files, { key }) => {
 const QUEUES = {
   staff: createUploads({
     name: 'boook-staff',
-    senders: { checkin: toRoute('/api/staff/checkin-photo'), turnover: toRoute('/api/staff/turnover-photo'), listing: inOrder('/api/staff/listing-photo'), charge: toRoute('/api/staff/charge-evidence', 'file') },
-    finishers: { finish: save('/api/staff/finish'), charge: save('/api/staff/charge-evidence') }
+    senders: { checkin: toRoute('/api/staff/checkin-photo'), turnover: toRoute('/api/staff/turnover-photo'), listing: inOrder('/api/staff/listing-photo'), charge: toRoute('/api/staff/charge-evidence', 'file'), 'bug-shot': bugShotSender() },
+    finishers: { 'bug-report': bugReportFinisher(), finish: save('/api/staff/finish'), charge: save('/api/staff/charge-evidence') }
   }),
   account: createUploads({
     name: 'boook-account',

@@ -9,10 +9,11 @@ import * as Notifications from 'expo-notifications';
 import * as QuickActions from 'expo-quick-actions';
 import { getInitialNotification, getMessaging, onNotificationOpenedApp } from '@react-native-firebase/messaging';
 import { ThemeProvider } from '@almash/kit/native-app/theme';
+import { BarFrame } from '@almash/kit/native-app/bar';
 import { UploadTray } from '@almash/kit/native-app/upload-parts';
 import { ScreenGuard, setHere } from '@almash/kit/native-app/problem';
 import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
-import { Button, H1, P, Screen, Sides, Skeleton, success, UnderHeader, useTheme, useWide } from './src/ui';
+import { Button, H1, P, Screen, Sides, Skeleton, success, useTheme, useWide } from './src/ui';
 import { api, goNext, onSignIn, setToken, takeNext, unlock } from './src/session';
 import { uploads } from './src/uploads';
 import { isOffline, onOffline } from './src/net';
@@ -21,13 +22,14 @@ import { glance } from './src/glance';
 import { QUICK, quickRoles } from './src/quick';
 import { ContentHome, ContentPage } from './src/nav/content';
 import { FLOW_SCREENS } from './src/nav/flows';
+import { AppBar } from './src/nav/bar';
 import { AccountScreen } from './src/nav/account';
 import { AdminPage, BreakGlassPage } from './src/nav/admin';
 import { StaffPage } from './src/nav/staff';
 import { Tabs } from './src/nav/tabs';
 import { PersonProvider, setPartnerKey, usePerson } from './src/nav/person';
 import { goto, type Nav } from './src/nav/router';
-import { isSignInLink, routeFor } from './src/nav/routes';
+import { isSignInLink, pathOf, routeFor } from './src/nav/routes';
 import { account, setInvestorToken } from './src/screens/Account/store';
 import type { AccountTarget } from './src/screens/Account/logic';
 import type { PageKey } from './src/screens/Admin/pages';
@@ -103,6 +105,7 @@ function Tray({ tabs }: { tabs: boolean }) {
   return <UploadTray box={uploads} user="this-phone" open={openPath} bottom={tabs && !wide ? 58 : 0} />;
 }
 
+const FLOW_TITLES = Object.fromEntries(FLOW_SCREENS.map((f) => [f.name, f.title]));
 const targetOf = (p: Params | undefined) => (p ?? { portal: 'guest', screen: 'stays' }) as unknown as AccountTarget;
 function Main() {
   const { c, dark } = useTheme();
@@ -110,8 +113,11 @@ function Main() {
   return (
     <NavigationContainer ref={navRef} onReady={() => setReady(true)} onStateChange={(s) => { setHere(navRef.getCurrentRoute()?.name ?? '/'); setTabs(s?.routes[s.index]?.name === 'Tabs'); }} linking={linking as never} documentTitle={{ enabled: false }} theme={{ ...base, colors: { ...base.colors, primary: c.text, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <SignInLinks ready={ready} />
-      <S.Navigator screenLayout={({ children, route }) => <ScreenGuard>{route.name === 'Tabs' ? children : <UnderHeader.Provider value><Sides>{children}</Sides></UnderHeader.Provider>}</ScreenGuard>} screenOptions={{ title: '', headerBackTitle: 'Back', headerTintColor: c.text, headerShadowVisible: false, headerStyle: { backgroundColor: c.bg } }}>
-        <S.Screen name="Tabs" options={{ headerShown: false }} component={Tabs} />
+      <AppBar nav={nav} back={() => navRef.goBack()} canGoBack={() => navRef.isReady() && navRef.canGoBack()} here={() => /^staff:(.+)$/.exec(navRef.getCurrentRoute()?.name ?? '')?.[1] ?? '/staff'}>
+      <S.Navigator screenOptions={{ headerShown: false }}
+        // the bar stands outside the guard, so a page that could not be drawn still has its way back
+        screenLayout={({ children, route }) => <ScreenGuard>{route.name === 'Tabs' ? children : <Sides><BarFrame at={{ path: pathOf(route.name, route.params) }} title={FLOW_TITLES[route.name] ?? ''}><ScreenGuard>{children}</ScreenGuard></BarFrame></Sides>}</ScreenGuard>}>
+        <S.Screen name="Tabs" component={Tabs} />
         <S.Screen name="Home">{({ navigation }) => <ContentHome navigation={navigation as unknown as Nav} />}</S.Screen>
         <S.Screen name="Page">{(x) => <ContentPage route={x.route as never} navigation={x.navigation as unknown as Nav} />}</S.Screen>
         <S.Screen name="Stay">{({ route }) => <AccountScreen target={{ portal: 'guest', screen: 'stay', number: String(route.params?.number), at: (route.params as { at?: 'guide' } | undefined)?.at }} />}</S.Screen>
@@ -121,6 +127,7 @@ function Main() {
         <S.Screen name="BreakGlass">{() => <BreakGlassPage />}</S.Screen>
         {FLOW_SCREENS.map((f) => <S.Screen key={f.name} name={f.name}>{() => <f.component />}</S.Screen>)}
       </S.Navigator>
+      </AppBar>
       <Tray tabs={tabs} />
     </NavigationContainer>
   );

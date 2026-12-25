@@ -97,13 +97,11 @@ export function stayLine(s: { check_in: string; check_out: string; guests: numbe
 
 /** Pull-down actions (owner: lists do more than refresh). Each list names its own. */
 export const PULL = {
-  stays: [{ id: 'search', label: 'Search' }, { id: 'new', label: 'Find a place' }, { id: 'filter', label: 'Open stays' }],
-  updates: [{ id: 'search', label: 'Search' }, { id: 'unread', label: 'Unread only' }],
-  ownerStays: [{ id: 'search', label: 'Search' }, { id: 'filter', label: 'Coming up' }],
-  statements: [{ id: 'search', label: 'Search' }],
-  documents: [{ id: 'search', label: 'Search' }, { id: 'filter', label: 'To sign' }],
-  properties: [{ id: 'search', label: 'Search' }, { id: 'new', label: 'Add a property' }],
-  investorDocs: [{ id: 'search', label: 'Search' }]
+  stays: [{ id: 'new', label: 'Find a place' }, { id: 'filter', label: 'Open stays' }],
+  updates: [{ id: 'unread', label: 'Unread only' }],
+  ownerStays: [{ id: 'filter', label: 'Coming up' }],
+  documents: [{ id: 'filter', label: 'To sign' }],
+  properties: [{ id: 'new', label: 'Add a property' }]
 };
 /** Filters the rows by what was typed (case folded, any field). */
 export function matches<T>(rows: T[], q: string, text: (r: T) => string): T[] { const n = q.trim().toLowerCase(); return n ? rows.filter((r) => text(r).toLowerCase().includes(n)) : rows; }

@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-live-map', date: '2026-12-25', summary: 'The live map keeps up by itself, and a bug report takes your own pictures.',
+    items: [
+      'Sales, Guest support and Admins: a person who comes to the site or leaves it shows on the live map within a few seconds, on the website and in the app.',
+      'Everyone: Report a bug takes up to six pictures at once and sends them while you carry on. The app has the same form.',
+      'Everyone, in the app from its next update: a bar at the top of every screen with your alerts, search and a menu. The name of the page stays in sight while you scroll, and each list has its search under its name.'
+    ] },
   { release: 'p2026-12-25-id-photos', date: '2026-12-25', summary: 'An ID photo nobody can read is asked for again at once.',
     items: [
       'The site looks at each ID photo as it arrives. One that is too dark, blurred or small is asked for again at once, and the guest reads why.',

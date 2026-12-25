@@ -23,7 +23,7 @@ import { Investors } from '../screens/Admin/AdminInvestors';
 import { DeckScreen } from '../screens/Admin/AdminDeck';
 import { BreakGlass } from '../screens/Admin/AdminBreakGlass';
 import { adminApi, setAdminToken } from '../screens/Admin/session';
-import { ADMIN_LINKS, type PageKey } from '../screens/Admin/pages';
+import { adminPath, type PageKey } from '../screens/Admin/pages';
 import { StaffGate } from './staff';
 import { usePerson } from './person';
 import { goto, type Nav } from './router';
@@ -34,11 +34,10 @@ const SCREENS: Record<Exclude<PageKey, 'listing'>, ComponentType<AdminProps>> = 
   listings: Listings, payouts: Payouts, taxes: Taxes, rewards: Rewards, health: Health, seo: Seo, email: EmailLog, logs: Logs, 'self-healing': SelfHealing, 'reply-channels': ReplyChannels, lens: Lens,
   settings: Settings, terms: Terms, staff: Staff, agents: Agents, kpis: Kpis, academy: AcademySetup, investors: Investors, deck: DeckScreen
 };
-const pathOf = (page: string, arg?: string) => (page === 'listing' ? `/admin/listings/${arg ?? 'new'}` : Object.keys(ADMIN_LINKS).find((p) => p !== '/admin' && ADMIN_LINKS[p] === page) ?? '/admin/listings');
 
 export function AdminPage({ page, arg }: { page: PageKey; arg?: string }) {
   const nav = useNavigation() as unknown as Nav;
-  const props: AdminProps = { api: adminApi, go: (to, id) => goto(nav, pathOf(to, id)) };
+  const props: AdminProps = { api: adminApi, go: (to, id) => goto(nav, adminPath(to, id)) };
   return (
     <StaffGate>{() => {
       if (page === 'listing') return <ListingEdit {...props} id={arg ?? 'new'} />;

@@ -1,7 +1,9 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { BarTop, HeadCtx } from '@almash/kit/src/native-app/rn/bar-head.ts';
 import { getStaffToken, setStaffToken } from '../api-staff';
+import { ReportBug } from '../screens/Staff/ReportBug';
 import { StaffScreen } from '../screens/Staff/StaffScreen';
 import { StaffSignIn } from '../screens/Staff/StaffSignIn';
 import { findPages, menuGroups, youPages } from '../screens/Staff/menu';
@@ -15,7 +17,7 @@ import { goto, type Nav } from './router';
 
 /** Shows a staff or Admin page to signed-in staff, else the sign-in. A second step keeps what was typed underneath. */
 export function StaffGate({ children }: { children: (o: { onAuth: () => void; onStepUp: () => Promise<boolean> }) => ReactNode }) {
-  const p = usePerson(); const { c } = useTheme();
+  const p = usePerson(); const { c } = useTheme(); const top = useContext(BarTop);
   const [again, setAgain] = useState<((ok: boolean) => void) | null>(null);
   const onAuth = useCallback(() => { setStaffToken(null).then(() => p.refresh()); }, [p]);
   const onStepUp = useCallback(() => new Promise<boolean>((done) => setAgain(() => done)), []);
@@ -24,7 +26,8 @@ export function StaffGate({ children }: { children: (o: { onAuth: () => void; on
   return (
     <View style={{ flex: 1 }}>
       {children({ onAuth, onStepUp })}
-      {again ? <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]}><StaffSignIn again onDone={() => { p.refresh('staff').then(() => end(true)); }} onBack={() => end(false)} /></View> : null}
+      {/* it lies over the page and is not the page: the bar keeps the page's own name */}
+      {again ? <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, paddingTop: top }]}><HeadCtx.Provider value={null}><StaffSignIn again onDone={() => { p.refresh('staff').then(() => end(true)); }} onBack={() => end(false)} /></HeadCtx.Provider></View> : null}
     </View>
   );
 }
@@ -39,6 +42,8 @@ function SignInOrRetry() {
 export function StaffPage({ path }: { path: string }) {
   const nav = useNavigation() as unknown as Nav;
   const open = useCallback((to: string) => goto(nav, to), [nav]);
+  const [page, query = ''] = path.split('?');
+  if (page === '/staff/bug') return <StaffGate>{() => <ReportBug page={new URLSearchParams(query).get('page') ?? '/staff'} open={open} />}</StaffGate>;
   return <StaffGate>{(g) => <StaffScreen key={path} path={path} open={open} {...g} />}</StaffGate>;
 }
 

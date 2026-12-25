@@ -19,4 +19,7 @@ export const POST = (req: Request): Promise<Response> => createVisitRoute({
 })(req);
 
 export const MAP_ROLES: readonly string[] = ['admin', 'sales', 'guest_support'];
-export const liveMap = createLiveMapRoute({ rpc, roles: ['sales', 'guest_support'], staff: async () => { const s = await currentStaff(); return s && { id: s.id, aal: s.aal, role: s.role }; } });
+/** The map's read for one way of signing in: the site's own session, or the phone app's (src/server/mobile/staff.ts). */
+export const liveMapFor = (who: (req: Request) => Promise<{ id: string; aal: string; role: string } | null>) =>
+  createLiveMapRoute({ rpc, roles: ['sales', 'guest_support'], staff: async (req) => { const s = await who(req); return s && { id: s.id, aal: s.aal, role: s.role }; } });
+export const liveMap = liveMapFor(() => currentStaff());

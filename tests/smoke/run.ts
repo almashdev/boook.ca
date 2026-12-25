@@ -243,6 +243,8 @@ async function main() {
   check('live map: a visit refreshes the Visitors page', (await stamp()) !== before);
   const mapRes = await as('/api/staff/live-map');
   check('live map: staff read it, a visitor does not', mapRes.status === 200 && Array.isArray(((await mapRes.json()) as { pins?: unknown[] }).pins) && (await get('/api/staff/live-map')).status === 401);
+  const mapNow = (await (await as('/api/staff/live-map?now=1')).json()) as { now?: unknown[]; mark?: string; pins?: unknown[] };
+  check('live map: who is on the site now is a small answer of its own', Array.isArray(mapNow.now) && typeof mapNow.mark === 'string' && !mapNow.pins, JSON.stringify(mapNow).slice(0, 200));
   check('live map: its files are served', (await get('/live-map/world.geojson')).status === 200);
   check('the portal reads the kit tokens (no colour typed in the shell)', /var\(--surface\)/.test(await (await as('/staff')).text()));
   // careers: the fixed feed contract; only almash.ca (or the feed host) apply links are used
@@ -561,7 +563,20 @@ async function main() {
     const r = await fetch(`${BASE}/api/bug-report`, { method: 'POST', headers: { cookie: ck, origin: BASE }, body: fd }); const j = await r.json().catch(() => ({})) as { ok?: boolean };
     check('Report a bug: a report is stored and shown on Bug reports', r.status === 200 && j.ok === true && sql(`select count(*) from app.bug_report where page_path = '/staff/requests' and portal = 'staff'`) === '1'
       && (await get('/staff/bug-reports', { headers: { cookie: ck } })).status === 200, `${r.status}`);
-    check('Report a bug: a visitor with no session is refused', (await fetch(`${BASE}/api/bug-report`, { method: 'POST', headers: { origin: BASE }, body: fd })).status === 401); }
+    check('Report a bug: a visitor with no session is refused', (await fetch(`${BASE}/api/bug-report`, { method: 'POST', headers: { origin: BASE }, body: fd })).status === 401);
+    // its pictures ahead of it (0198), from the website and from the app: one key stores one, and the report names them
+    const t = randomBytes(32).toString('hex'), pic = new Uint8Array(readFileSync(new URL('../../public/examples/cabin-2.jpg', import.meta.url)));
+    sql(`insert into app.staff_app_session (token_hash, staff_id, sid, role, aal, sfa, mv, checked_at, device, expires_at) values ('${createHash('sha256').update(t).digest('hex')}', '${uid}', '${randomUUID()}', 'sales', 'aal2', extract(epoch from now())::bigint, 1, now(), 'smoke', now() + interval '1 hour')`);
+    for (const [from, path, who] of [['website', '/api/bug-report', { cookie: ck, origin: BASE }], ['app', '/api/m/v1/staff/bug-report', { authorization: `Bearer ${t}` }]] as const) {
+      const group = randomUUID(), key = randomUUID(), about = `/staff/leads/${from}`;
+      const shot = async (k: string, headers: Record<string, string> = who) => { const f = new FormData(); f.set('shot', new Blob([pic], { type: 'image/jpeg' }), 'p.jpg'); f.set('group', group); f.set('kind', 'upload'); const x = await fetch(BASE + path, { method: 'POST', headers: { ...headers, 'idempotency-key': k }, body: f }); return { status: x.status, ...(await x.json().catch(() => ({})) as { ok?: boolean; data?: { shot?: { path: string } } }) }; };
+      const a = await shot(key), b = await shot(key);
+      check(`Report a bug (${from}): a picture sent twice is stored once`, a.status === 200 && !!a.data?.shot?.path.startsWith('bug-reports/') && b.data?.shot?.path === a.data.shot.path && sql(`select count(*) from app.upload_receipt where place = 'bug-shot' and key = '${key}'`) === '1', JSON.stringify([a, b]));
+      const f = new FormData(); f.set('report', JSON.stringify({ happened: 'The lead does not open when I press its name', severity: 'annoying', page: about, portal: 'staff', logs: [], context: {}, group, stored: [a.data?.shot] }));
+      const s1 = await fetch(BASE + path, { method: 'POST', headers: who, body: f }), s2 = await fetch(BASE + path, { method: 'POST', headers: who, body: f });
+      check(`Report a bug (${from}): the report has its picture, and sent again is one report`, s1.status === 200 && s2.status === 200 && sql(`select count(*) || ' ' || max(jsonb_array_length(screenshots)) from app.bug_report where page_path = '${about}'`) === '1 1', `${s1.status} ${s2.status} ${sql(`select count(*) || ' ' || max(jsonb_array_length(screenshots)) from app.bug_report where page_path = '${about}'`)}`);
+      check(`Report a bug (${from}): nobody signed in sends no picture`, (await shot(randomUUID(), { origin: BASE })).status === 401);
+    } }
   // Every staff and admin page without an id, opened as all six roles (Dec 24: five pages showed the crash screen to a
   // role that may not open them, and crew could not open their own check-ins and pay). A page of the role draws with no
   // error panel; any other sends the person to the one refused answer; nothing raises a crash to-do.
@@ -589,9 +604,12 @@ async function main() {
   for (const [role, sees] of [['sales', true], ['operations', false]] as const) {
     const t = randomBytes(32).toString('hex');
     sql(`insert into app.staff_app_session (token_hash, staff_id, sid, role, aal, sfa, mv, checked_at, device, expires_at) select '${createHash('sha256').update(t).digest('hex')}', id, '${randomUUID()}', '${role}', 'aal2', extract(epoch from now())::bigint, 1, now(), 'smoke', now() + interval '1 hour' from app.staff where email = '${role}.widgets@example.test'`);
-    const r = await fetch(`${BASE}/api/m/v1/staff/screen?path=/staff/visitors`, { headers: { authorization: `Bearer ${t}` } }), j = await r.json() as { data?: { blocks: Array<{ t: string; data?: { pins?: unknown[] } }> } };
+    const r = await fetch(`${BASE}/api/m/v1/staff/screen?path=/staff/visitors`, { headers: { authorization: `Bearer ${t}` } }), j = await r.json() as { data?: { blocks: Array<{ t: string; data?: { pins?: unknown[] }; live?: { ask: string } }> } };
     const map = j.data?.blocks.find((b) => b.t === 'livemap');
-    check(`${role}: the app's Visitors ${sees ? 'has the live map' : 'is the list only'}`, r.status === 200 && (sees ? Array.isArray(map?.data?.pins) : !map), `${r.status} ${JSON.stringify(j).slice(0, 200)}`);
+    check(`${role}: the app's Visitors ${sees ? 'has the live map' : 'is the list only'}`, r.status === 200 && (sees ? Array.isArray(map?.data?.pins) && map?.live?.ask === '/staff/live-map' : !map), `${r.status} ${JSON.stringify(j).slice(0, 200)}`);
+    const n = await fetch(`${BASE}/api/m/v1/staff/live-map?now=1`, { headers: { authorization: `Bearer ${t}` } }), k = await n.json() as { ok?: boolean; code?: string; data?: { now?: unknown[] } };
+    check(`${role}: the app ${sees ? 'asks who is here now' : 'is told there is no map'}`, sees ? n.status === 200 && Array.isArray(k.data?.now) : n.status === 404 && k.code === 'not_found', `${n.status} ${JSON.stringify(k).slice(0, 200)}`);
+    if (sees) check('nobody signed in asks for no map', (await fetch(`${BASE}/api/m/v1/staff/live-map?now=1`)).status === 401);
   }
   // ---- photos sent behind the person (REQ-112, 0192): one key stores one file, and nobody uses the file of someone else
   { const send = (path: string, fields: Record<string, string>, key: string, o: { cookie?: string; bearer?: string; file?: string } = {}) => {

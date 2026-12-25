@@ -1,11 +1,11 @@
 // One table from a site address to a screen of the app: links in pages, emails, texts and phone alerts all use it (goto in
 // router.ts, and the deep link config in App.tsx). Pure, so node --test opens every route in parity.json with it. A page the
 // app does not know opens the native page reader; the website never opens in place of a screen.
-import { screenFor } from './flows-paths.ts';
+import { FLOW_PATHS, screenFor } from './flows-paths.ts';
 import { flowParams } from './router-params.ts';
 import { resolveLink } from './content-links.ts';
-import { parseAccountLink } from '../screens/Account/logic.ts';
-import { adminPageFor } from '../screens/Admin/pages.ts';
+import { accountPath, parseAccountLink, type AccountTarget } from '../screens/Account/logic.ts';
+import { adminPageFor, adminPath } from '../screens/Admin/pages.ts';
 
 /** A screen of the root stack with its params. `tab` names the tab that shows the same thing, when the person has it. */
 export type To = { name: string; params?: Record<string, unknown>; tab?: string } | { external: string };
@@ -38,6 +38,19 @@ export function routeFor(href: string | null | undefined): To | null {
   // files and one-off addresses the server answers by itself (a calendar file, a signed document) belong to the phone's browser
   if (s[0] === 'api' || path === '/staff/app-handoff' || s[0] === 'sso' || s[0] === 'account-link' || (s[0] === 'investor' && s[1] === 'file')) return { external: `https://boook.ca${path}${query ? `?${query}` : ''}` };
   return { name: 'Page', params: { path } };
+}
+
+/** The site address of a screen of the root stack: the other way round, for the bar's buttons (src/bar-map.ts). */
+export function pathOf(name: string, params: Record<string, unknown> = {}): string {
+  switch (name) {
+    case 'Home': return '/';
+    case 'BreakGlass': return '/break-glass';
+    case 'Page': case 'StaffPage': return String(params.path ?? (name === 'Page' ? '/' : '/staff')).split('?')[0]!;
+    case 'Stay': return accountPath({ portal: 'guest', screen: 'stay', ...params } as AccountTarget);
+    case 'Portal': return accountPath({ portal: 'guest', screen: 'stays', ...params } as AccountTarget);
+    case 'AdminPage': return adminPath(String(params.page ?? ''), params.arg as string | undefined);
+    default: return `/${(FLOW_PATHS[name] ?? '').replace(/:(\w+)/g, (_, k: string) => String(params[k] ?? '-'))}`;
+  }
 }
 
 /** Links the sign-in screens finish themselves: they must not also open a page. */

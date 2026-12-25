@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import { Switch, Text, TextInput, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
@@ -74,23 +74,16 @@ export function Toggle({ label, value, onChange, disabled }: { label: string; va
   const { c } = useTheme();
   return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: HIT }}><Text style={{ flex: 1, color: c.text, fontSize: 16 }}>{label}</Text><Switch style={{ alignSelf: 'center' }} trackColor={{ true: '#A8893A' }} thumbColor="#FFFFFF" value={value} disabled={disabled} onValueChange={onChange} accessibilityLabel={label} /></View>;
 }
-export function SearchBox({ value, onChange, placeholder = 'Search' }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-  const { c } = useTheme();
-  return <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.text2} accessibilityLabel={placeholder} autoFocus returnKeyType="search" clearButtonMode="while-editing"
-    style={{ minHeight: HIT, borderWidth: 1, borderColor: c.line, borderRadius: 0, paddingHorizontal: space.m, color: c.text, backgroundColor: c.card, fontSize: 16 }} />;
-}
-
-/** A list with the pull-down actions: a short pull shows search, a longer one refreshes, a long hold opens the tray. */
-export function PullList<T>({ rows, keyOf, render, text, actions, onAction, onRefresh, emptyTitle, emptyBody, header, loading }: {
-  rows: T[] | null; keyOf: (r: T) => string; render: (r: T, i: number) => ReactNode; text: (r: T) => string; actions: PullAction[]; onAction?: (id: string) => void; onRefresh: () => Promise<unknown>;
+/** A list with its search under the title and its own buttons in the bar (src/bar-map.ts). `on`: the filter that is on now. */
+export function PullList<T>({ rows, keyOf, render, text, actions, on, onAction, onRefresh, emptyTitle, emptyBody, header, loading }: {
+  rows: T[] | null; keyOf: (r: T) => string; render: (r: T, i: number) => ReactNode; text: (r: T) => string; actions?: PullAction[]; on?: string; onAction?: (id: string) => void; onRefresh: () => Promise<unknown>;
   emptyTitle: string; emptyBody?: string; header?: ReactNode; loading?: boolean }) {
   const { columns } = useWide();
-  const [q, setQ] = useState(''); const [searching, setSearching] = useState(false);
+  const [q, setQ] = useState('');
   const shown = rows ? matches(rows, q, text) : [];
   return (
-    <PullActionsList<T> columns={columns} data={shown} keyExtractor={keyOf} actions={actions} hasSearch onSearch={() => setSearching(true)} onRefresh={onRefresh}
-      onAction={(id) => { if (id === 'search') setSearching(true); else onAction?.(id); }}
-      header={<View style={{ gap: space.m }}>{header}{searching ? <SearchBox value={q} onChange={setQ} /> : null}{searching ? <Button title="Close search" kind="quiet" onPress={() => { setQ(''); setSearching(false); }} /> : null}</View>}
+    <PullActionsList<T> columns={columns} data={shown} keyExtractor={keyOf} actions={actions} on={on} onAction={onAction} search={{ value: q, onChange: setQ, placeholder: 'Search this list' }} onRefresh={onRefresh}
+      header={header}
       ListEmptyComponent={loading ? <Skeleton lines={4} /> : <Empty title={q ? 'Nothing matches' : emptyTitle} body={q ? 'Try other words.' : emptyBody} />}
       renderItem={({ item, index }) => <Enter i={index}>{render(item, index)}</Enter>} />
   );

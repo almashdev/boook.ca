@@ -1,7 +1,7 @@
 import { torontoToday } from '../Flows/logic';
 import { useState } from 'react';
 import { Text } from 'react-native';
-import { P, useTheme } from '../../ui';
+import { H1, P, useTheme } from '../../ui';
 import { account } from './store';
 import { KV, PullList, Section, useLoad } from './common';
 import { OWNER_WORDS, PULL, day, money } from './logic';
@@ -13,9 +13,9 @@ export function OwnerStays() {
   const today = torontoToday();
   const rows = l.data && ahead ? l.data.filter((s) => s.check_out >= today) : l.data;
   return (
-    <PullList rows={rows} loading={l.loading} keyOf={(s) => s.number} text={(s) => `${s.number} ${s.listing} ${s.guest}`} actions={PULL.ownerStays} onAction={(id) => id === 'filter' && setAhead((v) => !v)} onRefresh={l.reload}
+    <PullList rows={rows} loading={l.loading} keyOf={(s) => s.number} text={(s) => `${s.number} ${s.listing} ${s.guest}`} actions={PULL.ownerStays} on={ahead ? 'filter' : undefined} onAction={(id) => id === 'filter' && setAhead((v) => !v)} onRefresh={l.reload}
       emptyTitle="No stays yet" emptyBody="Every stay at your properties in the last year and ahead shows here."
-      header={<><Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: '700', color: c.text }}>Stays</Text><P quiet>Every stay at your properties in the last year and ahead. Your share is the nightly revenue after discounts, less the management fee.</P>{l.err ? <P>{l.err}</P> : null}</>}
+      header={<><H1>Stays</H1><P quiet>Every stay at your properties in the last year and ahead. Your share is the nightly revenue after discounts, less the management fee.</P>{l.err ? <P>{l.err}</P> : null}</>}
       render={(s) => (
         <Section>
           <Text style={{ fontSize: 16, fontWeight: '700', color: c.text }}>{`${s.number}: ${s.listing}`}</Text>

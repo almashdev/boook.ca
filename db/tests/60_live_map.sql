@@ -41,7 +41,22 @@ select test.eq('Guest support reads it', jsonb_typeof(pg_temp.map('2') -> 'pins'
 select test.throws('Finance does not', $$select pg_temp.map('3')$$, 'do not have access');
 select test.throws('the map needs the second step', $$select pg_temp.map('1', 'aal1')$$, 'second step');
 select test.eq('the hub reads the same map', jsonb_typeof(app.live_map_data() -> 'pins'), 'array');
+-- who is here now (0198): the same people as the whole map, under the same ids, to the same staff only
+create function pg_temp.now(p_staff text, p_aal text default 'aal2') returns jsonb language sql as $$ select app.live_map(jsonb_build_object('by', '00000000-0000-4000-8000-00000111000' || p_staff, 'aal', p_aal, 'part', 'now')) $$;
+select test.eq('the small answer has the people and no lists', (select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.now('1')) k), 'at,live_now,mark,now');
+select test.eq('a person with a message stands under the pin of that message', (select x ->> 'path' from jsonb_array_elements(pg_temp.now('1') -> 'now') x where x ->> 'id' = 'lead:00000000-0000-4000-8000-000001110041'), '/book');
+select test.ok('every person of it is on the whole map', not exists (select from jsonb_array_elements(pg_temp.now('1') -> 'now') x where x ->> 'lat' is not null and not exists (select from jsonb_array_elements(pg_temp.map('1') -> 'pins') y where y ->> 'id' = x ->> 'id')));
+select test.eq('it counts the same people', pg_temp.now('1') -> 'live_now', pg_temp.map('1') -> 'live_now');
+select test.ok('no name, email, phone, address or key is in it', pg_temp.now('1')::text !~* 'mona|example\.test|test street|lm-day-key|lm-session');
+select test.eq('Guest support reads it too', jsonb_typeof(pg_temp.now('2') -> 'now'), 'array');
+select test.throws('Finance does not read it', $$select pg_temp.now('3')$$, 'do not have access');
+select test.throws('it needs the second step', $$select pg_temp.now('1', 'aal1')$$, 'second step');
+create temp table lm_mark as select pg_temp.now('1') ->> 'mark' as mark;
+select test.eq('the mark stands still while nothing came in', pg_temp.now('1') ->> 'mark', (select mark from lm_mark));
+insert into app.lead (id, name, email, form) values ('00000000-0000-4000-8000-000001110043', 'Mona Mapp', 'lm-mona@example.test', 'contact');
+select test.ok('a new lead moves the mark', pg_temp.now('1') ->> 'mark' <> (select mark from lm_mark));
 select test.eq('a closed page leaves the map', app.visit_seen('{"event":"end","session":"lm-session-0001","visitor":"lm-day-key-0001"}'), true);
+select test.eq('and the people who are here now', (select count(*) from jsonb_array_elements(pg_temp.now('1') -> 'now') x where x ->> 'id' = 'lead:00000000-0000-4000-8000-000001110041'), 0::bigint);
 update app.visit_live set last_seen = now() - interval '9 days' where visitor = 'lm-day-key-0002';
 select app.visit_live_purge();
 select test.ok('the daily job takes visits older than 8 days', not exists (select 1 from app.visit_live where visitor = 'lm-day-key-0002') and exists (select 1 from app.visit_live where visitor = 'lm-day-key-0001'));

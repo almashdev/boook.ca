@@ -122,7 +122,7 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 ## Admin in the app {#app}
 > blurb: The same pages on your phone.
 
-In the BOOOK app every Admin page is under **Menu**, in groups. Type in **Find a page** to go straight to one. **Settings** has the same words as the site, with a search. A photo of a listing has one button, **Edit photo**.
+In the BOOOK app every Admin page is under **Menu**, in groups. At the top of every screen are your alerts, the search for stays, guests and places, and three dots with the rest: the guide, **Report a problem** and what the page itself can do. The arrows at the top of a tab switch to another side you have, such as guest. Type in **Find a page** to go straight to one. **Settings** has the same words as the site, with a search under its title. A photo of a listing has one button, **Edit photo**.
 
 ## If something goes wrong {#trouble}
 > kind: reference

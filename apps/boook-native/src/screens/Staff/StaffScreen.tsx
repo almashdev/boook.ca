@@ -5,7 +5,7 @@ import { openOutside } from '../../links';
 import { niceDoc } from '../../words';
 import type { Act, Block, Doc } from '../../../../../src/server/mobile/staff/doc.ts';
 import { staffApi } from '../../api-staff';
-import { Badge, Button, Empty, Enter, Field, H1, Note, P, Sheet, Skeleton, Screen, PullActionsList, Columns } from '../../ui';
+import { Badge, Button, Empty, Enter, H1, Note, P, Sheet, Skeleton, Screen, PullActionsList, Columns } from '../../ui';
 import { space } from '../../theme';
 import { own, saveLater, uploads } from '../../uploads';
 import { BlockView, type Run } from './StaffBlocks';
@@ -18,7 +18,7 @@ const filterBlocks = (bs: Block[], q: string): Block[] => bs.map((b) => (b.t ===
 export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [err, setErr] = useState<{ text: string; code: string } | null>(null);
-  const [q, setQ] = useState(''); const [searching, setSearching] = useState(false);
+  const [q, setQ] = useState('');
   const [stepUp, setStepUp] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const live = useRef(true);
@@ -69,7 +69,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
     <>
       <PullActionsList
         roomy data={rowsFor(blocks)} keyExtractor={(_b, i) => String(i)} contentContainerStyle={{ padding: space.l, gap: space.m }}
-        actions={pull} hasSearch={!!doc.search} onSearch={() => setSearching((s) => !s)} onRefresh={load}
+        actions={pull} search={doc.search ? { value: q, onChange: setQ, placeholder: 'Search this list' } : undefined} onRefresh={load}
         onAction={(id) => { const p = doc.pull?.find((x) => x.id === id); if (p?.go) open(p.go); else if (p?.act) run.act(p.act, {}); }}
         header={(
           <View style={{ gap: space.m }}>
@@ -78,7 +78,6 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
             {doc.lead ? <P quiet>{doc.lead}</P> : null}
             {err ? <Note kind="warn">{err.code === 'offline' ? 'No connection. Showing what loaded last. Pull down to try again.' : err.text}</Note> : null}
             {notice ? <Note kind="ok">{notice}</Note> : null}
-            {doc.search && (searching || q) ? <Field label="Search this list" value={q} onChangeText={setQ} autoCapitalize="none" /> : null}
           </View>
         )}
         ListEmptyComponent={<Empty title="Nothing here" />}

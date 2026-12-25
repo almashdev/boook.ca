@@ -6,7 +6,8 @@ import { learnError } from '@almash/kit/learn';
 import { requestHubCall } from '@almash/kit/comms';
 import { randomBytes } from 'node:crypto';
 import { env, origin } from '../env';
-import { liveMap, MAP_ROLES } from '../live-map';
+import { bugReportRoute } from '../bug-report';
+import { liveMapFor, MAP_ROLES } from '../live-map';
 import { fileStore, UploadProblem } from '../files';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { addOnce, once, picked } from '../uploads';
@@ -32,6 +33,7 @@ const UUID = /^[0-9a-f-]{36}$/;
 const STEP_UP = 'Confirm your second step to continue.';
 const HUB_DOWN = 'Sign-in service is unavailable; try again shortly.';
 const need = async (req: Request): Promise<AppStaff | null> => (await staffFrom(req)) ?? breakGlassFrom(req);
+const appMap = liveMapFor(need), sendBug = bugReportRoute(need);
 
 export const HANDLERS: Record<string, Handler> = {
   'POST /staff/auth/start': async () => {
@@ -83,8 +85,8 @@ export const HANDLERS: Record<string, Handler> = {
         out = page.build(ctx, data);
         // the site's Live map above the list, for the same roles (REQ-112); it renews itself like the page on the site
         if (m.rule.pattern === '/staff/visitors' && MAP_ROLES.includes(s.role)) {
-          const map = await liveMap.read(s).catch(() => undefined);
-          out = { ...out, refresh_s: 20, blocks: [{ t: 'livemap', data: map ?? null }, ...out.blocks] };
+          const map = await appMap.read(s).catch(() => undefined);
+          out = { ...out, refresh_s: 20, blocks: [{ t: 'livemap', data: map ?? null, live: { ask: '/staff/live-map' } }, ...out.blocks] };
         }
       }
     } catch (e) {
@@ -94,6 +96,16 @@ export const HANDLERS: Record<string, Handler> = {
     }
     return json({ ok: true, data: { ...openable(pressable(out, s.role), s.role), path: want.pathname + want.search } });
   },
+  // the map keeps itself new: who is here now every few seconds (?now=1), the whole map when something came in (?since=)
+  'GET /staff/live-map': async ({ req }) => {
+    const r = await appMap.GET(req), b = (await r.json()) as { error?: string };
+    if (r.ok) return json({ ok: true, data: b });
+    if (r.status === 401) return AUTH();
+    // no longer allowed: the phone takes the visitors off its screen
+    if (r.status === 403) return fail('not_found', b.error ?? 'You do not have access.', 404);
+    return fail('refused', b.error ?? 'The map could not be read.', 503);
+  },
+  'POST /staff/bug-report': ({ req }) => sendBug(req),
   'POST /staff/act': async ({ req }) => {
     const s = await need(req); if (!s) return AUTH();
     const b = await body(req);

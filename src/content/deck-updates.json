@@ -226,6 +226,19 @@
     ]
   },
   {
+    "id": "2026-12-25-live-map",
+    "title": "A live map that keeps up, and one bar at the top of the app (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "The Live map asks who is on the site every few seconds, a bug report sends its pictures by itself, and every screen of the phone app has the same bar at the top (REQ-112).",
+    "points": [
+      "Sales, Guest support and Admins: a person who comes to the site or leaves it shows on the live map within a few seconds, on the website and in the app.",
+      "Everyone on the team: Report a bug takes up to six pictures and sends them in the background. The app has the same form as the website.",
+      "The phone app, with its next build: a bar at the top of every screen, on an iPhone the phone's own. The name of a page stays in sight while you scroll. Alerts, search, a call to BOOOK and the rest...",
+      "Lists in the app have their search under their name, open from the start.",
+      "Installed builds of the app go on working as before."
+    ]
+  },
+  {
     "id": "2026-12-25-leads",
     "title": "Unfinished forms and photo viewers become leads (2026-12-25)",
     "date": "2026-12-25",

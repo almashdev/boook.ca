@@ -1,8 +1,8 @@
 import { torontoToday } from '../Flows/logic';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { Animated, Easing, RefreshControl, Text, View, type ScrollViewInstance } from 'react-native';
 import { StickyCta } from './Sticky';
-import { Button, Card, Empty, Field, Note, Reveal, Skeleton, useKeepPlace, useTheme, useTopSpace } from '../../ui';
+import { Button, Card, Empty, Field, Note, Reveal, Skeleton, useKeepPlace, useTheme, PageScrollView } from '../../ui';
 import { motion, radius, space, type } from '../../theme';
 import { PageBlocks } from './PageBlocks';
 import { usePage } from './PageScreen';
@@ -67,7 +67,6 @@ function HomeSearch({ go }: { go: (href: string) => void }) {
 
 export function HomeScreen({ go }: { go: (href: string) => void }) {
   const { c } = useTheme();
-  const top = useTopSpace();
   const { doc, err, busy, load } = usePage('/');
   const [away, setAway] = useState(false);
   const box = useRef<ScrollViewInstance>(null); const keep = useKeepPlace((y) => box.current?.scrollTo({ y, animated: false }));
@@ -76,14 +75,14 @@ export function HomeScreen({ go }: { go: (href: string) => void }) {
   const blocks = doc?.blocks.slice(at + 1) ?? [];
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-    <ScrollView ref={box} scrollEventThrottle={64} onContentSizeChange={keep.onContentSizeChange} onScroll={(e) => { keep.onScroll(e); const a = e.nativeEvent.contentOffset.y > 360; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, paddingTop: top, gap: space.xl, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
+    <PageScrollView box={box} onContentSizeChange={keep.onContentSizeChange} onScroll={(e) => { keep.onScroll(e); const a = e.nativeEvent.contentOffset.y > 360; if (a !== away) setAway(a); }} inner={{ padding: space.l, gap: space.xl, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
       <Reveal><Wheel /></Reveal>
       <HomeSearch go={go} />
       {err && doc ? <Note kind="warn">{err.offline ? 'No connection. Showing the copy saved on this phone.' : err.text}</Note> : null}
       {!doc && !err ? <Skeleton lines={5} /> : null}
       {!doc && err ? <View style={{ gap: space.m }}><Empty title={err.offline ? 'No connection' : 'The home page could not load'} body={err.text} /><Button title="Try again" onPress={load} busy={busy} /></View> : null}
       {doc ? <PageBlocks blocks={blocks} go={go} /> : null}
-    </ScrollView>
+    </PageScrollView>
     {doc?.sticky ? <StickyCta cta={doc.sticky} shown={away} go={go} /> : null}
     </View>
   );
