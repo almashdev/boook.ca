@@ -14,7 +14,7 @@ import { AskFor, AskProvider, ItemCalendar, type AskItem } from '@/features/supp
 import { ClaimForm, DatesForm } from '@/features/supply/forms';
 import { bookingSteps, calendarWords, hostRows, itemFacts, itemName, priceOfItem } from '@/features/supply/page-words';
 import { CardGrid, Crumbs, OfferTags } from '@/features/supply/ui';
-import { CREDIT, descriptionOf, factsFrom, KINDS, offerInText, placeText, REGIONS, styleWord, titleOf, type PublicKind } from '@/features/supply/words';
+import { CREDIT, descriptionOf, factsFrom, KINDS, offerInText, placeText, REGIONS, styleWord, titleOf } from '@/features/supply/words';
 import { day } from '@/lib/dates';
 import { EXAMPLE, exampleCredit, exampleNote, exampleOf } from '@/lib/examples';
 import { SITE } from '@/lib/site-seo';
