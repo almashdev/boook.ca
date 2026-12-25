@@ -156,7 +156,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 4. When a business calls about its page, find its phone number on its own website and call it back there. Then search its name, type its email and press **Send the page link**. The link opens the steps to claim the page, or removes it.
 5. **Hide** takes a page off until you press **Show**. **Remove for good** also stops every email to that business.
 6. **Latest requests** shows who is asked now. When nobody could take the dates, you get a To do: help the visitor find another one.
-7. A page shows photos, the price and where we saw it, a calendar, who the visitor rents from, the details and how booking works. What we do not know is said so. The owner fills it in under **Your listings**, which says what is missing.
+7. A page shows photos, the price and where we saw it, a calendar, who the visitor rents from, the details and how booking works. A business with no picture of its own shows an **Example picture**, marked as one. What we do not know is said so. The owner fills it in under **Your listings**, which says what is missing.
 8. Some businesses cannot get a request by themselves: they have no account and we may not email them. The visitor is told that our team contacts them, and Sales gets a To do. Contact the business and write back to the visitor.
 9. The top of the page says whether invitations are on. No invitation leaves without our mailing address in settings. They start at 25 a day and build up to the limit in settings.
 10. Admins, Sales and Operations can publish and change listings here. Guest support can read the page.

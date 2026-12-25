@@ -1,6 +1,7 @@
 import { claimWords, STEP_TITLE, stepLine, type ClaimState, type ClaimView } from '@almash/kit/claim';
 import { factLines } from '@almash/kit/supply';
 import { CAR_AGREE, CREDIT, factsFrom, offerWord, placeText, priceText, REGIONS, statusWord, styleWord, UNITS } from '../../features/supply/words.ts';
+import { EXAMPLE, exampleCredit, exampleNote, exampleOf } from '../../lib/examples.ts';
 import { addNights } from '../../lib/quote-nudge.ts';
 import type { MyBusiness, MyRequest, Mine } from '../../features/supply/account.tsx';
 import { bookingSteps, calendarWords, completeWords, detailValues, hostRows, itemFacts, itemName, minWords, monthChoices, needWord, priceOfItem, timeChoices } from '../../features/supply/page-words.ts';
@@ -19,13 +20,13 @@ const MINE = '/account/listings', W = claimWords('BOOOK');
 /** `near`: others of the same kind close by. `site`: the site's own address, for photos and the shared link. */
 export function businessDoc(b: BusinessPage, near: Card[], site: string): Doc {
   const first = b.items[0]!, stay = first.kind === 'stay', many = b.items.length > 1, facts = many ? factLines(b.facts) : itemFacts(b, first), send = 'form:supply_request';
-  const photos = (i: PageItem): Block => ({ t: 'gallery', urls: i.photos.filter((u) => u.startsWith('/') || i.photo_from).map((u) => (u.startsWith('/') ? site + u : u)), ...(i.photos.length && i.photo_from ? { credit: `Photos: ${i.photo_from.name}`, go: i.photo_from.url } : {}), alt: itemName(b, i), icon: i.kind === 'stay' ? 'building' : i.kind === 'chauffeur' ? 'car' : 'boat', empty: `No photos yet. ${b.name} has not added any.` });
+  const photos = (i: PageItem, like = i.photos.length ? null : exampleOf(i.id, i.kind, i.style)): Block[] => [{ t: 'gallery', urls: like ? [site + like.src] : i.photos.filter((u) => u.startsWith('/') || i.photo_from).map((u) => (u.startsWith('/') ? site + u : u)), ...(i.photos.length && i.photo_from ? { credit: `Photos: ${i.photo_from.name}`, go: i.photo_from.url } : {}), alt: like ? EXAMPLE : itemName(b, i), icon: i.kind === 'stay' ? 'building' : i.kind === 'chauffeur' ? 'car' : 'boat', empty: `No photos yet. ${b.name} has not added any.` }, ...(like ? [text(`${exampleNote(b.name)} ${exampleCredit(like)}.`, true)] : [])];
   const price = (i: PageItem): Block[] => { const p = priceOfItem(b, i); return [{ t: 'stats', items: [{ k: p.note, v: p.price }] }]; };
   const rules = (i: PageItem) => (i.details.rules ? text(`House rules: ${i.details.rules}`) : null);
   const by = <T>(of: (i: PageItem) => T): Record<string, T> => Object.fromEntries(b.items.map((i) => [many ? i.id : '', of(i)]));
   return { ...doc(`/find/b/${b.slug}`, b.name, `${styleWord(b.style)} in ${placeText(b.town, b.region)}`,
-    !many && photos(first), { t: 'share', label: 'Share this page', title: b.name, url: `${site}/find/b/${b.slug}` },
-    ...(many ? b.items.map((i) => card(itemName(b, i), photos(i), ...price(i), i.description ? text(i.description) : null, kv(itemFacts(b, i)), rules(i), { t: 'month', label: `Calendar of ${itemName(b, i)}`, taken: i.taken, note: calendarWords(b, i) }))
+    ...(many ? [] : photos(first)), { t: 'share', label: 'Share this page', title: b.name, url: `${site}/find/b/${b.slug}` },
+    ...(many ? b.items.map((i) => card(itemName(b, i), ...photos(i), ...price(i), i.description ? text(i.description) : null, kv(itemFacts(b, i)), rules(i), { t: 'month', label: `Calendar of ${itemName(b, i)}`, taken: i.taken, note: calendarWords(b, i) }))
       : [...price(first), first.description ? text(first.description) : null]),
     (facts.length > 0 || b.offers.length > 0) && card('The details', kv(facts), b.offers.length ? kv([['What they have', b.offers.map(offerWord).join(', ')]]) : null, b.from_map && !b.claimed ? text(`These facts come from ${factsFrom(b)}.`, true) : null, many ? null : rules(first)),
     card('Who you rent from', kv(hostRows(b)), b.about ? text(b.about) : null, b.direct && b.website ? link('Visit their own website', b.website) : null),

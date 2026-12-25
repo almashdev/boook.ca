@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Card } from '@/server/supply';
 import { Photo } from '@/features/site/Photo';
+import { EXAMPLE, exampleOf } from '@/lib/examples';
 import { KINDS, offerWord, placeText, priceText, styleWord, type PublicKind } from './words';
 
 const chip = 'inline-block bg-[#F5F3F0] border border-gray-200 px-2 py-1 text-xs text-[#0A0A0A]';
@@ -8,9 +9,9 @@ export const OfferTags = ({ keys }: { keys: string[] }) => (keys.length ? <ul cl
 
 /** One listing. A listing of an Ajar member opens on Ajar, where its calendar and its requests are. */
 export function LocalCard({ c }: { c: Card }) {
-  const price = priceText(c.price_cents, c.price_unit), title = c.title === c.business ? c.business : c.title;
+  const price = priceText(c.price_cents, c.price_unit), title = c.title === c.business ? c.business : c.title, like = c.photo ? null : exampleOf(c.id, c.kind, c.style);
   const inside = (<>
-    {c.photo && <span className="relative block aspect-[3/2] overflow-hidden"><Photo src={c.photo} plain alt={`${title}${c.town ? ` in ${c.town}` : ''}`} sizes="(max-width: 640px) 100vw, 33vw" /></span>}
+    <span className="relative block aspect-[3/2] overflow-hidden"><Photo src={c.photo ?? like!.src} plain note={like ? EXAMPLE : null} alt={like ? `${EXAMPLE}: ${styleWord(c.style)}` : `${title}${c.town ? ` in ${c.town}` : ''}`} sizes="(max-width: 640px) 100vw, 33vw" /></span>
     <span className="grid gap-2 p-4">
       <span className="font-semibold text-[#0A0A0A] [overflow-wrap:anywhere]">{title}</span>
       <span className="text-sm text-gray-600">{[title === c.business ? styleWord(c.style) : c.business, placeText(c.town, c.region)].join(' · ')}</span>

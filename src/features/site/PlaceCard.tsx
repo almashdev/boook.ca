@@ -12,7 +12,7 @@ export function PlaceCard({ l, query = '', level: H = 'h2' }: { l: ListCard; que
   return (
     <article className="relative border border-gray-200 bg-white flex flex-col group" data-testid="place-card">
       <div className="relative aspect-video overflow-hidden bg-[#F5F3F0]">
-        <Photo src={l.images} plain={!!l.url} note={l.example ?? (l.credit ? `Photo: ${l.credit}` : null)} alt={l.title} sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-300" />
+        <Photo src={l.images} plain={!!l.url} note={l.example ?? (l.credit ? `Photo: ${l.credit}` : null)} alt={l.example ? `${l.example}: ${l.title}` : l.title} sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-300" />
         <span className="absolute top-3 left-3 flex flex-wrap gap-1 text-xs"><span className="bg-[#0A0A0A] text-white font-medium px-2 py-1">{l.kind ?? CATEGORY_LABELS[l.category] ?? l.category}</span>
           {l.is_sample && <span className="bg-[#C9A84C] text-[#0A0A0A] font-semibold px-2 py-1">Sample listing</span>}</span>
         {!l.url && <span className="absolute top-2 right-2"><Heart slug={l.slug} title={l.title} /></span>}
