@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export default async function AdminInvestorsPage({ searchParams }: { searchParams: Promise<{ ok?: string; m?: string }> }) {
   const staff = await requireInvestorAdmin();
   const sp = await searchParams;
-  const notice = sp.m ? { ok: sp.ok === '1', message: sp.m.slice(0, 300) } : null;
+  const notice = sp.m ? { ok: !!sp.ok && sp.ok !== '0', message: sp.m.slice(0, 300) } : null;
   return <AdminInvestors data={await adminRead(investorDeps(), staff)} notice={notice} versionBase="/admin/investors/version"
     actions={{ saveInvestor: investorSaveInvestor, sendLink: investorSendLink, saveDocument: investorSaveDocument, archive: investorArchive }} />;
 }

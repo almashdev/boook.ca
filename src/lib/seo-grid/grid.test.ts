@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { negativeHits } from '@almash/kit/seo';
-import { addressable, basePaths, coreCount, coreFiles, coreUrl, resolve, CORE_FILE } from './engine.ts';
+import { addressable, basePaths, coreBases, coreCount, coreFiles, coreUrl, resolve, widerPath, CORE_FILE } from './engine.ts';
 import { BOOOK, HOST_ASSETS } from './defs.ts';
 import { placeBySlug, placeIndex } from './places.ts';
 
@@ -27,11 +27,13 @@ test('a place outside the service says coming soon and is still served', () => {
 test('comparisons and area pairs', () => {
   assert.ok(get('/compare/stay-options/monthly-rental-vs-hotel-stay') === null); // pairs are in slug order
   assert.ok(get('/compare/stay-options/monthly-rental-vs-nightly-rental'));
+  for (const g of BOOOK.compare) { const [a, b] = g.items.map((i) => i.slug).sort(); // every "More comparisons" link opens a page
+    for (const l of get(`/compare/${g.slug}/${a}-vs-${b}`)!.page.links.flatMap((x) => x.links)) if (l.href.startsWith('/compare/')) assert.ok(get(l.href), l.href); }
   const t = placeBySlug('canada-ontario-toronto')!; const n = placeIndex().nearby(t, 8)[0]!.place;
   assert.ok(get(`/compare/areas/${t.slug}/vs/${n.slug}`)); assert.equal(get(`/compare/areas/${t.slug}/vs/canada-ontario-sudbury`), null);
 });
 test('counts: arithmetic, file split, and the i-th address resolves', () => {
-  const a = addressable(BOOOK); assert.ok(a.total > 3_000_000_000 && a.total < 5_000_000_000, `total ${a.total}`);
+  const a = addressable(BOOOK); assert.ok(a.total > 2_500_000_000 && a.total < 5_000_000_000, `total ${a.total}`);
   assert.equal(coreFiles(BOOOK), Math.ceil(coreCount(BOOOK) / CORE_FILE));
   for (const i of [0, 1, coreCount(BOOOK) - 1, 123_456]) { const r = get(coreUrl(BOOOK, i)); assert.ok(r, coreUrl(BOOOK, i)); assert.equal(r.index, true, coreUrl(BOOOK, i)); }
   console.log('addressable', a, 'files', coreFiles(BOOOK));
@@ -42,7 +44,7 @@ test('sampled pages are within the SEO rules and say nothing negative', () => {
   for (let i = 0; i < bases.length; i += 17) for (const pl of places) {
     const path = pl.startsWith('/for') ? bases[i]!.startsWith('/for/') || bases[i]!.startsWith('/host') ? bases[i]! : `${bases[i]}${pl}` : `${bases[i]}${pl}`;
     const r = get(path); assert.ok(r, path); const g = r.page;
-    assert.ok(g.title.length >= 20 && g.title.length <= 52, `${path}: title ${g.title.length} ${g.title}`);
+    assert.ok(g.title.length >= 20 && g.title.length <= 60, `${path}: title ${g.title.length} ${g.title}`);
     assert.ok(g.description.length >= 70 && g.description.length <= 160, `${path}: description ${g.description.length}`);
     assert.deepEqual(negativeHits(JSON.stringify([g.lead, g.sections, g.faqs])), [], path);
     assert.ok(!new RegExp(String.fromCharCode(91, 0x2014, 0x2013, 93)).test(JSON.stringify(g)), `${path}: dash`);
@@ -58,4 +60,25 @@ test('the host family: owners of every asset, no occasions, only Canada and regi
   assert.equal(get(`/host/condo/earnings/in/${city.slug}`), null);
   const region = placeIndex().all.find((p) => p.feature === 'region' && p.country === 'CA' && p.admin1 === '01'); assert.ok(region);
   assert.ok(get(`/host/pontoon/insurance/in/${region.slug}`));
+});
+
+test('a title keeps the choice the page is about, and one page is not in the index twice', () => {
+  assert.equal(get('/car-models/mercedes-sprinter/monthly/in/canada')?.page.title, 'Mercedes-Benz Sprinter rentals by the month in Canada');
+  for (const place of ['canada-ontario-toronto', 'canada-ontario-mississauga', 'canada']) {
+    const seen = new Map<string, string>();
+    for (const b of coreBases(BOOOK)) {
+      const r = get(`${b}/in/${place}`)!; if (!r.index) continue;
+      assert.doesNotMatch(r.page.title, /\b(by|the|for|with|a|an|of|to) in /, r.page.path);
+      assert.equal(seen.get(r.page.title), undefined, `${b} and ${seen.get(r.page.title)}: ${r.page.title}`); seen.set(r.page.title, b);
+    }
+  }
+  const any = get('/stays/condo/any-size/in/canada-ontario-toronto')!; assert.equal(any.index, false); assert.equal(any.page.canonical, '/stays/condo/in/canada-ontario-toronto');
+});
+test('pairs that do not exist have no page and go to the wider one; the page and the sitemap share one gate', () => {
+  for (const [bad, to] of [['/stays/tiny-home/7-bedroom-plus/in/canada', '/stays/tiny-home/in/canada'], ['/stays/tiny-house/7-bedroom-plus/monthly', '/stays/tiny-home'], ['/boats/canoe/26-plus/for/family', '/boats/canoe'], ['/stays/mansion/studio', '/stays/mansion']] as const) {
+    assert.equal(get(bad), null, bad); assert.equal(widerPath(BOOOK, bad), to); assert.ok(get(to));
+  }
+  assert.equal(widerPath(BOOOK, '/stays/nope/2-bedroom'), null); assert.ok(get('/stays/tiny-home/1-bedroom')); assert.ok(!basePaths(BOOOK).some((b) => b.startsWith('/stays/tiny-home/7')));
+  assert.equal(get('/stays/condo/2-bedroom/in/canada')?.index, false); assert.equal(get('/stays/condo/in/canada')?.index, true); assert.equal(get('/stays/condo/2-bedroom/in/canada-ontario-toronto')?.index, true);
+  const n = coreCount(BOOOK); for (let i = 0; i < n; i += 40_009) { const r = get(coreUrl(BOOOK, i)); assert.equal(r?.index, true, coreUrl(BOOOK, i)); assert.equal(r.page.canonical, coreUrl(BOOOK, i)); }
 });

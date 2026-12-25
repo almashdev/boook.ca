@@ -1,7 +1,9 @@
 import Constants from 'expo-constants';
-import { useLinkTo } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
+import { goto, type Nav } from '../../nav/router';
 import { createClient, type Answer } from '@almash/kit/native-app/api-core';
 import { createFlowsApi } from '../../api-flows';
+import { netFetch } from '../../net';
 import { getToken } from '../../session';
 import { Platform } from 'react-native';
 import { attestBody } from '@almash/kit/attest/rn';
@@ -9,7 +11,7 @@ import { attestBody } from '@almash/kit/attest/rn';
 // The flows API on the same base, build header and keychain token as the rest of the app.
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
 const BASE = extra.apiBase ?? 'https://boook.ca/api/m/v1', BUILD = extra.build ?? 1;
-const client = createClient(BASE, BUILD, 'x-boook-build', getToken);
+const client = createClient(BASE, BUILD, 'x-boook-build', getToken, netFetch as never);
 type Challenge = { required: boolean; challenge: string | null; play_project: string | null };
 const NOT_REAL = 'We could not confirm this is the BOOOK app on your phone. Update BOOOK from the store, then try again.';
 const NO_NET = 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.';
@@ -29,11 +31,11 @@ async function sendForm(path: string, body: unknown): Promise<Answer<unknown>> {
     }, text);
   } catch { return { ok: false, code: 'refused', error: NOT_REAL }; }
   try {
-    const r = await fetch(`${BASE}${path}`, { method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json', 'x-boook-build': String(BUILD), 'x-attest': JSON.stringify(proof) }, body: text });
+    const r = await netFetch(`${BASE}${path}`, { method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json', 'x-boook-build': String(BUILD), 'x-attest': JSON.stringify(proof) }, body: text });
     const j = (await r.json().catch(() => null)) as Answer<unknown> | null;
     return j && typeof j === 'object' && 'ok' in j ? j : { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
   } catch { return { ok: false, code: 'offline', error: NO_NET }; }
 }
 export const flows = createFlowsApi(client, sendForm);
-/** Opens a path of the site inside the app (any slice's screen, by the deep link config). */
-export const useGo = () => { const link = useLinkTo(); return (path: string) => link(path as never); };
+/** Opens a site address inside the app. `return` goes back to that screen when it is already open (after paying). */
+export const useGo = () => { const nav = useNavigation() as unknown as Nav; return (path: string, how?: 'open' | 'return') => goto(nav, path, how); };

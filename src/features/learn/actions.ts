@@ -1,6 +1,6 @@
 'use server';
 
-import { redirect } from 'next/navigation';
+import { redirect } from '@/server/actions/go';
 import { learnError, parseAdminChange, parseQuiz } from '@almash/kit/learn';
 import { requireAdmin, requireStaff } from '@/server/session';
 import { learn, LEARN } from './server';

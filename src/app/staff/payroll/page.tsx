@@ -1,8 +1,8 @@
-import { redirect } from 'next/navigation';
 import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { payrollStep } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
+import { day, dayRange } from '@/lib/dates';
 
 type Line = { id: string; name: string; role: string; salary_cents: number; hours: number; hourly_cents: number; commission_cents: number; adjust_cents: number; adjust_note: string | null; total_cents: number; currency: string; paid_at: string | null; paid_method: string | null; paid_ref: string | null };
 type Run = { id: string; start: string; end: string; status: string; by: string | null; sent_by: string | null; approved_at: string | null; paid_at: string | null; lines: Line[] };
@@ -12,7 +12,6 @@ const STATE: Record<string, string> = { draft: 'Draft (Finance)', for_approval: 
 // Pay every two weeks: Finance prepares and sends, an Admin approves and records the payments. Nothing is paid by itself.
 export default async function Payroll({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/payroll');
-  if (!['admin', 'finance'].includes(staff.role)) redirect('/staff');
   const sp = await searchParams;
   const d = await door<Data>(staff, 'staff_read', 'payroll', {});
   const back = '/staff/payroll', admin = staff.role === 'admin';
@@ -26,7 +25,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
         <label className="text-sm">To<input name="end" type="date" defaultValue={d.next_end} required className={input} /></label>
         <button className={btn}>Start the run</button></form></Card>
     {d.runs.length === 0 ? <Empty>No pay run yet.</Empty> : d.runs.map((r) => (
-      <Card key={r.id} title={`${r.start} to ${r.end}`} warn={r.status === 'for_approval' && admin}>
+      <Card key={r.id} title={`${dayRange(r.start, r.end)}`} warn={r.status === 'for_approval' && admin}>
         <p className="text-sm mb-2"><Badge tone={r.status === 'paid' ? 'dark' : 'gold'}>{STATE[r.status] ?? words(r.status)}</Badge> {r.by ? `Started by ${r.by}.` : ''} {r.sent_by ? `Sent by ${r.sent_by}.` : ''}</p>
         <Table head={['Person', 'Salary', 'Hours', 'Commission', 'Adjustment', 'Total', r.status === 'draft' ? 'Change' : 'Paid']}>{r.lines.map((l) => <tr key={l.id} className="border-b border-[var(--line)] align-top">
           <td className="p-3">{l.name} <span className="text-xs text-[var(--text-2)]">{words(l.role)}</span></td><td className="p-3">{dollars(l.salary_cents, true)}</td>
@@ -36,7 +35,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
             <label className="text-xs">Hours<input name="hours" type="number" inputMode="numeric" min="0" max="400" step="0.25" defaultValue={l.hours} className={input} /></label>
             <label className="text-xs">Adjustment $ (minus for a deduction)<input name="adjust" type="number" inputMode="decimal" step="0.01" defaultValue={l.adjust_cents ? l.adjust_cents / 100 : ''} className={input} /></label>
             <label className="text-xs">Reason<input name="adjust_note" maxLength={300} defaultValue={l.adjust_note ?? ''} className={input} /></label><button className={btn2}>Save</button></form>
-            : l.paid_at ? `${l.paid_at.slice(0, 10)}, ${words(l.paid_method)} ${l.paid_ref ?? ''}` : admin && r.status === 'approved' ? <form action={payrollStep} className="grid gap-1 min-w-48">{hid(r.id)}<input type="hidden" name="step" value="paid" /><input type="hidden" name="line_id" value={l.id} />
+            : l.paid_at ? `${day(l.paid_at)}, ${words(l.paid_method)} ${l.paid_ref ?? ''}` : admin && r.status === 'approved' ? <form action={payrollStep} className="grid gap-1 min-w-48">{hid(r.id)}<input type="hidden" name="step" value="paid" /><input type="hidden" name="line_id" value={l.id} />
               <select name="method" className={input}><option value="bank">Bank transfer</option><option value="wise">Wise</option><option value="etransfer">e-Transfer</option><option value="cash">Cash</option><option value="other">Other</option></select>
               <input name="reference" required aria-label="Reference" maxLength={120} className={input} /><button className={btn2}>Paid</button></form> : 'Not yet'}</td></tr>)}</Table>
         <div className="flex flex-wrap gap-2 mt-3">

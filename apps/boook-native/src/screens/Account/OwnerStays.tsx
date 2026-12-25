@@ -1,3 +1,4 @@
+import { torontoToday } from '../Flows/logic';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { P, useTheme } from '../../ui';
@@ -9,7 +10,7 @@ import { OWNER_WORDS, PULL, day, money } from './logic';
 // the cleaning fee or what the guest paid in total (owner fee privacy).
 export function OwnerStays() {
   const { c } = useTheme(); const l = useLoad(() => account.ownerStays()); const [ahead, setAhead] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = torontoToday();
   const rows = l.data && ahead ? l.data.filter((s) => s.check_out >= today) : l.data;
   return (
     <PullList rows={rows} loading={l.loading} keyOf={(s) => s.number} text={(s) => `${s.number} ${s.listing} ${s.guest}`} actions={PULL.ownerStays} onAction={(id) => id === 'filter' && setAhead((v) => !v)} onRefresh={l.reload}

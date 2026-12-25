@@ -1,4 +1,5 @@
-import { Linking, Text } from 'react-native';
+import { Text } from 'react-native';
+import { openOutside } from '../../links';
 import { Button, Card, P, useTheme } from '../../ui';
 import type { InvestorItem } from '../../api-account';
 import { account } from './store';
@@ -9,7 +10,7 @@ import { useInvestor } from './InvestorData';
 /** Opens one library document: a PDF through a private link that works for 5 minutes, a deck by its own link. */
 export async function openInvestorDocument(id: string): Promise<string | null> {
   const r = await account.investorDocument(id); if (!r.ok) return r.error;
-  try { await Linking.openURL(r.data.url); return null; } catch { return 'This phone could not open the document.'; }
+  return (await openOutside(r.data.url)) ? null : 'This phone could not open the document.';
 }
 export function DocRow({ i }: { i: InvestorItem }) {
   const { c } = useTheme(); const [m, setM, note] = useMsg();

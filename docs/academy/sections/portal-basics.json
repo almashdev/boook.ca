@@ -7,11 +7,14 @@
       "title": "Sign in and your menu",
       "scenes": [
         {
-          "caption": "You sign in through the Almash hub with your two steps. Your menu shows what your role uses.",
+          "caption": "You sign in through the Almash hub with your two steps. The menu has up to 7 groups with the pages your role may open. On a phone your four main pages are in a bar at the bottom.",
           "points": [
             "Lists are newest first",
             "Unanswered is longest wait first"
           ]
+        },
+        {
+          "caption": "The box at the top finds a stay, guest, place, owner or lead by name, stay number, email or phone."
         }
       ]
     },
@@ -20,6 +23,9 @@
       "scenes": [
         {
           "caption": "Today lists what needs an answer now. Done when handled; Snooze a day when it must wait."
+        },
+        {
+          "caption": "My day is your own list for today, by role. It also comes once by email each morning."
         },
         {
           "caption": "Now shows arrivals and departures for today and tomorrow, guests in the house, money owed and holds to release."
@@ -63,7 +69,7 @@
                 "dont": "Answer only the newest"
               },
               {
-                "do": "Report a problem, saying what happened",
+                "do": "Report it, saying what happened",
                 "dont": "Ignore a broken page"
               }
             ]
@@ -74,7 +80,7 @@
           "visual": {
             "kind": "icons",
             "heading": "Around the portal",
-            "alt": "Today, Now, Unanswered and Report a problem",
+            "alt": "Today, Now, Unanswered and Report a bug",
             "items": [
               {
                 "icon": "check",
@@ -90,7 +96,7 @@
               },
               {
                 "icon": "alert",
-                "text": "Report a problem"
+                "text": "Report a bug"
               }
             ]
           }
@@ -148,10 +154,30 @@
       "options": [
         "Ignore it",
         "Text the owner",
-        "Report a problem, saying what happened"
+        "Report it, saying what happened"
       ],
       "answer": 2,
       "explain": "An Admin gets a to-do with your report."
+    },
+    {
+      "prompt": "A caller gives only the last 4 digits of their phone. How do you find their stay?",
+      "options": [
+        "Type them in the search box at the top",
+        "Open every request",
+        "Ask them to email"
+      ],
+      "answer": 0,
+      "explain": "The search also takes a name, a stay number or an email."
+    },
+    {
+      "prompt": "Which page is your own list for today?",
+      "options": [
+        "Activity",
+        "My day",
+        "Logs"
+      ],
+      "answer": 1,
+      "explain": "The same list comes by email each morning."
     }
   ]
 }

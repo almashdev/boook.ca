@@ -13,10 +13,11 @@ import { dollars } from '@/lib/money';
 import { guestOps, operationsMoments, purgeIds } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
+import { sendDatesOpen } from '../saved';
 import { watchFleet } from '../fleet';
 import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { runNotes } from '../notes';
-import { placeDeposits, stayMoments, syncFeeds } from '../stays';
+import { placeDeposits, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
 
 /** The books: every new money event posted once; on the 1st, last month's statement for Finance. */
 async function postLedger(): Promise<void> {
@@ -33,6 +34,13 @@ async function sendAdminDigests(): Promise<number> {
     await queueMail(d.email, 'admin_digest', { name: d.name, items: m.items, count: d.lines.length, url: '/admin' }, `${d.staff_id}:${Math.max(...m.ids)}`);
     await rpc('admin_digest_done', { p_staff: d.staff_id, p_ids: m.ids });
   }
+  return due.length;
+}
+
+/** Each person's day by role, once a day from the set hour (0148). The database marks it sent before it is queued, so nobody gets two. */
+async function sendStaffDay(): Promise<number> {
+  const due = await rpc<Array<{ staff_id: string; email: string; name: string; day: string; parts: Array<{ title: string; url: string; count: number; items: Array<[string, string]> }> }>>('staff_digest_due');
+  for (const d of due) await queueMail(d.email, 'staff_daily', { name: d.name, day: d.day, parts: d.parts }, `day:${d.staff_id}:${d.day}`).catch(() => console.error('a daily summary could not be queued'));
   return due.length;
 }
 
@@ -72,6 +80,7 @@ export const JOBS: readonly Job[] = [
   { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'stays', every: 1, run: () => stayMoments() },
+  { name: 'dates-open', every: 1, run: () => sendDatesOpen() },
   { name: 'operations', every: 1, run: () => operationsMoments() },
   { name: 'id-purge', every: 60, run: () => purgeIds() },
   { name: 'guest-ops', every: 5, run: () => guestOps() },
@@ -86,6 +95,7 @@ export const JOBS: readonly Job[] = [
   { name: 'owner-money', every: 60, run: () => ownerMoney() },
   { name: 'payouts', every: 5, run: () => sendPayouts() },
   { name: 'deposits', every: 5, run: () => placeDeposits() },
+  { name: 'refunds', every: 5, run: () => sendOpenRefunds() },
   { name: 'deposit-release', every: 15, run: () => releaseDeposits() },
   { name: 'deposit-renew', every: 60, run: () => renewDeposits() },
   { name: 'photo-standard', every: 1, run: () => standardisePhotos() },
@@ -104,6 +114,10 @@ export const JOBS: readonly Job[] = [
   // CarmaCars release 50 port (0057): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
   { name: 'crash_sweep', every: 60, run: () => rpc('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
+  // 0148: the staff day, dates picked with nothing sent (a To do only, never an email), and the nightly look at stay data
+  { name: 'staff-day', every: 15, run: () => sendStaffDay() },
+  { name: 'abandoned-requests', every: 10, run: () => rpc('abandoned_requests') },
+  { name: 'stay-sweep', every: 30, run: () => rpc('stay_sweep_run') },
   { name: 'reply-watch', every: 1, run: () => rpc('reply_watch') },
   // Lens (0083): recordings, clicks and frames past the keep days go once an hour
   { name: 'lens', every: 60, run: () => rpc('lens_housekeeping') },

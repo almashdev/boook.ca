@@ -2,6 +2,9 @@
 // `next build`): a fresh database, a fake hub, the real server on PORT, then every R1 acceptance item over HTTP.
 //   npm run build && npm run test:smoke
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createServer, get as httpGet, type Server } from 'node:http';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { FakeHub } from '@almash/kit/src/sso/fake-hub.ts';
@@ -12,9 +15,12 @@ import { lintCopy, visibleText } from '@almash/kit/src/lint/copy-rules.ts';
 import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 import { newSession, seal } from '@almash/kit/src/sso/session.ts';
 
+import { barFor, groupsFor, homeOf, mayOpen, youFor } from '../../src/features/portal/nav.ts';
+import { ROLES } from '../../src/server/mobile/staff/doc.ts';
+
 const PORT = Number(process.env.SMOKE_PORT ?? 3106), BASE = `http://localhost:${PORT}`;
 const PG = { PGHOST: process.env.PGHOST ?? '127.0.0.1', PGPORT: process.env.PGPORT ?? '55406', PGUSER: process.env.PGUSER ?? 'postgres' };
-const DB = 'boook_smoke';
+const DB = process.env.SMOKE_DB ?? 'boook_smoke';
 const sql = (q: string): string => execFileSync('psql', ['-Atq', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', q], { env: { ...process.env, ...PG }, encoding: 'utf8' }).trim();
 const results: Array<{ name: string; ok: boolean; detail?: string }> = [];
 const check = (name: string, ok: boolean, detail?: string) => { results.push({ name, ok, detail: ok ? undefined : detail }); if (!ok) console.log(`FAIL ${name}${detail ? `  (${detail})` : ''}`); };
@@ -68,10 +74,14 @@ async function main() {
   const key = { id: 'hub-to-boook-test', secret: randomBytes(32).toString('hex') }, other = { id: 'hub-to-other-test', secret: randomBytes(32).toString('hex') };
   const tick = randomBytes(24).toString('hex'), link = randomBytes(24).toString('hex'), stripeSecret = `whsec_${randomBytes(16).toString('hex')}`;
   const sessionSecret = randomBytes(32).toString('hex');
-  server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
+  const settings: NodeJS.ProcessEnv = { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1', APP_ENV: 'test', APP_URL: BASE, DATA_BACKEND: 'postgres',
     DATABASE_URL: `postgres://boook_app:local-only@${PG.PGHOST}:${PG.PGPORT}/${DB}`, HUB_PUBLIC_URL: hubSrv.url, HUB_INTERNAL_URL: hubSrv.url, SESSION_SECRET: sessionSecret, SSO_AUDIENCE: 'boook',
-    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}`, AJAR_FEED_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_KEY: 'smoke-cars', CAR_FEED_BASE: `http://localhost:${FEED_PORT}` } });
-  for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+    INTERNAL_KEY_ID: key.id, INTERNAL_KEY_SECRET: key.secret, HUB_KEY_ID: 'boook-to-hub-test', HUB_KEY_SECRET: randomBytes(32).toString('hex'), TICK_SECRET: tick, LINK_SIGNING_KEY: link, VISITOR_SALT: 'smoke', FIELD_KEY_1: randomBytes(32).toString('base64'), INDEXNOW_KEY: '', PAYMENTS_PROVIDER: 'fake', STRIPE_WEBHOOK_SECRET: stripeSecret, CAREERS_FEED_URL: `http://localhost:${FEED_PORT}`, LINE_FEED_URL: `http://localhost:${FEED_PORT}`, AJAR_FEED_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_BASE: `http://localhost:${FEED_PORT}`, CARS_PARTNER_KEY: 'smoke-cars', CAR_FEED_BASE: `http://localhost:${FEED_PORT}` };
+  const startSite = async (more: Record<string, string> = {}) => {
+    server = spawn(process.execPath, ['scripts/serve.mjs'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...settings, ...more } });
+    for (let i = 0; i < 60; i++) { try { if ((await get('/api/health')).status) break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  };
+  await startSite();
 
   // ---------------------------------------------------------------- health and headers
   const h = await get('/api/health'); const hj = await h.json() as Record<string, unknown>;
@@ -114,6 +124,9 @@ async function main() {
     check('floating parts never overlap: game popup, chat, help (almash-float-overlap, REQ-087)', o.code === 0, o.out.slice(0, 2500)); }
   { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/page-width.mjs', '--max', '40'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
     check('no page scrolls sideways at 375 or 1440 (almash-page-width, REQ-089)', o.code === 0, o.out.slice(0, 2500)); }
+  // the logo, menu, search and saved links read at the top of one page per layout
+  { const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['scripts/check-header.mjs', '/,/book,/book/smoke-loft-one,/owners,/contact,/faq,/stays,/rentals,/rentals/loft/toronto,/stays/condo/in/canada-ontario-toronto,/cars-for-rent,/saved,/account/sign-in'], { env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    check('the header reads on every kind of page at 375 and 1440 (check-header)', o.code === 0, o.out.slice(0, 2500)); }
   const neg = ['/book', '/rentals', '/rentals/loft/toronto', '/book/smoke-loft-one'].flatMap((p) => negativeHits(visibleText(bodies.get(p)!).replace(/<[^>]+>/g, ' ')).map((x) => `${p}: ${x.phrase}`));
   check('search pages use positive wording', neg.length === 0, neg.slice(0, 3).join(' | '));
 
@@ -293,7 +306,7 @@ async function main() {
   const asGuest = (path: string) => get(path, { headers: { cookie: guestCookie } });
   check('the account sends a visitor to sign-in', await redirectsTo(await get('/account'), '/account/sign-in'));
   const acct = await (await asGuest('/account')).text(); const stayHtml = await (await asGuest(`/account/stays/${rj.number}`)).text();
-  check('the guest sees the stay, the receipt and the signed agreement', acct.includes(rj.number!) && stayHtml.includes('Your signed agreement') && stayHtml.includes('Receipts'));
+  check('the guest sees the stay, the receipt and the signed agreement', acct.includes(rj.number!) && stayHtml.includes('Your signed agreement') && stayHtml.includes('Download my receipt'));
   check('before the check-in window the account shows no address and no code', !/Hidden Mews|7788#|Side door/.test(stayHtml) && stayHtml.includes('appear here and arrive by email'));
   sql(`update app.setting set value = '2400' where key in ('address_reveal_hours', 'deposit_hold_hours')`);
   // the R3 guest ID step is tested in db/tests/10_r3_operations.sql; this release 2 check reads the window alone
@@ -401,12 +414,32 @@ async function main() {
   check('the guest reads the answer on the stay page', (await (await asGuest(`/account/stays/${rj.number}`)).text()).includes('The new password is on the fridge'));
   const chat1 = await fetch(`${BASE}/api/chat`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.61' }, body: JSON.stringify({ body: 'Do you take pets?', name: 'Vic', page: '/book' }) });
   const chatCookie = (chat1.headers.getSetCookie().find((c) => c.startsWith('bk_chat=')) ?? '').split(';')[0]!;
-  const chatJ = await chat1.json() as { messages: Array<{ body: string }> };
-  check('the site chat takes a visitor message and keeps it on the device', chat1.status === 200 && !!chatCookie && chatJ.messages.length === 1 && sql(`select count(*) from app.chat_thread where visitor_key is not null`) === '1');
+  const chatJ = await chat1.json() as { messages: Array<{ body: string; author: string }> };
+  check('the site chat takes a visitor message and keeps it on the device', chat1.status === 200 && !!chatCookie && chatJ.messages.length === 2 && sql(`select count(*) from app.chat_thread where visitor_key is not null`) === '1');
+  check('a common question gets its quick answer at once and nobody is alerted', chatJ.messages[1]?.author === 'system' && chatJ.messages[1].body.includes('house rules') && sql(`select count(*) from app.chat_thread where visitor_key is not null and status = 'waiting'`) === '0');
   const thread = sql(`select id from app.chat_thread where visitor_key is not null`);
   door('staff_do', 'chat_reply', { id: thread, body: 'Small pets are welcome at most places.' });
   const chatBack = await (await get('/api/chat', { headers: { cookie: chatCookie } })).json() as { messages: Array<{ author: string }> };
-  check('the visitor reads the staff reply in the chat box', chatBack.messages.length === 2 && chatBack.messages[1]!.author === 'staff');
+  check('the visitor reads the staff reply in the chat box', chatBack.messages.length === 3 && chatBack.messages[2]!.author === 'staff');
+  // ---- saved places, "Tell me when these dates open" and the header search (0142)
+  const postJson = (path: string, body: unknown, cookie = '') => fetch(`${BASE}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-real-ip': '203.0.113.62', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
+  const savedPage = await get('/saved?s=smoke-loft-one,smoke-loft-two'), savedHtml = await savedPage.text();
+  check('saved places: a shared list compares the places and is not indexed', savedPage.status === 200 && /noindex/.test(savedHtml + savedPage.headers.get('x-robots-tag')) && savedHtml.includes('Compare the places') && savedHtml.includes('/book/smoke-loft-two'));
+  check('saved places: a visitor keeps the list in the browser, a signed-in guest on the account', ((await (await postJson('/api/saved', { add: ['smoke-loft-one'] })).json()) as { account: boolean }).account === false && ((await (await postJson('/api/saved', { add: ['smoke-loft-one'] }, guestCookie)).json()) as { slugs: string[] }).slugs.includes('smoke-loft-one') && sql(`select count(*) from app.saved_place`) === '1');
+  const far = (n: number) => sql(`select current_date + ${n}`);
+  sql(`insert into app.calendar_block (listing_id, start_date, end_date, reason) select id, current_date + 300, current_date + 310, 'smoke' from app.listing where slug = 'smoke-loft-two'`);
+  check('dates open: free nights are refused, taken nights are kept', (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(330), check_out: far(333), email: 'waiter@example.test' })).status === 422 && (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(302), check_out: far(305), email: 'waiter@example.test' })).status === 200);
+  check('dates open: the marketplace leaves the taken place out', ((await (await get(`/api/open-dates?from=${far(302)}&to=${far(305)}`)).json()) as { taken: string[] }).taken.includes('smoke-loft-two') && !(await (await get(`/book?from=${far(302)}&to=${far(305)}`)).text()).includes('href="/book/smoke-loft-two?'));
+  const appGet = async (path: string) => ((await (await fetch(`${BASE}/api/m/v1${path}`, { headers: { 'x-boook-build': '99' } })).json()) as { ok: boolean; data: Record<string, unknown> }).data;
+  const appPlace = await appGet('/book/smoke-loft-two') as { images: string[]; similar: unknown[]; cancel: string };
+  check('phone app: a place has whole photo addresses, similar places and the cancel words', appPlace.images.every((u) => u.startsWith('http')) && appPlace.similar.length > 0 && appPlace.cancel.length > 0);
+  check('phone app: saved cards, taken places and the account rule', ((await appGet('/saved?s=smoke-loft-one,nope')).cards as unknown[]).length === 1 && ((await appGet(`/open-dates?from=${far(302)}&to=${far(305)}`)).taken as string[]).includes('smoke-loft-two') && (await postJson('/api/m/v1/saved', { add: ['smoke-loft-one'] })).status === 401);
+  sql(`delete from app.calendar_block where reason = 'smoke'`);
+  const dueWait = JSON.parse(sql(`select app.date_watch_due(50)`)) as Array<{ email: string; token: string }>;
+  const stopped = await fetch(`${BASE}/api/date-watch/stop?t=${dueWait[0]?.token}`, { redirect: 'manual' });
+  check('dates open: the freed nights are due once and one click stops them', dueWait.length === 1 && dueWait[0]!.email === 'waiter@example.test' && sql(`select jsonb_array_length(app.date_watch_due(50))`) === '0' && stopped.status === 303 && (stopped.headers.get('location') ?? '').endsWith('/unsubscribe?done=dates'));
+  const found = ((await (await get('/api/search/index')).json()) as { items: Array<{ h: string; g: string }> }).items;
+  check('header search: listings, pages, questions and places are in it', ['places', 'pages', 'areas', 'guides', 'help'].every((g) => found.some((i) => i.g === g)) && found.some((i) => i.h === '/book/smoke-loft-one'));
   check('another device does not see that chat', ((await (await get('/api/chat')).json()) as { messages: unknown[] }).messages.length === 0);
   door('staff_do', 'review_add', { listing_id: listingId, source: 'google', rating: '5', author: 'Rita Reviewer', url: 'https://example.test/review/smoke', body: 'Spotless loft and a quick team.' });
   const reviewed = await (await get('/book/smoke-loft-one')).text();
@@ -486,6 +519,46 @@ async function main() {
     check('Report a bug: a report is stored and shown on Bug reports', r.status === 200 && j.ok === true && sql(`select count(*) from app.bug_report where page_path = '/staff/requests' and portal = 'staff'`) === '1'
       && (await get('/staff/bug-reports', { headers: { cookie: ck } })).status === 200, `${r.status}`);
     check('Report a bug: a visitor with no session is refused', (await fetch(`${BASE}/api/bug-report`, { method: 'POST', headers: { origin: BASE }, body: fd })).status === 401); }
+  // Every staff and admin page without an id, opened as all six roles (Dec 24: five pages showed the crash screen to a
+  // role that may not open them, and crew could not open their own check-ins and pay). A page of the role draws with no
+  // error panel; any other sends the person to the one refused answer; nothing raises a crash to-do.
+  {
+    const staticPages = (dir: string, base: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() && !e.name.startsWith('[') ? staticPages(`${dir}/${e.name}`, `${base}/${e.name}`) : e.name === 'page.tsx' ? [base] : []));
+    const all = [...staticPages('src/app/staff', '/staff'), ...staticPages('src/app/admin', '/admin').filter((p) => p !== '/admin')], crashes = () => sql(`select count(*) from app.todo where title like 'Website crash%'`);
+    const before = crashes(), broken = /data-testid="(error|refused)-panel"|\\"digest\\":\\"|This page did not load/;
+    for (const role of ROLES) {
+      const ck = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: sql(`select id from app.staff where email = '${role}.widgets@example.test'`), role, functions: [], aal: 'aal2', sfa: Math.floor(Date.now() / 1000), mv: 1 }), sessionSecret)}`;
+      const bad: string[] = [], queue = [...all];
+      const one = async () => { for (let p = queue.shift(); p; p = queue.shift()) {
+        const r = await get(p, { headers: { cookie: ck } }), html = await r.text(), to = r.headers.get('location') ?? '';
+        const ok = mayOpen(role, p) ? r.status === 200 && !broken.test(html) : r.status === 307 && to.includes(role === 'crew' && p === '/staff' ? '/staff/turnovers' : '/staff/no-access');
+        if (!ok) bad.push(`${p} ${r.status} ${to}`);
+      } };
+      await Promise.all(Array.from({ length: 6 }, one));
+      check(`${role}: all ${all.length} staff and admin pages open or answer "not for your role", none shows the error panel`, bad.length === 0, bad.join('; '));
+      const links = [homeOf(role), ...barFor(role).map((x) => x.href), ...groupsFor(role).flatMap((g) => g.links.map((x) => x.href)), ...youFor(role).map((x) => x.href)];
+      const home = await (await get(homeOf(role), { headers: { cookie: ck } })).text();
+      check(`${role}: every link of the menu is on the page and opens for the role`, links.every((h) => mayOpen(role, h) && all.includes(h) && home.includes(`href="${h}"`)), links.filter((h) => !mayOpen(role, h) || !home.includes(`href="${h}"`)).join(', '));
+    }
+    check('no role refusal raised a "Website crash" to-do', crashes() === before);
+  }
+  // no text over text, cut off, under 12 px or off the side, on one page of every kind, at 375 and 1440 (scripts/check-text-fit.mjs)
+  { const uid = sql(`select id from app.staff where email = 'admin.widgets@example.test'`), now = Math.floor(Date.now() / 1000);
+    const admin = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'admin', functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
+    for (const [who, cookie, pages] of [['a visitor', '', '/,/book,/book/smoke-loft-one,/owners,/contact,/faq,/stays,/rentals/loft/toronto,/stays/condo/in/canada-ontario-toronto,/notes'], ['a guest', guestCookie, '/account,/account/profile,/account/rewards'], ['an owner', ownerCookie, '/owner,/owner/stays,/owner/statements,/owner/documents'],
+      ['staff', admin, '/staff,/staff/requests,/staff/calendar,/staff/records,/staff/money,/staff/alerts,/admin/settings,/admin/logs']] as const) {
+      const o = await new Promise<{ code: number | null; out: string }>((res) => { let out = ''; const c = spawn('node', ['scripts/check-text-fit.mjs', pages, '320,375,1440'], { env: { ...process.env, BASE_URL: BASE, CHECK_COOKIE: cookie } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+      check(`${who}: no text overlaps, is cut off or runs off the side at 320, 375 and 1440 (check-text-fit)`, o.code === 0, o.out.slice(0, 2500));
+    } }
+  // SMOKE_HOLD=<file>: stop here with the seeded server up, for checks by hand or with a browser script. The file gets a signed-in cookie for every
+  // role, the guest and the owner, and the ids of the seeded stay. Ctrl+C ends it.
+  if (process.env.SMOKE_HOLD) {
+    const now = Math.floor(Date.now() / 1000), cookies: Record<string, string> = { guest: guestCookie, owner: ownerCookie };
+    for (const role of ['admin', 'sales', 'guest_support', 'operations', 'finance', 'crew']) cookies[role] = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: sql(`select id from app.staff where email = '${role}.widgets@example.test'`), role, functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
+    writeFileSync(process.env.SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB, tick, cookies, booking: bookingId, stay: rj.number, listing: listingId, property: prop.id, lead: leadId }, null, 1));
+    console.log(`smoke: held at ${BASE}, session file ${process.env.SMOKE_HOLD}`);
+    await new Promise(() => { setInterval(() => undefined, 60_000); });
+  }
   // revoke
   await signed('POST', '/internal/v1/staff/revoke', { sid });
   check('a session the hub revoked is refused at once', (await as('/staff')).status === 307);
@@ -599,6 +672,22 @@ async function main() {
   const bgCookie = (good.headers.getSetCookie().find((c) => c.startsWith('__Host-boook_staff=')) ?? '').split(';')[0]!;
   check('with the hub away the owner signs in with password and code', good.status === 303 && !!bgCookie, `${good.status} ${good.headers.get('location')}`);
   check('the break-glass session opens Admin, and its use is audited and alerted', (await get('/admin/health', { headers: { cookie: bgCookie } })).status === 200 && sql(`select count(*) from app.audit_log where action = 'break_glass_sign_in'`) === '1' && Number(sql(`select count(*) from app.alert where ref like 'breakglass:%'`)) >= 1);
+
+  // ---------------------------------------------------------------- the live settings: production mode, no bot check key, no card keys
+  await new Promise<void>((r) => { server!.once('exit', () => r()); server!.kill('SIGTERM'); });
+  const files = mkdtempSync(join(tmpdir(), 'boook-live-files-'));
+  await startSite({ APP_ENV: 'production', PAYMENTS_PROVIDER: 'airwallex', LOCAL_FILES_DIR: files });
+  const form = (origin: string | null) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.77', ...(origin ? { origin } : {}) }, body: JSON.stringify({ form: 'contact', name: 'Live Mode', email: 'live.mode@example.test', message: 'A question from the live settings run.' }) });
+  const ownForm = await form(BASE);
+  check('live settings: a form from our own page is taken while the bot check has no key', ownForm.status === 200, `${ownForm.status} ${await ownForm.text()}`);
+  check('live settings: a form from nowhere is refused', (await form(null)).status === 400 && (await form('https://other.example.test')).status === 403);
+  check('live settings: there is no test payment page', (await get(`/pay/test/${prop.id}?offer=${'a'.repeat(40)}`)).status === 404);
+  const liveUp = new FormData(); liveUp.set('listing_id', prop.id); liveUp.append('photos', new Blob([jpg], { type: 'image/jpeg' }), 'live.jpg');
+  const kept = await fetch(`${BASE}/api/owner/photo`, { method: 'POST', redirect: 'manual', headers: { cookie: ownerCookie, origin: BASE }, body: liveUp });
+  const lastPhoto = sql(`select id from app.listing_photo where listing_id = '${prop.id}' order by created_at desc, sort desc limit 1`);
+  check('live settings: an upload lands in the kept folder and opens again', (kept.headers.get('location') ?? '').includes('ok=1') && readdirSync(files, { recursive: true }).some((f) => String(f).endsWith('.jpg')) && (await asOwner(`/api/photos/${lastPhoto}`)).status === 200, kept.headers.get('location') ?? '');
+  check('live settings: the break-glass session still opens Admin and a visitor gets the site', (await get('/admin/health', { headers: { cookie: bgCookie } })).status === 200 && (await get('/')).status === 200 && (await get('/account/sign-in')).status === 200);
+  rmSync(files, { recursive: true, force: true });
 }
 
 main().catch((e) => { check('the smoke run completed', false, String(e instanceof Error ? e.stack : e)); }).finally(async () => {

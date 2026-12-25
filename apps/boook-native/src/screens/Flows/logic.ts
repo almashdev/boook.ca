@@ -1,5 +1,5 @@
 // Screen logic of the flows slice: pure functions with the site's own words (no React Native import, so node --test runs them).
-import type { Card, GridPage, Listing, PriceUnit, Review, Rewards } from '../../api-flows.ts';
+import type { Card, ListCard, GridPage, Listing, PriceUnit, Review, Rewards } from '../../api-flows.ts';
 
 export const dollars = (cents: number, exact = false): string => { const d = exact || cents % 100 !== 0 ? 2 : 0; return `$${(cents / 100).toLocaleString('en-CA', { maximumFractionDigits: d, minimumFractionDigits: d })}`; };
 export const signed = (cents: number): string => (cents < 0 ? `-${dollars(-cents, true)}` : dollars(cents, true));
@@ -21,6 +21,11 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 export function calendarDay(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? `${DAY[new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)).getUTCDay()]}, ${MON[+m[2]! - 1]} ${+m[3]!}, ${m[1]}` : '';
+}
+/** Today in Toronto as a calendar date. The phone's own clock may already be on the next day. */
+export function torontoToday(now = new Date()): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
 }
 export const monthYear = (iso: string): string => { const m = /^(\d{4})-(\d{2})/.exec(iso); return m ? `${MONTHS[+m[2]! - 1]} ${m[1]}` : ''; };
 export const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -51,9 +56,59 @@ export const OWNER_FIELDS: Array<[string, string]> = [['city', 'City of the prop
 export const CITIES = [{ value: 'all', label: 'All Cities' }, { value: 'Toronto', label: 'Toronto' }, { value: 'GTA', label: 'GTA' }, { value: 'USA', label: 'USA' }];
 export const CATEGORY: Record<string, string> = { property: 'Property', vehicle: 'Vehicle', boat: 'Boat', club: 'Club & Lounge', event: 'Event', chauffeur: 'Chauffeur' };
 
-/** The marketplace filters: category tab, city and guests. */
-export function filterListings<T extends Pick<Card, 'category' | 'market' | 'max_guests'>>(all: T[], f: { tab: string; city: string; guests: number }): T[] {
-  return all.filter((l) => (f.tab === 'all' || l.category === f.tab) && (f.city === 'all' || l.market === f.city) && (f.guests <= 1 || l.max_guests >= f.guests));
+/** The marketplace filters, the same as the site's (src/lib/cards.ts). Prices are in dollars; amenities arrive by name. */
+export interface Filters { tab: string; city: string; guests: number; min: number | null; max: number | null; beds: number; am: string[]; sort: string }
+export const NO_FILTERS: Filters = { tab: 'all', city: 'all', guests: 1, min: null, max: null, beds: 0, am: [], sort: 'best' };
+export const SORTS = [{ value: 'best', label: 'Our order' }, { value: 'low', label: 'Price, low to high' }, { value: 'high', label: 'Price, high to low' }, { value: 'guests', label: 'Most guests' }];
+export const activeFilters = (f: Filters): number => [f.min !== null || f.max !== null, f.beds > 0, f.sort !== 'best'].filter(Boolean).length + f.am.length;
+const NONE: ReadonlySet<string> = new Set();
+const tests = (f: Filters, taken: ReadonlySet<string>): Array<(l: ListCard) => boolean> => [
+  (l) => f.tab === 'all' || l.category === f.tab, (l) => f.city === 'all' || l.market === f.city, (l) => f.guests <= 1 || l.max_guests >= f.guests, (l) => f.min === null || (l.price_cents !== null && l.price_cents >= f.min * 100),
+  (l) => f.max === null || (l.price_cents !== null && l.price_cents <= f.max * 100), (l) => f.beds === 0 || (l.bedrooms ?? 0) >= f.beds, (l) => !taken.has(l.slug), ...f.am.map((a) => (l: ListCard) => l.amenities.includes(a))
+];
+export function filterListings<T extends ListCard>(all: T[], f: Filters, taken: ReadonlySet<string> = NONE): T[] {
+  const t = tests(f, taken), hits = all.filter((l) => t.every((ok) => ok(l)));
+  const by: Record<string, (a: ListCard, b: ListCard) => number> = { low: (a, b) => (a.price_cents ?? 1e9) - (b.price_cents ?? 1e9), high: (a, b) => (b.price_cents ?? -1) - (a.price_cents ?? -1), guests: (a, b) => b.max_guests - a.max_guests };
+  return by[f.sort] ? [...hits].sort(by[f.sort]) : hits;
+}
+/** With no match: the places that miss the fewest filters (same category, free on the dates). */
+export function closest<T extends ListCard>(all: T[], f: Filters, taken: ReadonlySet<string> = NONE, n = 3): T[] {
+  const t = tests(f, taken);
+  return all.filter((l) => (f.tab === 'all' || l.category === f.tab) && !taken.has(l.slug)).map((l, i) => ({ l, i, miss: t.filter((ok) => !ok(l)).length })).sort((a, b) => a.miss - b.miss || a.i - b.i).slice(0, n).map((x) => x.l);
+}
+/** Amenities to offer as filters: most common first. */
+export function amenityOptions(all: ListCard[], n = 8): string[] {
+  const m = new Map<string, number>();
+  for (const l of all) for (const a of new Set(l.amenities)) m.set(a, (m.get(a) ?? 0) + 1);
+  return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([a]) => a);
+}
+/** "2027-01-03" and "2027-01-06" as "Jan 3 to 6, 2027", and "16:00" as "4:00 p.m.", as the site writes them (src/lib/dates.ts). */
+export function dayRange(from: string, to: string): string {
+  const p = (s: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? { y: m[1]!, m: MON[+m[2]! - 1]!, d: +m[3]! } : null; }, a = p(from), b = p(to);
+  if (!a || !b) return '';
+  return a.y !== b.y ? `${a.m} ${a.d}, ${a.y} to ${b.m} ${b.d}, ${b.y}` : `${a.m} ${a.d} to ${a.m === b.m ? '' : `${b.m} `}${b.d}, ${a.y}`;
+}
+export function clock12(t: string): string {
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)/.exec(t);
+  return m ? `${+m[1]! % 12 || 12}:${m[2]} ${+m[1]! < 12 ? 'a.m.' : 'p.m.'}` : t;
+}
+/** The compare rows of the saved places: basics first, then each amenity with a tick or "Not listed". */
+export function compareRows(cards: Card[]): Array<[string, string[]]> {
+  const n = (v: number | null) => (v === null ? 'Not listed' : String(v)), have = (a: string) => cards.filter((c) => c.amenities.includes(a)).length;
+  const names = [...new Set(cards.flatMap((c) => c.amenities))].sort((a, b) => have(b) - have(a) || a.localeCompare(b));
+  return [['Price', cards.map((c) => `${dollars(c.price_cents)} / ${unitLabel(c.price_unit)}`)], ['Where', cards.map((c) => c.location)], ['Guests', cards.map((c) => `Up to ${c.max_guests}`)],
+    ['Bedrooms', cards.map((c) => (c.bedrooms === 0 ? 'Studio' : n(c.bedrooms)))], ['Beds', cards.map((c) => n(c.beds))], ['Bathrooms', cards.map((c) => n(c.baths))],
+    ...names.map((a): [string, string[]] => [a, cards.map((c) => (c.amenities.includes(a) ? 'Yes' : 'Not listed'))])];
+}
+/** The saved list as the phone keeps it: clean, each once, 60 at most, and inside the 2 KB a keychain item holds. */
+export function savedList(v: unknown): string[] {
+  const out: string[] = []; let size = 2;
+  for (const s of Array.isArray(v) ? v : []) {
+    if (typeof s !== 'string' || !/^[a-z0-9][a-z0-9-]{1,99}$/.test(s) || out.includes(s)) continue;
+    size += s.length + 3; if (out.length >= 60 || size > 1900) break;
+    out.push(s);
+  }
+  return out;
 }
 export function tabsOf(all: Array<Pick<Card, 'category'>>, categories: Array<{ id: string; label: string }>): Array<{ value: string; label: string }> {
   return [{ value: 'all', label: 'All' }, ...categories.filter((c) => all.some((l) => l.category === c.id)).map((c) => ({ value: c.id, label: c.label }))];
@@ -67,8 +122,8 @@ export function listingFacts(l: Listing): Array<[string, string]> {
   if (l.beds !== null) f.push(['Beds', String(l.beds)]);
   if (l.baths !== null) f.push(['Bathrooms', String(l.baths)]);
   f.push(['Guests', `Up to ${l.max_guests}`]);
-  if (l.category === 'property' && l.check_in_time) f.push(['Check-in', `From ${l.check_in_time}`]);
-  if (l.category === 'property' && l.check_out_time) f.push(['Check-out', `By ${l.check_out_time}`]);
+  if (l.category === 'property' && l.check_in_time) f.push(['Check-in', `From ${clock12(l.check_in_time)}`]);
+  if (l.category === 'property' && l.check_out_time) f.push(['Check-out', `By ${clock12(l.check_out_time)}`]);
   if (l.monthly_price_cents) f.push(['Monthly', `${dollars(l.monthly_price_cents)} per month`]);
   return f;
 }
@@ -92,13 +147,13 @@ export function requestWords(status: string, replyPromise: string | null): { tit
   return { title, line: `${line} ${status === 'requested' && replyPromise ? `${replyPromise}.` : ''}`.trim() };
 }
 
-export function offerTitle(o: { paid: boolean; signed: boolean }): string { return o.paid && o.signed ? 'Your stay is confirmed' : o.signed ? 'One step left: payment' : 'Your offer'; }
+export function offerTitle(o: { paid: boolean; signed: boolean; due_cents?: number }): string { return o.paid && o.signed ? (o.due_cents ? 'One payment is left' : 'Your stay is confirmed') : o.signed ? 'One step left: payment' : 'Your offer'; }
 export const offerLead = (o: { listing: { title: string; location: string }; check_in: string; check_out: string; quote: { nights: number }; guests: number }): string =>
   `${o.listing.title}, ${o.listing.location}. ${calendarDay(o.check_in)} to ${calendarDay(o.check_out)}, ${plural(o.quote.nights, 'night')}, ${plural(o.guests, 'guest')}.`;
 /** Which of the three states the offer's action area is in. */
-export function offerAction(o: { signed: boolean; paid: boolean; expired: boolean; status: string; etransfer: unknown }): 'sign' | 'etransfer' | 'pay' | 'none' {
+export function offerAction(o: { signed: boolean; paid: boolean; due_cents?: number; expired: boolean; status: string; etransfer: unknown }): 'sign' | 'etransfer' | 'pay' | 'none' {
   if (!o.signed && !o.expired && o.status === 'sent') return 'sign';
-  if (o.signed && !o.paid) return o.etransfer ? 'etransfer' : 'pay';
+  if (o.signed && (!o.paid || (o.due_cents ?? 0) > 0)) return o.etransfer ? 'etransfer' : 'pay';
   return 'none';
 }
 

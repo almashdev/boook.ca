@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform } from 'react-native';
 import { Button, Card, Field, H1, P, Screen } from '../../ui';
 import { Callout } from './parts';
 import { api } from '../../session';
@@ -17,18 +16,16 @@ export function FlowsSignIn({ next, deleted, error }: { next?: string; deleted?:
     if (r.ok) setSent(true); else setProblem(r.error);
   }
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
-        <H1>{owner ? 'Your owner account' : 'Your stays'}</H1>
-        <P quiet>{owner ? 'Type the email address of your owner account. We send you a link that signs you in. No password.' : 'Type the email address you used for your stay. We send you a link that signs you in. No password.'}</P>
-        {problem ? <Callout kind="bad" text={problem} /> : null}
-        {deleted ? <Callout text="Your account is deleted." /> : null}
-        {sent ? <Callout text="If that address has an account with us, a sign-in link is on its way. It works once, for 30 minutes." /> : (
-          <Card>
-            <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="send" onSubmitEditing={go} />
-            <Button busy={busy} title="Email me a sign-in link" onPress={go} />
-          </Card>)}
-      </Screen>
-    </KeyboardAvoidingView>
+    <Screen>
+      <H1>{owner ? 'Your owner account' : 'Your stays'}</H1>
+      <P quiet>{owner ? 'Type the email address of your owner account. We send you a link that signs you in. No password.' : 'Type the email address you used for your stay. We send you a link that signs you in. No password.'}</P>
+      {problem ? <Callout kind="bad" text={problem} /> : null}
+      {deleted ? <Callout text="Your account is deleted." /> : null}
+      {sent ? <Callout text="If that address has an account with us, a sign-in link is on its way. It works once, for 30 minutes." /> : (
+        <Card>
+          <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" enterKeyHint="send" onSubmitEditing={go} />
+          <Button busy={busy} title="Email me a sign-in link" onPress={go} />
+        </Card>)}
+    </Screen>
   );
 }

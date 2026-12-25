@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { dayRange } from '@/lib/dates';
+import { torontoDay } from '@/lib/toronto-day';
 import { PrintButton } from './PrintButton';
 import { day, money, month } from './ui';
 
@@ -12,10 +14,10 @@ export function StatementView({ s, back }: { s: Statement; back: string }) {
   const partial = s.first_period && s.first_signed && s.first_signed.slice(0, 7) === s.period.slice(0, 7);
   return (
     <article className="bg-white border border-gray-200 p-6 print:border-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-6 print:hidden"><Link href={back} className="underline text-sm">Back</Link><PrintButton /></div>
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-6 print:hidden"><Link href={back} className="underline text-sm">Back</Link><span className="flex gap-2">{back.startsWith('/owner') && <a href={`/owner/statements/${s.id}/pdf`} className="inline-flex items-center justify-center text-center px-4 py-2 border border-[#0A0A0A] bg-white text-sm font-medium">Download PDF</a>}<PrintButton /></span></div>
       <header className="flex flex-wrap justify-between gap-4 border-b border-gray-200 pb-4 mb-4">
         <div><p className="font-bold tracking-[0.3em]">BOO<span className="text-[#C9A84C]">O</span>K</p><p className="text-sm text-gray-600">Owner statement</p></div>
-        <div className="text-sm text-right"><p className="font-semibold">{s.owner}{s.company ? `, ${s.company}` : ''}</p><p>{month(s.period)}</p>{s.sent_at && <p>Sent {day(s.sent_at)}</p>}</div>
+        <div className="text-sm text-right"><p className="font-semibold">{s.owner}{s.company ? `, ${s.company}` : ''}</p><p>{month(s.period)}</p>{s.sent_at && <p>Sent {torontoDay(s.sent_at)}</p>}</div>
       </header>
       <h1 className="text-2xl font-bold mb-2">Statement for {month(s.period)}</h1>
       {s.status !== 'sent' && <p className="mb-3 text-sm font-semibold">Draft: not sent to the owner yet.</p>}
@@ -23,7 +25,7 @@ export function StatementView({ s, back }: { s: Statement; back: string }) {
       <h2 className="font-semibold mt-4 mb-2">Stays that ended in the month</h2>
       {s.lines.length === 0 ? <p className="text-sm text-gray-600">None.</p> : (
         <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left border-b border-gray-200">{['Stay', 'Place', 'Dates', 'Nights', 'Stay revenue', 'Fee', 'Damage paid', 'Your share'].map((h) => <th key={h} scope="col" className="p-2 whitespace-nowrap">{h}</th>)}</tr></thead>
-          <tbody>{s.lines.map((l) => <tr key={l.number} className="border-b border-gray-100"><td className="p-2 whitespace-nowrap">{l.number}{l.status === 'cancelled' ? ' (cancelled)' : ''}</td><td className="p-2">{l.listing}</td><td className="p-2 whitespace-nowrap">{day(l.check_in)} to {day(l.check_out)}</td><td className="p-2">{l.nights}</td>
+          <tbody>{s.lines.map((l) => <tr key={l.number} className="border-b border-gray-100"><td className="p-2 whitespace-nowrap">{l.number}{l.status === 'cancelled' ? ' (cancelled)' : ''}</td><td className="p-2">{l.listing}</td><td className="p-2 whitespace-nowrap">{dayRange(l.check_in, l.check_out)}</td><td className="p-2">{l.nights}</td>
             <td className="p-2">{money(l.base_cents)}</td><td className="p-2">-{money(l.fee_cents)} ({l.fee_pct}%)</td><td className="p-2">{money(l.damage_cents)}</td><td className="p-2 font-semibold">{money(l.owner_cents + l.damage_cents)}</td></tr>)}</tbody></table></div>)}
       <h2 className="font-semibold mt-6 mb-2">Expenses charged to you</h2>
       {s.expenses.length === 0 ? <p className="text-sm text-gray-600">None.</p> : (
@@ -33,7 +35,7 @@ export function StatementView({ s, back }: { s: Statement; back: string }) {
           <tr key={k} className="border-b border-gray-100"><th scope="row" className="p-2 text-left font-normal">{k}</th><td className="p-2 text-right">{money(v)}</td></tr>))}
         <tr><th scope="row" className="p-2 text-left">{s.net_cents < 0 ? 'Carried to your next statement' : 'Amount for you'}</th><td className="p-2 text-right font-bold text-lg">{money(s.net_cents)}</td></tr>
       </tbody></table>
-      {s.payout && <p className="text-sm mt-4">Payout: {s.payout.status === 'sent' ? `sent ${day(s.payout.sent_at)}${s.payout.manual ? ' by bank transfer' : ''}` : `due from ${day(s.payout.eligible_at)}`}.</p>}
+      {s.payout && <p className="text-sm mt-4">Payout: {s.payout.status === 'sent' ? `sent ${torontoDay(s.payout.sent_at)}${s.payout.manual ? ' by bank transfer' : ''}` : `due from ${torontoDay(s.payout.eligible_at)}`}.</p>}
       {s.note && <p className="text-sm mt-4 border-l-4 border-[#C9A84C] pl-3">{s.note}</p>}
       <p className="text-xs text-gray-600 mt-6">Taxes guests pay go to the government and are not revenue. The cleaning fee and the damage deposit are handled as your agreement says. Questions about this statement: reply to the statement email.</p>
     </article>

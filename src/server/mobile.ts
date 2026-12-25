@@ -17,6 +17,7 @@ import { HANDLERS as LISTINGS } from './mobile/listings';
 import { makeDispatch } from './mobile/dispatch';
 import { requireMobileAdmin } from './mobile/admin';
 import { json, fail, body, S, type Handler, type Me } from './mobile/kit';
+import { ownerTodo, type OwnerTodoIn } from '@/lib/owner-todo';
 const HANDLERS: Record<string, Handler> = {
   ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST, ...LISTINGS,
   'GET /meta': async () => json({ ok: true, data: { version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: origin(), help: `${origin()}/faq`, privacy: `${origin()}/privacy`, terms: `${origin()}/terms`, delete_account: `${origin()}/account` } }),
@@ -46,7 +47,7 @@ const HANDLERS: Record<string, Handler> = {
     const [stay, ops] = await Promise.all([rpc<Record<string, unknown> | null>('account_stay', { ...S(c), p_number: c.id }), rpc('account_stay_ops', { ...S(c), p_number: c.id }).catch(() => null)]);
     return stay ? json({ ok: true, data: { ...stay, ops } }) : fail('not_found', 'This stay is not yours or no longer exists.', 404);
   },
-  'GET /owner': async (c) => { const o = await rpc<Record<string, unknown> | null>('owner_home', S(c)).catch(() => null); return o ? json({ ok: true, data: o }) : fail('not_found', 'This account has no properties with BOOOK.', 404); },
+  'GET /owner': async (c) => { const o = await rpc<Record<string, unknown> | null>('owner_home', S(c)).catch(() => null); return o ? json({ ok: true, data: { ...o, todo: ownerTodo(o as unknown as OwnerTodoIn) } }) : fail('not_found', 'This account has no properties with BOOOK.', 404); },
   'GET /updates': async (c) => json({ ok: true, data: await rpc('account_notices', S(c)) }),
   'GET /notifications': async (c) => json({ ok: true, data: await rpc('account_notify_prefs', S(c)) }),
   'POST /notifications': async (c) => { await rpc('account_notify_save', { ...S(c), p: readNotify(await body(c.req)) }); return json({ ok: true, data: {} }); },

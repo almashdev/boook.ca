@@ -141,6 +141,8 @@ select test.ok('Finance has no refund', pg_temp.act('finance', (select x ->> 'id
 insert into app.todo (id, title, role, source) values (pg_temp.i('todo_payout'), 'Pay out $250.00 CAD by e-Transfer for BK-A4, then mark this done', 'finance', 'payout:' || gen_random_uuid());
 select pg_temp.act('finance', (select x ->> 'id' from n_fin), 'read_todo', jsonb_build_object('id', pg_temp.i('todo_payout')));
 select test.ok('it cannot close a payout To do, which would record the money as sent', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'todo_close', jsonb_build_object('id', pg_temp.i('todo_payout'), 'note', 'Done.')) like 'This To do is about money%');
+update app.todo set source = null, kind = 'payment_unmatched' where id = pg_temp.i('todo_payout');
+select test.ok('nor one about a payment without its stay', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'todo_close', jsonb_build_object('id', pg_temp.i('todo_payout'), 'note', 'Done.')) like 'This To do is about money%');
 select test.eq('it reads the stay', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'read_stay', jsonb_build_object('id', pg_temp.i('out'))), 'done');
 select test.eq('writes the note', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'stay_note', jsonb_build_object('id', pg_temp.i('out'), 'text', 'No damage and no open charge on record.')), 'done');
 select test.eq('and hands the money step to a person', pg_temp.op('finance', 'finish', jsonb_build_object('id', (select x ->> 'id' from n_fin), 'result', 'hand_back', 'summary', 'Release the hold on BK-A4.')) ->> 'status', 'handed_back');
@@ -158,7 +160,7 @@ select test.eq('and finishes', pg_temp.op('admin', 'finish', jsonb_build_object(
 select app.door(pg_temp.agent('sales'), 'aal2', 'staff_do', 'chat_reply', jsonb_build_object('id', pg_temp.i('chat_visitor'), 'body', 'Some places have parking.'));
 select test.eq('the visitor reads BOOOK, not an account name', (select m ->> 'by' from jsonb_array_elements(app.visitor_chat_read(repeat('a', 64)) -> 'messages') m where m ->> 'author' = 'staff'), 'BOOOK');
 select test.eq('an answered chat waits for nobody', pg_temp.refs('chat:' || pg_temp.i('chat_visitor') || '@%'), null);
--- ------------------------------------------------------------------------------------------------ the stricter rules (0133)
+-- ------------------------------------------------------------------------------------------------ the stricter rules (0151)
 -- a running item of a role, and the last refusal is the answer of pg_temp.act
 create function pg_temp.item(p_role text, p_source text, p_ref text, p_detail text) returns text language sql as $$
   insert into app.agent_item (role, source, source_ref, title, detail, status, claimed_at) values (p_role, p_source, p_ref || case when p_source = 'inbox' then '@' || nextval('app.agent_number_seq') else '' end, 'agents: rules', p_detail, 'running', now()) returning id::text $$;

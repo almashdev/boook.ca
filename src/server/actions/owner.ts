@@ -1,7 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { redirect } from './go';
 import { addressKey } from '@almash/kit/security';
 import { encryptField, fieldKeysFromEnv, last4 } from '@almash/kit/security';
 import { normalisePhone } from '@almash/kit/track';
@@ -51,7 +51,12 @@ export async function photoChange(f: FormData) {
 }
 export async function ownStay(f: FormData) {
   const id = uuid(s(f, 'listing_id')) ?? '';
-  return run(`/owner/properties/${id}`, 'owner_own_stay', { listing_id: id, check_in: s(f, 'check_in'), check_out: s(f, 'check_out'), guests: s(f, 'guests') });
+  return run(`/owner/properties/${id}`, 'owner_own_stay', { listing_id: id, check_in: s(f, 'check_in'), check_out: s(f, 'check_out'), guests: s(f, 'guests'), reason: s(f, 'reason') }, () => `/owner/properties/${id}${/^\d{4}-\d{2}-\d{2}$/.test(s(f, 'check_in')) ? `?month=${s(f, 'check_in').slice(0, 7)}` : ''}`);
+}
+/** The house guide: what the guest reads once their check-in details are open. */
+export async function houseGuideSave(f: FormData) {
+  const id = uuid(s(f, 'listing_id')) ?? '';
+  return run(`/owner/properties/${id}/guide`, 'owner_house_guide_save', { listing_id: id, ...Object.fromEntries(['wifi_name', 'wifi_password', 'parking', 'heating', 'garbage', 'appliances', 'shutoffs', 'nearby'].map((k) => [k, s(f, k)])) });
 }
 export async function ownStayCancel(f: FormData) {
   const id = uuid(s(f, 'listing_id')) ?? '';
@@ -88,7 +93,7 @@ export async function payoutSetup() {
   if (!who) redirect('/owner/not-yet');
   let url: string;
   try { url = await payoutSetupUrl(who, '/owner/payouts'); }
-  catch (e) { redirect(`/owner/payouts?error=${encodeURIComponent(e instanceof Error && e.message.startsWith('Payouts are not') ? e.message : 'The payout setup page could not open. Please try again in a moment.')}`); }
+  catch (e) { redirect(`/owner/payouts?error=${encodeURIComponent(e instanceof Error && e.message.startsWith('Nothing to set up') ? e.message : 'The payout setup page could not open. Please try again in a moment.')}`); }
   redirect(url);
 }
 export async function payoutCheck() {

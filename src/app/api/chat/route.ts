@@ -2,7 +2,9 @@ import { pageField } from '@almash/kit/track';
 import { createHash, randomBytes } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { DbRefusal, rpc } from '@/lib/db/repo';
+import { chatAnswer } from '@/features/site/chat-answers';
 import { env } from '@/server/env';
+import { listingPage, settings } from '@/server/public';
 import { visitorKey } from '@/server/visitor';
 
 export const dynamic = 'force-dynamic';
@@ -26,8 +28,12 @@ export async function POST(req: Request): Promise<Response> {
     jar.set({ name: COOKIE, value: raw, path: '/', maxAge: 60 * 60 * 24 * 30, httpOnly: true, secure: true, sameSite: 'lax' });
   }
   const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const page = pageField(b.page) ?? '', body = str(b.body, 2000);
+  // a common question is answered at once from the settings and the place on the page (chat-answers.ts); the rest waits for a person
+  const [s, place] = await Promise.all([settings(), listingPage(/^\/book\/([a-z0-9-]+)$/.exec(page)?.[1] ?? '').catch(() => null)]);
+  const auto = chatAnswer(body, { checkIn: s.check_in_time, checkOut: s.check_out_time, tiers: s.cancellation_tiers, feeTiers: s.fee_tiers, place });
   try {
-    return json(await rpc('visitor_chat_send', { p_key: keyOf(raw), p_rate_key: (await visitorKey(await headers())) ?? keyOf(raw), p: { body: str(b.body, 2000), name: str(b.name, 120), email: str(b.email, 200), page: pageField(b.page) ?? '' } }));
+    return json(await rpc('visitor_chat_send', { p_key: keyOf(raw), p_rate_key: (await visitorKey(await headers())) ?? keyOf(raw), p: { body, name: str(b.name, 120), email: str(b.email, 200), page, auto } }));
   } catch (e) {
     if (e instanceof DbRefusal) return json({ error: e.message }, 422);
     throw e;

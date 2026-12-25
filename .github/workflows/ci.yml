@@ -64,6 +64,10 @@ jobs:
       - name: Native app types and API client tests
         working-directory: apps/boook-native
         run: npm ci --ignore-scripts --no-audit --no-fund && npx tsc --noEmit && npm test
+      - name: Native app bundles for iPhone and Android (about 45 seconds, no secrets)
+        working-directory: apps/boook-native
+        env: { EXPO_NO_TELEMETRY: '1' }
+        run: npx --no-install expo export --platform ios --platform android --output-dir /tmp/boook-native-bundles
       - name: Every word in the app is inside a Text (words outside one close the app on a phone, REQ-112)
         run: npx almash-native-words boook
       - name: Phone app contract (docs/apps/native-publish.md)

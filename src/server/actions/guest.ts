@@ -1,7 +1,7 @@
 'use server';
 
 import { cookies, headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { redirect } from './go';
 import { addressKey } from '@almash/kit/security';
 import { normalisePhone } from '@almash/kit/track';
 import { DbRefusal, rpc } from '@/lib/db/repo';
@@ -46,20 +46,21 @@ export async function payAgain(f: FormData) {
 /** The stand-in payment page outside production: marks the pending payment paid, exactly as the provider's event would. */
 export async function testPay(f: FormData) {
   if (isProduction() || payProvider() !== 'fake') redirect('/');
-  const id = s(f, 'payment_id'), t = token(s(f, 'offer')), back = /^\/account\/stays\/BK-\d{4,9}$/.test(s(f, 'back')) ? s(f, 'back') : null;
+  const id = s(f, 'payment_id'), t = token(s(f, 'offer')), refused = s(f, 'outcome') === 'fail', back = /^\/account\/stays\/BK-\d{4,9}$/.test(s(f, 'back')) ? s(f, 'back') : null;
   if (!/^[0-9a-f-]{36}$/.test(id) || (!t && !back)) redirect('/');
-  await paymentEvent({ event_id: `fake_evt_${id}_${s(f, 'outcome') === 'fail' ? 'fail' : 'paid'}`, type: s(f, 'outcome') === 'fail' ? 'failed' : 'paid', payment_id: id, payment_intent: `fake_pi_${id}`, customer: 'fake_cus' });
+  await paymentEvent({ event_id: `fake_evt_${id}_${refused ? 'fail' : 'paid'}`, type: refused ? 'failed' : 'paid', payment_id: id, payment_intent: `fake_pi_${id}`, customer: 'fake_cus' });
+  if (refused) redirect(`${back ?? `/offer/${t}`}?error=${encodeURIComponent('The card was refused and nothing was charged. Try again or use another card.')}`);
   redirect(back ? `${back}?tipped=1#tip` : `/offer/${t}?paid=1`);
 }
 
 export async function signInLink(f: FormData) {
-  const email = foldEmail(s(f, 'email')), next = s(f, 'next');
-  if (!email) redirect(`/account/sign-in?error=${encodeURIComponent('Type the email address you used for your stay.')}`);
+  const email = foldEmail(s(f, 'email')), next = s(f, 'next'), keep = /^\/(account|owner)(\/|$)/.test(next) ? `&next=${encodeURIComponent(next)}` : '';
+  if (!email) redirect(`/account/sign-in?error=${encodeURIComponent('Type the email address of your account.')}${keep}`);
   try {
     const r = await rpc<{ token: string; email: string; name: string | null } | null>('account_link_start', { p_email: email, p_rate_key: await rateKeyNow() });
     if (r) await queueMail(r.email, 'account_sign_in', { name: r.name, url: `/account-link/${r.token}${next.startsWith('/account') || next.startsWith('/owner') ? `?next=${encodeURIComponent(next)}` : ''}` });
   } catch (e) { fail('/account/sign-in', e); }
-  redirect('/account/sign-in?sent=1');
+  redirect(`/account/sign-in?sent=1${keep}`);
 }
 export async function signOut() {
   const jar = await cookies();
@@ -80,6 +81,31 @@ export async function checkinPick(f: FormData) {
   const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
   try { await rpc('account_checkin_pick', { p_session: g.session, p_number: number, p_visit: s(f, 'visit'), p_at: s(f, 'at') }); } catch (e) { fail(back, e); }
   redirect(`${back}?ok=1`);
+}
+/** More nights, an earlier check-in or a later check-out: asked here, answered by staff, added by the guest's own yes. */
+export async function stayAsk(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  try { await rpc('account_ask', { p_session: g.session, p_number: number, p: { kind: s(f, 'kind'), check_out: s(f, 'check_out'), time: s(f, 'time'), note: s(f, 'note') } }); } catch (e) { fail(back, e); }
+  redirect(`${back}?asked=1#change`);
+}
+export async function stayAskWithdraw(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  const id = /^[0-9a-f-]{36}$/.test(s(f, 'id')) ? s(f, 'id') : null;
+  if (!id) redirect(back);
+  try { await rpc('account_ask_withdraw', { p_session: g.session, p_number: number, p_id: id }); } catch (e) { fail(back, e); }
+  redirect(`${back}?ok=1#change`);
+}
+export async function stayAskAccept(f: FormData) {
+  const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
+  const id = /^[0-9a-f-]{36}$/.test(s(f, 'id')) ? s(f, 'id') : null;
+  if (!id) redirect(back);
+  let url = `${back}?ok=1#change`;
+  try {
+    const r = await rpc<{ offer_token: string | null; amount_cents: number }>('account_ask_accept', { p_session: g.session, p_number: number, p_id: id });
+    // the change is on the stay now; if the payment page cannot open, the offer page still has the button
+    if (r.offer_token && r.amount_cents > 0) url = await startPayment(r.offer_token).then((x) => x.url, () => `/offer/${r.offer_token}`);
+  } catch (e) { fail(back, e); }
+  redirect(url);
 }
 export async function askCancel(f: FormData) {
   const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;

@@ -2,6 +2,18 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25b', date: '2026-12-25', summary: 'A shorter menu, a search box, your own list for the day, and guests who change their stay themselves.',
+    items: [
+      'Everyone: the menu has up to 7 groups. On a phone your four main pages sit in a bar at the bottom. The search box finds a stay, guest, place, owner or lead.',
+      'Everyone: My day lists what waits for you, also once by email each morning. A soft sound says when new work arrives; the sound button turns it off.',
+      'Sales: Leads shows who to call first, with the reasons.',
+      'Guest support: a guest can ask for more nights or another time. Approve or decline it on the stay page. A stay with no deposit hold or an open balance becomes a To do.',
+      'Operations: Crew plan shows who has which turnover and how long it takes. Supplies says what to reorder. You can write a place\'s house guide.',
+      'Crew: Crew plan and Supplies are in your menu.',
+      'Finance: Search and files finds stays, payments and guests and saves the list as a file.',
+      'Admin: settings are grouped by topic, with a find box and amounts in dollars. Pricing rules are ready and start switched off.',
+      'Guests can save places, compare them and ask to hear when dates open. Owners see a month calendar, their performance and a year summary. The BOOOK app has all of it.'
+    ] },
   { release: 'p2026-12-25', date: '2026-12-25', summary: 'Every staff role has an agent for its desk work.',
     items: [
       'Agents is a new page in the menu. Ask the agent of your role for something, and read what it did. Each agent is off until an Admin switches it on.',

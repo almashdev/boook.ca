@@ -1,15 +1,14 @@
-import { redirect } from 'next/navigation';
 import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { expenseAdd, expenseVoid, reimbursementDecide } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
+import { day } from '@/lib/dates';
 
 type Ex = { rows: Array<{ id: string; listing: string; owner: string | null; spent_on: string; amount_cents: number; category: string; note: string; charge_owner: boolean; status: string; by: string | null; paid_with: 'own' | 'company'; reimburse_status: 'owed' | 'paid' | 'declined' | null; reimburse_note: string | null }>;
   owed: Array<{ id: string; listing: string; by: string | null; spent_on: string; amount_cents: number; note: string; mine: boolean }>; listings: Array<{ id: string; title: string; owned: boolean }> };
 // Repairs and supplies for a property. Charged to the owner, it lands on their next statement with a notice.
 export default async function Expenses({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/expenses');
-  if (!['finance', 'operations', 'admin'].includes(staff.role)) redirect('/staff');
   const [sp, d] = await Promise.all([searchParams, door<Ex>(staff, 'staff_read', 'expenses')]);
   const finance = staff.role === 'finance' || staff.role === 'admin';
   return (<>
@@ -30,7 +29,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
     {d.owed.length > 0 && <Card title={finance ? 'Reimbursements owed' : 'Owed to you'}>
       <ul className="grid gap-3" data-testid="reimbursements-owed">{d.owed.map((e) => (
         <li key={e.id} className="grid gap-2 border-b border-[var(--line)] pb-3 text-sm">
-          <p><strong>{dollars(e.amount_cents, true)}</strong> to {e.by ?? 'staff'}, {e.listing}, {e.spent_on}: {e.note}</p>
+          <p><strong>{dollars(e.amount_cents, true)}</strong> to {e.by ?? 'staff'}, {e.listing}, {day(e.spent_on)}: {e.note}</p>
           {finance && !e.mine ? <div className="flex flex-wrap gap-2 items-end">
             <form action={reimbursementDecide}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="decision" value="paid" /><input type="hidden" name="back" value="/staff/expenses" /><button className={btn}>Paid back</button></form>
             <form action={reimbursementDecide} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={e.id} /><input type="hidden" name="decision" value="declined" /><input type="hidden" name="back" value="/staff/expenses" />
@@ -40,7 +39,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
     </Card>}
     <Card>{d.rows.length === 0 ? <Empty>No expenses yet.</Empty> : (
       <Table head={['Date', 'Property', 'Kind', 'What', 'Amount', 'Whose money', 'Charged to', 'State', '']}>{d.rows.map((e) => (
-        <tr key={e.id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{e.spent_on}</td><td className="p-3">{e.listing}</td><td className="p-3">{e.category}</td><td className="p-3">{e.note}</td><td className="p-3">{dollars(e.amount_cents, true)}</td>
+        <tr key={e.id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{day(e.spent_on)}</td><td className="p-3">{e.listing}</td><td className="p-3">{e.category}</td><td className="p-3">{e.note}</td><td className="p-3">{dollars(e.amount_cents, true)}</td>
           <td className="p-3">{e.paid_with === 'own' ? `Own money, ${e.reimburse_status === 'paid' ? 'paid back' : e.reimburse_status === 'declined' ? `declined${e.reimburse_note ? `: ${e.reimburse_note}` : ''}` : 'owed'}` : 'Company'}</td>
           <td className="p-3">{e.charge_owner ? e.owner ?? 'Owner' : 'BOOOK'}</td><td className="p-3"><Badge>{e.status.replace('_', ' ')}</Badge></td>
           <td className="p-3">{e.status === 'open' && (staff.role === 'finance' || staff.role === 'admin') && <form action={expenseVoid}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="back" value="/staff/expenses" /><button className={btn2}>Void</button></form>}</td></tr>))}</Table>)}</Card>

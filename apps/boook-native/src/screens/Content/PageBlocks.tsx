@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, Text, UIManager, View } from 'react-native';
-import { Photo, Pressy, Reveal, useTheme } from '../../ui';
+import { Photo, Pressy, Reveal, useTheme, useWide } from '../../ui';
 import { HIT, motion, radius, space, type } from '../../theme';
 import type { Block, Board, Run, Stat, Tone } from '../../api-content';
 import { Calculator } from './Calculator';
@@ -133,7 +133,7 @@ function StatTiles({ items, tone }: { items: Stat[]; tone?: Tone }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {items.map((s, i) => (
-        <Reveal key={`${s.label}${i}`} i={i}>
+        <View key={`${s.label}${i}`} style={{ flexGrow: 1, maxWidth: '100%' }}><Reveal i={i}>
           <View accessible accessibilityLabel={`${s.value}${s.unit ? ` ${s.unit}` : ''}, ${s.label}`} style={{ width: items.length === 1 ? '100%' : undefined, minWidth: 150, flexGrow: 1, backgroundColor: k.dark ? 'rgba(255,255,255,0.07)' : c.surface, borderRadius: radius.inner, padding: space.m, gap: space.xs }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, flexWrap: 'wrap' }}>
               <Text style={{ fontSize: type.h1, fontWeight: '800', color: k.text }}>{s.value}</Text>
@@ -142,7 +142,7 @@ function StatTiles({ items, tone }: { items: Stat[]; tone?: Tone }) {
             <Text style={{ fontSize: type.small, color: k.quiet }}>{s.label}</Text>
             {typeof s.meter === 'number' ? <View style={{ height: 4, borderRadius: 2, backgroundColor: k.line, marginTop: 2 }}><View style={{ height: 4, borderRadius: 2, width: `${Math.round(s.meter * 100)}%`, backgroundColor: c.accent }} /></View> : null}
           </View>
-        </Reveal>
+        </Reveal></View>
       ))}
     </View>
   );
@@ -199,7 +199,7 @@ function BoardCard({ b, go, tone }: { b: Board; go: Go; tone?: Tone }) {
       {b.timeline?.length ? (
         <View style={{ gap: space.s }}>
           {b.timeline.map((t, i) => (
-            <Pressable key={i} disabled={!t.href} accessibilityRole={t.href ? 'link' : 'text'} onPress={() => t.href && go(t.href)} style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
+            <Pressable key={i} disabled={!t.href} accessibilityRole={t.href ? 'link' : 'text'} onPress={() => t.href && go(t.href)} style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', minHeight: t.href ? HIT : undefined }}>
               {t.when ? <View style={{ backgroundColor: c.accent, borderRadius: 10, paddingHorizontal: space.s, paddingVertical: 2 }}><Text style={{ fontSize: 11, fontWeight: '700', color: BLACK }}>{t.when}</Text></View> : null}
               <View style={{ flex: 1 }}><Text style={{ fontWeight: '600', color: t.href ? k.accent : k.text }}>{t.title}</Text>{t.sub ? <Text style={{ fontSize: type.small, color: k.quiet }}>{t.sub}</Text> : null}</View>
             </Pressable>
@@ -229,11 +229,11 @@ function Chips({ items, go, tone }: { items: Array<{ label: string; href: string
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {list.map((x) => (
-        <Pressy key={x.href} label={x.label} role="link" onPress={() => go(x.href)}>
-          <View style={{ minHeight: 40, paddingHorizontal: space.m, justifyContent: 'center', borderRadius: 20, backgroundColor: k.dark ? 'rgba(255,255,255,0.1)' : c.surface }}><Text style={{ fontSize: type.small, fontWeight: '600', color: k.text }}>{x.label} →</Text></View>
+        <Pressy key={x.href} label={x.label} role="link" onPress={() => go(x.href)} style={{ maxWidth: '100%' }}>
+          <View style={{ minHeight: HIT, paddingVertical: space.s, paddingHorizontal: space.m, justifyContent: 'center', backgroundColor: k.dark ? 'rgba(255,255,255,0.1)' : c.surface }}><Text style={{ fontSize: type.small, fontWeight: '600', color: k.text }}>{x.label} →</Text></View>
         </Pressy>
       ))}
-      {items.length > 10 && !all ? <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: space.m }}><Text style={{ fontSize: type.small, fontWeight: '700', color: k.accent }}>All {items.length}</Text></Pressable> : null}
+      {items.length > 10 && !all ? <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.m }}><Text style={{ fontSize: type.small, fontWeight: '700', color: k.accent }}>All {items.length}</Text></Pressable> : null}
     </View>
   );
 }
@@ -273,19 +273,21 @@ function Hero({ b }: { b: Extract<Block, { type: 'hero' }> }) {
 }
 
 function One({ b, go }: { b: Block; go: Go }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const { columns } = useWide();
   const k = useInk(b.tone);
   switch (b.type) {
     case 'breadcrumb':
       return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} accessibilityLabel="Breadcrumb">
           {b.items.map((it, i) => (
-            <Text key={i} onPress={it.href ? () => go(it.href!) : undefined} accessibilityRole={it.href ? 'link' : 'text'} style={{ fontSize: type.small, color: it.href ? c.accentInk : c.text2, textDecorationLine: it.href ? 'underline' : 'none' }}>{it.label}{i < b.items.length - 1 ? ' /' : ''}</Text>
+            <Pressable key={i} disabled={!it.href} onPress={() => { if (it.href) go(it.href); }} accessibilityRole={it.href ? 'link' : 'text'} style={{ minHeight: HIT, minWidth: HIT, justifyContent: 'center' }}>
+              <Text style={{ fontSize: type.small, color: it.href ? c.accentInk : c.text2, textDecorationLine: it.href ? 'underline' : 'none' }}>{it.label}{i < b.items.length - 1 ? ' /' : ''}</Text>
+            </Pressable>
           ))}
         </View>
       );
     case 'hero': return <Hero b={b} />;
-    case 'eyebrow': return <Text style={{ fontSize: type.small, fontWeight: '600', letterSpacing: 2, textTransform: 'uppercase', color: GOLD }}>{b.text}</Text>;
+    case 'eyebrow': return <Text style={{ fontSize: type.small, fontWeight: '600', letterSpacing: 2, textTransform: 'uppercase', color: k.accent }}>{b.text}</Text>;
     case 'heading': return b.level === 2 ? <Text accessibilityRole="header" style={{ fontSize: type.h1, fontWeight: '800', color: k.text }}>{b.text}</Text> : <Text accessibilityRole="header" style={{ fontSize: type.h3, fontWeight: '700', color: k.text }}>{b.text}</Text>;
     case 'paragraph': return <Runs runs={b.runs} go={go} tone={b.tone} />;
     case 'list':
@@ -323,15 +325,15 @@ function One({ b, go }: { b: Block; go: Go }) {
       return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
           {b.items.map((it, i) => (
-            <Reveal key={i} i={i}>
-              <Pressy label={it.title} role={it.href ? 'link' : 'button'} disabled={!it.href} onPress={() => { if (it.href) go(it.href); }} style={{ width: '100%' }}>
+            <View key={i} style={{ width: columns > 1 ? '48%' : '100%', flexGrow: 1 }}><Reveal i={i}>
+              <Pressy label={it.title} role={it.href ? 'link' : 'button'} disabled={!it.href} onPress={() => { if (it.href) go(it.href); }}>
                 <View style={{ gap: space.s, ...(b.variant === 'card' ? { backgroundColor: k.card, borderWidth: 1, borderColor: k.line, borderRadius: radius.outer, padding: space.l } : {}) }}>
                   <IconTile name={it.icon} dark={k.dark || b.variant === 'plain'} />
                   <Text accessibilityRole="header" style={{ fontSize: type.h3, fontWeight: '700', color: k.text }}>{it.title}</Text>
                   {it.text ? <Text style={{ fontSize: type.body, lineHeight: 24, color: k.quiet }}>{it.text}</Text> : null}
                 </View>
               </Pressy>
-            </Reveal>
+            </Reveal></View>
           ))}
         </View>
       );
@@ -352,7 +354,7 @@ function One({ b, go }: { b: Block; go: Go }) {
         </View>
       );
     case 'stats':
-      return <View style={{ gap: space.m }}>{b.title ? <Text accessibilityRole="header" style={{ fontSize: type.small, fontWeight: '700', letterSpacing: 2, textTransform: 'uppercase', color: GOLD }}>{b.title}</Text> : null}<StatTiles items={b.items} tone={b.tone} /></View>;
+      return <View style={{ gap: space.m }}>{b.title ? <Text accessibilityRole="header" style={{ fontSize: type.small, fontWeight: '700', letterSpacing: 2, textTransform: 'uppercase', color: k.accent }}>{b.title}</Text> : null}<StatTiles items={b.items} tone={b.tone} /></View>;
     case 'board': return <BoardCard b={b.board} go={go} tone={b.tone} />;
     case 'ticker':
       return (

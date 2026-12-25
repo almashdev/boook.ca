@@ -1,3 +1,4 @@
+import type { Control } from '../../../../../src/lib/settings-form.ts';
 // Pure screen logic for the Admin portal (no React Native import, so it runs under node --test): the site's own words
 // for dates and money, list search and filters, the forms' bodies, and each page's one-line summaries.
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -55,10 +56,11 @@ export function listingBody(id: string, f: Record<string, string | boolean>): Re
 export const feedUrlOk = (u: string) => /^https:\/\/\S+$/.test(u.trim());
 
 // ---- Settings
-export const settingText = (v: unknown) => JSON.stringify(v);
-export const settingRows = (v: unknown) => (JSON.stringify(v).length > 80 ? 4 : 1);
-/** The same check the site's action makes before saving. */
-export function settingJsonError(key: string, value: string): string | null { try { JSON.parse(value); return null; } catch { return `${key}: the value must be valid JSON (text goes in "quotes").`; } }
+/** What the form sends before anything is changed: one value a control. */
+export const settingStart = (cs: Control[]): Record<string, Control['value']> => Object.fromEntries(cs.map((c) => [c.name, c.value]));
+/** The heading above a control: its part's name, once, where the part starts. */
+export const settingPart = (cs: Control[], i: number): string | null => { const c = cs[i]!, p = cs[i - 1]; return c.group && (p?.group !== c.group || p?.row !== c.row) ? c.group : null; };
+export const settingTick = (v: string[], x: string): string[] => (v.includes(x) ? v.filter((y) => y !== x) : [...v, x]);
 export const EMAIL_WORD = { now: 'At once', digest: 'Daily email', off: 'Off' } as const;
 export const emailRuleName = (r: { template: string; label: string | null }) => r.label ?? r.template.replace(/^staff_/, '').replace(/_/g, ' ');
 
@@ -133,3 +135,9 @@ export const crawlerVerdict = (day: Array<{ hits: number; e5xx: number; slow: nu
   if (bad === 0 && slow === 0) return `${hits} crawler visits in the last 24 hours, no server error, none slow.`;
   return `${hits} crawler visits in the last 24 hours: ${bad} server error${bad === 1 ? '' : 's'}, ${slow} slow answer${slow === 1 ? '' : 's'} (5 seconds or more).`;
 };
+/** A tablet shows blocks side by side; a heading (its key starts with "h-") keeps a row to itself, so what follows starts under it. */
+export function rowsOf<B extends { key: string }>(blocks: B[], columns: number): B[][] {
+  const out: B[][] = [];
+  for (const b of blocks) { const last = out.at(-1); if (last && last.length < columns && !b.key.startsWith('h-') && !last[0]!.key.startsWith('h-')) last.push(b); else out.push([b]); }
+  return out;
+}

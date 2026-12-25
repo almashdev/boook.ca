@@ -7,6 +7,9 @@
       "title": "Which places are free",
       "scenes": [
         {
+          "caption": "Calendar opens with today: check-ins, check-outs, guests in house and places free tonight. Press a number for the names."
+        },
+        {
           "caption": "Calendar shows, for a check-in and a check-out, every place free or not, the reason and the next free check-in."
         }
       ]
@@ -20,6 +23,17 @@
             "Remove block frees them again",
             "A booking from a listing site blocks nights too"
           ]
+        }
+      ]
+    },
+    {
+      "title": "Changes a guest asks for",
+      "scenes": [
+        {
+          "caption": "A guest asks for more nights, an earlier check-in or a later check-out on their stay page. Open the stay and Approve or Decline."
+        },
+        {
+          "caption": "The guest then accepts and pays on their own page. Nothing is charged by itself."
         }
       ]
     },
@@ -60,7 +74,7 @@
                 "dont": "Leave a block with no reason"
               },
               {
-                "do": "Check the top of Calendar for free dates",
+                "do": "Check Calendar for free dates",
                 "dont": "Promise dates from memory"
               }
             ]
@@ -124,7 +138,7 @@
         "Activity",
         "In the weather forecast",
         "Settings",
-        "The top of Calendar"
+        "Calendar, Which places are free"
       ],
       "answer": 3,
       "explain": "It shows the reason and the next free check-in.",
@@ -149,6 +163,26 @@
       ],
       "answer": 1,
       "explain": "Everyone can see why the nights are held."
+    },
+    {
+      "prompt": "A guest asks for two more nights and you press Approve. What happens next?",
+      "options": [
+        "Their card is charged",
+        "The guest accepts and pays",
+        "Nothing"
+      ],
+      "answer": 1,
+      "explain": "The nights are added only when the guest accepts."
+    },
+    {
+      "prompt": "Where does the wifi password belong?",
+      "options": [
+        "In the house guide",
+        "In the listing text",
+        "In a message"
+      ],
+      "answer": 0,
+      "explain": "The guest reads it there while their check-in details are open."
     }
   ]
 }

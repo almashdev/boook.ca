@@ -9,6 +9,7 @@ test('every route is unique and matches itself', () => {
 });
 test('ids are letters, digits and dashes only; unknown paths are null', () => {
   assert.equal(matchRoute('GET', '/stays/BK-10001')?.id, 'BK-10001');
+  for (const f of ['stay_request', 'contact', 'owner_application']) assert.equal(matchRoute('POST', `/forms/${f}`)?.id, f); // form ids have an underscore
   assert.equal(matchRoute('GET', '/stays/..%2F'), null);
   assert.equal(matchRoute('GET', '/nope'), null);
   assert.equal(matchRoute('DELETE', '/me'), null);

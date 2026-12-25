@@ -14,7 +14,7 @@
 .bkg-play { width: 100%; min-height: 50px; font-weight: 700; }
 .bkg-fine { margin: 0; font-size: 0.75rem; line-height: 1.45; color: #555; }
 .bkg-prize { margin: 0; font-size: 1rem; }
-.bkg-prize strong { color: var(--bk-gold); font-size: 1.25rem; }
+.bkg-prize strong { color: #7A5F14; font-size: 1.25rem; }
 .bkg-form { display: grid; gap: 8px; }
 .bkg-field { display: grid; gap: 4px; font-size: 0.875rem; font-weight: 600; }
 .bkg-field em { font-weight: 400; font-style: normal; color: #555; }
@@ -28,7 +28,7 @@
 .bkg-row > * { flex: 1 1 140px; }
 .bkg-stage { min-height: 300px; display: grid; gap: 12px; justify-items: center; align-content: start; }
 .bkg-live { margin: 0; min-height: 1.4em; text-align: center; font-weight: 700; font-size: 1rem; }
-.bkg-live b { color: var(--bk-gold); }
+.bkg-live b { color: #7A5F14; }
 
 /* the small slide-in on the first page of a phone visit from a search engine (covers almost nothing, never blocks) */
 .bkg--slim { display: flex; align-items: center; gap: 10px; width: auto; max-width: 420px; padding: 8px 8px 8px 16px; overflow: visible; border-radius: 14px;
@@ -45,7 +45,7 @@
   border-top: 26px solid var(--bk-gold); filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35)); z-index: 1; }
 
 /* the scratch card */
-.bkg-scratch { position: relative; width: min(300px, 100%); aspect-ratio: 2 / 1; border-radius: 14px; overflow: hidden; background: var(--bk-gold); color: #fff;
+.bkg-scratch { position: relative; width: min(300px, 100%); aspect-ratio: 2 / 1; border-radius: 14px; overflow: hidden; background: var(--bk-gold); color: #0A0A0A;
   display: grid; place-items: center; text-align: center; touch-action: none; user-select: none; }
 .bkg-scratch__prize { font-family: inherit; font-size: 2.4rem; font-weight: 800; line-height: 1; }
 .bkg-scratch__prize small { display: block; font-size: 0.9rem; font-weight: 600; margin-top: 6px; }
@@ -59,21 +59,21 @@
 .bkg-cards { display: flex; gap: 6px; min-height: 64px; flex-wrap: wrap; }
 .bkg-card { width: 44px; height: 62px; border-radius: 6px; background: #fff; color: var(--bk-black); display: grid; place-items: center; font-weight: 800; font-size: 1.05rem;
   box-shadow: 0 2px 4px rgb(0 0 0 / 0.3); }
-.bkg-card.is-red { color: var(--bk-gold); }
+.bkg-card.is-red { color: #B91C1C; }
 .bkg-card.is-down { background: repeating-linear-gradient(45deg, var(--bk-gold) 0 6px, #a8862f 6px 12px); color: transparent; }
 @media (prefers-reduced-motion: no-preference) { .bkg-card { animation: ccg-deal 220ms ease-out; } }
 @keyframes ccg-deal { from { transform: translateY(-14px) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* the cups */
-.bkg-cups { position: relative; width: 100%; max-width: 300px; height: 150px; }
+.bkg-cups { position: relative; width: 100%; max-width: 300px; height: 205px; }
 .bkg-cup { position: absolute; bottom: 10px; width: 30%; height: 110px; border: 0; padding: 0; background: none; cursor: pointer; transition: transform 380ms cubic-bezier(.5,0,.3,1); }
 .bkg-cup:disabled { cursor: default; }
-.bkg-cup__shape { position: absolute; inset: 0; background: linear-gradient(180deg, #C9A84C, #9f0c13); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); border-radius: 6px;
+.bkg-cup__shape { position: absolute; inset: 0; background: linear-gradient(180deg, #E0C878, #8a6d22); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); border-radius: 6px;
   transition: transform 300ms ease; box-shadow: inset 0 -10px 0 rgb(0 0 0 / 0.18); }
 .bkg-cup.is-up .bkg-cup__shape { transform: translateY(-70px); }
 .bkg-ball { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 30px; height: 30px; border-radius: 50%; background: var(--bk-black); color: #fff;
   display: grid; place-items: center; font-size: 0.6rem; font-weight: 800; }
-.bkg-cup__prize { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); white-space: nowrap; font-weight: 800; color: var(--bk-gold); font-size: 1.1rem; }
+.bkg-cup__prize { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); white-space: nowrap; font-weight: 800; color: #7A5F14; font-size: 1.1rem; }
 
 /* plinko */
 .bkg-plinko { width: min(300px, 100%); }
@@ -89,7 +89,7 @@
 .bkg-pack__strip:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
 .bkg-pack__tear { position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--torn, 0) * 100%); background: #000; }
 .bkg-pack__strip::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 8px; border-top: 2px dashed #555; }
-.bkg-pack__face { position: absolute; inset: 44px 0 0; display: grid; align-content: center; justify-items: center; gap: 6px; color: #fff; text-align: center; }
+.bkg-pack__face { position: absolute; inset: 44px 0 0; display: grid; align-content: center; justify-items: center; gap: 6px; color: #fff; text-align: center; text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); }
 .bkg-pack__brand { font-family: inherit; font-weight: 800; font-size: 1.6rem; letter-spacing: 0.02em; }
 .bkg-pack__brand img { width: 9rem; height: auto; display: block; }
 .bkg-pack__sub { font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; }
@@ -101,14 +101,14 @@
 .bkg-pcard.is-prize.is-up { z-index: 10; transform: translateY(-14px) scale(1.12); }
 .bkg-pcard__back, .bkg-pcard__front { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; display: grid; place-items: center; text-align: center;
   box-shadow: 0 6px 14px rgb(0 0 0 / 0.3); }
-.bkg-pcard__back { background: repeating-linear-gradient(45deg, #C9A84C 0 8px, #a8862f 8px 16px); color: #fff; font-family: inherit; font-weight: 800; font-size: 1.4rem; border: 3px solid #fff; }
+.bkg-pcard__back { background: repeating-linear-gradient(45deg, #C9A84C 0 8px, #a8862f 8px 16px); color: #fff; font-family: inherit; font-weight: 800; font-size: 1.4rem; border: 3px solid #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.6); }
 .bkg-pcard__front { transform: rotateY(180deg); background: #fff; color: #000; border: 3px solid #000; align-content: center; gap: 6px; padding: 8px; }
 .bkg-pcard.is-up .bkg-pcard__back { transform: rotateY(-180deg); }
 .bkg-pcard.is-up .bkg-pcard__front { transform: rotateY(0deg); }
 .bkg-pcard__art { width: 70px; height: 54px; border-radius: 6px; background: linear-gradient(160deg, hsl(var(--h) 70% 55%), hsl(calc(var(--h) + 40) 70% 30%)); position: relative; }
 .bkg-pcard__art::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 9px; height: 14px; border-radius: 7px 7px 3px 3px; background: #111; }
 .bkg-pcard__title { font-size: 0.72rem; font-weight: 700; line-height: 1.2; }
-.bkg-pcard__win { font-family: inherit; font-weight: 800; font-size: 1.7rem; color: var(--bk-gold); line-height: 1; }
+.bkg-pcard__win { font-family: inherit; font-weight: 800; font-size: 1.7rem; color: #7A5F14; line-height: 1; }
 .bkg-pcard.is-prize .bkg-pcard__front { border-color: var(--bk-gold); }
 .bkg-pcard.is-holo .bkg-pcard__front, .bkg-holo { background: linear-gradient(115deg, #ffd6e8 0%, #c9f1ff 20%, #fff7c2 40%, #d9ffd6 60%, #e5d4ff 80%, #ffd6e8 100%);
   background-size: 300% 300%; border-color: #000; }
@@ -126,19 +126,19 @@
   animation: ccg-fall 1.8s cubic-bezier(.25,.6,.4,1) var(--d) forwards; }
 @keyframes ccg-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(420px) rotate(var(--rot)); } }
 .bkg-prize.bkg-holo { padding: 10px 12px; border-radius: 12px; border: 2px solid #000; }
-.bkg-rare { margin: 0; font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bk-gold); }
+.bkg-rare { margin: 0; font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #7A5F14; }
 
 
 /* the coin flip */
-.bkg-coin { position: relative; width: 132px; height: 132px; margin-top: 24px; transform-style: preserve-3d; transition: transform 600ms ease-out; }
+.bkg-coin { position: relative; width: 132px; height: 132px; margin-top: 60px; transform-style: preserve-3d; transition: transform 600ms ease-out; }
 .bkg-coin.is-tails { transform: rotateY(180deg); }
 .bkg-coin__face { position: absolute; inset: 0; border-radius: 50%; display: grid; place-content: center; text-align: center; backface-visibility: hidden;
   font-family: inherit; font-weight: 800; font-size: 2.4rem; line-height: 1; border: 6px solid #a8862f; box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.5), 0 8px 18px rgb(0 0 0 / 0.3); }
 .bkg-coin__face small { display: block; font-size: 0.8rem; font-weight: 700; margin-top: 4px; letter-spacing: 0.06em; text-transform: uppercase; }
-.bkg-coin__heads { background: radial-gradient(circle at 35% 30%, #C9A84C, #C9A84C 60%, #8a6d22); color: #fff; }
+.bkg-coin__heads { background: radial-gradient(circle at 35% 30%, #C9A84C, #C9A84C 60%, #a8862f); color: #0A0A0A; }
 .bkg-coin__tails { background: radial-gradient(circle at 35% 30%, #4a4a4a, #111 70%); color: #fff; transform: rotateY(180deg); }
 .bkg-coin.is-spinning { animation: ccg-flip 1.7s cubic-bezier(.3,.1,.3,1); }
-@keyframes ccg-flip { 0% { transform: translateY(0) rotateY(0); } 50% { transform: translateY(-70px) rotateY(1440deg); } 100% { transform: translateY(0) rotateY(2520deg); } }
+@keyframes ccg-flip { 0% { transform: translateY(0) rotateY(0); } 50% { transform: translateY(-56px) rotateY(1440deg); } 100% { transform: translateY(0) rotateY(2520deg); } }
 
 /* the dice */
 .bkg-dice { display: flex; gap: 22px; margin-top: 40px; }
@@ -156,7 +156,7 @@
 .bkg-reel { width: 82px; height: 132px; overflow: hidden; border-radius: 8px; background: #fff; box-shadow: inset 0 10px 12px -8px rgb(0 0 0 / 0.5), inset 0 -10px 12px -8px rgb(0 0 0 / 0.5); }
 .bkg-reel__strip { list-style: none; margin: 0; padding: 0; transition-property: transform; transition-timing-function: cubic-bezier(.15,.7,.25,1.04); }
 .bkg-reel__strip li { height: 44px; display: grid; place-items: center; font-family: inherit; font-weight: 800; font-size: 1.15rem; color: #000; }
-.bkg-reel__strip li.is-big { color: var(--bk-gold); }
+.bkg-reel__strip li.is-big { color: #7A5F14; }
 /* a longer word (the replay prize, "REPLAY") a little smaller so it fits the reel, the card and the box */
 .bkg-reel__strip li[data-long] { font-size: 0.8rem; }
 .bkg-pcard__win[data-long] { font-size: 1.05rem; }
@@ -167,8 +167,10 @@
 .bkg-drop { position: relative; width: 170px; height: 250px; margin-top: 4px; }
 .bkg-drop__globe { position: absolute; left: 10px; top: 0; width: 150px; height: 120px; border-radius: 50% 50% 12px 12px; background: rgb(230 240 255 / 0.6);
   border: 4px solid #000; overflow: hidden; }
-.bkg-drop__globe i { position: absolute; width: 32px; height: 32px; border-radius: 50%; left: calc(8px + var(--k) * 17px); bottom: calc(4px + (var(--k) * 23px) % 40px);
+.bkg-drop__globe i { position: absolute; width: 32px; height: 32px; border-radius: 50%; left: calc(6px + var(--k) * 17px); bottom: 2px;
   background: linear-gradient(180deg, #C9A84C 50%, #fff 50%); border: 2px solid #000; }
+.bkg-drop__globe i:nth-child(3n+2) { bottom: 26px; transform: rotate(40deg); }
+.bkg-drop__globe i:nth-child(3n) { bottom: 48px; transform: rotate(-30deg); }
 .bkg-drop__body { position: absolute; left: 22px; top: 112px; width: 126px; height: 110px; background: #C9A84C; border: 4px solid #000; border-radius: 6px 6px 14px 14px; }
 .bkg-drop__handle { position: absolute; left: 14px; top: 18px; width: 38px; height: 38px; border-radius: 50%; background: #fff; border: 4px solid #000; transition: transform 800ms ease-in-out; }
 .bkg-drop__handle::after { content: ''; position: absolute; left: 50%; top: 2px; bottom: 2px; width: 7px; margin-left: -3.5px; background: #000; border-radius: 3px; }
@@ -178,7 +180,7 @@
 .bkg-drop__top, .bkg-drop__bottom { position: absolute; left: 0; right: 0; height: 28px; border: 3px solid #000; transition: transform 500ms ease-out; }
 .bkg-drop__top { top: 0; border-radius: 28px 28px 0 0; background: var(--bk-gold); }
 .bkg-drop__bottom { bottom: 0; border-radius: 0 0 28px 28px; background: #fff; }
-.bkg-drop__prize { position: relative; z-index: 1; font-family: inherit; font-weight: 800; font-size: 1.05rem; color: var(--bk-gold); background: #fff; padding: 0 4px; border-radius: 4px; }
+.bkg-drop__prize { position: relative; z-index: 1; font-family: inherit; font-weight: 800; font-size: 1.05rem; color: #7A5F14; background: #fff; padding: 0 4px; border-radius: 4px; }
 .bkg-drop.is-dropped .bkg-drop__capsule, .bkg-drop.is-open .bkg-drop__capsule { opacity: 1; top: 194px; }
 .bkg-drop.is-open .bkg-drop__top { transform: translateY(-22px) rotate(-18deg); }
 .bkg-drop.is-open .bkg-drop__bottom { transform: translateY(14px); }
@@ -194,7 +196,7 @@
   background-image: linear-gradient(90deg, transparent 42%, #000 42%, #000 58%, transparent 58%); }
 .bkg-box__lid { position: absolute; left: 0; right: 0; top: 18px; height: 20px; background: #000; border-radius: 4px; transition: transform 450ms cubic-bezier(.2,.8,.2,1); }
 .bkg-box.is-open .bkg-box__lid { transform: translateY(-26px) rotate(-14deg); }
-.bkg-box.is-open .bkg-box__base { background: #fff; color: var(--bk-gold); font-size: 1.15rem; }
+.bkg-box.is-open .bkg-box__base { background: #fff; color: #7A5F14; font-size: 1.15rem; }
 .bkg-box:not(:disabled):hover .bkg-box__lid { transform: translateY(-4px); }
 @media (prefers-reduced-motion: no-preference) { .bkg-box.is-shaking { animation: ccg-shake 180ms linear infinite; } }
 @keyframes ccg-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
@@ -236,7 +238,7 @@
 .bkg-btn--ghost { background: #fff; color: var(--bk-black); }
 .bkg-btn--gold { background: var(--bk-gold); border-color: var(--bk-gold); color: var(--bk-black); }
 .bkg-field input { min-height: 46px; font-size: 16px; border: 1px solid #9ca3af; padding: 0 10px; width: 100%; }
-.bkg-pack__brand b { color: var(--bk-gold); font-weight: 800; }
+.bkg-pack__brand b { color: #7A5F14; font-weight: 800; }
 
 /* sound switch beside the close button (kit fx) */
 .bkg-tools { display: inline-flex; align-items: center; gap: 4px; }

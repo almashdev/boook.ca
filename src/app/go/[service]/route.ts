@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isService, isSlug } from '@/lib/cross-sell';
+import { origin } from '@/server/env';
 import { recordClick } from '@/server/referrals';
 
 // One click on a QR choice (REQ-026): count it against the property, then send the guest to the partner the Admin set,
@@ -9,5 +10,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ service:
   const service = (await params).service; const u = new URL(req.url); const p = u.searchParams.get('p'); const slug = p && isSlug(p) ? p : null;
   if (!isService(service)) return new NextResponse('Not found', { status: 404 });
   const to = await recordClick(slug, service, req.headers).catch(() => null);
-  return NextResponse.redirect(to ?? new URL(`/contact?topic=${service}`, req.url), 307);
+  return NextResponse.redirect(to ?? `${origin()}/contact?topic=${service}`, 307);
 }

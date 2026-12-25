@@ -9,11 +9,12 @@ import type { DbFn, Functions } from './types';
 type Pg = { unsafe(text: string, params?: unknown[]): Promise<Array<{ r: unknown }>> };
 let pg: Promise<Pg> | null = null;
 function driver(): Promise<Pg> {
+  // every session runs on Toronto time, so "today" in the database is the guest's today in the evening too
   pg ??= (async () => {
     const url = process.env.DATABASE_URL;
     if (!url) throw new DbRefusal('The database is not configured.', '');
     const mod = (await import('postgres')) as unknown as { default: (u: string, o: Record<string, unknown>) => Pg };
-    return mod.default(url, { max: 5, idle_timeout: 20, connect_timeout: 10, prepare: false, onnotice: () => {} });
+    return mod.default(url, { max: 5, idle_timeout: 20, connect_timeout: 10, prepare: false, onnotice: () => {}, connection: { TimeZone: 'America/Toronto' } });
   })();
   return pg;
 }

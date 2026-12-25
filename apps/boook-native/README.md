@@ -1,26 +1,35 @@
 # BOOOK native app (Expo, React Native)
 
-The store app for iOS and Android, bundle and package id `ca.boook.app`, published under Almash Corp's own developer
-accounts. Real native screens (not a web wrapper) that talk to the site's mobile API, `/api/m/v1` (contract:
-`src/features/mobile/contract.ts` in the site). It replaces the Capacitor shell in `apps/boook` for the stores; that shell
-stays only until the first Expo build is approved.
+The store app for iOS and Android, bundle and package id `ca.boook.app`. Every screen is native (never a web page inside the app) and talks to the site's mobile API, `/api/m/v1` (contract: `src/features/mobile/contract.ts` in the site). `parity.json` maps every page of the site to its screen; CI fails when one is missing.
 
-| Native part | Where |
+| Part | Where |
 |---|---|
-| Places and one place (ask to book opens the site's request, offer and payment pages) | `src/screens/Places.tsx`, `Place.tsx` |
-| My stays and one stay: check-in details when open, charges after the stay with the answer form, the tip | `Stays.tsx`, `Stay.tsx` |
-| Updates, newest first | `Updates.tsx` |
-| Notification choices per kind and channel (locked kinds stay on), phone alerts, Face ID or fingerprint unlock, account deletion, sign out, the staff portal | `Settings.tsx`, `src/push.ts`, `src/session.ts` |
-| Sign-in by the emailed link (a universal link on `boook.ca/account-link/...` opens the app) | `SignIn.tsx`, `App.tsx`, `app.json` |
-| Universal links and app links for `boook.ca` (emails and texts open the right screen) | `App.tsx`, `app.json` |
-| Token in the Keychain or Keystore only, this device only | `src/session.ts` |
-| Design kit: BOOOK tokens, press squash, busy and success states, skeletons, staggered rows, reduced motion respected, 44 pt targets, inputs at 16 | `src/theme.ts`, `src/ui.tsx` |
+| Start, safe areas, the lock, links from outside, one error screen per screen, the offline line | `App.tsx` |
+| Who is using the app, and the tab bar for that person | `src/nav/person.tsx`, `src/nav/modes.ts`, `src/nav/tabs.tsx` |
+| Site address to screen, both ways | `src/nav/routes.ts`, `src/nav/router.ts` |
+| Public pages, places, request, offer, payment, agreements | `src/screens/Content`, `src/screens/Flows` |
+| Guest, owner, partner and investor pages | `src/screens/Account` |
+| Staff pages: the server sends each page as a list of blocks, one screen draws them all | `src/screens/Staff`, `src/server/mobile/staff` in the site |
+| Admin pages | `src/screens/Admin` |
+| Staff and Admin menu: seven groups, at most seven pages in each, and a find box | `src/screens/Staff/menu.ts` |
+| Look: black, gold, sand, square corners, 44 pt targets, light and dark, two columns on wide screens | `src/theme.ts`, `src/ui.tsx` |
+| Dates and times as people read them | `src/words.ts` |
+| Sign-in tokens in the Keychain or Keystore, Face ID or fingerprint lock | `src/session.ts` |
+| Phone alerts | `src/push.ts` |
 
-Not in version 1: taking arrival photos in the app (the camera permission is left out until it is; the stay page on the
-site takes them), paying in the app (payments open on the site's checkout).
+A tab bar per person: a visitor sees Home, Book, Stays and Account; an owner, a partner, an investor and each staff role see their own. Someone with two roles changes side in Account or Menu.
+
+## Adding a page
+
+1. Add the route to `parity.json` and to `src/nav/routes.ts` (a test fails when a route opens nothing).
+2. A staff page is one entry in `src/server/mobile/staff/pages*.ts` plus its role rule in `access.ts`; the app needs no change.
+3. Run `node --experimental-strip-types scripts/android-links.mjs`: it writes the addresses Android opens in the app into `app.json`.
+4. Look at it: `scripts/preview/README.md`.
+
+## Check
+
+`npm test` (logic, no phone needed), `npm run typecheck`, and the browser preview in `scripts/preview` (every screen, real workflows, every role, store screenshots). Camera, Face ID, alerts, the card sheet and app links work only on a phone: test those on the first test build.
 
 ## Build
 
-`npm ci` here, then `npx expo prebuild` and `eas build --profile production` (EAS needs the Expo account and the store
-keys: `docs/handoff/OWNER_STEPS.md`). `npm test` runs the API client tests without installing anything; the site's
-`npm run test:unit` runs them too.
+`npm ci` here, then the workflow `apps-native.yml` (EAS). The owner's steps are in `docs/apps/native-publish.md`; the store texts and pictures are in `store/`, explained in `docs/apps/store-listing.md`.

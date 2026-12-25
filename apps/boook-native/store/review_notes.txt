@@ -1,5 +1,19 @@
-Boook is a property rental service in Ontario, Canada. Guests find a place, request dates, get an offer, sign and pay on the site. The stay is a real-world service, so in-app purchase does not apply.
+BOOOK looks after short and monthly stays in Ontario, Canada. Guests find a place, ask for dates, get an offer, sign and pay. Property owners add a property, see their calendar and their monthly statement. The stay is a real-world service, so in-app purchase does not apply (guideline 3.1.3(e)); the card is typed in our payment provider's own sheet.
 
-Native features to try: Places and a place's page, Stays (check-in details show only for a signed, paid stay inside the check-in window; the demo stay is set up that way), Updates, phone alerts (Settings, Turn alerts on, Send a test alert), face or fingerprint unlock and account deletion (Settings).
+Sign in
+There is no password. A guest or an owner types an email address and gets a link that opens the app; it works once, for 30 minutes. For the review, a guest account and an owner account with test data are made before each submission, and the inbox to read the links is in the store's sign-in fields, never in this file.
 
-A demo account for the review goes in the stores' sign-in fields at submission. Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).
+What to try as a guest
+1. Search: pick a city and dates, open a place, see the price with each tax, send a request.
+2. Stays: open the stay that is set up for you. It shows the address and the way in, because it is signed and paid and close to check-in. Report a problem with a photo, write to the team, add the stay to your calendar.
+3. Account: turn phone alerts on and send a test alert, choose alerts and quiet hours, turn on Face ID or fingerprint unlock, export your data, delete the account.
+
+What to try as an owner
+Properties, a property's photos (turn, crop, brighten, undo), price limits, statements, payouts.
+
+Staff
+"Staff" in the Account tab is for people who work for BOOOK. They sign in on our website with two-step sign-in and come back to the app, so a reviewer cannot open it. Everything a guest or an owner can do works without it. We can show the staff screens on a call or a video on request.
+
+Permissions: the camera and the photo library are asked for only when a person adds a photo; alerts only when a person turns them on; no location, contacts or microphone.
+Reviews by guests of a stay show on a place's page. Only a guest who finished a stay can write one, and our team can hide one that breaks the rules.
+Export compliance: the app uses only standard HTTPS (usesNonExemptEncryption is false).

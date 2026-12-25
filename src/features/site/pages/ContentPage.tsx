@@ -6,9 +6,9 @@ import { SITE } from '@/lib/site-seo';
 /** A written page of boook.ca (about, FAQ, terms, guide): one heading, the copy, breadcrumbs and its JSON-LD. */
 export function ContentPage({ path, title, lead, nodes = [], heading = true, children }: { path: string; title: string; lead?: string; nodes?: Array<Node | null>; heading?: boolean; children: React.ReactNode }) {
   return (
-    <div className="pt-20">
+    <div className="pt-16">
       <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], [title]], path), ...nodes]} />
-      <section className="py-20 px-6 bg-background">
+      <section className="py-10 md:py-16 px-6 bg-background">
         <div className="container mx-auto max-w-3xl">
           <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground mb-6"><Link href="/" className="underline">Home</Link> / <span aria-current="page">{title}</span></nav>
           {heading ? <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-6">{title}</h1> : null}

@@ -1,18 +1,9 @@
-import { Button, P } from '../../ui';
+import { P } from '../../ui';
 import { account } from './store';
-import { shareText } from './media';
+import { FileButton } from './StayPlan';
 import { KV, Page, Section, State, useLoad } from './common';
 import { day, money, month } from './logic';
-import type { Statement } from '../../api-account';
 
-/** The statement as plain text, to save or send from the share sheet (the site prints it). */
-export function statementText(s: Statement): string {
-  return [`BOOOK owner statement, ${month(s.period)}`, `${s.owner}${s.company ? `, ${s.company}` : ''}`, '',
-    ...s.lines.map((l) => `${l.number} ${l.listing} ${day(l.check_in)} to ${day(l.check_out)}: revenue ${money(l.base_cents)}, fee -${money(l.fee_cents)}, damage ${money(l.damage_cents)}, yours ${money(l.owner_cents + l.damage_cents)}`),
-    ...s.expenses.map((e) => `${day(e.spent_on)} ${e.listing} ${e.note}: -${money(e.amount_cents)}`), '',
-    `Stay revenue for you ${money(s.stays_cents)}`, `Management fee ${money(-s.fee_cents)}`, `Damage paid by guests ${money(s.damage_cents)}`, `Expenses ${money(-s.expense_cents)}`, ...(s.carried_cents ? [`Balance from an earlier statement ${money(s.carried_cents)}`] : []),
-    `${s.net_cents < 0 ? 'Carried to your next statement' : 'Amount for you'} ${money(s.net_cents)}`].join('\n');
-}
 // One statement: every total is from the database and ties to the cent.
 export function OwnerStatement({ id }: { id: string }) {
   const l = useLoad(() => account.statement(id), [id]);
@@ -38,7 +29,7 @@ export function OwnerStatement({ id }: { id: string }) {
           {s.payout ? <P>{`Payout: ${s.payout.status === 'sent' ? `sent ${day(s.payout.sent_at)}${s.payout.manual ? ' by bank transfer' : ''}` : `due from ${day(s.payout.eligible_at)}`}.`}</P> : null}
           {s.note ? <P>{s.note}</P> : null}
           <P quiet>Taxes guests pay go to the government and are not revenue. The cleaning fee and the damage deposit are handled as your agreement says. Questions about this statement: reply to the statement email.</P>
-          <Button kind="quiet" title="Save or send this statement" onPress={() => shareText(`Statement ${month(s.period)}`, statementText(s))} />
+          <FileButton title="Download this statement (PDF)" get={() => account.statementPdf(s.id)} />
         </>;
       }}</State>
     </Page>

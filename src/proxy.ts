@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { cspHeader, newNonce, createShield, shieldResponse, crossSiteWriteRefused, crossSiteRefusal, unusedFrameworkPath, AI_CRAWLER, DEFAULT_PORTAL_SEGMENTS, isSearchCrawler } from '@almash/kit/security';
-import { applyCheck, cookieName, open, seal, setCookieHeader, clearCookieHeader, standing, type CheckReply } from '@almash/kit/sso';
+import { cookieName, open, seal, setCookieHeader, clearCookieHeader, type CheckReply } from '@almash/kit/sso';
 import { signRequest } from '@almash/kit/internal';
 import { rateAddress, clientIpFrom } from '@/lib/identity';
 import { createCrowd, GRID_PAGE, WAIT_PAGE, waitHeaders } from '@/lib/crowd-local/crowd';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '@/lib/schema-marker';
+import { asksStaff, staffCookieNow, withCookie } from '@/server/staff-standing';
 
 // Runs before every request (Node): the cross-site write guard, the bot shield, the per-request nonce content
-// security policy, the schema header, and for staff pages the 5 minute hub check with its grace period.
+// security policy, the schema header, and for staff pages and calls the 5 minute hub check with its grace period.
 const SLUG = 'boook';
 const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'break-glass', 'offer', 'pay', 'account-link', 'claim', 'owner'], queryViewPattern: /^\/(book|rentals)(\/|$)/ });
 const base = { [SCHEMA_HEADER]: SCHEMA_MARKER };
@@ -56,22 +57,24 @@ export async function proxy(req: NextRequest): Promise<Response> {
   headers.set('x-nonce', nonce);
   headers.set('content-security-policy', csp);
   headers.set('x-path', pathname);
+
+  // staff: ask the hub every 5 minutes whether the person is still active; 30 minutes of grace when it is silent. The answer
+  // holds for this very request: an ended session is taken out of the Cookie header before the page or route reads it.
+  let staffCookie: string | null = null;
+  const name = cookieName(SLUG), secret = process.env.SESSION_SECRET;
+  if (secret && asksStaff(pathname) && req.cookies.has(name)) {
+    const session = await open(req.cookies.get(name)?.value, secret).catch(() => null);
+    const now = session ? await staffCookieNow(session, hubCheck) : 'keep';
+    if (now !== 'keep') {
+      const value = now === 'end' ? null : await seal(now, secret);
+      headers.set('cookie', withCookie(req.headers.get('cookie'), name, value));
+      staffCookie = now === 'end' || value === null ? clearCookieHeader(SLUG) : setCookieHeader(SLUG, value, Math.max(1, now.exp - Math.floor(Date.now() / 1000)));
+    }
+  }
   const res = NextResponse.next({ request: { headers } });
   res.headers.set('Content-Security-Policy', csp);
   res.headers.set(SCHEMA_HEADER, SCHEMA_MARKER);
-
-  // staff pages: ask the hub every 5 minutes whether the person is still active; 30 minutes of grace when it is silent
-  if (pathname === '/staff' || pathname.startsWith('/staff/') || pathname === '/admin' || pathname.startsWith('/admin/')) {
-    const secret = process.env.SESSION_SECRET;
-    const session = secret ? await open(req.cookies.get(cookieName(SLUG))?.value, secret).catch(() => null) : null;
-    if (session && secret && standing(session, false).state === 'check') {
-      const reply = await hubCheck(session.sid);
-      if (reply) {
-        const next = applyCheck(session, reply);
-        res.headers.append('set-cookie', next ? setCookieHeader(SLUG, await seal(next, secret), Math.max(1, next.exp - Math.floor(Date.now() / 1000))) : clearCookieHeader(SLUG));
-      } else if (standing(session, false, undefined, false).state === 'ended') res.headers.append('set-cookie', clearCookieHeader(SLUG));
-    }
-  }
+  if (staffCookie) res.headers.append('set-cookie', staffCookie);
   return res;
 }
 

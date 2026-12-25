@@ -7,7 +7,7 @@ import { FLOWS } from './flows';
 // account for theirs (the run is kept for the signed-in person by /api/guide-me).
 const BASES = [''];
 export function StaffGuide({ role }: { role: string }) {
-  return <GuideMe flows={FLOWS} portal="staff" admin={role === 'admin'} functions={[role]} bases={BASES} buttonClass="inline-flex items-center gap-1.5 text-sm text-white/80 underline" quietClass="text-sm text-white/80 underline" />;
+  return <GuideMe flows={FLOWS} portal="staff" admin={role === 'admin'} functions={[role]} bases={BASES} buttonClass="pn__tool" quietClass="text-sm underline min-h-11" />;
 }
 export function GuestGuide() {
   return <GuideMe flows={FLOWS} portal="account" people="guest" bases={BASES} endpoint="/api/guide-me?as=guest" buttonClass="px-4 py-2 border border-[#0A0A0A] text-sm font-medium bg-white" quietClass="px-4 py-2 border border-[#0A0A0A] text-sm font-medium bg-white" />;

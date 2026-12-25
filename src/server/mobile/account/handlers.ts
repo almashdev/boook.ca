@@ -1,6 +1,10 @@
 import type { Ctx, Handler } from '../kit.ts';
 import { photoOp, unusedFiles, type PhotoOp } from '../../../lib/photo-edit.ts';
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
+import { arrivalList, askTimes, askWords, stayFacts, stayNext, staySteps } from '../../../lib/stay-steps.ts';
+import { dayClock } from '../../../lib/clock.ts';
+import { torontoToday } from '../../../lib/toronto-day.ts';
+import { lastTwelve, rates, type PerfMonth } from '../../../lib/performance.ts';
 import { BIRTHDAY, CHARGE, INVESTOR_TOKEN, investorBearer, investorLinkToken, accountDigits, PARTNER_KEY, Problem, STAY, str, text, UUID } from './pure.ts';
 
 // The account slice's handlers, built from their dependencies so each one runs under node --test with a fake database.
@@ -18,6 +22,12 @@ export interface Deps {
   chargeKit(session: string, charge: string): Promise<{ name: string; b64: string } | null>;
   evidence(session: string, id: string): Promise<{ content_type: string; b64: string } | null>;
   photo(session: string, id: string): Promise<{ content_type: string; b64: string } | null>;
+  /** The guest's receipt or signed agreement, one statement or a year of an owner: PDFs (or a CSV) made on the server. */
+  paper: {
+    stay(stay: unknown, kind: 'receipt' | 'agreement', who: { name: string | null; email: string }, balance: number): Promise<{ name: string; b64: string } | null>;
+    statement(s: unknown): Promise<{ name: string; b64: string }>;
+    year(y: unknown, csv: boolean): Promise<{ name: string; content_type: string; b64: string }>;
+  };
   /** One edit of an owner's photo; answers the reason when it is refused. */
   photoEdit(session: string, listingId: string, photoId: string, op: PhotoOp): Promise<string | null>;
   payoutSetup(who: { party_id: string; email: string; account_id: string | null }, back: string): Promise<string>;
@@ -38,6 +48,9 @@ export interface Deps {
   foldEmail(v: unknown): string;
 }
 
+type StayRow = Parameters<typeof stayFacts>[0] & { checkin_opens_at: string };
+type PlanRow = Omit<NonNullable<Parameters<typeof stayFacts>[3]>, 'asks'> & { has_phone: boolean; has_second_contact: boolean; asks: Array<{ status: string; kind: string; want_date: string | null; want_time: string | null }> };
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const H = { 'cache-control': 'no-store', 'x-boook-mobile-api': String(MOBILE_API_VERSION) };
 const ok = (data: unknown) => Response.json({ ok: true, data }, { headers: H });
 type Code = 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app';
@@ -116,12 +129,38 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
     // ---------------------------------------------------------------- one stay
     'GET /stays/:id/more': async (c) => {
       const n = stay(c); if (!n) return BAD_STAY();
-      const more = await d.rpc<{ [k: string]: unknown } | null>('account_stay_more', { ...S(c), p_number: n }).catch(() => null);
-      const status = (await d.rpc<{ status: string } | null>('account_stay', { ...S(c), p_number: n }).catch(() => null))?.status;
-      if (!status) return BAD_STAY();
-      const checkin = ['confirmed', 'checked_in'].includes(status) ? await d.rpc('account_checkin', { ...S(c), p_number: n }).catch(() => null) : null;
-      return ok({ more, checkin });
+      const me = { ...S(c), p_number: n };
+      const [s, ops, more, plan] = await Promise.all([d.rpc<StayRow | null>('account_stay', me).catch(() => null), d.rpc<Parameters<typeof stayFacts>[1]>('account_stay_ops', me).catch(() => null), d.rpc<Parameters<typeof stayFacts>[2]>('account_stay_more', me).catch(() => null), d.rpc<PlanRow | null>('account_stay_plan', me).catch(() => null)]);
+      if (!s) return BAD_STAY();
+      const checkin = ['confirmed', 'checked_in'].includes(s.status) ? await d.rpc('account_checkin', me).catch(() => null) : null;
+      const f = plan ? stayFacts(s, ops, more, plan, dayClock(s.checkin_opens_at), torontoToday()) : null;   // the same steps as the site, worked out once
+      return ok({ more, checkin, plan: plan && { ...plan, asks: plan.asks.map((a) => ({ ...a, what: askWords(a) })), ...askTimes(plan) }, steps: f ? staySteps(f) : [], next: f ? stayNext(f) : null, ready: f && plan ? arrivalList(f, plan) : [] });
     },
+    'POST /stays/:id/extend-quote': async (c) => {
+      const n = stay(c); if (!n) return BAD_STAY();
+      const out = str(await json(c.req), 'check_out', 10);
+      return DATE.test(out) ? ok(await d.rpc('account_extend_quote', { ...S(c), p_number: n, p_out: out })) : no('bad_request', 'Pick your new check-out day.', 400);
+    },
+    'POST /stays/:id/ask': async (c) => {
+      const n = stay(c); if (!n) return BAD_STAY();
+      const b = await json(c.req);
+      await d.rpc('account_ask', { ...S(c), p_number: n, p: { kind: str(b, 'kind', 20), check_out: str(b, 'check_out', 10), time: str(b, 'time', 5), note: str(b, 'note', 500) } }); return ok({});
+    },
+    'POST /stays/:id/ask-withdraw': async (c) => {
+      const n = stay(c), id = str(await json(c.req), 'id', 40); if (!n) return BAD_STAY(); if (!UUID.test(id)) return BAD_ID();
+      await d.rpc('account_ask_withdraw', { ...S(c), p_number: n, p_id: id }); return ok({});
+    },
+    'POST /stays/:id/ask-accept': async (c) => {
+      const n = stay(c), id = str(await json(c.req), 'id', 40); if (!n) return BAD_STAY(); if (!UUID.test(id)) return BAD_ID();
+      return ok(await d.rpc('account_ask_accept', { ...S(c), p_number: n, p_id: id }));   // the app opens the offer to pay
+    },
+    'GET /stays/:id/house-guide': async (c) => {
+      const n = stay(c); if (!n) return BAD_STAY();
+      const g = await d.rpc('account_house_guide', { ...S(c), p: { number: n } });
+      return g ? ok(g) : no('not_found', 'The house guide opens with your check-in details.', 404);
+    },
+    'GET /stays/:id/receipt': (c) => paper(c, 'receipt'),
+    'GET /stays/:id/agreement': (c) => paper(c, 'agreement'),
     'POST /stays/:id/contact': async (c) => {
       const n = stay(c); if (!n) return BAD_STAY();
       const b = await json(c.req), raw = str(b, 'phone', 40), phone = raw ? d.normalisePhone(raw) : null;
@@ -222,6 +261,27 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
       const s = await d.rpc('owner_statement', { ...S(c), p_id: c.id });
       return s ? ok(s) : BAD_ID();
     },
+    'GET /owner/statements/:id/pdf': async (c) => {
+      if (!c.id || !UUID.test(c.id)) return BAD_ID();
+      const s = await d.rpc('owner_statement', { ...S(c), p_id: c.id });
+      return s ? ok(await d.paper.statement(s)) : BAD_ID();
+    },
+    'GET /owner/year/:id': async (c) => {
+      if (!/^20\d\d$/.test(c.id ?? '')) return BAD_ID();
+      return ok(await d.paper.year(await d.rpc('owner_year', { ...S(c), p_year: Number(c.id) }), c.url.searchParams.get('as') === 'csv'));
+    },
+    'GET /owner/performance': async (c) => {
+      const id = c.url.searchParams.get('property') ?? '';
+      const p = await d.rpc<{ today: string; months: PerfMonth[]; next90: { available: number; booked: number; revenue_cents: number } }>('owner_performance', { ...S(c), p: UUID.test(id) ? { listing_id: id } : {} });
+      const rows = lastTwelve(p.months, p.today);
+      return ok({ ...p, rows, total: rates(rows.flatMap((x) => (x.now ? [x.now] : []))), ahead: rates([p.next90]) });
+    },
+    'GET /owner/properties/:id/calendar': async (c) => {
+      const id = listing(c), month = c.url.searchParams.get('month') ?? ''; if (!id) return BAD_ID();
+      return ok(await d.rpc('owner_calendar', { ...S(c), p: { listing_id: id, ...(/^20\d\d-\d\d$/.test(month) ? { month } : {}) } }));
+    },
+    'GET /owner/properties/:id/house-guide': async (c) => { const id = listing(c); return id ? ok(await d.rpc('owner_house_guide', { ...S(c), p: { listing_id: id } })) : BAD_ID(); },
+    'POST /owner/properties/:id/house-guide': owned('owner_house_guide_save', (_c, b, id) => ({ listing_id: id, ...Object.fromEntries(['wifi_name', 'wifi_password', 'parking', 'heating', 'garbage', 'appliances', 'shutoffs', 'nearby'].map((k) => [k, str(b, k, 4000)])) })),
     'GET /owner/updates': read('owner_notices', (c) => S(c)),
     'POST /owner/updates/read': async (c) => { await d.rpc('notices_read', S(c)).catch(() => undefined); return ok({}); },
     'POST /owner/profile': async (c) => {
@@ -271,7 +331,7 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
     },
     'POST /owner/properties/:id/own-stay': async (c) => {
       const id = listing(c); if (!id) return BAD_ID();
-      const b = await json(c.req); await d.rpc('owner_own_stay', { ...S(c), p: { listing_id: id, check_in: str(b, 'check_in', 10), check_out: str(b, 'check_out', 10), guests: text(b, 'guests', 3) } }); return ok({});
+      const b = await json(c.req); await d.rpc('owner_own_stay', { ...S(c), p: { listing_id: id, check_in: str(b, 'check_in', 10), check_out: str(b, 'check_out', 10), guests: text(b, 'guests', 3), reason: str(b, 'reason', 200) } }); return ok({});
     },
     'POST /owner/properties/:id/own-stay-cancel': async (c) => {
       if (!listing(c)) return BAD_ID();
@@ -339,6 +399,12 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
     'POST /investor/sign-out': investorOnly(async (_c, s) => { await d.investor.end(s); return ok({}); })
   };
 
+  async function paper(c: Ctx, kind: 'receipt' | 'agreement'): Promise<Response> {
+    const n = stay(c); if (!n) return BAD_STAY();
+    const me = { ...S(c), p_number: n }, [s, plan] = await Promise.all([d.rpc('account_stay', me), d.rpc<PlanRow | null>('account_stay_plan', me)]);
+    const f = s ? await d.paper.stay(s, kind, { name: c.me!.name, email: c.me!.email }, plan?.balance_cents ?? 0) : null;
+    return f ? ok(f) : BAD_STAY();
+  }
   function partnerKey(b: Record<string, unknown>): { id: string; key: string } | null {
     const id = str(b, 'id', 40), key = str(b, 'key', 70);
     return UUID.test(id) && PARTNER_KEY.test(key) ? { id, key } : null;

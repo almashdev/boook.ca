@@ -10,7 +10,7 @@ import { CODE_WORDS, checkBirthday, checkRedeem, day, money, points, redeemRange
 export function AccountRewards() {
   const { c } = useTheme();
   const l = useLoad(() => account.rewards());
-  const [pts, setPts] = useState(''); const [bday, setBday] = useState(''); const [, setM, note] = useMsg(); const { busy, run } = useAction(setM);
+  const [pts, setPts] = useState<string | null>(null); const [bday, setBday] = useState(''); const [, setM, note] = useMsg(); const { busy, run } = useAction(setM); const [, setB, bNote] = useMsg(); const b = useAction(setB);
   return (
     <Page title="Your rewards" lead="Points on every stay, money off the next one.">
       <State l={l}>{(d) => {
@@ -25,9 +25,9 @@ export function AccountRewards() {
           </Section>
           <Section title="Use your points">
             {!range ? <P quiet>{`From ${points(d.rules.min_redeem)} points you can make a code: 100 points are ${money(d.rules.cents_per_100)}.`}</P> : <>
-              <Field label="Points to use" value={pts || String(range.max)} onChangeText={setPts} keyboardType="number-pad" />
+              <Field label="Points to use" value={pts ?? String(range.max)} onChangeText={setPts} keyboardType="number-pad" />
               <P quiet>{`The code lasts ${d.rules.code_days} days and comes off the nights of one stay. An unused code gives its points back.`}</P>
-              <Button title="Make my code" kind="accent" busy={busy} onPress={async () => { const n = Number(pts || range.max); const v = checkRedeem(n, d); if (!v.ok) return setM({ kind: 'bad', text: v.error });
+              <Button title="Make my code" kind="accent" busy={busy} onPress={async () => { const n = Number(pts ?? range.max); const v = checkRedeem(n, d); if (!v.ok) return setM({ kind: 'bad', text: v.error });
                 const r = await run(() => account.redeem(n), 'Saved.', l.reload); if (r.ok) setM({ kind: 'ok', text: `Your code is ${r.data.code}. Write it in the message of your next stay request. We emailed it to you too.` }); }} /></>}
             {note}
             {d.codes.map((k) => (
@@ -38,10 +38,11 @@ export function AccountRewards() {
               </View>))}
           </Section>
           <Section title="Your birthday">
-            {d.birthday ? <P quiet>{`On file: ${d.birthday.slice(5)}. You get birthday points on the day${d.ladder.some((t) => t.occasion_pct > 0) ? ', and from Platinum a discount on a stay over your birthday' : ''}.`}</P> : <>
+            {d.birthday ? <P quiet>{`On file: ${day(d.birthday).replace(/, \d{4}$/, '')}. You get birthday points on the day${d.ladder.some((t) => t.occasion_pct > 0) ? ', and from Platinum a discount on a stay over your birthday' : ''}.`}</P> : <>
               <Field label="Date of birth (year-month-day)" value={bday} onChangeText={setBday} placeholder="1990-05-24" keyboardType="numbers-and-punctuation" maxLength={10} />
               <P quiet>Used only for your birthday points and savings. It can be set once.</P>
-              <Button kind="quiet" title="Save my birthday" busy={busy} onPress={() => { const v = checkBirthday(bday); return v.ok ? run(() => account.birthday(bday), 'Saved.', l.reload) : setM({ kind: 'bad', text: v.error }); }} /></>}
+              <Button kind="quiet" title="Save my birthday" busy={b.busy} onPress={() => { const v = checkBirthday(bday); return v.ok ? b.run(() => account.birthday(bday), 'Saved.', l.reload) : setB({ kind: 'bad', text: v.error }); }} /></>}
+            {bNote}
           </Section>
           <Section title="Points in and out">
             {d.history.length === 0 ? <P quiet>Your points arrive after your first completed stay.</P> : d.history.map((h, i) => <KV key={i} k={`${h.label} ${day(h.at)}`} v={`${h.points > 0 ? '+' : ''}${points(h.points)}`} />)}

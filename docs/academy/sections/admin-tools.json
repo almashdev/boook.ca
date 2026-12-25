@@ -15,6 +15,21 @@
       ]
     },
     {
+      "title": "Settings and pricing",
+      "scenes": [
+        {
+          "caption": "Settings are in topics, with a find box. Each one says what it does and has its own Save. Amounts are in dollars."
+        },
+        {
+          "caption": "Pricing rules start switched off. Look at the coming nights with the rules first, then switch them on.",
+          "points": [
+            "A price stays inside the owner's limits",
+            "An offer already sent keeps its price"
+          ]
+        }
+      ]
+    },
+    {
       "title": "Search and records",
       "scenes": [
         {
@@ -145,6 +160,26 @@
       ],
       "answer": 0,
       "explain": "Logs are a permanent record."
+    },
+    {
+      "prompt": "You switch the pricing rules on. What happens to an offer already sent?",
+      "options": [
+        "It gets the new price",
+        "It keeps its price",
+        "It is withdrawn"
+      ],
+      "answer": 1,
+      "explain": "Only new quotes use the rules."
+    },
+    {
+      "prompt": "Three people wait for dates on a listing. You free those nights. Who tells them?",
+      "options": [
+        "You call each one",
+        "Nobody",
+        "The site, by email"
+      ],
+      "answer": 2,
+      "explain": "Each person gets one email by itself."
     }
   ]
 }

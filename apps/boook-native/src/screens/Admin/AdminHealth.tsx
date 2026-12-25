@@ -1,6 +1,6 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import type { AdminProps } from './kit';
-import { Badge, Button, H2, Line, ListPage, P, Say, Section, useAct } from './kit';
+import { Badge, Button, H2, Line, ListPage, P, Say, Section, Strong, useAct } from './kit';
 import { healthFacts, matches, stuckLead, when } from './logic';
 import { space } from '../../theme';
 
@@ -24,7 +24,7 @@ export function Health({ api }: AdminProps) {
 
 function OwnerStep({ api, s, reload }: { api: AdminProps['api']; s: { code: string; title: string; detail: string; done_at: string | null }; reload: () => Promise<void> }) {
   const a = useAct(reload);
-  return (<View style={{ gap: space.xs }}><Text style={{ fontWeight: '700' }}>{s.title}</Text><P quiet>{s.detail}</P><Badge kind={s.done_at ? 'ok' : 'accent'}>{s.done_at ? `Done ${when(s.done_at)}` : 'Open'}</Badge>
+  return (<View style={{ gap: space.xs }}><Strong>{s.title}</Strong><P quiet>{s.detail}</P><Badge kind={s.done_at ? 'ok' : 'accent'}>{s.done_at ? `Done ${when(s.done_at)}` : 'Open'}</Badge>
     <Button kind="quiet" title={s.done_at ? 'Reopen' : 'Mark done'} busy={a.busy} onPress={() => a.run(() => api.ownerStep(s.code, !s.done_at), 'Saved.')} /><Say m={a.msg} /></View>);
 }
 

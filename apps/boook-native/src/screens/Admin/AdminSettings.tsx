@@ -1,28 +1,42 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { AdminProps } from './kit';
-import { Button, Choice, Line, ListPage, M, Note, P, Say, Section, useAct } from './kit';
+import { Button, Choice, Flag, Line, ListPage, M, N, P, Say, Section, T, useAct } from './kit';
+import type { Control } from '../../../../../src/lib/settings-form';
 import type { Setting, EmailRule } from '../../api-admin';
-import { EMAIL_WORD, emailRuleName, matches, settingJsonError, settingRows, settingText } from './logic';
+import { EMAIL_WORD, emailRuleName, matches, settingPart, settingStart, settingTick } from './logic';
 import { space } from '../../theme';
 
 export function Settings({ api }: AdminProps) {
   return (
-    <ListPage title="Settings" lead={'Prices, fees, limits and wording. Values are JSON: text goes in "quotes", numbers and true or false do not. The site follows within a minute.'} searchable load={api.settings} emptyTitle="No settings."
+    <ListPage title="Settings" lead="Prices, fees, limits and wording. The site follows within a minute of a save." searchable load={api.settings} emptyTitle="No settings."
       header={(d, reload) => <EmailRules api={api} rules={d.email_rules} reload={reload} />}
-      build={(d, q) => d.rows.filter((s) => matches(q, s.key, s.label)).map((s) => ({ key: s.key, node: <SettingForm api={api} s={s} /> }))} />
+      build={(d, q) => d.rows.filter((s) => matches(q, s.key.replace(/_/g, ' '), s.form.label, s.form.help, s.form.topic)).sort((a, b) => a.form.topic.localeCompare(b.form.topic) || a.form.label.localeCompare(b.form.label)).map((s) => ({ key: s.key, node: <SettingCard key={JSON.stringify(s.value)} api={api} s={s} /> }))} />
   );
 }
 
-function SettingForm({ api, s }: { api: AdminProps['api']; s: Setting }) {
-  const [val, setVal] = useState(settingText(s.value)); const a = useAct();
-  const bad = settingJsonError(s.key, val);
+type Value = Control['value'];
+/** One setting with ordinary controls: the server says which (src/lib/settings-form.ts) and reads them back. */
+function SettingCard({ api, s }: { api: AdminProps['api']; s: Setting }) {
+  const f = s.form;
+  const [v, setV] = useState<Record<string, Value>>(() => settingStart(f.controls)); const a = useAct();
+  const set = (name: string) => (x: Value) => setV((o) => ({ ...o, [name]: x }));
   return (
-    <Section title={s.label}><P quiet>{`${s.key}${s.is_public ? ', shown on the site' : ''}`}</P>
-      <M label="Value" value={val} onChangeText={setVal} rows={settingRows(s.value)} style={{ fontFamily: 'Courier', minHeight: 24 * settingRows(s.value) + 16 }} />
-      {bad ? <Note kind="warn">{bad}</Note> : null}
-      <Button kind="quiet" title="Save" busy={a.busy} disabled={!!bad} onPress={() => a.run(() => api.setSetting(s.key, val), 'Saved.')} /><Say m={a.msg} /></Section>
+    <Section title={f.label} lead={[f.help, f.shown && 'Shown on the site.'].filter(Boolean).join(' ')}><P quiet>{f.topic}</P>
+      {f.locked ? <P>{String(f.controls[0]?.value || 'Not set yet')}</P> : (<>
+        {f.controls.map((c, i) => { const part = settingPart(f.controls, i); return <View key={c.name} style={{ gap: space.xs }}>{part ? <P>{part}</P> : null}<ControlBox c={c} value={v[c.name] ?? ''} set={set(c.name)} /></View>; })}
+        <Button kind="quiet" title="Save" busy={a.busy} onPress={() => a.run(() => api.setSetting(s.key, v), 'Saved.')} /><Say m={a.msg} /></>)}
+    </Section>
   );
+}
+function ControlBox({ c, value, set }: { c: Control; value: Value; set: (v: Value) => void }) {
+  const label = c.unit ? `${c.label} (${c.unit})` : c.label;
+  if (c.kind === 'switch') return <Flag label={c.label} value={value === true} onChange={set} />;
+  if (c.kind === 'checks') return <View>{c.options!.map((o) => <Flag key={o.value} label={o.label} value={(value as string[]).includes(o.value)} onChange={() => set(settingTick(value as string[], o.value))} />)}</View>;
+  if (c.kind === 'select') return <Choice label={c.label} value={String(value)} options={c.options!.map((o) => [o.value, o.label] as [string, string])} onChange={set} />;
+  if (c.kind === 'lines' || c.kind === 'long') return <M label={c.label} value={String(value)} onChangeText={set} rows={4} />;
+  if (c.kind === 'number' || c.kind === 'money') return (c.min ?? 0) < 0 ? <T label={label} value={String(value)} onChangeText={set} keyboardType="numbers-and-punctuation" /> : <N label={label} value={String(value)} onChangeText={set} />;
+  return <T label={c.kind === 'time' ? `${c.label} (24 hours, 16:00)` : label} value={String(value)} onChangeText={set} />;
 }
 
 function EmailRules({ api, rules, reload }: { api: AdminProps['api']; rules: EmailRule[]; reload: () => Promise<void> }) {

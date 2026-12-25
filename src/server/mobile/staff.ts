@@ -11,9 +11,9 @@ import { door } from '../session';
 import { learn } from '@/features/learn/server';
 import { body, fail, json, type Handler } from './kit';
 import { ACTIONS, readParams, roleOk } from './staff/actions';
-import { allowed, matchPage, menuFor, TABS } from './staff/access';
+import { allowed, matchPage, openable, menuFor, TABS } from './staff/access';
 import { after } from './staff/after';
-import { endSession, redeemCode, sha, staffFrom, type AppStaff } from './staff/auth';
+import { breakGlassFrom, endSession, redeemCode, sha, staffFrom, type AppStaff } from './staff/auth';
 import type { Doc } from './staff/doc';
 import { deskAction } from '@almash/kit/agents';
 import { agentDesk, agentOverview } from '../agents';
@@ -27,7 +27,7 @@ const AUTH = () => fail('auth', 'Sign in again to continue.', 401);
 const UUID = /^[0-9a-f-]{36}$/;
 const STEP_UP = 'Confirm your second step to continue.';
 const HUB_DOWN = 'Sign-in service is unavailable; try again shortly.';
-const need = async (req: Request): Promise<AppStaff | null> => staffFrom(req);
+const need = async (req: Request): Promise<AppStaff | null> => (await staffFrom(req)) ?? breakGlassFrom(req);
 
 export const HANDLERS: Record<string, Handler> = {
   'POST /staff/auth/start': async () => {
@@ -42,7 +42,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (!r) return fail('refused', 'This sign-in link has expired. Start again from the staff sign-in.', 422);
     return json({ ok: true, data: { token: r.token, role: r.role, expires_in_hours: 12 } });
   },
-  'POST /staff/auth/sign-out': async ({ req }) => { const s = await need(req); if (s) await endSession(s.token_hash); return json({ ok: true, data: {} }); },
+  'POST /staff/auth/sign-out': async ({ req }) => { const s = await need(req); if (s) await (s.token_hash ? endSession(s.token_hash) : rpc('session_end', { p_sid: s.sid, p_reason: 'sign_out' })); return json({ ok: true, data: {} }); },
   'GET /staff/menu': async ({ req }) => {
     const s = await need(req); if (!s) return AUTH();
     return json({ ok: true, data: { id: s.id, name: s.name, role: s.role, tabs: TABS[s.role], more: menuFor(s.role), grace: s.grace, step_up_ok: s.step_up_ok } });
@@ -81,7 +81,7 @@ export const HANDLERS: Record<string, Handler> = {
       if (m.rule.pattern.startsWith('/staff/academy') || m.rule.pattern === '/staff/guide') return fail('refused', learnError(e), 422);
       throw e;
     }
-    return json({ ok: true, data: { ...out, path: want.pathname + want.search } });
+    return json({ ok: true, data: { ...openable(out, s.role), path: want.pathname + want.search } });
   },
   'POST /staff/act': async ({ req }) => {
     const s = await need(req); if (!s) return AUTH();

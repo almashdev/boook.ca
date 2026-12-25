@@ -5,6 +5,7 @@ import { fileStore, UploadProblem } from '../files';
 import { addPhotos, answerAsk, businessPage, saveItem, uuid } from '../supply';
 import { body, fail, json, type Handler } from './kit';
 import { businessDoc, claimDoc, editDoc, mineDoc, newDoc, postDoc, type Claim } from './listings-doc';
+import { torontoToday } from '@/lib/toronto-day';
 
 // Native API handlers for local businesses and people's own listings (REQ-119). The same database functions as the site's
 // pages and actions (src/server/actions/supply.ts): the database checks whose listing it is on every call.
@@ -17,7 +18,7 @@ export const HANDLERS: Record<string, Handler> = {
     const path = (url.searchParams.get('path') ?? '').split('?')[0]!.replace(/\/+$/, ''), done = (d: unknown) => json({ ok: true, data: d });
     if (path === '/post-a-listing') return done(postDoc());
     let m = /^\/find\/b\/([a-z0-9-]+)$/.exec(path);
-    if (m) { const b = await businessPage(m[1]!); return b?.items.length ? done(businessDoc(b, new Date().toISOString().slice(0, 10))) : GONE(); }
+    if (m) { const b = await businessPage(m[1]!); return b?.items.length ? done(businessDoc(b, torontoToday())) : GONE(); }
     m = /^\/claim\/([a-f0-9]{64})$/.exec(path);
     if (m) return done(claimDoc(m[1]!, await rpc<Claim | null>('supply_claim_view', { p_token: m[1] })));
     if (path !== MINE && !path.startsWith(`${MINE}/`)) return GONE();

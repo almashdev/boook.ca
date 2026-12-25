@@ -5,6 +5,7 @@ import { Badge, btn, btn2, Card, Flash, Head, input, words } from '@/features/po
 import { PhotoEdit } from '@/features/portal/PhotoEdit';
 import { dollars } from '@/lib/money';
 import { driveImport, listingReview, staffPhotoChange } from '@/server/actions/staff';
+import { amenities } from '@/lib/amenities';
 import { door, requireStaff } from '@/server/session';
 
 type Review = { id: string; title: string; status: string; review: string; review_note: string | null; submitted_at: string | null; address: string; city: string; property_type: string; description: string | null; bedrooms: number | null;
@@ -26,7 +27,7 @@ export default async function ListingReview({ params, searchParams }: { params: 
     {l.similar.length > 0 && <Card title="Same address as another listing" warn><ul className="text-sm">{l.similar.map((x) => <li key={x.id}><Link className="underline" href={`/staff/owners/listing/${x.id}`}>{x.title}</Link> ({x.status})</li>)}</ul><p className="text-sm mt-1">Check it is not the same place listed twice before publishing.</p></Card>}
     <Card title="Details">
       <dl className="text-sm grid sm:grid-cols-2 gap-x-6 gap-y-1">{([['Kind', l.property_type], ['Bedrooms', l.bedrooms], ['Beds', l.beds], ['Bathrooms', l.baths], ['Sleeps', l.max_guests], ['Price', l.price_cents ? dollars(l.price_cents) : 'not set'],
-        ['Owner lowest', l.owner_min_cents !== null ? dollars(l.owner_min_cents) : 'none'], ['Owner highest', l.owner_max_cents !== null ? dollars(l.owner_max_cents) : 'none'], ['Amenities', (l.amenities ?? []).join(', ')]] as Array<[string, unknown]>).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="text-[var(--text-2)]">{k}:</dt><dd>{String(v ?? '')}</dd></div>)}</dl>
+        ['Owner lowest', l.owner_min_cents !== null ? dollars(l.owner_min_cents) : 'none'], ['Owner highest', l.owner_max_cents !== null ? dollars(l.owner_max_cents) : 'none'], ['Amenities', amenities(l.amenities ?? []).map((a) => a.label).join(', ') || 'none yet']] as Array<[string, unknown]>).map(([k, v]) => <div key={k} className="flex gap-2"><dt className="text-[var(--text-2)]">{k}:</dt><dd className="first-letter:uppercase">{String(v ?? '')}</dd></div>)}</dl>
       <p className="text-sm mt-3 whitespace-pre-wrap">{l.description}</p>
       {l.house_rules && <p className="text-sm mt-3 whitespace-pre-wrap"><strong>House rules:</strong> {l.house_rules}</p>}
     </Card>

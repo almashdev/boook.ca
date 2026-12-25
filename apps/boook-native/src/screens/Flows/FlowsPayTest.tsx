@@ -14,7 +14,7 @@ export function FlowsPayTest({ id, offer, back }: { id: string; offer?: string; 
     const r = await flows.testPay(id, { offer, back }, outcome);
     setBusy(false);
     if (!r.ok) { setMsg(r.error); return; }
-    if (r.data.paid) go(back ? `${back}?tipped=1` : `/offer/${offer}?paid=1`); else setMsg('Card refused (test). Nothing was charged.');
+    if (r.data.paid) go(back ? `${back}?tipped=1` : `/offer/${offer}?paid=1`, 'return'); else setMsg('Card refused (test). Nothing was charged.');
   }
   return (
     <Loaded s={s}>{() => (

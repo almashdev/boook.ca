@@ -4,7 +4,7 @@ import type { PropertyForm, Property, Rewards } from '../../api-account.ts';
 export const money = (c: number | null | undefined) => { const v = c || 0; const s = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Math.abs(v) / 100); return v < 0 ? `-${s}` : s; };
 /** A calendar date as the site's owner pages write it: "Nov 8, 2026". */
 export const day = (iso: string | null | undefined) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '');
-export const month = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', timeZone: 'UTC' });
+export const month = (iso: string) => new Date(`${iso.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', timeZone: 'UTC' });
 /** A moment in Toronto time: "Nov 8, 2026, 3:05 p.m." */
 export const dayClock = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' }) : '');
 export const points = (n: number) => n.toLocaleString('en-CA');
@@ -90,10 +90,10 @@ export const checkPrices = (min: string, max: string): Check => {
 /** Which parts of a stay the guest sees, from what the server says is open (the database decides; this only picks sections). */
 export function staySections(status: string, o: { more: boolean; ops: boolean; checkin: boolean }) {
   const open = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(status);
-  return { offer: ['offered', 'accepted'].includes(status), checkin: ['confirmed', 'checked_in'].includes(status), messages: o.more && ['offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed'].includes(status),
+  return { offer: ['offered', 'accepted'].includes(status), checkin: ['confirmed', 'checked_in'].includes(status), messages: o.more && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed'].includes(status),
     secondContact: open, cancel: open, visits: o.checkin };
 }
-export function stayLine(s: { check_in: string; check_out: string; guests: number; total_cents: number }) { return `${s.check_in} to ${s.check_out}, ${plural(s.guests, 'guest')}, ${money(s.total_cents)}`; }
+export function stayLine(s: { check_in: string; check_out: string; guests: number; total_cents: number }) { return `${day(s.check_in)} to ${day(s.check_out)}, ${plural(s.guests, 'guest')}, ${money(s.total_cents)}`; }
 
 /** Pull-down actions (owner: lists do more than refresh). Each list names its own. */
 export const PULL = {
@@ -116,8 +116,8 @@ export function qrRuns(rows: string[]): Array<{ y: number; x: number; w: number 
 }
 
 /** Where a link into the app goes. */
-export type AccountTarget = { portal: 'guest'; screen: 'stays' | 'stay' | 'updates' | 'profile' | 'rewards' | 'notifications' | 'more'; number?: string }
-  | { portal: 'owner'; screen: 'home' | 'stays' | 'statements' | 'statement' | 'payouts' | 'documents' | 'updates' | 'profile' | 'property' | 'new' | 'sign' | 'more'; id?: string }
+export type AccountTarget = { portal: 'guest'; screen: 'stays' | 'stay' | 'updates' | 'profile' | 'rewards' | 'notifications' | 'more'; number?: string; at?: 'guide' }
+  | { portal: 'owner'; screen: 'home' | 'stays' | 'statements' | 'statement' | 'payouts' | 'documents' | 'updates' | 'profile' | 'property' | 'new' | 'sign' | 'more'; id?: string; at?: 'guide' | 'performance' }
   | { portal: 'investor'; screen: 'home' | 'documents' | 'updates' | 'link'; token?: string }
   | { portal: 'partner'; id: string; key: string };
 export function parseAccountLink(url: string): AccountTarget | null {
@@ -125,16 +125,18 @@ export function parseAccountLink(url: string): AccountTarget | null {
   const s = path.split('/');
   if (s[0] === 'account') {
     if (s.length === 1) return { portal: 'guest', screen: 'stays' };
-    if (s[1] === 'stays' && /^BK-\d{4,9}$/.test(s[2] ?? '')) return { portal: 'guest', screen: 'stay', number: s[2] };
+    if (s[1] === 'stays' && /^BK-\d{4,9}$/.test(s[2] ?? '')) return { portal: 'guest', screen: 'stay', number: s[2], ...(s[3] === 'guide' ? { at: 'guide' as const } : {}) };
     if (['updates', 'profile', 'rewards', 'notifications'].includes(s[1]!) && s.length === 2) return { portal: 'guest', screen: s[1] as 'updates' };
+    if (s[1] === 'house' && s.length === 3) return { portal: 'guest', screen: 'stays' }; // the code inside a property: the house guide is on the stay
   }
   if (s[0] === 'owner') {
     const uuid = /^[0-9a-f-]{36}$/;
     if (s.length === 1) return { portal: 'owner', screen: 'home' };
+    if (s.length === 2 && s[1] === 'performance') return { portal: 'owner', screen: 'home', at: 'performance' }; // the figures are on the home screen, open
     if (s.length === 2 && ['stays', 'statements', 'payouts', 'documents', 'updates', 'profile'].includes(s[1]!)) return { portal: 'owner', screen: s[1] as 'stays' };
     if (s[1] === 'statements' && uuid.test(s[2] ?? '') && s.length === 3) return { portal: 'owner', screen: 'statement', id: s[2] };
     if (s[1] === 'properties' && s[2] === 'new' && s.length === 3) return { portal: 'owner', screen: 'new' };
-    if (s[1] === 'properties' && uuid.test(s[2] ?? '')) return s.length === 3 ? { portal: 'owner', screen: 'property', id: s[2] } : s.length === 4 && s[3] === 'sign' ? { portal: 'owner', screen: 'sign', id: s[2] } : null;
+    if (s[1] === 'properties' && uuid.test(s[2] ?? '')) return s.length === 3 ? { portal: 'owner', screen: 'property', id: s[2] } : s.length === 4 && s[3] === 'sign' ? { portal: 'owner', screen: 'sign', id: s[2] } : s.length === 4 && s[3] === 'guide' ? { portal: 'owner', screen: 'property', id: s[2], at: 'guide' } : null; // the house guide is a part of the property screen
   }
   if (s[0] === 'investor') {
     if (s.length === 1) return { portal: 'investor', screen: 'home' };
@@ -144,9 +146,19 @@ export function parseAccountLink(url: string): AccountTarget | null {
   if (s[0] === 'partners' && s[1] === 'portal' && s.length === 4 && /^[0-9a-f-]{36}$/.test(s[2]!) && /^[a-f0-9]{64}$/.test(s[3]!)) return { portal: 'partner', id: s[2]!, key: s[3]! };
   return null;
 }
-/** The roles for PortalShell: everyone signed in has the guest portal; an owner the owner portal; stored investor and partner sign-ins their own. */
-export function accountRoles(o: { signedIn: boolean; owner: boolean; investor: boolean; partner: boolean }): string[] {
-  return [...(o.signedIn ? ['guest'] : []), ...(o.owner ? ['owner'] : []), ...(o.investor ? ['investor'] : []), ...(o.partner ? ['partner'] : [])];
+/** The site address of an account screen: the opposite of parseAccountLink. */
+export function accountPath(t: AccountTarget): string {
+  if (t.portal === 'partner') return `/partners/portal/${t.id}/${t.key}`;
+  if (t.portal === 'investor') return t.screen === 'link' ? `/investor/in/${t.token ?? ''}` : t.screen === 'home' ? '/investor' : `/investor/${t.screen}`;
+  if (t.portal === 'guest') return t.screen === 'stays' || t.screen === 'more' ? '/account' : t.screen === 'stay' ? `/account/stays/${t.number ?? ''}${t.at ? '/guide' : ''}` : `/account/${t.screen}`;
+  switch (t.screen) {
+    case 'home': case 'more': return t.at === 'performance' ? '/owner/performance' : '/owner';
+    case 'statement': return `/owner/statements/${t.id ?? ''}`;
+    case 'property': return `/owner/properties/${t.id ?? ''}${t.at === 'guide' ? '/guide' : ''}`;
+    case 'sign': return `/owner/properties/${t.id ?? ''}/sign`;
+    case 'new': return '/owner/properties/new';
+    default: return `/owner/${t.screen}`;
+  }
 }
 
 /** The stay as a calendar file (the site's "Add the stay to my calendar"). Dates only, so the file never carries the way in. */
@@ -159,7 +171,7 @@ export function stayIcs(s: { number: string; check_in: string; check_out: string
 /** Days left to answer a charge, as words. */
 export function answerWords(c: { status: string; answered_at: string | null; decided_at: string | null; created_at: string; answer_by: string | null; collected_cents: number }): string {
   if (c.status === 'captured') return `Charged ${dayClock(c.decided_at ?? c.created_at)}${c.collected_cents ? `, ${money(c.collected_cents)} from your deposit hold` : ''}.`;
-  return c.answered_at ? 'Your answer is in. Finance decides next and we email you.' : `You can answer until ${dayClock(c.answer_by ?? c.created_at)}.`;
+  return c.answered_at ? 'Your answer is in. Finance decides next and we email you.' : `You can answer until ${dayClock(c.answer_by ?? c.created_at)}`;
 }
 export const tipAmount = (base: number, pct: number) => Math.round((base * pct) / 100);
 
@@ -170,3 +182,14 @@ export const versionLine = (i: { version: number; updated_on: string }) => `Vers
 export function fileSize(n: number | null | undefined): string { return !n ? '' : n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`; }
 /** Sections of the investor library that have something to show. */
 export const shownKinds = <K extends { items: unknown[] }>(kinds: K[] | undefined): K[] => (kinds ?? []).filter((k) => k.items.length > 0);
+
+/** The check-out days a guest may move to: up to two weeks of them, each with the nights it adds. */
+export function nextNights(checkOut: string, max: string): Array<[string, string]> {
+  return Array.from({ length: 14 }, (_, i): [string, string] => { const d = new Date(Date.parse(`${checkOut}T12:00:00Z`) + (i + 1) * 86_400_000).toISOString().slice(0, 10); return [d, `${day(d).replace(/,.*/, '')} (+${i + 1})`]; }).filter(([d]) => d <= max);
+}
+export const shiftMonth = (m: string, n: number): string => { const i = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1 + n; return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`; };
+/** A month as a grid from Sunday: empty places before the first day. */
+export function monthDays(m: string): Array<string | null> {
+  const y = Number(m.slice(0, 4)), n = Number(m.slice(5, 7)), lead = new Date(Date.UTC(y, n - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, n, 0)).getUTCDate();
+  return [...Array<null>(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`)];
+}

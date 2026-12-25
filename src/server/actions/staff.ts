@@ -1,38 +1,22 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { redirect } from './go';
 import { safeNext } from '@almash/kit/security';
 import { DbRefusal } from '@/lib/db/repo';
 import { decidedMail, linkMail } from '../supply';
 import { queueMail } from '../mail';
 import { door, requireStaff } from '../session';
+import { run, s } from './run';
 import { env } from '../env';
 import { requestHubCall } from '@almash/kit/comms';
 import { captureCharge } from '../operations';
 import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
+import { readSetting, type SettingAnswer, type SettingRow } from '@/lib/settings-form';
 import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '../investor';
-
-// Every staff write goes through the door (the database checks the role, the second step and the rule, and audits it).
-// A refusal comes back to the same page in the database's own plain words; what was typed stays in the URL-free form.
-const s = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 'string' ? v.trim() : ''; };
-async function run(f: FormData, call: 'staff_do' | 'admin_do', name: string, p: Record<string, unknown>, after?: (r: Record<string, unknown>) => Promise<string | void>): Promise<never> {
-  const back = safeNext(s(f, 'back'), '/staff');
-  const staff = await requireStaff(back);
-  let to = back;
-  try {
-    const r = await door<Record<string, unknown>>(staff, call, name, p);
-    if (call === 'admin_do') revalidatePath('/', 'layout');   // the public pages kept for a while show the save at once
-    to = (await after?.(r)) || back;
-  } catch (e) {
-    if (!(e instanceof DbRefusal)) throw e;
-    redirect(`${back}${back.includes('?') ? '&' : '?'}error=${encodeURIComponent(e.message)}`);
-  }
-  redirect(`${to}${to.includes('?') ? '&' : '?'}ok=1`);
-}
 
 const MAIL = { needs_info: 'stay_request_needs_info', confirmed: 'stay_request_confirmed', declined: 'stay_request_declined', cancelled: 'stay_request_cancelled' } as const;
 export async function bookingStatus(f: FormData) {
@@ -77,10 +61,18 @@ export async function listingSave(f: FormData) {
   for (const k of ['is_sample', 'featured', 'available', 'instant_book']) p[k] = f.get(k) === 'on';
   return run(f, 'admin_do', 'listing_save', p, async (r) => `/admin/listings/${String(r.id)}`);
 }
-export async function settingSet(f: FormData) {
-  let value: unknown;
-  try { value = JSON.parse(s(f, 'value')); } catch { redirect(`/admin/settings?error=${encodeURIComponent(`${s(f, 'key')}: the value must be valid JSON (text goes in "quotes").`)}`); }
-  return run(f, 'admin_do', 'setting_set', { key: s(f, 'key'), value });
+/** Admin, Settings: one setting, read back from its ordinary controls (lib/settings-form.ts) with the stored value as its shape. Answers in place, so what was typed stays. */
+export async function settingSave(_was: SettingAnswer, f: FormData): Promise<SettingAnswer> {
+  const staff = await requireStaff('/admin/settings'), key = s(f, 'key');
+  try {
+    const row = (await door<SettingRow[]>(staff, 'admin_read', 'settings')).find((x) => x.key === key);
+    if (!row) return { error: 'That setting does not exist.' };
+    const got = readSetting(row, (name) => { const all = f.getAll(name).filter((x): x is string => typeof x === 'string'); return all.length > 1 ? all : (all[0] ?? null); });
+    if ('error' in got) return got;
+    await door(staff, 'admin_do', 'setting_set', { key, value: got.value });
+  } catch (e) { if (!(e instanceof DbRefusal)) throw e; return { error: e.message }; }
+  revalidatePath('/', 'layout');   // this page, and the public pages kept for a while
+  return { ok: 'Saved. The site follows within a minute.' };
 }
 export async function gscDisconnect(f: FormData) { return run(f, 'admin_do', 'gsc_disconnect', {}); }
 export async function citySet(f: FormData) { return run(f, 'admin_do', 'city_set', { id: s(f, 'id'), active: s(f, 'active') === 'true' }); }
@@ -303,6 +295,9 @@ export async function dataCheckAnswer(f: FormData) {
 }
 export async function dataCheckRemind(f: FormData) { return run(f, 'staff_do', 'data_check_remind', { subject: s(f, 'subject'), subject_id: s(f, 'subject_id') }); }
 
+// ---------------------------------------------------------------- what a guest asked to change, and the house guide (0145)
+export async function stayAskAnswer(f: FormData) { return run(f, 'staff_do', 'stay_ask', { ask_id: s(f, 'ask_id'), action: s(f, 'action'), amount: s(f, 'amount'), note: s(f, 'note') }); }
+export async function houseGuideSave(f: FormData) { return run(f, 'staff_do', 'house_guide', { listing_id: s(f, 'listing_id'), ...Object.fromEntries(['wifi_name', 'wifi_password', 'parking', 'heating', 'garbage', 'appliances', 'shutoffs', 'nearby'].map((k) => [k, s(f, k)])) }); }
 /** Email a lead from the site (kit lead-email): the email is made here, never in the browser. */
 export async function emailLead(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
   const staff = await requireStaff(`/staff/leads/${id}`);

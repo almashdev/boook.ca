@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { dollars } from '@/lib/money';
+import { day } from '@/lib/dates';
 import { myRequest, settings } from '@/server/public';
 
 export const metadata = { title: 'My stay request | BOOOK', robots: { index: false, follow: false } };
@@ -35,7 +36,7 @@ export default async function MyRequestPage({ params }: { params: Promise<{ toke
         {['confirmed', 'checked_in'].includes(r.status) && <p className="mb-8"><Link href="/account/sign-in" className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">Sign in to see your stay</Link></p>}
         <h2 className="text-xl font-bold text-[#0A0A0A] mb-3">Your request</h2>
         <dl className="border-t border-gray-200 mb-8">
-          {([['Place', r.listing.title], ['Area', r.listing.location], ['Check-in', r.check_in], ['Check-out', r.check_out], ['Guests', String(r.guests)], ['Estimate', `${dollars(r.estimate_cents)} before taxes and fees`]] as Array<[string, string]>)
+          {([['Place', r.listing.title], ['Area', r.listing.location], ['Check-in', day(r.check_in)], ['Check-out', day(r.check_out)], ['Guests', String(r.guests)], ['Estimate', `${dollars(r.estimate_cents)} before taxes and fees`]] as Array<[string, string]>)
             .map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-gray-200 py-3"><dt className="text-gray-500">{k}</dt><dd className="font-medium text-right">{v}</dd></div>)}
         </dl>
         <p className="flex flex-wrap gap-3"><Link href={`/book/${r.listing.slug}`} className="px-6 py-3 bg-[#0A0A0A] text-white font-medium">See the place</Link><a href={`mailto:${s.contact_email}?subject=${encodeURIComponent(`Stay request ${r.number}`)}`} className="px-6 py-3 border border-[#0A0A0A] font-medium">Email us about it</a></p>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { openOutside } from '../../links';
 import { Button, Card, Field, H1, H2, Note, P, Screen, success, useTheme } from '../../ui';
 import { space } from '../../theme';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
@@ -14,10 +15,10 @@ const VALUES = [
 const STATS = [{ value: '7+ Years', label: 'Property Rental' }, { value: '9+ Years', label: 'Property Maintenance' }, { value: '5+ Years', label: 'Vehicle Rental' }];
 
 // /contact: who we are, the ways to reach us, and the contact form (same fields as the site; what was typed stays if sending fails).
-export function FlowsContact() {
+export function FlowsContact(p: { role?: string; city?: string; message?: string }) {
   const { c } = useTheme();
   const site = useLoad(() => flows.site());
-  const [f, setF] = useState({ fullName: '', email: '', phone: '', userType: '', city: '', message: '' });
+  const [f, setF] = useState({ fullName: '', email: '', phone: '', userType: CONTACT_ROLES.some(([l]) => l === p.role) ? p.role! : '', city: p.city ?? '', message: p.message ?? '' });
   const [state, setState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [problem, setProblem] = useState(''); const [tried, setTried] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -40,7 +41,7 @@ export function FlowsContact() {
       <P>BOOOK was built in Toronto by people who have managed properties and vehicles firsthand across the GTA and US markets. No outsourced ops, no middlemen.</P>
       <View style={{ gap: space.s }}>{VALUES.map((v) => <Card key={v.label}><Text style={{ color: c.text, fontWeight: '600', fontSize: 16 }}>{v.label}</Text><P quiet>{v.desc}</P></Card>)}</View>
       <H2>{"Let's talk."}</H2>
-      <Text accessibilityRole="link" onPress={() => { Linking.openURL(`mailto:${email}`).catch(() => {}); }} style={{ color: c.text, fontSize: 18, fontWeight: '500', textDecorationLine: 'underline', minHeight: 44, paddingVertical: space.s }}>{email}</Text>
+      <Text accessibilityRole="link" onPress={() => { openOutside(`mailto:${email}`); }} style={{ color: c.text, fontSize: 18, fontWeight: '500', textDecorationLine: 'underline', minHeight: 44, paddingVertical: space.s }}>{email}</Text>
       <LineButtons phone={site.data?.phone ?? null} />
       <P quiet>We respond within 2 hours during business hours.</P>
       {state === 'success' ? (

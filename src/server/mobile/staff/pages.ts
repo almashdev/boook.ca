@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Act, type Block, type Doc, type Item, type Role } from './doc.ts';
+import { datesInWords, untilCheckIn } from '../../../lib/clock.ts';
+import { acts, badge, card, dollars, f, form, inWords, kv, list, opts, statusTone, text, warnCard, when, words, type Act, type Block, type Doc, type Item, type Role } from './doc.ts';
+import { askWords } from '../../../lib/stay-steps.ts';
 
 // One builder per staff page. Each takes what the page's own door reads return and makes the screen document. Every
 // heading, line of help text, empty message, column, badge and button is the site's own wording (read from
@@ -16,14 +18,14 @@ export const A = (d: string, label: string, p: Record<string, any>, o: Partial<A
 export const nv = (s: unknown) => (s === null || s === undefined ? '' : String(s));
 export const chips = (items: Array<{ label: string; go: string; on?: boolean }>): Block => ({ t: 'chips', items });
 export const link = (label: string, go: string): Block => ({ t: 'link', label, go });
-export const doc = (path: string, title: string, o: Partial<Doc>, ...blocks: Array<Block | null | false | undefined>): Doc => ({ path, title, ...o, blocks: blocks.filter(Boolean) as Block[] });
+export const doc = (path: string, title: string, o: Partial<Doc>, ...blocks: Array<Block | null | false | undefined>): Doc => ({ path, title: datesInWords(title), ...o, ...(o.lead ? { lead: datesInWords(o.lead) } : {}), blocks: (blocks.filter(Boolean) as Block[]).map(inWords) });
 export const note = (id: string, label = 'Add a note', key = 'text'): Block => form([f(key, label, 'long', { required: true, max: 2000 })], A('booking_note', 'Save note', { id }, { tone: 'quiet' }));
 export const money = (c: number | null | undefined) => dollars(c ?? 0, true);
 export const signed = (c: number) => (c < 0 ? `-${money(-c)}` : money(c));
 export const flat = (o: Record<string, any>) => Object.entries(o).filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean').map(([k, v]) => [words(k), String(v)] as [string, string]);
 
 /** Data checks (REQ-029): the pop-up of a record as a warning card, with Remind me later, It is correct (with the reason) and the email to the person. */
-export function dataChecks(issues: J, subject: 'owner' | 'guest', id: string, title?: string): Block | null {
+export function dataChecks(issues: J, subject: 'owner' | 'guest' | 'stay', id: string, title?: string): Block | null {
   const list_ = Array.isArray(issues) ? (issues as J[]) : [];
   if (!list_.length) return null;
   const blocking = list_.some((i) => i.severity === 'blocking');
@@ -31,25 +33,17 @@ export function dataChecks(issues: J, subject: 'owner' | 'guest', id: string, ti
     list('', list_.map((i: J): Item => ({ key: i.key, title: `${i.severity === 'blocking' ? 'Must fix: ' : ''}${i.message}`, sub: i.fix, badges: [badge(i.severity === 'blocking' ? 'must fix' : 'check', i.severity === 'blocking' ? 'warn' : 'gold')],
       acts: i.severity === 'blocking' ? undefined : [A('data_check_answer', 'Remind me later', { key: i.key, subject_id: id, answer: 'later' }, { tone: 'quiet' }),
         A('data_check_answer', 'It is correct', { key: i.key, subject_id: id, answer: 'correct' }, { tone: 'quiet', fields: [f('reason', 'Why it is correct', 'text', { required: true, min: 5, max: 300 })] })] }))),
-    acts(A('data_check_remind', `Email the ${subject} what to fix`, { subject, subject_id: id }, { tone: 'quiet' })));
+    subject === 'stay' ? null : acts(A('data_check_remind', `Email the ${subject} what to fix`, { subject, subject_id: id }, { tone: 'quiet' })));
 }
 
-/** A readable view of any door answer, for pages whose shape is plain rows. */
-export function auto(v: J, depth = 0): Block[] {
-  if (Array.isArray(v)) {
-    const rows = v.filter((x) => x && typeof x === 'object');
-    if (!rows.length) return [text('Nothing here yet.', true)];
-    return [list('Nothing here yet.', rows.slice(0, 200).map((r, i): Item => {
-      const t = r.title ?? r.name ?? r.label ?? r.number ?? r.listing ?? r.owner ?? r.id ?? `#${i + 1}`;
-      return { key: nv(r.id ?? i), title: nv(t), sub: flat(r).filter(([k]) => !/^(id|title|name|label)$/i.test(k)).slice(0, 6).map(([k, x]) => `${k}: ${x}`).join(', '), badges: r.status ? [badge(words(nv(r.status)), statusTone(nv(r.status)))] : undefined, go: typeof r.url === 'string' && r.url.startsWith('/staff') ? r.url : undefined };
-    }))];
-  }
-  if (v && typeof v === 'object') {
-    const out: Block[] = [kv(flat(v) as Array<[string, string]>)];
-    if (depth < 2) for (const [k, x] of Object.entries(v)) if (x && typeof x === 'object') out.push(card(words(k), ...auto(x, depth + 1)));
-    return out;
-  }
-  return [text(nv(v))];
+/** A report table on a phone: each row is a line with its name, its other words under it, and its amounts on the right. */
+export function rowsOf(t: { head: string[]; rows: string[][] }): Item[] {
+  const amount = (x: string) => /^(-?\$|\$-)[\d,.]+$/.test(x); const sides = t.head.includes('Debit');
+  return t.rows.map((r, i) => {
+    const wordsAt = r.map((x, j) => [t.head[j] ?? '', x] as const).filter(([, x]) => x && !amount(x)), money = r.map((x, j) => [t.head[j] ?? '', x] as const).filter(([, x]) => amount(x));
+    const name = wordsAt.find(([, x]) => /[A-Za-z]{2}/.test(x)) ?? wordsAt[0] ?? ['', 'Total'];
+    return { key: String(i), title: name[1], sub: wordsAt.filter((x) => x !== name).map(([h, x]) => (h ? `${h} ${x}` : x)).join(', ') || undefined, meta: money.map(([h, x]) => (sides || money.length > 1 ? `${h} ${x.replace('$-', '-$')}` : x.replace('$-', '-$'))).join('\n') || (sides ? '$0.00' : undefined) };
+  });
 }
 
 const STATUS_FILTERS = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed', 'declined', 'cancelled'];
@@ -59,7 +53,26 @@ const NEXT: Record<string, Array<[string, string]>> = { requested: [['confirmed'
 
 const stayRows = (rows: J[], empty: string, owed = false): Block => list(empty, rows.map((r) => ({ key: r.id, title: `${r.number}, ${r.listing}`, sub: `${r.customer ?? ''} ${r.check_in} to ${r.check_out}`.trim(), meta: owed ? `Owed ${money(Math.max(r.total_cents - r.paid_cents, 0))}` : `${r.guests} guests`, go: `/staff/requests/${r.id}` })));
 
+const ASK: Record<string, string> = { asked: 'Waiting for you', approved: 'Waiting for the guest', accepted: 'On the stay', declined: 'Declined', withdrawn: 'Taken back by the guest', undone: 'Taken back, not paid' };
+/** What the guest asked to change (site: StayAsks): approve with a price, decline with a reason, or take an unpaid change back. */
+export function askCards(v: J): Block[] {
+  if (!v) return [];
+  return [...(v.balance_cents > 0 ? [text(`${money(v.balance_cents)} is open on this stay. The guest gets reminders; you get a To do after them.`)] : []), ...(v.asks as J[]).map((a) => {
+    const by = [f('amount', a.kind === 'extend' ? 'Take off the nights ($, optional)' : 'Price ($, taxes in; empty: free)', 'number', { min: 0 }), f('note', 'Message to the guest (optional)', 'long', { max: 500 })];
+    return card(askWords(a), kv([['Now', ASK[a.status] ?? a.status], ['Asked', when(a.asked_at)], ['Guest', a.note], ['We said', a.staff_note], ...((a.lines ?? []) as J[]).map((l): [string, string] => [l.label, signed(l.amount_cents)]), ['Total', a.lines ? money(a.amount_cents) : '']]),
+      a.free === false ? text('Some of these nights were taken since the guest asked.') : null,
+      a.status === 'asked' ? acts(A('stay_ask', 'Approve', { ask_id: a.id, action: 'approve' }, { fields: by }), A('stay_ask', 'Decline', { ask_id: a.id, action: 'decline' }, { tone: 'quiet', fields: [f('note', 'Message to the guest', 'long', { required: true, max: 500 })] })) : null,
+      a.can_undo ? acts(A('stay_ask', 'Not paid: take the change back', { ask_id: a.id, action: 'undo' }, { tone: 'quiet', confirm: 'Take this change off the stay?' })) : null);
+  })];
+}
+const GUIDE: Array<[string, string]> = [['parking', 'Parking'], ['heating', 'Heating and cooling'], ['garbage', 'Garbage day'], ['appliances', 'Appliances'], ['shutoffs', 'Emergency shut-offs'], ['nearby', 'Nearby']];
+
 export const PAGE: Record<string, Page> = {
+  '/staff/house/[id]': {
+    reads: (c) => [{ key: 'g', name: 'house_guide', p: { listing_id: c.id } }],
+    build: (c, d) => doc(`/staff/house/${c.id}`, 'House guide', { lead: `${d.g.listing}. The guest sees it only while their check-in details are open.` },
+      card('What guests need to know', form([f('wifi_name', 'Wifi name', 'text', { max: 100, value: nv(d.g.guide?.wifi_name) }), f('wifi_password', 'Wifi password', 'text', { max: 100, value: nv(d.g.guide?.wifi_password) }), ...GUIDE.map(([k, label]) => f(k, label, 'long', { max: 2000, value: nv(d.g.guide?.[k]) }))], A('house_guide', 'Save the house guide', { listing_id: nv(c.id) }))))
+  },
   '/staff': {
     reads: () => [{ key: 't', name: 'today', soft: null }],
     build: (_c, d) => {
@@ -70,6 +83,21 @@ export const PAGE: Record<string, Page> = {
           acts: [A('todo_snooze', 'Snooze a day', { id: x.id }, { tone: 'quiet' }), A('todo_close', 'Done', { id: x.id })] })))),
         card('Alerts', list('No unread alerts.', (t.alerts as J[]).map((a) => ({ key: a.id, title: a.title, sub: a.body ?? undefined, badges: [badge(a.tier === 'urgent' ? 'Urgent' : 'Alert', a.tier === 'urgent' ? 'warn' : 'plain')], go: a.url }))),
           t.alerts.length ? acts(A('alerts_read', 'Mark all read', {}, { tone: 'quiet' })) : null));
+    }
+  },
+  '/staff/search': {
+    reads: (c) => ((c.q.q ?? '').trim().length >= 2 ? [{ key: 's', name: 'search', p: { q: c.q.q!.trim().slice(0, 80) } }] : []),
+    build: (c, d) => {
+      const x = d.s as J | undefined; const say = (...v: unknown[]) => v.filter(Boolean).join(', ');
+      const part = (title: string, rows: Item[]) => (rows.length ? card(`${title} (${rows.length === 20 ? 'first 20' : rows.length})`, list('', rows)) : null);
+      return doc('/staff/search', 'Search', { lead: 'Stays, guests, places, owners and leads: by name, stay number, email, a whole phone number or its last 4 digits.' },
+        form([f('q', 'Search', 'text', { required: true, min: 2, max: 80, value: c.q.q ?? '', hint: 'Name, BK-10001, email or phone' })], { do: 'go:/staff/search', label: 'Search' }),
+        ...(x ? [part('Stays', x.stays.map((r: J) => ({ key: r.id, title: r.number, sub: say(r.guest, r.place, `${r.check_in} to ${r.check_out}`), badges: [badge(words(r.status), statusTone(r.status))], go: `/staff/requests/${r.id}` }))),
+          part('Guests', x.guests.map((r: J) => ({ key: r.id, title: r.name ?? 'Guest', sub: say(`${r.stays} ${r.stays === 1 ? 'stay' : 'stays'}`, `latest check-in ${r.last_in}`, r.phone), go: `/staff/requests/${r.stay_id}` }))),
+          part('Places', x.places.map((r: J) => ({ key: r.id, title: r.title, sub: nv(r.area), badges: [badge(words(r.status))], go: String(r.url).startsWith('/staff') ? r.url : undefined }))),
+          part('Owners', x.owners.map((r: J) => ({ key: r.id, title: r.name ?? r.company ?? 'Owner', sub: say(r.company, `${r.places} ${r.places === 1 ? 'property' : 'properties'}`, r.phone), badges: [badge(words(r.status))], go: `/staff/owners/${r.id}` }))),
+          part('Leads', x.leads.map((r: J) => ({ key: r.id, title: r.name ?? 'Caller', sub: say(words(r.source), String(r.created_at).slice(0, 10), r.phone), badges: [badge(words(r.status), statusTone(r.status))], go: `/staff/leads/${r.id}` }))),
+          [x.stays, x.guests, x.places, x.owners, x.leads].every((l: J[]) => !l.length) ? text(`Nothing matches "${x.q}". Try part of the name, the stay number or the last 4 digits of the phone.`, true) : null] : []));
     }
   },
   '/staff/now': {
@@ -93,7 +121,7 @@ export const PAGE: Record<string, Page> = {
         f('guests', 'Guests', 'number', { required: true, value: '1', min: 1 }), f('name', 'Guest name', 'text', { required: true, max: 120 }), f('email', 'Email', 'email', { required: true }), f('phone', 'Phone', 'phone'), f('message', 'Note from the call', 'long', { max: 4000 })], A('booking_create', 'Make the request', {}))))
   },
   '/staff/requests/[id]': {
-    reads: (c) => [{ key: 'r', name: 'stay', p: { id: c.id } }, { key: 'ch', name: 'charges', p: { id: c.id }, soft: null }, ...(['admin', 'operations', 'guest_support'].includes(c.role) ? [{ key: 'l', name: 'listings', soft: [] }] : [])],
+    reads: (c) => [{ key: 'r', name: 'stay', p: { id: c.id } }, { key: 'ch', name: 'charges', p: { id: c.id }, soft: null }, ...(['admin', 'operations', 'guest_support'].includes(c.role) ? [{ key: 'l', name: 'listings', soft: [] }, { key: 'as', name: 'stay_asks', p: { id: c.id }, soft: null }] : [])],
     build: (c, d) => {
       const r = d.r; const fi = c.role === 'finance' || c.role === 'admin'; const id = r.id;
       const movable = ['offered', 'accepted', 'confirmed'].includes(r.status) && r.source !== 'owner' && ['admin', 'operations', 'guest_support'].includes(r.role);
@@ -107,6 +135,7 @@ export const PAGE: Record<string, Page> = {
         card('The request', kv([['Place', r.listing.title], ['Check-in', r.check_in], ['Check-out', r.check_out], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents, true)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'],
           ['Second contact', r.secondary_contact ? `${r.secondary_contact.name}${r.secondary_contact.phone ? `, ${r.secondary_contact.phone}` : ''}` : ''], ['Purpose', r.purpose], ['Message', r.message]]), link('Open the calendar for this place', `/staff/calendar?listing=${r.listing.id}`)),
         card('The guest', kv([['Name', r.customer.name], ['Email', r.customer.email], ['Phone', r.customer.phone]]), r.lead_id ? link('Open the lead', `/staff/leads/${r.lead_id}`) : null),
+        ...askCards(d.as), d.as ? link('House guide for this place', `/staff/house/${r.listing.id}`) : null,
         ['requested', 'needs_info', 'offered'].includes(r.status) ? card(r.status === 'offered' ? 'Send a new offer (replaces the open one)' : 'Send the offer',
           r.quote ? kv([...r.quote.lines.map((l: J): [string, string] => [l.label, signed(l.amount_cents)]), ['Total today', money(r.quote.total_cents)], ['Damage deposit hold', money(r.quote.deposit_cents)]]) : null,
           form([f('discount', 'Discount (dollars)', 'number', { min: 0 }), f('discount_label', 'Discount reason', 'text', { max: 60 }), f('code', 'Prize or rewards code', 'text', { hint: 'BOOOK-XXXXXX or RW-XXXXXX' }), f('hours', 'Open for (hours)', 'number', { min: 1, max: 720, hint: '48' }), f('message', 'Message to the guest (optional)', 'long', { max: 4000 })], A('offer_send', 'Send the offer', { id })),
@@ -123,7 +152,7 @@ export const PAGE: Record<string, Page> = {
           fi ? form([f('amount', `Amount (up to ${money(r.paid_cents)}${r.status === 'cancelled' ? `; the cancellation rule gives ${money(r.cancel.refund_cents)}` : ''})`, 'number', { required: true, min: 0.01 }), f('note', 'Reason for the guest', 'text', { max: 500 })], A('refund', 'Send refund', { id }, { money: true, tone: 'quiet', confirm: 'Send this refund to the guest?' }), 'Refund') : null,
           fi ? text('Above the Finance limit a refund waits on Approvals for an Admin other than you.', true) : null) : null,
         r.status === 'confirmed' || r.status === 'checked_in' ? card(r.status === 'confirmed' ? 'Arrival' : 'Departure', acts(A(r.status === 'confirmed' ? 'check_in' : 'check_out', r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out', { id }))) : null,
-        ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) ? card('Cancel', r.paid_cents > 0 ? text(`Check-in is ${r.cancel.days_before} days away: the cancellation rule refunds ${r.cancel.refund_pct}%, ${money(r.cancel.refund_cents)} of ${money(r.cancel.paid_cents)}. Finance sends the refund after you cancel.`) : null,
+        ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) ? card('Cancel', r.paid_cents > 0 ? text(`${untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds ${r.cancel.refund_pct}%, ${money(r.cancel.refund_cents)} of ${money(r.cancel.paid_cents)}. Finance sends the refund after you cancel.`) : null,
           form([f('reason', 'Reason (the guest reads it)', 'text', { required: true, max: 500 }), f('by_us', 'We are cancelling (refund everything)', 'switch')], A('stay_cancel', 'Cancel the stay', { id }, { tone: 'quiet', confirm: 'Cancel this stay?' }))) : null,
         movable ? card('Move to another place', text('Same dates and price; the guest and both owners are told. Use it when a place goes offline or has a problem.'),
           form([f('listing_id', 'Move to', 'select', { required: true, options: opts(...places.map((l): [string, string] => [l.id, `${l.title}${l.city ? `, ${l.city}` : ''}`])) }), f('reason', 'Why (the guest reads it)', 'text', { required: true, min: 5, max: 500 })], A('stay_move', 'Move the stay', { id }, { tone: 'quiet', confirm: 'Move this stay?' }))) : null,
@@ -167,7 +196,7 @@ function charges(c: Ctx, ch: J, r: J, id: string): Block | null {
     ch.charges.length === 0 ? text('No charges on this stay.', true) : list('', ch.charges.map((x: J) => ({ key: x.id, title: `${x.number} ${x.kind_label}: ${x.reason}`,
       sub: [x.amount_cents ? money(x.amount_cents) : 'amount to set', x.status === 'proposed' ? (x.answered_at ? `The guest answered ${when(x.answered_at)}: ${x.guest_agrees ? 'they agree' : 'they do not agree'}.` : `The guest can answer until ${when(x.answer_by)}.`) : `Decided ${when(x.decided_at)}`, x.guest_answer, x.missing?.length ? `Missing: ${x.missing.join(', ')}` : `Evidence ${x.evidence.length}`].filter(Boolean).join('. '),
       badges: [badge(x.status === 'captured' ? 'charged' : words(x.status), x.status === 'proposed' ? 'gold' : x.status === 'captured' ? 'dark' : 'plain')],
-      acts: x.status === 'proposed' ? [A('charge_evidence', 'Add a note', { charge_id: x.id }, { tone: 'quiet', fields: [f('label', 'Or a note', 'text', { required: true, min: 10, max: 200 })] }),
+      acts: x.status === 'proposed' && c.role !== 'sales' ? [A('charge_evidence', 'Add a note', { charge_id: x.id }, { tone: 'quiet', fields: [f('label', 'Or a note', 'text', { required: true, min: 10, max: 200 })] }),
         ...(fi ? [A('charge_decide', 'Take the charge', { charge_id: x.id, decision: 'capture' }, { money: true, confirm: `Take this charge${held ? ` (the hold of ${money(held)} pays first, the rest becomes a claim)` : ' (no open hold: all of it becomes a claim)'}?`, fields: [f('amount', 'Amount', 'number', { required: true, min: 0.01, value: x.amount_cents ? (x.amount_cents / 100).toFixed(2) : '' })] }),
           A('charge_decide', 'Drop it', { charge_id: x.id, decision: 'waive' }, { tone: 'quiet', fields: [f('note', 'Note', 'text', { max: 500 })] })] : [])] : undefined }))),
     open && c.role !== 'sales' ? form([f('kind', 'For', 'select', { options: opts(...ch.types.map((t: J): [string, string] => [t.code, `${t.label}${t.cents ? `, ${money(t.cents)}` : ''}`])) }), f('units', 'Hours or extra guest nights', 'number', { min: 1, max: 500 }), f('amount', 'Amount (empty: the standard one)', 'number', { min: 0.01 }), f('reason', 'Reason (the guest reads it)', 'text', { required: true, min: 3, max: 500 })], A('charge_add', 'Propose a charge', { id }, { tone: 'quiet' })) : null,

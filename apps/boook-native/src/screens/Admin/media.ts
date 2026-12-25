@@ -1,4 +1,5 @@
 import { Linking } from 'react-native';
+import { openOutside } from '../../links';
 
 // Native pieces of two Admin flows. The native modules load on demand so a build without them says so in words.
 export type PickedPdf = { uri: string; name: string; type: 'application/pdf'; size: number | null };
@@ -41,5 +42,5 @@ export async function connectGoogle(url: string, deepLink: string): Promise<'ok'
 }
 /** Opens a short signed link (an investor PDF or deck) in the phone's own viewer. */
 export async function openSigned(url: string): Promise<boolean> {
-  try { await Linking.openURL(url); return true; } catch { return false; }
+  return openOutside(url);
 }

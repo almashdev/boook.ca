@@ -1,21 +1,19 @@
-import { screenFor } from './flows-paths';
-import { flowParams } from './router-params';
-import { resolveLink } from './content-links';
-import { Linking } from 'react-native';
+import { openOutside } from '../links';
+import { routeFor } from './routes';
 
-// The one in-app link router (REQ-094): an own path opens the matching native screen (flows, account, staff) or a
-// native content Page. Pure helpers are exported for tests; the website is never opened in place of a screen.
-type Nav = { navigate: (name: string, params?: object) => void };
+// The one in-app link router (REQ-094). A link to something that is one of the person's tabs switches to that tab; anything
+// else goes on top, so Back returns to where the link was.
+export type Nav = { navigate: (name: string, params?: object) => void; push?: (name: string, params?: object) => void; popTo?: (name: string, params?: object) => void };
+let tabs = new Set<string>();
+/** The tabs on the bar now (nav/tabs.tsx sets them). */
+export const setTabsNow = (ids: string[]) => { tabs = new Set(ids); };
 
-export function goto(nav: Nav, href: string): void {
-  const t = resolveLink(href);
+export function goto(nav: Nav, href: string, how: 'open' | 'return' = 'open'): void {
+  const t = routeFor(href);
   if (!t) return;
-  if (t.screen === 'External') { Linking.openURL(t.url).catch(() => {}); return; }
-  const path = t.screen === 'Page' ? t.path : t.screen === 'Place' ? `/book/${t.slug}` : null;
-  const flow = path ? screenFor(path) : null;
-  if (flow) return nav.navigate(flow, flowParams(flow, href.startsWith('/') || /^https?:/.test(href) ? href : `/${href}`));
-  if (t.screen === 'Tab') return nav.navigate('Tabs', { screen: t.tab === 'Places' ? 'Places' : 'Stays' });
-  if (t.screen === 'Stay') return nav.navigate('Stay', { number: t.number });
-  if (t.screen === 'Page') return nav.navigate('Page', { path: t.path });
-  nav.navigate('Tabs', { screen: 'Home' });
+  if ('external' in t) { openOutside(t.external); return; }
+  if (t.tab && tabs.has(t.tab)) return nav.navigate('Tabs', { screen: t.tab });
+  // after paying, the offer or the stay already open is shown again with its new state, not a second copy of it
+  if (how === 'return' && nav.popTo) return nav.popTo(t.name, t.params);
+  (nav.push ?? nav.navigate)(t.name, t.params);
 }

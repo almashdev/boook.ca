@@ -13,9 +13,11 @@ export async function AccountNotices({ back }: { back: string }) {
   const g = await currentGuest();
   if (!g) return null;
   const [terms, checks] = await Promise.all([rpc<Terms>('account_terms_pending', { p_session: g.session }).catch(() => null), rpc<Check[]>('account_data_checks', { p_session: g.session }).catch(() => [])]);
-  const sorted = [...(checks ?? [])].sort((a, b) => (a.level === b.level ? 0 : a.level === 'block' ? -1 : 1));
+  // the owner account has its own one To do list (owner home); a stay's own page already leads with its photo ID
+  const mine = (checks ?? []).filter((c) => !back.startsWith('/owner') && !['agreement', 'payout_account', 'address_region'].includes(c.code) && !(c.url && back.startsWith(c.url)));
+  const sorted = mine.sort((a, b) => (a.level === b.level ? 0 : a.level === 'block' ? -1 : 1));
   if (!terms && !sorted.length) return null;
-  return (<div className="bg-[#F5F3F0] pt-24"><div className="container mx-auto px-4 max-w-3xl">
+  return (<div className={sorted.length ? 'relative -mb-16 bg-[#F5F3F0] pt-24' : undefined}><div className="container mx-auto px-4 max-w-3xl">
     {terms && <div className="fixed inset-0 z-50 bg-[rgb(0_0_0/0.5)] flex items-end sm:items-center justify-center p-4 overscroll-contain" data-testid="terms-popup">
       <section role="dialog" aria-modal="true" aria-labelledby="terms-h" className="bg-white max-w-lg w-full p-6 shadow-xl">
         <h2 id="terms-h" className="text-xl font-bold mb-2">We&apos;ve updated our terms</h2>
@@ -23,7 +25,7 @@ export async function AccountNotices({ back }: { back: string }) {
         <p className="text-sm mt-2"><a href={terms.url} target="_blank" rel="noopener" className="underline">Read the full terms</a></p>
         <form action={termsAck} className="mt-4"><input type="hidden" name="id" value={terms.id} /><input type="hidden" name="back" value={back} /><p className="text-sm mb-3">By tapping the button you accept the updated {terms.title}.</p><button className={gold} autoFocus>Accept new terms</button></form>
       </section></div>}
-    {sorted.length > 0 && <section aria-label="Things to check on your account" className="mb-6 grid gap-2" data-testid="data-checks">{sorted.map((c) => (
+    {sorted.length > 0 && <section aria-label="Things to check on your account" className="grid gap-2" data-testid="data-checks">{sorted.map((c) => (
       <div key={c.code} className={`bg-white border-l-4 ${c.level === 'block' ? 'border-red-600' : 'border-[#C9A84C]'} p-4 text-sm`}>
         <p className="font-semibold">{c.level === 'block' ? 'Needed: ' : ''}{c.title}</p><p className="text-gray-700">{c.body}</p>
         {c.fix ? <form action={accountFix} className="mt-2 flex flex-wrap gap-2 items-end"><input type="hidden" name="fix" value={c.fix} /><input type="hidden" name="back" value={back} />

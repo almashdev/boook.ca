@@ -1,9 +1,9 @@
 -- crawl watch (migration 0068, kit sql/crawl-watch.sql.tmpl): the agent's minutes are stored, bad input is skipped, problems open an
 -- incident with the right fix, and Admin > Self-healing reads the crawlers. The kit's own test (20_crawl_watch.sql) covers the Admin read.
 select test.suite('crawl watch');
-select to_char(date_trunc('minute', now()) - interval '1 minute', 'YYYY-MM-DD"T"HH24:MI:00"Z"') as m1 \gset
-select to_char(date_trunc('minute', now()) - interval '2 minutes', 'YYYY-MM-DD"T"HH24:MI:00"Z"') as m2 \gset
-select to_char(date_trunc('minute', now()) - interval '3 minutes', 'YYYY-MM-DD"T"HH24:MI:00"Z"') as m3 \gset
+select to_char(date_trunc('minute', now() at time zone 'utc') - interval '1 minute', 'YYYY-MM-DD"T"HH24:MI:00"Z"') as m1 \gset
+select to_char(date_trunc('minute', now() at time zone 'utc') - interval '2 minutes', 'YYYY-MM-DD"T"HH24:MI:00"Z"') as m2 \gset
+select to_char(date_trunc('minute', now() at time zone 'utc') - interval '3 minutes', 'YYYY-MM-DD"T"HH24:MI:00"Z"') as m3 \gset
 select test.eq('a clean minute is stored with no problem', app.heal_agent_crawl(format('[{"m":"%s","e":"google","hits":40,"e5xx":0,"down":0,"app":0,"slow":0,"ms_sum":2000,"ms_max":120,"paths":[]}]', :'m1')::jsonb), '{"stored": 1, "problems": []}'::jsonb);
 select test.eq('a bad minute, a bad engine and a bad count are skipped, never the batch',
   app.heal_agent_crawl(format('[{"m":"2026-13-45T25:00:00Z","e":"google","hits":1},{"m":"%s","e":"yahoo","hits":1},{"m":"%s","e":"bing","hits":"x"},{"m":"%s","e":"bing","hits":3,"e5xx":0,"ms_sum":30,"ms_max":20}]', :'m1', :'m1', :'m1')::jsonb) -> 'stored', '1'::jsonb);

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { Text, View } from 'react-native';
-import { Button, P } from '../../ui';
+import { View } from 'react-native';
+import { Button, P, Strong } from '../../ui';
 import { account } from './store';
 import { shareText } from './media';
 import { Page, Section, State, useLoad } from './common';
@@ -24,7 +24,7 @@ export function OwnerPropertySign({ id }: { id: string }) {
     <Page title="Add more to your stay" lead="Scan with your phone camera.">
       <State l={l}>{(d) => <>
         {!d.live ? <P>This property is not live yet. The code works once it is.</P> : null}
-        <Section><Qr rows={d.rows} /><View style={{ gap: 8 }}>{SERVICES.map((s) => <Text key={s} style={{ fontWeight: '600' }}>{s}</Text>)}</View><P quiet>{`${d.title}, with BOOOK`}</P></Section>
+        <Section><Qr rows={d.rows} /><View style={{ gap: 8 }}>{SERVICES.map((s) => <Strong key={s}>{s}</Strong>)}</View><P quiet>{`${d.title}, with BOOOK`}</P></Section>
         <Button kind="quiet" title="Send the address to print" onPress={() => shareText(d.title, d.address)} />
       </>}</State>
     </Page>
