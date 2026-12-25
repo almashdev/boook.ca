@@ -68,6 +68,8 @@ async function main() {
     if (u.pathname === '/api/careers/roles' && u.searchParams.get('business') === 'boook') res.end(JSON.stringify({ updated_at: new Date().toISOString(), roles: [
       { id: 'guest-support-1', title: 'Guest Support Agent', business: 'boook', type: 'Full time', location: 'Remote', summary: 'Answer guests before and during their stay.', apply_url: `http://localhost:${FEED_PORT}/careers/apply?role=guest-support-1` },
       { id: 'evil-1', title: 'Bad Link Role', business: 'boook', type: null, location: null, summary: '', apply_url: 'https://evil.example.test/apply' }] }));
+    // read on minute 0 and 30 only: without it the tick check failed when a run got there at that minute
+    else if (u.pathname === '/api/public/supply') res.end(JSON.stringify({ v: 1, items: [], next: null }));
     else if (u.pathname === '/api/line') res.end(JSON.stringify({ phone_e164: feedState.line }));
     else if (u.pathname === '/api/public/fleet') res.end(JSON.stringify({ v: 1, cars: feedState.fleet.map(([name, daily_cad]) => ({ id: name.toLowerCase().replace(/ /g, '-'), name, make: 'Sample', model: name, year: 2022, class: 'standard', seats: 5, transmission: 'Automatic', fuel: 'Gas', area: 'Toronto',
       daily_cad, weekly_cad: null, monthly_cad: null, km_per_day: 200, photo: null, photo_alt: null, url: 'https://carmacars.ca/cars/sample', book_url: 'https://carmacars.ca/cars/sample' })) }));
