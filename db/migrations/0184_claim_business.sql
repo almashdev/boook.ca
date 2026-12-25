@@ -657,7 +657,8 @@ begin
 end $$;
 create function app.d_supply_claim_do(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 begin
-  perform app.need_role(variadic case when p ->> 'do' = 'undo' then array['admin'] else array['admin', 'sales', 'operations'] end);
+  perform app.need_role('admin', 'sales', 'operations');
+  if p ->> 'do' = 'undo' then perform app.need_role('admin'); end if;
   return app.biz_claim_do(p, nullif(current_setting('app.staff_id', true), '')::uuid);
 end $$;
 create function app.s_supply_claim_doc(p_id uuid) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
