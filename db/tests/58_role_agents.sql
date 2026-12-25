@@ -389,6 +389,35 @@ select test.lives('the crew opens Check-ins', format($$select app.door(%L, 'aal2
 select test.lives('and My pay', format($$select app.door(%L, 'aal2', 'staff_read', 'my_pay', '{}')$$, pg_temp.i('crew')));
 select test.throws('and still not the money', format($$select app.door(%L, 'aal2', 'staff_read', 'money', '{}')$$, pg_temp.i('crew')), 'does not allow');
 
+-- a live chat nobody has waits 2 minutes, one a person has waits 10, and a person can step in at any time
+insert into ids (k) values ('chat_soon');
+insert into app.chat_thread (id, visitor_key, name, page, status) values (pg_temp.i('chat_soon'), md5('soon') || md5('soon2'), 'Sue', '/book', 'waiting');
+insert into app.chat_message (thread_id, author, body, created_at) values (pg_temp.i('chat_soon'), 'guest', 'Are you open on Sunday?', now() - interval '1 minute');
+select test.eq('a chat of one minute is still for a person', pg_temp.refs('chat:' || pg_temp.i('chat_soon') || '@%'), null);
+update app.chat_message set created_at = now() - interval '3 minutes' where thread_id = pg_temp.i('chat_soon');
+select test.eq('after two minutes the agent gets it', pg_temp.refs('chat:' || pg_temp.i('chat_soon') || '@%'), 'sales:inbox');
+create temp table so as select pg_temp.item('sales', 'inbox', 'chat:' || pg_temp.i('chat_soon'), 'Conversation ' || pg_temp.i('chat_soon')) as x;
+select pg_temp.does(x, 'read_chat', pg_temp.id('chat_soon')) from so;
+update app.chat_thread set staff_seen_at = now() where id = pg_temp.i('chat_soon');
+select test.ok('a person who opened it has it', pg_temp.refs('chat:' || pg_temp.i('chat_soon') || '@%') is null and pg_temp.does(x, 'chat_reply', pg_temp.id('chat_soon') || '{"body": "Yes, write to us any day."}') like 'A person is answering%') from so;
+update app.chat_thread set staff_seen_at = null where id = pg_temp.i('chat_soon');
+update app.chat_thread set assignee = pg_temp.i('boss') where id = pg_temp.i('chat_soon');
+select test.eq('a chat a person has is not the agent''s after three minutes', pg_temp.refs('chat:' || pg_temp.i('chat_soon') || '@%'), null);
+select test.ok('nor may an agent answer in it', pg_temp.does(x, 'chat_reply', pg_temp.id('chat_soon') || '{"body": "Yes, write to us any day."}') like 'A person is answering%') from so;
+update app.chat_message set created_at = now() - interval '11 minutes' where thread_id = pg_temp.i('chat_soon');
+select test.eq('after ten minutes the agent helps the visitor', pg_temp.refs('chat:' || pg_temp.i('chat_soon') || '@%'), 'sales:inbox');
+update app.chat_message set created_at = now() - interval '3 minutes' where thread_id = pg_temp.i('chat_soon');
+update app.chat_thread set assignee = null, status = 'open' where id = pg_temp.i('chat_soon');
+insert into app.chat_message (thread_id, author, staff_id, body) values (pg_temp.i('chat_soon'), 'staff', pg_temp.i('boss'), 'Yes, we are.');
+select test.ok('a person who answered meanwhile has it', pg_temp.does(x, 'chat_reply', pg_temp.id('chat_soon') || '{"body": "Yes, write to us any day."}') like 'A person is answering%') from so;
+delete from app.chat_message where thread_id = pg_temp.i('chat_soon') and author = 'staff';
+update app.chat_thread set status = 'waiting' where id = pg_temp.i('chat_soon');
+select test.eq('a chat nobody has is answered', pg_temp.does(x, 'chat_reply', pg_temp.id('chat_soon') || '{"body": "Yes, write to us any day."}'), 'done') from so;
+select test.eq('and waits no more', pg_temp.refs('chat:' || pg_temp.i('chat_soon') || '@%'), null);
+update app.agent_setting set swept_at = now() - interval '51 seconds';
+select test.ok('the list is made again after a minute', not (app._agent_sweep() ? 'why'));
+select test.eq('and not sooner', app._agent_sweep() ->> 'why', 'just ran');
+
 -- leave the other tests as they were: agents off, no queue, no seeded people or places
 delete from app.agent_item;
 update app.staff set active = false where app.is_agent(id);
