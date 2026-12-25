@@ -23,3 +23,9 @@ reset role;
 select test.eq('the check after the fix: healed by the playbook', (select status || ' ' || healed_by from app.heal_incident where fingerprint = 'queue:outbox_failed' and first_seen = :'heal_now'), 'healed playbook');
 select test.eq('the attempt is verified', (select verified from app.heal_attempt a join app.heal_incident i on i.id = a.incident_id where i.fingerprint = 'queue:outbox_failed' and a.started_at = :'heal_now'), true);
 select test.eq('no person was asked: no escalation', (select escalated_at from app.heal_incident where fingerprint = 'queue:outbox_failed' and first_seen = :'heal_now'), null::timestamptz);
+
+-- REQ-116 (0181): clearing old limits works, and a limit that still counts stays.
+insert into app.rate_limit_hits (key, window_start, window_length, hits) values
+  ('heal-probe-old', now() - interval '2 hours', interval '1 hour', 9), ('heal-probe-live', now() - interval '2 hours', interval '1 day', 9);
+select test.ok('clearing old limits runs', (select app.heal_run_action('purge_expired', '{}', i, now()) ->> 'rate_limit_hits' from app.heal_incident i where fingerprint = 'queue:outbox_failed' order by first_seen desc limit 1)::int >= 1);
+select test.eq('only the limit whose time is over is gone', (select string_agg(key, ' ') from app.rate_limit_hits where key like 'heal-probe-%'), 'heal-probe-live');

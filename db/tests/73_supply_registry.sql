@@ -30,12 +30,20 @@ select test.ok('what their website says goes over the registry, and the rest sta
 select test.eq('the paddle place proved itself', pg_temp.st('kayak'), 'listed');
 select pg_temp.told('two', '{"state":"closed"}'); select pg_temp.take('a', pg_temp.reg('two', 'Chalet Deux', '{"website":"https://one.example.test/deux"}'));
 select test.eq('one that its own website calls closed stays hidden', pg_temp.st('two'), 'held');
+-- one page for a lodge that also runs a cruise
+select test.eq('a cruise of a listed stay joins its page', pg_temp.take('a', pg_temp.reg('cruise', 'Chalet Un', '{"kind":"boat","style":"boat_tour","facts":{},"offers":[]}')) ->> 'joined', '1');
+select test.ok('and the page is under both', (select count(*) = 1 and bool_and(kinds = '{stay,boat}') from app.supply_business where app.supply_slug(name) = 'chalet-un') and (select count(*) from app.supply_item i join app.supply_business b on b.id = i.business_id where b.registry_id = 'qc-one') = 2);
+select test.eq('another registration in the same read stays one page', pg_temp.take('a', pg_temp.reg('cruise', 'Chalet Un', '{"kind":"boat","style":"boat_tour","facts":{},"offers":[]}')) ->> 'skipped', '1');
 -- the next week
-select pg_temp.take('b', pg_temp.reg('one', 'Chalet Un Rénové', '{"website":"https://nouveau.example.test/"}'), pg_temp.reg('kayak', 'Kayak Registre', '{"kind":"boat","style":"paddle_rental","listed":false,"ask":true,"facts":{},"offers":[]}'));
+select pg_temp.take('b', pg_temp.reg('one', 'Chalet Un Rénové', '{"website":"https://nouveau.example.test/"}'), pg_temp.reg('renewed', 'Chalet Trois'), pg_temp.reg('kayak', 'Kayak Registre', '{"kind":"boat","style":"paddle_rental","listed":false,"ask":true,"facts":{},"offers":[]}'));
 select test.ok('a new web address is read from the start', (select name = 'Chalet Un Rénové' and site_checked_at is null and facts = '{"max_people":8,"year_round":true}' and offers = '{pets}' from app.supply_business where registry_id = 'qc-one'));
 select test.eq('a proof by its own website lasts', pg_temp.st('kayak'), 'listed');
+select test.eq('a renewed registration keeps its page', (select jsonb_build_array(pg_temp.take('b', pg_temp.reg('renewed', 'Chalet Trois')) ->> 'same', pg_temp.take('c', pg_temp.reg('renewed2', 'Chalet Trois')) ->> 'joined', (select count(*) from app.supply_business where name = 'Chalet Trois'))), '["1","1",1]'::jsonb);
+update app.supply_business set registry_seen = 'b' where registry_id = 'qc-renewed2';
 select test.eq('one that left the registry is hidden, not deleted', app.supply_registry_done('b'), 1);
-select test.ok('one from the map keeps its page and loses only the registry', (select registry_id is null and registry = '{}' from app.supply_business where source_id = 'regmap'));
+select test.ok('one from the map keeps its page and loses only the registry', (select registry_id is null and registry = '{}' and facts = '{}' and offers = '{}' and status = 'held' from app.supply_business where source_id = 'regmap'));
 select test.eq('the next read does not count it again', app.supply_registry_done('b'), 0);
 select test.eq('no email address of the registry is kept', (select count(*)::integer from app.supply_business where source = 'registry' and contact_email is not null), 0);
+insert into app.supply_business (slug, name, source, kinds, region, town_slug, registry_id, registry_seen) select 'many-' || n, 'Many ' || n, 'registry', '{stay}', 'QC', 'saint-registre', 'qc-many-' || n, 'b' from generate_series(1, 60) n;
+select test.throws('a read that would hide most pages is refused', $$select app.supply_registry_done('d')$$, 'nothing imported');
 delete from app.supply_business where region = 'QC' and town_slug = 'saint-registre';
