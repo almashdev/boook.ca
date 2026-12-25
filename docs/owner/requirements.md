@@ -337,8 +337,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-030 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
 - Status: in progress
-- Proof: src/lib/seo-grid/retired.ts, src/lib/seo-grid/routes.ts (pageFor redirects before notFound, so every grid family: stays, boats, cars, car-models, chauffeur, tickets, host, manage, compare, for, in); kit 0.32.1 removed-pages
-- Test: src/lib/seo-grid/retired.test.ts (a Canadian neighbourhood outside the grid goes to a served place, a foreign town to Canada, served and unknown slugs untouched, no chains)
+- Proof: src/lib/seo-grid/retired.ts, src/lib/seo-grid/routes.ts (pageFor redirects before notFound, so every grid family: stays, boats, cars, car-models, chauffeur, host, compare, for, in), the whole /tickets and /manage trees (goneTree) and the large stay types; kit 0.32.1 removed-pages
+- Test: src/lib/seo-grid/retired.test.ts (a Canadian neighbourhood outside the grid goes to a served place, a foreign town to Canada, served and unknown slugs untouched, removed kinds and sizes, no chains)
 - Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
 - Owner: "Make sure that's done every single time from now on"
 - Rule: a place the 5B cap cut (REQ-028: everything outside Canada, its provinces and the 2,600 grid places) answers a permanent redirect (Next.js sends 308) to the same page on its nearest served place; a place with no served parent goes to Canada; redirected addresses are never in a sitemap (sitemaps list grid places only); no chains. Any later cut ships with its redirect.
@@ -406,6 +406,15 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "The book stuff is just laid out really weirdly. It shows cars as one section, and then it shows vehicles or like boats and jet skis and stays all as one other section, all grouped together. It's just not the right workflow. You should have everything together, all under one section, with filters allowing you to filter out by what you would like to book exactly. Like by category, and then by like location, or by like by like condo or house, like stuff like that, like just, you know, accurate filters. And maybe like by bedroom, or by like just as many relevant filters as you can think of."
 - Rule: cars, boats, jet skis, stays and chauffeurs are one list on the site and in the app, filtered by category, place, type of place, bedrooms, guests, price, dates and what each one offers. A fact nobody gave is never guessed: the filter says how many have not told us.
 - Done when: live on boook.ca/book and in the app code, each filter changes the list, and the counts are the list's own.
+
+### Only cars, boats, jet skis, small stays and chauffeurs, with nothing claimed that is not proven (platform REQ-119)
+- Status: in progress
+- Proof: src/lib/offer.ts (the five things and the large stay types), src/features/site/KindBar.tsx, src/features/site/menu.ts, src/lib/seo-grid/retired.ts, src/lib/seo-grid/twins.ts, src/app/(site)/guides, db/migrations/0156_supply_prices.sql
+- Test: src/lib/offer.test.ts, src/lib/seo-grid/{grid,retired,twins}.test.ts, src/features/site/menu.test.ts, db/tests/65_supply_prices.sql, tests/smoke/run.ts
+- Asked: Dec 24 2026, 21:44Z
+- Owner: "Book.ca can only do boat, jet ski, vehicles, chauffeur, and small stays."
+- Rule: the menus, the home page, the sitemaps, the search pages and the app promote cars, boats, jet skis, small stays and chauffeurs only. Tickets, clubs, events, villas, penthouses, mansions, stays of 5 bedrooms or more, and property or vehicle management as a service are not promoted; their addresses answer one permanent redirect to the nearest live page (REQ-030) and no data is deleted. No claim without proof: no years of experience, no US markets, no "verified" or "hand-picked". One page a query: a page with real listings or businesses wins over a grid page for the same words.
+- Done when: live, and the smoke finds no removed word in the menus, the home page or a sitemap, and each removed address answers one 308.
 
 ### REQ-122 Every listing page is complete (platform REQ-122)
 - Status: in progress

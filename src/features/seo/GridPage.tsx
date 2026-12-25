@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { breadcrumbs, faq } from '@almash/kit/seo';
 import { VizBoard, VizFaq, type VizSection, type VizStat } from '@almash/kit/seo-viz';
 import { JsonLd } from '@/features/seo/JsonLd';
+import { KindBar } from '@/features/site/KindBar';
 import { SITE } from '@/lib/site-seo';
 import { PlaceBoard } from '@/features/seo/PlaceBoard';
 import { BOOOK } from '@/lib/seo-grid/defs';
@@ -43,6 +44,7 @@ export function GridView({ page, children }: { page: Page; children?: React.Reac
         <nav aria-label="Breadcrumb" className="text-sm text-gray-500 mb-6">{page.trail.map(([name, href], i) => <span key={`${name}${i}`}>{i > 0 && ' / '}{href ? <Link href={href} className="hover:text-[#0A0A0A]">{name}</Link> : <span className="text-[#0A0A0A]">{name}</span>}</span>)}</nav>
         <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{page.h1}</h1>
         <p className="text-lg text-gray-700 mb-8 max-w-3xl">{page.lead}</p>
+        <KindBar />
         <p className="mb-10"><Link href={page.cta.href} className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">{page.cta.label}</Link></p>
         {children}
         <PlaceBoard path={page.path} />

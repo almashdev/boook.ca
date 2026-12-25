@@ -13,7 +13,7 @@ export interface Board {
   table?: { head: string[]; rows: string[][] };
 }
 /** The calculator's numbers, read from the site's settings by the server (fee by number of listings and slider defaults). */
-export interface CalculatorData { tiers: Array<{ label: string; pct: number }>; property: Record<string, number>; vehicle: Record<string, number>; /** who keeps the cleaning fee: boook or owner */ cleaning_to?: string }
+export interface CalculatorData { tiers: Array<{ label: string; pct: number }>; property: Record<string, number>; /** who keeps the cleaning fee: boook or owner */ cleaning_to?: string }
 export type BlockBody =
   | { type: 'breadcrumb'; items: Array<{ label: string; href?: string }> }
   | { type: 'hero'; title: string; sub?: string; image?: string; eyebrow?: string }
@@ -45,7 +45,7 @@ const MAX_TEXT = 4000;
 const MAX_NODES = 40_000;
 
 /** Public content sections the app may read (the first path segment). Everything else is refused. */
-export const CONTENT_ROOTS = ['about', 'faq', 'guide', 'guides', 'notes', 'privacy', 'terms', 'cancellation-policy', 'how-it-works', 'services', 'partners', 'owners', 'host', 'for', 'in', 'rentals', 'stays', 'cars', 'cars-for-rent', 'boats', 'find', 'car-models', 'chauffeur', 'tickets', 'compare', 'q', 'link-expired'] as const;
+export const CONTENT_ROOTS = ['about', 'faq', 'guide', 'guides', 'notes', 'privacy', 'terms', 'cancellation-policy', 'how-it-works', 'services', 'partners', 'owners', 'host', 'for', 'in', 'rentals', 'stays', 'cars', 'cars-for-rent', 'boats', 'find', 'car-models', 'chauffeur', 'compare', 'q', 'link-expired'] as const;
 
 /** A safe own-origin path for a request ("/about"), or null. No scheme, host, dot segments, query, or hash. */
 export function cleanPath(raw: unknown): string | null {

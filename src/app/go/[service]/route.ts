@@ -8,6 +8,7 @@ import { recordClick } from '@/server/referrals';
 export const dynamic = 'force-dynamic';
 export async function GET(req: Request, { params }: { params: Promise<{ service: string }> }): Promise<Response> {
   const service = (await params).service; const u = new URL(req.url); const p = u.searchParams.get('p'); const slug = p && isSlug(p) ? p : null;
+  if (service === 'tickets') return NextResponse.redirect(`${origin()}/book`, 308);   // no longer offered (lib/offer.ts); old signs still carry it
   if (!isService(service)) return new NextResponse('Not found', { status: 404 });
   const to = await recordClick(slug, service, req.headers).catch(() => null);
   return NextResponse.redirect(to ?? `${origin()}/contact?topic=${service}`, 307);

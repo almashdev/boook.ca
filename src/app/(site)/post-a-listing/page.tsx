@@ -17,7 +17,7 @@ export default function PostPage() {
   return (
     <ContentPage path="/post-a-listing" title="Post your listing for free" lead="Rent out a stay, a boat, a jet ski, a car or your chauffeur service. You set the price and the calendar." nodes={[faq(QA)]}>
       <JoinForm />
-      <p>Do you already have an account? <Link href="/account/listings/new">Sign in and add a listing</Link>. Do you want us to run your property for you? <Link href="/list-your-property">See property management</Link>.</p>
+      <p>Do you already have an account? <Link href="/account/listings/new">Sign in and add a listing</Link>. Do you own a small stay in Toronto or the GTA and want us to look after it? <Link href="/list-your-property">List it with us</Link>. Before you rent out a boat or a jet ski, read <Link href="/guides/boat-and-jet-ski-licence-ontario">who may drive one in Ontario</Link>.</p>
       {QA.map((q) => <div key={q.question}><h2>{q.question}</h2><p>{q.answer}</p></div>)}
     </ContentPage>
   );

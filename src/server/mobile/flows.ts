@@ -8,8 +8,6 @@ import { amenities } from '@/lib/amenities';
 import { cleanSlugs, similarTo, toCard, type Card } from '@/lib/cards';
 import { dayClock } from '@/lib/clock';
 import { nudgeFor, weekEnd, type QuoteLines } from '@/lib/quote-nudge';
-import { resolveFor } from '@/lib/seo-grid/routes';
-import { HUBS, hubGroups } from '@/lib/seo-grid/hubs';
 import { airwallexFor, airwallexOnly } from '../airwallex';
 import { capture, cleanInput, FormProblem } from '../capture';
 import { openRoles, CENTRAL } from '../careers';
@@ -24,7 +22,7 @@ import { foldEmail } from '@/features/mobile/contract';
 import type { Ctx, Handler } from './kit';
 import { body, fail, json, parseBody, S } from './kit';
 import { attestOn, proofOk, REFUSED } from './attest';
-import { agreementTokenOk, bodyUpTo, dayOk, formOk, gridPath, offerTokenOk, paymentIdOk, payStep, readSign, slugOk, tipBackOk, type PayStep } from './flows/rules';
+import { agreementTokenOk, bodyUpTo, dayOk, formOk, offerTokenOk, paymentIdOk, payStep, readSign, slugOk, tipBackOk, type PayStep } from './flows/rules';
 
 // Native API handlers for the flows slice, keyed 'METHOD /path' like the routes in src/features/mobile/routes/flows.ts.
 // Every rule is the site's: the same database functions and server helpers the pages and actions call. The guest flows
@@ -189,18 +187,6 @@ export const HANDLERS: Record<string, Handler> = {
     return json({ ok: true, data: {} });
   },
   'GET /careers': async () => { const { roles, live } = await openRoles(); return json({ ok: true, data: { roles, live, central: CENTRAL } }); },
-  'GET /grid': async (c) => {
-    const parts = gridPath(c.url.searchParams.get('path'));
-    if (!parts) return fail('not_found', 'This page does not exist.', 404);
-    if (parts.length === 0) {
-      const h = HUBS['manage']!;
-      return json({ ok: true, data: { path: '/manage', h1: h.h1, lead: h.intro, trail: [['Home', '/'], [h.name]], sections: [], faqs: [], links: hubGroups('manage'), cta: { label: 'Browse stays', href: '/book' }, credit: null } });
-    }
-    const r = resolveFor('manage', parts);
-    if (!r) return fail('not_found', 'This page does not exist.', 404);
-    const p = r.page;
-    return json({ ok: true, data: { path: p.path, h1: p.h1, lead: p.lead, trail: p.trail, sections: p.sections, table: p.table ?? null, faqs: p.faqs, links: p.links, cta: p.cta, credit: p.credit } });
-  },
   'GET /rewards': async () => json({ ok: true, data: await rpc('rewards_public', {}).catch(() => null) }),
   'GET /agreements/:id': async (c) => {
     if (!agreementTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);

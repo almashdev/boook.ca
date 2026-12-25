@@ -19,6 +19,9 @@ export const offerWord = (k: string): string => OFFERS[k] ?? sentence(k);
 export const styleWord = (k: string): string => (k === 'owner' ? 'Listed by its owner' : k === 'bed_and_breakfast' ? 'Bed and breakfast' : sentence(k));
 export const UNITS = ['night', 'hour', 'day', 'week', 'trip'] as const;
 export const priceText = (cents: number | null, unit: string | null): string | null => (cents ? `From ${dollars(cents)} ${unit === 'hour' ? 'an' : 'a'} ${unit ?? 'day'}` : null);
+const upper = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+/** "From $90 to $200 a night, in the 14 listings here that show a nightly price." */
+export const rangeText = (r: { unit: string; n: number; low: number; high: number }): string => upper(`${r.low === r.high ? dollars(r.low) : `from ${dollars(r.low)} to ${dollars(r.high)}`} ${r.unit === 'hour' ? 'an' : 'a'} ${r.unit}, in the ${r.n.toLocaleString('en-CA')} listings here that show a price by the ${r.unit}.`);
 export const placeText = (town: string | null, region: string): string => [town, REGIONS[region] ?? region].filter(Boolean).join(', ');
 /** The state of a person's own listing. */
 /** What the owner of a car agrees to when they post it; the same words go to the partner with the car. */

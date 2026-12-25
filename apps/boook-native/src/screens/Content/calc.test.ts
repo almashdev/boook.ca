@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clampNum, DEFAULT_TIERS, feePct, money, property, vehicle } from './calc.ts';
+import { clampNum, DEFAULT_TIERS, feePct, money, property } from './calc.ts';
 
 test('property maths matches the site (180 a night, 72%, 80 cleaning, one listing)', () => {
   const r = property({ rate: 180, occupancy: 72, cleaning: 80, pct: feePct('1', DEFAULT_TIERS) });
@@ -10,9 +10,8 @@ test('property maths matches the site (180 a night, 72%, 80 cleaning, one listin
   assert.ok(Math.abs(r.annual - r.net * 12) < 1e-9);
   assert.ok(Math.abs(r.bookings - 6.171428) < 1e-4);
 });
-test('vehicle maths and fee bands', () => {
-  const r = vehicle({ rate: 95, days: 18, insurance: 200, pct: feePct('2 to 3', DEFAULT_TIERS) });
-  assert.equal(r.gross, 1710); assert.equal(Math.round(r.fee), 479); assert.equal(Math.round(r.net), 1031);
+test('fee bands', () => {
+  assert.equal(feePct('2 to 3', DEFAULT_TIERS), 0.28);
   assert.equal(feePct('nope', DEFAULT_TIERS), 0.35); assert.equal(feePct('11+', DEFAULT_TIERS), 0.15);
 });
 test('money and clamp', () => {

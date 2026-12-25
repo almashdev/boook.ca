@@ -25,8 +25,6 @@ export interface Offer { offer_token: string; status: string; expired: boolean; 
   etransfer: { steps: string[] | null; help: string } | null; ics_url: string }
 export type PayStep = { kind: 'paid' } | { kind: 'etransfer' } | { kind: 'card'; payment_id: string } | { kind: 'test'; payment_id: string };
 export interface CardPay { amount_cents: number; currency: string; kind: 'stay' | 'tip'; done: boolean; sheet: { env: 'prod' | 'demo'; intent: string; secret: string; currency: string; customer: string | null; save: boolean; mode: 'auto' | 'manual' | 'preauth' } | null; offer: string | null; back: string | null }
-export interface GridPage { path: string; h1: string; lead: string; trail: Array<[string, string?]>; sections: Array<{ h: string; p?: string[]; ul?: string[] }>; table?: { caption: string; head: string[]; rows: string[][] } | null;
-  faqs: Array<{ question: string; answer: string }>; links: Array<{ title: string; links: Array<{ href: string; label: string }> }>; cta: { label: string; href: string }; credit: string | null }
 export interface Rewards { on: boolean; ladder: Array<{ name: string; min_points: number; perks: string[]; occasion_pct: number }>; ways: Array<{ label: string; points: number }>;
   rules: { points_per_dollar: number; cents_per_100: number; min_redeem: number; code_days: number; expire_months: number; black_credit_cents: number } }
 export interface Role { id: string; title: string; summary: string; type: string | null; location: string | null; applyUrl: string }
@@ -57,7 +55,6 @@ export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknow
     testPay: (id: string, where: { offer?: string | null; back?: string | null }, outcome: 'paid' | 'fail') => c.post<{ paid: boolean }>(`/pay/test/${seg(id)}`, { ...where, outcome }),
     unsubscribe: (e: string, t: string) => c.post<Record<string, never>>('/unsubscribe', { e, t }),
     careers: () => c.get<{ roles: Role[]; live: boolean; central: string }>('/careers'),
-    grid: (path: string) => c.get<GridPage>(`/grid${query({ path })}`),
     rewards: () => c.get<Rewards | null>('/rewards'),
     agreement: (token: string) => c.get<OwnerAgreement>(`/agreements/${seg(token)}`),
     signAgreement: (token: string, s: Signing & { sha256: string }) => c.post<{ signed: true }>(`/agreements/${seg(token)}/sign`, s)

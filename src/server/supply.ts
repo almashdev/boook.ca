@@ -20,6 +20,9 @@ export const findList = (q: { kind: PublicKind; region?: string; town?: string; 
 export const findRegions = (kind: PublicKind): Promise<Array<{ region: string; n: number }>> => cached(`supply-regions:${kind}`, () => rpc('supply_places', { p_kind: kind, p_region: null }));
 export const findTowns = (kind: PublicKind, region: string): Promise<Array<{ slug: string; town: string; n: number }>> => cached(`supply-towns:${kind}:${region}`, () => rpc('supply_places', { p_kind: kind, p_region: region }));
 export const businessPage = (slug: string): Promise<BusinessPage | null> => (/^[a-z0-9][a-z0-9-]{1,119}$/.test(slug) ? rpc<BusinessPage | null>('supply_page', { p_slug: slug }).then((b) => b && { ...b, direct: b.claimed || (b.direct && openMail()) }) : Promise.resolve(null));
+export interface PriceRange { unit: string; n: number; low: number; high: number }
+/** The price range of a kind in a place, from the listings that show a price: [] with fewer than three (0156). */
+export const findPrices = (kind: PublicKind, region?: string, town?: string): Promise<PriceRange[]> => cached(`supply-prices:${kind}:${region ?? ''}:${town ?? ''}`, () => rpc<PriceRange[]>('supply_prices', { p_kind: kind, p_region: region ?? null, p_town: town ?? null })).catch(() => []);
 export const supplyPages = (): Promise<Array<{ path: string; lastmod: string }>> => cached('supply-sitemap', () => rpc('supply_sitemap'));
 
 /** One page of the feed Ajar reads (kit supply): addresses made absolute. */

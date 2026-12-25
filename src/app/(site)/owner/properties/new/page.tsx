@@ -3,8 +3,8 @@ import { Box, btn, field, Note, OwnerPage } from '@/features/owner/ui';
 import { propertyAdd } from '@/server/actions/owner';
 import { requireOwner } from '@/server/owners';
 
-const TYPES: Array<[string, string]> = [['condo', 'Condo'], ['house', 'House'], ['townhouse', 'Townhouse'], ['loft', 'Loft'], ['studio', 'Studio'], ['penthouse', 'Penthouse'], ['basement-apartment', 'Basement apartment'],
-  ['suite', 'Suite'], ['cottage', 'Cottage'], ['cabin', 'Cabin'], ['chalet', 'Chalet'], ['villa', 'Villa']];
+const TYPES: Array<[string, string]> = [['condo', 'Condo'], ['house', 'House'], ['townhouse', 'Townhouse'], ['loft', 'Loft'], ['studio', 'Studio'], ['basement-apartment', 'Basement apartment'],
+  ['suite', 'Suite'], ['cottage', 'Cottage'], ['cabin', 'Cabin'], ['chalet', 'Chalet']];
 // Address first: the street address and the city make the draft; the rooms, the words and the photos come next.
 export default async function NewProperty({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { home } = await requireOwner('/owner/properties/new');
