@@ -12,7 +12,7 @@ export default async function VisitorsPage() {
   const seesMap = MAP_ROLES.includes(staff.role);
   const [rows, map] = await Promise.all([door<V[]>(staff, 'staff_read', 'visitors'), seesMap ? liveMap.read(staff).catch(() => undefined) : undefined]);
   return (<>
-    <Head title="Visitors" lead="The list shows the last 24 hours, from the site's own beacon. A visitor is a daily anonymous key: no cookies, no names." />
+    <Head title="Visitors" lead="The last 24 hours. A visitor is an anonymous key for one day: no cookies, no names." />
     {seesMap && <section aria-label="Live map" className="mb-6"><LiveMap endpoint="/api/staff/live-map" initial={map} words={{ area: 'Ontario', order: 'Stay', leads: 'Leads and stays' }} /></section>}
     {rows.length === 0 ? <Empty>No visits recorded in the last 24 hours.</Empty> : (
       <Table head={['Visitor', 'Pages', 'Forms', 'Last page', 'Came from', 'Place', 'First seen', 'Last seen']}>{rows.map((v) => (

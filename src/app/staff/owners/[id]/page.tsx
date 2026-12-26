@@ -29,7 +29,7 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
     <Flash sp={sp} />
     <StaffDataChecks issues={o.data_checks} who={o.name ?? 'the owner'} subject="owner" subjectId={o.id} back={back} />
     <Card title="Properties">
-      {o.listings.length === 0 ? <Empty>No properties yet. The owner adds them in their account, starting with the address.</Empty> : (
+      {o.listings.length === 0 ? <Empty>No properties yet. The owner adds them in their account.</Empty> : (
         <Table head={['Property', 'Status', 'Price', 'Owner limits', 'Missing']}>{o.listings.map((l) => (
           <tr key={l.id} className="border-b border-[var(--line)]"><td className="p-3"><Link className="underline" href={`/staff/owners/listing/${l.id}`}>{l.title}</Link></td><td className="p-3"><Badge>{l.status === 'live' ? 'live' : words(l.review)}</Badge></td>
             <td className="p-3">{l.price ? dollars(l.price) : 'not set'}</td><td className="p-3">{l.min === null && l.max === null ? 'None' : <>{l.min !== null ? dollars(l.min) : 'none'} to {l.max !== null ? dollars(l.max) : 'none'}</>}</td><td className="p-3 text-sm">{l.blockers.join('; ')}</td></tr>))}</Table>)}

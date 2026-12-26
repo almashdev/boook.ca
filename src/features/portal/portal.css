@@ -105,3 +105,5 @@
 .pn dl > .flex > dt:not(:only-child) { flex: 0 0 auto; max-width: 55%; }
 /* A stay number (BK-10001) never breaks at its hyphen. */
 .pn td a[href^="/staff/requests/"] { white-space: nowrap; }
+/* the tools above a list (@almash/kit/list): square, like every field here */
+.lt { --lt-bg: var(--bg); --lt-line: var(--grey-300); --lt-round: 0; }

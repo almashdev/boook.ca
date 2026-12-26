@@ -7,7 +7,7 @@ export default async function BugPage({ searchParams }: { searchParams: Promise<
   // sent from Report a bug above an open pop-up: which pop-up was open goes with the report
   const popup = typeof sp.popup === 'string' ? sp.popup.replace(/[\u0000-\u001f]/g, ' ').slice(0, 400) : '';
   return (<>
-    <Head title="Report a problem" lead="Say what you did, what you expected and what happened. An Admin gets a to-do with your report." />
+    <Head title="Report a problem" lead="Say what you did, what you expected and what happened. An Admin gets it at once." />
     <Flash sp={sp} />
     <Card>
       <form action={bugReport} className="grid gap-3 max-w-2xl">

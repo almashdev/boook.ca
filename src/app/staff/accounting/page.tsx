@@ -25,7 +25,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   const periods = Array.isArray(d?.periods) ? (d.periods as Array<{ month: string; closed_at: string; by: string | null }>) : [];
   const back = `/staff/accounting?${new URLSearchParams({ view }).toString()}`;
   return (<>
-    <Head title="Accounting" lead={`BOOOK keeps its own books. Every stay payment, charge, refund, tip, commission and payout is posted as a balanced entry within a minute, once. Amounts are in ${String(d?.currency ?? 'CAD')}.`} />
+    <Head title="Accounting" lead={`Every payment, refund and payout is posted within a minute. Amounts are in ${String(d?.currency ?? 'CAD')}.`} />
     <Flash sp={sp} />
     <nav className="flex flex-wrap gap-2 mb-4" aria-label="Accounting views">{Object.entries(VIEWS).map(([k, label]) => <Link key={k} className={k === view ? btn : btn2} href={`/staff/accounting?${qs(k)}`} aria-current={k === view ? 'page' : undefined}>{label}</Link>)}</nav>
     <form className="flex flex-wrap gap-2 items-end mb-4" method="get" action="/staff/accounting">
@@ -38,10 +38,10 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
         <a className={btn2} href={`/staff/accounting/export?${qs(view, { format: 'pdf', ...(sp.account ? { account: sp.account } : {}) })}`}>Download PDF</a></> : null}
     </form>
     {error ? <p role="alert" className="mb-4 border-l-4 border-[var(--destructive)] bg-[var(--bg)] p-3 text-sm">{error}</p> : null}
-    {d ? ledgerTables(d).map((x) => <Card key={x.title} title={x.title}>{x.rows.length === 0 ? <Empty>Nothing in this period.</Empty> : <Table head={x.head}>{x.rows.map((r, i) => <tr key={i} className="border-b border-[var(--line)]">{r.map((c, j) => <td key={j} className="p-3 break-words">{c}</td>)}</tr>)}</Table>}</Card>) : null}
+    {d ? ledgerTables(d).map((x) => <Card key={x.title} title={x.title}>{x.rows.length === 0 ? <Empty>Nothing in this period.</Empty> : <Table head={x.head} list={{ tools: false }}>{x.rows.map((r, i) => <tr key={i} className="border-b border-[var(--line)]">{r.map((c, j) => <td key={j} className="p-3 break-words">{c}</td>)}</tr>)}</Table>}</Card>) : null}
     {d && view === 'journal' ? <>
       <Card title="Write a manual entry">
-        <p className="text-sm text-[var(--text-2)] mb-3">For what the site does not post itself: bank fees, GST/HST paid on bills (account 1300), a remittance to the CRA, an opening balance. Debits must equal credits. Entries are never changed; reverse one instead.</p>
+        <p className="text-sm text-[var(--text-2)] mb-3">For what the site does not post: bank fees, GST/HST on bills (account 1300), a CRA payment, an opening balance. Debits equal credits. To correct an entry, reverse it.</p>
         <form action={ledgerEntry} className="grid gap-3"><input type="hidden" name="back" value={back} />
           <div className="grid md:grid-cols-3 gap-2"><label className="text-sm">Date<input type="date" name="posted_on" className={input} /></label>
             <label className="text-sm">What it is for<input name="memo" required minLength={2} maxLength={300} className={input} /></label>

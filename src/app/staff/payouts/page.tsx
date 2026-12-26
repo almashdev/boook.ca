@@ -12,7 +12,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
   const staff = await requireStaff('/staff/payouts');
   const [sp, rows] = await Promise.all([searchParams, door<Row[]>(staff, 'staff_read', 'payouts')]);
   return (<>
-    <Head title="Payouts to owners" lead="Owner statements and partner commissions. The tick sends each one to its payout account when its hold ends." />
+    <Head title="Payouts to owners" lead="Owner statements and partner commissions. Each one is sent when its hold ends." />
     <Flash sp={sp} />
     <Card>{rows.length === 0 ? <Empty>No payouts yet.</Empty> : (
       <Table head={['For', 'Amount', 'State', 'Due', 'Account', 'Action']}>{rows.map((y) => (

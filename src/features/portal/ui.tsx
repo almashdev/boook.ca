@@ -1,5 +1,5 @@
 import './portal.css';
-import { Children, cloneElement, Fragment, isValidElement, Suspense, type ReactElement, type ReactNode } from 'react';
+import { Children, cloneElement, Fragment, isValidElement, Suspense, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { ROLE_LABEL, type Role } from '@/server/session';
 import { StaffGuide } from '@/features/guide-me/Help';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
@@ -15,17 +15,20 @@ import { MuteButton } from '@almash/kit/fx';
 import { PageSeen } from '@almash/kit/alerts/seen';
 import { seeAlerts } from '@/server/actions/alert-seen';
 import { SaidOnce } from '@almash/kit/ui/said';
+import { listData, type ListOptions, type SavedSorts } from '@almash/kit/list';
+import { ListRows, ListTools, SortPrefs } from '@almash/kit/list/tools';
+import '@almash/kit/list/list.css';
 
 // The one portal shell for every staff role and for Admin, built on the kit's tokens (@almash/kit/ui/tokens.css) with
 // BOOOK's brand values set in globals.css: black, gold and sand, square corners. No colour is typed here: every part
 // reads a token, so the site and the portal change together. A status is always a word, never colour alone.
 // The menu's pages and groups are in nav.ts, its look in portal.css.
-export function Shell({ role, children }: { role: Role; children: ReactNode }) {
+export function Shell({ role, sorts, children }: { role: Role; sorts: SavedSorts; children: ReactNode }) {
   const groups = groupsFor(role);
   return (
     <div className="portal min-h-dvh bg-[var(--surface)] text-[var(--text)]">
       <PortalNav home={homeOf(role)} role={ROLE_LABEL[role]} groups={groups} you={youFor(role)} bar={barFor(role)} search={role !== 'crew'} tools={<><MuteButton className="pn__tool pn__wide" /><WhatsNew /><BugReport /><StaffGuide role={role} /></>} />
-      <main className="portal-main mx-auto max-w-7xl px-4 py-6"><FamilyNav groups={groups} />{children}</main>
+      <main className="portal-main mx-auto max-w-7xl px-4 py-6"><FamilyNav groups={groups} /><SortPrefs saved={sorts}>{children}</SortPrefs></main>
       <VoiceEnhancer buttonClass="min-h-9 rounded border border-[var(--border)] px-3 text-sm font-semibold" />
       <LiveRefresh />
       <Suspense fallback={null}><PageSeen seen={seeAlerts} /></Suspense>
@@ -71,7 +74,12 @@ function labelled(rows: ReactNode, head: string[]): ReactNode {
     return cloneElement(row as ReactElement<Record<string, unknown>>, { role: 'row' }, cells);
   });
 }
-/** A table on a computer, one labelled card a row on a phone. The roles keep it a table for screen readers when the cards are drawn. */
-export function Table({ head, children }: { head: string[]; children: ReactNode }) {
-  return (<div className="not-last:mb-5 overflow-x-auto bg-[var(--bg)] border border-[var(--line)]"><table role="table" className="pt"><thead><tr role="row" className="text-left border-b border-[var(--line)] bg-[var(--grey-50)]">{head.map((h) => <th key={h} role="columnheader" scope="col" className="p-3 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead><tbody>{labelled(children, head)}</tbody></table></div>);
+/** A table on a computer, one labelled card a row on a phone. The roles keep it a table for screen readers when the cards are drawn.
+ *  From 8 rows on it can be searched, filtered and sorted (@almash/kit/list); `list` says what the columns do not. */
+export function Table({ head, children, list }: { head: string[]; children: ReactNode; list?: ListOptions }) {
+  return (<ListTools data={listData(labelled(children, head), head, list)}><div className="not-last:mb-5 overflow-x-auto bg-[var(--bg)] border border-[var(--line)]"><table role="table" className="pt"><thead><tr role="row" className="text-left border-b border-[var(--line)] bg-[var(--grey-50)]">{head.map((h) => <th key={h} role="columnheader" scope="col" className="p-3 font-semibold whitespace-nowrap">{h}</th>)}</tr></thead><tbody><ListRows /></tbody></table></div></ListTools>);
+}
+/** A plain list of rows (<li>) with the same tools. The id is short, fixed and its own: the sort is remembered under it. */
+export function Rows({ id, list, children, ...ul }: { id: string; list?: Omit<ListOptions, 'id'> } & ComponentProps<'ul'>) {
+  return <ListTools data={listData(children, [], { ...list, id })}><ul {...ul}><ListRows /></ul></ListTools>;
 }
