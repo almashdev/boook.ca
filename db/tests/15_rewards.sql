@@ -169,6 +169,8 @@ select test.ok('the greeting carries its code and points', (select r -> 'offer' 
 insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url, created_at) select 'late.mail@example.test', x, 'x', 'x', 'marketing', x, 'https://boook.ca/u', now() - interval '1 day' from unnest(array['holiday_greeting', 'finish_request']) x;
 insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url) values ('late.mail@example.test', 'today', 'x', 'x', 'marketing', 'holiday_greeting', 'https://boook.ca/u');
 select app.greeting_late();
+insert into app.notification_outbox (template, to_address, category, subject, html, body_text) values ('birthday_credit', 'stella.guest@example.test', 'transactional', 'STOP birthday', 'x', 'x');
+select test.eq('the birthday credit email is held too', (select status from app.notification_outbox where subject = 'STOP birthday'), 'suppressed');
 select app.text_stops_set('[]');
 select test.ok('START ends it', app.email_may_send('stella.guest@example.test', 'marketing'));
 select test.eq('a greeting never leaves after its day, and no other email is touched', (select string_agg(subject || ' ' || status, ', ' order by subject) from app.notification_outbox where to_address = 'late.mail@example.test'), 'finish_request queued, holiday_greeting suppressed, today queued');

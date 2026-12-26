@@ -119,4 +119,9 @@ end $$;
 -- becomes a To do to call instead of an email that would be held.
 select pg_temp.patch_fn('app.supply_mail_block(app.supply_business)'::regprocedure, $o$when b.region = 'QC' then$o$, $n$when app.email_texted_stop(b.contact_email) then 'it texted STOP'
     when b.region = 'QC' then$n$);
+
+-- The birthday credit is an offer filed as an account email. It follows the rule of marketing email: none after an unsubscribe or a
+-- text STOP. The credit itself stays in the account.
+select pg_temp.patch_fn('app.notification_outbox_guard()'::regprocedure, $o$not app.email_may_send(new.to_address, new.category)$o$,
+  $n$not app.email_may_send(new.to_address, case when new.template = 'birthday_credit' then 'marketing' else new.category end)$n$);
 update app.schema_marker set version = 214, applied_at = now();
