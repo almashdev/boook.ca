@@ -15,7 +15,8 @@ async function tellTeam(id: string, form: string): Promise<void> {
   for (const s of to) await queueMail(s.email, 'staff_enquiry_new', { source: form === 'photo_box' ? 'phone box on the photos' : `${LEAD_FORM_NAMES[form] ?? 'website'} (not sent)`, url: `/staff/leads/${id}` }, `lead:${id}`);
 }
 export const leadsDeps = (h: Headers, who: Pick<LeadsDeps, 'account' | 'staff'>): LeadsDeps => ({
-  rpc: (name, p) => rpc(name, { p }), forms: LEAD_FORMS, ...who, allowHeadless: !isProduction(),
+  // lead_look is for a site that lists other businesses: this one never sends it
+  rpc: (name, p) => rpc(name as Exclude<typeof name, 'lead_look'>, { p }), forms: LEAD_FORMS, ...who, allowHeadless: !isProduction(),
   visitor: async () => (await visitorKey(h)) ?? '',
   limit: async (action, max, window) => rpc<boolean>('rate_check', { p_key: `${action}:${(await addressKey(rateIp(h), env('VISITOR_SALT') ?? 'local')) ?? 'none'}`, p_max: max, p_window: window }).catch(() => false),
   onLead: (id, form) => tellTeam(id, form).catch(() => console.error('a new lead could not be emailed to the team'))
