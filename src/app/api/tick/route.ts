@@ -15,7 +15,7 @@ export async function POST(req: Request): Promise<Response> {
   const ran = await tickWithHeal(only ? JOBS.filter((j) => j.name === only).map((j) => ({ ...j, every: 1 })) : JOBS, {
     report: (r) => rpc<string[]>('heal_tick_report', { p: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error ?? null })) }),
     heal: () => rpc('job_heal')
-  }, new Date(), -300);
+  }, new Date(), -300, 'boook');
   // each job's result is kept (Admin, Site health); three failures in a row raise an alert
   await rpc('job_results', { p: ran.map((j) => ({ name: j.name, ok: j.ok, error: j.error ?? null })) }).catch(() => console.error('tick: results could not be stored'));
   return Response.json({ ran }, { headers: { 'cache-control': 'no-store' } });

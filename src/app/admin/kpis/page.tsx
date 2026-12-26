@@ -11,7 +11,7 @@ export default async function Kpis({ searchParams }: { searchParams: Promise<{ w
   const d = await door<Data>(staff, 'admin_read', 'kpis', { week: sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week) ? sp.week : '' });
   const prev = new Date(`${d.week}T12:00:00Z`); prev.setUTCDate(prev.getUTCDate() - 7);
   return (<>
-    <Head title="Team KPIs" lead="Each person's week, Monday to Sunday, against their role's targets. Targets are in Settings. Helped counts every piece of work a person logged." />
+    <Head title="Team KPIs" lead="Each person's week, Monday to Sunday. Targets are in Settings. Helped is all work logged." />
     <p className="text-sm mb-3"><a className="underline" href={`/admin/kpis?week=${prev.toISOString().slice(0, 10)}`}>The week before</a>{sp.week ? <> , <a className="underline" href="/admin/kpis">this week</a></> : null}</p>
     <Card title="Sales this month"><Leaderboard rows={d.leaderboard} /></Card>
     {d.cards.length === 0 ? <Empty>Nobody on the team has signed in yet.</Empty> : d.cards.map((c) => <Card key={c.staff_id} title={`${c.name}, ${words(c.role)}`}><Scorecard card={c} /></Card>)}

@@ -17,7 +17,7 @@ export default async function Payroll({ searchParams }: { searchParams: Promise<
   const back = '/staff/payroll', admin = staff.role === 'admin';
   const hid = (id: string) => (<><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={id} /></>);
   return (<>
-    <Head title="Payroll" lead="Salary by the days of the period, hours times the hourly rate, approved commissions and adjustments with a reason. Pay terms are set by an Admin on Staff." />
+    <Head title="Payroll" lead="Salary, hours, commissions and adjustments. An Admin sets pay terms on Staff." />
     <Flash sp={sp} />
     <Card title="Start a pay run">
       <form action={payrollStep} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="back" value={back} /><input type="hidden" name="step" value="start" />

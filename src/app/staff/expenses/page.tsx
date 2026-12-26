@@ -1,4 +1,4 @@
-import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table } from '@/features/portal/ui';
+import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, Rows } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { expenseAdd, expenseVoid, reimbursementDecide } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
@@ -12,7 +12,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
   const [sp, d] = await Promise.all([searchParams, door<Ex>(staff, 'staff_read', 'expenses')]);
   const finance = staff.role === 'finance' || staff.role === 'admin';
   return (<>
-    <Head title="Expenses" lead="Repairs, supplies and other costs for a property. Charged to the owner, they come off the owner's next statement." />
+    <Head title="Expenses" lead="Costs for a property. Charged to the owner, they come off the next statement." />
     <Flash sp={sp} />
     <Card title="Add an expense">
       <form action={expenseAdd} className="grid sm:grid-cols-3 gap-2 items-end"><input type="hidden" name="back" value="/staff/expenses" />
@@ -27,7 +27,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
         <label className="text-sm flex items-center gap-2"><input type="checkbox" role="switch" className="switch" name="charge_owner" defaultChecked /> Charge to the owner</label><div><button className={btn}>Add the expense</button></div></form>
     </Card>
     {d.owed.length > 0 && <Card title={finance ? 'Reimbursements owed' : 'Owed to you'}>
-      <ul className="grid gap-3" data-testid="reimbursements-owed">{d.owed.map((e) => (
+      <Rows id="expenses-owed" className="grid gap-3" data-testid="reimbursements-owed">{d.owed.map((e) => (
         <li key={e.id} className="grid gap-2 border-b border-[var(--line)] pb-3 text-sm">
           <p><strong>{dollars(e.amount_cents, true)}</strong> to {e.by ?? 'staff'}, {e.listing}, {day(e.spent_on)}: {e.note}</p>
           {finance && !e.mine ? <div className="flex flex-wrap gap-2 items-end">
@@ -35,7 +35,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
             <form action={reimbursementDecide} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={e.id} /><input type="hidden" name="decision" value="declined" /><input type="hidden" name="back" value="/staff/expenses" />
               <label className="text-sm">Why it is declined<input name="reason" required minLength={3} maxLength={300} className={input} /></label><button className={btn2}>Decline</button></form>
           </div> : <p className="text-xs">{finance ? 'Someone else in Finance decides your own expense.' : 'Finance pays it back or tells you why not.'}</p>}
-        </li>))}</ul>
+        </li>))}</Rows>
     </Card>}
     <Card>{d.rows.length === 0 ? <Empty>No expenses yet.</Empty> : (
       <Table head={['Date', 'Property', 'Kind', 'What', 'Amount', 'Whose money', 'Charged to', 'State', '']}>{d.rows.map((e) => (

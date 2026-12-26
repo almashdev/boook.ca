@@ -12,7 +12,7 @@ export default async function Documents({ searchParams }: { searchParams: Promis
   const staff = await requireStaff('/staff/documents');
   const q = ((await searchParams).q ?? '').slice(0, 60), rows = await door<DocRow[]>(staff, 'staff_read', 'sign_docs', { q });
   return (<>
-    <Head title="Documents to sign" lead="Send any PDF to be signed: a form, a waiver, an agreement with a partner. The agreement of a stay is signed with its offer, and an owner's management agreement on the owner's page, not here." />
+    <Head title="Documents to sign" lead="Send any PDF to be signed. A stay is signed with its offer, not here." />
     <Card title="New document"><SignDocUpload words={SIGN_WORDS} /></Card>
     <form method="get" action="/staff/documents" className="mb-4 flex flex-wrap items-end gap-2"><label className="text-sm">Search<input type="search" name="q" defaultValue={q} maxLength={60} placeholder="Title, number, name or email" className={input} /></label>
       <button className={btn2}>Show</button>{q && <Link href="/staff/documents" className="underline py-2">Clear</Link>}</form>

@@ -20,7 +20,7 @@ export default async function Commissions({ searchParams }: { searchParams: Prom
   const next = new Date(`${d.month}T12:00:00Z`); next.setUTCMonth(next.getUTCMonth() + 1);
   const approved = d.rows.filter((r) => r.status === 'approved');
   return (<>
-    <Head title="Commissions" lead="Sales earn on the nights of completed stays paid in full, by the month's tier. Support, operations, finance and crews are thanked in Helped instead." />
+    <Head title="Commissions" lead="Sales earn on completed stays paid in full, by the month's tier." />
     <Flash sp={sp} />
     <p className="text-sm mb-3"><a className="underline" href={`/staff/commissions?month=${prev.toISOString().slice(0, 10)}`}>Earlier month</a> · <strong>{monthName(d.month)}</strong> · <a className="underline" href={`/staff/commissions?month=${next.toISOString().slice(0, 10)}`}>Later month</a></p>
     <Card title="By person">{d.people.length === 0 ? <Empty>No commission in this month.</Empty> : (

@@ -18,7 +18,7 @@
     "dev": "next dev --port 3106",
     "build": "almash-live-map-assets public && almash-vendor-pdfjs && next build",
     "start": "node scripts/serve.mjs",
-    "lint": "eslint --max-warnings=0 . && almash-component-rules",
+    "lint": "eslint --max-warnings=0 . && almash-component-rules && node node_modules/@almash/kit/bin/density-rules.mjs",
     "typecheck": "tsc --noEmit",
     "test:unit": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'emails/**/*.test.ts' 'scripts/**/*.test.mjs' 'apps/boook-native/src/*.test.ts' 'apps/boook-native/src/nav/*.test.ts' 'apps/boook-native/src/screens/*/*.test.ts' 'tests/lint/*.test.mjs'",
     "test:ledger": "bash node_modules/@almash/kit/bin/ledger-test-db.sh",

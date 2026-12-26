@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Badge, btn, btn2, Card, Empty, Flash, Head, input } from '@/features/portal/ui';
+import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Rows } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { maintAdd, maintDone, maintUpdate } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
@@ -18,7 +18,7 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
   const open = d.rows.filter((r) => r.status === 'open' || r.status === 'scheduled'), closed = d.rows.filter((r) => r.status === 'done' || r.status === 'cancelled');
   const back = '/staff/maintenance';
   return (<>
-    <Head title="Maintenance" lead="Repairs and regular checks for every property. Crews report repairs from a turnover; guests' problems become repairs from the problem page." />
+    <Head title="Maintenance" lead="Repairs and regular checks for every property." />
     <Flash sp={sp} />
     <Card title="Add a job">
       <form action={maintAdd} className="grid sm:grid-cols-3 gap-2 items-end"><input type="hidden" name="back" value={back} />
@@ -31,7 +31,7 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
         <label className="text-sm sm:col-span-2">Details (optional)<input name="detail" maxLength={1000} className={input} /></label>
         <div><button className={btn}>Add the job</button></div></form>
       <p className="text-xs text-[var(--text-2)] mt-2">A repair at an owner&apos;s property is told to the owner. Urgent jobs give Operations a To do today.</p></Card>
-    <Card title={`To do (${open.length})`}>{open.length === 0 ? <Empty>Nothing waiting.</Empty> : <ul className="divide-y divide-[var(--line)]">{open.map((r) => (
+    <Card title={`To do (${open.length})`}>{open.length === 0 ? <Empty>Nothing waiting.</Empty> : <Rows id="maintenance" className="divide-y divide-[var(--line)]">{open.map((r) => (
       <li key={r.id} id={r.id} className={`py-3 ${sp.id === r.id ? 'bg-[var(--grey-50)]' : ''}`}>
         <p className="text-sm"><strong>{r.title}</strong>, {r.listing} {r.priority === 'urgent' && <Badge tone="warn">urgent</Badge>} {r.overdue && <Badge tone="warn">overdue</Badge>} <Badge>{r.status}</Badge></p>
         <p className="text-xs text-[var(--text-2)]">{r.kind === 'check' ? `Regular check${r.every_days ? `, every ${r.every_days} days` : ''}` : 'Repair'}{r.due_on ? `, due ${day(r.due_on)}` : ''}{r.by ? `, added by ${r.by}` : ''}
@@ -45,8 +45,8 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
             <label className="text-sm">What was done<input name="note" required minLength={3} maxLength={1000} className={input} /></label>
             <label className="text-sm">Cost ($, optional)<input name="cost" type="number" inputMode="decimal" min="0.01" step="0.01" className={input} /></label>
             <label className="text-sm flex items-center gap-2"><input type="checkbox" role="switch" className="switch" name="charge_owner" defaultChecked /> Charge the cost to the owner (when the place has one)</label>
-            <div><button className={btn}>Mark done</button></div></form></div>}</li>))}</ul>}</Card>
-    {closed.length > 0 && <Card title="Done in the last 60 days"><ul className="divide-y divide-[var(--line)] text-sm">{closed.map((r) => <li key={r.id} className="py-2">
-      <strong>{r.title}</strong>, {r.listing}: {r.status === 'cancelled' ? 'not needed' : `${r.done_note ?? 'done'}${r.cost_cents ? `, ${dollars(r.cost_cents, true)}` : ''}${r.done_by ? `, ${r.done_by}` : ''}`}</li>)}</ul></Card>}
+            <div><button className={btn}>Mark done</button></div></form></div>}</li>))}</Rows>}</Card>
+    {closed.length > 0 && <Card title="Done in the last 60 days"><Rows id="maintenance-done" className="divide-y divide-[var(--line)] text-sm">{closed.map((r) => <li key={r.id} className="py-2">
+      <strong>{r.title}</strong>, {r.listing}: {r.status === 'cancelled' ? 'not needed' : `${r.done_note ?? 'done'}${r.cost_cents ? `, ${dollars(r.cost_cents, true)}` : ''}${r.done_by ? `, ${r.done_by}` : ''}`}</li>)}</Rows></Card>}
   </>);
 }

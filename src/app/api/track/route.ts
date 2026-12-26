@@ -1,4 +1,4 @@
-import { clientErrorKind } from '@almash/kit/client-error';
+import { clientErrorKind, withPart } from '@almash/kit/client-error';
 import { maskPersonal } from '@almash/kit/db';
 import { addressKey } from '@almash/kit/security';
 import { geoFromHeaders } from '@almash/kit/live-map';
@@ -23,14 +23,14 @@ export async function POST(req: Request): Promise<Response> {
   // the cookie notice's answer and errors caught in the browser travel on the same beacon
   if (b.k === 'cookie_choice') { await rpc('cookie_choice', { p_visitor: visitor, p_choice: b.choice === 'all' ? 'all' : 'essential' }).catch(() => undefined); return done; }
   if (b.k === 'client_error') {
-    const path = pageField(b.path) ?? '/', message = typeof b.message === 'string' ? b.message : '';
+    const path = pageField(b.path) ?? '/', message = typeof b.message === 'string' ? b.message : '', stack = typeof b.stack === 'string' ? b.stack : null;
     await rpc('client_error_add', { p: { visitor, path, message } }).catch(() => undefined);
     // a real crash of the site's own code (kit clientErrorKind) adds to the open To do of its error (0057). The kit's cap
     // (300 an hour) is one for the whole site, server errors included, so each address may add 10 an hour here.
-    if (!/^\/[^\s]{0,299}$/.test(path) || clientErrorKind({ message, origin: origin() }) !== 'crash') return done;
+    if (!/^\/[^\s]{0,299}$/.test(path) || clientErrorKind({ message, stack, origin: origin() }) !== 'crash') return done;
     const key = await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local');
     if (!(await rpc<boolean>('rate_check', { p_key: `crash:${key ?? 'none'}`, p_max: 10, p_window: '1 hour' }).catch(() => false))) return done;
-    await rpc('site_error_log', { p: { kind: 'crash', path, message: maskPersonal(message).slice(0, 300) } }).catch(() => undefined);
+    await rpc('site_error_log', { p: { kind: 'crash', path, message: withPart(maskPersonal(message).slice(0, 300), stack, origin()) } }).catch(() => undefined);
     return done;
   }
   if (!KINDS.has(b.k)) return done;

@@ -8,7 +8,7 @@ export default async function EmailLog() {
   const staff = await requireAdmin('/admin/email');
   const rows = await door<O[]>(staff, 'admin_read', 'outbox');
   return (<>
-    <Head title="Email log" lead="Every email is queued here in BOOOK's own design, then sent by the minute job. Addresses and bodies are not shown." />
+    <Head title="Email log" lead="Every email the site sends. Addresses and bodies are not shown." />
     {rows.length === 0 ? <Empty>No email has been queued yet.</Empty> : (
       <Table head={['Subject', 'Kind', 'State', 'Tries', 'Sent by', 'Queued', 'Sent', 'Last problem']}>{rows.map((o) => (
         <tr key={o.id} className="border-b border-gray-100"><td className="p-3">{o.subject}</td><td className="p-3">{o.category}</td><td className="p-3"><Badge tone={o.status === 'sent' ? 'dark' : o.status === 'failed' ? 'warn' : 'gold'}>{o.status}</Badge></td><td className="p-3">{o.attempts}</td>

@@ -11,7 +11,7 @@ export default async function TaxesPage({ searchParams }: { searchParams: Promis
   const d = await door<Data>(staff, 'admin_read', 'taxes');
   const city = (id: string | null) => (id ? d.cities.find((c) => c.id === id)?.name ?? id : 'Every city');
   return (<>
-    <Head title="Taxes" lead="Have your accountant confirm these rates before the first paid stay. Changes apply to new offers only." />
+    <Head title="Taxes" lead="Ask your accountant to confirm these rates. Changes apply to new offers only." />
     <Flash sp={await searchParams} />
     {d.rules.map((r) => <Card key={r.id} title={`${r.label}: ${city(r.city_id)}`}>
       <form action={taxSave} className="grid grid-cols-2 md:grid-cols-6 gap-2 items-end"><input type="hidden" name="back" value="/admin/taxes" /><input type="hidden" name="id" value={r.id} />

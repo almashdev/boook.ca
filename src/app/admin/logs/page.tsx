@@ -8,7 +8,7 @@ export default async function LogsPage() {
   const staff = await requireAdmin('/admin/logs');
   const rows = await door<L[]>(staff, 'admin_read', 'audit');
   return (<>
-    <Head title="Logs" lead="Every sign-in and every change made through the portal or the hub, newest first. Rows cannot be changed or removed." />
+    <Head title="Logs" lead="Every sign-in and change, newest first. Rows cannot be changed or removed." />
     {rows.length === 0 ? <Empty>Nothing logged yet.</Empty> : (
       <Table head={['When', 'Who', 'Did', 'What', 'On', 'From']}>{rows.map((l) => (
         <tr key={l.id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{when(l.at)}</td><td className="p-3">{l.actor}</td><td className="p-3">{actWords(l.action) ?? plain(l.action)}</td><td className="p-3">{l.subject === 'sso' ? 'Almash hub' : plain(l.subject)}</td>
