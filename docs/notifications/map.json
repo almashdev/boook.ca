@@ -47,6 +47,7 @@
   "late_check_out_fee": {"roles": ["guest"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/account/stays/:id"},
   "guest_id_needed": {"roles": ["guest"], "channels": ["email", "inbox"], "surfaces": ["widget"], "opens": "/account/stays/:id"},
   "guest_id_refused": {"roles": ["guest"], "channels": ["email", "inbox", "push"], "surfaces": ["alert", "widget"], "opens": "/account/stays/:id"},
+  "stay_price_changed": {"roles": ["guest"], "channels": ["email", "inbox", "push"], "surfaces": ["alert", "widget"], "opens": "/account/stays/:id"},
   "stay_moved": {"roles": ["guest"], "channels": ["email", "inbox"], "surfaces": ["widget"], "opens": "/account/stays/:id"},
   "owner_application_received": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "email only"},
   "partner_application_received": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "email only"},

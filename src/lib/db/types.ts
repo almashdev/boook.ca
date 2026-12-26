@@ -37,7 +37,7 @@ export interface Tables {
   biz_claim_file: { id: string; claim_id: string; key_hash: string; file: Json; created_at: string };
   biz_claim_link: { token_hash: string; claim_id: string; kind: string; expires_at: string; used_at: string | null; created_at: string };
   biz_claim_terms: { version: number; body: string; sha256: string; created_at: string };
-  booking: { id: string; number: string; listing_id: string; customer_id: string; status: string; check_in: string; check_out: string; guests: number; purpose: string | null; message: string | null; estimate_cents: number; currency: string; is_placeholder: boolean; token: string; assignee_staff_id: string | null; staff_reply: string | null; placed_at: string; answered_at: string | null; updated_at: string; source: string; signed_at: string | null; paid_at: string | null; checked_in_at: string | null; checked_out_at: string | null; cancelled_at: string | null; cancel_reason: string | null; total_cents: number | null; secondary_contact: Json | null; created_by: string | null; partner_id: string | null; sales_staff_id: string | null; book_choice: string | null; book_choice_note: string | null; in_time_agreed: string | null; out_time_agreed: string | null };
+  booking: { id: string; number: string; listing_id: string; customer_id: string; status: string; check_in: string; check_out: string; guests: number; purpose: string | null; message: string | null; estimate_cents: number; currency: string; is_placeholder: boolean; token: string; assignee_staff_id: string | null; staff_reply: string | null; placed_at: string; answered_at: string | null; updated_at: string; source: string; signed_at: string | null; paid_at: string | null; checked_in_at: string | null; checked_out_at: string | null; cancelled_at: string | null; cancel_reason: string | null; total_cents: number | null; secondary_contact: Json | null; created_by: string | null; partner_id: string | null; sales_staff_id: string | null; book_choice: string | null; book_choice_note: string | null; in_time_agreed: string | null; out_time_agreed: string | null; price_credit_cents: number };
   booking_moment: { booking_id: string; moment: string; at: string };
   booking_note: { id: string; booking_id: string; body: string; author: string | null; via: string; at: string };
   brand: { id: string; name: string; hours_line: string | null; active: boolean };
@@ -150,7 +150,7 @@ export interface Tables {
   partner: { id: string; name: string; business: string | null; email: string; phone: string | null; kind: string; code: string; key_hash: string; status: string; guest_pct: number | null; owner_bounty_cents: number | null; lead_id: string | null; created_by: string | null; created_at: string };
   partner_commission: { id: string; partner_id: string; kind: string; booking_id: string | null; owner_id: string | null; base_cents: number; amount_cents: number; status: string; decided_by: string | null; decided_at: string | null; void_reason: string | null; payout_id: string | null; created_at: string };
   party_agreement: { id: string; party_kind: string; owner_id: string | null; partner_id: string | null; listing_id: string | null; template_version: string; fee_pct: number | null; terms: Json; document: string; document_sha256: string; status: string; token: string; signer_name: string | null; ip_key: string | null; sent_by: string | null; sent_at: string; signed_at: string | null; ended_at: string | null; end_reason: string | null; drawn_png: string | null };
-  payment: { id: string; booking_id: string; kind: string; method: string; amount_cents: number; captured_cents: number; currency: string; status: string; provider: string; provider_ref: string | null; payment_intent: string | null; provider_customer: string | null; note: string | null; created_by: string | null; created_at: string; settled_at: string | null };
+  payment: { id: string; booking_id: string; kind: string; method: string; amount_cents: number; captured_cents: number; currency: string; status: string; provider: string; provider_ref: string | null; payment_intent: string | null; provider_customer: string | null; note: string | null; created_by: string | null; created_at: string; settled_at: string | null; claim_id: string | null; credit_cents: number };
   payout: { id: string; created_at: string; updated_at: string; party_id: string; reference: string; source_payment: string | null; amount_cents: number; reversed_cents: number; currency: string; eligible_at: string; status: string; transfer_id: string | null; attempts: number; claimed_at: string | null; sent_at: string | null; error: string | null; held_by: string | null; hold_reason: string | null; approved_by: string | null; approved_at: string | null; bank_id: string | null; request_id: string | null; awx_status: string | null; checked_at: string | null; awx_gen: number };
   payout_bank: { id: string; created_at: string; party_id: string; account_holder: string; institution_no: string; transit_no: string; account_no: string; account_last4: string; beneficiary_id: string | null; is_current: boolean; verified_at: string | null; verified_by: string | null };
   payout_switch: { one: boolean; on_: boolean };
@@ -161,6 +161,7 @@ export interface Tables {
   phone_note: { id: string; thread_id: string; brand_id: string | null; body: string; author: string | null; from_call: string | null; at: string };
   phone_thread: { id: string; phone: string; person_id: string | null; matched_brands: string[]; tagged_brand: string | null; last_at: string; unread: number; marketing_opt_out: boolean; opted_out_at: string | null };
   place: { slug: string; name: string; official_name: string; province: string; tier: string; parent_slug: string | null; area: string; csd_type: string; population: number | null; lat: number | null; lng: number | null; updated_at: string };
+  price_change: { id: string; booking_id: string; what: string; old_total_cents: number; new_total_cents: number; nights: string | null; by_staff: string | null; at: string; told_at: string | null };
   price_rule: { id: string; listing_id: string | null; kind: string; name: string; active: boolean; start_date: string | null; end_date: string | null; yearly: boolean; pct: number | null; price_cents: number | null; min_nights: number | null; nights_from: number | null; days: number | null; gap_nights: number | null; floor_cents: number | null; ceiling_cents: number | null; created_by: string | null; created_at: string; updated_at: string };
   property_type: { id: string; label: string; plural: string; sort: number };
   public_cache: { key: string; signature: string; body: Json; built_at: string; hits: number };
@@ -168,7 +169,7 @@ export interface Tables {
   push_outbox: { id: number; device_id: string; title: string; body: string | null; url: string; tag: string | null; status: string; created_at: string; sent_at: string | null };
   rate_limit_hits: { key: string; window_start: string; window_length: string; hits: number; last_hit_at: string };
   referral_event: { id: number; listing_id: string; kind: string; service: string | null; created_at: string };
-  refund_ask: { id: string; booking_id: string; amount_cents: number; note: string | null; status: string; asked_by: string; decided_by: string | null; decided_at: string | null; reason: string | null; created_at: string };
+  refund_ask: { id: string; booking_id: string; amount_cents: number; note: string | null; status: string; asked_by: string; decided_by: string | null; decided_at: string | null; reason: string | null; created_at: string; credit_cents: number };
   reply_channel: { channel: string; label: string; sort: number; enabled: boolean; connected: boolean; missing: string | null; window_minutes: number };
   reply_event: { id: number; channel: string; ref: string; received_at: string; replied_at: string | null; replied_by: string | null; alerted: boolean };
   review: { id: string; booking_id: string | null; listing_id: string; customer_id: string | null; source: string; rating: number; cleanliness: number | null; accuracy: number | null; communication: number | null; location: number | null; body: string | null; author: string; stayed_on: string | null; status: string; hidden_reason: string | null; reply: string | null; replied_by: string | null; replied_at: string | null; added_by: string | null; outside_url: string | null; created_at: string };
@@ -299,6 +300,7 @@ export interface Functions {
   account_checkin_photo: { p_session: unknown; p: unknown };
   account_checkin_pick: { p_session: unknown; p_number: unknown; p_visit: unknown; p_at: unknown };
   account_claim_answer: { p_session: unknown; p_claim: unknown; p_accept: unknown; p_text: unknown };
+  account_claim_pay: { p_session: unknown; p_claim: unknown };
   account_contact_set: { p_session: unknown; p_number: unknown; p: unknown };
   account_data_checks: { p_session: unknown };
   account_delete: { p_session: unknown };
@@ -319,6 +321,7 @@ export interface Functions {
   account_notices: { p_session: unknown };
   account_notify_prefs: { p_session: unknown };
   account_notify_save: { p_session: unknown; p: unknown };
+  account_owed: { p_session: unknown; p_number?: unknown };
   account_review_submit: { p_session: unknown; p_number: unknown; p: unknown };
   account_rewards: { p_session: unknown };
   account_rewards_cancel: { p_session: unknown; p_code: unknown };
@@ -475,6 +478,8 @@ export interface Functions {
   checkin_sweep: {  };
   checkins_tick: {  };
   city_options: {  };
+  claim_paid: { p_payment: unknown };
+  claim_settle: { p_claim: unknown; p_out: unknown; p_cents: unknown; p_ref: unknown; p_note: unknown; p_payment: unknown };
   client_error_add: { p: unknown };
   clock_words: { p_time: unknown };
   comm_row: { c: unknown };
@@ -573,6 +578,8 @@ export interface Functions {
   d_photo_edit: { p: unknown };
   d_photo_edit_source: { p: unknown };
   d_place_facts: { p: unknown };
+  d_price_change: { p: unknown };
+  d_price_tell: { p: unknown };
   d_pricing_apply: { p: unknown };
   d_pricing_rule_remove: { p: unknown };
   d_pricing_rule_save: { p: unknown };
@@ -829,6 +836,7 @@ export interface Functions {
   lens_read: { p_by: unknown; p_aal: unknown; p_name: unknown; p?: unknown };
   lens_staff_ok: { p_by: unknown; p_aal: unknown };
   lens_state: {  };
+  line_nights: { p_lines: unknown };
   listing_blockers: { p_listing: unknown };
   listing_owner_customer: { p_listing: unknown };
   listing_page: { p_slug: unknown };
@@ -857,6 +865,8 @@ export interface Functions {
   my_request: { p_token: unknown };
   need_role: { p_roles: unknown };
   next_open_dates: { p_slug: unknown; p_in: unknown; p_out: unknown };
+  night_costs: { k: unknown; q: unknown };
+  night_lines: { p_lines: unknown; p_in: unknown; p_out: unknown; l?: unknown };
   nights_free: { p_listing: unknown; p_in: unknown; p_out: unknown; p_except: unknown };
   note_get: { p_slug: unknown };
   note_list: {  };
@@ -874,6 +884,7 @@ export interface Functions {
   notify_type_of: { p_code: unknown };
   notify_who: { p_customer: unknown; p_partner: unknown };
   occupancy: { p_listing: unknown; p_from: unknown; p_to: unknown };
+  offer_ask_again: { p_token: unknown };
   offer_make: { p_booking: unknown; p_staff: unknown; p_discount?: unknown; p_label?: unknown; p_message?: unknown; p_hours?: unknown };
   offer_sign: { p_token: unknown; p_name: unknown; p_agree: unknown; p_ip_key?: unknown; p_drawn?: unknown };
   offer_view: { p_token: unknown };
@@ -881,6 +892,7 @@ export interface Functions {
   outbox_queue: { p_to: unknown; p_subject: unknown; p_html: unknown; p_text: unknown; p_category: unknown; p_unsubscribe_url?: unknown; p_template?: unknown };
   outbox_queue_once: { p_key: unknown; p_to: unknown; p_subject: unknown; p_html: unknown; p_text: unknown; p_category: unknown; p_unsubscribe_url?: unknown; p_template?: unknown };
   outbox_result: { p: unknown };
+  owed_cents: { k: unknown };
   owner_agreement: { p_session: unknown; p_token: unknown };
   owner_agreement_sign: { p_session: unknown; p_token: unknown; p_name: unknown; p_agree: unknown; p_sha: unknown; p_ip_key: unknown; p_drawn?: unknown };
   owner_bank: { p_session: unknown };
@@ -981,7 +993,9 @@ export interface Functions {
   place: { p_place: unknown };
   place_has_facts: { p_city: unknown };
   place_nearby: { p_place: unknown; p_limit?: unknown };
+  price_credit_todo: { p_booking: unknown };
   price_limits: { l: unknown };
+  price_mail: { k: unknown; o: unknown; p_message: unknown };
   price_nights: { l: unknown; p_in: unknown; p_out: unknown };
   price_quote: { p_listing: unknown; p_in: unknown; p_out: unknown; p_guests: unknown; p_discount_cents?: unknown; p_discount_label?: unknown };
   price_rule_words: { r: unknown };
@@ -997,7 +1011,9 @@ export interface Functions {
   push_queue: { p_customer: unknown; p_title: unknown; p_body: unknown; p_url: unknown; p_tag: unknown };
   push_register: { p_token: unknown; p_platform: unknown; p_session?: unknown; p_staff?: unknown };
   push_result: { p: unknown };
+  quote_change: { k: unknown; q: unknown; p_i: unknown; p_line: unknown };
   quote_public: { p_slug: unknown; p_in: unknown; p_out: unknown; p_guests: unknown };
+  quote_shorten: { k: unknown; q: unknown; p_out: unknown };
   rate_check: { p_key: unknown; p_max: unknown; p_window: unknown };
   rate_limit: { p_key: unknown; p_max: unknown; p_window: unknown };
   rate_limit_purge: {  };
@@ -1006,6 +1022,7 @@ export interface Functions {
   referral_scan: { p_slug: unknown; p_key: unknown };
   refund_do: { p: unknown };
   refund_failed: { p_ref: unknown };
+  refund_own: { a: unknown };
   refund_result: { p_refund: unknown; p_ok: unknown; p_ref?: unknown };
   refund_source: { p_booking: unknown; p_cents: unknown };
   refunds_open: {  };
@@ -1169,8 +1186,11 @@ export interface Functions {
   stay_issues: {  };
   stay_missing: { p_booking: unknown; p_skip?: unknown };
   stay_ops: { p_booking: unknown };
+  stay_over_cents: { k: unknown };
+  stay_paid_cents: { p_booking: unknown };
   stay_ready: { p_booking: unknown };
   stay_rewards: { p_booking: unknown };
+  stay_shut: { k: unknown };
   stay_split: { p_booking: unknown };
   stay_sweep_run: { p_now?: unknown; p_max?: unknown };
   stay_time: { k: unknown; p_in: unknown };

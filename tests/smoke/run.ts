@@ -655,6 +655,37 @@ async function main() {
       const o = await browserTool('node', ['scripts/check-text-fit.mjs', pages, '320,375,1440'], { BASE_URL: BASE, CHECK_COOKIE: cookie });
       check(`${who}: no text overlaps, is cut off or runs off the side at 320, 375 and 1440 (check-text-fit)`, o.code === 0, o.out.slice(0, 2500));
     } }
+  // ---------------------------------------------------------------- still to pay: one list on the site and in the app, each row paid at today's amount
+  const owedStay = sql(`with b as (select (app.capture(jsonb_build_object('form', 'stay_request', 'listing', 'smoke-loft-three', 'check_in', current_date + 60, 'check_out', current_date + 64, 'guests', 1, 'name', 'Owen Owes', 'email', 'owen.owes@example.test'), 'visitor-owen-owes', 'rk-owen-owes') ->> 'booking_id')::uuid as id) select id from b`);
+  const firstOffer = door('staff_do', 'offer_send', { id: owedStay }).offer_token!, nextOffer = door('staff_do', 'price_change', { id: owedStay, op: 'add', label: 'Airport pickup', amount: '50' }).offer_token!;
+  const oldLink = await get(`/offer/${firstOffer}`), newLink = visibleText(await (await get(`/offer/${nextOffer}?changed=1`)).text());
+  check('offer: a changed price sends the next version, and the old link opens it', (oldLink.headers.get('location') ?? '').includes(`/offer/${nextOffer}`) && /Airport pickup/.test(newLink) && /newest one/.test(newLink), `${oldLink.status} ${oldLink.headers.get('location')}`);
+  sql(`select app.offer_sign('${nextOffer}', 'Owen Owes', true, 'smoke', 'data:image/png;base64,' || repeat('A', 300))`);
+  const owedToken = (JSON.parse(sql(`select app.account_link_start('owen.owes@example.test')`)) as { token: string }).token;
+  const owedCookie = ((await get(`/account-link/${owedToken}`)).headers.getSetCookie().find((c) => c.startsWith('__Host-boook_guest=')) ?? '').split(';')[0]!, bearer = decodeURIComponent(owedCookie.split('=').slice(1).join('='));
+  const asOwen = async (path: string) => visibleText(await (await get(path, { headers: { cookie: owedCookie } })).text());
+  const appOwed = async () => ((await (await fetch(`${BASE}/api/m/v1/owed`, { headers: { authorization: `Bearer ${bearer}`, 'x-boook-build': '99' } })).json()) as { data: Array<{ key: string; cents: number }> }).data;
+  const appPay = async (key: string) => ((await (await fetch(`${BASE}/api/m/v1/owed/pay`, { method: 'POST', headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json', 'x-boook-build': '99' }, body: JSON.stringify({ key }) })).json()) as { data: { url: string } }).data.url;
+  const payFake = async (url: string) => { const id = /\/pay\/test\/([0-9a-f-]{36})/.exec(url)?.[1]; await fetch(`${BASE}/api/m/v1/pay/test/${id}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-boook-build': '99' }, body: JSON.stringify(url.includes('offer=') ? { offer: /offer=([a-f0-9]+)/.exec(url)![1] } : { back: decodeURIComponent(/back=([^&#]+)/.exec(url)![1]!) }) }); };
+  const owedNumber = sql(`select number from app.booking where id = '${owedStay}'`), owedNow = () => Number(sql(`select app.booking_balance_cents('${owedStay}')`));
+  check('still to pay: a signed stay is on the first page and on the stay', /Still to pay/.test(await asOwen('/account')) && /Still to pay/.test(await asOwen(`/account/stays/${owedNumber}`)) && (await appOwed())[0]?.cents === owedNow());
+  await payFake(await appPay((await appOwed())[0]!.key));
+  check('still to pay: paid, the list is empty and the stay is confirmed', (await appOwed()).length === 0 && !/Still to pay/.test(await asOwen('/account')) && sql(`select status from app.booking where id = '${owedStay}'`) === 'confirmed');
+  const dearer = door('staff_do', 'price_change', { id: owedStay, op: 'add', label: 'Extra bed', amount: '40' });
+  sql(`update app.booking set status = 'checked_in' where id = '${owedStay}'; insert into app.stay_claim (booking_id, amount_cents, reason, status, sent_at, created_by) values ('${owedStay}', 12000, 'Broken lamp in the bedroom', 'sent', now(), '${adminId}')`);
+  const two = await asOwen('/account'), rows = await appOwed();
+  check('still to pay: a dearer price and a damage claim are two rows with a total', dearer.mail === 'stay_price_changed' && rows.length === 2 && two.replace(/<!--.*?-->|,/g, '').includes(`Total $${((owedNow() + 12000) / 100).toFixed(2)}`) && /Damage claim/.test(two), two.slice(two.indexOf('Still to pay'), two.indexOf('Still to pay') + 400));
+  // signed, never paid, and the days are gone: nobody is asked for money
+  const goneStay = sql(`with b as (select (app.capture(jsonb_build_object('form', 'stay_request', 'listing', 'smoke-loft-three', 'check_in', current_date + 80, 'check_out', current_date + 83, 'guests', 1, 'name', 'Owen Owes', 'email', 'owen.owes@example.test'), 'visitor-owen-gone', 'rk-owen-gone') ->> 'booking_id')::uuid as id) select id from b`);
+  const goneOffer = door('staff_do', 'offer_send', { id: goneStay }).offer_token!;
+  sql(`select app.offer_sign('${goneOffer}', 'Owen Owes', true, 'smoke', 'data:image/png;base64,' || repeat('A', 300)); update app.booking set check_in = current_date - 9, check_out = current_date - 6 where id = '${goneStay}'`);
+  const goneNumber = sql(`select number from app.booking where id = '${goneStay}'`), goneOn = [await asOwen(`/account/stays/${goneNumber}`), visibleText(await (await get(`/offer/${goneOffer}`)).text())];
+  check('still to pay: a signed stay whose days are gone asks nobody for money', (await appOwed()).length === 2 && goneOn.every((t) => /These dates have passed/.test(t) && /You owe nothing/.test(t) && !/Pay to confirm|left to pay|Still to pay/.test(t)), goneOn[0]!.slice(0, 600));
+  if (!process.env.SMOKE_HOLD) {
+    const claimUrl = await appPay(rows.find((r) => r.key.startsWith('claim:'))!.key); await payFake(claimUrl);
+    check('still to pay: the claim is paid by card and closes by itself', claimUrl.includes('claim=') && sql(`select status || paid_cents from app.stay_claim where booking_id = '${owedStay}'`) === 'paid12000' && (await appOwed()).length === 1);
+  }
+
   // SMOKE_HOLD=<file>: stop here with the seeded server up, for checks by hand or with a browser script. The file gets a signed-in cookie for every
   // role, the guest and the owner, and the ids of the seeded stay. Ctrl+C ends it.
   if (process.env.SMOKE_HOLD) {
@@ -868,6 +899,12 @@ async function main() {
   check('card page: paid says done and is recorded once, with no message from the bank', /payment is done/i.test(paidPage.html) && sql(`select k.status || (select count(*) from app.payment y where y.booking_id = k.id and y.status = 'succeeded') from app.booking k where k.id = '${cardStay}'`) === 'confirmed1', paidPage.html.slice(0, 200));
   const after = await cardPage(cardA);
   check('card page: the first link of a paid stay says it is paid and opens nothing', (cardA === cardC ? /payment is done/i.test(after.html) : after.to.endsWith(`/offer/${cardOffer}?paid=1`)) && openCards() === 0, `${after.status} ${after.to}`);
+  // the price changes after payment: a form of the old amount never takes it, and one form is open
+  sql(`update app.setting set value = 'true' where key = 'payments_enabled'`);
+  door('staff_do', 'price_change', { id: cardStay, op: 'add', label: 'Extra bed', amount: '40' });
+  const cardD = await startCard(); door('staff_do', 'price_change', { id: cardStay, op: 'amount', line: sql(`select (n - 1) || ':' || (l ->> 'amount_cents') from app.offer o, jsonb_array_elements(o.quote -> 'lines') with ordinality z(l, n) where o.booking_id = '${cardStay}' and o.status = 'accepted' and l ->> 'code' = 'extra'`), amount: '25' });
+  const oldForm = await cardPage(cardD), cardE = /\/pay\/card\/([0-9a-f-]{36})/.exec(oldForm.to)?.[1] ?? '';
+  check('card page: after a price change the old link goes to the new amount, and one form is open', cardE !== '' && cardE !== cardD && openCards() === 1 && Math.round(cards().find((x) => x.metadata.payment_id === cardE)!.amount * 100) === Number(sql(`select app.booking_balance_cents('${cardStay}')`)), `${oldForm.status} ${oldForm.to} ${openCards()}`);
   // REQ-112: the card refused the deposit hold; the guest places it with another card, held and never charged
   sql(`insert into app.payment (booking_id, kind, method, amount_cents, status, provider, note, settled_at) select id, 'deposit_hold', 'card', 50000, 'failed', 'airwallex', 'refused', now() from app.booking where id = '${cardStay}'`);
   const holdLink = await get(`/account-link/${(JSON.parse(sql(`select app.account_link_start('card.again@example.test')`)) as { token: string }).token}`);
@@ -876,7 +913,12 @@ async function main() {
   const refusedStay = await holdStay(), holdAsk = await (await fetch(`${BASE}/api/m/v1/stays/${holdNo}/deposit`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-boook-build': '99', authorization: `Bearer ${holdCookie.split('=').slice(1).join('=')}` }, body: JSON.stringify({ how: 'other' }) })).json() as { data?: { url: string } };
   const holdUrl = holdAsk.data?.url ?? '', holdId = /\/pay\/card\/([0-9a-f-]{36})/.exec(holdUrl)?.[1] ?? '', holdPage = visibleText(await (await get(holdUrl)).text()), held = cards().find((x) => x.metadata.payment_id === holdId) as (Card & { capture_method?: string; payment_method_options?: unknown }) | undefined;
   check('deposit: a refused hold asks the guest for another card, and the page holds and never charges', /refused/i.test(refusedStay) && /Use another card/.test(refusedStay) && /held on your card and not charged/.test(holdPage) && JSON.stringify(held ?? {}).includes('deposit_hold') && !/"auto_capture":true/.test(JSON.stringify(held ?? {})), `${JSON.stringify(holdAsk)} ${JSON.stringify(held)} ${holdPage.slice(0, 200)}`);
+  // what is owed and the deposit hold are two boxes with two amounts; neither is in the other, before and after the hold
+  const stayBox = async (id: string) => { const h = await (await get(`/account/stays/${holdNo}`, { headers: { cookie: holdCookie } })).text(), i = h.indexOf(`data-testid="${id}"`); return i < 0 ? '' : visibleText(`<p ${h.slice(i, h.indexOf('</section>', i))}`); };
+  const leftNow = () => `$${(Number(sql(`select app.booking_balance_cents('${cardStay}')`)) / 100).toFixed(2)}`, left = leftNow(), owedBox = await stayBox('owed'), holdBox = await stayBox('stay-deposit');
+  check('still to pay and the deposit: each amount in its own box, and what is left is not said again', left !== '$0.00' && owedBox.includes(left) && !owedBox.includes('$500.00') && holdBox.includes('$500.00') && !holdBox.includes(left) && !refusedStay.includes(`${left} is left`), `${left} | ${owedBox} | ${holdBox}`);
   card(holdId, { status: 'REQUIRES_CAPTURE' }); await get(holdUrl); await get(holdUrl);
+  check('still to pay: a held deposit does not count as paid', owedBox !== '' && (await stayBox('owed')) === owedBox && leftNow() === left);
   check('deposit: the held card is recorded once and the stay asks for nothing more', sql(`select string_agg(status, ',' order by created_at) from app.payment where booking_id = '${cardStay}' and kind = 'deposit_hold'`) === 'failed,held' && !/Use another card/.test(await holdStay()));
   const form = (origin: string | null) => fetch(`${BASE}/api/capture`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.77', ...(origin ? { origin } : {}) }, body: JSON.stringify({ form: 'contact', name: 'Live Mode', email: 'live.mode@example.test', message: 'A question from the live settings run.' }) });
   const ownForm = await form(BASE);

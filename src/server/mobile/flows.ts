@@ -61,21 +61,22 @@ async function payFor(token: string): Promise<{ step: PayStep } | { error: strin
 
 interface Offer { offer_token: string; status: string; expired: boolean; expires_at: string; quote: { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number }; total_cents: number; deposit_cents: number;
   message: string | null; number: string; booking_status: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; due_cents: number; paid: boolean; booking_token: string; agreement: string; agreement_reviewed: boolean;
-  listing: { title: string; location: string; slug: string }; payments_enabled: boolean }
+  listing: { title: string; location: string; slug: string }; payments_enabled: boolean;
+  next_token: string | null; shut: string | null; can_ask_again: boolean; asked_again: boolean; credit_cents: number }
 
 async function cardView(c: Ctx): Promise<Response> {
   const id = c.id!, offer = c.url.searchParams.get('offer'), back = c.url.searchParams.get('back');
-  const tip = tipBackOk(back) ? back : null, hold = tip && c.url.searchParams.get('hold') === '1' ? tip : null, forOffer = offerTokenOk(offer) ? offer : null;
-  const gone = () => fail('not_found', `This payment page is not open any more. Start again from your ${tip ? 'stay' : 'offer'}.`, 404);
-  if (!paymentIdOk(id) || (!forOffer && !tip)) return gone();
+  const stay = tipBackOk(back) ? back : null, asked = c.url.searchParams.get('claim'), claim = stay && c.session && paymentIdOk(asked) ? asked : null, hold = !asked && stay && c.url.searchParams.get('hold') === '1' ? stay : null, tip = asked || hold ? null : stay, forOffer = offerTokenOk(offer) ? offer : null;
+  const gone = () => fail('not_found', `This payment page is not open any more. Start again from your ${stay ? 'stay' : 'offer'}.`, 404);
+  if (!paymentIdOk(id) || (!forOffer && !tip && !claim && !hold)) return gone();
   let o: CardOpen | null;
-  try { o = await cardPage(id, hold ? { hold } : tip ? { tip } : { offer: forOffer! }); }
+  try { o = await cardPage(id, claim ? { claim, session: c.session! } : hold ? { hold } : tip ? { tip } : { offer: forOffer! }); }
   catch (e) { return fail('refused', e instanceof DbRefusal ? e.message : 'The card form could not open. Please try again in a moment: you are never charged twice.', 422); }
   if (!o || o.state === 'closed' || o.state === 'go') return gone();
   // no form and no "done" while the bank is working on it
   if (o.state === 'checking') return fail('refused', 'Your payment is being checked. Please do not pay again. We email you when it is done.', 409);
   const i = o.intent, sheet = o.state === 'pay' ? readDropInToken(o.token) : null;
-  return json({ ok: true, data: { amount_cents: i.amountCents, currency: i.currency, kind: hold ? 'hold' : tip ? 'tip' : 'stay', done: o.state === 'done', sheet: sheet ? { env: sheet.env, intent: sheet.intent, secret: sheet.secret, currency: sheet.currency, customer: sheet.customer, save: sheet.save, mode: sheet.mode } : null, offer: forOffer, back: tip } });
+  return json({ ok: true, data: { amount_cents: i.amountCents, currency: i.currency, kind: claim ? 'claim' : hold ? 'hold' : tip ? 'tip' : 'stay', done: o.state === 'done', sheet: sheet ? { env: sheet.env, intent: sheet.intent, secret: sheet.secret, currency: sheet.currency, customer: sheet.customer, save: sheet.save, mode: sheet.mode } : null, offer: forOffer, back: stay } });
 }
 
 export const HANDLERS: Record<string, Handler> = {
@@ -181,6 +182,10 @@ export const HANDLERS: Record<string, Handler> = {
     if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
     const p = await payFor(c.id);
     return 'error' in p ? fail('refused', p.error, 422) : json({ ok: true, data: { pay: p.step } });
+  },
+  'POST /offers/:id/ask-again': async (c) => {
+    if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
+    return json({ ok: true, data: await rpc('offer_ask_again', { p_token: c.id }) });
   },
   'GET /pay/card/:id': cardView,
   'POST /pay/card/:id': async (c) => {

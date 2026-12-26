@@ -11,6 +11,8 @@ import { clock12, day, dayRange } from '@/lib/dates';
 import { arrivalList, stayNext, staySteps, stayFacts } from '@/lib/stay-steps';
 import { ArrivalList, ChangeStay, NextCard, StepBar, type ExtendQuote, type Plan } from '@/features/site/StayPlan';
 import { Fold } from '@/features/site/Fold';
+import { OwedList } from '@/features/site/OwedList';
+import { owedFor } from '@/server/owed';
 import { StayExtras, StayTalk, type StayMore, type StayOps } from '@/features/site/StayExtras';
 import { SaidOnce } from '@almash/kit/ui/said';
 
@@ -19,7 +21,7 @@ interface Stay { number: string; status: string; check_in: string; check_out: st
   secondary_contact: { name: string; phone: string | null } | null; listing: { title: string; location: string; slug: string; house_rules: string | null; check_in_time: string; check_out_time: string };
   offer: { token: string; status: string; quote: { lines: Array<{ code: string; label: string; amount_cents: number }> }; total_cents: number; deposit_cents: number } | null;
   agreement: { signed_at: string; signer_name: string; document: string } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>;
-  cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number }; cancel_asked: boolean;
+  cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number; credit_cents?: number }; cancel_asked: boolean;
   checkin: { address: string | null; access_code: string | null; access_notes: string | null; check_in_time: string; check_out_time: string } | null; checkin_opens_at: string }
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Damage deposit hold', tip: 'Tip for the team' };
 const at = (iso: string) => dayClock(iso);
@@ -29,19 +31,20 @@ type Checkin = { settings: { enabled: boolean; interval_days: number }; visits: 
 // One stay for its guest: the steps and the one next thing first, then what is needed now, then the rest closed until
 // asked for. The address and the way in appear here only for a signed, paid stay inside the check-in window; they are
 // never kept on the device.
-export default async function StayPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ error?: string; ok?: string; asked?: string; extend?: string; reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string; held?: string }> }) {
+export default async function StayPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ error?: string; ok?: string; asked?: string; extend?: string; reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string; paid?: string; held?: string }> }) {
   const { number } = await params; const sp = await searchParams;
   if (!/^BK-\d{4,9}$/.test(number)) notFound();
   const g = await requireGuest(`/account/stays/${number}`);
   const me = { p_session: g.session, p_number: number };
-  const [s, ops, more, plan] = await Promise.all([rpc<Stay | null>('account_stay', me), rpc<StayOps | null>('account_stay_ops', me).catch(() => null), rpc<StayMore | null>('account_stay_more', me).catch(() => null), rpc<Plan | null>('account_stay_plan', me).catch(() => null)]);
+  const [s, ops, more, plan, owed] = await Promise.all([rpc<Stay | null>('account_stay', me), rpc<StayOps | null>('account_stay_ops', me).catch(() => null), rpc<StayMore | null>('account_stay_more', me).catch(() => null), rpc<Plan | null>('account_stay_plan', me).catch(() => null), owedFor(g.session, number)]);
   const ci = ['confirmed', 'checked_in'].includes(s?.status ?? '') ? await rpc<Checkin | null>('account_checkin', me).catch(() => null) : null;
   if (!s) notFound();
   const want = plan?.can_ask && /^\d{4}-\d{2}-\d{2}$/.test(sp.extend ?? '') ? sp.extend! : null;
   const q = want ? await rpc<ExtendQuote>('account_extend_quote', { ...me, p_out: want }).then((quote) => ({ quote, error: null }), (e) => { if (e instanceof DbRefusal) return { quote: null, error: e.message }; throw e; }) : { quote: null, error: null };
   const open = ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(s.status);
-  const token = plan?.offer_token ?? s.offer?.token ?? null;
+  const token = plan?.offer_token ?? s.offer?.token ?? plan?.ended_token ?? null;
   const late = new Date(s.checkin_opens_at) <= new Date();   // the day has come; an open step (the ID, a balance) still holds the details back
+  const credit = plan?.credit_cents ?? 0;
   const facts = stayFacts(s, ops, more, plan, at(s.checkin_opens_at), torontoToday());
   return (
     <div className="min-h-dvh bg-[#F5F3F0] pt-24 pb-16"><div className="container mx-auto px-4 max-w-3xl">
@@ -53,7 +56,11 @@ export default async function StayPage({ params, searchParams }: { params: Promi
       {sp.ok && <SaidOnce text="Saved." params={['ok']} />}
       {sp.asked && <SaidOnce text="Sent. Our team answers here and by email." params={['asked']} />}
       <StepBar steps={staySteps(facts)} />
-      <NextCard next={stayNext(facts)} number={s.number} token={token} />
+      {sp.paid && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Thank you. A payment can take a minute to show here. Please do not pay twice: we email you when it is in.</p>}
+      <OwedList rows={owed} back={`/account/stays/${s.number}`} />
+      {credit > 0 && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm"><strong>{dollars(credit, true)} comes back to you.</strong> The price went down after you paid. A person on our team checks it and sends it, and we email you then.</p>}
+      {/* the row above has the Pay button, so the next thing does not repeat it */}
+      <NextCard next={((n) => (n.go === 'offer' && owed.length > 0 ? { ...n, button: null } : n))(stayNext(facts))} number={s.number} token={token} />
 
       {['confirmed', 'checked_in'].includes(s.status) && (
         <section id="checkin" className="bg-white border border-gray-200 p-5 mb-3 scroll-mt-28" aria-labelledby="checkin-h" data-guide="stay-checkin"><h2 id="checkin-h" className="text-lg font-bold mb-2">Check-in details</h2>
@@ -87,7 +94,8 @@ export default async function StayPage({ params, searchParams }: { params: Promi
         <dl className="text-sm divide-y divide-gray-100">{s.offer.quote.lines.map((l) => <div key={l.code + l.label} className="py-2 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}
           <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Total</dt><dd className="font-bold">{dollars(s.offer.total_cents, true)}</dd></div>
           <div className="py-2 flex justify-between gap-4"><dt>Received</dt><dd className="font-medium">{dollars(s.paid_cents, true)}</dd></div>
-          {facts.balance_cents > 0 && <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Left to pay</dt><dd className="font-bold">{dollars(facts.balance_cents, true)}</dd></div>}</dl>
+          {facts.balance_cents > 0 && <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Left to pay</dt><dd className="font-bold">{dollars(facts.balance_cents, true)}</dd></div>}
+          {credit > 0 && <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Coming back to you</dt><dd className="font-bold">{dollars(credit, true)}</dd></div>}</dl>
         {s.payments.length > 0 && <><h3 className="font-semibold mt-4 mb-1">Payments</h3><ul className="text-sm divide-y divide-gray-100">{s.payments.map((p) => <li key={p.at + p.kind} className="py-2 flex justify-between gap-4"><span>{KIND[p.kind] ?? p.kind}, {at(p.at)}{p.status !== 'succeeded' ? `, ${p.status}` : ''}</span><span className="font-medium">{p.kind === 'refund' ? '-' : ''}{dollars(p.amount_cents, true)}</span></li>)}</ul></>}
         {s.payments.some((p) => p.status === 'succeeded' && p.kind !== 'deposit_hold') && <p className="mt-3 text-sm"><a href={`/account/stays/${s.number}/receipt`} className="underline">Download my receipt (PDF)</a></p>}
       </Fold>}
@@ -105,7 +113,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
 
       {open && <Fold id="cancel" title="Cancel this stay" hint={s.cancel_asked ? 'We have your request' : undefined}>
         {s.cancel_asked ? <p className="text-sm">We have your request to cancel. A person on our team will confirm it by email.</p> : (<>
-          <p className="text-sm text-gray-700 mb-3">{s.paid_cents > 0 ? `${untilCheckIn(s.cancel.days_before)}. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you: ${dollars(s.cancel.refund_cents, true)}.` : 'Nothing has been charged. Cancelling is free.'}</p>
+          <p className="text-sm text-gray-700 mb-3">{s.paid_cents > 0 ? `${untilCheckIn(s.cancel.days_before)}. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you${s.cancel.credit_cents ? `, and ${dollars(s.cancel.credit_cents, true)} because the price went down` : ''}: ${dollars(s.cancel.refund_cents, true)}.` : 'Nothing has been charged. Cancelling is free.'}</p>
           <form action={askCancel} className="grid gap-2"><input type="hidden" name="number" value={s.number} />
             <label className="text-sm" htmlFor="reason">Reason (optional)<input id="reason" name="reason" maxLength={300} className="block w-full border border-gray-300 p-2 mt-1 text-base" /></label>
             <div><button className="px-4 py-2 min-h-11 border border-red-600 text-red-700 text-sm font-medium">Ask to cancel</button></div></form></>)}

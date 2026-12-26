@@ -11,7 +11,7 @@ import { run, s } from './run';
 import { env } from '../env';
 import { requestHubCall } from '@almash/kit/comms';
 import { captureCharge } from '../operations';
-import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
+import { priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
 import { checkinFinish, turnoverFinish } from '../finish';
@@ -104,6 +104,11 @@ export async function offerSend(f: FormData) {
   return run(f, 'staff_do', 'offer_send', { id: s(f, 'id'), discount: s(f, 'discount'), discount_label: s(f, 'discount_label'), code: s(f, 'code'), message: s(f, 'message'), hours: s(f, 'hours') },
     async (r) => { await stayMail('stay_offer_sent', mail(r), `offer:${String(r.offer_id)}`); });
 }
+/** One line, a new line or the dates of an offer or a signed stay. */
+export async function priceChange(f: FormData) {
+  return run(f, 'staff_do', 'price_change', { id: s(f, 'id'), op: s(f, 'op'), line: s(f, 'line'), amount: s(f, 'amount'), label: s(f, 'label'), less: s(f, 'less'), check_in: s(f, 'check_in'), check_out: s(f, 'check_out'), message: s(f, 'message'), tell: f.get('tell') === 'on' }, priceSaved);
+}
+export async function priceTell(f: FormData) { return run(f, 'staff_do', 'price_tell', { id: s(f, 'id') }, priceSaved); }
 export async function offerWithdraw(f: FormData) { return run(f, 'staff_do', 'offer_withdraw', { id: s(f, 'id') }); }
 export async function signPaper(f: FormData) {
   return run(f, 'staff_do', 'sign_paper', { id: s(f, 'id'), name: s(f, 'name') }, async (r) => { if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`); });
@@ -249,7 +254,7 @@ export async function partnerUpdate(f: FormData) { return run(f, 'admin_do', 'pa
 export async function commissionDecide(f: FormData) { return run(f, 'staff_do', 'commission_decide', { id: s(f, 'id'), decision: s(f, 'decision'), reason: s(f, 'reason') }); }
 export async function offlineDecide(f: FormData) { return run(f, 'admin_do', 'offline_decide', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', note: s(f, 'note') }); }
 export async function refundDecide(f: FormData) {
-  return run(f, 'admin_do', 'refund_decide', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', reason: s(f, 'reason') }, async (r) => {
+  return run(f, 'admin_do', 'refund_decide', { id: s(f, 'id'), approve: s(f, 'approve') === 'true', amount_cents: s(f, 'amount_cents'), reason: s(f, 'reason') }, async (r) => {
     if (r.approved) await sendRefund(r as unknown as Parameters<typeof sendRefund>[0], null);
     else if (typeof r.asker === 'string') await staffNote([{ email: r.asker }], `Refund on ${String(r.number)} declined`, `The refund of ${String(r.amount)} was declined by an Admin. ${s(f, 'reason')}`, '/staff/approvals', `refunddeclined:${s(f, 'id')}`);
   });

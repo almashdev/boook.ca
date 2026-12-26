@@ -8,6 +8,16 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Everyone: Report a bug takes up to six pictures at once and sends them while you carry on. The app has the same form.',
       'Everyone, in the app from its next update: a bar at the top of every screen with your alerts, search and a menu. The name of the page stays in sight while you scroll, and each list has its search under its name.'
     ] },
+  { release: 'p2026-12-25-still-to-pay', date: '2026-12-25', summary: 'Change a price without a new offer, and guests see all they owe.',
+    items: [
+      'Guest support, Sales and Admins: on a stay, Change the price or the dates changes one line, adds a charge or a discount, or moves the dates of an open offer. The guest gets the next version and the other lines keep their price. No need to withdraw first.',
+      'Guest support and Admins: the same on a signed stay. Dearer leaves a balance with a Pay button on the guest\'s page.',
+      'Finance: when a paid stay gets cheaper, one To do holds the difference and the amount is filled in under Refund. Nothing goes back by itself.',
+      'Finance: a stay that has checked out no longer closes by itself while money is open on it. If the guest paid another way, record it on the stay.',
+      'Admins: a refund that waits for you never grows, and the Admin who lowered the price cannot approve it.',
+      'Take the tick off Tell the guest by email to save quietly. The history says Not emailed, and one press sends it later.',
+      'Guests see everything they owe under Still to pay, and can pay a damage claim there by card. A paid claim closes by itself.'
+      ] },
   { release: 'p2026-12-25-ready', date: '2026-12-25', summary: 'Every stay says Good to go or Not yet, and a deposit waits when somebody wrote about damage.',
     items: [
       'Guest support, Operations and Admins: a stay shows Good to go, or Not yet with what is missing, before check-in. If the guest goes in anyway, write why.',
