@@ -1,4 +1,5 @@
 -- 0212 What every agent changed, and undo for an Admin, and a look at one promo code (almash REQ-112). See docs/changes/0212-agent-undo.md. From the kit 0.93.1, sql/agent-undo.sql.tmpl.
+-- locks-ok: the few unfinished leads are updated once, by key, in milliseconds.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
