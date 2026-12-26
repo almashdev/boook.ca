@@ -1,4 +1,4 @@
--- 0227 Documents to sign, gaps closed (REQ-112). A link to sign no longer stays in an email that was stopped or that failed, a deleted
+-- 0235 Documents to sign, gaps closed (REQ-112). A link to sign no longer stays in an email that was stopped or that failed, a deleted
 -- account also withdraws what waited for the same person as a lead or a typed name, and the activity list links a document only
 -- for the desk that may open it.
 -- Test: db/tests/77_documents_to_sign.sql.
@@ -41,4 +41,4 @@ select pg_temp.patch_fn('app.s_activity(jsonb)'::regprocedure, $o$kind, summary,
 
 revoke all on function app.sign_mail_empty(), app.sign_doc_email_gone(text), app.sign_desk_url(text) from public, anon, authenticated;
 grant execute on function app.sign_doc_email_gone(text), app.sign_desk_url(text) to service_role;
-update app.schema_marker set version = 227, applied_at = now();
+update app.schema_marker set version = 235, applied_at = now();
