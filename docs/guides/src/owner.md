@@ -98,6 +98,8 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 2. Pick many photos at once, or take one right from the phone. They go on being sent while you use another screen. **Edit** turns, crops or brightens it.
 3. If you are a guest too, **Switch to** under **Account** changes between your stays and your property.
 4. Add the **BOOOK** widget to your Home Screen or Lock Screen: it shows the next arrival or departure at your places, with the photo of the place on the Home Screen, and what waits for you. It never shows a guest's name or an amount.
+5. No signal? A property you opened before still opens, for up to 7 days, and a line at the top says when it was loaded. Your stays ahead and your money need a signal.
+6. Press **Speak instead of typing** under a long box and say it. Check the words before you save.
 
 ## If something goes wrong {#trouble}
 > kind: reference

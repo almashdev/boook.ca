@@ -150,6 +150,9 @@ sort: 10
 5. Add the **BOOOK** widget to your Home Screen or Lock Screen: it shows your next stay and what it still needs from you. On the Home Screen it has the photo of the place.
 6. On an iPhone, a card on the Lock Screen shows the time on your check-in and check-out days. It goes when you press **I have arrived** or **I have left**. Swipe it away and it stays away.
 7. Hold the app icon to open **Your stays**, **Find a place**, **Saved places** or **Updates**.
+8. No signal? A stay or a place you opened before still opens, for up to 7 days. A line at the top says when it was loaded. The address and how to get in are not kept on the phone: when your steps are done, they are in our email to you. Signing out removes what was kept.
+9. When the address shows on your stay, press **Directions** to open the maps of your phone.
+10. While you are signed in, press **Speak instead of typing** under a long box and say it. On a request, **Fill by voice** fills several boxes at once. Check the words before you send.
 ## Your own listings {#listings}
 > blurb: Rent out a stay, a boat, a jet ski, a car or your chauffeur service.
 

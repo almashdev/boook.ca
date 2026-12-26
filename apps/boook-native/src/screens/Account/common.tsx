@@ -3,7 +3,7 @@ import { Switch, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
-import { Badge, Button, Card, Empty, Enter, H1, H2, Note, P, Pressy, PullActionsList, Screen, Skeleton, useWide, success, useTheme } from '../../ui';
+import { Done, Badge, Button, Card, Empty, Enter, H1, H2, Note, P, Pressy, PullActionsList, Screen, Skeleton, useWide, success, useTheme } from '../../ui';
 import { HIT, space } from '../../theme';
 import { nice } from '../../words';
 import { matches, type AccountTarget } from './logic';
@@ -45,7 +45,7 @@ export function Section({ title, children, i = 0 }: { title?: string; children: 
 export type Msg = { kind: 'ok' | 'bad'; text: string } | null;
 export function useMsg(): [Msg, (m: Msg) => void, ReactNode] {
   const [m, set] = useState<Msg>(null);
-  return [m, set, m ? <Note kind={m.kind}>{m.text}</Note> : null];
+  return [m, set, m ? m.kind === 'ok' ? <Done key={m.text} tap={false}>{m.text}</Done> : <Note kind={m.kind}>{m.text}</Note> : null];
 }
 /** Runs an action: busy state, the error in words, the ok words, a success tick. */
 export function useAction(setMsg: (m: Msg) => void) {

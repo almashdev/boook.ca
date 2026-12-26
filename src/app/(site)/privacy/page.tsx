@@ -9,7 +9,7 @@ export const metadata = meta({ title: 'Privacy Policy for BOOOK', path: '/privac
 export default async function Page() {
   const s = await settings();
   return (
-    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated December 25, 2026. How BOOOK collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
+    <ContentPage path="/privacy" title="Privacy policy" lead="Last updated December 26, 2026. How BOOOK collects, uses and protects personal information, under Canada&rsquo;s Personal Information Protection and Electronic Documents Act (PIPEDA).">
       <h2>What we collect</h2>
       <ul>
         <li>What you give us: your name, email, phone, the dates and guests of a request, messages, and for owners the details of the property or vehicle.</li>
@@ -27,6 +27,8 @@ export default async function Page() {
       <p>Messages about your request or booking are always sent. News and offers are sent only when Canada&rsquo;s Anti-Spam Legislation (CASL) allows it, and every one has a one-click unsubscribe link.</p>
       <h2>Who we share it with</h2>
       <p>Only those who help us run BOOOK, each bound to protect it: our payment processor, our email and text providers, our hosting, and for your stay the cleaners and the owner of the place, who see only what the stay needs. We do not sell personal information.</p>
+      <h2>Voice in the app</h2>
+      <p>When you press &ldquo;Speak instead of typing&rdquo; or &ldquo;Fill by voice&rdquo;, the recording goes through our server to Cloudflare, whose speech service turns it into words. We do not keep the recording.</p>
       <h2>Cookies</h2>
       <p>We use cookies to keep you signed in and remember your choices, a first-party cookie to count visits, and, once you write in the chat box, a cookie that keeps your conversation together for 30 days. Chat messages are kept so our team can answer them; if you leave an email address we send the answer and a copy of the chat there. You can choose in the cookie notice and clear cookies in your browser at any time.</p>
       <h2>Your choices</h2>
