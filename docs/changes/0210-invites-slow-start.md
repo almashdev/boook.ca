@@ -8,4 +8,4 @@ Sending is off and this does not switch it on.
 - **The stop at the first complaint** looks at the address we wrote to, also when the website shows another one by now.
 - **Boook and Ajar take turns.** `app.invite_turn` gives each email domain its own 120 days: 30 for Ajar, a pause of 30, 30 for Boook, a pause of 30. Both sites work it out from the address, so neither learns who is on the other's list. On any day about a quarter of the list has its turn.
 
-In the app: the widget says "Check-in 4:00 p.m." instead of "Check-in from 4:00 p.m.", which was cut on the smallest size.
+In the app: the widget says "Check-in 4 p.m." instead of "Check-in from 4:00 p.m.", which was cut on the smallest size.
