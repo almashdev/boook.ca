@@ -229,12 +229,13 @@ export function Photo({ uri, alt, ratio = 4 / 3 }: { uri: string | null; alt: st
 /** A bottom sheet for forms, pickers and confirmations. Long forms scroll, the keyboard never covers them, and it opens in landscape too. */
 export function Sheet({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
   const { c } = useTheme();
-  const { bottom, left, right } = useSafeAreaInsets();
+  const { top, bottom, left, right } = useSafeAreaInsets();
   const { wide } = useWide();
   const { height } = useWindowDimensions();
   return (
     <Modal visible={open} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={onClose} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']} statusBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', ...(wide ? { paddingLeft: left, paddingRight: right } : null) }}>
+      {/* paddingTop: with the keyboard up a tall sheet fills the room above it, and its title stays under the clock */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, paddingTop: top, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', ...(wide ? { paddingLeft: left, paddingRight: right } : null) }}>
         <Pressable accessibilityLabel="Close" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]} onPress={onClose} />
         <View accessibilityViewIsModal style={{ width: '100%', maxWidth: wide ? 560 : undefined, maxHeight: height * 0.88, flexShrink: 1, backgroundColor: c.bg, ...(wide ? null : { paddingLeft: left, paddingRight: right }) }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: space.l, paddingRight: space.s, paddingVertical: space.s, gap: space.m, borderBottomWidth: 1, borderBottomColor: c.line }}>
