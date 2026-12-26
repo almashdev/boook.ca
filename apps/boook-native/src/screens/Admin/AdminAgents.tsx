@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { agentState, SOURCE_WORDS, STATUS_WORDS, type AgentItem, type AgentRole } from './agents-model';
+import { agentState, SOURCE_WORDS, STATUS_WORDS, type AgentChange, type AgentItem, type AgentRole } from './agents-model';
 import type { AdminProps } from './kit';
 import { Badge, Button, Choice, H2, ListPage, P, Say, Section, M, T, useAct } from './kit';
 import { matches, when } from './logic';
@@ -15,7 +15,10 @@ export function Agents({ api }: AdminProps) {
           { key: 'ask', node: on.length ? <Ask api={api} on={on} reload={reload} /> : <Section><P quiet>No agent is switched on. Switch one on below when it has passed its academy.</P></Section> },
           ...d.roles.filter((r) => matches(q, r.label)).map((r) => ({ key: r.role, node: <One api={api} r={r} reload={reload} /> })),
           { key: 'h-did', node: <H2>What the agents did</H2> },
-          ...(d.items.length ? d.items.filter((i) => matches(q, i.title, i.number, i.outcome ?? '')).map((i) => ({ key: i.id, node: <Item api={api} i={i} reload={reload} /> })) : [{ key: 'none', node: <Section><P quiet>Nothing yet.</P></Section> }])
+          ...(d.items.length ? d.items.filter((i) => matches(q, i.title, i.number, i.outcome ?? '')).map((i) => ({ key: i.id, node: <Item api={api} i={i} reload={reload} /> })) : [{ key: 'none', node: <Section><P quiet>Nothing yet.</P></Section> }]),
+          ...(d.changes ? [{ key: 'h-changed', node: <H2>What the agents changed</H2> }] : []),
+          ...(d.changes?.length === 0 ? [{ key: 'none-changed', node: <Section><P quiet>No changes yet.</P></Section> }] : []),
+          ...(d.changes ?? []).filter((c) => matches(q, c.what, c.label ?? '', c.meta)).map((c) => ({ key: `c-${c.id}`, node: <Change api={api} c={c} reload={reload} /> }))
         ];
       }} />
   );
@@ -43,6 +46,18 @@ function One({ api, r, reload }: Part & { r: AgentRole }) {
       <Button kind="quiet" title={r.enabled ? 'Switch off' : 'Switch on'} busy={a.busy} disabled={!r.enabled && !(r.has_key && r.academy.trained)} onPress={() => a.run(() => api.agentAct({ action: 'switch', role: r.role, on: String(!r.enabled) }), r.enabled ? 'Switched off.' : 'Switched on.')} />
       <M label={`Extra instructions for the ${r.label} agent`} value={note} onChangeText={setNote} autoCapitalize="sentences" maxLength={2000} />
       <Button kind="quiet" title="Save" busy={a.busy} disabled={note === (r.note ?? '')} onPress={() => a.run(() => api.agentAct({ action: 'note', role: r.role, note }), 'Saved.')} />
+      <Say m={a.msg} />
+    </Section>
+  );
+}
+
+function Change({ api, c, reload }: Part & { c: AgentChange }) {
+  const a = useAct(reload);
+  return (
+    <Section title={c.label ? `${c.what}: ${c.label}` : c.what}>
+      {c.lines.map((x) => <P key={x}>{x}</P>)}
+      <P quiet>{c.end ? `${c.meta}. ${c.end}` : c.meta}</P>
+      {c.undo ? <Button kind="quiet" title="Undo" busy={a.busy} onPress={() => a.run(() => api.agentAct({ action: 'undo', id: c.id }), 'Put back.')} /> : null}
       <Say m={a.msg} />
     </Section>
   );

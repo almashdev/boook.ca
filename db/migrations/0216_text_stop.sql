@@ -1,4 +1,4 @@
--- 0214 A text STOP also stops marketing email (platform REQ-132, kit 0.95.0). The shared line's STOP list is in the staff hub,
+-- 0216 A text STOP also stops marketing email (platform REQ-132, kit 0.95.0). The shared line's STOP list is in the staff hub,
 -- which posts it here (POST /internal/v1/comms/stops). The part is shared (kit sql/text-stop.sql.tmpl, copied below); first the
 -- one function of this business: every number held for an address. Customers, enquiries, forms left alone, partners, consents,
 -- requests to a business, and the businesses we write to before they have an account (their own address, an address we sent
@@ -124,4 +124,4 @@ select pg_temp.patch_fn('app.supply_mail_block(app.supply_business)'::regprocedu
 -- text STOP. The credit itself stays in the account.
 select pg_temp.patch_fn('app.notification_outbox_guard()'::regprocedure, $o$not app.email_may_send(new.to_address, new.category)$o$,
   $n$not app.email_may_send(new.to_address, case when new.template = 'birthday_credit' then 'marketing' else new.category end)$n$);
-update app.schema_marker set version = 214, applied_at = now();
+update app.schema_marker set version = 216, applied_at = now();

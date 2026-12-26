@@ -1,4 +1,4 @@
-import { agentState, SOURCE_WORDS, STATUS_WORDS, type AgentOverview } from '@almash/kit/agents';
+import { agentState, changeRows, SOURCE_WORDS, STATUS_WORDS, type AgentOverview } from '@almash/kit/agents';
 import { acts, badge, card, f, form, list, text, when, type Act, type Doc } from './doc.ts';
 import { doc } from './pages.ts';
 
@@ -15,5 +15,7 @@ export function agentsDoc(d: AgentOverview): Doc {
         act('note', 'Extra instructions', { role: r.role }, { tone: 'quiet', fields: [f('note', `For the ${r.label} agent`, 'long', { max: 2000, value: r.note ?? '' })] })) : null)),
     card(d.admin ? 'What the agents did' : 'Your requests', list('Nothing yet.', d.items.map((i) => ({ key: i.id, title: i.title, sub: i.outcome ?? undefined, meta: `${i.number}, ${label(i.role)}, ${SOURCE_WORDS[i.source]}, ${when(i.finished_at ?? i.created_at)}`,
       badges: [badge(STATUS_WORDS[i.status], i.status === 'done' ? 'dark' : i.status === 'handed_back' || i.status === 'failed' ? 'warn' : 'gold')],
-      acts: [...(i.status === 'queued' || i.status === 'running' ? [act('cancel', 'Cancel', { id: i.id }, { tone: 'quiet' as const })] : []), ...(d.admin && (i.status === 'failed' || i.status === 'handed_back') ? [act('retry', 'Run again', { id: i.id }, { tone: 'quiet' as const })] : [])] })))));
+      acts: [...(i.status === 'queued' || i.status === 'running' ? [act('cancel', 'Cancel', { id: i.id }, { tone: 'quiet' as const })] : []), ...(d.admin && (i.status === 'failed' || i.status === 'handed_back') ? [act('retry', 'Run again', { id: i.id }, { tone: 'quiet' as const })] : [])] })))),
+    d.admin ? card('What the agents changed', list('No changes yet.', changeRows(d).map((c) => ({ key: c.id, title: `${c.what}${c.label ? `: ${c.label}` : ''}`, sub: c.lines.join('. ') || undefined, meta: [c.meta, c.end].filter(Boolean).join('. '),
+      acts: c.undo ? [act('undo', 'Undo', { id: c.id }, { tone: 'quiet' as const, confirm: 'Put back what it was before?' })] : [] })))) : null);
 }

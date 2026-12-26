@@ -129,7 +129,7 @@
     "summary": "Someone who texts STOP to us now gets no marketing email either.",
     "points": [
       "START ends it. Email about a booking, a payment or the account still goes.",
-      "Change record: docs/changes/0214-text-stop.md."
+      "Change record: docs/changes/0216-text-stop.md."
     ]
   },
   {
@@ -143,6 +143,17 @@
       "The address that receives those reports takes only our own.",
       "The app's widget shows the whole check-in and check-out line on its smallest size.",
       "Change record: docs/changes/0209-invites-slow-start.md."
+    ]
+  },
+  {
+    "id": "2026-12-26-agent-undo",
+    "title": "December 26, 2026: undo for agents",
+    "date": "2026-12-26",
+    "summary": "The team sees every change an agent made and can undo it.",
+    "points": [
+      "Agents: an Admin sees every change an agent made and can undo it. All agents stay off until an Admin switches them on.",
+      "Codes: an agent can check one code that a person typed: whether it works today and what it takes off.",
+      "Leads: nobody can change, close or delete the unfinished form lead of another person by typing their email address."
     ]
   },
   {

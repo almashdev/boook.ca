@@ -52,7 +52,7 @@ select test.eq('two addresses of one business have the same turn, no address has
 create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable as $$ select false $$;
 select test.eq('not their turn: none', jsonb_array_length(app.supply_invites_take(10)), 0);
 create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable as $$ select true $$;
--- a business that texted STOP on the shared line is not invited (0214, REQ-132); START ends it
+-- a business that texted STOP on the shared line is not invited (0216, REQ-132); START ends it
 create temp table stopped as select id, contact_email, contact_phone from app.supply_business b where app.supply_mailable(b);
 update app.supply_business b set contact_phone = '+1 416 555 0153' from stopped s where b.id = s.id;
 select app.text_stops_set('["+14165550153"]');
