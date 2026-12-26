@@ -33,3 +33,8 @@ test('a form about one topic has a plain code answer, a problem never does (REQ-
   assert.match(said('Is there a deposit?')[0]!, /deposit is held/);
   assert.equal(said('It is an emergency, is there a deposit?').length, 0);
 });
+test('a place to do something else is not a search for a stay (live try of Dec 26)', () => {
+  assert.equal(chatAnswer('is there a place to charge an electric car near your stays?', f), null);
+  assert.match(String(chatAnswer('is there a place to stay near downtown?', f)), /Book page/);
+  assert.match(String(chatAnswer('do you have a place for four people in Toronto?', f)), /Book page/);
+});

@@ -34,8 +34,8 @@ const TOPICS: Topic[] = [
   [/\b((?<!\b(?:our|my|your|their) )own|owner|list|manage|management|host|landlord)\b.*\b(property|properties|condo|house|home|place|apartment|unit|car|vehicle|boat|airbnb)\b|\b(property|condo|house|apartment|unit|vehicle)\b.*\b(manage|managed|management|list|listed)\b/i, (f) => {
     const one = f.feeTiers.find((t) => t.from === 1), top = f.feeTiers.at(-1);
     return `Yes, we manage properties and vehicles for owners: the listing, pricing, guests, cleaning and upkeep.${one ? ` The fee is ${one.pct}% of the rental income for one listing${top && top !== one ? `, down to ${top.pct}% for ${top.from} or more` : ''}.` : ''} Apply at boook.ca/list-your-property and we get back to you, or leave your question here.`; }],
-  // looking for somewhere to stay: only the search knows what is free
-  [/\b(do you have|have you got|is there|are there|looking for|i need|we need|any)\b[^.?!]{0,40}\b(places?|condos?|apartments?|houses?|homes?|stays?|rooms?)\b[^.?!]{0,40}\b(near|around|close to|in|downtown|for|free|available|with)\b/i, (f) => f.place
+  // looking for somewhere to stay: only the search knows what is free. A place to charge a car is another question
+  [/\b(do you have|have you got|is there|are there|looking for|i need|we need|any)\b[^.?!]{0,40}\b(places?(?! to (?!stay|sleep|rent|book|live)\w)|condos?|apartments?|houses?|homes?|stays?|rooms?)\b[^.?!]{0,40}\b(near|around|close to|in|downtown|for|free|available|with)\b/i, (f) => f.place
     ? `Pick your dates on this page and you see if ${f.place.title} is free, and the total. It takes up to ${f.place.max_guests} guests.`
     : 'Put your area, dates and number of guests in the search on the Book page (boook.ca/book). It shows what is free then, with the price. Tell us here if nothing fits and a person on our team looks for you.'],
   [/\b(cancel\w*|change my mind)\b/i, (f) => `${cancelWords(f.tiers)}The exact terms are in your offer and your stay agreement before you pay. If we have to cancel, you get a full refund.`],
