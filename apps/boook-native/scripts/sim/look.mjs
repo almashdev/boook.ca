@@ -79,6 +79,8 @@ const DARK = {
   sales: ['/staff/requests/new', '/staff/leads'], guest_support: ['/staff/issues/[id]', '/staff/issues'], operations: ['/staff/turnovers/[id]', '/staff/turnovers'], finance: ['/staff/expenses', '/staff/payouts'], crew: ['/staff/turnovers/[id]', '/staff/turnovers'], admin: ['/admin/settings', '/staff/requests']
 };
 const dark = (w) => [...people[w].filter((s) => s.route.startsWith('tab ')), ...(DARK[w] ?? []).flatMap((route) => { const s = people[w].find((x) => x.route === route); if (!s) fault(`dark: ${w} has no screen ${route}`); return s ? [s] : []; }), { route: '/about', url: '/about' }];
+/** Pages with two cards side by side on the open Duo, one under the other folded: the Duo is opened while they are up. */
+const PAIRS = { visitor: ['/book'], guest: ['/account/listings'], owner: ['/owner/statements'], admin: ['/admin/seo', '/admin/health'] };
 const who = Object.keys(people).filter((w) => !only.length || only.includes(w));
 const step = async (name, run) => { try { await run(); } catch (e) { fault(`${name}: ${why(e)}`); } };
 
@@ -107,6 +109,7 @@ async function look(shape, first) {
   for (const [w, route, word] of [['owner', '/owner/statements', 'statement'], ['sales', '/staff/leads', 'lead'], ['visitor', '/book', 'place']]) await step(route, async () => { if (w !== 'owner') await as(w); await to(w, route); hands('testWords', at(`list${route.replace(/\W+/g, '_')}`), { WANT: word, NEVER }); });
   await step('long form', async () => { await to('visitor', '/list-your-property'); hands('testType', at('typing-form'), { LABEL: 'Tell us about the property' }); });
   await step('chat', async () => { await as('sales'); await to('sales', '/staff/inbox/[id]'); hands('testType', at('typing-chat'), { LABEL: 'Your reply (sign with your own name only)' }); });
+  await step('sheet', async () => { await as('operations'); await to('operations', '/staff/maintenance'); hands('testType', at('typing-sheet'), { LABEL: 'What was done', PRESS: 'Mark done' }); });
   await step('signature', async () => { await as('owner'); await to('owner', '/owner/agreements/[token]'); hands('testSign', at('signature')); });
   await step('no signal', async () => {
     await as('guest'); const pages = [['visitor', '/book/[slug]'], ['guest', '/account/stays/[number]']];
@@ -127,6 +130,7 @@ if (process.argv.includes('--hands')) {
     if (kind !== 'duo') { await step(w, () => tour(w, 'tall')); continue; }
     await step(`${w} folded`, async () => { duo('close'); await sleep(2000); await tour(w, 'folded'); });
     await step(`${w} opened with the last screen up`, async () => { duo('open', '--duration', 1); await sleep(2500); await picture(`${w}-opened-same_screen`); });
+    for (const route of PAIRS[w] ?? []) await step(`${w} opened on ${route}`, async () => { duo('close'); await sleep(2000); await to(w, route); duo('open', '--duration', 1); await sleep(2500); await picture(`${w}-opened-on${route.replace(/\W+/g, '_')}`); });
     await step(`${w} open`, async () => { duo('rotate', 'landscape'); await sleep(1500); await tour(w, 'open'); duo('rotate', 'portrait'); await sleep(2000); await picture(`${w}-turned-same_screen`); });
   }
   await step('dark', async () => { sim('ui', id, 'appearance', 'dark'); for (const w of who) await tour(w, 'dark', dark(w)); });

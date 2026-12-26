@@ -1,7 +1,8 @@
 import XCTest
 
 // What a picture alone cannot show: a finger in the real app. Started by ../look.mjs --hands on the screen that is already open.
-// From its environment: OUT (folder), NAME (the picture's name), LABEL (the field to type in), WANT and NEVER (words that must
+// From its environment: OUT (folder), NAME (the picture's name), LABEL (the field to type in), PRESS (the start of
+// the name of a button that opens the sheet with that field), WANT and NEVER (words that must
 // and must not be on the screen, with | between them). The log says which of those words it met, never what else is there.
 @MainActor final class Hands: XCTestCase {
   private let app = XCUIApplication(bundleIdentifier: "ca.boook.app")
@@ -50,6 +51,11 @@ import XCTest
     start()
     let label = env["LABEL"] ?? "", mine = NSPredicate(format: "label == %@", label)
     let field = app.descendants(matching: .any).matching(NSCompoundPredicate(andPredicateWithSubpredicates: [mine, NSPredicate(format: "elementType == 49 OR elementType == 52")])).firstMatch
+    if let press = env["PRESS"] {
+      let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", press)).firstMatch
+      XCTAssertTrue(button.waitForExistence(timeout: 20) && reach(button), "the button \"\(press)\" could not be reached")
+      button.tap(); wait(1.5)
+    }
     XCTAssertTrue(reach(field), "the field \"\(label)\" could not be reached")
     field.tap(); wait(2)
     for l in ["Continue", "Not Now"] where app.buttons[l].exists && app.keyboards.count > 0 { app.buttons[l].tap(); wait(1) } // the keyboard's own first-time tips
