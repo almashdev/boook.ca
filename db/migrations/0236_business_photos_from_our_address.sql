@@ -1,4 +1,4 @@
--- 0235: a business's photo is served from our own address, so no page, app or feed shows the business's web address
+-- 0236: a business's photo is served from our own address, so no page, app or feed shows the business's web address
 -- (REQ-140; the shared route is kit supply/photo-cache). Test: db/tests/74_supplier_leads.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -25,4 +25,4 @@ revoke all on function app.supply_photo_source(uuid, integer) from public, anon,
 grant execute on function app.own_photo(uuid, integer, text) to service_role;
 grant execute on function app.supply_photo_source(uuid, integer) to service_role;
 
-update app.schema_marker set version = 235, applied_at = now();
+update app.schema_marker set version = 236, applied_at = now();

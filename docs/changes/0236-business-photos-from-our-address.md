@@ -1,4 +1,4 @@
-# Change record: business website photos are served from our address (0235, REQ-140, 2026-12-26)
+# Change record: business website photos are served from our address (0236, REQ-140, 2026-12-26)
 
 Before, a page loaded a business's photos from the business's own website, so the picture's address named it.
 
