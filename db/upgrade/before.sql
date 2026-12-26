@@ -35,5 +35,5 @@ insert into app.supply_business (source, source_id, slug, name, kinds, region, w
 -- an invitation written under the old rules and never sent (0205)
 insert into app.supply_business (source, source_id, name, slug, town, region, kinds, website, contact_email, invited_at)
   values ('overture', 'up-old-invite', 'Birch Motel', 'birch-motel-up', 'Huntsville', 'ON', '{stay}', 'https://birch.example.test/', 'info@birch.example.test', now());
-insert into app.notification_outbox (to_address, subject, html, body_text, category, dedupe_key, template, send_after)
-  values ('info@birch.example.test', 'Your page', '<p>Your free page is ready</p>', 'Your free page is ready', 'marketing', 'supply_invite:up', 'supply_invite', '2099-01-01');
+insert into app.notification_outbox (to_address, subject, html, body_text, category, unsubscribe_url, dedupe_key, template, send_after)
+  values ('info@birch.example.test', 'Your page', '<p>Your free page is ready</p>', 'Your free page is ready', 'marketing', 'https://boook.example.test/stop', 'supply_invite:up', 'supply_invite', '2099-01-01');
