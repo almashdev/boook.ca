@@ -1,17 +1,15 @@
-import Constants from 'expo-constants';
 import { useNavigation } from '@react-navigation/native';
 import { goto, type Nav } from '../../nav/router';
 import { createClient, type Answer } from '@almash/kit/native-app/api-core';
 import { createFlowsApi } from '../../api-flows';
+import { API_BASE as BASE, appFetch, BUILD } from '../../kept-net';
 import { netFetch } from '../../net';
 import { getToken } from '../../session';
 import { Platform } from 'react-native';
 import { attestBody } from '@almash/kit/attest/rn';
 
 // The flows API on the same base, build header and keychain token as the rest of the app.
-const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-const BASE = extra.apiBase ?? 'https://boook.ca/api/m/v1', BUILD = extra.build ?? 1;
-const client = createClient(BASE, BUILD, 'x-boook-build', getToken, netFetch as never);
+const client = createClient(BASE, BUILD, 'x-boook-build', getToken, appFetch);
 type Challenge = { required: boolean; challenge: string | null; play_project: string | null };
 const NOT_REAL = 'We could not confirm this is the BOOOK app on your phone. Update BOOOK from the store, then try again.';
 const NO_NET = 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.';

@@ -10,14 +10,16 @@ import { ChangeStay, FileButton, HouseGuide, NextThing, Owed, Ready, StepLine } 
 import { PAYMENT_KIND, STAY_WORDS, day, dayClock, money, plural, staySections, stayIcs } from './logic';
 
 // One stay for its guest (site: /account/stays/[number]). The address and the way in appear only for a signed, paid stay
-// inside the check-in window; they are never kept on the phone. The database decides what is open.
+// inside the check-in window; they are never kept on the phone (src/kept.ts). The database decides what is open.
 export function AccountStay({ number, at }: { number: string; at?: string }) {
   const { c } = useTheme(); const { back } = useNav();
   const [s, setS] = useState<StayFull | null>(null); const [view, setView] = useState<StayMoreView | null>(null); const [err, setErr] = useState<string | null>(null);
+  // the copy from this phone has no address, no second contact and no prices: nothing may be changed on it
+  const [saved, setSaved] = useState(false);
   const [agreement, setAgreement] = useState(false);
   const load = useCallback(async () => {
     const [a, b] = await Promise.all([account.stay(number), account.stayMore(number)]);
-    if (a.ok) { setS(a.data); setErr(null); } else setErr(a.error);
+    if (a.ok) { setS(a.data); setSaved(!!a.savedAt); setErr(null); } else setErr(a.error);
     if (b.ok) setView(b.data);
   }, [number]);
   useFresh(load);
@@ -36,7 +38,7 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
       {err ? <Note kind="warn">{`${err} Showing what we had last.`}</Note> : null}
       {at === 'guide' ? guide : null}
       {view ? <><StepLine v={view} /><Owed rows={view.owed} />{view.plan?.credit_cents ? <Note kind="ok">{`${money(view.plan.credit_cents)} comes back to you. The price went down after you paid. A person on our team checks it and sends it.`}</Note> : null}<NextThing v={view} number={s.number} reload={load} />{waiting ? change : null}<Ready v={view} /></> : null}
-      {sec.checkin ? <><CheckinDetails s={s} /><AddToCalendar s={s} ics={stayIcs(s)} /></> : null}
+      {sec.checkin ? <><CheckinDetails s={s} saved={saved} /><AddToCalendar s={s} ics={stayIcs(s)} /></> : null}
       {at === 'guide' ? null : guide}
       {ci && sec.visits ? <MonthlyCheckin ci={ci} number={s.number} reload={load} /> : null}
       <PhotoId s={s} reload={load} />
@@ -59,8 +61,8 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
       {s.agreement ? (
         <Section title="Your signed agreement"><P quiet>{`Signed by ${s.agreement.signer_name} on ${dayClock(s.agreement.signed_at)}.`}</P>
           <Button kind="quiet" title={agreement ? 'Hide it' : 'Read it'} onPress={() => setAgreement((v) => !v)} />{agreement ? <P exact>{s.agreement.document}</P> : null}<FileButton title="Download it (PDF)" get={() => account.agreement(s.number)} /></Section>) : null}
-      {sec.secondContact ? <SecondContact s={s} reload={load} /> : null}
-      {sec.cancel ? <CancelStay s={s} reload={load} /> : null}
+      {sec.secondContact && !saved ? <SecondContact s={s} reload={load} /> : null}
+      {sec.cancel && !saved ? <CancelStay s={s} reload={load} /> : null}
     </Screen>
   );
 }

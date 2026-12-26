@@ -58,12 +58,12 @@ const UUID = /^[0-9a-f-]{36}$/;
 /** A PDF is at most 20 MB (the kit and the database check it again); the rest is room for the form's own fields. */
 export const UPLOAD_MAX_BYTES = 20 * 1024 * 1024 + 64 * 1024;
 /** The multipart body, read through a counter so a body without a length or a lying one is cut off at the cap. */
-async function readUpload(req: Request): Promise<FormData | null> {
+export async function readUpload(req: Request, max = UPLOAD_MAX_BYTES): Promise<FormData | null> {
   const ct = req.headers.get('content-type') ?? '';
   if (!/^multipart\/form-data;/i.test(ct) || !req.body) throw new SyntaxError('not multipart');
-  if (Number(req.headers.get('content-length') ?? '0') > UPLOAD_MAX_BYTES) return null;
+  if (Number(req.headers.get('content-length') ?? '0') > max) return null;
   let n = 0;
-  const cap = new TransformStream<Uint8Array, Uint8Array>({ transform(chunk, ctl) { n += chunk.byteLength; if (n > UPLOAD_MAX_BYTES) ctl.error(new RangeError('too big')); else ctl.enqueue(chunk); } });
+  const cap = new TransformStream<Uint8Array, Uint8Array>({ transform(chunk, ctl) { n += chunk.byteLength; if (n > max) ctl.error(new RangeError('too big')); else ctl.enqueue(chunk); } });
   try { return await new Response(req.body.pipeThrough(cap), { headers: { 'content-type': ct } }).formData(); } catch (e) { if (e instanceof RangeError) return null; throw new SyntaxError('bad multipart'); }
 }
 

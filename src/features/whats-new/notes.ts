@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-app-offline-voice', date: '2026-12-26', summary: 'Speak instead of typing in the app, and stays open with no signal.',
+    items: [
+      'Everyone, in the app from its next update: under each long box, Speak instead of typing turns your words into text. Check them before you send.',
+      'Guests: a stay or a place they opened before opens with no signal, for up to 7 days. The address and how to get in are not kept on the phone: they are in the email, when the guest\'s steps are done.',
+      'Guests: Directions beside the address opens the maps of the phone.',
+      'Property owners: a property they opened before opens with no signal. Money and stays ahead need a signal.'
+    ] },
   { release: 'p2026-12-26-sign-docs', date: '2026-12-26', summary: 'Send any PDF to be signed, and get it back with its certificate.',
     items: [
       'Everyone: open Documents to sign, add a PDF and up to 10 people. Type a name to find a guest, a property owner or a partner. The page finds the places to fill in and to sign.',
