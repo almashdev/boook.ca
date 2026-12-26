@@ -41,7 +41,7 @@ function ControlBox({ c, value, set }: { c: Control; value: Value; set: (v: Valu
 
 function EmailRules({ api, rules, reload }: { api: AdminProps['api']; rules: EmailRule[]; reload: () => Promise<void> }) {
   return (
-    <Section title="Emails to you" lead="Staff emails to an Admin come in one daily email at 07:00, except those you choose to get at once (at most 3 an hour; more wait for the daily email). Security codes, legal notices, pay and receipts always come at once. Everything still shows in the bell.">
+    <Section title="Emails to you" lead="Staff emails to an Admin come in one daily email at 7:00 a.m., except those you choose to get at once (at most 3 an hour; more wait for the daily email). Security codes, legal notices, pay and receipts always come at once. Everything still shows in the bell.">
       {rules.length === 0 ? <P quiet>No staff emails yet.</P> : rules.map((r) => <Rule key={r.template} api={api} r={r} reload={reload} />)}
     </Section>
   );

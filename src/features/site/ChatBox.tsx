@@ -61,7 +61,7 @@ export function ChatBox() {
               {first && <li className="text-gray-700">Ask about a place, dates, prices or anything else. Common questions get an answer at once; a person on our team answers the rest here.</li>}
               {st.messages.map((m) => <li key={m.id} className={m.author === 'guest' ? 'text-right' : ''}>
                 <span className={`inline-block max-w-[85%] px-3 py-2 whitespace-pre-line text-left ${m.author === 'guest' ? 'bg-[#F5F3F0]' : 'bg-[#0A0A0A] text-white'}`}>{m.body}</span>
-                {m.author === 'system' && <span className="block text-xs text-gray-600 mt-1">Quick answer</span>}
+                {m.author === 'system' && !(m === last && st.status === 'waiting') && <span className="block text-xs text-gray-600 mt-1">Quick answer</span>}
                 {m.author === 'staff' && m.by && <span className="block text-xs text-gray-600 mt-1">{m.by}</span>}</li>)}
               {st.status === 'waiting' && <li className="text-xs text-gray-600">Sent. A person on our team answers here. {replyPromise ? `${replyPromise}. ` : ''}{st.email || email ? 'You also get the answer by email.' : ''}</li>}
               {st.status === 'closed' && <li className="text-xs text-gray-600">This chat is closed. Write again to start a new one.</li>}

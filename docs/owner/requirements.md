@@ -484,3 +484,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Asked: Dec 26 2026 (found by walking the offer by hand: 5000 typed for 50 sent an offer of $0.00)
 - Rule: a discount above the price of the nights is refused for everyone; above the share in Settings (30%) an Admin sends it. Prize and rewards codes are not counted.
 - Done when: live shows schema 0225 or newer.
+
+### The checks that found the CarmaCars faults are repeated on this site (platform REQ-135)
+- Status: in progress (built; open: the release and the live check)
+- Proof: db/migrations/0233_waiting.sql, src/server/jobs/did.ts, src/server/card-watch.ts, docs/changes/0233-waiting.md
+- Test: db/tests/99_waiting.sql, src/server/jobs/did.test.ts, src/lib/clock.test.ts, src/lib/toronto-day.test.ts
+- Asked: Dec 26 2026, 11:49Z
+- Owner: "any of the work that we did to Karma Cars that resulted in edits that were effective, don't just do the edits, do the work that you did that helped you find those edits as well."
+- Rule: look for what the reference site's checks looked for: people who wait with no end, jobs that say they finished and did nothing, messages that go out too late, and every page beside its app screen. Fix what is found.
+- Done when: live shows schema 0234 or newer, the home page is right at 320 to 767, and each check has a line with what was found.

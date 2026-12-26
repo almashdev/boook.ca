@@ -47,25 +47,29 @@ const NOTICE_SET = new Set<string>(NOTICE_CODES);
 export async function sendNotices(): Promise<{ emailed: number }> {
   const due = await rpc<DueNotice[]>('notices_to_email', { p_limit: 50 });
   let n = 0;
+  const again: number[] = [];
   for (const d of due) {
     if (d.to && !d.to.endsWith('@deleted.invalid') && NOTICE_SET.has(d.code)) {
       await queueMail(d.to, d.code as Code & 'owner_stay_new', { name: d.name, title: d.title, body: d.body, url: d.url, facts: d.data.facts, note: d.data.note ?? null, reason: d.data.reason ?? null }, `notice:${d.id}`)
-        .then(() => { n++; }).catch(() => console.error(`notice ${d.id} could not be queued`));
+        .then(() => { n++; }).catch(() => { again.push(d.id); });
     }
     if (d.customer_id && d.push !== false) await queuePush(d.customer_id, d.title, d.body.slice(0, 160), d.url ?? '/owner', `notice:${d.id}`);
   }
+  // one that could not be queued is due again (for a day), and the job says so
+  if (again.length) { await rpc('notices_again', { p_ids: again }); throw new Error(`${again.length} notices could not be queued`); }
   return { emailed: n };
 }
 
 /** The daily or weekly summary of notices a person chose to get together (after the hour in Settings). */
 export async function sendDigests(): Promise<{ sent: number }> {
   const due = await rpc<Array<{ who: string; to: string | null; name: string | null; weekly: boolean; items: Array<[string, string]> }>>('notify_digest_due');
-  let n = 0;
+  let n = 0, failed = 0;
   for (const d of due) {
     if (!d.to || d.to.endsWith('@deleted.invalid') || !d.items?.length) continue;
     await queueMail(d.to, 'notice_digest', { name: d.name, weekly: d.weekly, items: d.items.map(([t, u]) => [t, u ? `${origin()}${u}` : ''] as [string, string]) }, `digest:${d.who}:${new Date().toISOString().slice(0, 10)}`)
-      .then(() => { n++; }).catch(() => console.error('a summary could not be queued'));
+      .then(() => { n++; }).catch(() => { failed++; });
   }
+  if (failed) throw new Error(`${failed} summaries could not be queued`);
   return { sent: n };
 }
 
@@ -115,14 +119,17 @@ function payoutsApi(): AirwallexPayoutsApi | null {
  *  sql/manual-payout.sql.tmpl). The test provider still pays out by itself. */
 export async function sendPayouts(): Promise<{ sent: number; failed: number }> {
   const awx = payoutsApi();
+  let trouble: string | null = null;
   // no key: the switch goes off (0073), so approved payouts get their hand To do; an Airwallex error never stops the rest
   if (!awx) await db.rpc('payout_awx_no_key');
-  else try { await runAirwallexPayouts(awx, db, { decrypt: (stored) => decryptField(stored, fieldKeysFromEnv(process.env)) }); } catch (e) { console.error('airwallex payouts', e instanceof Error ? e.message : e); }
+  else try { await runAirwallexPayouts(awx, db, { decrypt: (stored) => decryptField(stored, fieldKeysFromEnv(process.env)) }); } catch (e) { trouble = e instanceof Error ? e.message : 'failed'; }
   const pay = payments();
-  if (!pay) { await queueManualPayouts(db); return { sent: 0, failed: 0 }; }
+  // the rest is done first, then the job says that Airwallex failed
+  const told = (r: { sent: number; failed: number }) => { if (trouble) throw new Error(`Airwallex payouts: ${trouble}`); return r; };
+  if (!pay) { await queueManualPayouts(db); return told({ sent: 0, failed: 0 }); }
   const r = await runPayouts(pay.adapter, db, { limit: 20 });
   if (awx) await queueManualPayouts(db);
-  return { sent: r.sent, failed: r.failed };
+  return told({ sent: r.sent, failed: r.failed });
 }
 
 /** The payout account: made once per person at the payment provider, then a fresh one-use setup link. Outside

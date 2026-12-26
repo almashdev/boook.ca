@@ -18,7 +18,7 @@ export interface OutboxRow { id: string; subject: string; category: string; stat
 export interface Health { schema: number; outbox: { queued: number; stale: number; failed_today: number; sent_today: number }; cache: { rows: number; hits: number }; gazetteer: number; line_set: boolean;
   local_admin: { enabled: boolean; last_used_at: string | null }; client_errors: Array<{ at: string; path: string; message: string; count: number }>;
   bugs: Array<{ id: string; page: string; body: string; status: string; created_at: string; by: string | null }>; owner_steps: Array<{ code: string; title: string; detail: string; done_at: string | null }>;
-  jobs: Array<{ name: string; last_ok_at: string | null; last_error: string | null; last_error_at: string | null }> }
+  jobs: Array<{ name: string; last_ok_at: string | null; last_did_at?: string | null; last_did?: string | null; last_error: string | null; last_error_at: string | null }> }
 export interface Stuck { settings: { on?: boolean; idle_minutes?: number; errors?: number } | null; routes: Array<{ portal: string; route: string; shown: number; guide: number; snooze: number; idle: number; errors: number; loop: number; last: string }> }
 export interface HealthPage { health: Health; stuck: Stuck; cache: { memory: number; database: number; built: number; lastGood: number } }
 export interface ScoreCard { staff_id: string; name: string; role: string; [k: string]: unknown }

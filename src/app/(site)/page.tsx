@@ -13,9 +13,9 @@ export default function HomePage() {
   return (
     <>
       <HeroSection />
-      <section className="px-6 pt-12 md:pt-16 pb-6 bg-white">
+      <section className="px-6 pt-8 md:pt-16 pb-6 bg-white">
         <div className="container mx-auto">
-          <h2 className="text-3xl md:text-4xl font-bold text-[#0A0A0A] mb-6">What would you like to book?</h2>
+          <h2 className="text-2xl md:text-4xl font-bold text-[#0A0A0A] mb-4 md:mb-6">What would you like to book?</h2>
           <KindBar />
           <LocalNear kinds={['boat', 'jet_ski', 'stay', 'chauffeur']} size={3} />
         </div>

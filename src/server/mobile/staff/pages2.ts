@@ -2,9 +2,10 @@
 import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS } from '@almash/kit/leads';
 import { LEAD_FORM_NAMES, leadDetail, leadFrom } from '../../../features/leads/words.ts';
 import { torontoToday } from '../../../lib/toronto-day.ts';
+import { timesInWords } from '../../../lib/clock.ts';
 import { clock12 } from '../../../lib/dates.ts';
 import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block } from './doc.ts';
-import { A, chips, day, doc, fin, link, money, nv, UUID, type Page } from './pages.ts';
+import { A, personOnly, chips, day, doc, fin, link, money, nv, UUID, type Page } from './pages.ts';
 
 type J = any;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -55,7 +56,7 @@ export const PAGE_B: Record<string, Page> = {
         !hold.held ? warnCard(undefined, text(`${hold.held_by ?? 'A colleague'} has this lead open now. Check with them before you call or write.`)) : null,
         l.heat?.why?.length ? text(`Heat ${l.heat.score}: ${l.heat.why.join(', ')}.`) : null,
         card('The person', kv([['Email', l.email], ['Phone', l.phone], ['They are', words(l.role_hint)], ['City or market', l.market], [l.source === 'unfinished_form' ? 'They were on' : 'Sent from', l.path], ['Message', l.message], ...leadDetail(l.detail, words, when)]),
-          l.booking_id ? link(`Open stay request ${l.booking_number}`, `/staff/requests/${l.booking_id}`) : null, l.phone ? acts({ do: 'lead_call', label: 'Call on the shared line', p: { id } }) : null),
+          l.booking_id ? link(`Open stay request ${l.booking_number}`, `/staff/requests/${l.booking_id}`) : null, l.phone ? acts({ do: 'lead_call', label: 'Call on the shared line', p: { id } }) : null, ...(works ? personOnly(id, l.person_only) : [])),
         l.typed?.length ? card('What they did on the site', list('', l.typed.map((t: J, i: number) => ({ key: String(i), title: t.form === 'photo_box' ? 'Left a number to see the photos' : `${LEAD_FORM_NAMES[t.form] ?? t.form}: ${t.sent ? 'typed and sent' : 'typed, not sent'}`, sub: `${t.about ? `On ${t.about}, ` : ''}${when(t.at)}${t.asked_at ? `; we emailed them once to finish it, ${when(t.asked_at)}` : ''}` })))) : null,
         l.merged_into ? link('Open the lead this one was joined to', `/staff/leads/${l.merged_into}`) : null,
         card('Who has it', text([heldLine(l), next, l.status === 'lost' && l.lost_why ? `Lost: ${lostWord(l.lost_why).toLowerCase()}` : ''].filter(Boolean).join('. ')), !works ? null : !l.owner_id ? acts(A('lead_take', 'Take this lead', { id })) : l.owner_id === l.me ? acts(A('lead_give_back', 'Give it back', { id }, { tone: 'quiet' })) : null),
@@ -203,7 +204,7 @@ export const PAGE_B: Record<string, Page> = {
   '/staff/phone': {
     reads: () => [{ key: 's', name: 'scripts' }],
     build: (_c, d) => {
-      const fill = (s: string) => s.replace(/\{\{([a-z_]+)\}\}/g, (_m, k: string) => (typeof d.s.tokens[k] === 'string' && d.s.tokens[k] ? String(d.s.tokens[k]) : 'ask the team lead (not set yet in Settings)'));
+      const fill = (s: string) => timesInWords(s.replace(/\{\{([a-z_]+)\}\}/g, (_m, k: string) => (typeof d.s.tokens[k] === 'string' && d.s.tokens[k] ? String(d.s.tokens[k]) : 'ask the team lead (not set yet in Settings)')));
       return doc('/staff/phone', 'Phone', { lead: 'The shared line rings everyone. Greet with your own name, never a business name. Texts are signed with your name.' },
         card('Who takes what', text('Operations: calls and texts about stays in progress and the next 24 hours (check-in, access, cleaning, issues).'), text('Guest support: requests, offers, changes and cancellations.'), text('The record of the caller opens in the hub pop-up when their number is in a Boook request or lead. A missed call becomes a lead here.')),
         card('Situations', list('', (d.s.scripts as J[]).filter((x) => x.kind === 'situation').map((x) => ({ key: x.code, title: x.title, sub: (x.body.steps ?? []).map((s: string, i: number) => `${i + 1}. ${fill(s)}`).join('\n') })))),

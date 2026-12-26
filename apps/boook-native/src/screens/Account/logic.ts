@@ -1,5 +1,6 @@
 // The account screens' logic, with no React Native import so node --test runs it. Words are the site's.
 import type { PropertyForm, Property, Rewards } from '../../api-account.ts';
+import { dayRange } from '../Flows/logic.ts';
 
 export const money = (c: number | null | undefined) => { const v = c || 0; const s = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Math.abs(v) / 100); return v < 0 ? `-${s}` : s; };
 /** A calendar date as the site's owner pages write it: "Nov 8, 2026". */
@@ -93,7 +94,7 @@ export function staySections(status: string, o: { more: boolean; ops: boolean; c
   return { offer: ['offered', 'accepted'].includes(status), checkin: ['confirmed', 'checked_in'].includes(status), messages: o.more && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out', 'completed'].includes(status),
     secondContact: open, cancel: open, visits: o.checkin };
 }
-export function stayLine(s: { check_in: string; check_out: string; guests: number; total_cents: number }) { return `${day(s.check_in)} to ${day(s.check_out)}, ${plural(s.guests, 'guest')}, ${money(s.total_cents)}`; }
+export function stayLine(s: { check_in: string; check_out: string; guests: number; total_cents: number }) { return `${dayRange(s.check_in, s.check_out)}, ${plural(s.guests, 'guest')}, ${money(s.total_cents)}`; }
 
 /** Pull-down actions (owner: lists do more than refresh). Each list names its own. */
 export const PULL = {

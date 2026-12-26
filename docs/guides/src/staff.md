@@ -169,6 +169,7 @@ A list with 8 rows or more has tools above it.
 3. Press **The ID matches: approve**.
 4. If it is not right, pick **What is wrong** and press **Ask for it again**. The guest gets the exact fix by email and on their stay page. When only the back is missing, they send only the back.
 5. The new photo opens the same To do again. A guest who sends nothing gets one reminder after a day.
+6. An ID you approved also counts for the next stays of the same guest for one year, so they are not asked again.
 
 ## Money (Finance) {#money}
 > blurb: Payments, refunds and deposit holds.
@@ -304,9 +305,10 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 
 1. **Problems** lists what guests report from their stay page, urgent ones first. Open one, write your answer and press **Send: we are on it** or **Send: it is fixed**. The guest reads it on their stay and by email; the first answer to an urgent problem is also texted.
 2. If the place needs work, press **Make a repair job**. It goes to Maintenance and the owner is told.
-3. **Inbox** holds the site chat and guests' messages about a stay. Answer waiting ones first, sign with your own name only, and press **Close the chat** when it is done. The chat answers common questions (price, check-in time, deposit, pets, parking) by itself; those need nothing from you. When it does not know, or the visitor asks for a person, the chat waits for you.
-4. Damage the hold does not cover: on the stay, under **Damage claims**, write what was damaged and how the amount was worked out and press **Draft a claim**.
-5. Another person in Finance presses **Send the claim to the guest**. The guest can pay it by card on their stay page, and it then closes by itself. Paid another way? Pick the outcome, type the payment reference and press **Settle**. Only an Admin writes a claim off.
+3. **Inbox** holds the site chat and guests' messages about a stay. Answer waiting ones first, sign with your own name only, and press **Close the chat** when it is done. The chat answers common questions (price, check-in time, deposit, pets, parking) by itself; those need nothing from you. When it does not know, or the visitor asks for a person, the chat waits for you. A chat that nobody answers is told to the team again every hour of the day. After 30 minutes the person gets one message that we still have their question. The chat stays open until you answer or close it.
+4. Does someone want no automatic messages? On their lead or stay, press **Only a person writes to them**. Follow-ups, marketing and agents then leave them alone. Emails about a booking or a payment still go. **Allow automatic messages again** turns it back.
+5. Damage the hold does not cover: on the stay, under **Damage claims**, write what was damaged and how the amount was worked out and press **Draft a claim**.
+6. Another person in Finance presses **Send the claim to the guest**. The guest can pay it by card on their stay page, and it then closes by itself. Paid another way? Pick the outcome, type the payment reference and press **Settle**. Only an Admin writes a claim off.
 
 ## Maintenance and reviews {#upkeep}
 > blurb: Keep the places in shape and answer every review.
