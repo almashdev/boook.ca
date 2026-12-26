@@ -15,4 +15,6 @@ select app.stay_sweep_run((current_date + time '03:05') at time zone 'America/To
 select test.ok('the first night opens 20 To dos at most', (select count(*) between 1 and 20 from app.todo where kind = 'stay_check'));
 select app.stay_sweep_run((current_date + 1 + time '03:05') at time zone 'America/Toronto');
 select test.ok('the next night takes the next ones and closes none of the first', (select count(*) between 21 and 40 and bool_and(done_at is null) from app.todo where kind = 'stay_check'));
-select test.eq('a business keeps the automatic claim link only when its website is known to be the one it came in with', (select string_agg(source_id || ' ' || site_first, ', ' order by source_id) from app.supply_business where source_id like 'up-%'), 'up-late false, up-none false, up-same true');
+select test.eq('a business keeps the automatic claim link only when its website is known to be the one it came in with', (select string_agg(source_id || ' ' || site_first, ', ' order by source_id) from app.supply_business where source_id like 'up-%' and source_id <> 'up-old-invite'), 'up-late false, up-none false, up-same true');
+select test.eq('an invitation written under the old rules never leaves, and its business is back on the list',
+  (select status || ' ' || coalesce(dedupe_key, 'free') from app.notification_outbox where to_address = 'info@birch.example.test') || ' ' || (select (invited_at is null)::text from app.supply_business where source_id = 'up-old-invite'), 'suppressed free true');
