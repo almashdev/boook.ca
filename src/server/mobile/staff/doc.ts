@@ -58,7 +58,8 @@ export function when(iso: string | null | undefined): string {
   return `${MON[Number(p.month) - 1]} ${Number(p.day)}, ${clock12(`${p.hour}:${p.minute}`)}`;
 }
 export const statusTone = (s: string): Tone => (['confirmed', 'won', 'completed', 'done', 'checked_in'].includes(s) ? 'dark' : ['requested', 'new', 'offered', 'needs_info', 'quoted'].includes(s) ? 'gold' : ['declined', 'cancelled', 'lost', 'spam', 'failed'].includes(s) ? 'warn' : 'plain');
-export const badge = (t: string, tone: Tone = 'plain'): Badge => ({ t, tone });
+/** A status word starts with a capital, as on the site (first-letter:uppercase). */
+export const badge = (t: string, tone: Tone = 'plain'): Badge => ({ t: t.charAt(0).toUpperCase() + t.slice(1), tone });
 export const card = (title: string | undefined, ...body: Array<Block | null | false | undefined>): Block => ({ t: 'card', ...(title ? { title } : {}), body: body.filter(Boolean) as Block[] });
 export const warnCard = (title: string | undefined, ...body: Array<Block | null | false | undefined>): Block => ({ ...(card(title, ...body) as Extract<Block, { t: 'card' }>), warn: true });
 export const text = (s: string, quiet = false): Block => ({ t: 'text', text: s, ...(quiet ? { quiet } : {}) });
@@ -67,7 +68,7 @@ export const list = (empty: string, items: Item[]): Block => ({ t: 'list', empty
 export const form = (fields: Field[], act: Act, title?: string): Block => ({ t: 'form', ...(title ? { title } : {}), fields, act });
 export const acts = (...items: Array<Act | null | false | undefined>): Block => ({ t: 'acts', items: items.filter(Boolean) as Act[] });
 export const f = (name: string, label: string, kind: FieldKind = 'text', o: Partial<Field> = {}): Field => ({ name, label, kind, ...o });
-export const opts = (...pairs: Array<string | readonly [string, string]>): Opt[] => pairs.map((x) => (typeof x === 'string' ? { value: x, label: words(x) } : { value: x[0], label: x[1] }));
+export const opts = (...pairs: Array<string | readonly [string, string]>): Opt[] => pairs.map((x) => (typeof x === 'string' ? { value: x, label: words(x).charAt(0).toUpperCase() + words(x).slice(1) } : { value: x[0], label: x[1] }));
 export const ok = (path: string) => `/staff/${path}`.replace(/\/+$/, '');
 /** A block with every date its people read in words ("Jan 3 to 6, 2027"). Field values, ids and links keep the stored form. */
 export function inWords(b: Block): Block {

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { emailLead, leadAssign, leadCall, leadGiveBack, leadNote, leadOutcome, leadStatus, leadTake } from '@/server/actions/staff';
+import { PersonOnly } from '@/features/portal/PersonOnly';
 import { phoneWords } from '@/lib/phone';
 import { door, requireStaff } from '@/server/session';
 import { AGAIN, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS } from '@almash/kit/leads';
@@ -9,7 +10,7 @@ import { LEAD_FORM_NAMES, leadDetail, leadFrom } from '@/features/leads/words';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
 
-type Lead = { id: string; created_at: string; name: string | null; email: string | null; phone: string | null; message: string | null; source: string; form: string; claim_until: string | null; follow_up_at: string | null; lost_why: string | null; merged_into: string | null; me: string; typed: Array<{ form: string; about: string | null; at: string; sent: boolean; asked_at: string | null }>; status: string; owner_id: string | null; owner: string | null; role_hint: string | null; market: string | null;
+type Lead = { id: string; created_at: string; name: string | null; email: string | null; phone: string | null; message: string | null; source: string; form: string; claim_until: string | null; follow_up_at: string | null; lost_why: string | null; merged_into: string | null; me: string; person_only: boolean; typed: Array<{ form: string; about: string | null; at: string; sent: boolean; asked_at: string | null }>; status: string; owner_id: string | null; owner: string | null; role_hint: string | null; market: string | null;
   detail: Record<string, unknown>; booking_id: string | null; booking_number: string | null; next_step: string | null; path: string | null; held_by_name: string | null; heat: { score: number; why: string[] };
   staff: Array<{ id: string; name: string; role: string }>; notes: Array<{ at: string; body: string; author: string | null; via: string }> };
 const STATUSES = ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
@@ -38,6 +39,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         {l.typed.length > 0 && <div className="mt-4 text-sm" data-testid="typed"><h3 className="font-semibold mb-1">What they did on the site</h3><ul className="grid gap-1">{l.typed.map((t) => <li key={t.at + t.form}>{t.form === 'photo_box' ? 'Left a number to see the photos' : `${LEAD_FORM_NAMES[t.form] ?? t.form}: ${t.sent ? 'typed and sent' : 'typed, not sent'}`}{t.about ? <> on <a href={t.about} className="underline">{t.about}</a></> : ''}, {when(t.at)}{t.asked_at ? `; we emailed them once to finish it, ${when(t.asked_at)}` : ''}</li>)}</ul></div>}
         {l.merged_into && <p className="mt-3 text-sm"><Link href={`/staff/leads/${l.merged_into}`} className="underline">Open the lead this one was joined to</Link></p>}
         {l.booking_id && <p className="mt-3 text-sm"><Link href={`/staff/requests/${l.booking_id}`} className="underline">Open stay request {l.booking_number}</Link></p>}
+        {works && <PersonOnly id={l.id} back={back} on={l.person_only} />}
         {l.phone && <form action={leadCall} className="mt-3"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} /><button className={btn} data-testid="call-shared-line">Call on the shared line</button></form>}
       </Card>
       <Card title="Work it">

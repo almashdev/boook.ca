@@ -22,6 +22,7 @@ import { chase, interest, invites, purgePhotos, sendCars, syncAjar } from '../su
 import { sendGreetings } from '../greetings';
 import { signDocs } from '../sign-docs';
 import { runNotes } from '../notes';
+import { watchCardPage } from '../card-watch';
 import { sweepHolds } from '../deposit-hold';
 import { placeDeposits, retryDrops, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
 
@@ -46,21 +47,32 @@ async function sendAdminDigests(): Promise<number> {
 /** Each person's day by role, once a day from the set hour (0148). The database marks it sent before it is queued, so nobody gets two. */
 async function sendStaffDay(): Promise<number> {
   const due = await rpc<Array<{ staff_id: string; email: string; name: string; day: string; parts: Array<{ title: string; url: string; count: number; items: Array<[string, string]> }> }>>('staff_digest_due');
-  for (const d of due) await queueMail(d.email, 'staff_daily', { name: d.name, day: d.day, parts: d.parts }, `day:${d.staff_id}:${d.day}`).catch(() => console.error('a daily summary could not be queued'));
+  let failed = 0;
+  for (const d of due) await queueMail(d.email, 'staff_daily', { name: d.name, day: d.day, parts: d.parts }, `day:${d.staff_id}:${d.day}`).catch(() => { failed++; });
+  if (failed) throw new Error(`${failed} daily summaries could not be queued`);
   return due.length;
 }
 
+/** A chat nobody answers (0233): a To do, the team told again every hour, and one message to the person who waits. */
+async function replyWatch(): Promise<{ todos: number; told: number }> {
+  const todos = await rpc<number>('reply_watch');
+  const mails = await rpc<Array<{ email: string; name: string | null; body: string; once: string }>>('chat_waits');
+  for (const m of mails) await queueMail(m.email, 'chat_reply_visitor', { name: m.name, body: m.body, page: '/' }, m.once);
+  return { todos, told: mails.length };
+}
+
 // The jobs of the minute tick (POST /api/tick, called every minute by the server's scheduler).
-async function indexNow(): Promise<void> {
+async function indexNow(): Promise<number> {
   const key = env('INDEXNOW_KEY');
-  if (!key) return;                                   // nothing is marked sent until a key exists
+  if (!key) return 0;                                   // nothing is marked sent until a key exists
   const due = await rpc<Array<{ id: number; path: string }>>('indexnow_due', { p_limit: 100 });
-  if (!due.length) return;
+  if (!due.length) return 0;
   const host = new URL(origin()).host;
   const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(10_000),
     body: JSON.stringify({ host, key, keyLocation: `${origin()}/indexnow.txt`, urlList: [...new Set(due.map((d) => origin() + d.path))] }) });
-  if (r.status === 429 || r.status >= 500) return;    // stays queued; the next tick tries again
+  if (r.status === 429 || r.status >= 500) throw new Error(`IndexNow answered ${r.status}`);    // stays queued; the next tick tries again
   await rpc('indexnow_mark', { p: { ids: due.map((d) => d.id), outcome: String(r.status) } });
+  return due.length;
 }
 
 /** The SEO grid is too large for the IndexNow queue: once a day a window of its core addresses is sent (src/lib/seo-grid). */
@@ -70,8 +82,9 @@ async function indexNowGrid(): Promise<void> {
   const { indexNowWindow } = await import('@/lib/seo-grid/engine');
   const { BOOOK } = await import('@/lib/seo-grid/defs');
   const host = new URL(origin()).host;
-  await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(20_000),
+  const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(20_000),
     body: JSON.stringify({ host, key, keyLocation: `${origin()}/indexnow.txt`, urlList: indexNowWindow(BOOOK, Math.floor(Date.now() / 86_400_000)).map((p) => origin() + p) }) });
+  if (!r.ok) throw new Error(`IndexNow answered ${r.status}`);
 }
 
 /** Search Console, once a day (the database holds the gate): the pages inspected are this site's own sitemap paths. */
@@ -95,7 +108,7 @@ export const JOBS: readonly Job[] = [
   { name: 'guest-ops', every: 5, run: () => guestOps() },
   { name: 'notices', every: 1, run: () => sendNotices() },
   { name: 'texts', every: 1, run: () => sendTexts() },
-  { name: 'texts-stale', every: 15, run: () => rpc('texts_drop_stale') },
+  { name: 'texts-stale', every: 15, run: async () => ({ texts: await rpc<number>('texts_drop_stale'), emails: await rpc<number>('mail_drop_late') }) },
   { name: 'digests', every: 15, run: () => sendDigests() },
   { name: 'birthday-credit', every: 60, run: () => rpc('birthday_credits') },
   { name: 'social-plan', every: 720, run: () => rpc('social_generate', {}) },
@@ -130,7 +143,8 @@ export const JOBS: readonly Job[] = [
   // 0171: forms typed and not sent, the one email to finish them, claims without contact and reminders
   { name: 'leads', every: 5, run: () => followLeads() },
   { name: 'stay-sweep', every: 30, run: () => rpc('stay_sweep_run') },
-  { name: 'reply-watch', every: 1, run: () => rpc('reply_watch') },
+  { name: 'reply-watch', every: 1, run: () => replyWatch() },
+  { name: 'card-page', every: 1440, run: () => watchCardPage() },
   // Lens (0083): recordings, clicks and frames past the keep days go once an hour
   { name: 'lens', every: 60, run: () => rpc('lens_housekeeping') },
   // the Live map (0125): visits older than 8 days go once a day

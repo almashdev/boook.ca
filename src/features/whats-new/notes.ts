@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-waiting', date: '2026-12-26', summary: 'Nobody waits without an end.',
+    items: [
+      'A chat that nobody answers is told to the team again every hour of the day, and the person gets one message that we still have it. Its To do closes with your answer.',
+      'Leads and stays: Only a person writes to them stops automatic follow-ups, marketing and agents for that person.',
+      'A photo ID you approved counts for the next stays of the same guest for one year.',
+      'A call on the shared line opens the person who booked last with that number.',
+      'Admins: Site health shows when each job last did something, and you hear the first time the mail service refuses an email.'
+    ] },
   { release: 'p2026-12-26-requests', date: '2026-12-26', summary: 'Guests ask for a business\'s dates on this site only, and the business never gets who asked.',
     items: [
       'No page, email or app screen gives a guest a business\'s website or phone, or a business a guest\'s name, email or phone, also after a yes.',

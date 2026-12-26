@@ -24,7 +24,7 @@ type Picture = { uri: string; headers?: Record<string, string> };
 /** Where pictures come from: the staff API, or the account's own for a person's listing. `claimDoc` sends the one photo of a claim's document. */
 export type Files = { claimDoc?: (id: string, file: { uri: string; name: string; type: string }) => Promise<Answer<{ added: number }>>; picture: (id: string, base: FileBase) => Promise<Picture> };
 type FileBase = Extract<Block, { t: 'files' }>['base'];
-const kind = (t?: string) => (t === 'warn' ? 'warn' : t === 'gold' ? 'accent' : t === 'dark' ? 'ok' : 'accent') as 'warn' | 'accent' | 'ok';
+export const kind = (t?: string) => (t === 'warn' ? 'warn' : t === 'gold' ? 'accent' : t === 'dark' ? 'ok' : 'plain') as 'warn' | 'accent' | 'ok' | 'plain';
 
 function Badges({ items }: { items?: B[] }) {
   if (!items?.length) return null;
@@ -190,7 +190,7 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
       : <View key={k} style={{ gap: 2 }}><Text style={{ color: c.text2, fontSize: 14 }}>{k}</Text><Text style={{ color: c.text, fontSize: 16 }}>{v}</Text></View>))}</View>;
     case 'stats': return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>{b.items.map((s) => <View key={s.k} style={{ flexGrow: 1, flexBasis: 130 }}><Pressy onPress={s.go ? () => run.open(s.go!) : undefined} label={`${s.k}: ${s.v}`}><Card><Text style={{ fontSize: 28, fontWeight: '700', color: c.text }}>{s.v}</Text><Text style={{ color: c.text2 }}>{s.k}</Text></Card></Pressy></View>)}</View>;
     case 'list': return b.items.length === 0 ? (b.empty ? <P quiet>{b.empty}</P> : null) : <View style={{ gap: space.m }}>{b.items.map((it) => <ItemRow key={it.key} it={it} run={run} />)}</View>;
-    case 'chips': return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{b.items.map((x) => <Pressy key={x.label} role="tab" label={x.label} onPress={() => run.open(x.go)}><View style={{ minHeight: HIT, minWidth: HIT, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1, borderColor: x.on ? c.ink : c.line, backgroundColor: x.on ? c.ink : c.card }}><Text style={{ color: x.on ? c.bg : c.text, textTransform: 'capitalize' }}>{x.label}</Text></View></Pressy>)}</ScrollView>;
+    case 'chips': return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{b.items.map((x) => <Pressy key={x.label} role="tab" label={x.label} onPress={() => run.open(x.go)}><View style={{ minHeight: HIT, minWidth: HIT, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1, borderColor: x.on ? c.ink : c.line, backgroundColor: x.on ? c.ink : c.card }}><Text style={{ color: x.on ? c.bg : c.text }}>{x.label.charAt(0).toUpperCase() + x.label.slice(1)}</Text></View></Pressy>)}</ScrollView>;
     case 'form': return <View style={{ gap: space.s }}>{b.title ? <H2>{b.title}</H2> : null}<FormBody key={JSON.stringify([b.act.p, b.fields.map((x) => x.value)])} fields={b.fields} act={b.act} run={run} /></View>;
     case 'acts': return <View style={{ gap: space.s }}>{b.items.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View>;
     case 'files': return <Pictures ids={b.ids} alt={b.alt} base={b.base} picture={run.picture} />;

@@ -72,7 +72,7 @@ export function Stars({ value, onChange, label }: { value: number; onChange: (n:
 }
 export function Toggle({ label, value, onChange, disabled }: { label: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   const { c } = useTheme();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: HIT }}><Text style={{ flex: 1, color: c.text, fontSize: 16 }}>{label}</Text><Switch style={{ alignSelf: 'center' }} trackColor={{ true: '#A8893A' }} thumbColor="#FFFFFF" value={value} disabled={disabled} onValueChange={onChange} accessibilityLabel={label} /></View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: HIT }}><Text style={{ flex: 1, color: c.text, fontSize: 16 }}>{label}</Text><Switch style={{ alignSelf: 'center' }} trackColor={{ true: '#A8893A', false: '#8B857B' }} ios_backgroundColor="#8B857B" thumbColor="#FFFFFF" value={value} disabled={disabled} onValueChange={onChange} accessibilityLabel={label} /></View>;
 }
 /** A list with its search under the title and its own buttons in the bar (src/bar-map.ts). `on`: the filter that is on now. */
 export function PullList<T>({ rows, keyOf, render, text, actions, on, onAction, onRefresh, emptyTitle, emptyBody, header, loading }: {
