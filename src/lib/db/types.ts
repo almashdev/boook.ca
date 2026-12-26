@@ -1246,7 +1246,9 @@ export interface Functions {
   sign_copies_take: { p_limit?: unknown };
   sign_copy_failed: { p_id: unknown; p_error: unknown };
   sign_copy_filed: { p_id: unknown; p_key: unknown; p_sha256: unknown };
+  sign_desk_url: { p_url: unknown };
   sign_doc_act: { p: unknown; p_staff: unknown; p_role: unknown };
+  sign_doc_email_gone: { p_email: unknown };
   sign_doc_file_of: { p: unknown; p_role: unknown };
   sign_doc_get: { p_id: unknown; p_role: unknown; p_lock?: unknown };
   sign_doc_may: { p_desk: unknown; p_role: unknown };
