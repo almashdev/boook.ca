@@ -3,12 +3,13 @@
 import { createContext, useContext, useState } from "react"
 import { RangeCalendar } from "@/features/site/RangeCalendar"
 import { dayRange } from "@/lib/dates"
+import type { PublicKind } from "./words"
 import { nightsOverlap } from "@/lib/money"
 import { addNights } from "@/lib/quote-nudge"
 
 // The dates a visitor picks on a business's page (REQ-122). Each item has its own calendar and the request form is one: they
 // share the chosen item and days here, so a press in any calendar fills the form.
-export interface AskItem { id: string; title: string; stay: boolean; price: string; taken: Array<[string, string]>; /** its owner keeps the calendar here */ known: boolean; note: string }
+export interface AskItem { id: string; title: string; kind: PublicKind; stay: boolean; price: string; taken: Array<[string, string]>; /** its owner keeps the calendar here */ known: boolean; note: string }
 interface Ask { items: AskItem[]; one: AskItem; from: string; to: string; today: string; /** the chosen days are taken */ clash: boolean; pick: (item: string) => void; setDates: (from: string, to: string, item?: string) => void }
 const Context = createContext<Ask | null>(null)
 export function useAsk(): Ask { const a = useContext(Context); if (!a) throw new Error("useAsk outside AskProvider"); return a }

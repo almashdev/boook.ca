@@ -83,10 +83,10 @@ select app.door(test.id('staff:Wanda'), 'aal2', 'staff_do', 'person_only', jsonb
 select test.ok('and back', app.email_may_send('pia@example.test', 'marketing'));
 
 -- 6. whose call it is
-insert into app.customer (id, name, phone, created_at) values (test.id('cust:old'), 'Old Record', '+15555550188', now() - interval '3 years'), (test.id('cust:new'), 'New Guest', '+15555550188', now() - interval '1 day');
-select test.eq('the newest record with a number answers', app.api_customer_lookup('{"phone":"+15555550188"}') ->> 'name', 'New Guest');
+insert into app.customer (id, name, phone, created_at) values (test.id('cust:old'), 'Old Record', '+15555550197', now() - interval '3 years'), (test.id('cust:new'), 'New Guest', '+15555550197', now() - interval '1 day');
+select test.eq('the newest record with a number answers', app.api_customer_lookup('{"phone":"+15555550197"}') ->> 'name', 'New Guest');
 insert into app.booking (number, listing_id, customer_id, status, check_in, check_out, guests, placed_at) values ('WT-9', test.id('list:w'), test.id('cust:old'), 'requested', current_date + 200, current_date + 203, 1, now());
-select test.eq('and the one who asked last before it', app.api_customer_lookup('{"phone":"+15555550188"}') ->> 'name', 'Old Record');
+select test.eq('and the one who asked last before it', app.api_customer_lookup('{"phone":"+15555550197"}') ->> 'name', 'Old Record');
 
 -- 7. what a job did
 select app.job_results('[{"name":"waits-job","ok":true,"did":"sent 2"}]'); select app.job_results('[{"name":"waits-job","ok":true,"did":null}]');

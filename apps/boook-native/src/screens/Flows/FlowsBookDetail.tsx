@@ -6,6 +6,7 @@ import { flows } from './flowsApi';
 import { Callout, Chips, Fact, Loaded, Section, ShareButton, StepList, LineButtons, useLoad } from './parts';
 import { PhotoGallery } from './PhotoGallery';
 import { Heart, PlaceCard } from './PlaceCard';
+import { useLook } from './leads';
 import { RequestForm } from './RequestForm';
 import { dollars, listingFacts, plural, reviewByline, unitLabel } from './logic';
 
@@ -19,6 +20,7 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
   const { c } = useTheme();
   const go = useGo();
   const s = useLoad(() => flows.listing(slug), [slug]);
+  useLook(`/book/${slug}`);
   return (
     <Loaded s={s} lines={8}>{(l) => (
       <Screen ask={{ title: `${dollars(l.price_cents)} / ${unitLabel(l.price_unit)}`, sub: 'Pick your dates', label: l.is_sample ? 'Ask about it' : 'Ask for dates' }}>

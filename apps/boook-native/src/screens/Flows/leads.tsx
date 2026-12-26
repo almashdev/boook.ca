@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import * as SecureStore from 'expo-secure-store';
 import { randomUUID } from 'expo-crypto';
 import { browserMark, contactFrom, GATE_DAYS, GATE_OFF, gateWords, photoLocked, reachable, type Contact, type GateRules } from '@almash/kit/leads';
@@ -31,6 +32,16 @@ export function captureTyped(form: string, values: { name?: string; email?: stri
 }
 /** The form went through: nobody follows up on it. What was typed stays known, so a field that is left afterwards is not saved again. */
 export function captureSent(form: string): void { queue({ op: 'sent', form }); }
+
+/** A business page or a listing read for a long while: a lead for someone we already know, as on the website. The server says who that is. */
+export function useLook(about: string | null, seconds = 90): void {
+  const shown = useIsFocused(), done = useRef<string | null>(null);
+  useEffect(() => {
+    if (!about || !shown || done.current === about) return;
+    const t = setTimeout(() => { done.current = about; queue({ op: 'look', about }); }, seconds * 1000);
+    return () => clearTimeout(t);
+  }, [about, shown, seconds]);
+}
 
 async function passed(): Promise<boolean> {
   if (skipped || (await getToken())) return true;

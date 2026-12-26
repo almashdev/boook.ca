@@ -43,7 +43,7 @@ test('the edit screen has the details of a listing with a page, says what is mis
 });
 test('the photos of its own website carry their credit and the page they stand on, and the business can remove them', () => {
   const s = JSON.stringify(all[0]);
-  assert.match(s, /"credit":"Photos: Dock Boats","go":"https:\/\/dock.example.test\/fleet"/);
+  assert.match(s, /"credit":"Photos: Dock Boats"/); assert.ok(!s.includes('dock.example.test/fleet'), 'no link to their website');
   assert.ok(!JSON.stringify(businessDoc({ ...page, items: [{ ...page.items[0], photo_from: null }] } as never, [], '')).includes('"credit"'));
   const claim = { ...business, claimed: false, removed: false, photos: true, photos_off: false }, names = (c: typeof claim) => acts(claimDoc('x', c, view).blocks).map((a) => a.do);
   assert.deepEqual(names(claim), ['claim:open', 'claim_photos', 'claim:remove', 'claim_stop']);

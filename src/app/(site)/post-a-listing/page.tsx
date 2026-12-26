@@ -8,8 +8,8 @@ export const metadata = meta({ title: 'Post Your Stay, Boat, Jet Ski or Car for 
   description: 'Rent out a cottage, a boat, a jet ski, a car or your chauffeur service. Posting is free, you set the price and the calendar, and you answer each request.' });
 const QA = [
   { question: 'What can I post?', answer: 'Small stays such as a cottage, a motel or an inn, boats, jet skis, chauffeur services and cars.' },
-  { question: 'What does it cost?', answer: 'Posting is free, and so is every request you get. The visitor pays you directly.' },
-  { question: 'How do requests work?', answer: 'You get an email for each request and answer yes or no in your account. When you say yes, you get the person\'s name, phone and email. If you do not answer within a day, we ask a similar listing nearby.' },
+  { question: 'What does it cost?', answer: 'Posting is free, and so is every request you get. After you say yes, our team arranges the booking and the payment with both sides.' },
+  { question: 'How do requests work?', answer: 'You get an email for each request and answer yes or no in your account. You see the dates and what they need, never their name, phone or email. After you say yes, our team arranges the booking. If you do not answer within a day, we ask a similar listing nearby.' },
   { question: 'What happens with a car?', answer: 'Cars on this site are rented through our partner CarmaCars.ca. You post the car here, you agree that we send it to them, and their team contacts you to approve it.' },
   { question: 'Where is my listing shown?', answer: 'On boook.ca and on ajar.rent. It stays one listing with one calendar, so the same day cannot be booked twice.' }
 ];

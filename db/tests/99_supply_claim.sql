@@ -19,7 +19,7 @@ begin
 end $$;
 select pg_temp.shop('pine', 'https://pine-claim.example.test/', 'pine.boats@gmail.com'), pg_temp.shop('oak', 'https://oak-claim.example.test/', null), pg_temp.shop('elm', 'https://elm-claim.example.test/', null), pg_temp.shop('fir', 'https://fir-claim.example.test/', null), pg_temp.shop('ash', 'https://ash-claim.example.test/', 'hello@ash-claim.example.test');
 create function pg_temp.req(p text, p_day integer) returns uuid language sql as $$
-  select (app.supply_request_new(jsonb_build_object('item_id', (select id from app.supply_item where business_id = pg_temp.id(p) and status = 'live'), 'from', current_date + p_day, 'to', current_date + p_day, 'guests', 4, 'name', 'Vera Visitor', 'email', 'vera@example.test', 'message', 'For a birthday'), 'k' || random()) ->> 'ask_id')::uuid $$;
+  select (app.supply_request_new(jsonb_build_object('item_id', (select id from app.supply_item where business_id = pg_temp.id(p) and status = 'live'), 'from', current_date + p_day, 'to', current_date + p_day, 'guests', 4, 'phone', '+15555550177', 'details', jsonb_build_object('start_time', '3 pm', 'driver_age', '30', 'pickup_time', '3 pm', 'pickup_area', 'Downtown'), 'name', 'Vera Visitor', 'email', 'vera@example.test', 'message', 'For a birthday'), 'k' || random()) ->> 'ask_id')::uuid $$;
 select pg_temp.req('pine', 20) as ask \gset
 
 -- who gets a link

@@ -40,7 +40,7 @@ export function hostRows(b: B): Array<[string, string]> {
 export const bookingSteps = (b: B): Array<[string, string]> => [
   ['Ask for your dates', 'Pick the days and say who is coming. Asking is free, and nothing is booked or charged.'],
   b.direct ? ['They answer', `You get their yes or no by email. If they cannot do it, or do not answer in ${b.answer_hours} hours, we ask a similar one nearby.`] : ['We ask them for you', 'A person on our team contacts them and writes to you with the answer.'],
-  ['Agree and go', 'After a yes you have each other\'s details. You agree on the price and pay them directly.']];
+  ['We arrange it', 'After a yes our team sends you the price and how to pay. Your name and contact details stay with us.']];
 /** The details an owner fills: what the form shows now, and the choices of its lists. A time off the half hour stays in its list. */
 export function detailValues(d: PageItem['details'] | undefined): { checkin: string; checkout: string; min: string; season_from: string; season_to: string; rules: string } {
   const season = d?.year_round ? { from: 1, to: 12 } : d?.season;
@@ -55,3 +55,5 @@ const NEED: Record<string, string> = { photos: 'add 3 photos or more', price: 'a
 export interface Complete { pct: number; missing: string[] }
 export const needWord = (key: string, kind: string): string => (key === 'times' ? (kind === 'stay' ? 'add the check-in and check-out times' : 'add the shortest booking or the season') : NEED[key] ?? key);
 export const completeWords = (c: Complete, kind: string): string => (c.missing.length ? `Your page is ${c.pct}% complete: ${needWord(c.missing[0]!, kind)}` : 'Your page is complete. Keep the taken days up to date');
+/** News of interest for a business: what happened and when, never who. */
+export const interestWords = (x: { stage: 'unfinished' | 'look'; at: string }): string => `${x.stage === 'look' ? 'Someone looked at it for a while' : 'Someone started a request and did not send it'}, ${day(x.at.slice(0, 10))}.`;

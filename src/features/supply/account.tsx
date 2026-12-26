@@ -8,8 +8,9 @@ export const plain = 'px-4 py-2.5 border border-[#0A0A0A] text-sm font-medium bg
 export const box = 'bg-white border border-gray-200 p-5';
 const label = 'text-sm font-medium';
 export interface Mine { id: string; kind: string; title: string; description: string | null; price_cents: number | null; price_unit: string | null; capacity: number | null; single: boolean; status: string; partner?: string | null; details?: PageItem['details']; /** null for a car: it has no public page here */ complete?: Complete | null; photos: Array<{ id: string }>; /** photos of its own website, shown until it adds one here */ site_photos?: string[]; holds: Array<{ id: string; from: string; to: string; booked: boolean }> }
-export interface MyBusiness { id: string; slug: string; name: string; town: string | null; region: string; website: string | null; about: string | null; status: string; items: Mine[] }
-export interface MyRequest { ask_id: string; number: string; item: string; from: string; to: string; guests: number | null; message: string | null; asked_at: string; answer: string | null; open: boolean; contact: { name: string; email: string; phone: string | null } | null }
+export interface MyBusiness { id: string; slug: string; name: string; town: string | null; region: string; website: string | null; about: string | null; status: string; items: Mine[]; /** people who started a request or looked for a while: never who */ interest?: Interest[] }
+export interface Interest { id: string; item: string; stage: 'unfinished' | 'look'; at: string }
+export interface MyRequest { ask_id: string; number: string; item: string; from: string; to: string; guests: number | null; message: string | null; asked_at: string; answer: string | null; open: boolean }
 export { statusWord } from './words';
 
 /** What every listing has: used by the new listing form and the edit form. */
