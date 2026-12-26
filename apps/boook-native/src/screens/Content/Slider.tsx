@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Text, View, type GestureResponderEvent } from 'react-native';
+import { useStaysOpen } from '../../nav/stays-open';
 import { useTheme } from '../../ui';
 import { radius, space, type } from '../../theme';
 import { clampNum } from './calc';
@@ -8,6 +9,7 @@ import { clampNum } from './calc';
 export function Slider({ label, value, min, max, step = 1, onChange, hint }: { label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void; hint: [string, string] }) {
   const { c } = useTheme();
   const [w, setW] = useState(0);
+  useStaysOpen();
   const set = (e: GestureResponderEvent) => {
     if (!w) return;
     const raw = min + (Math.min(Math.max(e.nativeEvent.locationX, 0), w) / w) * (max - min);

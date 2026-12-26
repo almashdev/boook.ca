@@ -19,8 +19,8 @@ import XCTest
   private func words(_ key: String) -> [String] { (env[key] ?? "").split(separator: "|").map(String.init) }
   private func has(_ word: String) -> Bool { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", word)).firstMatch.exists }
   /// a slow drag at the edge, so nothing under the finger is pressed
-  private func up() {
-    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.7)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3))
+  private func up(_ a: Double = 0.7, _ b: Double = 0.3) {
+    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: a)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: b))
     from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.1)
   }
   private func reach(_ e: XCUIElement) -> Bool {
@@ -51,6 +51,25 @@ import XCTest
     print("SEEN field \(Int(field.frame.minY)) to \(Int(field.frame.maxY)), keyboard from \(Int(keys.frame.minY))")
     XCTAssertTrue(((field.value as? String) ?? "").contains("near the lake"), "the words did not arrive in the field")
     XCTAssertLessThanOrEqual(field.frame.maxY, keys.frame.minY + 1, "the keyboard covers the field")
+  }
+
+  /// a stroke down, one up and one sideways in the signature box: the page must neither scroll nor close under the finger
+  func testSign() {
+    start()
+    let pad = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Draw your signature'")).matching(NSPredicate(format: "elementType != 48")).firstMatch
+    let far = pad.waitForExistence(timeout: 20) && !pad.isHittable
+    XCTAssertTrue(reach(pad), "the signature box could not be reached")
+    wait(1)
+    let before = pad.frame
+    for (a, b) in [((0.2, 0.15), (0.25, 0.85)), ((0.4, 0.85), (0.45, 0.15)), ((0.1, 0.5), (0.9, 0.55))] {
+      let from = pad.coordinate(withNormalizedOffset: CGVector(dx: a.0, dy: a.1)), to = pad.coordinate(withNormalizedOffset: CGVector(dx: b.0, dy: b.1))
+      from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.1); wait(1)
+      XCTAssertTrue(pad.exists, "a stroke closed the page")
+      XCTAssertEqual(pad.frame.minY, before.minY, accuracy: 1, "a stroke moved the page")
+    }
+    shot()
+    XCTAssertTrue(has("Signature drawn"), "the strokes were not kept")
+    if far { up(0.3, 0.7); wait(1); XCTAssertNotEqual(pad.frame.minY, before.minY, "the page is stuck after signing") }
   }
 
   func testPhoto() {

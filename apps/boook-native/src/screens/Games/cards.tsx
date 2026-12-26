@@ -3,6 +3,7 @@ import { Animated, PanResponder, StyleSheet, View } from 'react-native';
 import { Defs, LinearGradient, Mask, Path, Rect, Stop, Svg } from 'react-native-svg';
 import { deck, handValue, packCards, settle, shortScale, tearProgress, TORN, type HandResult, type PackCard } from '@almash/kit/games/play';
 import { GAME_LOOK } from '../../../../../src/features/games/words.ts';
+import { useStaysOpen } from '../../nav/stays-open';
 import { flip, rubbed, uncovered } from './logic';
 import { Act, BLACK, BRONZE, DEEP, GOLD, Mark, move, Side, Stage, useFit, useLater, useValue, WHITE, type GameProps } from './parts';
 
@@ -13,6 +14,7 @@ export function Scratch({ prize, reduced, onReveal }: GameProps) {
   const cells = useRef(new Set<number>()), over = useRef(false), box = useRef({ w, h });
   useEffect(() => { box.current = { w, h }; }, [w, h]);
   const reveal = () => { if (over.current) return; over.current = true; setGone(true); move(cover, 0, 400, reduced); later(reduced ? 600 : 1400, onReveal); };
+  useStaysOpen();
   const act = useRef(reveal);
   useEffect(() => { act.current = reveal; });
   const [pan] = useState(() => {
@@ -100,6 +102,7 @@ export function Pack({ prize, reduced, onReveal }: GameProps) {
     cards.forEach((_, i) => later(450 + i * 520, () => setShown(i + 1))); later(450 + cards.length * 520 + 1100, onReveal);
   };
   const tear = (t: number) => { if (t <= at.current.torn) return; at.current.torn = t; setTorn(t); if (t >= TORN) tearOpen(); };
+  useStaysOpen();
   const act = useRef(tear);
   useEffect(() => { act.current = tear; });
   const [pan] = useState(() => PanResponder.create({ onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false, onShouldBlockNativeResponder: () => true,

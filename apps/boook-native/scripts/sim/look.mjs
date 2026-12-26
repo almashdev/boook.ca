@@ -2,7 +2,7 @@
 // Opens every screen of every role in the real app on one Simulator and keeps a picture of each. Called by
 // .github/workflows/simulator-look.yml with the demo stack (demo.mjs) already up on this Mac:
 //   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3271 --out <folder> [--only guest,admin] [--hands]
-// --hands takes the short look in its place: one real photo upload, typing in the lowest field of a long form and in a chat,
+// --hands takes the short look in its place: one real photo upload, typing in the lowest field of a long form and in a chat, a signature,
 // opened pages with a list, and pages opened again with no signal, light and dark (hands/Hands.swift is the finger).
 // The iPhone Duo is walked folded and open, and folded and turned with a screen up; duoctl (DUOCTL) does that, Apple's simctl
 // cannot. Dark mode: the tabs of every role, a form, a list and a public page (DARK below). The run fails when the app stopped, threw an error, was refused an answer by the
@@ -104,6 +104,7 @@ async function look(shape, first) {
   for (const [w, route, word] of [['owner', '/owner/statements', 'statement'], ['sales', '/staff/leads', 'lead'], ['visitor', '/book', 'place']]) await step(route, async () => { if (w !== 'owner') await as(w); await to(w, route); hands('testWords', at(`list${route.replace(/\W+/g, '_')}`), { WANT: word, NEVER }); });
   await step('long form', async () => { await to('visitor', '/list-your-property'); hands('testType', at('typing-form'), { LABEL: 'Tell us about the property' }); });
   await step('chat', async () => { await as('sales'); await to('sales', '/staff/inbox/[id]'); hands('testType', at('typing-chat'), { LABEL: 'Your reply (sign with your own name only)' }); });
+  await step('signature', async () => { await as('owner'); await to('owner', '/owner/agreements/[token]'); hands('testSign', at('signature')); });
   await step('no signal', async () => {
     await as('guest'); const pages = [['visitor', '/book/[slug]'], ['guest', '/account/stays/[number]']];
     for (const [w, r] of pages) await to(w, r);
