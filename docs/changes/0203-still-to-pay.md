@@ -22,4 +22,4 @@ Backward compatible: the site before this one works on this schema. The new colu
 
 `0204_learn_content` loads the words of the guides that changed with it.
 
-Test: db/tests/76_still_to_pay.sql, db/upgrade/before-0203.sql with after.sql, src/lib/owed.test.ts, tests/smoke/run.ts (still to pay). Schema marker 0201.
+Test: db/tests/76_still_to_pay.sql, db/upgrade/before-0203.sql with after.sql, src/lib/owed.test.ts, tests/smoke/run.ts (still to pay). Schema marker 0204.
