@@ -271,11 +271,11 @@
     "summary": "Guests who agreed to our emails get a greeting on each holiday, with a small code for their next stay and points.",
     "points": [
       "Guests who agreed to our emails get one email on each of 25 holidays, with a code for 5% off the nights (at most $50) and 100 points.",
-      "A holiday code goes in the Prize or rewards code box of an offer. It works once a person and never with another discount.",
+      "A holiday code goes in the Prize or rewards code box of an offer. It works once a person and never with another discount. An offer that ends unsigned, or a stay cancelled before it was paid, gives...",
+      "A request to book instantly with a holiday code in the message comes to staff as a request, so the code is in the offer.",
       "Nobody is greeted who owes money or has an open problem with a stay.",
       "Admins: Rewards has a page Holiday greetings with every holiday, its words, its next day and the gift.",
-      "Admins: nothing goes out until our mailing address is in Settings, Partners and links.",
-      "Change record: docs/changes/0200-holiday-greetings.md."
+      "Admins: nothing goes out until our mailing address is in Settings, Partners and links."
     ]
   },
   {

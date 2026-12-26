@@ -96,7 +96,7 @@ update app.setting set value = jsonb_set(value, '{on}', 'false') where key = 're
 select test.throws('a paused programme keeps points but makes no code', $$select app.account_rewards_redeem((select t from s), 500)$$, 'paused');
 update app.setting set value = jsonb_set(value, '{on}', 'true') where key = 'rewards';
 
--- holiday greetings (0200, REQ-132): the code is capped, once a person and never added; the points move no tier and keep nothing alive
+-- holiday greetings (0203, REQ-132): the code is capped, once a person and never added; the points move no tier and keep nothing alive
 create temp table h as select pg_temp.req('holly.guest@example.test', 60, 2) as one, pg_temp.req('holly.guest@example.test', 90, 2) as two, pg_temp.req('noel.guest@example.test', 100, 20) as long;
 create temp table hc as select customer_id as id from app.booking where id = (select one from h);
 create function pg_temp.offer(v uuid, p jsonb) returns integer language plpgsql as $$
@@ -107,6 +107,31 @@ select test.throws('a holiday code is never added to a discount', format($$selec
 select test.eq('it takes its percent of the nights, and we pay for it', pg_temp.offer((select one from h), '{"code": "canadadaygift99"}'), 2000);
 select test.eq('a new offer on the same stay keeps it', pg_temp.offer((select one from h), '{"code": "CANADADAYGIFT99"}'), 2000);
 select test.throws('once a person: not on another stay', format($$select pg_temp.offer(%L, '{"code": "CANADADAYGIFT99"}')$$, (select two from h)), 'already used');
+update app.offer set status = 'expired' where booking_id = (select one from h) and status = 'sent';
+select test.eq('an offer that ended gives the code back', pg_temp.offer((select two from h), '{"code": "CANADADAYGIFT99"}'), 2000);
+select test.throws('and then it is held there', format($$select pg_temp.offer(%L, '{"code": "CANADADAYGIFT99"}')$$, (select one from h)), 'already used');
+select pg_temp.offer((select two from h), '{}');
+select test.eq('an offer replaced without it gives it back', pg_temp.offer((select one from h), '{"code": "CANADADAYGIFT99"}'), 2000);
+select pg_temp.door('Rae', 'staff_do', 'booking_status', jsonb_build_object('id', (select one from h), 'status', 'declined'));
+select test.eq('a declined request gives it back', pg_temp.offer((select two from h), '{"code": "CANADADAYGIFT99"}'), 2000);
+select test.eq('and its old offer can not be signed any more', (select count(*) from app.offer where booking_id = (select one from h) and status = 'sent'), 0::bigint);
+update app.offer set status = 'accepted', accepted_at = now() where booking_id = (select two from h) and status = 'sent';
+update app.booking set status = 'accepted', signed_at = now() where id = (select two from h);
+create temp table h3 as select pg_temp.req('holly.guest@example.test', 110, 2) as id;
+select test.throws('a signed stay holds it', format($$select pg_temp.offer(%L, '{"code": "CANADADAYGIFT99"}')$$, (select id from h3)), 'already used');
+insert into app.payment (booking_id, kind, method, amount_cents, status, provider) values ((select two from h), 'stay', 'cash', 1000, 'succeeded', 'manual');
+update app.booking set status = 'cancelled', cancelled_at = now() where id = (select two from h);
+select test.throws('so does a stay cancelled after a payment', format($$select pg_temp.offer(%L, '{"code": "CANADADAYGIFT99"}')$$, (select id from h3)), 'already used');
+delete from app.payment where booking_id = (select two from h);
+select test.eq('cancelled with nothing paid gives it back', pg_temp.offer((select id from h3), '{"code": "CANADADAYGIFT99"}'), 2000);
+-- instant booking: a code in the message goes to staff, any other message gets its offer at once
+update app.listing set instant_book = true where slug = 'reward-loft';
+create function pg_temp.instant(p_in integer, p_msg text) returns jsonb language sql as $$
+  select app.capture(jsonb_build_object('form', 'stay_request', 'listing', 'reward-loft', 'how', 'instant', 'check_in', current_date + p_in, 'check_out', current_date + p_in + 2, 'guests', 1, 'name', 'Ira Instant', 'email', 'ira.instant@example.test', 'message', p_msg)) $$;
+create temp table hi as select pg_temp.instant(200, 'My code is canadadaygift99, thank you') as code, pg_temp.instant(210, 'We arrive late') as plain;
+select test.ok('an instant booking with a holiday code waits for staff, who see why', (select b.status = 'requested' and b.book_choice_note like '%holiday code%' and hi.code ->> 'offer_token' is null from hi join app.booking b on b.id = (hi.code ->> 'booking_id')::uuid));
+select test.ok('without one its offer is there at once', (select plain ->> 'offer_token' from hi) is not null);
+update app.listing set instant_book = false where slug = 'reward-loft';
 select test.eq('never more than its cap', pg_temp.offer((select long from h), '{"code": "CANADADAYGIFT99"}'), 5000);
 select test.throws('never added to a birthday or holiday saving of a tier', format($$select pg_temp.offer(%L, '{"code": "CANADADAYGIFT99"}')$$, (select pg_temp.req('rhea.rewards@example.test', 149, 3))), 'never added');
 update app.holiday_code set starts_at = now() - interval '30 days', ends_at = now() - interval '1 day';
@@ -132,5 +157,9 @@ select test.ok('greetings are on here', (select enabled from app.greeting_settin
 select app.greeting_open('2030-07-01 15:00-04');
 select test.eq('greeted: who agreed, and not who left, owes money or has an open problem', (select string_agg(email, ',') from app.greeting_send where email like '%.guest@example.test'), 'holly.guest@example.test');
 select test.ok('the greeting carries its code and points', (select r -> 'offer' ->> 'code' = 'CANADADAYGIFT30' and (r ->> 'points')::integer = 100 from jsonb_array_elements(app.greeting_next(200, '2030-07-01 15:01-04')) r where r ->> 'email' = 'holly.guest@example.test'));
+insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url, created_at) select 'late.mail@example.test', x, 'x', 'x', 'marketing', x, 'https://boook.ca/u', now() - interval '1 day' from unnest(array['holiday_greeting', 'finish_request']) x;
+insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url) values ('late.mail@example.test', 'today', 'x', 'x', 'marketing', 'holiday_greeting', 'https://boook.ca/u');
+select app.greeting_late();
+select test.eq('a greeting never leaves after its day, and no other email is touched', (select string_agg(subject || ' ' || status, ', ' order by subject) from app.notification_outbox where to_address = 'late.mail@example.test'), 'finish_request queued, holiday_greeting suppressed, today queued');
 select test.throws('only an Admin changes the greetings', $$select pg_temp.door('Rae', 'admin_do', 'greeting_save', '{"points": 1000}')$$, 'administrators');
 select test.throws('a limit is said in plain words', $$select pg_temp.door('Ari', 'admin_do', 'greeting_save', '{"discount_bps": 9000}')$$, 'outside its limits');

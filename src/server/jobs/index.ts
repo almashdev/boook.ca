@@ -84,6 +84,7 @@ async function syncSearchConsole(): Promise<void> {
 
 export const JOBS: readonly Job[] = [
   { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
+  { name: 'greetings', every: 1, run: () => sendGreetings() },   // the holiday greeting of the day (0203); before the outbox, so a late one is stopped first
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'stays', every: 1, run: () => stayMoments() },
   { name: 'dates-open', every: 1, run: () => sendDatesOpen() },
@@ -96,7 +97,6 @@ export const JOBS: readonly Job[] = [
   { name: 'texts-stale', every: 15, run: () => rpc('texts_drop_stale') },
   { name: 'digests', every: 15, run: () => sendDigests() },
   { name: 'birthday-credit', every: 60, run: () => rpc('birthday_credits') },
-  { name: 'greetings', every: 1, run: () => sendGreetings() },   // the holiday greeting of the day (0200)
   { name: 'social-plan', every: 720, run: () => rpc('social_generate', {}) },
   { name: 'staff-mail', every: 1, run: () => sendStaffMail() },
   { name: 'push', every: 1, run: () => sendPush() },

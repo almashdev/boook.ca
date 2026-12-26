@@ -451,3 +451,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "Spawn as many agents as you need to get all the work done that you have to get done."
 - Rule: a yes to a guest has an end; tax charged before is a person's decision; the refund limit is for the whole stay; opening a link in an email changes nothing; the app shows no casino-style game.
 - Done when: merged, deployed, and live shows schema 0182 or newer and the stop page with its button.
+
+### Emails to businesses without an account keep to the anti-spam law (platform REQ-105, REQ-119)
+- Status: in progress
+- Proof: db/migrations/0202_invite_who.sql, emails/src/templates.ts (supply_invite), docs/changes/0202-invite-who.md
+- Test: db/tests/58_supply.sql, emails/check.ts
+- Asked: Dec 25 2026, 23:41Z (the same check as Ajar pull request 154, asked by the project's coordinator)
+- Rule: we write first only to a shared mailbox the business itself published at its own website in the last 60 days, keep the proof of it, and never say that an account is ready. Invitations stay off until this is live and our mailing address is set.
+- Done when: live shows schema 0202 or newer, and the number of businesses that qualify is known.

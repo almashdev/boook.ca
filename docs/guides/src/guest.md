@@ -128,7 +128,7 @@ sort: 10
 3. Changed your mind? Press **Give it back for the points** while the code is unused. A code that ends unused gives its points back by itself.
 4. Your tier comes from the points you earned in the last 12 months. Gold, Platinum and Black add perks; from Platinum a stay over your birthday or a holiday gets money off the nights by itself.
 5. Add your date of birth once and press **Save my birthday** for birthday points on the day.
-6. If you agreed to our emails, we greet you on holidays with a small code and points. Write that code in the message of your request too. It works once, and not with another discount.
+6. If you agreed to our emails, we greet you on holidays with a small code and points. Write that code in the message of your request too: we answer with an offer that has it taken off, also at a place you can book instantly. It works once, and not with another discount. An offer that ends, or a stay cancelled before you paid, gives the code back until its last day.
 
 > Tip: Points end 12 months after your last stay or code. We email you a month before.
 

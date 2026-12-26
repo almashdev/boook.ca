@@ -5,14 +5,14 @@ import { render } from '../../emails/src/templates.ts';
 import { greetGuests } from './greetings.ts';
 
 const row = { run_id: 'r', email: 'ann@example.test', name: 'Ann', holiday: 'Thanksgiving', greeting: 'Happy Thanksgiving', message: 'we are thankful for you.', solemn: false, points: 100, offer: {} } as GreetingRow;
-test('no holiday greeting is opened without our mailing address, an unsubscribe link or room today', async () => {
+test('no holiday greeting is opened without our mailing address or an unsubscribe link, none is sent without room, and late ones are always stopped', async () => {
   const calls: string[] = [];
-  const go = (address: string | null, signed: boolean, room: number) => greetGuests({ ready: async () => ({ address, room }), signed,
+  const go = (address: string | null, signed: boolean, room: number) => greetGuests({ late: async () => { calls.push('late'); }, ready: async () => ({ address, room }), signed,
     deps: () => ({ open: async () => { calls.push('open'); }, next: async (n) => { calls.push(`next ${n}`); return [row]; }, queue: async () => true }) });
   for (const r of [await go(null, true, 150), await go('100 Example Street', false, 150), await go('100 Example Street', true, 0)]) assert.deepEqual(r, { queued: 0, failed: 0 });
-  assert.deepEqual(calls, []);
+  assert.deepEqual(calls, ['late', 'late', 'late', 'open']);
   assert.deepEqual(await go('100 Example Street', true, 3), { queued: 1, failed: 0 });
-  assert.deepEqual(calls, ['open', 'next 3']);
+  assert.deepEqual(calls.slice(4), ['late', 'open', 'next 3']);
 });
 test('a greeting names points and a code only when they are there, with our address and one-click unsubscribe', () => {
   const ctx = { origin: 'https://boook.ca', contactEmail: 'hello@boook.ca', unsubscribeUrl: 'https://boook.ca/api/unsubscribe?t=x' };

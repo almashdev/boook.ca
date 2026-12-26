@@ -1,4 +1,4 @@
--- 0200 A greeting on every holiday, with a small code and points (almash REQ-132). The part is shared (kit
+-- 0203 A greeting on every holiday, with a small code and points (almash REQ-132). The part is shared (kit
 -- sql/holiday-greetings.sql.tmpl, copied below); first the three functions of this business.
 --   * The code: a shared code of our own that staff type in the "Prize or rewards code" box of an offer, like a prize or an RW-
 --     code. A percent of the nights with a cap, once a person, never added to another discount. We pay for it, not the owner.
@@ -21,7 +21,7 @@ create table app.holiday_code (
   starts_at timestamptz not null,
   ends_at   timestamptz not null check (ends_at > starts_at)
 );
--- the key is what makes it once a person
+-- the key is what makes it once a person: one stay holds the code at a time (app.holiday_code_take says how long)
 create table app.holiday_code_use (
   code        text not null references app.holiday_code (code),
   customer_id uuid not null references app.customer (id) on delete cascade,
@@ -47,6 +47,8 @@ end $$;
 
 -- What a holiday code takes off this stay, in the shape of app.rewards_for_offer; null when it is another kind of code. A request
 -- sent on time keeps its code for 7 days, so nobody loses it because we answered late.
+-- A stay holds the code while an open or signed offer of it carries the code. An offer that ended, was withdrawn or was replaced
+-- without the code gives it back, and so does a request that was declined or a stay cancelled with nothing paid.
 create function app.holiday_code_take(p_booking uuid, p_code text, p_other_cents integer) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
 declare h app.holiday_code; k app.booking; o jsonb := app.rewards_occasion(p_booking); v_used uuid; v_cents integer;
@@ -57,6 +59,12 @@ begin
   if now() < h.starts_at or k.placed_at >= h.ends_at or now() >= h.ends_at + interval '7 days' then raise exception 'That holiday code has ended.'; end if;
   if p_other_cents > 0 then raise exception 'A holiday code is never added to another discount. Take one of them away.'; end if;
   if o is not null then raise exception 'This guest already gets % percent off for a % in the stay. A holiday code is never added to it.', o ->> 'pct', o ->> 'why'; end if;
+  perform from app.customer where id = k.customer_id for no key update; -- two offers at once: one waits for the other
+  delete from app.holiday_code_use u using app.booking b where u.code = h.code and u.customer_id = k.customer_id and u.booking_id <> k.id and b.id = u.booking_id
+     and not (exists (select from app.offer o where o.booking_id = b.id and o.status in ('sent', 'accepted') and o.quote ->> 'holiday_code' = h.code)
+              and (b.status not in ('declined', 'cancelled') or app.booking_paid_cents(b.id) > 0)) returning b.id into v_used;
+  -- the offer of a declined request can never be signed later with a code that is on another stay now
+  update app.offer set status = 'withdrawn' where booking_id = v_used and status = 'sent' and quote ->> 'holiday_code' = h.code;
   insert into app.holiday_code_use (code, customer_id, booking_id) values (h.code, k.customer_id, k.id) on conflict (code, customer_id) do nothing;
   select booking_id into v_used from app.holiday_code_use where code = h.code and customer_id = k.customer_id;
   if v_used is distinct from k.id then raise exception 'This guest already used that holiday code on another stay.'; end if;
@@ -67,6 +75,19 @@ select pg_temp.patch_fn('app.d_offer_send(jsonb)'::regprocedure, 'q jsonb; r jso
 select pg_temp.patch_fn('app.d_offer_send(jsonb)'::regprocedure, '  if v_code is not null and v_code not like ''RW-%'' then', '  h := app.holiday_code_take(k.id, v_code, v_discount);
   if h is null and v_code is not null and v_code not like ''RW-%'' then');
 select pg_temp.patch_fn('app.d_offer_send(jsonb)'::regprocedure, 'q := app.rewards_for_offer(k.id, case when v_code like ''RW-%'' then v_code end);', 'q := coalesce(h, app.rewards_for_offer(k.id, case when v_code like ''RW-%'' then v_code end));');
+select pg_temp.patch_fn('app.d_offer_send(jsonb)'::regprocedure, 'least((q ->> ''cents'')::integer, v_discount)) where', 'least((q ->> ''cents'')::integer, v_discount)) || case when h is null then ''{}'' else jsonb_build_object(''holiday_code'', v_code) end where');
+
+-- An instant booking makes its offer at once, before anybody reads the message. With a holiday code in the message it goes to staff
+-- as a request, so the guest never signs and pays the full price.
+create function app.holiday_code_in(p_text text) returns boolean
+language sql stable security definer set search_path = app, pg_temp as $$
+  select exists (select from app.holiday_code where now() >= starts_at and now() < ends_at and position(code in upper(p_text)) > 0) $$;
+select pg_temp.patch_fn('app.capture(jsonb,text,text)'::regprocedure, 'sent as a request so we can suggest the closest free dates.'' end',
+  'sent as a request so we can suggest the closest free dates.''
+            when coalesce(p ->> ''how'', ''instant'') <> ''request'' and app.holiday_code_in(v_msg) then ''Asked to book instantly, with a holiday code in the message: sent as a request. Put the code in the offer.'' end');
+select pg_temp.patch_fn('app.capture(jsonb,text,text)'::regprocedure, 'coalesce(p ->> ''how'', ''instant'') <> ''request'' then
+        perform app.offer_make', 'coalesce(p ->> ''how'', ''instant'') <> ''request'' and not app.holiday_code_in(v_msg) then
+        perform app.offer_make');
 
 -- ------------------------------------------------------------------ the points
 alter table app.reward_ledger drop constraint reward_ledger_kind_check;
@@ -116,13 +137,23 @@ language sql stable security definer set search_path = app, pg_temp as $$
   select jsonb_build_object('address', case when length(btrim(coalesce(app.setting_text('supply_mail_address'), ''))) >= 10 then btrim(app.setting_text('supply_mail_address')) end,
     'room', greatest(0, coalesce(app.setting_int('ses_daily_cap'), 0) * 3 / 4 - (select count(*) from app.notification_outbox where status = 'queued' or (provider = 'ses' and sent_at >= date_trunc('day', now())))))
 $$;
+-- The minute job calls this first, address or not and room or not: a greeting still in the outbox never leaves after its day.
+create function app.greeting_late(p_now timestamptz default now()) returns integer
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare n integer;
+begin
+  update app.notification_outbox set status = 'suppressed', last_error = 'the holiday was over'
+   where template = 'holiday_greeting' and status = 'queued' and (created_at at time zone 'America/Toronto')::date < (p_now at time zone 'America/Toronto')::date;
+  get diagnostics n = row_count;
+  return n;
+end $$;
 select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, 'when ''admin_read:rewards'' then return app.s_rewards(p);', 'when ''admin_read:rewards'' then return app.s_rewards(p);
     when ''admin_read:greetings'' then return app.s_greetings(p);
     when ''admin_do:greeting_save'' then return app.d_greeting_save(p);');
 update app.setting set label = 'Our mailing address at the foot of invitations and holiday greetings (the law needs one; neither goes out without it)' where key = 'supply_mail_address';
 
 -- ------------------------------------------------------------------ the shared part, as it is in the kit
--- A greeting on every holiday, with a small code and points (kit 0.83.0, REQ-132). After platform.sql.tmpl and
+-- A greeting on every holiday, with a small code and points (kit 0.85.0, REQ-132). After platform.sql.tmpl and
 -- telephony.sql.tmpl (app.notification_outbox, app.contact_consent, app.email_suppression). No placeholders. Nothing is sent until the business turns
 -- it on (app.greeting_settings.enabled) and its minute tick calls runGreetings (@almash/kit/greetings).
 --   * 25 holidays with their words, their days to the end of 2036. Ramadan and Eid follow the calculated calendar; an Admin can
@@ -279,6 +310,9 @@ begin
   update app.greeting_send w set status = 'skipped', at = p_now, reason = case when r.on_date < v_day or v_hour >= s.until_hour then 'the holiday was over' else 'switched off' end
     from app.greeting_run r join app.greeting_holiday x on x.code = r.code
    where r.id = w.run_id and w.status = 'waiting' and (r.on_date < v_day or v_hour >= s.until_hour or not s.enabled or not x.enabled);
+  -- an email held back (the day's sending limit, a switch) never leaves after its day
+  update app.notification_outbox o set status = 'suppressed', last_error = 'the holiday was over'
+   where o.template = 'holiday_greeting' and o.status = 'queued' and (o.created_at at time zone 'America/Toronto')::date < v_day;
   if not s.enabled then return 'off'; end if;
   if v_hour < s.from_hour or v_hour >= s.until_hour then return 'outside the hours'; end if;
   select x.* into h from app.greeting_date d join app.greeting_holiday x on x.code = d.code
@@ -348,8 +382,8 @@ language plpgsql security definer set search_path = app, pg_temp as $$
 begin
   update app.greeting_send set status = 'queued', at = p_now where run_id = p_run and email = p_email and status = 'waiting';
   if not found then return false; end if;
-  insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url)
-  values (p_email, p_subject, p_html, p_text, 'marketing', 'holiday_greeting', p_unsubscribe);
+  insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url, created_at)
+  values (p_email, p_subject, p_html, p_text, 'marketing', 'holiday_greeting', p_unsubscribe, p_now);
   return true;
 end $$;
 
@@ -404,10 +438,10 @@ exception
   when check_violation then raise exception 'Not saved. A number or a text is outside its limits.';
 end $$;
 do $$ declare f text; begin
-  foreach f in array array['app.holiday_code_take(uuid, text, integer)', 'app.greeting_ready()', 'app.s_greetings(jsonb)', 'app.d_greeting_save(jsonb)'] loop
+  foreach f in array array['app.holiday_code_take(uuid, text, integer)', 'app.holiday_code_in(text)', 'app.greeting_late(timestamptz)', 'app.greeting_ready()', 'app.s_greetings(jsonb)', 'app.d_greeting_save(jsonb)'] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
 
-update app.schema_marker set version = 200, applied_at = now();
+update app.schema_marker set version = 203, applied_at = now();

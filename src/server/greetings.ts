@@ -7,7 +7,7 @@ import { renderMail, unsubscribeUrl } from './mail';
 
 /** Every minute: today's holiday greeting (REQ-132). The database decides who, the code and the points, and queues each email once. */
 export const sendGreetings = () => greetGuests({
-  ready: () => rpc('greeting_ready'), signed: !!env('LINK_SIGNING_KEY'),
+  late: () => rpc('greeting_late'), ready: () => rpc('greeting_ready'), signed: !!env('LINK_SIGNING_KEY'),
   deps: (address) => ({
     open: () => rpc('greeting_open'), next: (n) => rpc<GreetingRow[]>('greeting_next', { p_limit: n }),
     queue: async (r, w) => {

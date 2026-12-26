@@ -301,7 +301,7 @@ export async function companyStep(f: FormData) { return run(f, 'staff_do', 'comp
 // ---------------------------------------------------------------- BOOOK Rewards (Admin)
 export async function rewardsAdjust(f: FormData) { return run(f, 'admin_do', 'rewards_adjust', { email: s(f, 'email'), points: Number(s(f, 'points')) || 0, reason: s(f, 'reason') }); }
 export async function rewardsTier(f: FormData) { return run(f, 'admin_do', 'rewards_tier', { code: s(f, 'code'), name: s(f, 'name'), min_points: Number(s(f, 'min_points')) || 0, occasion_pct: s(f, 'occasion_pct'), perks: s(f, 'perks') }); }
-/** Holiday greetings (0200): the gift, or one holiday's words and day. */
+/** Holiday greetings (0203): the gift, or one holiday's words and day. */
 export async function greetingSave(f: FormData) {
   f.set('back', '/admin/rewards?view=holidays');
   return run(f, 'admin_do', 'greeting_save', greetingForm(f));

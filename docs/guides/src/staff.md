@@ -291,7 +291,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 6. Finance: on **Payroll**, press **Start the run**, add hours and any adjustment with its reason, then **Send for approval**. An Admin presses **Approve the run** and records the payment. Everyone is emailed when their statement is ready and when it is paid.
 7. **Company statement** shows the month: booked stays, cash, costs and the result. The tick drafts last month's on the first; check it, then an Admin presses **Make it final**. Download it as a spreadsheet for the accountant.
 
-8. BOOOK Rewards: the stay page shows the guest's tier, points and open codes. A guest's code (RW-) goes in the **Prize or rewards code** box when you send the offer; a birthday or holiday saving for Platinum and Black is added by itself. A code from a holiday email goes in the same box: it works once a person and never with another discount. Rewards discounts come out of our share, never the owner's.
+8. BOOOK Rewards: the stay page shows the guest's tier, points and open codes. A guest's code (RW-) goes in the **Prize or rewards code** box when you send the offer; a birthday or holiday saving for Platinum and Black is added by itself. A code from a holiday email goes in the same box: it works once a person and never with another discount. A guest who asked to book instantly with such a code in the message comes to you as a request: send the offer with the code. Rewards discounts come out of our share, never the owner's.
 
 > Watch out: A final company statement never changes. Fix a mistake in the month it is found, with a note.
 
