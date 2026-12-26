@@ -6,7 +6,11 @@ import { REFUSED_DIGEST } from './refused.ts';
 import { datesInWords } from '../clock.ts';
 
 /** Messages the database wrote for people (raise exception in a migration). Anything else is not shown. */
-const SHOWN = new Set(['P0001', 'P0429', 'P0409', '42501', '42883']);
+const SHOWN = new Set(['P0001', 'P0429', 'P0409']);
+/** Codes that Postgres raises too. Its own words start with a small letter ("cannot extract elements from an object"), ours never do. */
+const SHARED = new Set(['42501', '42883', '22023', 'P0002']);
+const forPeople = (message: string, code: string): boolean =>
+  SHOWN.has(code) || (SHARED.has(code) && /^[A-Z]/.test(message) && !/^Unknown (read|action|Guide me operation)\b/.test(message));
 export const GENERIC = 'Something went wrong on our side. Please try again in a moment.';
 
 export class DbRefusal extends Error {
@@ -18,9 +22,9 @@ export class DbRefusal extends Error {
   /** set for a role refusal: Next keeps it, so the portal's error panel says "not for you" instead of "it broke" */
   readonly digest?: string;
   constructor(message: string, code: string) {
-    const shown = SHOWN.has(code);
+    const shown = forPeople(message, code);
     super(shown ? datesInWords(message) : GENERIC); // a day in a refusal is written "Jan 6, 2027", never 2027-01-06
-    this.name = 'DbRefusal'; this.code = code; this.shown = shown; this.later = code === 'P0429' || (!shown && !/^(22|23|P0)/.test(code));
+    this.name = 'DbRefusal'; this.code = code; this.shown = shown; this.later = code === 'P0429' || (!shown && !/^(22|23|P0|42501)/.test(code));
     if (code === '42501') this.digest = REFUSED_DIGEST;
   }
 }
