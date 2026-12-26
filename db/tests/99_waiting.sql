@@ -10,8 +10,7 @@ insert into app.chat_thread (id, visitor_key, status, name, email, last_at) valu
 insert into app.chat_message (thread_id, author, body, created_at) values (test.id('chat:w'), 'guest', 'Is there a crib?', (select at from noon) - interval '40 minutes');
 select app.reply_watch((select at from noon));
 create temp table held as select app.chat_waits((select at from noon)) as mails;
--- by address: chats that earlier files left waiting are told too when this runs after 1 pm Toronto
-select test.eq('after 30 minutes the person hears once that we still have the message', (select count(*) from held, jsonb_array_elements(held.mails) m where m ->> 'email' = 'vera@example.test'), 1::bigint);
+select test.eq('after 30 minutes the person hears once that we still have the message', (select count(*) from held, jsonb_array_elements(mails) m where m ->> 'email' = 'vera@example.test'), 1::bigint);
 select test.eq('and it stands in the chat', (select author from app.chat_message where thread_id = test.id('chat:w') order by id desc limit 1), 'system');
 select test.eq('they still wait: it is not an answer', (select status || coalesce(' ' || e.replied_by, '') from app.chat_thread t join app.reply_event e on e.ref = t.id::text where t.id = test.id('chat:w')), 'waiting');
 select test.eq('it is said once', app.chat_waits((select at from noon) + interval '1 minute'), '[]'::jsonb);
@@ -33,6 +32,15 @@ insert into app.chat_message (thread_id, author, body, created_at) values (test.
 select app.reply_watch();
 select app.door(test.id('staff:Wanda'), 'aal2', 'staff_do', 'chat_close', jsonb_build_object('id', test.id('chat:x')));
 select test.eq('closing a chat by hand ends its To do and its wait', (select count(*) from app.todo where source = 'reply_unanswered:chat:' || test.id('chat:x') and done_at is null) + (select count(*) from app.reply_event where ref = test.id('chat:x')::text and replied_at is null), 0::bigint);
+
+-- a chat an agent left to a person stays open until that To do is done
+insert into app.chat_thread (id, visitor_key, email, status, last_at) values (test.id('chat:y'), repeat('f7', 32), 'yara@example.test', 'open', now() - interval '2 days');
+insert into app.todo (kind, title, role, source) values ('agent_handback', 'AG-Y needs a person', 'sales', 'agent_handback:sales:chat:' || test.id('chat:y'));
+select app.tick_guest_ops();
+select test.eq('a chat left to a person does not close by itself', (select status from app.chat_thread where id = test.id('chat:y')), 'open');
+update app.todo set done_at = now() where source = 'agent_handback:sales:chat:' || test.id('chat:y');
+select app.tick_guest_ops();
+select test.eq('and closes once that To do is done', (select status from app.chat_thread where id = test.id('chat:y')), 'closed');
 
 -- 2. the ID of the last stay
 insert into app.listing (id, slug, category, title, location_label, price_cents, price_unit, status, city_id, property_type, max_guests) values (test.id('list:w'), 'waits-loft', 'property', 'Waits Loft', 'King West', 10000, 'night', 'live', 'toronto', 'loft', 4);

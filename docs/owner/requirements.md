@@ -486,8 +486,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: live shows schema 0225 or newer.
 
 ### The checks that found the CarmaCars faults are repeated on this site (platform REQ-135)
-- Status: in progress (0233 live Dec 26, 15:08Z; open: 0242, what a finished stay leaves open and what each role is shown)
-- Proof: db/migrations/0242_stay_over.sql, docs/changes/0242-stay-over.md, db/migrations/0233_waiting.sql, src/server/jobs/did.ts, src/server/card-watch.ts, docs/changes/0233-waiting.md
+- Status: in progress (0233 live Dec 26, 15:08Z; 0242 live Dec 26, 18:01Z; open: 0247, chats that end)
+- Proof: db/migrations/0247_chat_leftovers.sql, docs/changes/0247-chat-leftovers.md, db/migrations/0242_stay_over.sql, docs/changes/0242-stay-over.md, db/migrations/0233_waiting.sql, src/server/jobs/did.ts, src/server/card-watch.ts, docs/changes/0233-waiting.md
 - Test: db/tests/78_stay_over.sql, db/tests/99_waiting.sql, src/server/jobs/did.test.ts, src/lib/clock.test.ts, src/lib/toronto-day.test.ts
 - Asked: Dec 26 2026, 11:49Z
 - Owner: "any of the work that we did to Karma Cars that resulted in edits that were effective, don't just do the edits, do the work that you did that helped you find those edits as well."
