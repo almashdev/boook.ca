@@ -1,5 +1,7 @@
 // The one email theme: BOOOK's own brand (black, gold, sand, square corners, the wordmark with the gold third O).
 // Every email this business sends is built with layout(); nothing is sent unbranded or in another brand.
+import { CONTENT_END, CONTENT_START } from '@almash/kit/email';
+
 export const THEME = { name: 'BOOOK', black: '#0A0A0A', gold: '#C9A84C', sand: '#E8E0D4', muted: '#F5F3F0', text: '#0A0A0A', soft: '#5C5C5C',
   font: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif", legal: 'BOOOK, Toronto, Ontario, Canada' } as const;
 
@@ -22,8 +24,8 @@ export function layout(b: Block, c: Ctx): string {
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${THEME.sand};"><tr><td align="center" style="padding:24px 12px;">`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;">`
     + `<tr><td style="background:${THEME.black};padding:22px 28px;"><a href="${esc(c.origin)}" style="text-decoration:none;">${wordmark}</a></td></tr>`
-    + `<tr><td style="padding:32px 28px 28px;"><h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;">${esc(b.heading)}</h1>`
-    + b.lines.map((l) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;">${esc(l)}</p>`).join('') + quote + facts + button + link + `</td></tr>`
+    + `<tr><td style="padding:32px 28px 28px;">${CONTENT_START}<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;">${esc(b.heading)}</h1>`
+    + b.lines.map((l) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;">${esc(l)}</p>`).join('') + quote + facts + button + link + `${CONTENT_END}</td></tr>`
     + `<tr><td style="padding:20px 28px;background:${THEME.muted};font-size:12px;line-height:1.6;color:${THEME.soft};">`
     + `<p style="margin:0 0 6px;">${esc(b.why)}</p>`
     + `<p style="margin:0 0 6px;">Questions? Reply to this email or write to <a href="mailto:${esc(c.contactEmail)}" style="color:${THEME.black};">${esc(c.contactEmail)}</a>.</p>`
