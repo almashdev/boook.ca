@@ -18,13 +18,22 @@ import XCTest
   }
   private func words(_ key: String) -> [String] { (env[key] ?? "").split(separator: "|").map(String.init) }
   private func has(_ word: String) -> Bool { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", word)).firstMatch.exists }
-  /// a slow drag at the edge, so nothing under the finger is pressed
+  /// a slow drag near the edge, so nothing under the finger is pressed, and past the 20 points where iOS waits for a swipe back
   private func up(_ a: Double = 0.7, _ b: Double = 0.3) {
-    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: a)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: b))
+    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: a)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: b))
     from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.1)
   }
   private func reach(_ e: XCUIElement) -> Bool {
-    for _ in 0..<60 { if e.exists && e.isHittable && e.frame.maxY < app.frame.maxY - 90 { return true }; up() }
+    var still = 0, last = CGRect.zero
+    for _ in 0..<60 {
+      if e.exists && e.isHittable && e.frame.maxY < app.frame.maxY - 90 { return true }
+      up()
+      let now = e.exists ? e.frame : .zero
+      still = now == last ? still + 1 : 0; last = now
+      if still == 12 { break } // the page does not move under the finger
+    }
+    print("SEEN screen \(Int(app.frame.width)) by \(Int(app.frame.height)), there \(e.exists), at \(Int(last.minY)) to \(Int(last.maxY))")
+    shot("-stopped")
     return false
   }
 
