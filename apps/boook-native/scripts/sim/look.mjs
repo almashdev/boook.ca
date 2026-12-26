@@ -39,7 +39,7 @@ const id = device(), duo = (...a) => sh('python3', [process.env.DUOCTL, '-d', id
 const running = () => (spawnSync('xcrun', ['simctl', 'spawn', id, 'launchctl', 'list'], { encoding: 'utf8', timeout: 60_000 }).stdout ?? '').includes(BUNDLE);
 const launch = () => sim('launch', '--terminate-running-process', id, BUNDLE);
 /** Asks the demo stack. A test of some minutes holds this script, so the connection from before it may be gone: then once more. */
-const ask = async (path) => { for (let i = 0; ; i++) { try { return await (await ask(`${path}`)).json(); } catch (e) { if (i === 3) throw e; await sleep(1000); } } };
+const ask = async (path) => { for (let i = 0; ; i++) { try { return await (await fetch(`${demo}/${path}`)).json(); } catch (e) { if (i === 3) throw e; await sleep(1000); } } };
 /** Waits until the app asks the demo site nothing more, and names what went wrong since the last time. */
 async function quiet(name) {
   let { signedIn, bad } = await ask('__quiet');
