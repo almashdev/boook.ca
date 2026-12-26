@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-follow-up', date: '2026-12-26', summary: 'See and undo what an agent changed.',
+    items: [
+      'Admins: Agents lists each change an agent made, with what it was before and Undo.',
+      'The Sales and Guest support agents can look up a code that a guest typed and say whether it works today.'
+    ] },
   { release: 'p2026-12-25-live-map', date: '2026-12-25', summary: 'The live map keeps up by itself, and a bug report takes your own pictures.',
     items: [
       'Sales, Guest support and Admins: a person who comes to the site or leaves it shows on the live map within a few seconds, on the website and in the app.',

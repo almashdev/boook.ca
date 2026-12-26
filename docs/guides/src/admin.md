@@ -98,7 +98,8 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 2. **Ask an agent** takes a request in your own words. The answer shows under **What the agents did**, with each step it took.
 3. An agent takes its own work too: a live chat nobody answered for about 2 minutes (10 when a person has the chat), another question that waits over 10 minutes, an open To do of its role that nobody took, and one daily round when there is something to check.
 4. **Needs a person** means the agent stopped for a decision. The same words are in a To do of that role. Do it, or press **Run again**.
-5. **Extra instructions** adds up to 2,000 characters that the agent reads before every item.
+5. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
+6. **Extra instructions** adds up to 2,000 characters that the agent reads before every item.
 
 An agent never moves money, takes a charge, changes access or a setting, or deletes anything. The Admin agent changes nothing at all: it reads and prepares. An agent gets no email, no leads, no credit and no pay, and it is not in the list of staff.
 
