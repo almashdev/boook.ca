@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { signInLink } from '@/server/actions/guest';
@@ -14,7 +15,8 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <p className="text-gray-700 mb-6">{owner ? 'Type the email address of your owner account. We send you a link that signs you in. No password.' : 'Type the email address you used for your stay. We send you a link that signs you in. No password.'}</p>
       {sp.error && <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm">{sp.error}</p>}
       {sp.deleted && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Your account is deleted.</p>}
-      {sp.sent ? <p role="status" className="border-l-4 border-[#C9A84C] bg-white p-4">If that address has an account with us, a sign-in link is on its way. It works once, for 30 minutes.</p> : (
+      {sp.sent ? <div role="status" className="border-l-4 border-[#C9A84C] bg-white p-4"><p>If that address has an account with us, a sign-in link is on its way. It works once, for 30 minutes.</p>
+        <p className="mt-2 text-sm">Nothing after a few minutes? Look in spam, or <Link href={`/account/sign-in${sp.next ? `?next=${encodeURIComponent(sp.next)}` : ''}`} className="underline">type the address again</Link>.</p></div> : (
         <form action={signInLink} className="grid gap-3 bg-white border border-gray-200 p-5">
           <input type="hidden" name="next" value={sp.next ?? ''} />
           <label className="text-sm font-medium" htmlFor="email">Email</label>

@@ -73,7 +73,7 @@ export function ChangeStay({ number, plan, checkIn, checkOut, quote, quoteError,
           <p className="text-gray-700 mb-3">Yes, we can do this. Accept it{a.ends_at && ` by ${dayClock(a.ends_at)}`} and pay on the next page. Nothing is charged until you pay.</p>
           <div className="flex flex-wrap gap-2"><form action={stayAskAccept}><input type="hidden" name="number" value={number} /><input type="hidden" name="id" value={a.id} /><button className={gold}>Accept and pay {dollars(a.amount_cents, true)}</button></form>
             <form action={stayAskWithdraw}><input type="hidden" name="number" value={number} /><input type="hidden" name="id" value={a.id} /><button className={btn}>No thank you</button></form></div></>
-          : <p className="text-gray-700 mt-1">{ASKED[a.status] ?? a.status}{a.status === 'asked' && <> <form action={stayAskWithdraw} className="inline"><input type="hidden" name="number" value={number} /><input type="hidden" name="id" value={a.id} /><button className="underline min-h-11">Take it back</button></form></>}</p>}
+          : <div className="text-gray-700 mt-1">{ASKED[a.status] ?? a.status}{a.status === 'asked' && <> <form action={stayAskWithdraw} className="inline"><input type="hidden" name="number" value={number} /><input type="hidden" name="id" value={a.id} /><button className="underline min-h-11">Take it back</button></form></>}</div>}
       </li>))}</ul>}
 
     {plan.can_ask && !open('extend') && <div className="mb-5"><h3 className="font-semibold">Ask to stay longer</h3>

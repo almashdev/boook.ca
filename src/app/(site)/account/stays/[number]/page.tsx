@@ -74,7 +74,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
       {plan && <ArrivalList items={arrivalList(facts, plan)} token={token} />}
 
       <StayExtras lastDay={facts.last_day} number={s.number} ops={ops} more={more} sp={sp} />
-      {plan && <ChangeStay number={s.number} plan={plan} checkIn={s.check_in} checkOut={s.check_out} quote={q.quote} quoteError={q.error} want={want} />}
+      {plan && !['checked_out', 'completed'].includes(s.status) && <ChangeStay number={s.number} plan={plan} checkIn={s.check_in} checkOut={s.check_out} quote={q.quote} quoteError={q.error} want={want} />}
 
       {ci && ci.visits.length > 0 && (
         <Fold id="visits" title="Monthly check-in" hint={ci.next?.slot_at ? `Booked: ${at(ci.next.slot_at)}` : ci.next ? `Due around ${day(ci.next.due_on)}` : undefined} open={!!ci.next && !ci.next.slot_at && ci.next.slots.length > 0} guide="stay-checkin-visit">

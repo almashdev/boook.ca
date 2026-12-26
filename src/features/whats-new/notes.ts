@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-phone', date: '2026-12-26', summary: 'Easier to work with on a phone.',
+    items: [
+      'The page stays where you are when you tick a job or send a form.',
+      'A stay with an open problem shows the problem first.',
+      'Guest has checked in shows from the day before the check-in.',
+      'Confirm the dates is a plain button now, because it skips the payment. Send the offer is the usual way.'
+    ] },
   { release: 'p2026-12-26-suppliers', date: '2026-12-26', summary: 'Compare suppliers, a first choice for turnovers, and owners who are reminded.',
     items: [
       'Operations: Supplier prices puts the prices of suppliers side by side. Open it from a job in Maintenance or an item in Supplies. A PDF or an email fills in the form; you confirm the price.',

@@ -27,7 +27,7 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
   const more = view?.more ?? null, ci = view?.checkin ?? null;
   const sec = staySections(s.status, { more: !!more, ops: !!s.ops, checkin: !!ci && ci.visits.length > 0 });
   // a change we said yes to waits for the guest: it stands right under the words that point at it
-  const waiting = !!view?.plan?.asks.some((a) => a.status === 'approved'), change = view ? <ChangeStay number={s.number} checkOut={s.check_out} v={view} reload={load} /> : null;
+  const waiting = !!view?.plan?.asks.some((a) => a.status === 'approved'), change = view && !['checked_out', 'completed'].includes(s.status) ? <ChangeStay number={s.number} checkOut={s.check_out} v={view} reload={load} /> : null;
   const guide = <HouseGuide number={s.number} on={!!view?.plan?.guide} start={at === 'guide'} />;
   return (
     <Screen>

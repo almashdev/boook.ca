@@ -72,7 +72,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 
 1. Open the stay. The box above **Arrival** says **Good to go** or **Not yet**: the agreement, the payment, the photo ID, the deposit, the place and the way in.
 2. Each missing line says who it waits for, with a link when you can do it yourself.
-3. Press **Guest has checked in**. When something is still missing, write first why the guest goes in anyway. It is kept in the activity.
+3. Press **Guest has checked in**. The button is there from the day before the check-in. When something is still missing, write first why the guest goes in anyway. It is kept in the activity.
 
 ## When a guest asks to change the stay {#stay-asks}
 > blurb: More nights, an earlier check-in or a later check-out.

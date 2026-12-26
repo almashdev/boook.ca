@@ -1,3 +1,4 @@
+import { torontoTomorrow } from '@/lib/toronto-day';
 import Image from 'next/image';
 import Link from 'next/link';
 import { mayDo, priceRole } from '@/server/mobile/staff/actions';
@@ -48,13 +49,18 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const current = r.offers.find((o) => o.status === (r.signed_at ? 'accepted' : 'sent'));
   const held = r.payments.find((p) => p.kind === 'deposit_hold' && p.status === 'held');
   const finance = r.role === 'finance' || r.role === 'admin';
+  // an open problem comes first; a solved one is history, near the end
+  const troubled = r.ops.issues.some((i) => i.status !== 'resolved');
+  // density-allow: one stay, and each card shows only at its own stage of it
+  const problems = r.ops.issues.length > 0 && <Card title="Problems the guest reported" warn={troubled}>
+    <ul className="text-sm divide-y divide-[var(--line)]">{r.ops.issues.map((i) => <li key={i.id} className="py-2"><Link href={`/staff/issues/${i.id}`} className="underline">{i.label}</Link> {i.urgent && <Badge tone="warn">urgent</Badge>} <Badge>{i.status}</Badge> {when(i.at)}</li>)}</ul></Card>;
   return (<>
     <Head title={`Stay request ${r.number}`} lead={`${r.listing.title}, asked ${when(r.placed_at)}`}><Badge tone={statusTone(r.status)}>{words(r.status)}</Badge>{r.book_choice_note ? <Badge tone="gold">Asked to book instantly</Badge> : r.book_choice === 'request' ? <Badge>Chose Request to book</Badge> : null}</Head>
     {r.book_choice_note && <p className="text-sm mb-3" data-testid="asked-instant">{r.book_choice_note}</p>}
     <Flash sp={await searchParams} />
     <StaffDataChecks issues={r.data_checks} who={r.customer.name ?? 'the guest'} subject="guest" subjectId={r.customer.id} back={back} />
     <StayAsks v={asks} back={back} may={['admin', 'guest_support', 'operations'].includes(r.role)} listingId={r.listing.id} />
-    {/* density-allow: one stay, and each card shows only at its own stage of it */}
+    {troubled && problems}
     {r.conflicts.length > 0 && <Card title="These dates clash" warn>
       <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {dayRange(c.from, c.to)}</li>)}</ul>
       <p className="text-sm mt-2">Change the dates below with the guest, remove the block on the <Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">calendar</Link>, or decline. A clashing stay cannot be confirmed.</p></Card>}
@@ -117,7 +123,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     {held && r.ops.hold_waits && r.ops.hold_waits.length > 0 && <section id="deposit" className="scroll-mt-28"><Card title={`The ${dollars(held.amount_cents, true)} deposit hold waits`} warn={['checked_out', 'completed'].includes(r.status)}>
       <HoldWaits rows={r.ops.hold_waits} stay={r.id} payment={held.id} back={back} role={r.role} /></Card></section>}
     {r.ops.ready && r.ops.ready.length > 0 && <div className="mb-4" data-guide="stay-ready"><GoodToGo lines={r.ops.ready} what="check-in" /></div>}
-    {mayDo(r.role, 'check_in') && (r.status === 'confirmed' || r.status === 'checked_in') && <Card title={r.status === 'confirmed' ? 'Arrival' : 'Departure'}>
+    {mayDo(r.role, 'check_in') && ((r.status === 'confirmed' && r.check_in <= torontoTomorrow()) || r.status === 'checked_in') && <Card title={r.status === 'confirmed' ? 'Arrival' : 'Departure'}>
       <form action={r.status === 'confirmed' ? checkIn : checkOut}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         {r.status === 'confirmed' && r.ops.ready?.some((l) => !l.done && !l.optional) && <label className="text-sm block mb-3 max-w-xl">Not everything is ready. Why does the guest go in anyway?<input name="reason" required minLength={5} maxLength={300} className={input} /></label>}
         <button className={btn}>{r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out'}</button></form></Card>}
@@ -140,7 +146,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm font-medium" htmlFor="reply">Message to the guest (goes in the email; needed when you ask a question)</label>
         <textarea id="reply" name="reply" rows={3} className={input} defaultValue="" />
-        <div className="flex flex-wrap gap-2">{NEXT[r.status]!.map(([v, label], i) => <button key={v} name="status" value={v} className={i === 0 ? btn : btn2}>{label}</button>)}</div>
+        <div className="flex flex-wrap gap-2">{NEXT[r.status]!.map(([v, label], i) => <button key={v} name="status" value={v} className={i === 0 && v !== 'confirmed' ? btn : btn2}>{label}</button>)}</div>
         <p className="text-xs text-gray-600">The guest gets a BOOOK email for confirm, question, decline and cancel. Confirm the dates here only when the stay is paid another way; otherwise send an offer above.</p>
       </form></Card>}
     {r.staff_reply && <Card title="Last message to the guest"><p className="text-sm whitespace-pre-line">{r.staff_reply}</p></Card>}
@@ -169,8 +175,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <label className="text-sm">Credit to<select name="staff_id" defaultValue={r.ops.sales?.id ?? ''} className={input}><option value="">Nobody</option>{r.ops.sales_people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label className="text-sm sm:col-span-2">Reason (kept on the stay)<input name="reason" required minLength={5} maxLength={300} className={input} /></label>
         <div><button className={btn2}>Change the credit</button></div></form>}</Card>}
-    {r.ops.issues.length > 0 && <Card title="Problems the guest reported" warn={r.ops.issues.some((i) => i.status !== 'resolved')}>
-      <ul className="text-sm divide-y divide-[var(--line)]">{r.ops.issues.map((i) => <li key={i.id} className="py-2"><Link href={`/staff/issues/${i.id}`} className="underline">{i.label}</Link> {i.urgent && <Badge tone="warn">urgent</Badge>} <Badge>{i.status}</Badge> {when(i.at)}</li>)}</ul></Card>}
+    {!troubled && problems}
     {(r.ops.claims.length > 0 || ['checked_in', 'checked_out', 'completed'].includes(r.status)) && r.role !== 'sales' && <Card title="Damage claims" warn={r.ops.claims.some((c) => c.status === 'disputed')}>
       {r.ops.claims.length > 0 && <ul className="divide-y divide-[var(--line)] text-sm mb-3">{r.ops.claims.map((c) => <li key={c.id} className="py-2">
         <p><strong>{dollars(c.amount_cents, true)}</strong> <Badge tone={c.status === 'disputed' ? 'warn' : c.status === 'paid' ? 'dark' : 'gold'}>{words(c.status)}</Badge> {c.by ? `drafted by ${c.by}` : ''}{c.sent_at ? `, sent ${when(c.sent_at)}` : ''}{c.outside_ref ? `, listing site claim ${c.outside_ref}` : ''}</p>

@@ -8,6 +8,9 @@ export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | '
 /** The games, in the database's order (setting game_kinds lists the ones that are on). */
 export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'jar'];
 
+/** Where the game never opens: a person who reads their stay, signs, pays or fills in a claim is not interrupted. */
+export const gameStaysAway = (path: string): boolean => /^\/(account|owner|offer|pay|my-request|claim|link-expired|unsubscribe)(\/|$)/.test(path);
+
 /** The games this browser has shown in the current round, with one more: once every game on was shown, a new round
  *  starts with the one just shown (so the next is never the same twice in a row). */
 /** The games the phone app shows. Blackjack, slots and the wheel stay on the website: Google Play takes no casino-style game

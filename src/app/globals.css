@@ -279,6 +279,9 @@ body:has(.ckbar) .bk-bar { display: none; }
 @media (max-width: 63.99rem) { body:has(.bk-bar:not([data-away])) .ckbar-chip { bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); } }
 @media (prefers-reduced-motion: reduce) { .bk-bar, .bk-bar[data-away] { transition: none; } }
 
+/* On a phone the corner buttons step aside while somebody fills in a form: they covered the prices of a request. */
+@media (max-width: 40rem) { body:has(main form:focus-within) [data-ak-float] { display: none !important; } }
+
 /* The header search takes readable greys (our --muted is a background colour) and the whole width of a phone. */
 .aksr { --muted: #5C5C5C; --line: #D4D4D4; --surface: #FFFFFF; --soft: #F5F3F0; --brand: #7A5F14; }
 .aksr__panel { grid-template-columns: minmax(0, 1fr); }
