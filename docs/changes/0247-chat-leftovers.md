@@ -1,4 +1,4 @@
-# Change record: a chat keeps no old To do (0246, REQ-135, 2026-12-26)
+# Change record: a chat keeps no old To do (0247, REQ-135, 2026-12-26)
 
 The live site showed somebody waiting in the chat since the day before. It was our own test: the agent's answer was refused (fixed in 0194, and since 0229 a refused answer is written again or a person is named), and nobody closed the test.
 

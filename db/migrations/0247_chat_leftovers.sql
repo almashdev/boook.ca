@@ -1,4 +1,4 @@
--- 0246 REQ-135: a chat keeps no To do that has its answer, and does not close by itself while a person still owes an answer.
+-- 0247 REQ-135: a chat keeps no To do that has its answer, and does not close by itself while a person still owes an answer.
 -- Found on the live site: "somebody waits since yesterday" was our own test of the chat, refused before 0194 and never closed.
 -- 1. A chat closed by itself a day after an agent wrote "a person will reply", although nobody had. When we can reach the person (an email, an
 --    account, a stay) it now stays open while that To do is open, up to 14 days.
@@ -20,4 +20,4 @@ update app.reply_event e set replied_at = now() from app.chat_thread t where e.c
    and t.booking_id is null and t.customer_id is null and t.email is null and exists (select from app.chat_message m where m.thread_id = t.id and m.author = 'guest' and m.body ~* '\mtest by our (own )?team\M');
 update app.todo o set done_at = now(), closed_note = 'The chat has its answer' from app.chat_thread t where o.done_at is null and o.source = 'reply_unanswered:chat:' || t.id and t.status <> 'waiting';
 
-update app.schema_marker set version = 246, applied_at = now();
+update app.schema_marker set version = 247, applied_at = now();
