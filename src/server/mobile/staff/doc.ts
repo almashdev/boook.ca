@@ -21,7 +21,8 @@ export type Block =
   | { t: 'stats'; items: Array<{ k: string; v: string; go?: string }> }
   | { t: 'list'; empty: string; items: Item[] }
   | { t: 'chips'; items: Array<{ label: string; go: string; on?: boolean }> }
-  | { t: 'form'; title?: string; fields: Field[]; act: Act }
+  /** `steps`: the form is asked in two short steps, the second from the field `from` on. An app build from before shows it as one. */
+  | { t: 'form'; title?: string; fields: Field[]; act: Act; steps?: { from: string; titles: [string, string] } }
   | { t: 'acts'; items: Act[] }
   | { t: 'files'; ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' | 'supply' }
   | { t: 'chat'; items: Array<{ key: string; mine: boolean; who: string; body: string; at: string }> }

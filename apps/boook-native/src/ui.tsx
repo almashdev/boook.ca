@@ -158,6 +158,9 @@ export function PageScrollView({ box, inner, children, onScroll, ...p }: Omit<Sc
 /** What the bar at the foot of a page asks for: the price, the dates chosen, and a button that goes to the form. */
 export type AskBar = { title: string; sub: string; label: string };
 const Spot = createContext<(y: number) => void>(() => {});
+const ToSpot = createContext<() => void>(() => {});
+/** Brings the marked form to the top of the screen. */
+export const useToForm = () => useContext(ToSpot);
 /** Marks where the form of the page starts. It must be a direct child of the Screen. */
 export function AskSpot({ children }: { children: ReactNode }) {
   const mark = useContext(Spot);
@@ -177,16 +180,17 @@ export function Screen({ children, scroll = true, pad = true, onRefresh, ask }: 
       refreshControl={onRefresh ? <RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.text2} /> : undefined}>{children}</PageScrollView>
   );
   if (!ask) return page;
+  const toForm = () => box.current?.scrollTo({ y: Math.max(0, spot - space.m - covered), animated: true });
   return (
-    <Spot.Provider value={setSpot}>
+    <Spot.Provider value={setSpot}><ToSpot.Provider value={toForm}>
       <View style={{ flex: 1 }}>{page}
         {near ? null : (
           <View testID="ask-bar" style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
             <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{nice(ask.title)}</Text><Text numberOfLines={1} style={{ color: c.text2, fontSize: type.small }}>{nice(ask.sub)}</Text></View>
-            <Button kind="accent" title={ask.label} onPress={() => { box.current?.scrollTo({ y: Math.max(0, spot - space.m - covered), animated: true }); }} />
+            <Button kind="accent" title={ask.label} onPress={toForm} />
           </View>)}
       </View>
-    </Spot.Provider>
+    </ToSpot.Provider></Spot.Provider>
   );
 }
 function useRefresh(fn?: () => unknown): [boolean, () => void] {
@@ -239,6 +243,7 @@ export function Sheet({ open, onClose, title, subtitle, children }: { open: bool
   const { top, bottom, left, right } = useSafeAreaInsets();
   const { wide } = useWide();
   const { height } = useWindowDimensions();
+  const inside = useRef<ScrollViewInstance>(null);
   return (
     <Modal visible={open} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={onClose} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']} statusBarTranslucent>
       {/* paddingTop: with the keyboard up a tall sheet fills the room above it, and its title stays under the clock */}
@@ -249,7 +254,7 @@ export function Sheet({ open, onClose, title, subtitle, children }: { open: bool
             <View style={{ flex: 1 }}><H2>{title}</H2>{subtitle ? <Text style={{ color: c.text2, fontSize: type.small }}>{subtitle}</Text> : null}</View>
             <Pressy onPress={onClose} label="Close"><View style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" color={c.text2} /></View></Pressy>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: space.l, paddingBottom: space.l + bottom, gap: space.m }}>{children}</ScrollView>
+          <ScrollView ref={inside} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: space.l, paddingBottom: space.l + bottom, gap: space.m }}><ToSpot.Provider value={() => inside.current?.scrollTo({ y: 0, animated: true })}>{children}</ToSpot.Provider></ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>

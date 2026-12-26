@@ -32,11 +32,11 @@ export function businessDoc(b: BusinessPage, near: Card[], site: string): Doc {
       : [...price(first), first.description ? text(first.description) : null]),
     (facts.length > 0 || b.offers.length > 0) && card('The details', kv(facts), b.offers.length ? kv([['What they have', b.offers.map(offerWord).join(', ')]]) : null, many ? null : rules(first)),
     b.about ? card('About', text(b.about)) : null,
-    card('Request your dates', form([
+    card('Request your dates', { ...form([
       ...(many ? [f('listing', 'What would you like', 'select', { required: true, value: first.id, options: b.items.map((i) => ({ value: i.id, label: itemName(b, i) })) })] : []),
       f('check_in', stay ? 'Check-in and check-out' : 'Your days', 'range', { required: true, to: 'check_out', days: !stay, by: 'listing', taken: by((i) => i.taken), notes: by((i) => calendarWords(i)) }), f('guests', 'People', 'number', { value: '2', min: 1, max: first.capacity && !many ? first.capacity : 500 }),
-      f('name', 'Your name', 'text', { required: true, max: 120 }), f('email', 'Email', 'email', { required: true }), f('phone', 'Phone', 'phone', { required: true }), ...needs.map((n) => f(`need_${n.key}`, n.label, n.type === 'choice' ? 'select' : n.type === 'number' ? 'number' : 'text', { required: n.required ?? false, ...(n.type === 'time' ? { hint: 'For example 3 pm' } : {}), ...(n.choices ? { options: opts(['', 'Pick one'], ...n.choices.map((c) => [c, c] as [string, string])) } : {}) })), f('message', 'Anything else (optional)', 'long', { max: 2000 })],
-    A(send, 'Request these dates', many ? {} : { listing: first.id })),
+      ...needs.map((n) => f(`need_${n.key}`, n.label, n.type === 'choice' ? 'select' : n.type === 'number' ? 'number' : 'text', { required: n.required ?? false, ...(n.type === 'time' ? { hint: 'For example 3 pm' } : {}), ...(n.choices ? { options: opts(['', 'Pick one'], ...n.choices.map((c) => [c, c] as [string, string])) } : {}) })), f('name', 'Your name', 'text', { required: true, max: 120 }), f('email', 'Email', 'email', { required: true }), f('phone', 'Phone', 'phone', { required: true }), f('message', 'Anything else (optional)', 'long', { max: 2000 })],
+    A(send, 'Request these dates', many ? {} : { listing: first.id })), steps: { from: 'name', titles: ['Your dates', 'Your details'] } } as Block,
     text('Free to request. Nothing is charged now.', true)),
     near.length > 0 && card('Similar ones nearby', list('', near.map((c): Item => ({ key: c.id, title: c.title, sub: [c.title === c.business ? styleWord(c.style) : c.business, placeText(c.town, c.region), priceText(c.price_cents, c.price_unit) ?? 'Price on request'].join(', '), go: c.url ?? `/find/b/${c.slug}` })))),
     !b.claimed && card('Is this your business?', text('Claim this page to add photos, prices and your calendar. It is free and takes about 3 minutes.'),
