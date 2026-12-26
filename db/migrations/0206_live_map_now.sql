@@ -1,4 +1,4 @@
--- 0203 The Live map asks who is on the site every few seconds (almash REQ-112).
+-- 0206 The Live map asks who is on the site every few seconds (almash REQ-112).
 -- From here to the marker: @almash/kit sql/live-map-now.sql.tmpl. It replaces app.live_map(jsonb) of 0125, unchanged but for the
 -- small part: the same people, the second step, the same whole answer. The site before this one never asks for the part.
 
@@ -52,4 +52,4 @@ begin
   return n;
 end $$;
 
-update app.schema_marker set version = 203, applied_at = now();
+update app.schema_marker set version = 206, applied_at = now();

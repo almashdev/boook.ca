@@ -41,7 +41,7 @@ select test.eq('Guest support reads it', jsonb_typeof(pg_temp.map('2') -> 'pins'
 select test.throws('Finance does not', $$select pg_temp.map('3')$$, 'do not have access');
 select test.throws('the map needs the second step', $$select pg_temp.map('1', 'aal1')$$, 'second step');
 select test.eq('the hub reads the same map', jsonb_typeof(app.live_map_data() -> 'pins'), 'array');
--- who is here now (0203): the same people as the whole map, under the same ids, to the same staff only
+-- who is here now (0206): the same people as the whole map, under the same ids, to the same staff only
 create function pg_temp.now(p_staff text, p_aal text default 'aal2') returns jsonb language sql as $$ select app.live_map(jsonb_build_object('by', '00000000-0000-4000-8000-00000111000' || p_staff, 'aal', p_aal, 'part', 'now')) $$;
 select test.eq('the small answer has the people and no lists', (select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.now('1')) k), 'at,live_now,mark,now');
 select test.eq('a person with a message stands under the pin of that message', (select x ->> 'path' from jsonb_array_elements(pg_temp.now('1') -> 'now') x where x ->> 'id' = 'lead:00000000-0000-4000-8000-000001110041'), '/book');

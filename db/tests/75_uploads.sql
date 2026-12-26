@@ -56,7 +56,7 @@ select test.ok('its file is queued to be deleted', exists (select from app.suppl
 select pg_temp.held(who, 3, 'charges/x/c.jpg') from B;
 select test.eq('an account that goes takes its files with it', (select app.uploads_sweep(who) from B), 1);
 
--- a picture of a bug report (0203): kept once its report names it, gone after eight days when none does
+-- a picture of a bug report (0206): kept once its report names it, gone after eight days when none does
 create function pg_temp.shot(n int) returns jsonb language sql as $$ select jsonb_build_object('path', format('bug-reports/%s/%s.jpg', pg_temp.u(90), pg_temp.u(90 + n)), 'mime', 'image/jpeg', 'bytes', 1, 'kind', 'upload') $$;
 insert into app.upload_receipt (owner, place, key, answer) select test.id('staff:UpFina')::text, 'bug-shot', pg_temp.u(90 + n)::uuid, jsonb_build_object('shot', pg_temp.shot(n)) from generate_series(1, 2) n;
 select app.door(test.id('staff:UpFina'), 'aal2', 'staff_do', 'bug_report_send', jsonb_build_object('id', pg_temp.u(90), 'severity', 'annoying', 'page_path', '/staff', 'happened', 'The page of statements stays white after the update', 'screenshots', jsonb_build_array(pg_temp.shot(1))));
