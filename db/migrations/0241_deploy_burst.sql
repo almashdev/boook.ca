@@ -1,4 +1,4 @@
--- 0240 The site steps back to its older build only when errors after a deploy go on: in three separate minutes or more (REQ-136; kit
+-- 0241 The site steps back to its older build only when errors after a deploy go on: in three separate minutes or more (REQ-136; kit
 -- sql/self-heal.sql.tmpl 0.108.2). One visitor who sends broken requests makes a burst, and a burst put an older build back.
 -- Test: db/tests/99_zz_deploy_burst.sql.
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $patch$
@@ -15,4 +15,4 @@ select pg_temp.patch_fn('app.heal_signals(timestamptz)'::regprocedure,
 select pg_temp.patch_fn('app.heal_signals(timestamptz)'::regprocedure,
   $old$n_after > 3 * n_before$old$, $new$n_after > 3 * n_before and n_minutes >= 3$new$);
 
-update app.schema_marker set version = 240, applied_at = now();
+update app.schema_marker set version = 241, applied_at = now();
