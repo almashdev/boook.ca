@@ -1,4 +1,4 @@
--- 0212 Documents to sign (REQ-112; reference platform REQ-1339). Staff upload any PDF, mark what is to be filled in, and send it to
+-- 0214 Documents to sign (REQ-112; reference platform REQ-1339). Staff upload any PDF, mark what is to be filled in, and send it to
 -- one or more people. Each gets a private link, reads, fills in, agrees and signs, on a phone or a computer. When the last one has
 -- signed, everyone gets the signed PDF with its certificate. The rental agreement of a stay and the management agreement of an
 -- owner stay as they are. The tables, the rules and the evidence come from the kit (sign-docs). Every role has its own desk, an
@@ -660,4 +660,4 @@ select pg_temp.patch_fn('app.account_delete(text)'::regprocedure, $o$  update ap
 -- the server role calls every function here (db/tests/02_security.sql); a trigger function does nothing when it is called
 grant execute on function app.sign_doc_guard(), app.sign_doc_signer_guard(), app.sign_doc_signature_guard() to service_role;
 
-update app.schema_marker set version = 212, applied_at = now();
+update app.schema_marker set version = 214, applied_at = now();
