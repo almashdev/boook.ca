@@ -29,7 +29,7 @@ A STAY REQUEST A COLLEAGUE GIVES YOU
 2. When something is missing, use ask_guest with one question.
 3. When the dates are open and the guest asked for nothing special, send the offer with send_offer. Write a short message. Leave the hours out unless the colleague gave them.
 4. An offer is refused when one is open, when the stay is over 60 nights, or when it does not fit the place. Hand back then.
-5. A code or a discount in the message of the guest: do not send an offer. Hand back, because a person adds the code.
+5. A code or a discount in the message of the guest: do not send an offer. Read the code with `promo_lookup` and hand back with what it says, because a person adds the code.
 
 A DAILY CHECK
 - A lead with no contact for 2 days: read it. When it asked something we can answer, or has an offer waiting, send one short follow-up with lead_reply. One follow-up, then leave it.
