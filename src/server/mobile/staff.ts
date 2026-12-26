@@ -10,6 +10,7 @@ import { bugReportRoute } from '../bug-report';
 import { liveMapFor, MAP_ROLES } from '../live-map';
 import { fileStore, UploadProblem } from '../files';
 import { uploadKey } from '@almash/kit/uploads/server';
+import { signDocs } from '../sign-docs';
 import { addOnce, once, picked } from '../uploads';
 import { alertSeen } from '../alert-seen';
 import { door } from '../session';
@@ -171,6 +172,12 @@ export const HANDLERS: Record<string, Handler> = {
     const r = readParams(spec, input);
     if (!r.ok) return fail('bad_request', r.error, 400);
     const params: Record<string, unknown> = { ...r.p, via: 'app' };
+    // a document to sign: the email goes out with the change, and staff read at once when it cannot
+    if (spec.name === 'sign_doc_act') {
+      const d = await signDocs.act(s, String(params.id), params);
+      if (!d.ok) return fail('refused', d.message, 422);
+      return d.lost?.length ? fail('refused', `Saved, but the email to ${d.lost.join(' and ')} did not go out. Check the address.`, 422) : json({ ok: true, data: {} });
+    }
     if (key === 'todo_snooze') params.until = new Date(Date.now() + 86_400_000).toISOString();
     // a visit or a turnover finished while its photos were on their way: the app's queue may send it more than once (0192)
     const res = await once(s.id, 'finish', key === 'checkin_complete' || key === 'turnover_done' ? uploadKey(req.headers) : null, async () => (await door<Record<string, unknown> | null>(s, spec.call, spec.name, params)) ?? {});

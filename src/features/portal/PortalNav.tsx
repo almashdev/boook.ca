@@ -9,7 +9,7 @@ import { Chips } from './Chips';
 import { currentLink, familyOf, type NavGroup, type NavLink } from './nav';
 
 const ICON: Record<string, LucideIcon> = { '/staff': House, '/staff/now': Clock, '/staff/requests': ClipboardList, '/staff/inbox': Inbox, '/staff/calendar': CalendarDays, '/staff/leads': Users, '/staff/issues': TriangleAlert, '/staff/turnovers': Sparkles,
-  '/staff/checkins': ClipboardCheck, '/staff/money': Banknote, '/staff/statements': FileText, '/staff/payouts': Banknote, '/staff/alerts': Bell, '/staff/pay': Banknote };
+  '/staff/checkins': ClipboardCheck, '/staff/money': Banknote, '/staff/statements': FileText, '/staff/documents': FileText, '/staff/payouts': Banknote, '/staff/alerts': Bell, '/staff/pay': Banknote };
 // What's new lives in the header row (its pop-up opens by itself once); on a phone the header hides the word and the menu opens it.
 const openNews = () => document.querySelector<HTMLButtonElement>('.pn__tool[data-testid="whats-new-link"]')?.click();
 

@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
 import { basisWords, dayName, hours, type CrewPlan } from '../../../lib/crew-plan.ts';
 import { KINDS, ruleValue, whyNight, type Pricing, type RuleKind } from '../../../lib/pricing-rules.ts';
 import { kindsFor, type Records } from '../../../lib/records.ts';
-import { acts, badge, card, dollars, f, form, list, opts, text, when, words, type Act, type Block, type Field } from './doc.ts';
+import { acts, badge, card, dollars, f, form, kv, list, opts, text, when, words, type Act, type Block, type Field } from './doc.ts';
 import { doc, type Page } from './pages.ts';
 
 type J = any;
@@ -25,6 +26,24 @@ export const PAGE_E: Record<string, Page> = {
       ...d.parts.map((p: J): Block => card(`${p.title} (${p.count})`, list('', p.items.map(([t, u]: [string, string], i: number) => ({ key: String(i), title: t, go: u }))), p.count > p.items.length ? { t: 'link', label: `See all ${p.count}`, go: p.url } : null)),
       card('Morning email', text(!d.all_on ? 'The morning email is off for everyone. An Admin can switch it on in Settings.' : d.email_on ? `You get this list by email once a day, from ${String(d.hour).padStart(2, '0')}:00. A day with nothing in it sends nothing.` : 'You do not get the morning email.'),
         d.all_on ? acts(A('my_day_email', d.email_on ? 'Stop the email' : 'Send me the email', { on: !d.email_on }, { tone: 'quiet' })) : null))
+  },
+  // a PDF is prepared and downloaded on the website; the app follows it, reminds and withdraws
+  '/staff/documents': {
+    reads: (c) => [{ key: 'd', name: 'sign_docs', p: { q: (c.q.q ?? '').slice(0, 60) } }],
+    build: (_c, { d }: J) => doc('/staff/documents', 'Documents to sign', { lead: 'Upload a PDF and mark its places on the website. Here you follow it until everyone has signed.', search: true },
+      list('No documents yet.', (d as DocRow[]).map((x) => ({ key: x.id, title: x.title, sub: `${x.number}, ${x.signers.map((s) => s.name).join(', ')}. ${stateLine(x, 'America/Toronto')}`, badges: [badge(STATE_WORD[x.state], x.state === 'signed' ? 'dark' : x.state === 'expired' ? 'warn' : 'gold')], go: `/staff/documents/${x.id}` }))))
+  },
+  '/staff/documents/[id]': {
+    reads: (c) => [{ key: 'd', name: 'sign_doc', p: { id: c.id } }],
+    build: (_c, data) => {
+      const d = data.d as DocView, live = ['sent', 'opened', 'part', 'expired'].includes(d.state);
+      return doc(`/staff/documents/${d.id}`, d.title, { badges: [badge(STATE_WORD[d.state], d.state === 'signed' ? 'dark' : 'gold')] },
+        card(undefined, kv([['Number', d.number], ['Last step', stateLine(d, 'America/Toronto')], ['Made by', d.by], ['Why withdrawn', d.withdrawn_why]]),
+          d.state === 'draft' ? text('Mark the places and send it on the website.', true) : d.state === 'signed' ? text('The signed PDF is on this page of the website.', true) : null),
+        card('Who signs', list('Nobody yet.', d.signers.map((s) => ({ key: s.id, title: s.name, sub: `${s.email}\n${s.signed_at ? `Signed ${when(s.signed_at)}` : s.ended ? 'The link has ended' : s.opened_at ? `Opened ${when(s.opened_at)}` : d.sent_at ? 'Not opened yet' : 'Not sent yet'}`,
+          acts: live && s.can_remind ? [A('sign_doc_remind', 'Send a reminder', { id: d.id, signer: s.id }, { tone: 'quiet' })] : undefined })))),
+        live ? card('Withdraw it', form([f('note', d.any_signed ? 'Why (those who signed read it)' : 'Why (optional)', 'text', { max: 300, required: d.any_signed })], A('sign_doc_withdraw', 'Withdraw', { id: d.id }, { tone: 'quiet', confirm: 'Withdraw this document? Its links stop working.' }))) : null);
+    }
   },
   '/staff/crew-plan': {
     reads: (c) => [{ key: 'd', name: 'crew_plan', p: { days: c.q.days === '14' ? 14 : 7 } }],

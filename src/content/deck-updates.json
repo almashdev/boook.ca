@@ -136,6 +136,17 @@
     ]
   },
   {
+    "id": "2026-12-26-documents-to-sign",
+    "title": "Send any document to be signed (2026-12-26)",
+    "date": "2026-12-26",
+    "summary": "Staff send a PDF, people sign it on their phone or computer, and everyone gets the signed copy.",
+    "points": [
+      "Staff: Documents to sign. Upload a PDF, check the places the page found, name up to 10 people and send it. You see who opened it and who signed, and you can send a reminder.",
+      "Everyone who signs gets the signed PDF with a certificate of who signed, when and how.",
+      "What must happen after the signature becomes a to do by itself."
+    ]
+  },
+  {
     "id": "2026-12-26-agent-undo",
     "title": "December 26, 2026: undo for agents",
     "date": "2026-12-26",

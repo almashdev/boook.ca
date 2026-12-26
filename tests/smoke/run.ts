@@ -2,6 +2,7 @@
 // `next build`): a fresh database, a fake hub, the real server on PORT, then every R1 acceptance item over HTTP.
 //   npm run build && npm run test:smoke
 import { ACTIONS } from '../../src/server/mobile/staff/actions.ts';
+import { samplePdf } from '@almash/kit/sign-docs/sample';
 import { signAirwallexWebhook } from '@almash/kit/payments';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -694,6 +695,27 @@ async function main() {
   if (!process.env.SMOKE_HOLD) {
     const claimUrl = await appPay(rows.find((r) => r.key.startsWith('claim:'))!.key); await payFake(claimUrl);
     check('still to pay: the claim is paid by card and closes by itself', claimUrl.includes('claim=') && sql(`select status || paid_cents from app.stay_claim where booking_id = '${owedStay}'`) === 'paid12000' && (await appOwed()).length === 1);
+  }
+
+  // documents to sign (REQ-112): a PDF goes up and out, is signed by its private link, and comes back with its certificate
+  { const own = { origin: BASE, cookie: session }, form = new FormData();
+    form.set('file', new Blob([Buffer.from(await samplePdf())], { type: 'application/pdf' }), 'waiver.pdf'); form.set('title', 'Pool waiver'); form.set('signers', JSON.stringify([{ name: 'Wes Waiver', email: 'wes@example.test', party_kind: 'other' }]));
+    const send = async (path: string, body: unknown, headers: Record<string, string> = own) => { const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => ({})) as Record<string, unknown> }; };
+    const up = await fetch(`${BASE}/api/staff/sign-doc`, { method: 'POST', headers: own, body: form }), id = String(((await up.json()) as { id?: string }).id), mine = `/api/staff/sign-doc/${id}`;
+    const saved = await send(mine, { what: 'save', fields: [{ id: 'a', kind: 'signature', who: 'signer', n: 0, page: 1, x: 0.1, y: 0.8, w: 0.3, h: 0.05 }] });
+    const sent = await send(mine, { what: 'send', updated_at: saved.body.updated_at });
+    check('documents: a PDF is uploaded, saved and sent', up.status === 200 && saved.status === 200 && sent.status === 200 && (sent.body.lost as unknown[]).length === 0, `${up.status} ${JSON.stringify(saved.body)} ${JSON.stringify(sent.body)}`.slice(0, 400));
+    check('documents: nobody else uploads or reads it', (await fetch(`${BASE}/api/staff/sign-doc`, { method: 'POST', headers: { origin: BASE }, body: form })).status === 401 && (await get(mine)).status === 401);
+    const link = /\/sign\/[0-9a-f]{64}/.exec(sql(`select body_text from app.notification_outbox where to_address = 'wes@example.test' and template = 'document_to_sign'`))?.[0] ?? '', file = sql(`select sent_sha256 from app.sign_doc where id = '${id}'`), opened = await get(link), page = await opened.text();
+    check('documents: the link opens the page, closed to search engines and with no prize game', opened.status === 200 && /<h1[^>]*>Pool waiver/.test(page) && (opened.headers.get('x-robots-tag') ?? '').includes('noindex') && (await get(`/api${link}`)).headers.get('content-type') === 'application/pdf');
+    check('documents: a scan packed as JPEG 2000 may be drawn there, and nowhere else', (opened.headers.get('content-security-policy') ?? '').includes("'wasm-unsafe-eval'") && !csp.includes('wasm-unsafe-eval'));
+    check('documents: a wrong link shows nothing', /This link does not work/.test(await (await get(`/sign/${'0'.repeat(64)}`)).text()) && (await get(`/api/sign/${'0'.repeat(64)}`)).status === 404);
+    const answer = { method: 'typed', signed_name: 'Wes Waiver', consent: true, file_sha256: file, values: {} };
+    check('documents: a signature from another website, or without a yes, is refused', (await send(`/api${link}`, answer, { origin: 'https://evil.example.test' })).status === 403 && (await send(`/api${link}`, { ...answer, consent: false }, { origin: BASE })).status >= 400 && sql(`select status from app.sign_doc where id = '${id}'`) === 'sent');
+    const done = await send(`/api${link}`, answer, { origin: BASE }); await runTick('sign-copies');
+    const copy = await as(`${mine}?what=signed`);
+    check('documents: signed, and the signed copy reaches both', done.status === 200 && sql(`select status from app.sign_doc where id = '${id}'`) === 'signed' && copy.headers.get('content-type') === 'application/pdf' && (await copy.arrayBuffer()).byteLength > 3000 && sql(`select string_agg(template, ',' order by template) from app.notification_outbox where template in ('document_signed', 'staff_document_signed')`) === 'document_signed,staff_document_signed', `${done.status} ${JSON.stringify(done.body)}`);
+    for (const p of ['/staff/documents', `/staff/documents/${id}`]) { const r = await as(p); check(`portal ${p.replace(id, ':id')} answers 200`, r.status === 200 && (await r.text()).includes('Pool waiver')); }
   }
 
   // SMOKE_HOLD=<file>: stop here with the seeded server up, for checks by hand or with a browser script. The file gets a signed-in cookie for every

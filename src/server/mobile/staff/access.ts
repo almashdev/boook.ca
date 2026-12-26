@@ -26,6 +26,7 @@ export const PAGES: readonly Rule[] = [
   { pattern: '/staff/expenses', label: 'Expenses', roles: ['admin', 'finance', 'operations'] }, { pattern: '/staff/partners', label: 'Partners', roles: ['admin', 'sales', 'finance'] },
   { pattern: '/staff/supply', label: 'Local businesses', roles: ['admin', 'sales', 'guest_support', 'operations'] },
   { pattern: '/staff/referrals', label: 'QR referrals', roles: ['admin', 'sales', 'operations'] }, { pattern: '/staff/approvals', label: 'Approvals', roles: A },
+  { pattern: '/staff/documents', label: 'Documents to sign', roles: NOCREW }, { pattern: '/staff/documents/[id]', label: 'Document to sign', roles: NOCREW },
   { pattern: '/staff/alerts', label: 'Alerts' }, { pattern: '/staff/activity', label: 'Activity', roles: NOCREW }, { pattern: '/staff/commissions', label: 'Commissions', roles: AF }, { pattern: '/staff/payroll', label: 'Payroll', roles: AF },
   { pattern: '/staff/company', label: 'Company statement', roles: AF }, { pattern: '/staff/pay', label: 'My pay' }, { pattern: '/staff/agents', label: 'Agents' }, { pattern: '/staff/guide', label: 'Guide' }, { pattern: '/staff/academy', label: 'Academy' }, { pattern: '/staff/academy/[slug]', label: 'Academy section' },
   { pattern: '/staff/daily', label: 'My day' }, { pattern: '/staff/crew-plan', label: 'Crew plan', roles: [...OPS, 'crew'] }, { pattern: '/staff/supplies', label: 'Supplies', roles: [...OPS, 'crew'] }, { pattern: '/staff/pricing', label: 'Pricing', roles: NOCREW }, { pattern: '/staff/records', label: 'Search and files', roles: NOCREW },

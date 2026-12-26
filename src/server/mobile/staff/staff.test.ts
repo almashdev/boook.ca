@@ -32,7 +32,7 @@ const acts = (d: Doc): Act[] => { const o: Act[] = []; walk(d.blocks, (a) => o.p
 
 test('every staff page of the site has a screen rule, and the rules name no page the site lacks', () => {
   const site = pageRoutes().filter((r) => r !== '/staff/no-access'); // the refused answer of the site: the app has its own
-  assert.equal(site.length, 60);
+  assert.equal(site.length, 62);
   for (const r of site) {
     const sample = r.replace(/\[id\]/g, '11111111-1111-1111-1111-111111111111').replace('[slug]', 'welcome');
     if (r === '/staff/academy/[slug]' && !matchPage(sample)) assert.fail(r);
@@ -73,7 +73,7 @@ test('writes: only listed keys reach the door, types are enforced, role and mone
   for (const [k, s] of Object.entries(ACTIONS)) { assert.ok(['staff_do', 'admin_do'].includes(s.call), k); if (s.call === 'admin_do') assert.deepEqual(s.roles, ['admin'], k); }
 });
 test('reader mapping: every read is a door read name the site pages use', () => {
-  const SITE = new Set(['my_day', 'crew_plan', 'supplies', 'pricing', 'records', 'stay_asks', 'house_guide', 'accounting', 'activity', 'alerts', 'approvals', 'availability', 'bug_reports', 'calendar', 'charges', 'checkin_queue', 'checkin_visit', 'commissions', 'company', 'deposits', 'expenses', 'id_queue', 'inbox', 'issue', 'issues', 'lead', 'leads', 'listing_review', 'listings', 'maintenance', 'money', 'my_pay', 'now', 'owner', 'owner_board', 'owners', 'partners', 'payouts', 'payroll', 'referrals', 'requests', 'reviews', 'scripts', 'search', 'occupancy', 'social', 'statement', 'statements', 'stay', 'tasks', 'thread', 'tips', 'today', 'turnover', 'turnovers', 'unanswered', 'visitors', 'drive_imports', 'lead_hold', 'lead_box', 'lead_call', 'data_checks', 'supply']);
+  const SITE = new Set(['my_day', 'sign_docs', 'sign_doc', 'crew_plan', 'supplies', 'pricing', 'records', 'stay_asks', 'house_guide', 'accounting', 'activity', 'alerts', 'approvals', 'availability', 'bug_reports', 'calendar', 'charges', 'checkin_queue', 'checkin_visit', 'commissions', 'company', 'deposits', 'expenses', 'id_queue', 'inbox', 'issue', 'issues', 'lead', 'leads', 'listing_review', 'listings', 'maintenance', 'money', 'my_pay', 'now', 'owner', 'owner_board', 'owners', 'partners', 'payouts', 'payroll', 'referrals', 'requests', 'reviews', 'scripts', 'search', 'occupancy', 'social', 'statement', 'statements', 'stay', 'tasks', 'thread', 'tips', 'today', 'turnover', 'turnovers', 'unanswered', 'visitors', 'drive_imports', 'lead_hold', 'lead_box', 'lead_call', 'data_checks', 'supply']);
   const c = { role: 'admin' as Role, id: '11111111-1111-1111-1111-111111111111', q: { in: '2026-01-01', out: '2026-01-03' }, me: 'me' };
   for (const [pattern, page] of Object.entries(REGISTRY)) for (const r of page.reads(c)) assert.ok(SITE.has(r.name), `${pattern} reads ${r.name}`);
   assert.deepEqual(REGISTRY['/staff/requests/[id]']!.reads(c).map((r) => r.name), ['stay', 'charges', 'listings', 'stay_asks']);
@@ -216,4 +216,14 @@ test('payouts: one that Airwallex may hold is never recorded as paid, and only a
   assert.deepEqual(acts({ tried: true, status: 'failed', awx_ref: 'r1' }, 'admin'), ['payout_hold', 'payout_awx_release']);
   assert.deepEqual(acts({ stopped: true, status: 'sent', awx_ref: 't1' }, 'admin'), ['payout_awx_release']);
   assert.deepEqual(acts({ status: 'sent' }, 'admin'), []);
+});
+
+test('documents to sign: follow, remind and withdraw in the app; a draft and a signed one have no buttons', () => {
+  const view = (state: string, any = false) => ({ id: 'd1', number: 'DOC-1', title: 'Waiver', state, by: 'Gwen', withdrawn_why: null, sent_at: state === 'draft' ? null : '2026-12-01T12:00:00Z', any_signed: any, signers: [{ id: 's1', name: 'Gina', email: 'gina@example.test', signed_at: null, ended: false, opened_at: null, can_remind: true }] });
+  const build = (d: unknown) => REGISTRY['/staff/documents/[id]']!.build({ role: 'guest_support', id: 'd1', q: {}, me: 'm' }, { d });
+  assert.deepEqual(acts(build(view('sent'))).map((a) => a.do).sort(), ['sign_doc_remind', 'sign_doc_withdraw']);
+  for (const s of ['draft', 'signed', 'withdrawn']) assert.deepEqual(acts(build(view(s))), [], s);
+  const list = REGISTRY['/staff/documents']!.build({ role: 'sales', id: null, q: {}, me: 'm' }, { d: [{ ...view('sent') }] });
+  assert.match(JSON.stringify(list), /DOC-1, Gina/);
+  assert.ok(!roleOk(ACTIONS['sign_doc_remind']!, 'crew'));
 });

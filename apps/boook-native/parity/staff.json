@@ -16,6 +16,8 @@
   "/staff/company": "StaffScreen",
   "/staff/data-checks": "StaffScreen",
   "/staff/deposits": "StaffScreen",
+  "/staff/documents": "StaffScreen",
+  "/staff/documents/[id]": "StaffScreen",
   "/staff/expenses": "StaffScreen",
   "/staff/guide": "StaffScreen",
   "/staff/house/[id]": "StaffScreen",
