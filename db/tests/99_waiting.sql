@@ -10,7 +10,8 @@ insert into app.chat_thread (id, visitor_key, status, name, email, last_at) valu
 insert into app.chat_message (thread_id, author, body, created_at) values (test.id('chat:w'), 'guest', 'Is there a crib?', (select at from noon) - interval '40 minutes');
 select app.reply_watch((select at from noon));
 create temp table held as select app.chat_waits((select at from noon)) as mails;
-select test.eq('after 30 minutes the person hears once that we still have the message', (select mails -> 0 ->> 'email' from held), 'vera@example.test');
+-- by address: chats that earlier files left waiting are told too when this runs after 1 pm Toronto
+select test.eq('after 30 minutes the person hears once that we still have the message', (select count(*) from held, jsonb_array_elements(held.mails) m where m ->> 'email' = 'vera@example.test'), 1::bigint);
 select test.eq('and it stands in the chat', (select author from app.chat_message where thread_id = test.id('chat:w') order by id desc limit 1), 'system');
 select test.eq('they still wait: it is not an answer', (select status || coalesce(' ' || e.replied_by, '') from app.chat_thread t join app.reply_event e on e.ref = t.id::text where t.id = test.id('chat:w')), 'waiting');
 select test.eq('it is said once', app.chat_waits((select at from noon) + interval '1 minute'), '[]'::jsonb);
