@@ -235,7 +235,7 @@ export function Claims({ s, more, reload }: { s: StayFull; more: StayMore; reloa
         <Card key={c.id}>
           <P>{`${money(c.amount_cents)}: ${CLAIM_WORDS[c.status] ?? c.status}`}</P><P quiet>{c.reason}</P>{c.reply ? <P>{`You wrote: ${c.reply}`}</P> : null}
           {c.status === 'sent' && !c.reply ? <>
-            <P quiet>To pay, reply to the claim email or call us. Finance takes it by card or e-Transfer.</P>
+            <P quiet>Pay it under Still to pay. You can accept it first and pay later.</P>
             <Button kind="quiet" title="I accept the claim" busy={busy} onPress={() => run(() => account.claim(s.number, c.id, true), 'Thank you. Finance will be in touch.', reload)} />
             <Field label="Why you disagree" value={text} onChangeText={setText} multiline maxLength={2000} />
             <Button title="Send my answer" busy={busy} onPress={() => { const v = checkClaimAnswer(text); return v.ok ? run(() => account.claim(s.number, c.id, false, text.trim()), 'Thank you. Finance is looking again.', reload) : setMsg({ kind: 'bad', text: v.error }); }} /></> : null}
@@ -284,7 +284,7 @@ export function CancelStay({ s, reload }: { s: StayFull; reload: Reload }) {
   return (
     <Section title="Cancel this stay">
       {s.cancel_asked ? <P>We have your request to cancel. A person on our team will confirm it by email.</P> : <>
-        <P quiet>{s.paid_cents > 0 ? `Check-in is ${s.cancel.days_before > 0 ? `${plural(s.cancel.days_before, 'day')} away` : 'here'}. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you: ${money(s.cancel.refund_cents)}.` : 'Nothing has been charged. Cancelling is free.'}</P>
+        <P quiet>{s.paid_cents > 0 ? `Check-in is ${s.cancel.days_before > 0 ? `${plural(s.cancel.days_before, 'day')} away` : 'here'}. By the cancellation rule in your agreement, ${s.cancel.refund_pct}% of the stay total comes back to you${s.cancel.credit_cents ? `, and ${money(s.cancel.credit_cents)} because the price went down` : ''}: ${money(s.cancel.refund_cents)}.` : 'Nothing has been charged. Cancelling is free.'}</P>
         <Field label="Reason (optional)" value={reason} onChangeText={setReason} maxLength={300} />{msg ? note : null}
         <Button kind="quiet" title="Ask to cancel" busy={busy} onPress={() => run(() => account.askCancel(s.number, reason), 'We have your request to cancel. A person on our team will confirm it by email.', reload)} /></>}
     </Section>

@@ -77,6 +77,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 1. **Terms updates**: choose who it is for, the page with the full text, a title and what changed in plain words, then **Publish**. Each person sees it once and confirms with one click; the count shows here.
 2. Charge amounts, the owner split of each kind, the answer days, the hold days, how often a refused hold is tried and the words that keep a deposit are in **Settings** under **Prices, deposits and fees**. What a guest is asked to fix on an ID is under **Stays and guests**. Tips and the birthday credit are under **Rewards, games and tips**. The checklist lines that propose a charge and the photo look are under **Turnovers and repairs**.
 3. Photos: every new listing photo is brought to the standard (4:3, levelled, no location data). On a property, **Use the original** keeps the photo as it was taken.
+4. **Rewards**, **Holiday greetings**: on each holiday, guests who agreed to our emails get one greeting with a small code and points. Press **Change the gift** to set the percent, the most it takes off, the days and the points, or to start or stop all greetings. They are off until you start them. Press **Edit** on a holiday to change its words, move its day by up to 7 days or leave it out. Nothing goes out until our mailing address is in **Settings**, **Partners and links**.
 
 ## Self-healing {#self-healing}
 > blurb: What the site fixed by itself, and what needs you.
@@ -122,7 +123,7 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 ## Admin in the app {#app}
 > blurb: The same pages on your phone.
 
-In the BOOOK app every Admin page is under **Menu**, in groups. Type in **Find a page** to go straight to one. **Settings** has the same words as the site, with a search. A photo of a listing has one button, **Edit photo**.
+In the BOOOK app every Admin page is under **Menu**, in groups. At the top of every screen are your alerts, the search for stays, guests and places, and three dots with the rest: the guide, **Report a problem** and what the page itself can do. The arrows at the top of a tab switch to another side you have, such as guest. Type in **Find a page** to go straight to one. **Settings** has the same words as the site, with a search under its title. A photo of a listing has one button, **Edit photo**.
 
 ## If something goes wrong {#trouble}
 > kind: reference

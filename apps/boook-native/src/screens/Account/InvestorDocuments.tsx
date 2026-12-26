@@ -1,10 +1,10 @@
 import { Text } from 'react-native';
 import { openOutside } from '../../links';
-import { Button, Card, P, useTheme } from '../../ui';
+import { Button, Card, H1, P, useTheme } from '../../ui';
 import type { InvestorItem } from '../../api-account';
 import { account } from './store';
 import { PullList, useMsg } from './common';
-import { PULL, fileSize, shownKinds, versionLine } from './logic';
+import { fileSize, shownKinds, versionLine } from './logic';
 import { useInvestor } from './InvestorData';
 
 /** Opens one library document: a PDF through a private link that works for 5 minutes, a deck by its own link. */
@@ -23,12 +23,12 @@ export function DocRow({ i }: { i: InvestorItem }) {
 }
 // Documents: the business plan, the financial forecast, the pitch deck and the feature decks, at their latest version.
 export function InvestorDocuments({ signedOut }: { signedOut: () => void }) {
-  const { c } = useTheme(); const d = useInvestor(signedOut);
+  const d = useInvestor(signedOut);
   const items = d.data ? shownKinds(d.data.library.kinds).flatMap((k) => k.items.map((i) => ({ ...i, section: k.label }))) : null;
   return (
-    <PullList rows={items} loading={!d.data && !d.err} keyOf={(i) => i.id} text={(i) => `${i.title} ${i.section}`} actions={PULL.investorDocs} onRefresh={d.reload}
+    <PullList rows={items} loading={!d.data && !d.err} keyOf={(i) => i.id} text={(i) => `${i.title} ${i.section}`} onRefresh={d.reload}
       emptyTitle="The documents are being prepared" emptyBody="Each one is emailed to you as it is added."
-      header={<><Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: '700', color: c.text }}>Documents</Text><P quiet>The business plan, the financial forecast, the pitch deck and the feature decks, at their latest version. A PDF opens through a private link that works for 5 minutes.</P>{d.err ? <P>{d.offline ? `${d.err} Showing what we had last.` : d.err}</P> : null}</>}
+      header={<><H1>Documents</H1><P quiet>The business plan, the financial forecast, the pitch deck and the feature decks, at their latest version. A PDF opens through a private link that works for 5 minutes.</P>{d.err ? <P>{d.offline ? `${d.err} Showing what we had last.` : d.err}</P> : null}</>}
       render={(i) => <><P quiet>{i.section}</P><DocRow i={i} /></>} />
   );
 }

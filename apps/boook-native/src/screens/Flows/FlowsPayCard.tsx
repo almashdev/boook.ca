@@ -5,13 +5,13 @@ import { Callout, Loaded, useLoad } from './parts';
 import { payWithSheet } from './cardSheet';
 import { dollars } from './logic';
 
-// /pay/card/[id]: a stay from its offer, or a tip or a damage deposit hold from the guest's stay. The server made the Airwallex payment for the amount
+// /pay/card/[id]: a stay from its offer, a damage claim, a tip or a damage deposit hold from the guest's stay. The server made the Airwallex payment for the amount
 // the database set; Airwallex's native sheet takes the card, then the server reads the payment again before anything is recorded.
-export function FlowsPayCard({ id, offer, back, hold }: { id: string; offer?: string; back?: string; hold?: string }) {
+export function FlowsPayCard({ id, offer, back, claim, hold }: { id: string; offer?: string; back?: string; claim?: string; hold?: string }) {
   const go = useGo();
-  const s = useLoad(() => flows.cardPay(id, { offer, back, hold }), [id, offer, back, hold]);
+  const s = useLoad(() => flows.cardPay(id, { offer, back, claim, hold }), [id, offer, back, claim, hold]);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
-  const to = back ? `${back}?${hold ? 'held' : 'tipped'}=1` : `/offer/${offer}?paid=1`;
+  const to = claim ? `${back}?paid=1` : back ? `${back}?${hold ? 'held' : 'tipped'}=1` : `/offer/${offer}?paid=1`;
   return (
     <Loaded s={s}>{(p) => {
       async function pay() {
@@ -26,7 +26,7 @@ export function FlowsPayCard({ id, offer, back, hold }: { id: string; offer?: st
       }
       return (
         <Screen>
-          <H1>{p.kind === 'hold' ? 'Hold your damage deposit' : p.kind === 'tip' ? 'Tip the cleaning team' : 'Pay for your stay'}</H1>
+          <H1>{p.kind === 'claim' ? 'Pay the damage claim' : p.kind === 'hold' ? 'Hold your damage deposit' : p.kind === 'tip' ? 'Tip the cleaning team' : 'Pay for your stay'}</H1>
           <P>{p.kind === 'hold' ? `${dollars(p.amount_cents, true)} is held on your card and not charged. It goes back after your stay.` : `Total ${dollars(p.amount_cents, true)}.`}</P>
           <Card>
             {p.sheet && !p.done ? (

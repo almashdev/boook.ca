@@ -29,6 +29,8 @@ export const ADMIN_LINKS: Record<string, PageKey> = {
   '/admin/email': 'email', '/admin/logs': 'logs', '/admin/self-healing': 'self-healing', '/admin/reply-channels': 'reply-channels', '/admin/lens': 'lens', '/admin/settings': 'settings', '/admin/terms': 'terms', '/admin/staff': 'staff', '/admin/agents': 'agents', '/admin/kpis': 'kpis',
   '/admin/academy': 'academy', '/admin/investors': 'investors', '/admin/deck': 'deck'
 };
+/** The site path of an Admin page. */
+export const adminPath = (page: string, arg?: string): string => (page === 'listing' ? `/admin/listings/${arg ?? 'new'}` : Object.keys(ADMIN_LINKS).find((p) => p !== '/admin' && ADMIN_LINKS[p] === page) ?? '/admin/listings');
 /** The Admin page of a site path, with the listing id for the editor. Null when it is not one. */
 export function adminPageFor(path: string): { page: PageKey; arg?: string } | null {
   const clean = path.split('?')[0]!.replace(/(.)\/+$/, '$1');

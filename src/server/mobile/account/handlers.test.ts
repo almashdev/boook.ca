@@ -14,6 +14,8 @@ function setup(answers: Record<string, unknown> = {}) {
     upload: async (f, prefix) => { uploads.push(prefix); if (f.name === 'bad.txt') throw new (await import('./pure.ts')).Problem('Use a photo (JPG or PNG).'); return { key: `${prefix}/${f.name}`, content_type: 'image/png', bytes: f.size }; },
     removeFiles: async (k) => { removed.push(...k); },
     encryptDigits: async (x) => `enc:${x}`, last4: (x) => x.slice(-4), normalisePhone: (r) => (/^\d{10}$/.test(r) ? `+1${r}` : null),
+    owed: async (_s, n) => (n === null ? [{ key: 'stay:BK-10001', title: 'The rest of your stay at Test Loft', cents: 11300 }] : []),
+    payOwed: async (_s, key) => { if (key === 'stay:BK-9999') throw new Error('provider'); return `/pay/card/x?k=${key}`; },
     tip: async (s, t) => { if (t.number === 'BK-9999') throw new Error('not-open'); return { url: `/pay/card/x?n=${t.number}` }; },
     chargeKit: async (s, c) => (c === 'BKC-1000' ? { name: 'kit.pdf', b64: 'AAA' } : null),
     evidence: async (s, id) => (id === LISTING ? { content_type: 'image/png', b64: 'AAA' } : null),
@@ -95,7 +97,7 @@ test('stay routes refuse a bad stay number', async () => {
 test('stay more: loads extras and the monthly check-in only while confirmed', async () => {
   const t = setup({ account_stay: { status: 'confirmed' }, account_stay_plan: null, account_stay_more: { can_review: false }, account_checkin: { visits: [] } });
   const r = await t.call('GET /stays/:id/more', { id: 'BK-10001' });
-  assert.deepEqual(r.json.data, { more: { can_review: false }, checkin: { visits: [] }, plan: null, steps: [], next: null, ready: [] });
+  assert.deepEqual(r.json.data, { owed: [], more: { can_review: false }, checkin: { visits: [] }, plan: null, steps: [], next: null, ready: [] });
   const u = setup({ account_stay: { status: 'completed' }, account_stay_plan: null, account_stay_more: {} });
   assert.equal((await u.call('GET /stays/:id/more', { id: 'BK-10001' })).json.data.checkin, null);
   const none = setup({ account_stay: null });
@@ -154,6 +156,13 @@ test('arrival photos: at least one, each recorded', async () => {
   const f = new FormData(); f.append('photos', png('1.png')); f.append('photos', png('2.png'));
   await t.call('POST /stays/:id/arrival-photos', { id: 'BK-10001', form: f });
   assert.equal(t.calls.filter((c) => c.fn === 'account_checkin_photo').length, 2);
+});
+test('still to pay: the list, and one row paid by its key', async () => {
+  const t = setup();
+  assert.equal((await t.call('GET /owed', {})).json.data[0].cents, 11300);
+  assert.equal((await t.call('POST /owed/pay', { body: { key: 'stay:BK-10001' } })).json.data.url, '/pay/card/x?k=stay:BK-10001');
+  assert.equal((await t.call('POST /owed/pay', { body: { key: 'offer:abc' } })).status, 404);
+  assert.match((await t.call('POST /owed/pay', { body: { key: 'stay:BK-9999' } })).json.error ?? '', /could not open/);
 });
 test('deposit hold: the same card, another card, a refusal said kindly', async () => {
   const t = setup({});

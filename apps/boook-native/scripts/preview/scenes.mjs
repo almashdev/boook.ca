@@ -16,7 +16,6 @@ const stay = `/account/stays/${w.hold.stay}`, place = `/book/${w.id.slug}`, prop
 const SCENES = [
   ['book-filters', 'visitor', '/book', async (p) => p.tap(/^Filters and order/)],
   ['book-calendar', 'visitor', '/book', async (p) => p.tap(/^Check-in: /)],
-  ['book-search-none', 'visitor', '/book', async (p) => { await p.tap('Search'); await p.type('Search places', 'zzz'); }],
   ['game-offer', 'visitor', '/book', async (p) => p.wait('game-offer')], ['game-start', 'visitor', '/play?game=dice'], ['game-dice', 'visitor', '/play?game=dice', async (p) => p.tap('Play now')], ['game-cards', 'visitor', '/play?game=pack', async (p) => p.tap('Play now')],
   ['game-won', 'visitor', '/play?game=coin', async (p) => { await p.tap('Play now'); await p.tap('Heads'); await p.wait('game-won'); }],
   ['place-calendar', 'visitor', place, async (p) => p.tap('Next month')],
@@ -41,7 +40,7 @@ const SCENES = [
   ['records-payments', 'finance', '/staff/records?kind=payments'], ['records-guests', 'admin', '/staff/records?kind=guests'],
   ['stay-ask', 'guest_support', `/staff/requests/${w.id.booking}`, async (p) => p.press('Approve')],
   ['house-guide-staff', 'operations', `/staff/house/${w.id.listing}`],
-  ['settings-find', 'admin', '/admin/settings', async (p) => { await p.tap('Search'); await p.type(/Search/, 'deposit'); }],
+  ['settings-find', 'admin', '/admin/settings', async (p) => { await p.type('Search this list', 'deposit'); }],
   ['photo-edit', 'operations', `/staff/owners/listing/${w.id.property}`, async (p) => p.press(/^Edit photo/)]
 ];
 const site = await serve({ bundle, target: w.hold.base }), b = await browser(site.base, () => w.sql('delete from app.rate_limit_hits'));

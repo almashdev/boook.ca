@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { RefreshControl, View, type ScrollViewInstance } from 'react-native';
+import { useBarTitle } from '@almash/kit/native-app/bar';
+import { nice } from '../../words';
 import { StickyCta } from './Sticky';
-import { Button, Empty, Note, Skeleton, useKeepPlace, useTheme, useTopSpace } from '../../ui';
+import { Button, Empty, Note, Skeleton, useKeepPlace, useTheme, PageScrollView } from '../../ui';
 import { space } from '../../theme';
 import type { PageDoc } from '../../api-content';
 import { contentApi } from './contentApi';
@@ -28,13 +30,14 @@ export function usePage(path: string) {
 
 export function PageScreen({ path, go }: { path: string; go: (href: string) => void }) {
   const { c } = useTheme();
-  const top = useTopSpace();
   const { doc, err, busy, load } = usePage(path);
+  // the page's own first heading names it; without one the bar does from the start
+  useBarTitle(doc?.title ? nice(doc.title) : null, !!doc?.blocks.some((b) => b.type === 'hero' && b.title));
   const [away, setAway] = useState(false);
   const box = useRef<ScrollViewInstance>(null); const keep = useKeepPlace((y) => box.current?.scrollTo({ y, animated: false }));
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-    <ScrollView ref={box} scrollEventThrottle={64} onContentSizeChange={keep.onContentSizeChange} onScroll={(e) => { keep.onScroll(e); const a = e.nativeEvent.contentOffset.y > 240; if (a !== away) setAway(a); }} style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.l, paddingTop: top, gap: space.l, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
+    <PageScrollView box={box} onContentSizeChange={keep.onContentSizeChange} onScroll={(e) => { keep.onScroll(e); const a = e.nativeEvent.contentOffset.y > 240; if (a !== away) setAway(a); }} inner={{ padding: space.l, gap: space.l, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
       {err && doc ? <Note kind="warn">{err.offline ? 'No connection. Showing the copy saved on this phone.' : err.text}</Note> : null}
       {!doc && !err ? <View style={{ gap: space.xl }}><Skeleton lines={2} /><Skeleton lines={4} /><Skeleton lines={3} /></View> : null}
       {!doc && err ? (
@@ -46,7 +49,7 @@ export function PageScreen({ path, go }: { path: string; go: (href: string) => v
       {doc && doc.blocks.length === 0 ? <Empty title={doc.title || 'Nothing here yet'} body="This page has no content to show yet." /> : null}
       {doc ? <PageBlocks blocks={doc.blocks} go={go} /> : null}
       {doc && doc.blocks.length > 0 && doc.blocks.every((b) => b.type === 'hero' || b.type === 'breadcrumb') ? <Empty title="Nothing here yet" body="New ones show here as soon as they are out." /> : null}
-    </ScrollView>
+    </PageScrollView>
     {doc?.sticky ? <StickyCta cta={doc.sticky} shown={away} go={go} /> : null}
     </View>
   );

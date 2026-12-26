@@ -4,7 +4,7 @@ import { captureCharge } from '../../operations';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../../files';
 import { decidedMail, linkMail } from '../../supply';
-import { releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../../stays';
+import { priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../../stays';
 
 // What the site does after a write comes back from the door (mail, refund, capture): the same calls, with the same
 // arguments, as src/server/actions/staff.ts. Returns a screen to open next, when the site would redirect there.
@@ -21,6 +21,7 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
       return;
     }
     case 'offer_send': return void (await stayMail('stay_offer_sent', mail(r), `offer:${String(r.offer_id)}`));
+    case 'price': return priceSaved(r);
     case 'sign_paper': if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`); return;
     case 'payment_manual':
       await stayMail('payment_receipt', mail(r), `pay:${String(r.payment_id)}`, { amount: String(r.amount) });

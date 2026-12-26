@@ -9,6 +9,29 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'The line under each page title is shorter. The details are in the staff guide.',
       'What\'s new no longer opens over an offer, a payment or a check-in.'
     ] },
+  { release: 'p2026-12-25-live-map', date: '2026-12-25', summary: 'The live map keeps up by itself, and a bug report takes your own pictures.',
+    items: [
+      'Sales, Guest support and Admins: a person who comes to the site or leaves it shows on the live map within a few seconds, on the website and in the app.',
+      'Everyone: Report a bug takes up to six pictures at once and sends them while you carry on. The app has the same form.',
+      'Everyone, in the app from its next update: a bar at the top of every screen with your alerts, search and a menu. The name of the page stays in sight while you scroll, and each list has its search under its name.'
+    ] },
+  { release: 'p2026-12-25-still-to-pay', date: '2026-12-25', summary: 'Change a price without a new offer, and guests see all they owe.',
+    items: [
+      'Guest support, Sales and Admins: on a stay, Change the price or the dates changes one line, adds a charge or a discount, or moves the dates of an open offer. The guest gets the next version and the other lines keep their price. No need to withdraw first.',
+      'Guest support and Admins: the same on a signed stay. Dearer leaves a balance with a Pay button on the guest\'s page.',
+      'Finance: when a paid stay gets cheaper, one To do holds the difference and the amount is filled in under Refund. Nothing goes back by itself.',
+      'Finance: a stay that has checked out no longer closes by itself while money is open on it. If the guest paid another way, record it on the stay.',
+      'Admins: a refund that waits for you never grows, and the Admin who lowered the price cannot approve it.',
+      'Take the tick off Tell the guest by email to save quietly. The history says Not emailed, and one press sends it later.',
+      'Guests see everything they owe under Still to pay, and can pay a damage claim there by card. A paid claim closes by itself.'
+      ] },
+  { release: 'p2026-12-25-holiday-greetings', date: '2026-12-25', summary: 'Holiday greetings for guests are ready, with a small code and points.',
+    items: [
+      'Guests who agreed to our emails can get one email on each holiday, with a code for 5% off the nights (at most $50) and 100 points.',
+      'A holiday code goes in the Prize or rewards code box when you send an offer. It works once a person and never with another discount.',
+      'Admins: Rewards, Holiday greetings has every holiday, its words, its next day and the gift.',
+      'Admins: the greetings are off for now. They start when a STOP sent by text reaches this site too, and our mailing address is in Settings, Partners and links.'
+    ] },
   { release: 'p2026-12-25-ready', date: '2026-12-25', summary: 'Every stay says Good to go or Not yet, and a deposit waits when somebody wrote about damage.',
     items: [
       'Guest support, Operations and Admins: a stay shows Good to go, or Not yet with what is missing, before check-in. If the guest goes in anyway, write why.',

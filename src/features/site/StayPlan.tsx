@@ -9,7 +9,7 @@ import { Fold } from './Fold';
 // The top of a guest's stay page: the steps, the one next thing with its button, what to have ready before arriving, and
 // the changes a guest may ask for (more nights, an earlier check-in, a later check-out).
 export interface Ask { id: string; kind: 'extend' | 'early_check_in' | 'late_check_out'; want_date: string | null; want_time: string | null; status: string; lines: Array<{ code: string; label: string; amount_cents: number }> | null; amount_cents: number; staff_note: string | null; asked_at: string; ends_at: string | null }
-export interface Plan { balance_cents: number; offer_token: string | null; in_time: string; out_time: string; guide: boolean; can_ask: boolean; can_ask_early: boolean; max_out: string; has_phone: boolean; has_second_contact: boolean; reviewed: boolean; asks: Ask[] }
+export interface Plan { balance_cents: number; credit_cents?: number; offer_token: string | null; ended_token?: string | null; asked_again?: boolean; shut?: string | null; in_time: string; out_time: string; guide: boolean; can_ask: boolean; can_ask_early: boolean; max_out: string; has_phone: boolean; has_second_contact: boolean; reviewed: boolean; asks: Ask[] }
 const field = 'block w-full border border-gray-300 p-2 mt-1 text-base bg-white min-h-11';
 const btn = 'btn btn--ghost rounded-none! px-4 py-2 border border-[#0A0A0A] text-sm font-medium min-h-11';
 const gold = 'inline-block text-center px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold min-h-11';

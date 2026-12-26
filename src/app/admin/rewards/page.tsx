@@ -1,5 +1,8 @@
+import Link from 'next/link';
 import { btn2, Card, Empty, Flash, Head, input, Table, when, words, Rows } from '@/features/portal/ui';
-import { rewardsAction, rewardsAdjust, rewardsTier } from '@/server/actions/staff';
+import { GreetingsAdmin, type GreetingList } from '@almash/kit/greetings';
+import { Chips } from '@/features/portal/Chips';
+import { greetingSave, rewardsAction, rewardsAdjust, rewardsTier } from '@/server/actions/staff';
 import { door, requireAdmin } from '@/server/session';
 
 type Tier = { code: string; name: string; min_points: number; occasion_pct: number; perks: string[] };
@@ -9,14 +12,25 @@ type Data = { settings: Record<string, unknown>; tiers: Tier[]; actions: Action[
 
 // BOOOK Rewards for an Admin: tiers and perks, ways to earn, members and every movement. The money rules (points per
 // dollar, code value, expiry, holidays) are the `rewards` setting on Settings.
-export default async function RewardsAdmin({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
+export default async function RewardsAdmin({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; view?: string }> }) {
   const staff = await requireAdmin('/admin/rewards');
   const sp = await searchParams;
+  const holidays = sp.view === 'holidays';
+  const chips = <Chips label="Rewards pages" items={[{ href: '/admin/rewards', label: 'Points and tiers', on: !holidays }, { href: '/admin/rewards?view=holidays', label: 'Holiday greetings', on: holidays }]} />;
+  if (holidays) {
+    const g = await door<GreetingList & { address: string | null }>(staff, 'admin_read', 'greetings', {});
+    return (<>
+      <Head title="Rewards" lead="One email on each holiday to guests who agreed to our emails." />
+      {chips}<Flash sp={sp} />
+      {!g.address && <Card title="Nothing is sent yet" warn><p className="text-sm">The law needs our mailing address in each email. Add it in <Link href="/admin/settings" className="underline">Settings</Link>, Partners and links.</p></Card>}
+      <Card><GreetingsAdmin data={g} save={greetingSave} /></Card>
+    </>);
+  }
   const d = await door<Data>(staff, 'admin_read', 'rewards', {});
   const back = '/admin/rewards';
   return (<>
     <Head title="Rewards" lead="Points on completed stays become codes. The discount is ours, never the owner's." />
-    <Flash sp={sp} />
+    {chips}<Flash sp={sp} />
     <Card title="Tiers and perks">{d.tiers.map((t) => <form key={t.code} action={rewardsTier} className="grid sm:grid-cols-6 gap-2 items-end border-b border-[var(--line)] py-3"><input type="hidden" name="back" value={back} /><input type="hidden" name="code" value={t.code} />
       <label className="text-xs">Name<input name="name" defaultValue={t.name} className={input} /></label>
       <label className="text-xs">Points in 12 months<input name="min_points" type="number" inputMode="decimal" min={0} defaultValue={t.min_points} disabled={t.code === 'member'} className={input} /></label>
