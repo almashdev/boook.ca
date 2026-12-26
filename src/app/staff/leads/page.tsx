@@ -36,7 +36,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     <p className="flex flex-wrap gap-4 mb-4 text-sm">{([['Hottest first', false], ['Newest first', true]] as const).map(([label, n]) => <Link key={label} href={order(n)} aria-current={newest === n ? 'true' : undefined} className={`py-1 ${newest === n ? 'font-semibold' : 'underline'}`}>{label}</Link>)}</p>
     {t.shown > 0 && <p className="mb-4 text-sm text-[var(--text-2)]" data-testid="box-report">Phone box on the photos, last 30 days: asked {t.shown}, gave a number {t.given}, skipped {t.skipped}, closed {t.closed}.</p>}
     {rows.length === 0 ? <Empty>No leads here yet. They arrive from the site forms and missed calls.</Empty> : (
-      <Table head={['Name', 'Heat', 'From', 'They are', 'Contact', 'Owner', 'Status', 'Arrived']} list={{ tools: false }}>{rows.map((r) => (
+      <Table head={['Name', 'Heat', 'From', 'They are', 'Contact', 'Owner', 'Status', 'Arrived']} list={{ sort: false, filters: [] }}>{rows.map((r) => (
         <tr key={r.id} className="border-b border-gray-100">
           <td className="p-3 font-medium"><Link href={`/staff/leads/${r.id}`} className="underline">{r.name ?? 'No name yet'}</Link> {r.held_by && <Badge>Open with {r.held_by}</Badge>}</td>
           <td className="p-3 min-w-48">{r.heat.why.length > 0 ? <><Badge tone={r.heat.score >= 60 ? 'gold' : 'plain'}>{r.heat.score}</Badge><span className="block text-xs mt-1 text-[var(--text-2)]">{r.heat.why.slice(0, 3).join(', ')}</span></> : ''}</td>
