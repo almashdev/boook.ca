@@ -30,6 +30,9 @@ test('a business page has its own photos, the calendar in its form, a plain requ
   for (const w of ['Request these dates', 'House rules: Life jackets on.', 'Crossed out days are taken.']) assert.ok(s.includes(w), w);
   assert.doesNotMatch(s, /Who you rent from|How booking works|Our team|does not take requests|contacts them/);
   assert.deepEqual([d.ask?.title, d.ask?.form], ['From $99 an hour', 'form:supply_request']);
+  // two short steps: the dates and what the item needs first, then who is asking
+  const asked = JSON.stringify(d.blocks).match(/"steps":\{"from":"(\w+)"/)?.[1], names = [...JSON.stringify(d.blocks).matchAll(/"name":"(\w+)"/g)].map((m) => m[1]);
+  assert.equal(asked, 'name'); assert.ok(names.indexOf('check_in') < names.indexOf('name') && names.filter((n) => n!.startsWith('need_')).every((n) => names.indexOf(n!) < names.indexOf('name')));
 });
 test('of several, each has its own photos, price and calendar, and the form follows the one chosen', () => {
   const two = { ...page, claimed: true, direct: true, items: [{ ...page.items[0], calendar: true }, { ...page.items[0], id: 'i2', title: 'Canoe', price_cents: null, price_unit: null, photos: [], taken: [], calendar: false }] };

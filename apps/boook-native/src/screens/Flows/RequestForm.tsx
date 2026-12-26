@@ -6,6 +6,7 @@ import type { Quote, Sent } from '../../api-flows';
 import { captureSent, captureTyped } from './leads';
 import { flows, useGo } from './flowsApi';
 import { RangeDays, Fact, Pills, Tick } from './parts';
+import { StepHead } from '../../steps';
 import { DatesOpen } from './DatesOpen';
 import { HEARD, addNightsTo, dollars, estimateCents, nightsBetween, nightsOverlap, plural, requestMissing, signed, stillNeeded, unitLabel } from './logic';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
@@ -22,6 +23,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
   const go = useGo();
   const [f, setF] = useState({ name: '', email: '', phone: '', message: '', check_in: dateFrom, check_out: dateTo, guests, consent: false, heard: '' });
   const [how, setHow] = useState<'instant' | 'request'>('instant');
+  const [at, setAt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState<Sent | null>(null);
@@ -44,6 +46,12 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
   const taken = clash || priced?.free === false, least = listing.min_nights ?? 1;
   const missing = useMemo(() => requestMissing(f, listing.max_guests), [f, listing.max_guests]);
 
+  function next() {
+    const bad = [...missing.filter((m) => m !== 'Full name' && m !== 'Email address'), ...(nights > 0 && nights < least ? [`a stay of ${least} nights or more`] : [])];
+    if (bad.length) { setError(`Still needed: ${bad.join(', ')}.`); return; }
+    setError(''); setAt(1);
+  }
+
   async function submit() {
     if (missing.length) { setError(`Still needed: ${missing.join(', ')}.`); return; }
     setBusy(true); setError('');
@@ -65,6 +73,8 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
 
   return (
     <View style={{ gap: space.m }}>
+      <StepHead at={at} title={at === 0 ? 'Your dates' : 'Your details'} />
+      {at === 0 ? <>
       <Card><RangeDays key={`${dateFrom}|${dateTo}`} label="Free and taken nights" from={f.check_in} to={f.check_out} taken={listing.taken} onChange={(check_in, check_out) => setF((x) => ({ ...x, check_in, check_out }))} /></Card>
       <Field label={`Guests (up to ${listing.max_guests})`} value={String(f.guests)} keyboardType="number-pad" inputMode="numeric" onChangeText={(t) => set('guests', Math.max(1, Number(t.replace(/\D/g, '')) || 1))} />
       {nights > 0 ? <P quiet>{`${plural(nights, 'night')}.`}</P> : null}
@@ -94,6 +104,9 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>{dollars(total)}</Text>
           </View>
         </Card>)}
+      {error ? <Note kind="bad">{error}</Note> : null}
+      <Button title="Continue" onPress={next} />
+      </> : <>
       <FormVoice fields={SPOKEN} values={f} onFill={(got) => setF((x) => ({ ...x, ...got }))} />
       <Field label="Full Name *" value={f.name} onChangeText={(t) => set('name', t)} onBlur={left} autoComplete="name" textContentType="name" autoCapitalize="words" />
       <Field label="Email *" value={f.email} onChangeText={(t) => set('email', t)} onBlur={left} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" />
@@ -103,10 +116,12 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
       <Pills label="How did you hear about us? (optional)" value={f.heard} onChange={(v) => set('heard', f.heard === v ? '' : v)} options={HEARD.map((x) => ({ value: x, label: x }))} />
       <Tick on={f.consent} onChange={(v) => set('consent', v)}>Email me BOOOK offers and new places. Optional. Unsubscribe with one click at any time.</Tick>
       {error ? <Note kind="bad">{`${error} You can also write to ${contactEmail}.`}</Note> : missing.length > 0 ? <P quiet>{stillNeeded(missing)}</P> : null}
+      <Button kind="quiet" title="Back" onPress={() => { setError(''); setAt(0); }} />
       <Button busy={busy} title={listing.is_sample ? 'Request one like this' : priced?.instant_book ? (how === 'instant' ? 'Book instantly' : 'Request to book') : 'Send stay request'} onPress={submit} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignItems: 'center' }}>
         <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 22 }}>By sending you agree to our <Text accessibilityRole="link" onPress={() => go('/terms')} style={{ color: c.text, textDecorationLine: 'underline' }}>Terms of Service</Text> and <Text accessibilityRole="link" onPress={() => go('/privacy')} style={{ color: c.text, textDecorationLine: 'underline' }}>Privacy Policy</Text></Text>
       </View>
+      </>}
     </View>
   );
 }
