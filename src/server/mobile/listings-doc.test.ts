@@ -27,7 +27,7 @@ test('a business page has its own photos, the calendar in its form, a plain requ
   const d = all[0]!, s = JSON.stringify(d);
   assert.match(s, /"urls":\["https:\/\/boook\.example\.test\/api\/supply-photo\/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f","https:\/\/dock\.example\.test\/x\.jpg"\]/);
   assert.match(s, /"kind":"range"[^}]*"to":"check_out","days":true,"by":"listing","taken":\{"":\[\["2027-01-02","2027-01-03"\]/);
-  for (const w of ['Request these dates', 'House rules: Life jackets on.', 'Pick your dates.']) assert.ok(s.includes(w), w);
+  for (const w of ['Request these dates', 'House rules: Life jackets on.', 'Crossed out days are taken.']) assert.ok(s.includes(w), w);
   assert.doesNotMatch(s, /Who you rent from|How booking works|Our team|does not take requests|contacts them/);
   assert.deepEqual([d.ask?.title, d.ask?.form], ['From $99 an hour', 'form:supply_request']);
 });
