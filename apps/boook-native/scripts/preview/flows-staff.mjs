@@ -2,8 +2,8 @@
 export default ({ flow, eq, sql, w }) => {
   flow('sales takes a lead, moves it on and writes a note', async (open) => {
     const s = await open('sales', '/staff/leads'); await s.shot('lead-1-list');
-    await s.go(`/staff/leads/${w.id.lead}`); await s.tap(/^(Take or assign|Change owner)$/); await s.sees(/: done\./);
-    await s.tap('contacted'); await s.type('Next step', 'Send two lofts'); await s.last('Save'); await s.sees('Save: done.');
+    await s.go(`/staff/leads/${w.id.lead}`); await s.tap(/^(Take this lead|Change owner)$/); await s.sees('Done.');
+    await s.tap('contacted'); await s.type('Next step', 'Send two lofts'); await s.last('Save'); await s.sees('Saved.');
     await s.type('Add a note (calls, what was agreed)', 'Called, wants two bedrooms.'); await s.tap('Save note'); await s.sees('Called, wants two bedrooms.'); await s.shot('lead-2-worked');
     eq('lead', sql(`select status from app.lead where id = '${w.id.lead}'`), 'contacted');
   });

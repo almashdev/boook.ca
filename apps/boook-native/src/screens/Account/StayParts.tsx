@@ -62,7 +62,7 @@ export function PhotoId({ s }: { s: StayFull; reload: Reload }) {
       {ops.id_back_only ? null : <P quiet>Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</P>}
       {ops.id_status === 'rejected' && ops.id_reason ? <P>{ops.id_back_only ? ops.id_reason : `We could not accept the last one: ${ops.id_reason}`}</P> : null}
       <MultiPhoto box={box} group={group} sender="id" args={{ number: s.number }} label={ops.id_back_only ? 'The back of your ID' : 'Front, and the back if it has one'} hint="It is sent straight to us and is not kept on this phone." max={ops.id_back_only ? 1 : 2} maxMb={MB} keep={false} />
-      {msg ? note : null}
+      {msg && (!box.group(group).length || msg.text === box.words.signIn) ? note : null}
       {waits ? <P>We are sending your ID. You can carry on: keep the app open until it is in.</P> : <Button title="Send my ID" onPress={send} />}
     </Section>
   );

@@ -10,7 +10,7 @@ export default ({ flow, eq, sql, w }) => {
     me = w.store('owner');
     const o = await open('owner', '/owner/properties/new', me);
     await o.tap('Start this property'); await o.type('Street address, with the unit number', `${Date.now() % 9000} Example Street Unit 4`);
-    await o.tap(/^Kind of property: /); await o.type('Find', 'loft'); await o.tap('Loft'); await o.shot('owner-2-new'); await o.tap('Start this property'); await o.sees('Before it goes live');
+    await o.tap('Loft'); await o.shot('owner-2-new'); await o.tap('Start this property'); await o.sees('Before it goes live');
     id = sql('select id from app.listing where owner_id is not null order by created_at desc limit 1');
     await o.type('Title', 'Bright loft near the park'); await o.type('Description (what guests read, 80 characters or more)', 'A bright loft with tall windows, a full kitchen, a quiet desk and a park at the end of the street.');
     for (const [k, v] of [['Bedrooms', 1], ['Beds', 1], ['Bathrooms', 1], ['Sleeps', 2], ['Nightly price you suggest ($)', 180], ['Lowest nightly price ($)', 300], ['Highest nightly price ($)', 200]]) await o.type(k, v);
@@ -20,9 +20,8 @@ export default ({ flow, eq, sql, w }) => {
   });
   flow('owner adds photos and edits one', async (open) => {
     const o = await open('owner', `/owner/properties/${id}`, me); const edit = () => sql(`select coalesce(edit_key, '') from app.listing_photo where listing_id = '${id}' order by sort limit 1`);
-    await o.tap('Upload the photos'); await o.sees('Choose at least one photo.');
-    for (let i = 0; i < 3; i++) await o.tap('Add photos: choose from my library');
-    await o.tap('Upload the photos'); await o.sees('Saved.'); await o.shot('owner-4-photos');
+    for (let i = 0; i < 3; i++) await o.after('Add photos', 'Choose photos');
+    await o.page.waitForTimeout(3000); await o.shot('owner-4-photos');
     eq('photos', sql(`select count(*) from app.listing_photo where listing_id = '${id}'`), 6);
     await o.tap('Edit');
     for (const x of ['Turn right', 'Crop, keep centre', 'Brighten']) { const was = edit(); await o.tap(x); await o.sees('Saved.'); if (edit() === was) throw new Error(`${x} changed nothing`); }
@@ -36,7 +35,7 @@ export default ({ flow, eq, sql, w }) => {
   });
   flow('operations edits a photo and publishes the property', async (open) => {
     const s = await open('operations', `/staff/owners/listing/${id}`); await s.shot('staff-7-listing');
-    await s.tap(/^Edit photo: Photo 1/); await s.tap('Turn left'); await s.last('Edit photo'); await s.sees('Edit photo: done.'); await s.shot('staff-8-photo-edited');
+    await s.tap(/^Edit photo: Photo 1/); await s.tap('Turn left'); await s.last('Edit photo'); await s.sees('Done.'); await s.shot('staff-8-photo-edited');
     await s.tap(/^Undo edit: Photo 1/); await s.tap('Publish it'); await s.last('Publish it'); await s.shot('staff-9-published');
   });
   flow('owner signs the agreement', async (open) => {

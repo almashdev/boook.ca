@@ -103,7 +103,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
             <Image unoptimized width={320} height={240} src={`/api/photos/${ph.id}${ph.edit ? `?v=${ph.edit}` : ''}`} alt={`${p.title}, photo ${i + 1}${ph.cover ? ', the cover' : ''}`} className="aspect-[4/3] w-full object-cover" />
             <form action={photoChange} className="flex flex-wrap items-center gap-x-2 mt-2"><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="photo_id" value={ph.id} />
               {ph.cover ? <span className="text-xs font-semibold px-2 py-1 bg-[#C9A84C]">Cover</span> : <button name="action" value="cover" className="text-sm underline min-h-11 px-1">Make cover</button>}
-              <button name="action" value="up" className="text-sm underline min-h-11 px-1">Earlier</button><button name="action" value="down" className="text-sm underline min-h-11 px-1">Later</button>
+              {i > 0 && <button name="action" value="up" className="text-sm underline min-h-11 px-1">Earlier</button>}{i < p.photos.length - 1 && <button name="action" value="down" className="text-sm underline min-h-11 px-1">Later</button>}
               <button name="action" value="remove" className="text-sm underline text-red-700 min-h-11 px-1">Remove</button>
               {ph.edit && <button name="action" value="undo" className="text-sm underline min-h-11 px-1">Undo edit</button>}</form>
             <PhotoEdit action="/api/owner/photo-edit" listingId={p.id} photoId={ph.id} />

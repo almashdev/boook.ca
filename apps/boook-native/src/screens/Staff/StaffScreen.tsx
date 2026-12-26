@@ -9,7 +9,7 @@ import { Badge, Button, Empty, Enter, H1, Note, P, Sheet, Skeleton, Screen, Pull
 import { space } from '../../theme';
 import { own, saveLater, uploads } from '../../uploads';
 import { BlockView, type Run } from './StaffBlocks';
-import { bodyFor, matches, rowsFor, type Values } from './logic';
+import { bodyFor, matches, rowsFor, saidOf, type Values } from './logic';
 
 type Props = { path: string; open: (path: string) => void; onAuth: () => void; onStepUp: () => Promise<boolean> };
 const filterBlocks = (bs: Block[], q: string): Block[] => bs.map((b) => (b.t === 'list' ? { ...b, items: b.items.filter((i) => matches(i, q)) } : b.t === 'card' ? { ...b, body: filterBlocks(b.body, q) } : b));
@@ -53,7 +53,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
       const r = await staffApi.act(b.do, b.p);
       if (r.ok) {
         if (r.data.call_url) { setNotice('The call opens on the shared line.'); openOutside(r.data.call_url); }
-        if (r.data.go) open(r.data.go); else { if (!r.data.call_url) setNotice(`${a.label}: done.`); load(); }
+        if (r.data.go) open(r.data.go); else { if (!r.data.call_url) setNotice(saidOf(a.label)); load(); }
         return null;
       }
       if (r.code === 'auth') { onAuth(); return r.error; }

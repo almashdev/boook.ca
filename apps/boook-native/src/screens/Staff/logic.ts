@@ -4,6 +4,9 @@ import type { Act, Block, Field, Item, Val } from '../../../../../src/server/mob
 export type Values = Record<string, Val>;
 export const initialValues = (fields: Field[]): Values => Object.fromEntries(fields.map((f) => [f.name, f.value ?? (f.kind === 'switch' ? false : f.kind === 'checks' ? [] : f.kind === 'select' && f.required && f.options?.[0] ? '' : '')]));
 
+/** What a button's success says. */
+export const saidOf = (label: string): string => (/^Save\b/.test(label) ? 'Saved.' : 'Done.');
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** The words to show under a field that is wrong, or null. The server and the database check everything again. */
 export function fieldError(f: Field, v: Val | undefined): string | null {

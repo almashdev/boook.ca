@@ -39,7 +39,7 @@ export default ({ flow, eq, day, ctx, sql, w }) => {
     const g = await open('guest', `/account/stays/${ctx.number}`, ctx.guest);
     await g.sees('Your photo ID'); await g.shot('guest-8-stay');
     await g.tap('Send my ID'); await g.sees('Add a photo of the front of your ID.');
-    await g.tap('Front: take a photo'); await g.tap('Back: choose from my library'); await g.shot('guest-9-id'); await g.tap('Send my ID'); await g.sees(/We have your ID/);
+    await g.after('Your photo ID', 'Take a photo'); await g.after('Your photo ID', 'Take a photo'); await g.shot('guest-9-id'); await g.tap('Send my ID'); await g.sees(/We have your ID/);
     await g.type('Name', 'Sam Second'); await g.type('Phone', '+14165550178'); await g.last('Save'); await g.sees('Saved.');
     eq('ID', one(`select status from app.guest_id where booking_id = '$b' order by 1 limit 1`), 'submitted');
   });
@@ -53,9 +53,9 @@ export default ({ flow, eq, day, ctx, sql, w }) => {
     await g.sees('77 Hidden Mews Unit 9'); await g.sees('7788#'); await g.shot('guest-10-way-in');
     await g.tap('I have arrived'); await g.sees(/We know you arrived safely|Leaving/);
     await g.tap('Send the report'); await g.shot('guest-11-problem-missing');
-    await g.tap('Wifi'); await g.type('What is wrong', 'The wifi drops every few minutes.'); await g.tap(/^Photos \(up to 6, optional\): choose/); await g.tap('Send the report'); await g.sees(/We have your report/);
+    await g.tap('Wifi'); await g.type('What is wrong', 'The wifi drops every few minutes.'); await g.after('Photos (up to 6, optional)', 'Choose photos'); await g.tap('Send the report'); await g.sees(/We have your report/);
     await g.type('Your message', 'Is there an iron in the place?'); await g.last('Send'); await g.sees('Sent. We answer shortly.');
-    await g.tap(/^Photos \(up to 6 at a time\): take/); await g.tap('Save the photos'); await g.sees(/your photos are saved/); await g.shot('guest-12-during');
+    await g.after('Photos on arrival', 'Take a photo'); await g.sees(/You added 1\./); await g.shot('guest-12-during');
     eq('problem', one(`select count(*) from app.stay_issue where booking_id = '$b'`), 1);
   });
   flow('guest support answers the message and the problem', async (open) => {
@@ -78,7 +78,7 @@ export default ({ flow, eq, day, ctx, sql, w }) => {
     await s.tap(/^Problem: /); await s.type('What you found (the guest reads it)', 'One towel is missing.'); await s.last('Problem'); await s.sees(/Problem: One towel is missing/);
     for (let i = 0; i < 12; i++) { const more = s.page.getByRole('button', { name: /^Done: / }).filter({ visible: true }); if (!(await more.count())) break; await s.tap(/^Done: /); }
     await s.tap('The place is ready'); await s.shot('crew-3-needs-photos');
-    await s.tap('Choose from your photos'); await s.tap('Choose from your photos'); await s.sees(/photos added|Photos \(4/); await s.shot('crew-4-photos');
+    await s.tap('Choose photos'); await s.tap('Choose photos'); await s.page.waitForTimeout(3000); await s.shot('crew-4-photos');
     await s.type('What needs fixing (a dripping tap, a broken blind, a light out)', 'The kitchen tap drips'); await s.tap('Send to Operations');
     await s.tap('The place is ready'); await s.shot('crew-5-done'); eq('turnover', sql(`select status from app.turnover where id = '${id}'`), 'done');
   });

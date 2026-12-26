@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bodyFor, callback, firstError, goTarget, initialValues, matches, rowsFor } from './logic.ts';
+import { bodyFor, callback, firstError, goTarget, initialValues, matches, rowsFor, saidOf } from './logic.ts';
 
 test('forms: required, dates, numbers and lengths are checked with the site words', () => {
   const f = [{ name: 'reason', label: 'Reason (the guest reads it)', kind: 'text' as const, required: true, min: 5 }, { name: 'amount', label: 'Amount', kind: 'number' as const, min: 0.01 }, { name: 'on', label: 'Day', kind: 'date' as const }];
@@ -38,4 +38,10 @@ test('a range of days: a stay needs both days, a taken day is refused, the last 
   assert.match(firstError([{ ...f, days: true }], { a: '2027-02-10', b: '', x: 'i' })!, /taken/);
   assert.equal(firstError([{ ...f, days: true }], { a: '2027-02-12', b: '', x: 'i' }), null);
   assert.equal(firstError([f], { a: '2027-02-08', b: '2027-02-11', x: 'other' }), null);
+});
+
+test('a button answers in plain words', () => {
+  assert.equal(saidOf('Save'), 'Saved.');
+  assert.equal(saidOf('Save the time'), 'Saved.');
+  assert.equal(saidOf('The place is ready'), 'Done.');
 });

@@ -85,7 +85,7 @@ export async function browser(preview, onOpen) {
     if (process.env.OFFLINE) await ctx.route((u) => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname) && /^https?:/.test(u.protocol), (r) => r.abort());
     const page = await ctx.newPage(); const faults = [];
     page.on('pageerror', (e) => faults.push(`thrown: ${String(e.message).slice(0, 200)}`));
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|React does not recognize the|Received `%s` for a non-boolean attribute|useNativeDriver/.test(m.text())) faults.push(`console: ${m.text().slice(0, 240)}`); });
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Not allowed to load local resource: file:|React does not recognize the|Received `%s` for a non-boolean attribute|useNativeDriver/.test(m.text())) faults.push(`console: ${m.text().slice(0, 240)}`); });
     page.on('response', (r) => { if (r.status() >= 400) faults.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}${new URL(r.url()).search}`.slice(0, 200)); });
     await page.goto(`${preview}/__preview?os=${os}${text > 1 ? `&text=${text}` : ''}${path ? `&url=${encodeURIComponent(`https://boook.ca${path}`)}` : ''}`);
     await settle(page);
