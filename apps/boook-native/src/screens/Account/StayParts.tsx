@@ -1,6 +1,8 @@
 import { clock } from '../../words';
 import { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
+import { directionsTo, mapsLink } from '@almash/kit/native-app/directions';
+import { openOutside } from '../../links';
 import { Button, Card, Field, H2, P, Photo, useTheme } from '../../ui';
 import { space } from '../../theme';
 import type { StayCharge, StayFull, StayMore, CheckinVisits } from '../../api-account';
@@ -14,15 +16,14 @@ import { Chips, KV, Section, Stars, Toggle, useAction, useMsg, useNav } from './
 import { CLAIM_WORDS, EVIDENCE_WORDS, ISSUE_KINDS, answerWords, checkChargeAnswer, checkClaimAnswer, checkIssue, checkPhone, checkReview, dayClock, isPhoto, money, plural, tipAmount } from './logic';
 
 type Reload = () => unknown;
-const Said = ({ node }: { node: React.ReactNode }) => <>{node}</>;
 
-export function CheckinDetails({ s }: { s: StayFull }) {
-  const [m, , note] = useMsg();
+export function CheckinDetails({ s, saved }: { s: StayFull; saved: boolean }) {
+  const where = s.checkin?.address;
   const rows: Array<[string, string | null | undefined]> = s.checkin ? [['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', s.checkin.check_in_time && clock(s.checkin.check_in_time)], ['Check-out by', s.checkin.check_out_time && clock(s.checkin.check_out_time)]] : [];
   return (
     <Section title="Check-in details">
-      {s.checkin ? rows.filter(([, v]) => v).map(([k, v]) => <KV key={k} k={k} v={v!} />) : <P quiet>{`The address and how to get in appear here and arrive by email ${new Date(s.checkin_opens_at) <= new Date() ? 'once the steps above are done' : `from ${dayClock(s.checkin_opens_at)}`}`}</P>}
-      <Said node={m ? note : null} />
+      {saved && !s.checkin && new Date(s.checkin_opens_at) <= new Date() ? <P>The address and how to get in are not kept on this phone. They show here with a signal. If your steps are done, they are also in our email to you.</P> : s.checkin ? rows.filter(([, v]) => v).map(([k, v]) => <KV key={k} k={k} v={v!} />) : <P quiet>{`The address and how to get in appear here and arrive by email ${new Date(s.checkin_opens_at) <= new Date() ? 'once the steps above are done' : `from ${dayClock(s.checkin_opens_at)}`}`}</P>}
+      {where ? <Button kind="quiet" title="Directions" onPress={() => openOutside(mapsLink(directionsTo(where), Platform.OS)!)} /> : null}
     </Section>
   );
 }

@@ -13,6 +13,7 @@ import { ROUTES as ADMIN } from './routes/admin.ts';
 import { ROUTES as ATTEST } from './routes/attest.ts';
 import { ROUTES as LISTINGS } from './routes/listings.ts';
 import { ROUTES as GLANCE } from './routes/glance.ts';
+import { ROUTES as VOICE } from './routes/voice.ts';
 
 export const MOBILE_API_VERSION = 1;
 /** The oldest app build this server still serves; an older app shows "Update BOOOK". */
@@ -39,7 +40,7 @@ export const MOBILE_ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/charges/answer', auth: 'guest', perMinute: 10, what: 'Answer a charge after a stay' },
   { method: 'POST', path: '/push', auth: 'guest', perMinute: 20, what: 'Register this phone for alerts' },
   { method: 'POST', path: '/push/remove', auth: 'guest', perMinute: 20, what: 'Stop alerts on this phone' },
-  ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST, ...LISTINGS, ...GLANCE
+  ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST, ...LISTINGS, ...GLANCE, ...VOICE
 ];
 
 const ID = /^[A-Za-z0-9_-]{1,120}$/;   // form names carry an underscore

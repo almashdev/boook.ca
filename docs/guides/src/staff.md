@@ -350,6 +350,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 6. Turn on **Unlock BOOOK with Face ID or fingerprint** under **Account** so nobody else reads your phone.
 7. Add the **BOOOK** widget to your Home Screen: it counts what is in **My day**. It shows counts only, never a name or an amount. It needs your staff sign-in, so open the app when it is empty.
 8. Hold the app icon to open the pages of your role.
+9. Press **Speak instead of typing** under a long box and say it, up to 60 times a day. Check the words before you send. With no signal, staff pages do not open: they hold other people's details.
 
 > Tip: Files (CSV) from **Search and files** come from the website only.
 ## The agent of your role {#agents}

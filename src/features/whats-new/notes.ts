@@ -9,6 +9,13 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'The line under each page title is shorter. The details are in the staff guide.',
       'What\'s new no longer opens over an offer, a payment or a check-in.'
     ] },
+  { release: 'p2026-12-26-app-offline-voice', date: '2026-12-26', summary: 'Speak instead of typing in the app, and stays open with no signal.',
+    items: [
+      'Everyone, in the app from its next update: under each long box, Speak instead of typing turns your words into text. Check them before you send.',
+      'Guests: a stay or a place they opened before opens with no signal, for up to 7 days. The address and how to get in are not kept on the phone: they are in the email, when the guest\'s steps are done.',
+      'Guests: Directions beside the address opens the maps of the phone.',
+      'Property owners: a property they opened before opens with no signal. Money and stays ahead need a signal.'
+    ] },
   { release: 'p2026-12-26-slow-invitations', date: '2026-12-26', summary: 'Invitations to local businesses will start slowly. They are off for now.',
     items: [
       'Sales and Admins: when invitations are switched on, 10 go out a day. An Admin who raises the limit lets them grow by 10 a week.',

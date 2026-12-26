@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { openOutside } from '../../links';
-import { Button, Card, Field, H1, H2, Note, P, Screen, success, useTheme } from '../../ui';
+import { Done, FormVoice, Button, Card, Field, H1, Note, P, Screen, success, useTheme } from '../../ui';
 import { space } from '../../theme';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import { captureSent, captureTyped } from './leads';
 import { flows } from './flowsApi';
 import { LineButtons, Pills, useLoad } from './parts';
 import { CONTACT_ROLES, applyMissing, stillNeededAnd } from './logic';
+
+const SPOKEN = [{ id: 'fullName', label: 'Full name', kind: 'text' }, { id: 'email', label: 'Email', kind: 'email' }, { id: 'phone', label: 'Phone', kind: 'text' }, { id: 'city', label: 'City or town', kind: 'text' },
+  { id: 'userType', label: 'I am a', kind: 'select', options: CONTACT_ROLES.map(([label]) => ({ value: label, label })) }, { id: 'message', label: 'Message', kind: 'long' }];
 
 // /contact: the ways to reach us and the contact form (same fields as the site; what was typed stays if sending fails).
 export function FlowsContact(p: { role?: string; city?: string; message?: string }) {
@@ -37,9 +40,10 @@ export function FlowsContact(p: { role?: string; city?: string; message?: string
       <LineButtons phone={site.data?.phone ?? null} />
       {promise ? <P quiet>{promise}</P> : null}
       {state === 'success' ? (
-        <Card><H2>Message sent!</H2><P quiet>{promise ?? 'We reply by email.'}</P></Card>
+        <Card><Done tap={false}>Message sent!</Done><P quiet>{promise ?? 'We reply by email.'}</P></Card>
       ) : (
         <View style={{ gap: space.m }}>
+          <FormVoice fields={SPOKEN} values={f} onFill={(got) => setF((x) => ({ ...x, ...got }))} />
           <Field label="Full Name" value={f.fullName} onChangeText={set('fullName')} onBlur={left} placeholder="Jane Smith" autoComplete="name" textContentType="name" autoCapitalize="words" error={tried && !f.fullName.trim() ? 'Type your full name.' : undefined} />
           <Field label="Email" value={f.email} onChangeText={set('email')} onBlur={left} placeholder="jane@example.com" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" error={tried && missing.includes('an email address') ? 'Type an email address we can reply to.' : undefined} />
           {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}

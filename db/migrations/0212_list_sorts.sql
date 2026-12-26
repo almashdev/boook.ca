@@ -1,4 +1,4 @@
--- 0211 (platform REQ-112): each person's sort of each staff list. The kit's sql/list-sorts.sql.tmpl as it is.
+-- 0212 (platform REQ-112): each person's sort of each staff list. The kit's sql/list-sorts.sql.tmpl as it is.
 -- The sort each person chose for each list (kit list, REQ-112; reference platform REQ-1336). Apply after platform.sql.tmpl.
 -- No placeholders. p_person is the id of the signed-in person, which the server reads from the session, never from the browser.
 create table app.list_sort (
@@ -28,4 +28,4 @@ end $$;
 
 revoke all on function app.list_sorts(text), app.list_sort_save(text, text, text) from public, anon, authenticated;
 grant execute on function app.list_sorts(text), app.list_sort_save(text, text, text) to service_role;
-update app.schema_marker set version = 211, applied_at = now();
+update app.schema_marker set version = 212, applied_at = now();
