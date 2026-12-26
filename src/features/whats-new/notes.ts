@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-requests', date: '2026-12-26', summary: 'Guests ask for a business\'s dates on this site only, and the business never gets who asked.',
+    items: [
+      'No page, email or app screen gives a guest a business\'s website or phone, or a business a guest\'s name, email or phone, also after a yes.',
+      'Sales: when a business says yes, a To do asks you to send the guest the price and how to pay.',
+      'Sales: a long look by someone we can reach is a new lead.'
+    ] },
   { release: 'p2026-12-26-find-choice', date: '2026-12-26', summary: 'Type to find a choice in every long drop-down list.',
     items: [
       'Open a list with more than a few choices and type part of the name. It works on the website and in the app, on a phone and on a computer.'

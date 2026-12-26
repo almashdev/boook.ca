@@ -1,4 +1,4 @@
--- 0227 An agent always answers, and never promises money (REQ-050). The kit's sql/agents-always-answer.sql.tmpl, filled.
+-- 0229 An agent always answers, and never promises money (REQ-050). The kit's sql/agents-always-answer.sql.tmpl, filled.
 -- Here: app._agent_person_wrote reads this site's own messages; the answer to a problem in a stay also says that we work on it.
 -- Test: db/tests/*agents_always*.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -369,4 +369,4 @@ select pg_temp.patch_fn('app.d_issue_update(jsonb)'::regprocedure, 'v_first := i
 -- a message that came in while the agent worked still counts when it ends
 select pg_temp.patch_fn('app._agent_work(text)'::regprocedure, $o$else interval '10 minutes' end and w.since$o$, $n$else app._agent_settle('10 minutes') end and w.since$n$);
 
-update app.schema_marker set version = 227, applied_at = now();
+update app.schema_marker set version = 229, applied_at = now();

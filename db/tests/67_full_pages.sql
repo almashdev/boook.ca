@@ -35,7 +35,7 @@ select test.ok('it shows the owner''s price with its day, the rules and a calend
 select test.ok('of a business from the map we do not know the free days', app.supply_page('map-boats') @> '{"claimed":false,"claimed_at":null,"items":[{"calendar":false,"from_site":true,"taken":[]}]}');
 select test.ok('no name, email or phone of the owner', app.supply_page('page-cabins')::text !~ 'Page Owner|owner@pages');
 -- a request keeps to what the page says
-create function pg_temp.ask(p_from integer, p_to integer, p_guests integer) returns uuid language sql as $$ select (app.supply_request_new(jsonb_build_object('item_id', (select id from it), 'from', current_date + p_from, 'to', current_date + p_to, 'guests', p_guests, 'name', 'Vera Visitor', 'email', 'vera@pages.example.test'), 'pages') ->> 'ask_id')::uuid $$;
+create function pg_temp.ask(p_from integer, p_to integer, p_guests integer) returns uuid language sql as $$ select (app.supply_request_new(jsonb_build_object('item_id', (select id from it), 'from', current_date + p_from, 'to', current_date + p_to, 'guests', p_guests, 'phone', '+15555550177', 'name', 'Vera Visitor', 'email', 'vera@pages.example.test'), 'pages') ->> 'ask_id')::uuid $$;
 select test.throws('one night is too short', $$select pg_temp.ask(30, 31, 2)$$, 'shortest stay here is 2 nights');
 update app.supply_item set details = details || jsonb_build_object('season', jsonb_build_object('from', extract(month from current_date + 120), 'to', extract(month from current_date + 120))) where id = (select id from it);
 select test.throws('a month they are closed', $$select pg_temp.ask(30, 33, 2)$$, 'closed on some of these days');

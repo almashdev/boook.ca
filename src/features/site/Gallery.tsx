@@ -37,7 +37,7 @@ export function Gallery({ images, alt, from }: { images: string[]; alt: string; 
         </div>{arrows}{count}
       </div>
       {many && <ul aria-label="Choose a photo" className="flex gap-2 overflow-x-auto mt-2 pb-1">{all.map((src, i) => <li key={src + i} className="shrink-0"><button type="button" onClick={() => to(i)} aria-label={`Photo ${i + 1}`} aria-current={i === at ? 'true' : undefined} className={`relative block w-20 h-15 border-2 ${i === at ? 'border-[#C9A84C]' : 'border-transparent'}`}><Photo src={src} plain={!!from} alt="" sizes="80px" /></button></li>)}</ul>}
-      {from && <p className="mt-2 text-sm text-gray-600">Photos: <a href={from.url} rel="nofollow noopener" className="underline">{from.name}</a></p>}
+      {from && <p className="mt-2 text-sm text-gray-600">Photos: {from.name}</p>}
       <dialog ref={dlg} aria-label={`Photos of ${alt}`} onClose={() => { setBig(false); go(strip.current, at, false); }} className="bk-menu bg-[#0A0A0A] text-white">
         <div className="flex justify-end p-2"><button type="button" onClick={() => dlg.current?.close()} aria-label="Close the photos" className="w-11 h-11 inline-flex items-center justify-center"><X className="w-6 h-6" aria-hidden="true" /></button></div>
         <div className="relative flex-1 min-h-0">{big && <div ref={full} onScroll={onScroll} className="bk-strip h-full">{all.map((src, i) => <div key={src + i} className="relative shrink-0 w-full h-full"><Photo src={src} alt={`${alt}, photo ${i + 1}`} plain={!!from} sizes="100vw" className="object-contain" /></div>)}</div>}{arrows}{count}</div>

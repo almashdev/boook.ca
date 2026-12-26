@@ -1,4 +1,4 @@
--- 0227: an agent always answers and never promises money (REQ-050). The kit's own test covers the rules; here: the fixed text really
+-- 0229: an agent always answers and never promises money (REQ-050). The kit's own test covers the rules; here: the fixed text really
 -- goes out through this site's own tools, for each kind of wait and with nothing opened, and a person's answer closes the To do.
 select test.suite('agents always answer');
 select app._agent_setup_make((select jsonb_object_agg(role, md5(role) || md5(role)) from app.agent_role));

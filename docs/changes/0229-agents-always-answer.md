@@ -1,4 +1,4 @@
-# An agent always answers, and never promises money (0227, REQ-050, 2026-12-26)
+# An agent always answers, and never promises money (0229, REQ-050, 2026-12-26)
 
 An agent could end a conversation without an answer, or hand it to a person while the customer heard nothing. A refund, a credit or free days in other words ("we take care of the fee") were not stopped.
 

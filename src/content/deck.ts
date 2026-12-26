@@ -28,7 +28,7 @@ export const deck: Deck = {
     { kind: 'points', title: 'How it makes money', points: [
       'Guests pay per stay: nightly or monthly price, cleaning fee and the taxes set per city.',
       'Property owners: a management fee taken from each stay\'s nightly revenue after discounts, with monthly statements and payouts.',
-      'Local businesses: posting a listing and asking for dates are free, and the visitor pays the business directly.',
+      'Local businesses: posting a listing and asking for dates are free, and our team arranges each booking.',
       'Fees and margins: to confirm.'
     ] },
     { kind: 'figures', title: 'Quality rules in the product', figures: [

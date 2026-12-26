@@ -6,6 +6,7 @@ import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { sendForm, toView } from "@/features/site/SiteContext"
 import { dayRange } from "@/lib/dates"
 import { ChosenDays, ItemCalendar, useAsk } from "./ask"
+import { NEEDS } from "./words"
 
 // The three public forms of local listings (REQ-119): ask for dates, take my photos or my page off (the claim itself is features/claim), and open a listing account.
 // Each goes through the one bot-checked endpoint; what was typed stays when it cannot send.
@@ -17,24 +18,25 @@ type State = "idle" | "sending" | "sent"
 
 export function DatesForm({ direct }: { direct: boolean }) {
   const { items, one, from, to, today, clash, pick, setDates } = useAsk(), stay = one.stay
-  const [f, setF] = useState({ guests: "2", name: "", email: "", phone: "", message: "" })
+  const [f, setF] = useState({ guests: "2", name: "", email: "", phone: "", message: "" }), [more, setMore] = useState<Record<string, string>>({})
+  const needs = NEEDS[one.kind]
   const [state, setState] = useState<State>("idle"), [problem, setProblem] = useState(""), [done, setDone] = useState<{ number: string; business: string; sent: boolean }>({ number: "", business: "", sent: false })
   const box = useRef<HTMLDivElement>(null), [away, setAway] = useState(false)   // the bar at the foot steps aside while the form is on screen
   useEffect(() => { const el = box.current; if (!el || !("IntersectionObserver" in window)) return
     const io = new IntersectionObserver(([e]) => setAway(!!e?.isIntersecting), { rootMargin: "0px 0px -20% 0px" }); io.observe(el); return () => io.disconnect() }, [state])
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
-  const missing = [!from && (stay ? "a check-in day" : "a day"), stay && !(to > from) && "a check-out day after it", clash && "days that are free", !f.name.trim() && "your name", !okMail(f.email) && "an email address"].filter(Boolean) as string[]
+  const missing = [!from && (stay ? "a check-in day" : "a day"), stay && !(to > from) && "a check-out day after it", clash && "days that are free", !f.name.trim() && "your name", !okMail(f.email) && "an email address", f.phone.replace(/\D/g, "").length < 10 && "a phone number", ...needs.filter((n) => n.required && !more[n.key]?.trim()).map((n) => n.label.toLowerCase())].filter(Boolean) as string[]
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (missing.length) return
     setState("sending"); setProblem("")
-    const r = await sendForm({ form: "supply_request", listing: one.id, check_in: from, check_out: to || from, guests: Number(f.guests) || undefined, name: f.name, email: f.email, phone: f.phone || undefined, message: f.message || undefined })
+    const r = await sendForm({ form: "supply_request", listing: one.id, check_in: from, check_out: to || from, guests: Number(f.guests) || undefined, name: f.name, email: f.email, phone: f.phone, message: f.message || undefined, detail: Object.fromEntries(needs.map((n) => [n.key, more[n.key] ?? ""]).filter(([, v]) => v)) })
     if (r.ok) { captureSent("supply_request"); setDone({ number: String(r.data.number ?? ""), business: String(r.data.business ?? "the business"), sent: r.data.sent === true }); setState("sent") } else { setProblem(r.error); setState("idle") }
   }
   if (state === "sent") return (
     <div ref={toView} role="status" className="scroll-mt-24 p-6 bg-[#F5F3F0] border border-gray-200">
       <p className="text-lg font-semibold text-[#0A0A0A] mb-1">{done.sent ? `Your request ${done.number} is on its way.` : `We have your request ${done.number}.`}</p>
-      <p className="text-gray-700">{done.sent ? "We emailed you a copy. If they cannot do it, or do not answer, we ask a similar one nearby." : `A person on our team contacts ${done.business} for you and writes to you with the answer. If you are in a hurry, contact them yourself too: the details are in the email we sent you.`} Nothing is booked or charged yet.</p>
+      <p className="text-gray-700">{done.sent ? "We emailed you a copy. If they cannot do it, or do not answer, we ask a similar one nearby." : `A person on our team contacts ${done.business} for you and writes to you with the answer.`} Nothing is booked or charged yet.</p>
     </div>)
   const typed = (
     <div className="grid grid-cols-2 gap-3">
@@ -56,7 +58,10 @@ export function DatesForm({ direct }: { direct: boolean }) {
         <label className={label}>People<input className={input} type="number" min={1} max={500} inputMode="numeric" value={f.guests} onChange={set("guests")} /></label>
         <label className={label}>Your name<input name="name" className={input} required autoComplete="name" value={f.name} onChange={set("name")} /></label>
         <label className={label}>Email<input id="sr-email" name="email" className={input} type="email" required autoComplete="email" value={f.email} onChange={set("email")} /></label>
-        <label className={label}>Phone (optional)<input name="phone" className={input} type="tel" autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
+        <label className={label}>Phone<input name="phone" className={input} type="tel" required autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
+        {needs.map((n) => <label key={`${one.kind}-${n.key}`} className={label}>{n.label}{n.type === "choice"
+          ? <select className={input} value={more[n.key] ?? ""} onChange={(e) => setMore({ ...more, [n.key]: e.target.value })}><option value="">Pick one</option>{n.choices!.map((c) => <option key={c}>{c}</option>)}</select>
+          : <input className={input} type={n.type} required={n.required} min={n.type === "number" ? 1 : undefined} inputMode={n.type === "number" ? "numeric" : undefined} maxLength={120} value={more[n.key] ?? ""} onChange={(e) => setMore({ ...more, [n.key]: e.target.value })} />}</label>)}
       </div>
       <AppleRelayNote inputId="sr-email" className="text-xs text-gray-600" />
       <label className={label}>Anything they should know (optional)<textarea className={input} rows={3} maxLength={2000} value={f.message} onChange={set("message")} /></label>
@@ -65,7 +70,7 @@ export function DatesForm({ direct }: { direct: boolean }) {
         <button type="submit" disabled={state === "sending" || missing.length > 0} title={missing.length > 0 ? "Fill in what is listed as missing first." : undefined} className={dark}>{state === "sending" ? "Sending" : direct ? "Ask for these dates" : "Ask our team"}</button>
         {missing.length > 0 && <p className="text-sm text-gray-600">Still needed: {missing.join(", ")}.</p>}
       </div>
-      <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">{direct ? "Free to ask. They see your name, email and phone only after they say yes, and you pay them directly." : "Free to ask. Our team shares your name, email and phone with them only when they can do your dates, and you pay them directly."}</p>
+      <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">Free to ask. They see what you need, never your name, email or phone. After a yes, our team sends you the price and how to pay.</p>
     </form></div>
   )
 }
