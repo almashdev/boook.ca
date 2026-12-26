@@ -23,18 +23,19 @@ test('photos of a business\'s own website are shown only with its name', () => {
   const shown = JSON.stringify(businessDoc({ ...page, items: [{ ...page.items[0]!, photos: ['https://dock.example.test/a.jpg'], photo_from: { name: 'Dock Boats', url: 'https://dock.example.test/' } }] } as never, [], 'https://boook.example.test'));
   assert.ok(shown.includes('"urls":["https://dock.example.test/a.jpg"]') && shown.includes('"credit":"Photos: Dock Boats"'));
 });
-test('a business page has its own photos, the calendar in its form, who it is, the steps and the bar', () => {
+test('a business page has its own photos, the calendar in its form, a plain request and the bar', () => {
   const d = all[0]!, s = JSON.stringify(d);
   assert.match(s, /"urls":\["https:\/\/boook\.example\.test\/api\/supply-photo\/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f","https:\/\/dock\.example\.test\/x\.jpg"\]/);
   assert.match(s, /"kind":"range"[^}]*"to":"check_out","days":true,"by":"listing","taken":\{"":\[\["2027-01-02","2027-01-03"\]/);
-  for (const w of ['Who you rent from', 'How booking works', 'House rules: Life jackets on.', 'We do not know which days are free', 'They do not manage it yet']) assert.ok(s.includes(w), w);
+  for (const w of ['Request these dates', 'House rules: Life jackets on.', 'Crossed out days are taken.']) assert.ok(s.includes(w), w);
+  assert.doesNotMatch(s, /Who you rent from|How booking works|Our team|does not take requests|contacts them/);
   assert.deepEqual([d.ask?.title, d.ask?.form], ['From $99 an hour', 'form:supply_request']);
 });
 test('of several, each has its own photos, price and calendar, and the form follows the one chosen', () => {
   const two = { ...page, claimed: true, direct: true, items: [{ ...page.items[0], calendar: true }, { ...page.items[0], id: 'i2', title: 'Canoe', price_cents: null, price_unit: null, photos: [], taken: [], calendar: false }] };
   const s = JSON.stringify(businessDoc(two as never, [], ''));
   assert.equal(s.match(/"t":"gallery"/g)?.length, 2); assert.equal(s.match(/"t":"month"/g)?.length, 2);
-  assert.match(s, /Ask for the price/); assert.match(s, /"i2":\[\]/); assert.match(s, /do not mark their free days/);
+  assert.match(s, /Price on request/); assert.match(s, /"i2":\[\]/); assert.match(s, /Crossed out days are taken/);
 });
 test('the edit screen has the details of a listing with a page, says what is missing, and a car has neither', () => {
   const edit = (i: object) => JSON.stringify(editDoc({ ...item, complete: { pct: 57, missing: ['photos', 'rules', 'about'] }, details: { season: { from: 5, to: 10 }, min_hours: 3 }, ...i }));

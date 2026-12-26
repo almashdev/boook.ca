@@ -23,8 +23,8 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
   useLook(`/book/${slug}`);
   return (
     <Loaded s={s} lines={8}>{(l) => (
-      <Screen ask={{ title: `${dollars(l.price_cents)} / ${unitLabel(l.price_unit)}`, sub: 'Pick your dates', label: l.is_sample ? 'Ask about it' : 'Ask for dates' }}>
-        {l.is_sample ? <Callout title="Sample listing." text="This shows the kind of listing we arrange, with a stock photo. Ask about it and we match you with a real one like it." /> : null}
+      <Screen ask={{ title: `${dollars(l.price_cents)} / ${unitLabel(l.price_unit)}`, sub: 'Pick your dates', label: 'Request' }}>
+        {l.is_sample ? <Callout title="Sample listing." text="This shows the kind of listing we arrange, with a stock photo. Request it and we match you with a real one like it." /> : null}
         {l.images.length > 0 ? (
           <PhotoGallery urls={l.images} alt={(i) => (i ? `${l.title}, photo ${i + 1}` : l.is_sample ? `${l.title}, sample photo` : l.title)} about={`/book/${l.slug}`} />) : null}
         <H1>{l.title}</H1>
@@ -60,8 +60,8 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
         {l.place_links.length > 0 ? <Section title="More like this">{l.place_links.map((p) => <Button key={p.path} kind="quiet" title={p.title} onPress={() => go(p.path)} />)}</Section> : null}
         <Section title="Who you rent from"><Card>{l.host.map(([k, v]) => <Fact key={k} k={k} v={v} />)}</Card></Section>
         <Section title="How booking works"><StepList items={l.steps} /><Button kind="quiet" title="See every step" onPress={() => go('/how-it-works')} /></Section>
-        <AskSpot><H2>{l.is_sample ? 'Ask about it' : 'Ask for your dates'}</H2>
-        <RequestForm listing={l} replyPromise={l.reply_promise} contactEmail={l.contact_email} /></AskSpot>
+        <AskSpot><H2>Request your dates</H2>
+        <RequestForm listing={l} contactEmail={l.contact_email} /></AskSpot>
         <LineButtons phone={l.phone} />
         {l.add_ons ? (
           <Card>

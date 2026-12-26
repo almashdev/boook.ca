@@ -20,13 +20,13 @@ interface Quote { nudge?: { text: string; button: string; addNights: number } | 
 // email, phone, message. It shows the live price, offers the next free dates when the nights are taken, lists what is
 // missing beside the send button and keeps what was typed. On a phone the price and the way here stay at the foot of the page.
 export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }: { listing: RequestListing; dateFrom?: string; dateTo?: string; guests?: number }) {
-  const { replyPromise, contactEmail } = useSite()
+  const { contactEmail } = useSite()
   const [f, setF, forget] = useKept(`stay-${listing.slug}`, { name: "", email: "", phone: "", message: "", check_in: dateFrom, check_out: dateTo, guests, consent: false, heard: "" })
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle")
   // r50 (3900): on a property with instant book the guest chooses Book instantly or Request to book
   const [how, setHow] = useState<"instant" | "request">("instant")
   const [error, setError] = useState("")
-  const [sent, setSent] = useState<{ number?: string | null; token?: string | null; offer?: string | null; byEmail?: boolean }>({})
+  const [sent, setSent] = useState<{ number?: string | null; token?: string | null; offer?: string | null }>({})
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoteNote, setQuoteNote] = useState("")
   const today = torontoToday()
@@ -67,7 +67,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     if (missing.length) { setError(`Still needed: ${missing.join(", ")}.`); return }
     setStatus("loading"); setError("")
     const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent, ...(priced?.instant_book ? { how } : {}), detail: f.heard ? { heard: f.heard } : {} })
-    if (r.ok) { captureSent("stay_request"); forget(); setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null, byEmail: r.data.by_email === true }); setStatus("success") }
+    if (r.ok) { captureSent("stay_request"); forget(); setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null }); setStatus("success") }
     else { setError(r.error); setStatus("idle") }
   }
 
@@ -79,7 +79,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     <div ref={toView} className="p-8 text-center" role="status">
       <div className="text-5xl mb-4 text-[#C9A84C]" aria-hidden="true">✓</div>
       <p className="text-xl font-bold text-[#0A0A0A] mb-2">{sent.number ? `Request ${sent.number} sent.` : "Message sent."}</p>
-      <p className="text-gray-600 mb-6">{listing.is_sample ? "This is a sample listing, so we will match you with a real one like it." : "We are checking the calendar. Nothing is charged at this step."} {replyPromise ? `${replyPromise}.` : ""} {sent.byEmail ? "Open the link in the email we just sent you to follow it." : "A copy is on its way to your email."}</p>
+      <p className="text-gray-600 mb-6">We will email you shortly.</p>
       <div className="flex flex-wrap gap-3 justify-center">
         {sent.offer && <Link href={`/offer/${sent.offer}`} className="px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">These dates are free: sign and pay now</Link>}
         {sent.token && <Link href={`/my-request/${sent.token}`} className="px-6 py-3 bg-[#0A0A0A] text-white font-medium">See my request</Link>}
@@ -92,7 +92,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     <div ref={box} id="request" className="scroll-mt-20">
     <div className="bk-bar web-only" data-away={away || undefined} data-testid="sticky-bar">
       <p className="text-sm min-w-0"><strong className="block text-base">{priced ? `${dollars(priced.total_cents)} in total` : `${dollars(listing.price_cents)} / ${unitLabel(listing.price_unit)}`}</strong><span className="text-gray-600">{chosen ? dayRange(f.check_in, f.check_out) : "Pick your dates"}</span></p>
-      <a href="#request" className="shrink-0 inline-flex items-center min-h-11 px-5 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">{listing.is_sample ? "Ask about it" : chosen ? "Request these dates" : "Ask for dates"}</a>
+      <a href="#request" className="shrink-0 inline-flex items-center min-h-11 px-5 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">{chosen ? "Request these dates" : "Request"}</a>
     </div>
     <form onSubmit={submit} method="post" className="p-4 sm:p-6 flex flex-col gap-4" noValidate>
       <CaptureForm form="stay_request" />
@@ -158,7 +158,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
       {error && <p role="alert" className="text-sm text-red-600">{error} <span className="text-gray-600">You can also write to {contactEmail}.</span></p>}
       {!error && missing.length > 0 && <p className="text-xs text-gray-600">Still needed: {missing.join(", ")}.</p>}
       <button type="submit" disabled={status === "loading"} title={status === "loading" ? 'One moment: this is still working.' : undefined} className="py-3 bg-[#0A0A0A] text-white font-medium disabled:opacity-50">
-        {status === "loading" ? "Sending..." : listing.is_sample ? "Ask about one like this" : priced?.instant_book ? (how === "instant" ? "Book instantly" : "Request to book") : "Send stay request"}
+        {status === "loading" ? "Sending..." : listing.is_sample ? "Request one like this" : priced?.instant_book ? (how === "instant" ? "Book instantly" : "Request to book") : "Send stay request"}
       </button>
       <p className="text-xs text-gray-600">By sending you agree to our <Link href="/terms" className="underline">Terms of Service</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.</p>
     </form></div>

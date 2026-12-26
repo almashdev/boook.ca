@@ -35,15 +35,13 @@ const carWord = (partner: string | null | undefined): string => ({ in_review: 'O
 export const statusWord = (s: string, kind: string, partner?: string | null): string => (kind === 'car' && s === 'live' ? carWord(partner) : ({ live: 'On the site', review: 'We are checking it', hidden: 'Hidden', declined: 'Needs a change: save it and we look again', blocked: 'Taken off by our team: write to us' } as Record<string, string>)[s] ?? s);
 /** The credit the open map data asks for, shown wherever its facts are. */
 export const CREDIT = 'Business facts from Overture Maps Foundation (overturemaps.org), Quebec\'s tourism registry (SIT Québec, donneesquebec.ca, CC BY 4.0, shortened by us) and each business\'s own website.';
-/** Where the facts on a page come from: the public registry, their own website, or both. */
-export const factsFrom = (b: { registry: boolean; checked_at: string | null }): string => (!b.registry ? 'their own website' : b.checked_at ? 'Quebec\'s public tourism registry and their own website' : 'Quebec\'s public tourism registry');
 
 /** A page title of 20 to 60 characters, never cut inside a word. */
 export function titleOf(...tries: string[]): string {
   const fit = tries.find((t) => t.length >= 20 && t.length <= 60);
   if (fit) return fit;
   const t = tries.at(-1)!;
-  return t.length > 60 ? t.slice(0, 60).replace(/[\s,]+\S*$/, '') : `${t} on BOOOK: Ask for Dates`.slice(0, 60);
+  return t.length > 60 ? t.slice(0, 60).replace(/[\s,]+\S*$/, '') : `${t} on BOOOK: Request Dates`.slice(0, 60);
 }
 /** At most 160 characters, ended after a whole sentence when one fits, else after a whole word. */
 export function descriptionOf(t: string): string {
