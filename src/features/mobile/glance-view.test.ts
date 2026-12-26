@@ -15,7 +15,7 @@ const rows = (f: GlanceFacts, now = NOW) => view(f, now).board?.rows.map((r) => 
 test('guest, the check-in day: the card says from when, and is gone once checked in', () => {
   const v = view(guest([stay()]));
   assert.deepEqual(v.live, [{ kind: 'check_in', id: ID, icon: 'key', title: 'Check-in today', step: 'Check-in from 4:00 p.m.', short: 'Check-in', startsAt: null, endsAt: '2026-06-10T20:00:00Z', staleAt: null, path: '/account/stays/BK-10001' }]);
-  assert.deepEqual([v.board?.lead.value, v.board?.lead.label], ['Today', 'Check-in from 4:00 p.m.']);
+  assert.deepEqual([v.board?.lead.value, v.board?.lead.label], ['Today', 'Check-in 4 p.m.']);
   assert.equal(view(guest([stay()]), Date.parse('2026-06-10T12:59:00Z')).live.length, 0);             // not before its hour
   assert.equal(view(guest([stay()]), Date.parse('2026-06-10T21:00:00Z')).live[0]?.endsAt, null);       // late: no clock, still open
   assert.equal(view(guest([stay({ status: 'checked_in' })])).live.length, 0);
@@ -26,13 +26,16 @@ test('guest, the check-out day: the clock counts to the time, also when nobody p
   for (const status of ['checked_in', 'confirmed']) {
     const v = view(guest([stay({ status })]), now);
     assert.deepEqual(v.live.map((l) => [l.kind, l.step, l.endsAt]), [['check_out', 'Check-out by 11:00 a.m.', '2026-06-12T15:00:00Z']]);
-    assert.deepEqual([v.board?.lead.value, v.board?.lead.label], ['Today', 'Check-out by 11:00 a.m.']);
+    assert.deepEqual([v.board?.lead.value, v.board?.lead.label], ['Today', 'Check-out 11 a.m.']);
   }
   assert.equal(view(guest([stay({ status: 'checked_in' })]), Date.parse('2026-06-11T13:00:00Z')).live.length, 0);
 });
+test('guest: the short time keeps its minutes when it has some', () => {
+  assert.equal(view(guest([stay({ in_at: '2026-06-10T20:30:00Z' })])).board?.lead.label, 'Check-in 4:30 p.m.');
+});
 test('guest: what needs them comes first; only an offer; nothing', () => {
   const offer = stay({ number: 'BK-10002', status: 'offered', in_at: '2026-07-01T20:00:00Z', answer_by: '2026-06-10T22:00:00Z' });
-  assert.deepEqual(rows(guest([stay({ pay: true, photo_id: true }), offer])), [['Stay BK-10001', 'Payment open', ''], ['Offer BK-10002', 'Answer by 6:00 p.m.', ''], ['Stay BK-10001', 'Check-in from 4:00 p.m.', 'Today']]);
+  assert.deepEqual(rows(guest([stay({ pay: true, photo_id: true }), offer])), [['Stay BK-10001', 'Payment open', ''], ['Offer BK-10002', 'Answer by 6:00 p.m.', ''], ['Stay BK-10001', 'Check-in 4 p.m.', 'Today']]);
   assert.deepEqual(rows(guest([stay({ photo_id: true })]))?.[0], ['Stay BK-10001', 'Photo ID needed', '']);
   assert.equal(view(guest([offer])).board?.lead.value, 'Offer ready');
   assert.deepEqual(rows(guest([stay({ status: 'needs_info' })])), [['Stay BK-10001', 'We have a question', '']]);
