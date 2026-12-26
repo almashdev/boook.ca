@@ -2,9 +2,10 @@
 // BOOOK's own theme with no other brand's name and no owner's name (kit seo privateName, REQ-181); escaping holds;
 // no long dashes; no personal data in staff mail.
 import { readFileSync } from 'node:fs';
+import { joinDue } from '@almash/kit/email';
 import { privateName } from '@almash/kit/src/seo/private-names.ts';
 import { SIGN_MAIL_SAMPLE, SIGN_MAILS } from '@almash/kit/sign-docs';
-import { NOTICE_CODES, render, TEMPLATES, type Code } from './src/templates.ts';
+import { GO_ALONE, NOTICE_CODES, render, TEMPLATES, type Code } from './src/templates.ts';
 import { THEME } from './src/theme.ts';
 
 const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as Array<{ code: string; category: string }>;
@@ -55,5 +56,9 @@ for (const code of codes) {
   if (!m.subject.trim() || m.subject.length > 90) problems.push(`${code}: subject missing or too long`);
   if (row.category === 'staff' && /@example\.test|\+1555/.test(m.html)) problems.push(`${code}: staff mail carries contact details`);
 }
+// emails that are due together arrive as one, in BOOOK's look; sign-in, money, papers and how to get in never do (REQ-136)
+const due = (code: Code) => ({ to: 'gina@example.test', attempts: 0, ...render(code, SAMPLE[code] as never, ctx) });
+const joined = joinDue((['stay_request_received', 'stay_request_confirmed', 'account_sign_in', 'payment_receipt', ...GO_ALONE] as Code[]).map(due));
+if (joined[0]!.of.length !== 2 || joined.length !== 4 - 1 + GO_ALONE.length || joined[0]!.row.html.split('</h1>').length !== 3 || joined[0]!.row.html.split(THEME.legal).length !== 2) problems.push('two emails that are due together are not one email');
 if (problems.length) { console.log(problems.join('\n')); console.log(`EMAIL CHECK FAILED: ${problems.length}`); process.exit(1); }
 console.log(`emails ok: ${codes.length} templates in the BOOOK theme`);

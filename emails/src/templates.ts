@@ -1,5 +1,6 @@
 import { clock12, day } from '../../src/lib/dates.ts';
 import { dayClock as when } from '../../src/lib/clock.ts';
+import { markTogether } from '@almash/kit/email';
 import { signMailWords, type SignMailCode } from '@almash/kit/sign-docs';
 import { layout, plain, type Block, type Ctx } from './theme.ts';
 
@@ -331,8 +332,12 @@ export const NOTICE_CODES = ['supply_listing_decided', 'owner_agreement_ready', 
   'stay_checked_in', 'stay_checked_out', 'stay_ask_answer', 'stay_issue_received', 'stay_issue_update', 'damage_claim', 'damage_claim_settled', 'review_request', 'review_replied', 'chat_reply',
   'owner_issue_reported', 'owner_maintenance', 'owner_review', 'rewards_earned', 'rewards_tier_up', 'rewards_code', 'rewards_expiring',
   'stay_charge_proposed', 'stay_charge_decided', 'tip_invite', 'tip_receipt', 'birthday_credit', 'text_failed', 'push_stopped'] as const satisfies readonly Code[];
+/** Emails that go on their own beside the kinds the kit already keeps apart (sign-in, money, papers, late, safety,
+ *  summaries, marketing): how to get in, and an alert with its own stop link. */
+export const GO_ALONE: readonly Code[] = ['check_in_details', 'dates_open'];
+/** Emails to one person that are due in the same minute go as one (kit email/combine). */
 export function render<K extends Code>(code: K, data: Parameters<(typeof TEMPLATES)[K]>[0], c: Ctx): Mail {
   const b = (TEMPLATES[code] as Builder<unknown>)(data, c);
   const one = (s: string) => s.replace(/\b([ap]\.m\.)\./g, '$1'); // "4:00 p.m.", then the sentence's own full stop
-  return { subject: one(b.subject), category: b.category, html: one(layout(b.block, c)), text: one(plain(b.block, c)) };
+  return { subject: one(b.subject), category: b.category, html: markTogether(one(layout(b.block, c)), code, b.category, GO_ALONE), text: one(plain(b.block, c)) };
 }
