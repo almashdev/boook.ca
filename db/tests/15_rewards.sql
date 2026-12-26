@@ -155,12 +155,24 @@ update app.booking set status = 'accepted', signed_at = now(), total_cents = 400
 select test.ok('without our mailing address the job gets no go', app.greeting_ready() ->> 'address' is null);
 select test.ok('greetings are off as they ship', not (select enabled from app.greeting_settings));
 update app.greeting_settings set enabled = true;
+-- a text STOP also stops marketing email (0216, REQ-132): until the hub sent the list, no greeting
+select test.eq('greetings wait for the STOP list', app.greeting_open('2030-07-01 15:00-04'), 'waiting for the STOP list');
+insert into app.customer (kind, name, email, phone) values ('guest', 'Stella Guest', 'stella.guest@example.test', '+14165550151');
+insert into app.lead (name, email, phone, source, form) values ('Lee Lead', 'lee.guest@example.test', '+1 416 555 0152 ext 4', 'test', 'contact');
+insert into app.contact_consent (email, brand_id, channel, status, basis) select e || '@example.test', 'boook', 'email', 'granted', 'express' from unnest(array['stella.guest', 'lee.guest']) e;
+select app.text_stops_set('["+14165550151", "+14165550152"]');
+select test.ok('a customer and a lead who texted STOP get no marketing email', not app.email_may_send('Stella.Guest@example.test ', 'marketing') and not app.email_may_send('lee.guest@example.test', 'marketing'));
+select test.ok('email about a booking still goes', app.email_may_send('stella.guest@example.test', 'transactional'));
 select app.greeting_open('2030-07-01 15:00-04');
 select test.eq('greeted: who agreed, and not who left, owes money or has an open problem', (select string_agg(email, ',') from app.greeting_send where email like '%.guest@example.test'), 'holly.guest@example.test');
 select test.ok('the greeting carries its code and points', (select r -> 'offer' ->> 'code' = 'CANADADAYGIFT30' and (r ->> 'points')::integer = 100 from jsonb_array_elements(app.greeting_next(200, '2030-07-01 15:01-04')) r where r ->> 'email' = 'holly.guest@example.test'));
 insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url, created_at) select 'late.mail@example.test', x, 'x', 'x', 'marketing', x, 'https://boook.ca/u', now() - interval '1 day' from unnest(array['holiday_greeting', 'finish_request']) x;
 insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url) values ('late.mail@example.test', 'today', 'x', 'x', 'marketing', 'holiday_greeting', 'https://boook.ca/u');
 select app.greeting_late();
+insert into app.notification_outbox (template, to_address, category, subject, html, body_text) values ('birthday_credit', 'stella.guest@example.test', 'transactional', 'STOP birthday', 'x', 'x');
+select test.eq('the birthday credit email is held too', (select status from app.notification_outbox where subject = 'STOP birthday'), 'suppressed');
+select app.text_stops_set('[]');
+select test.ok('START ends it', app.email_may_send('stella.guest@example.test', 'marketing'));
 select test.eq('a greeting never leaves after its day, and no other email is touched', (select string_agg(subject || ' ' || status, ', ' order by subject) from app.notification_outbox where to_address = 'late.mail@example.test'), 'finish_request queued, holiday_greeting suppressed, today queued');
 select test.throws('only an Admin changes the greetings', $$select pg_temp.door('Rae', 'admin_do', 'greeting_save', '{"points": 1000}')$$, 'administrators');
 select test.throws('a limit is said in plain words', $$select pg_temp.door('Ari', 'admin_do', 'greeting_save', '{"discount_bps": 9000}')$$, 'outside its limits');

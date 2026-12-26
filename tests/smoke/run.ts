@@ -258,6 +258,10 @@ async function main() {
   const pushed = await signedRaw('POST', '/internal/v1/settings/line', { phone_e164: '+14165550142' });
   check('the hub sets the shared line with a signed call', pushed.status === 200 && sql(`select value #>> '{}' from app.setting where key = 'phone_e164'`) === '+14165550142', `got ${pushed.status}`);
   check('an unsigned call cannot set the line', (await fetch(`${BASE}/internal/v1/settings/line`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: '{"phone_e164":"+14165550199"}' })).status === 401);
+  // a text STOP also stops marketing email (REQ-132): the hub posts the whole list
+  const stops = await signedRaw('POST', '/internal/v1/comms/stops', { numbers: ['+14165550163'] });
+  check('the hub sets the STOP list with a signed call', stops.status === 200 && sql(`select count(*) from app.text_stop where phone_key = '4165550163'`) === '1' && sql(`select app.text_stops_known()`) === 't', `got ${stops.status}`);
+  check('a list that is not clean changes nothing', (await signedRaw('POST', '/internal/v1/comms/stops', { numbers: ['416-555-0164'] })).status === 400 && sql(`select count(*) from app.text_stop`) === '1');
   await new Promise((r) => setTimeout(r, 31_000));   // the settings copy is kept 30 seconds
   const contactNow = await (await get('/contact')).text();
   check('the buttons appear with the shared line once the hub provides it', contactNow.includes('href="tel:+14165550142"') && contactNow.includes('href="sms:+14165550142"') && contactNow.includes('https://wa.me/14165550142'));
