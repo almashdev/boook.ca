@@ -39,4 +39,4 @@ select pg_temp.patch_fn('app.supply_invite_counts()'::regprocedure, '''allowed''
 
 revoke all on function app.invite_turn(text, boolean, date), app.mail_events_seen() from public, anon, authenticated;
 grant execute on function app.invite_turn(text, boolean, date), app.mail_events_seen() to service_role;
-update app.schema_marker set version = 210, applied_at = now();
+update app.schema_marker set version = 209, applied_at = now();

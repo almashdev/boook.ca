@@ -1,4 +1,4 @@
-# 0210: invitations start slowly, and never close to one from Ajar (REQ-105, REQ-119)
+# 0209: invitations start slowly, and never close to one from Ajar (REQ-105, REQ-119)
 
 Sending is off and this does not switch it on.
 
