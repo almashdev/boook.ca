@@ -2,8 +2,8 @@ import { REGIONS } from '../../features/supply/words.ts';
 import { slugify } from './engine.ts';
 import { placeBySlug, type Place } from './places.ts';
 
-// One page a query (docs/seo/keywords.md, "One page a query"). A page with real listings or businesses wins over the grid page
-// that answers the same words: /find/jet-skis/on/barrie over /boats/jet-ski/in/<Barrie>, and /rentals/loft/toronto over
+// The page with real listings or businesses beside a grid page that answers the same words (docs/seo/keywords.md): the grid page links to it,
+// both are offered to search. /find/jet-skis/on/barrie beside /boats/jet-ski/in/<Barrie>, and /rentals/loft/toronto beside
 // /stays/loft/in/<Toronto>. This file only says which address would be the twin; server/one-page.ts knows whether it is there.
 const CODE = new Map(Object.entries(REGIONS).map(([code, name]) => [name, code.toLowerCase()]));
 /** "on" or "on/barrie", the way the pages under /find write a place; "" for Canada; null when they have no page for it. */

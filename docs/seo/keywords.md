@@ -38,23 +38,21 @@ Scope asked: boats, jet skis, vehicles, chauffeurs and small stays only. The cod
 | Car rental age and deposit? | booked on the partner site; not answered here |
 | What can my boat or cottage earn? | `/owners#calculator` for a small stay; boats: not answered |
 
-## One page a query
+## Pages for the same words
 
-Two of our pages never ask to rank for the same words. The page with real things on it wins:
+Every page is offered to search (almash REQ-134, Dec 26 2026). Where two of our pages answer the same words, the one with real things on it is linked from the other:
 
-1. **A kind in a town, a province or Canada** ("jet ski rentals in Barrie", "chauffeurs in Ontario"): `/find/<kind>/<province>/<town>`, once that place has businesses (3 for a province or a town, 1 for Canada). It has the businesses and the price range.
-2. **A kind of stay in a city** ("loft rentals in Toronto"): `/rentals/<type>/<place>`, once our own listings pass its gate. The same for `/rentals/<type>/monthly/<place>`.
-3. **Everything more exact** ("pontoon boat rentals in Barrie", "airport transfer in Ottawa", "2-bedroom condo rentals"): the grid page, `/boats/...`, `/stays/...`, `/chauffeur/...`.
-4. **No place** ("condo rentals"): the grid page with no place. The same page "in Canada" points to it.
-
-When 1 or 2 is there, the grid page for the same words stays open for people and links to the winning page, but it is `noindex`, and it is in no sitemap and not sent to IndexNow. When the winning page goes away (its last business left), the grid page takes the words back by itself. Which pages are twins: `src/lib/seo-grid/twins.ts`. Whether the winner is there now: `src/server/one-page.ts` (it reads the same lists as the sitemap).
+1. **A kind in a town, a province or Canada** ("jet ski rentals in Barrie"): `/find/<kind>/<province>/<town>`, with the businesses and their price range.
+2. **A kind of stay in a city** ("loft rentals in Toronto"): `/rentals/<type>/<place>`, with our own listings.
+3. **Everything more exact** ("pontoon boat rentals in Barrie", "2-bedroom condo rentals"): the grid page.
+4. **No place** ("condo rentals"): the grid page with no place. "In Canada" moves to it.
 
 Every `/boats`, `/stays` and `/chauffeur` page shows the real businesses of its place, else the nearest ones, with a link to their `/find` page (`src/features/supply/LocalNear.tsx`). The `/find` pages link back to the kinds.
 
 ## Gaps closed on Dec 25 2026
 
 1. Stay titles say "rental" and no title says "A Plain Guide" (`src/lib/seo-grid/defs.ts`, `engine.ts` titleOf). A long place name is cut before the choice, so no two pages of one place share a title.
-2. Grid pages show businesses. 3. One page a query (above).
+2. Grid pages show businesses. 3. Pages for the same words (above).
 4. and 6. Two guides with their sources and the day they were checked: `/guides/boat-and-jet-ski-licence-ontario` and `/guides/toronto-short-term-rental-rules`. Read the sources again before changing the day.
 5. Price ranges on `/find` pages from 3 or more real prices, with the count (`db/migrations/0156_supply_prices.sql`).
 7. The menu, the footer, the home page and one bar in the pages have the five things: cars, boats, jet skis, stays, chauffeurs (`src/lib/offer.ts`, `src/features/site/KindBar.tsx`).

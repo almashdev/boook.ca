@@ -13,10 +13,6 @@ export type Place = WorldPlace & { regionName: string; countryName: string; pare
 export const GRID_PLACES = 2600;
 export interface PlaceIndex {
   all: Place[]; bySlug: Map<string, Place>;
-  /** the indexed core: Canada, its provinces and territories, and every Canadian city and neighbourhood with a position and a population */
-  core: Place[]; coreSet: Set<string>;
-  /** the core places with facts of their own to state: a population and at least 3 measured neighbours (Canada and a province have none, so only their widest pages are indexed) */
-  local: Set<string>;
   nearby(p: Place, n?: number): Array<{ place: Place; km: number }>;
   children(p: Place, n?: number): Place[];
   /** the nearest neighbourhoods that have no page of their own (no census population): their names and distances still go on the page (REQ-028, folded in) */
@@ -24,7 +20,12 @@ export interface PlaceIndex {
 }
 
 export const dir = () => path.join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
+const rad = Math.PI / 180;
+const km = (a: { lat: number | null; lng: number | null }, b: { lat: number | null; lng: number | null }) => { const h = Math.sin(((b.lat! - a.lat!) * rad) / 2) ** 2 + Math.cos(a.lat! * rad) * Math.cos(b.lat! * rad) * Math.sin(((b.lng! - a.lng!) * rad) / 2) ** 2; return 2 * 6371.0088 * Math.asin(Math.min(1, Math.sqrt(h))); };
 let cache: PlaceIndex | null = null;
+/** a town the source lists twice: the smaller entry and the one that stands for both */
+const twice = new Map<string, string>();
+export const sameTown = (slug: string): string | null => { const to = (placeIndex(), twice.get(slug)); return to && placeIndex().bySlug.has(to) ? to : null; };
 const OSM = 9_000_000_000;
 /** The credit line a page owes for the place data it shows. */
 export const creditFor = (p: Place): string => (p.geonameId >= OSM ? 'Place data: OpenStreetMap contributors (ODbL).' : 'Place data: GeoNames (CC BY 4.0).');
@@ -40,7 +41,13 @@ export function placeIndex(): PlaceIndex {
   const top = ca.filter((r) => r.feature === 'country' || r.feature === 'region');
   // every city, then the Canadian neighbourhoods that have a census population (the ones with real facts), largest first
   const hoods = ca.filter((r) => r.feature === 'neighbourhood' && r.population !== null && r.lat !== null).sort((a, b) => (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1));
-  const rows = [...top, ...cities, ...hoods].slice(0, GRID_PLACES);
+  // the source lists some towns twice, a few km apart: only the larger entry is a place, and the address of the other one moves to it
+  const seen = new Map<string, WorldPlace[]>();
+  const once = [...cities, ...hoods].filter((r) => {
+    if (r.lat === null || r.lng === null) return true; const k = `${r.admin1}|${r.name}`, same = seen.get(k) ?? seen.set(k, []).get(k)!;
+    const big = same.find((q) => km(q, r) < 10); if (big) { twice.set(r.slug, big.slug); return false; } same.push(r); return true;
+  });
+  const rows = [...top, ...once].slice(0, GRID_PLACES);
   const inGrid = new Set(rows.map((r) => r.slug));
   const unserved = ca.filter((r) => r.feature === 'neighbourhood' && !inGrid.has(r.slug) && r.lat !== null && r.lng !== null);
   const countryName = new Map<string, string>(); const countrySlug = new Map<string, string>(); const regionName = new Map<string, string>(); const regionSlug = new Map<string, string>();
@@ -60,11 +67,8 @@ export function placeIndex(): PlaceIndex {
     if (p.parent) (byParent.get(p.parent) ?? byParent.set(p.parent, []).get(p.parent)!).push(p);
   }
   const extra = new Map<string, WorldPlace[]>(); for (const q of unserved) { const k = cell(q.lat!, q.lng!); (extra.get(k) ?? extra.set(k, []).get(k)!).push(q); }
-  const core = all.filter((p) => p.country === 'CA' && (p.feature === 'country' || p.feature === 'region' || set.hasFacts(p.slug))).sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
-  const rad = Math.PI / 180;
-  const km = (a: { lat: number | null; lng: number | null }, b: { lat: number | null; lng: number | null }) => { const h = Math.sin(((b.lat! - a.lat!) * rad) / 2) ** 2 + Math.cos(a.lat! * rad) * Math.cos(b.lat! * rad) * Math.sin(((b.lng! - a.lng!) * rad) / 2) ** 2; return 2 * 6371.0088 * Math.asin(Math.min(1, Math.sqrt(h))); };
   const index: PlaceIndex = {
-    all, bySlug, core, coreSet: new Set(core.map((p) => p.slug)), local: new Set(),
+    all, bySlug,
     nearby(p, n = 8) {
       if (p.lat === null || p.lng === null) return [];
       const [cy, cx] = [Math.floor(p.lat * 2), Math.floor(p.lng * 2)]; const found: Array<{ place: Place; km: number }> = [];
@@ -79,19 +83,15 @@ export function placeIndex(): PlaceIndex {
       return found.sort((a, b) => a.km - b.km || (a.name < b.name ? -1 : 1)).slice(0, n);
     }
   };
-  // Quebec has three places called Saint-Isidore: each is told apart by the larger city it is near. A second entry within
-  // 10 km is the same town, listed twice by the source: only the larger one is indexed.
+  // Quebec has three places called Saint-Isidore: each is told apart by the larger city it is near.
   const named = new Map<string, Place[]>();
-  for (const p of core) if (p.lat !== null && p.lng !== null) { const k = `${p.regionName}|${p.name}`; (named.get(k) ?? named.set(k, []).get(k)!).push(p); }
+  for (const p of all) if (p.lat !== null && p.lng !== null) { const k = `${p.regionName}|${p.name}`; (named.get(k) ?? named.set(k, []).get(k)!).push(p); }
   const said = new Set<string>(); // one city tells one place apart: a title may have room for the city only
   for (const same of named.values()) if (same.length > 1) for (const p of same) {
-    if (same.some((q) => q !== p && km(p, q) < 10 && (q.population ?? 0) > (p.population ?? 0))) { index.coreSet.delete(p.slug); continue; }
-    const by = all.filter((q) => q.lat !== null && q.name !== p.name && q.feature === 'city' && (q.population ?? 0) > Math.max(p.population ?? 0, 5000));
-    p.near = by.filter((q) => km(p, q) <= 80 && !said.has(q.name)).sort((x, y) => km(p, x) - km(p, y))[0]?.name;
+    const by = (min: number) => all.filter((q) => q.lat !== null && q.name !== p.name && q.feature === 'city' && (q.population ?? 0) > min && !said.has(q.name)).sort((x, y) => km(p, x) - km(p, y))[0];
+    const big = by(Math.max(p.population ?? 0, 5000)); p.near = (big && km(p, big) <= 80 ? big : by(0))?.name;
     if (p.near) said.add(p.near);
   }
-  index.core = core.filter((p) => index.coreSet.has(p.slug));
-  for (const p of index.core) if ((p.feature === 'city' || p.feature === 'neighbourhood') && p.population !== null && index.nearby(p, 3).length + index.around(p, 3).length >= 3) index.local.add(p.slug);
   return (cache = index);
 }
 export const placeBySlug = (s: string): Place | null => placeIndex().bySlug.get(s) ?? null;

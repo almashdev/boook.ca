@@ -10,15 +10,11 @@ select test.ok('connected: a sync is due, with only the clean paths to inspect',
 select test.eq('a second try inside the hour is not due', app.gsc_sync_begin() ->> 'due', 'false');
 create temp table fin as select app.gsc_sync_finish(jsonb_build_object('ok', true, 'property', 'sc-domain:example.test', 'window_start', '2026-11-01', 'window_end', '2026-11-28',
   'totals', jsonb_build_object('clicks', 5, 'impressions', 200, 'ctr', 0.025, 'position', 11.2),
-  'pages', jsonb_build_array(jsonb_build_object('path', '/rentals', 'clicks', 5, 'impressions', 200, 'ctr', 0.025, 'position', 11.2),
-    jsonb_build_object('path', '/stays/condo/2-bedroom/in/canada-ontario-barrie', 'clicks', 0, 'impressions', 5, 'ctr', 0, 'position', 20),
-    jsonb_build_object('path', '/stays/loft/in/canada-ontario-barrie', 'clicks', 0, 'impressions', 4, 'ctr', 0, 'position', 3),
-    jsonb_build_object('path', '/stays/room/in/canada-ontario-barrie', 'clicks', 0, 'impressions', 90, 'ctr', 0, 'position', 41)),
+  'pages', jsonb_build_array(jsonb_build_object('path', '/rentals', 'clicks', 5, 'impressions', 200, 'ctr', 0.025, 'position', 11.2)),
   'rows', jsonb_build_array(jsonb_build_object('path', '/rentals', 'query', 'rent a cottage muskoka', 'clicks', 5, 'impressions', 120, 'position', 9)),
   'candidates', jsonb_build_array(jsonb_build_object('path', '/rentals', 'reason', 'position', 'impressions', 200, 'queries', jsonb_build_array(jsonb_build_object('query', 'Rent a Cottage Muskoka', 'impressions', 120)))),
   'inspected', jsonb_build_array(jsonb_build_object('path', '/rentals', 'state', 'Submitted and indexed', 'bucket', 'indexed')))) as r;
-select test.eq('the finish stores pages, queries, inspections and the queue', (select (r - 'ok')::text from fin), '{"rows": 1, "pages": 4, "queued": 1, "inspected": 1}');
-select test.eq('pages people found are remembered: a click, or 5 showings at place 20 or better (0209)', app.seo_earned_paths(), array['/rentals', '/stays/condo/2-bedroom/in/canada-ontario-barrie']);
+select test.eq('the finish stores pages, queries, inspections and the queue', (select (r - 'ok')::text from fin), '{"rows": 1, "pages": 1, "queued": 1, "inspected": 1}');
 select test.eq('totals are on the link', (select impressions from app.gsc_link), 200::bigint);
 select test.eq('no second sync the same day', app.gsc_sync_begin() ->> 'due', 'false');
 select test.eq('the queued search is cleaned', (select queries -> 0 ->> 'query' from app.gsc_rewrite_queue), 'rent a cottage muskoka');
@@ -31,7 +27,3 @@ select test.eq('the Admin gets an alert', (select count(*) from app.alert where 
 select test.eq('sales gets none', (select count(*) from app.alert where code = 'gsc_reconnect' and staff_id = test.id('staff:gsales')), 0::bigint);
 select app.door(test.id('staff:gadmin'), 'aal2', 'admin_do', 'gsc_disconnect');
 select test.eq('disconnect clears the link', (select status from app.gsc_link), 'not_connected');
-update app.gsc_link set status = 'connected';
-select app.gsc_sync_finish('{"ok":true,"property":"sc-domain:example.test","window_start":"2026-12-01","window_end":"2026-12-28","totals":{},"pages":[]}');
-select test.eq('and stay remembered when search shows them no more', cardinality(app.seo_earned_paths()), 2);
-select test.ok('a browser cannot read them', not has_function_privilege('anon', 'app.seo_earned_paths()', 'execute') and not has_table_privilege('authenticated', 'app.seo_earned', 'select'));

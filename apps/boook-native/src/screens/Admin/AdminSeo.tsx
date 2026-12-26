@@ -8,7 +8,7 @@ import { space } from '../../theme';
 
 export function Seo({ api }: AdminProps) {
   return (
-    <ListPage title="SEO" lead="Place pages are indexed only when they pass the quality gate: at least 3 real properties, 8 page facts, and the city's population and coordinates from a source you can name." searchable load={api.seo}
+    <ListPage title="SEO" lead="Every place page with a real property on it is offered to search. Give a city its population and coordinates from a source you can name, and its pages say more." searchable load={api.seo}
       header={(d, reload) => <Gsc api={api} g={d.gsc} reload={reload} />}
       build={(d, q, reload) => [
         { key: 'h-cities', node: <H2>Cities</H2> },
@@ -31,7 +31,7 @@ function City({ api, c, reload }: { api: AdminProps['api']; c: { id: string; nam
 function Facts({ api, f, reload }: { api: AdminProps['api']; f: { slug: string; name: string; population: number | null; lat: number | null; lng: number | null }; reload: () => Promise<void> }) {
   const { v, set } = useForm({ population: f.population === null ? '' : String(f.population), lat: f.lat === null ? '' : String(f.lat), lng: f.lng === null ? '' : String(f.lng), source: '' }); const a = useAct(reload);
   return (
-    <Section title={f.name}><Badge kind={f.population && f.lat ? 'ok' : 'warn'}>{f.population && f.lat ? 'Has facts' : 'Pages are noindex'}</Badge>
+    <Section title={f.name}><Badge kind={f.population && f.lat ? 'ok' : 'warn'}>{f.population && f.lat ? 'Has facts' : 'No facts yet'}</Badge>
       <N label="Population" value={v.population} onChangeText={set('population')} /><T label="Latitude" value={v.lat} onChangeText={set('lat')} keyboardType="numbers-and-punctuation" /><T label="Longitude" value={v.lng} onChangeText={set('lng')} keyboardType="numbers-and-punctuation" />
       <T label="Source" placeholder="2021 census profile" value={v.source} onChangeText={set('source')} autoCapitalize="sentences" />
       <Button kind="quiet" title="Save" busy={a.busy} disabled={!v.source.trim()} onPress={() => a.run(() => api.saveFacts({ slug: f.slug, ...v }), 'Saved.')} /><Say m={a.msg} /></Section>

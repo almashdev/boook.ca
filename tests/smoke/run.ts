@@ -816,17 +816,21 @@ async function main() {
   check('grid: a base page in Toronto is indexable and names the Greater Toronto Area', gTo.status === 200 && !/noindex/.test(gToHtml) && gToHtml.includes('Greater Toronto Area'));
   check('grid: a place page carries the sourced data cards', gToHtml.includes('Weather through the year') && gToHtml.includes('Sources:'));
   const gFar = await get('/stays/house/for/family/in/canada-ontario-ottawa'); const gFarHtml = await gFar.text();
-  check('grid: a use case in a place not yet served is 200, noindex, coming soon', gFar.status === 200 && /noindex, follow/.test(gFarHtml) && gFarHtml.includes('coming soon'));
+  check('grid: a use case in a place not yet served is 200, offered to search, coming soon', gFar.status === 200 && !/noindex/.test(gFarHtml) && gFarHtml.includes('coming soon'));
   check('grid: an unknown combination is 404', (await get('/stays/condo/nope')).status === 404 && (await get('/stays/condo/in/nowhere-land')).status === 404);
   for (const path of ['/boats/jet-ski/up-to-6/half-day/life-jackets/in/canada-ontario-toronto', '/cars/suv/weekly/winter-tires/in/canada-ontario-toronto', '/car-models/toyota-rav4/in/canada-ontario-toronto', '/chauffeur/airport-transfer/suv/in/canada-ontario-toronto', '/host/pontoon/insurance/in/canada-ontario-toronto', '/host', '/boats', '/cars', '/car-models', '/chauffeur']) {
     const r = await get(path); check(`grid family: ${path} is 200`, r.status === 200);
   }
   const gIdx = await (await get('/sitemap-grid.xml')).text();
-  check('grid: the sitemap index lists its hubs and 50,000-address files', gIdx.includes('/sitemaps/hubs.xml') && gIdx.includes('/sitemaps/core-1.xml') && (() => { const n = [...gIdx.matchAll(/\/sitemaps\/core-(\d+)\.xml/g)].map((m) => Number(m[1])); return n.length > 100 && Math.max(...n) === n.length; })());
-  const core1 = await (await get('/sitemaps/core-1.xml')).text(), nCore = (core1.match(/<loc>/g) ?? []).length;
-  check('grid: a sitemap file holds 50,000 addresses, less those another page answers', nCore > 49_900 && nCore <= 50_000, String(nCore));
+  check('grid: the sitemap index lists every kind of page', ['base', 'places', 'core', 'deep', 'for', 'fordeep', 'areas'].every((k) => gIdx.includes(`/sitemaps/${k}-1.xml<`)) && (gIdx.match(/<loc>/g) ?? []).length > 7_000);
+  const core1 = await (await get('/sitemaps/core-1.xml')).text();
+  check('grid: a sitemap file holds 50,000 addresses', (core1.match(/<loc>/g) ?? []).length === 50_000);
+  const gAlias = await get('/stays/condominium/any-size/in/canada-ontario-toronto');
+  check('grid: another way of writing a page moves to it', gAlias.status === 308 && (gAlias.headers.get('location') ?? '').endsWith('/stays/condo/in/canada-ontario-toronto'), `${gAlias.status} ${gAlias.headers.get('location')}`);
+  const drawn = await browserTool('node', ['node_modules/@almash/kit/bin/sitemap-check.mjs', BASE, '--per-kind=4'], {});
+  check('random pages of every sitemap file answer 200, say index and name themselves (almash REQ-134)', drawn.code === 0, drawn.out.trim().split('\n').slice(0, 8).join(' | '));
   const gTwin = await (await get('/stays/loft/in/canada-ontario-toronto')).text();
-  check('one page a query: a grid page gives way to a real listings page with the same words, and links to it', /noindex, follow/.test(gTwin) && gTwin.includes('href="/rentals/loft/toronto"') && !/noindex/.test(bodies.get('/rentals/loft/toronto')!) && !core1.includes('/stays/loft/in/canada-ontario-toronto<'));
+  check('a grid page links to the page with our own places for the same words, and both are offered', !/noindex/.test(gTwin) && gTwin.includes('href="/rentals/loft/toronto"') && !/noindex/.test(bodies.get('/rentals/loft/toronto')!));
   const gBoat = await (await get('/boats/pontoon/in/canada-ontario-toronto')).text();
   check('grid: a page in a place shows real local businesses and links to their page', /href="\/find\/b\//.test(gBoat) && /href="\/find\/boats/.test(gBoat));
   check('grid: a file past the end is 404 and robots lists the grid sitemap', (await get('/sitemaps/core-99999.xml')).status === 404 && (await (await get('/robots.txt')).text()).includes('sitemap-grid.xml'));

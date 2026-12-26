@@ -25,7 +25,7 @@ Seed for a fresh session. Read `CLAUDE.md` first. Last updated at R4 (2026-11-15
 |---|---|
 | `/`, `/owners` (+ `#property-owners`, `#vehicle-owners`, `#investors`, `#concierge-partner`), `/contact`, `/terms`, `/privacy` | The existing pages, kept. Redirects kept: `/for-owners`, `/for-vehicles`, `/for-investors`, `/concierge`, `/calculator` (`/about` is now a page of its own). |
 | `/book`, `/book/<slug>` | Marketplace and one page per listing |
-| `/rentals`, `/rentals/<type>/<place>`, `/rentals/<type>/monthly/<place>` | Place pages behind the quality gate |
+| `/rentals`, `/rentals/<type>/<place>`, `/rentals/<type>/monthly/<place>` | Place pages: every one with a real property on it is offered to search |
 | `/careers`, `/my-request/<token>`, `/unsubscribe` | Careers from the hub; the guest's request; unsubscribe result |
 | `/staff/*`, `/admin/*` | The portal (hub sign-in) |
 | `/sso/start`, `/sso/callback`, `/sso/logout` | Hub single sign-on |

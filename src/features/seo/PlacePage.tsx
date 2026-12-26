@@ -11,12 +11,11 @@ import { dollars } from '@/lib/money';
 import { LARGE_STAYS } from '@/lib/offer';
 import { SITE } from '@/lib/site-seo';
 import { KindBar } from '@/features/site/KindBar';
-import { earned } from '@/server/earned';
 import { gatedPages, nearby, seoPage, type SeoPage } from '@/server/public';
 
 // Place pages: "<type> for rent in <place>" and the monthly version. Generated on demand from one database function
-// (app.seo_page). Every sentence is this page's own data; a missing fact drops its sentence. A page below the quality
-// gate (fewer than 3 real properties or 8 facts) is noindex and in no sitemap; an unknown type or place is a 404.
+// (app.seo_page). Every sentence is this page's own data; a missing fact drops its sentence. Every page
+// with a real property on it is offered to search (almash REQ-134); an unknown type or place is a 404.
 const fact = (p: SeoPage, label: string) => { const v = p.facts.find(([k]) => k === label)?.[1]; return v === undefined ? null : value(label, v); };
 // the database writes $3800 and amenity codes: here they read as on every other page
 const value = (k: string, v: string) => (/amenit/i.test(k) ? amenities(v.split(/,\s*/)).map((a) => a.label).join(', ') : v.replace(/\$(\d{4,})(?=\D|$)/g, (_m, n: string) => `$${Number(n).toLocaleString('en-CA')}`));
@@ -37,7 +36,7 @@ export async function placeMetadata(type: string, length: 'monthly' | null, plac
   if (!p) return { title: 'Rentals | BOOOK', robots: { index: false, follow: true } };
   const night = fact(p, 'From, per night'), month = fact(p, 'From, per month');
   const d = `${p.count} ${p.type.plural.toLowerCase()} in ${p.place.name}, ${p.place.region}${p.length === 'monthly' ? ' for monthly stays' : ''}${p.length !== 'monthly' && night ? `, from ${night} per night` : ''}${month ? `, from ${month} per month` : ''}. See real prices and free nights, then send a stay request.`;
-  return meta({ title: heading(p), path: p.path, noindex: !p.indexable && !(await earned.has(p.path)), description: d.slice(0, 160) });
+  return meta({ title: heading(p), path: p.path, description: d.slice(0, 160) });
 }
 
 export async function PlacePage({ type, length, place }: { type: string; length: 'monthly' | null; place: string }) {
