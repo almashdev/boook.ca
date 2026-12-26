@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
-import { basisWords, dayName, hours, type CrewPlan } from '../../../lib/crew-plan.ts';
+import { bestText, priceText, termLabel, totalText, type QuoteBoard } from '@almash/kit/supplier-quotes';
+import { basisWords, dayName, firstWords, hours, type CrewPlan } from '../../../lib/crew-plan.ts';
 import { KINDS, ruleValue, whyNight, type Pricing, type RuleKind } from '../../../lib/pricing-rules.ts';
 import { kindsFor, type Records } from '../../../lib/records.ts';
 import { acts, badge, card, dollars, f, form, kv, list, opts, text, when, words, type Act, type Block, type Field } from './doc.ts';
@@ -50,11 +51,24 @@ export const PAGE_E: Record<string, Page> = {
     build: (c, x: J) => {
       const d = x.d as CrewPlan, n = c.q.days === '14' ? 14 : 7, busy = d.days.filter((y) => y.jobs.length > 0);
       return doc('/staff/crew-plan', 'Crew plan', { lead: 'Turnovers by day, how long each one takes and who has them.' }, chips([7, 14].map((k) => ({ label: `${k} days`, go: `/staff/crew-plan${k === 14 ? '?days=14' : ''}`, on: k === n }))),
+        c.role === 'crew' ? null : card('First choice', text(firstWords(d.first)), c.role === 'admin' ? form([f('staff_id', 'Who gets new turnovers first', 'select', { options: opts(['', 'Nobody'], ...d.crew.map((p): [string, string] => [p.id, p.name])), value: d.first?.ok ? d.first.id : '' })], A('crew_first', 'Save the first choice', {}, { tone: 'quiet' })) : null),
         busy.length === 0 ? text(`No turnover in the next ${n} days.`, true) : null,
         ...busy.map((y): Block => card(dayName(y.day, d.today), c.role === 'crew' ? null : text(y.load.map((l) => `${l.name}: ${l.jobs} ${l.jobs === 1 ? 'place' : 'places'}, ${hours(l.minutes)}${l.over ? `, over ${hours(d.cap)}` : ''}`).join('\n')),
           list('', y.jobs.map((j) => ({ key: j.id, title: j.listing, sub: `${j.location}, after ${j.number}. Check-out ${when(j.out_at)}, ready by ${when(j.due_at)}. About ${hours(j.minutes)} (${basisWords(j)}).`, meta: j.assignee ?? 'Nobody yet', go: `/staff/turnovers/${j.id}`,
             badges: [...(j.same_day ? [badge('Next guests the same day', 'gold')] : []), ...(j.late ? [badge('Late', 'warn')] : []), ...(j.tight ? [badge('Little time', 'warn')] : []), ...(j.status === 'started' ? [badge('Started', 'dark')] : [])],
             acts: d.may_assign ? [A('turnover_assign', 'Give', { id: j.id }, { tone: 'quiet', fields: [f('staff_id', 'Crew', 'select', { options: opts(['', 'Nobody yet'], ...d.crew.map((p): [string, string] => [p.id, p.name])), value: j.assignee_id ?? '' })] })] : undefined }))))));
+    }
+  },
+  // a quote is read from a PDF or an email, checked and confirmed on the website; here staff compare
+  '/staff/supplier-prices': {
+    reads: () => [{ key: 'd', name: 'sourcing' }],
+    build: (_c, { d }: J) => {
+      const open = (d as QuoteBoard).items.filter((i) => !i.closed);
+      return doc('/staff/supplier-prices', 'Supplier prices', { lead: 'Compare the prices of suppliers here. Add and confirm a price on the website.', search: true }, open.length === 0 ? text('Nothing to compare yet.', true) : null,
+        ...open.map((i): Block => card(i.title, i.spec || i.quantity !== null ? text([!i.work && i.quantity !== null && `${i.quantity.toLocaleString('en-CA')} wanted`, i.spec].filter(Boolean).join('. '), true) : null,
+          list('No quote yet.', i.quotes.map((q) => ({ key: q.id, title: q.supplier, sub: [!i.work && q.price_terms && termLabel(q.price_terms), !i.work && totalText(q, i.quantity), q.lead_time].filter(Boolean).join('. ') || 'Nothing more is known.', meta: priceText(q) ?? 'No price',
+            badges: q.best ? [badge(bestText(q, i), 'dark')] : q.ended ? [badge('Price ended', 'warn')] : !q.verified && q.unit_price !== null ? [badge('To confirm', 'gold')] : undefined }))),
+          i.about ? { t: 'link', label: i.about.label, go: i.about.href } : null)));
     }
   },
   '/staff/supplies': {

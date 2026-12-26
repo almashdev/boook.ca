@@ -724,6 +724,19 @@ async function main() {
     for (const p of ['/staff/documents', `/staff/documents/${id}`]) { const r = await as(p); check(`portal ${p.replace(id, ':id')} answers 200`, r.status === 200 && (await r.text()).includes('Pool waiver')); }
   }
 
+  // suppliers (REQ-112): a repair opens the price comparison filled in, the prices are saved by the page's own address, and nobody else works with them
+  { const role = async (r: string) => { const cookie = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: sql(`select id from app.staff where email = '${r}.widgets@example.test'`), role: r, functions: [], aal: 'aal2', sfa: Math.floor(Date.now() / 1000), mv: 1 }), sessionSecret)}`;
+      return { page: async (p: string) => { const x = await get(p, { headers: { cookie } }); return { status: x.status, text: visibleText(await x.text()) }; }, send: async (what: string, body: unknown) => { const x = await fetch(`${BASE}/api/staff/supplier-quotes`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, cookie }, body: JSON.stringify({ what, ...(body as object) }) }); return { status: x.status, body: await x.json().catch(() => ({})) as { id?: string } }; } }; };
+    const ops = await role('operations'), sales = await role('sales'), bulb = sql(`select id from app.maintenance_item where title = 'Replace the hallway bulb'`);
+    const start = await ops.page(`/staff/supplier-prices?repair=${bulb}`), item = await ops.send('item', { title: 'Replace the hallway bulb', work: true, about_kind: 'repair', about_ref: bulb });
+    const quote = await ops.send('quote', { item_id: item.body.id, supplier: 'Example Electric', kind: 'trade', unit_price: '85', currency: 'CAD' }), after = await ops.page('/staff/supplier-prices'), again = await ops.page(`/staff/supplier-prices?repair=${bulb}`);
+    check('supplier prices: Operations compare the prices of a repair', start.status === 200 && item.status === 200 && quote.status === 200 && /Example Electric/.test(after.text) && /85/.test(after.text) && /What we want prices for/.test(start.text) && !/What we want prices for/.test(again.text), `${start.status} ${JSON.stringify(item)} ${JSON.stringify(quote)}`);
+    check('supplier prices: Sales and a visitor cannot', (await sales.send('item', { title: 'Mops' })).status >= 400 && !/Example Electric/.test((await sales.page('/staff/supplier-prices')).text) && (await fetch(`${BASE}/api/staff/supplier-quotes`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: '{"what":"item","title":"Mops"}' })).status === 401);
+    door('admin_do', 'crew_first', { staff_id: sql(`select id from app.staff where email = 'crew.widgets@example.test'`) });
+    const plan = await as('/staff/crew-plan'), mine = visibleText(await (await asOwner('/owner')).text());
+    check('crew plan: the first choice for turnovers is shown', plan.status === 200 && /First choice/.test(await plan.text()));
+    check('owner home: the money comes first', /On its way to you/.test(mine) && mine.indexOf('On its way to you') < mine.indexOf('Stays ahead'), mine.slice(0, 500)); }
+
   // SMOKE_HOLD=<file>: stop here with the seeded server up, for checks by hand or with a browser script. The file gets a signed-in cookie for every
   // role, the guest and the owner, and the ids of the seeded stay. Ctrl+C ends it.
   if (process.env.SMOKE_HOLD) {

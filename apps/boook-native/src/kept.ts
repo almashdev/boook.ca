@@ -11,4 +11,4 @@ export const KEEP: RegExp[] = [
   /^\/owner(\/properties\/[^/?]+)?$/
 ];
 /** Left out of a kept page: the address and the way in, payments, agreements, other people, and links that need the site. */
-export const STRIP = /^(checkin|offer|offer_token|ended_token|agreement|payments|plan|owed|ops|more|secondary_contact|wifi_password|upcoming|month_cents|to_sign|todo)$/;
+export const STRIP = /^(checkin|offer|offer_token|ended_token|agreement|payments|plan|owed|ops|more|secondary_contact|wifi_password|upcoming|month_cents|coming_cents|paid_year_cents|to_sign|todo)$/;

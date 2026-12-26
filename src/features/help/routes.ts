@@ -16,7 +16,7 @@ export const STAFF: Record<string, string> = {
   payouts: 'statements', expenses: 'statements', partners: 'partners', documents: 'documents', 'documents/[id]': 'documents', issues: 'guest-care', 'issues/[id]': 'guest-care', inbox: 'guest-care', 'inbox/[id]': 'guest-care',
   maintenance: 'upkeep', reviews: 'upkeep', turnovers: 'upkeep', 'turnovers/[id]': 'upkeep', pay: 'pay', commissions: 'pay', payroll: 'pay', company: 'pay',
   tips: 'tips', social: 'tips', accounting: 'tips', agents: 'agents', 'house/[id]': 'guest-care', checkins: 'checkins', 'checkins/[id]': 'checkins', 'owners/onboarding': 'owners', 'data-checks': 'owners',
-  daily: 'today', 'crew-plan': 'upkeep', supplies: 'upkeep', pricing: 'calendar', records: 'requests'
+  daily: 'today', 'crew-plan': 'upkeep', supplies: 'upkeep', 'supplier-prices': 'supplier-prices', pricing: 'calendar', records: 'requests'
 };
 export const CREW: Record<string, string> = { turnovers: 'turnover', 'turnovers/[id]': 'turnover', checkins: 'checkin-visit', 'checkins/[id]': 'checkin-visit', alerts: 'getting-started', bug: 'trouble', 'bug-reports': 'trouble', guide: 'getting-started', academy: 'getting-started', 'academy/[slug]': 'getting-started', pay: 'getting-started', daily: 'getting-started', 'crew-plan': 'turnover', supplies: 'turnover', agents: 'agents' };
 export const ADMIN: Record<string, string> = {

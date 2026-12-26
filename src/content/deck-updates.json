@@ -133,6 +133,15 @@
     ]
   },
   {
+    "id": "2026-12-26-suppliers",
+    "title": "Suppliers compared, turnovers given out by themselves (2026-12-26)",
+    "date": "2026-12-26",
+    "summary": "Prices of suppliers stand side by side, new turnovers find their crew by themselves, and owners are reminded before we call.",
+    "points": [
+      "Change record: docs/changes/0221-suppliers.md."
+    ]
+  },
+  {
     "id": "2026-12-26-slow-invitations",
     "title": "Invitations to local businesses start slowly (2026-12-26)",
     "date": "2026-12-26",

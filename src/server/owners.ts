@@ -21,7 +21,7 @@ import { payments, staffNote } from './stays';
 // ---------------------------------------------------------------- the owner account
 export interface OwnerHome { id: string; name: string | null; email: string; phone: string | null; company: string | null; status: string; fee_pct: number;
   properties: Array<{ id: string; title: string; status: string; review: string; review_note: string | null; slug: string; location: string; cover: string | null; blockers: string[] }>;
-  upcoming: OwnerStay[]; month_cents: number; data_checks: unknown; to_sign: Array<{ token: string; title: string; listing: string | null; sent_at: string }>; unread: number; payouts_ready: boolean; bank_added: boolean }
+  upcoming: OwnerStay[]; month_cents: number; coming_cents: number; paid_year_cents: number; data_checks: unknown; to_sign: Array<{ token: string; title: string; listing: string | null; sent_at: string }>; unread: number; payouts_ready: boolean; bank_added: boolean }
 export interface OwnerStay { number: string; listing_id: string; listing: string; check_in: string; check_out: string; nights: number; guests: number; guest: string; own: boolean; status: string;
   split: { base_cents: number; fee_pct: number; fee_cents: number; owner_cents: number; damage_cents: number } }
 

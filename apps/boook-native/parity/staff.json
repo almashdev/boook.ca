@@ -56,6 +56,7 @@
   "/staff/visitors": "StaffScreen",
   "/staff/daily": "StaffScreen",
   "/staff/crew-plan": "StaffScreen",
+  "/staff/supplier-prices": "StaffScreen",
   "/staff/supplies": "StaffScreen",
   "/staff/pricing": "StaffScreen",
   "/staff/records": "StaffScreen",

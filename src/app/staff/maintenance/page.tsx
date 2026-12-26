@@ -37,6 +37,7 @@ export default async function Maintenance({ searchParams }: { searchParams: Prom
         <p className="text-xs text-[var(--text-2)]">{r.kind === 'check' ? `Regular check${r.every_days ? `, every ${r.every_days} days` : ''}` : 'Repair'}{r.due_on ? `, due ${day(r.due_on)}` : ''}{r.by ? `, added by ${r.by}` : ''}
           {r.issue_id && <> , from a <Link href={`/staff/issues/${r.issue_id}`} className="underline">guest&apos;s report</Link></>}{r.turnover_id && <> , from a <Link href={`/staff/turnovers/${r.turnover_id}`} className="underline">turnover</Link></>}</p>
         {r.detail && <p className="text-sm mt-1">{r.detail}</p>}
+        {ops && <p><Link href={`/staff/supplier-prices?repair=${r.id}`} className="text-sm underline inline-flex min-h-11 items-center">Compare prices for this job</Link></p>}
         {ops && <div className="grid md:grid-cols-2 gap-3 mt-2">
           <form action={maintUpdate} className="flex flex-wrap gap-2 items-end content-start"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
             <label className="text-sm">Date<input name="due_on" type="date" defaultValue={r.due_on ?? ''} className={input} /></label>

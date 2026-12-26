@@ -637,6 +637,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/staff/supplier-prices"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/staff/supplies"
             },
             {
@@ -1473,6 +1478,11 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "path": "/staff/statements"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/supplier-prices"
             },
             {
               "scheme": "https",

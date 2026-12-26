@@ -177,6 +177,7 @@ export async function checkinSettings(f: FormData) {
 }
 export async function ownerNudge(f: FormData) { return run(f, 'staff_do', 'owner_nudge', { listing_id: s(f, 'listing_id') }); }
 export async function ownerStageOverride(f: FormData) { return run(f, 'admin_do', 'owner_stage_override', { listing_id: s(f, 'listing_id'), code: s(f, 'code'), status: s(f, 'status'), note: s(f, 'note') }); }
+export async function crewFirst(f: FormData) { return run(f, 'admin_do', 'crew_first', { staff_id: s(f, 'staff_id') }); }
 export async function turnoverStart(f: FormData) { return run(f, 'staff_do', 'turnover_start', { id: s(f, 'id') }); }
 export async function turnoverCheck(f: FormData) { return run(f, 'staff_do', 'turnover_check', { id: s(f, 'id'), i: Number(s(f, 'i')), done: s(f, 'done') !== 'false', problem: s(f, 'problem') === 'true', note: s(f, 'note') }); }
 export async function turnoverDone(f: FormData) { return run(f, 'staff_do', 'turnover_done', turnoverFinish(f)); }

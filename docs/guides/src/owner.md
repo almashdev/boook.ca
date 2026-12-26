@@ -11,7 +11,7 @@ sort: 11
 1. After your call with our owner team we open your owner account and email you a link that signs you in. It works once, for 7 days.
 2. Any time after that, open **Owner sign in** at the foot of the site, type the email address of your owner account and press **Email me a sign-in link**.
 3. Your account has **Overview**, **Stays**, **Performance**, **Statements**, **Payouts**, **Documents**, **Updates** and **Profile**.
-4. **Overview** lists what needs you now under **To do**: an agreement to sign, a property to finish, payouts to set up. Start with the first one.
+4. **Overview** starts with your money: earned this month, on its way to you and paid to you this year. Then it lists what needs you now under **To do**: an agreement to sign, a property to finish, payouts to set up. Start with the first one.
 5. **To do** also names anything wrong on your record, such as a phone number or a payout account. Press the button beside it to fix it, or **Not now** where it can wait.
 
 ## Add a property {#add}
@@ -39,7 +39,7 @@ sort: 11
 2. If something needs changing you get an email and the request shows on the property page. Make the changes and press **Send for review** again.
 3. When it is published you get an email and the page guests see is linked from your property.
 
-Each property page shows **Your steps to go live**: every step, whose turn it is and the one thing to do now. We email you when it is your turn and when the place is live.
+Each property page shows **Your steps to go live**: every step, whose turn it is and the one thing to do now, with the reason. We email you when it is your turn and when the place is live. If a step waits, a reminder comes after 2, 5 and 10 days.
 
 ## Stays and your own nights {#stays}
 > blurb: Every stay, your share, and your own dates.

@@ -56,6 +56,7 @@ export const ACTIONS: Record<string, Spec> = {
   check_out: S('check_out', 'id:s', { roles: STAYS }),
   id_review: S('id_review', 'id:s,approve:b,code:s,reason:s', { roles: ['admin', 'guest_support', 'operations'], after: 'id_review' }),
   turnover_assign: S('turnover_assign', 'id:s,staff_id:s', { roles: ['admin', 'operations'], after: 'turnover_assign' }),
+  crew_first: D('crew_first', 'staff_id:s'),
   turnover_start: S('turnover_start', 'id:s', { roles: ['admin', 'operations', 'crew'] }),
   turnover_check: S('turnover_check', 'id:s,i:n,done:b,problem:b,note:s', { roles: ['admin', 'operations', 'crew'] }),
   turnover_done: S('turnover_done', 'id:s,damage:b,notes:s', { roles: ['admin', 'operations', 'crew'] }),

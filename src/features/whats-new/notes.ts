@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-suppliers', date: '2026-12-26', summary: 'Compare suppliers, a first choice for turnovers, and owners who are reminded.',
+    items: [
+      'Operations: Supplier prices puts the prices of suppliers side by side. Open it from a job in Maintenance or an item in Supplies. A PDF or an email fills in the form; you confirm the price.',
+      'Operations: the Crew plan shows the first choice. A new turnover that nobody was chosen for goes to that person after 15 minutes, with one email. An Admin picks who it is.',
+      'Sales: an owner is reminded of a waiting step after 2, 5 and 10 days, with the reason. Your To do to call opens after the last one, and closes when the step is done.',
+      'Property owners: Overview starts with the money: earned this month, on its way, and paid this year.'
+    ] },
   { release: 'p2026-12-26-follow-up', date: '2026-12-26', summary: 'See and undo what an agent changed.',
     items: [
       'Admins: Agents lists each change an agent made, with what it was before and Undo.',
