@@ -35,3 +35,29 @@ select test.eq('not twice', app.supply_interest_due(), '[]'::jsonb);
 -- a name or title that is itself a way to reach them never shows
 update app.supply_business set name = 'Gull Boats 807-555-0142' where source_id = 'gull';
 select test.ok('a number in the name is not shown', (select app.supply_page(slug) ->> 'name' = 'Boat Rental in Kenora' and app.supply_page(slug)::text !~ '555-0142' from g));
+
+-- a business's website photo goes out under our address, and only while it may be shown
+update app.supply_business set name = 'Gull Boats', site_photos = '{https://gull.example.test/1.jpg}', photos_off = false where source_id = 'gull';
+select test.ok('the page shows our address, never theirs', (select app.supply_page(slug) #>> '{items,0,photo}' like '/media/site/' || item || '/0?v=%' and app.supply_page(slug)::text !~ 'gull\.example\.test' and app.supply_feed()::text !~ 'gull\.example\.test' from g));
+select test.eq('the server reads it from theirs', (select app.supply_photo_source(item, 0) from g), 'https://gull.example.test/1.jpg');
+select test.eq('there is no second one', (select app.supply_photo_source(item, 1) from g), null::text);
+update app.setting set value = 'false' where key = 'supply_site_photos';
+select test.eq('switched off, the address stops', (select app.supply_photo_source(item, 0) from g), null::text);
+update app.setting set value = 'true' where key = 'supply_site_photos';
+
+-- what a business reads never follows from a typed contact
+delete from app.biz_lead;
+create function pg_temp.typed(p_browser integer, p_email text, p_account uuid default null) returns jsonb language sql as $$
+  select app.lead_typed(jsonb_build_object('browser', '00000000-0000-4000-8000-00000074' || lpad(p_browser::text, 4, '0'), 'form', 'contact', 'visitor', 'v74p' || p_browser, 'about', '/find/b/' || (select slug from g), 'email', p_email, 'account_id', p_account)) $$;
+select pg_temp.typed(1, 'pia74@example.test');
+select pg_temp.typed(2, 'pia74@example.test');
+select test.eq('the same typed address in two browsers is two people', (select count(*) from app.biz_lead), 2::bigint);
+select test.eq('a form being typed is not listed yet', (select jsonb_array_length(app.biz_leads(business)) from g), 0);
+update app.biz_lead set at = now() - interval '1 hour';
+select test.eq('left unsent, it is', (select jsonb_array_length(app.biz_leads(business)) from g), 2);
+select app.lead_form_done(jsonb_build_object('browser', '00000000-0000-4000-8000-000000740001', 'form', 'contact'));
+select test.eq('sent, it goes', (select count(*) from app.biz_lead), 1::bigint);
+select app.lead_forget(jsonb_build_object('browser', '00000000-0000-4000-8000-000000740002'));
+select test.eq('taken back, it goes', (select count(*) from app.biz_lead), 0::bigint);
+select pg_temp.typed(3, 'owner74@example.test', (select id from app.customer where email = 'owner74@example.test'));
+select test.eq('the business''s own account is not interest', (select count(*) from app.biz_lead), 0::bigint);

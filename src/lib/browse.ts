@@ -1,6 +1,6 @@
 // The one list of everything to book (REQ-125): what its address may ask, the words of each filter, and the order. Pure, read by
 // the page, the app's API and the tests. The database counts and pages (app.browse, 0158); the kit draws the filters.
-import { change, chosen, OPEN, readState, type BrowseState, type Choice, type Filter } from '@almash/kit/browse';
+import { change, chosen, OPEN, readState, SORT_WORDS, type BrowseState, type Choice, type Filter } from '@almash/kit/browse';
 import { HOME_WORDS } from '@almash/kit/supply';
 import { isDay } from './cards.ts';
 import { FIVE } from './offer.ts';
@@ -9,7 +9,7 @@ import { offerWord, REGIONS, styleWord } from '../features/supply/words.ts';
 export type Type = (typeof FIVE)[number]['type'];
 export const KEYS = ['type', 'where', 'town', 'from', 'to', 'guests', 'home', 'beds', 'has', 'min', 'max', 'photo', 'q'] as const;
 export const NOUN: [string, string] = ['place or ride', 'places and rides'];
-export const SORTS: Choice[] = [{ value: '', label: 'Our order' }, { value: 'low', label: 'Price, low to high' }, { value: 'high', label: 'Price, high to low' }, { value: 'new', label: 'Newest first' }];
+export const SORTS: Choice[] = [{ value: '', label: SORT_WORDS.near }, { value: 'low', label: SORT_WORDS.low }, { value: 'high', label: SORT_WORDS.high }, { value: 'new', label: SORT_WORDS.new }];
 const NOUNS: Record<Type, [string, string]> = { car: ['car', 'cars'], boat: ['boat listing', 'boat listings'], jet_ski: ['jet ski listing', 'jet ski listings'], stay: ['stay', 'stays'], chauffeur: ['chauffeur', 'chauffeurs'] };
 export const nounOf = (s: BrowseState): [string, string] => NOUNS[s.type as Type] ?? NOUN;
 /** What one listing is, on its photo. */

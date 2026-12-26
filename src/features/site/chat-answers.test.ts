@@ -15,6 +15,12 @@ test('figures come from the settings and the place, never from the words', () =>
   assert.equal(chatAnswer('Are dogs ok?', { ...f, place }), 'The house rules of Harbour Loft say: Small dogs are welcome.');
   assert.match(chatAnswer('is there parking', { ...f, place })!, /has parking/);
 });
+test('somebody who looks for a place hears where to search, not what an owner pays', () => {
+  const a = chatAnswer('Hi, this is a test by our own team. Do you have a place near Union Station for 4 people next weekend, and is parking included?', f)!;
+  assert.match(a, /boook\.ca\/book/); assert.match(a, /parking filter/); assert.doesNotMatch(a, /35%/);
+  assert.match(chatAnswer('Do you have a condo available this weekend?', { ...f, place })!, /up to 4 guests/);
+  assert.match(chatAnswer('I own a condo downtown', f)!, /35%/); assert.match(chatAnswer('I want to list my house', f)!, /35%/);
+});
 test('a fact we do not have goes to a person', () => {
   assert.equal(chatAnswer('Are dogs ok?', { ...f, place: { ...place, house_rules: null } }), null);
   assert.equal(chatAnswer('Parking?', { ...f, place: { ...place, amenities: [], house_rules: null } }), null);

@@ -4,7 +4,7 @@ import { datesInWords } from '@/lib/clock';
 import { alertsRead, todoClose, todoSnooze } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
-type Today = { counts: Record<string, number>; todos: Array<{ id: string; kind: string; title: string; detail: string | null; url: string | null; priority: number; created_at: string }>; alerts: Array<{ id: string; tier: string; title: string; body: string | null; url: string; created_at: string }> };
+type Today = { counts: Record<string, number>; todos: Array<{ id: string; kind: string; title: string; detail: string | null; url: string | null; priority: number; created_at: string; waits_for: string | null }>; alerts: Array<{ id: string; tier: string; title: string; body: string | null; url: string; created_at: string }> };
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff');
   // its own fallback: a read that fails (the database busy) leaves the page up and says so (the reference platform's Release 46)
@@ -20,10 +20,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     <Card title="To-dos">
       {t.todos.length === 0 ? <Empty>All clear. New requests and enquiries land here.</Empty> : <ul className="divide-y divide-gray-100">{t.todos.map((d) => (
         <li key={d.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-          <div><p className="font-medium">{d.priority === 1 && <Badge tone="gold">First</Badge>} {d.url ? <Link href={d.url} className="underline">{datesInWords(d.title)}</Link> : datesInWords(d.title)}</p>{d.detail && <p className="text-sm text-gray-600">{datesInWords(d.detail)}</p>}<p className="text-xs text-gray-500">{when(d.created_at)}</p></div>
+          <div><p className="font-medium">{d.priority === 1 && <Badge tone="gold">First</Badge>} {d.url ? <Link href={d.url} className="underline">{datesInWords(d.title)}</Link> : datesInWords(d.title)}</p>{d.detail && <p className="text-sm text-gray-600">{datesInWords(d.detail)}</p>}{d.waits_for && <p className="text-xs text-gray-600">Closes by itself when {d.waits_for}.</p>}<p className="text-xs text-gray-500">{when(d.created_at)}</p></div>
           <div className="flex gap-2">
             <form action={todoSnooze}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="back" value="/staff" /><button className={btn2}>Snooze a day</button></form>
-            <form action={todoClose}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="back" value="/staff" /><button className={btn2}>Done</button></form>
+            {d.waits_for ? null : <form action={todoClose}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="back" value="/staff" /><button className={btn2}>Done</button></form>}
           </div>
         </li>))}</ul>}
     </Card>

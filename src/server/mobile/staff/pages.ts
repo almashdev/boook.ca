@@ -103,8 +103,8 @@ export const PAGE: Record<string, Page> = {
       const t = d.t ?? { counts: {}, todos: [], alerts: [] }; const n = t.counts ?? {};
       return doc('/staff', 'Today', { lead: d.t ? 'What needs an answer now, newest first.' : 'Today did not load this time. The page tries again in a moment.', refresh_s: 60 },
         { t: 'stats', items: [['New requests', n.new_requests, '/staff/requests?status=requested'], ['Waiting on guest', n.waiting_requests, '/staff/requests?status=needs_info'], ['Open leads', n.open_leads, '/staff/leads'], ['Leads with no owner', n.unassigned_leads, '/staff/leads?status=new'], ['Unread alerts', n.unread_alerts, '/staff/alerts']].map(([k, v, go]) => ({ k: String(k), v: String(v ?? 0), go: String(go) })) },
-        card('To-dos', list('All clear. New requests and enquiries land here.', (t.todos as J[]).map((x) => ({ key: x.id, title: x.title, sub: [x.detail, when(x.created_at)].filter(Boolean).join(' · '), badges: x.priority === 1 ? [badge('First', 'gold')] : undefined, go: x.url ?? undefined,
-          acts: [A('todo_snooze', 'Snooze a day', { id: x.id }, { tone: 'quiet' }), A('todo_close', 'Done', { id: x.id })] })))),
+        card('To-dos', list('All clear. New requests and enquiries land here.', (t.todos as J[]).map((x) => ({ key: x.id, title: x.title, sub: [x.detail, x.waits_for && `Closes by itself when ${x.waits_for}`, when(x.created_at)].filter(Boolean).join(' · '), badges: x.priority === 1 ? [badge('First', 'gold')] : undefined, go: x.url ?? undefined,
+          acts: [A('todo_snooze', 'Snooze a day', { id: x.id }, { tone: 'quiet' }), ...(x.waits_for ? [] : [A('todo_close', 'Done', { id: x.id })])] })))),
         card('Alerts', list('No unread alerts.', (t.alerts as J[]).map((a) => ({ key: a.id, title: a.title, sub: a.body ?? undefined, badges: [badge(a.tier === 'urgent' ? 'Urgent' : 'Alert', a.tier === 'urgent' ? 'warn' : 'plain')], go: a.url }))),
           t.alerts.length ? acts(A('alerts_read', 'Mark all read', {}, { tone: 'quiet' })) : null));
     }

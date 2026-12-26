@@ -81,7 +81,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 2. Open the stay. Under **Changes the guest asked for** you see what they want, the price and their note. If the nights were taken since they asked, it says so.
 3. More nights are priced by the site, with no second cleaning fee; you may take something off. For a time change, type a price or leave it empty for free.
 4. Press **Approve**, or write why and press **Decline**. The guest accepts and pays on their own page. Nothing is charged by itself. Your yes stays open for 48 hours; then it closes, the guest is told, and they can ask again.
-5. Accepted but not paid? Press **Not paid: take the change back** and the stay goes back to its old dates.
+5. Accepted but not paid? Press **Not paid: take the change back** and the stay goes back to its old dates. When the guest leaves before those nights start, they come off by themselves.
 6. A stay that grows past 27 nights in a city with a tax for short stays gives Finance a To do: ask the accountant if the tax charged before goes back to the guest.
 
 ## Find a stay, a payment or a guest {#records}
