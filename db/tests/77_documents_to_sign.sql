@@ -70,3 +70,4 @@ select app.outbox_result(jsonb_build_array(jsonb_build_object('id', :'mail', 'st
 select test.eq('a try that failed keeps the email', (select body_text from app.notification_outbox where id = :'mail'), '/sign/secret');
 select app.outbox_result(jsonb_build_array(jsonb_build_object('id', :'mail', 'status', 'sent')));
 select test.eq('a sent one keeps no link', (select html || body_text || status from app.notification_outbox where id = :'mail'), 'sent');
+select test.eq('the activity list of every desk does not say who signed', (select count(*) filter (where summary ~ '^DOC-[0-9]+: signed$') > 0 and count(*) filter (where summary ~ 'DOC-[0-9]+: (signed|opened) by') = 0 from app.activity), true);

@@ -40,6 +40,8 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
 
   useEffect(() => {
     const on = GAMES.filter((g) => kinds.includes(g))
+    // never over a document somebody reads and signs
+    if (window.location.pathname.startsWith("/sign/")) return
     if (!on.length || window.sessionStorage.getItem("bk-game") || document.documentElement.dataset.shell === "app") return
     const forced = new URLSearchParams(window.location.search).get("game") as GameKind | null
     const m = memory()

@@ -30,8 +30,9 @@ create function app.sign_people(p_role text) returns table (kind text, id uuid, 
   select 'partner', a.id, a.name, a.email, a.phone, a.business, case when p_role = 'admin' then 'sales' else p_role end, a.created_at
     from app.partner a where p_role in ('admin', 'sales', 'finance') and a.status = 'active' $$;
 create function app.sign_doc_setting(p_key text) returns integer language sql stable security definer set search_path = app, pg_temp as $$ select app.setting_int('sign_' || p_key) $$;
+-- every desk reads the activity list, so it says what happened and not who signed
 create function app.sign_doc_said(p_id uuid, p_number text, p_what text, p_staff uuid) returns void language sql security definer set search_path = app, pg_temp as $$
-  select app.activity_add('document', 'sign_doc', p_id::text, left(p_number || ': ' || p_what, 300), '/staff/documents/' || p_id, p_staff) $$;
+  select app.activity_add('document', 'sign_doc', p_id::text, left(p_number || ': ' || regexp_replace(p_what, '^(signed|opened) by .*$', '\1'), 300), '/staff/documents/' || p_id, p_staff) $$;
 create function app.sign_doc_todo(p_id uuid, p_title text, p_desk text) returns void language plpgsql security definer set search_path = app, pg_temp as $$
 begin
   insert into app.todo (title, priority, source, kind, role, url, ref) values (p_title, 2, 'sign_doc', 'sign_doc', p_desk, '/staff/documents/' || p_id, 'sign_doc:' || p_id || ':' || md5(p_title))
