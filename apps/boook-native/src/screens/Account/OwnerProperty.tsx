@@ -28,6 +28,7 @@ function Steps({ t }: { t: Track }) {
     <Section title="Your steps to go live">
       <P><Text style={{ fontWeight: '700' }}>{waitsOn(t.actor, 'owner', 'BOOOK')}</Text>{`. ${progressWords(t)}${cur && t.days_in_stage > 0 ? `, ${t.days_in_stage} day${t.days_in_stage === 1 ? '' : 's'} at this step` : ''}.`}</P>
       {action ? <P>{[action, t.actor === 'owner' && cur?.where ? `Where: ${cur.where}` : '', cur?.expected ? `Time: ${cur.expected.toLowerCase()}` : ''].filter(Boolean).map((x) => `${x.replace(/\.$/, '')}.`).join(' ')}</P> : null}
+      {cur?.why && t.actor === 'owner' ? <P quiet>{`Why: ${cur.why}`}</P> : null}
       {cur && cur.blockers.length > 0 ? cur.blockers.map((b) => <P key={b} quiet>{`• ${b}`}</P>) : null}
       {t.stages.map((s, i) => <KV key={s.code} k={`${i + 1}. ${s.label}`} v={`${STATE_WORDS[s.state]}${s.override ? ` (${s.override.note})` : ''}`} />)}
     </Section>

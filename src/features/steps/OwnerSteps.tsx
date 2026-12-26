@@ -11,6 +11,7 @@ export function OwnerSteps({ t, viewer }: { t: Track; viewer: Viewer }) {
     <div className="grid gap-3" data-testid="owner-steps">
       <p className="text-sm"><strong>{waitsOn(t.actor, viewer, 'BOOOK')}</strong>. {progressWords(t)}{cur && t.days_in_stage > 0 ? `, ${t.days_in_stage} day${t.days_in_stage === 1 ? '' : 's'} at this step` : ''}.</p>
       {action && <p className="text-sm border-l-4 border-[#C9A84C] bg-white p-3">{action.replace(/\.$/, '')}{cur?.where && (viewer === 'staff' || t.actor === 'owner') ? `. Where: ${cur.where}` : ''}{cur?.expected ? `. Time: ${cur.expected.toLowerCase()}` : ''}.</p>}
+      {cur?.why && t.actor === 'owner' && <p className="text-sm text-gray-700">Why: {cur.why}</p>}
       {cur && cur.blockers.length > 0 && <ul className="list-disc pl-6 text-sm text-gray-700">{cur.blockers.map((b) => <li key={b}>{b}</li>)}</ul>}
       <ol className="grid gap-2">{t.stages.map((s, i) => (
         <li key={s.code} className="flex items-center gap-3 text-sm min-w-0">

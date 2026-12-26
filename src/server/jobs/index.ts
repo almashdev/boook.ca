@@ -10,7 +10,7 @@ import { syncLine } from '../line';
 import { releaseDeposits, renewDeposits, standardisePhotos } from '../stay-set';
 import { queueMail, sendOutbox } from '../mail';
 import { dollars } from '@/lib/money';
-import { guestOps, operationsMoments, purgeIds, watchStays } from '../operations';
+import { guestOps, firstCrew, operationsMoments, purgeIds, watchStays } from '../operations';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
 import { runGlance } from '../glance';
@@ -89,6 +89,7 @@ export const JOBS: readonly Job[] = [
   { name: 'stays', every: 1, run: () => stayMoments() },
   { name: 'dates-open', every: 1, run: () => sendDatesOpen() },
   { name: 'operations', every: 1, run: () => operationsMoments() },
+  { name: 'first-crew', every: 1, run: () => firstCrew() },
   { name: 'stay_watch', every: 1, run: () => watchStays() },
   { name: 'id-purge', every: 60, run: () => purgeIds() },
   { name: 'guest-ops', every: 5, run: () => guestOps() },

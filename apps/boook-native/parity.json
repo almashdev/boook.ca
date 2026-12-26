@@ -165,6 +165,7 @@
   "/staff/social": "StaffScreen",
   "/staff/statements": "StaffScreen",
   "/staff/statements/[id]": "StaffScreen",
+  "/staff/supplier-prices": "StaffScreen",
   "/staff/supplies": "StaffScreen",
   "/staff/supply": "StaffScreen",
   "/staff/tasks": "StaffScreen",

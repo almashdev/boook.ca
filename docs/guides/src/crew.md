@@ -9,7 +9,7 @@ sort: 3
 > blurb: Your jobs on your phone.
 
 1. Sign in through the Almash hub. Your menu has **Turnovers**, **Crew plan**, **Supplies**, **Check-ins**, **My day**, **Alerts**, and under **You** also **My pay**, **Agents**, **Guide** and **Academy**.
-2. When a job is given to you, you get an email with the place and the time.
+2. When a job is given to you, you get an email with the place and the time. If you get new turnovers first, one email lists all the new ones.
 3. Open **Turnovers**: each job shows the place, when it must be ready, the checklist, the photos and the crew.
 
 4. On a phone, **Turnovers**, **Check-ins**, **Alerts** and **My pay** are in the bar at the bottom.

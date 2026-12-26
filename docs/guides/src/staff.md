@@ -131,6 +131,7 @@ A list with 8 rows or more has tools above it.
 2. The time a job takes comes from past turnovers of that place. Before there are enough, it is the time in the settings.
 3. **Next guests the same day** and **Little time** mark the jobs to give out first. The line at the top of each day shows how much each person has, and says when it is too much.
 4. Choose a person and press **Give**. They get an email with the place and the time.
+5. **First choice** names the person who gets new turnovers when nobody was chosen. An Admin picks them and presses **Save the first choice**. A turnover of the next 14 days waits 15 minutes for Operations, then goes to that person, with one email for all of them. The person you chose yourself stays. A turnover you set to nobody stays with nobody until you pick someone.
 
 ## Supplies {#supplies}
 > blurb: What each place and the store room hold.
@@ -139,6 +140,17 @@ A list with 8 rows or more has tools above it.
 2. Counted it? Type the number and press **Save the count**. The crew can do this too.
 3. At its low level an item shows **Reorder** and Operations get one To do.
 4. Operations, Guest support and Admins add an item at the bottom: where it is kept, how it is counted, its low level and where to buy it.
+
+## Compare prices of suppliers {#supplier-prices}
+> blurb: The same repair or item, priced by different suppliers, side by side (Operations and Admins).
+
+1. On an open job in **Maintenance**, press **Compare prices for this job**. On an item in **Supplies**, press **Compare prices**. **Supplier prices** opens with the form filled in: check it and press **Add it**. For anything else press **Compare prices for something new**.
+2. Press **Add a quote**. Add the supplier's PDF, or paste its email and press **Fill in the form from it**. Check every field: the page can read a message wrong.
+3. Tick what you asked and got no answer to. An empty field then says "No answer yet" and not "Not asked". Press **Save the quote**.
+4. Press **Confirm**, compare the price with the message, and press **The price is right**. Only confirmed prices in the same currency and with the same terms are compared, and the lowest is marked. A price that changes is confirmed again.
+5. **Set aside** hides a quote you will not use, with the reason. Nothing is deleted.
+
+> Tip: This page orders nothing and pays nothing. The app shows the prices; add and confirm them on the website.
 
 ## Prices by rule {#pricing}
 > blurb: Seasons, weekends, longer stays and gaps, and what the site suggests.
@@ -247,7 +259,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 > Watch out: An owner never sees a guest's contact details, the taxes or the cleaning fee. Do not send them by email either.
 
 6. **Owner onboarding** (the board linked at the top of Owners) shows every owner's property by step: the details, photos, agreement sent, agreement signed, sent for review, checked and live. Each row says the next action, whose it is and how many days it has waited.
-7. Sales: when it is the owner's turn, open **Call script** and call, or press **Send a nudge** (once a day). A step that waits more than three days alerts the Admins and gives Sales a To do.
+7. Sales: when it is the owner's turn, open **Call script** and call, or press **Send a nudge** (once a day). The owner gets a reminder by itself after 2, 5 and 10 days, with the reason for the step. After the last one Sales get a To do to call. A step that waits more than three days alerts the Admins and Sales, and a step on our side also gives Sales a To do. These To dos close by themselves when the step is done.
 8. An Admin can use **Mark this step** (done or not needed) with a short note, for example an agreement signed on paper.
 
 ## Monthly check-ins on long stays {#checkins}

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Badge, btn2, Card, Empty, Flash, Head, input, when, Rows } from '@/features/portal/ui';
 import { supplyCount, supplyRemove, supplySave } from '@/server/actions/backoffice';
@@ -26,6 +27,7 @@ export default async function SuppliesPage({ searchParams }: { searchParams: Pro
     {places.map((p) => (<Card key={p} title={p}><Rows id="supplies" className="grid gap-4">{d.items.filter((i) => i.place === p).map((i) => (<li key={i.id} className="border-b border-[var(--line)] pb-4">
       <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="flex flex-wrap items-center gap-2"><strong>{i.name}</strong>{i.low && <Badge tone="warn">Reorder</Badge>}</p><p className="text-sm">{i.count} {i.unit}, low at {i.low_at}{i.buy_note ? `. ${i.buy_note}` : ''}</p>{i.counted_at && <p className="text-xs text-[var(--text-2)]">Counted {when(i.counted_at)}{i.counted_by ? ` by ${i.counted_by}` : ''}</p>}</div>
         <form action={supplyCount} className="flex items-end gap-2"><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={i.id} /><label className="text-xs">Count now<input name="count" type="number" inputMode="numeric" min="0" max="99999" step="1" required defaultValue={i.count} className={`${input} max-w-28`} /></label><button className={btn2}>Save the count</button></form></div>
+      {['admin', 'operations'].includes(staff.role) && <Link href={`/staff/supplier-prices?stock=${i.id}`} className="text-sm underline inline-flex min-h-11 items-center">Compare prices</Link>}
       {d.may_edit && <details className="mt-2"><summary className="text-sm underline cursor-pointer min-h-11 content-center">Change</summary><form action={supplySave} className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end mt-2"><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={i.id} /><Fields i={i} /><div className="col-span-2 md:col-span-4"><button className={btn2}>Save</button></div></form>
         <form action={supplyRemove} className="mt-2"><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={i.id} /><button className="text-sm underline min-h-11">Remove this item</button></form></details>}</li>))}</Rows></Card>))}
     {d.may_edit && <Card title="Add an item"><form action={supplySave} className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end"><input type="hidden" name="back" value={back} />

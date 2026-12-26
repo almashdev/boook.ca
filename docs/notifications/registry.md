@@ -71,7 +71,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `owner_welcome` | owner | transactional | Sales approve an owner: the owner account is made, with a first sign-in link | yes |
 | `owner_agreement_ready` | owner | transactional | Staff send the management agreement to sign | yes |
 | `owner_property_step` | owner | transactional | It is the owner's turn at a step of the property's onboarding | yes |
-| `owner_property_nudge` | owner | transactional | Sales nudge an owner about the step waiting on them (once a day at most) | yes |
+| `owner_property_nudge` | owner | transactional | A step waits on the owner: after 2, 5 and 10 days by itself, or when Sales press Send a nudge (once a day at most) | yes |
 | `checkin_visit_due` | guest | transactional | A long stay's monthly check-in is five days away: pick a time | yes |
 | `checkin_visit_followup` | guest | transactional | The check-in is due and no time was picked (once) | yes |
 | `checkin_visit_booked` | guest | transactional | A time is booked for the monthly check-in | yes |

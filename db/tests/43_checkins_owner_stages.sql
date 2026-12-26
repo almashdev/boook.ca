@@ -39,7 +39,7 @@ update app.listing set exact_address = '1 Example Street', description = repeat(
 insert into app.listing_photo (listing_id, storage_key, content_type, bytes) select test.id('listing:r4o'), 'listings/r4/' || n || '.jpg', 'image/jpeg', 100 from generate_series(1, 5) n;
 select app.owner_stages_tick();
 select test.eq('then Sales send the agreement: a To do for Sales', (select count(*)::int from app.todo where ref = 'owner_stage:' || test.id('listing:r4o') || ':agreement_sent' and role = 'sales'), 1);
-select test.throws('a nudge only on the owner''s turn', format($$select pg_temp.door('R4Sales', 'staff_do', 'owner_nudge', '{"listing_id": "%s"}')$$, test.id('listing:r4o')), 'team''s turn');
+select test.throws('a nudge only on the owner''s turn', format($$select pg_temp.door('R4Sales', 'staff_do', 'owner_nudge', '{"listing_id": "%s"}')$$, test.id('listing:r4o')), 'waits for us');
 select test.eq('Sales see the board with the next action', (select r ->> 'next_action' from jsonb_array_elements(pg_temp.door('R4Sales', 'staff_read', 'owner_board', '{}') -> 'rows') r where r ->> 'subject_id' = test.id('listing:r4o')::text), 'Send the management agreement');
 select test.throws('Finance does not see the board', $$select pg_temp.door('R4Fin', 'staff_read', 'owner_board', '{}')$$, 'role does not allow');
 select test.throws('Sales cannot override a stage', format($$select pg_temp.door('R4Sales', 'admin_do', 'owner_stage_override', '{"listing_id": "%s", "code": "agreement_sent", "status": "done", "note": "Sent by hand"}')$$, test.id('listing:r4o')), null);
@@ -49,6 +49,7 @@ select test.eq('Sales nudge the owner to sign', pg_temp.door('R4Sales', 'staff_d
 select test.eq('the nudge is a branded notice', (select count(*)::int from app.notice where code = 'owner_property_nudge'), 1);
 update app.step_pipeline set since = now() - interval '5 days' where subject_id = test.id('listing:r4o');
 select app.owner_stages_tick();
-select test.eq('a stalled stage alerts and gives Sales a call', (select count(*)::int from app.todo where ref = 'owner_stalled:' || test.id('listing:r4o') || ':agreement_signed' and role = 'sales'), 1);
+select test.ok('a stalled stage alerts; the call waits for the last reminder (0221)', exists (select from app.alert where code = 'owner_stage_stalled' and ref = 'owner_stalled:' || test.id('listing:r4o') || ':agreement_signed')
+  and not exists (select from app.todo where ref = 'owner_stalled:' || test.id('listing:r4o') || ':agreement_signed'));
 select test.eq('the owner reads their own track', (select count(*)::int from jsonb_array_elements(app.step_track('owner', test.id('listing:r4o')) -> 'stages')), 6);
 select test.eq('browser roles cannot run the pipeline', has_function_privilege('anon', 'app.owner_stages_tick()', 'execute') or has_function_privilege('authenticated', 'app.step_sweep()', 'execute'), false);

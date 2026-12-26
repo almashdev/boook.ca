@@ -2,7 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { removeFiles } from './files';
 import { queueMail } from './mail';
-import { adapterFor, stayMail, type MailRow } from './stays';
+import { adapterFor, staffNote, stayMail, type MailRow } from './stays';
 import { captureChecked } from '@almash/kit/payments';
 
 // R3 operations on the server side: the database decides (turnovers, charges, late check-out, guest ID) and hands back
@@ -19,6 +19,17 @@ export async function operationsMoments(): Promise<{ mails: number }> {
     else await stayMail('guest_id_needed', m, `idneeded:${m.booking_id}`);
   }
   return { mails: r.mails.length };
+}
+
+/** The turnovers nobody was chosen for go to the first choice (an Admin sets it on the crew plan), told in one email (minute tick). */
+export async function firstCrew(): Promise<{ given: number }> {
+  const r = await rpc<{ email?: string; jobs: Array<{ id: string; listing: string; due_at: string }> }>('first_crew_run'), n = r.jobs.length;
+  if (n && r.email) {
+    const by = (at: string) => new Date(at).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }), one = n === 1 ? r.jobs[0]! : null;
+    await staffNote([{ email: r.email }], one ? `Turnover for you: ${one.listing}` : `${n} turnovers for you`, one ? `You have a turnover at ${one.listing}, to be done by ${by(one.due_at)}.` : `You have ${n} turnovers: ${r.jobs.map((j) => `${j.listing} by ${by(j.due_at)}`).join('; ')}.`,
+      one ? `/staff/turnovers/${one.id}` : '/staff/crew-plan', `turnovers:${r.jobs[0]!.id}:${Date.now()}`);
+  }
+  return { given: n };
 }
 
 /** A stay that starts soon and is not ready, a guest at the door, what nobody recorded and a deposit that waits to be read:
