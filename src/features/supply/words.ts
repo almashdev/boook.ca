@@ -53,3 +53,12 @@ export function descriptionOf(t: string): string {
 }
 /** The facts that help to choose, short enough for a card: kinds of home, bedrooms, the season. */
 export const factWords = (f: Facts | null | undefined): string[] => factLines(f).filter(([k]) => ['Kinds of place', 'Bedrooms', 'Open'].includes(k)).map(([k, v]) => (k === 'Bedrooms' ? `${v} ${v === '1' ? 'bedroom' : 'bedrooms'}` : k === 'Open' ? `open ${v.charAt(0).toLowerCase() === 'a' ? 'all year' : v}` : v.toLowerCase()));
+
+/** What a request asks beside the dates and who is asking, by kind: the same on the site and in the app. The business gets these, never the name, email or phone. */
+export interface Need { key: string; label: string; type: 'time' | 'number' | 'text' | 'choice'; required?: boolean; choices?: string[] }
+export const NEEDS: Record<PublicKind, Need[]> = {
+  stay: [{ key: 'arrival', label: 'Arrival time (optional)', type: 'time' }, { key: 'pets', label: 'Pets coming (optional)', type: 'text' }, { key: 'occasion', label: 'What brings you (optional)', type: 'text' }],
+  boat: [{ key: 'start_time', label: 'Start time', type: 'time', required: true }, { key: 'hours', label: 'How many hours (optional)', type: 'number' }, { key: 'driver_age', label: 'Age of the driver', type: 'number', required: true }, { key: 'operator_card', label: 'Boat operator card (optional)', type: 'choice', choices: ['Yes', 'No', 'Not sure'] }],
+  jet_ski: [{ key: 'start_time', label: 'Start time', type: 'time', required: true }, { key: 'hours', label: 'How many hours (optional)', type: 'number' }, { key: 'driver_age', label: 'Age of the rider', type: 'number', required: true }, { key: 'operator_card', label: 'Boat operator card (optional)', type: 'choice', choices: ['Yes', 'No', 'Not sure'] }],
+  chauffeur: [{ key: 'pickup_time', label: 'Pick-up time', type: 'time', required: true }, { key: 'pickup_area', label: 'Pick-up area (town or neighbourhood)', type: 'text', required: true }, { key: 'dropoff_area', label: 'Going to (optional)', type: 'text' }, { key: 'hours', label: 'How many hours (optional)', type: 'number' }, { key: 'occasion', label: 'Occasion (optional)', type: 'text' }]
+};

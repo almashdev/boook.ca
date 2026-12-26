@@ -2,6 +2,7 @@ import { torontoToday } from '@/lib/toronto-day';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { LookWatch } from '@almash/kit/leads/capture';
 import { breadcrumbs, product } from '@almash/kit/seo';
 import { RequestForm } from '@/features/site/RequestForm';
 import { LineButtons } from '@/features/site/SiteContext';
@@ -62,6 +63,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
   ];
   return (
     <div className="min-h-dvh bg-white pt-24 pb-16">
+      {!l.is_sample && <LookWatch about={`/book/${l.slug}`} />}
       <JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Book', '/book'], [l.title]], `/book/${l.slug}`),
         l.is_sample ? null : product(SITE, { name: l.title, path: `/book/${l.slug}`, description: l.description, images: l.images, priceCents: l.price_cents, currency: 'CAD', inStock: l.available, rating: rated })]} />
       <div className="container mx-auto px-6">
