@@ -64,7 +64,7 @@ export function DatesForm() {
           : <input className={input} type={n.type} required={n.required} min={n.type === "number" ? 1 : undefined} inputMode={n.type === "number" ? "numeric" : undefined} maxLength={120} value={more[n.key] ?? ""} onChange={(e) => setMore({ ...more, [n.key]: e.target.value })} />}</label>)}
       </div>
       <AppleRelayNote inputId="sr-email" className="text-xs text-gray-600" />
-      <label className={label}>Anything they should know (optional)<textarea className={input} rows={3} maxLength={2000} value={f.message} onChange={set("message")} /></label>
+      <label className={label}>Anything else (optional)<textarea className={input} rows={3} maxLength={2000} value={f.message} onChange={set("message")} /></label>
       {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={state === "sending" || missing.length > 0} title={missing.length > 0 ? "Fill in what is listed as missing first." : undefined} className={dark}>{state === "sending" ? "Sending" : "Request these dates"}</button>

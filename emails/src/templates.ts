@@ -312,9 +312,9 @@ export const TEMPLATES = {
     facts: supplyRows(d), why: WHY_REQUEST } })) as Builder<SupplyMail>,
   supply_request_accepted: ((d, c) => ({ subject: `Your dates are available: ${d.number}`, category: 'transactional', block: {
     heading: 'Your dates are available', lines: [hi(d.name), 'We will send you the price and how to pay. Nothing is charged until you agree.'],
-    quote: d.note, facts: supplyRows(d), button: go({ url: d.url! }, c, 'See their page'), why: WHY_REQUEST } })) as Builder<SupplyMail>,
-  supply_request_none: ((d, c) => ({ subject: `No answer yet for ${d.number}`, category: 'transactional', block: {
-    heading: 'We have no yes for your dates yet', lines: [hi(d.name), 'Nobody has said yes to your request so far. Our team keeps looking, and writes to you if they find one. You can also try other dates or another town.'],
+    quote: d.note, facts: supplyRows(d), button: go({ url: d.url! }, c, 'See the page'), why: WHY_REQUEST } })) as Builder<SupplyMail>,
+  supply_request_none: ((d, c) => ({ subject: `About your request ${d.number}`, category: 'transactional', block: {
+    heading: 'Your dates are not confirmed yet', lines: [hi(d.name), 'We are still on it and will email you. You can also try other dates or another town.'],
     button: { label: 'Look again', href: `${c.origin}/find` }, why: WHY_REQUEST } })) as Builder<{ name?: string | null; number: string; kind: string }>,
   document_to_sign: signMail('document_to_sign'),
   document_reminder: signMail('document_reminder'),

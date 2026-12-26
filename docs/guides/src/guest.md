@@ -26,12 +26,11 @@ sort: 10
 3. Press "See this car on CarmaCars.ca" and finish the booking there.
 
 ## Local stays, boats and chauffeurs {#local}
-> blurb: Ask small businesses across Canada for your dates.
+> blurb: Request stays, boats and chauffeurs across Canada.
 
 1. Open the local businesses page at boook.ca/find, pick what you need and your province.
 2. Open a place, pick your dates, type your name, email and phone, answer the few questions for that kind of rental and press **Request these dates**. Requesting is free and nothing is charged. We email you shortly.
-3. If the business says yes, you get an email from us. If it says no or does not answer, we may ask a similar one nearby.
-4. After a yes, our team sends you the price and how to pay.
+3. We email you with the answer, the price and how to pay.
 
 ## Saved places {#saved}
 > blurb: Keep the places you like and compare them.

@@ -24,7 +24,7 @@ export function PlaceCard({ l, query = '', level: H = 'h2' }: { l: ListCard; que
         {size && <p className="text-gray-600 text-xs mb-2 first-letter:uppercase">{size}</p>}
         <div className="flex-1 mb-4"><p className="text-sm text-gray-600 line-clamp-2">{l.description}</p></div>
         <p className="font-bold text-[#0A0A0A] mb-4">{l.price_cents === null ? 'Price on request' : <>{dollars(l.price_cents)} <span className="font-normal text-gray-600 text-sm">/ {unitLabel(l.price_unit)}</span></>}</p>
-        <Link href={l.url ?? `${href}#request`} {...away} aria-label={`${l.cta ?? (l.is_sample ? 'Request one like' : 'Check dates for')}: ${l.title}`} className="block w-full py-3 bg-[#0A0A0A] text-white text-center text-sm font-medium hover:bg-[#0A0A0A]/85 transition-colors">{l.cta ?? (l.is_sample ? 'Ask about one like this' : 'Check dates')}</Link>
+        <Link href={l.url ?? `${href}#request`} {...away} aria-label={`${l.cta ?? (l.is_sample ? 'Request one like' : 'Check dates for')}: ${l.title}`} className="block w-full py-3 bg-[#0A0A0A] text-white text-center text-sm font-medium hover:bg-[#0A0A0A]/85 transition-colors">{l.cta ?? (l.is_sample ? 'Request one like this' : 'Check dates')}</Link>
       </div>
     </article>
   );
