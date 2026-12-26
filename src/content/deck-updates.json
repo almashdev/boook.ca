@@ -123,6 +123,16 @@
     ]
   },
   {
+    "id": "2026-12-26-text-stop",
+    "title": "A text STOP also stops marketing email (2026-12-26)",
+    "date": "2026-12-26",
+    "summary": "Someone who texts STOP to us now gets no marketing email either.",
+    "points": [
+      "START ends it. Email about a booking, a payment or the account still goes.",
+      "Change record: docs/changes/0214-text-stop.md."
+    ]
+  },
+  {
     "id": "2026-12-26-slow-invitations",
     "title": "Invitations to local businesses start slowly (2026-12-26)",
     "date": "2026-12-26",

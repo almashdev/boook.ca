@@ -52,6 +52,14 @@ select test.eq('two addresses of one business have the same turn, no address has
 create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable as $$ select false $$;
 select test.eq('not their turn: none', jsonb_array_length(app.supply_invites_take(10)), 0);
 create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable as $$ select true $$;
+-- a business that texted STOP on the shared line is not invited (0214, REQ-132); START ends it
+create temp table stopped as select id, contact_email, contact_phone from app.supply_business b where app.supply_mailable(b);
+update app.supply_business b set contact_phone = '+1 416 555 0153' from stopped s where b.id = s.id;
+select app.text_stops_set('["+14165550153"]');
+select test.ok('the number of an invited business counts for its address', (select bool_and(not app.email_may_send(contact_email, 'marketing')) and count(*) > 0 from stopped));
+select test.eq('a business on STOP is not invited', jsonb_array_length(app.supply_invites_take(10)), 0);
+select app.text_stops_set('[]');
+update app.supply_business b set contact_phone = s.contact_phone from stopped s where b.id = s.id;
 create temp table inv as select x from jsonb_array_elements(app.supply_invites_take(10)) x;
 select test.eq('the first day is 1 when the setting says 1', app.supply_invite_cap(), 1);
 select test.eq('the daily cap holds', (select count(*) from inv), 1::bigint);

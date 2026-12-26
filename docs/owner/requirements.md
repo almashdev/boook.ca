@@ -467,3 +467,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Asked: Dec 26 2026, 02:00Z (by the project's coordinator, the same rules as Ajar)
 - Rule: 10 invitations a day to start, slower growth than doubling every five days, a stop at the first complaint, nothing before Amazon's bounce and complaint reports reach the site, and 30 days or more between an invitation from Ajar and one from Boook to the same business. Sending stays off until the owner says yes.
 - Done when: live shows schema 0209 or newer, the counts say the reports are connected, Ajar keeps its own turn, and the owner's answer is known.
+
+### A text STOP also stops marketing email (platform REQ-132)
+- Status: in progress (built; open: the release, and the check that the hub's list arrived)
+- Proof: db/migrations/0214_text_stop.sql, src/server/internal.ts (POST /comms/stops), docs/changes/0214-text-stop.md
+- Test: db/tests/15_rewards.sql, db/tests/58_supply.sql, tests/smoke/run.ts
+- Asked: Dec 26 2026 (by the project's coordinator)
+- Rule: someone who texts STOP on the shared line gets no marketing email of this business either; START ends it; email about a booking or payment still goes.
+- Done when: live shows schema 0214 or newer and `app.text_stops_known()` is true.

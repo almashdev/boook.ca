@@ -1,6 +1,7 @@
 import 'server-only';
 import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, parseApprovalAction, parseDoorCall, decodeCursor, encodeCursor, healthPayload, notSupported, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal';
 import { HubKeys } from '@almash/kit/sso';
+import { textStopsRoute } from '@almash/kit/comms';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import type { DbFn } from '@/lib/db/types';
 import { APP_VERSION, SCHEMA_MARKER } from '@/lib/schema-marker';
@@ -85,6 +86,8 @@ const routes: Record<string, Route> = {
     if (phone !== null && (typeof phone !== 'string' || !/^\+[0-9]{8,15}$/.test(phone))) throw new ApiFailure(400, 'bad_request', 'phone_e164 must be in E.164 form or null.');
     return { data: await rpc('hub_line_set', { p_phone: phone }) };
   } },
+  // the shared line's whole STOP list: those people get no marketing email here either (0214, REQ-132)
+  'POST /comms/stops': textStopsRoute((numbers) => rpc('text_stops_set', { p_numbers: numbers })),
   'GET /staff': { handle: list('api_staff') },
   'POST /staff/sync': { handle: async (c) => {
     const b = (c.body ?? {}) as Record<string, unknown>;
