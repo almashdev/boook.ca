@@ -19,7 +19,7 @@ select pg_temp.patch_fn('app.supply_photo_from(app.supply_item)'::regprocedure, 
 -- the address the server reads the file from, only while the photo may be shown ("Remove my photos" ends it at once)
 create function app.supply_photo_source(p_item uuid, p_n integer) returns text language sql stable security definer set search_path = app, pg_temp as $$
   select b.site_photos[p_n + 1] from app.supply_item i join app.supply_business b on b.id = i.business_id
-   where i.id = p_item and p_n between 0 and 99 and i.status = 'live' and b.status = 'listed' and app.setting_bool('supply_on') and app.supply_site_shown(i, b) $$;
+   where i.id = p_item and p_n between 0 and 99 and i.status in ('live', 'review') and b.status = 'listed' and app.setting_bool('supply_on') and app.supply_site_shown(i, b) $$;
 revoke all on function app.own_photo(uuid, integer, text) from public, anon, authenticated;
 revoke all on function app.supply_photo_source(uuid, integer) from public, anon, authenticated;
 grant execute on function app.own_photo(uuid, integer, text) to service_role;

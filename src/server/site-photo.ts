@@ -4,8 +4,10 @@ import { join } from 'node:path';
 import { photoCache } from '@almash/kit/supply/photo-cache';
 import { origin } from './env';
 
-async function resize(body: Uint8Array, width: number): Promise<Uint8Array> {
+async function resize(body: Uint8Array, width: number): Promise<Uint8Array | null> {
   const { default: sharp } = await import('sharp');
+  // ordinary photo formats only: a stranger's file never reaches the other decoders
+  if (!['jpeg', 'png', 'webp', 'gif', 'heif'].includes((await sharp(body, { limitInputPixels: 50_000_000 }).metadata()).format ?? '')) return null;
   return sharp(body, { limitInputPixels: 50_000_000 }).rotate().resize({ width, height: width, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#fff' }).jpeg({ quality: 76, mozjpeg: true }).toBuffer();
 }
 

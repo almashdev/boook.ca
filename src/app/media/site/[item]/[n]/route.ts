@@ -10,5 +10,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ item: st
   const url = await rpc<string | null>('supply_photo_source', { p_item: item, p_n: Number(n) });
   const body = url ? await sitePhoto(url, new URL(req.url).searchParams.get('w') === '256' ? 256 : 1280) : null;
   if (!body) return gone();
-  return new Response(body as BodyInit, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self'; sandbox" } });
+  return new Response(body as BodyInit, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self'; sandbox" } });
 }
