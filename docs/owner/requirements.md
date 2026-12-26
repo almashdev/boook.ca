@@ -484,3 +484,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Asked: Dec 26 2026 (found by walking the offer by hand: 5000 typed for 50 sent an offer of $0.00)
 - Rule: a discount above the price of the nights is refused for everyone; above the share in Settings (30%) an Admin sends it. Prize and rewards codes are not counted.
 - Done when: live shows schema 0225 or newer.
+
+### Guests request on our own site; a business gets the lead, never the guest (platform REQ-136)
+- Status: in progress (built; open: the release and the live check)
+- Proof: db/migrations/0227_guests_request_here.sql, docs/changes/0227-guests-request-here.md
+- Test: db/tests/74_supplier_leads.sql, db/tests/58_supply.sql, src/server/mobile/listings-doc.test.ts
+- Asked: Dec 26 2026, 11:53Z (the owner: "It should be that same process with book.ca, right?", about his words on Ajar)
+- Owner (about Ajar): "customers should be looking at the item for rent and trying to rent it through our own website, just like Karma Cars does. So it should ask you about your details, the dates, and pretty much everything [...] that information should be sent to that business, that they have a lead, without giving them the customer's information. And obviously leads should be unfinished contacts as well, and people looking at that page for a while [...] We shouldn't be giving them the option to contact the business directly ever."
+- Rule: every request is made here, with what that kind of rental needs. The business hears it has a lead without the guest's name, email or phone. Unfinished requests and long looks count as leads. No page, app screen, email or search data gives a way to contact the business. Business names stay visible (the coordinator's choice); the setting supply_show_names switches them off.
+- Done when: live shows schema 0227 or newer, and a request walked on the site and in the app gives no contact detail to either side.
