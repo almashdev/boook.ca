@@ -123,9 +123,9 @@ export async function invites(): Promise<void> {
     if (await rpc<string | null>('setting_text', { p_key: 'supply_invites_on' }) === 'true') throw new Error('invitations are on, but LINK_SIGNING_KEY is not set');
     return;
   }
-  const due = await rpc<Array<{ id: string; to: string; name: string; slug: string; token: string; kind: Kind; region: string; seen_url: string | null; photos: boolean }>>('supply_invites_take', { p_limit: 5 });
+  const due = await rpc<Array<{ id: string; to: string; name: string; slug: string; token: string; kind: Kind; seen_url: string | null; photos: boolean }>>('supply_invites_take', { p_limit: 5 });
   const address = due.length ? await mailAddress() : '';
-  await each(due, (b) => queueMail(b.to, 'supply_invite', { name: b.name, page: `/find/b/${b.slug}`, url: `/claim/${b.token}`, photosUrl: b.photos ? photosPath(b.token) : null, seenUrl: b.seen_url, address, french: b.region === 'QC' }, b.id, unsubscribeUrl(b.to)),
+  await each(due, (b) => queueMail(b.to, 'supply_invite', { name: b.name, page: `/find/b/${b.slug}`, url: `/claim/${b.token}`, photosUrl: b.photos ? photosPath(b.token) : null, seenUrl: b.seen_url, address }, b.id, unsubscribeUrl(b.to)),
     (b) => rpc('supply_invite_undo', { p_business: b.id }));
 }
 /** The files of dropped photos leave the store, and those no save ever used. */
