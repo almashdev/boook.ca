@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ASK_PERSON, chatAnswer, QUICK, type ChatFacts } from './chat-answers.ts';
+import { ASK_PERSON, chatAnswer, chatFaqs, forPerson, QUICK, type ChatFacts } from './chat-answers.ts';
 
 const f: ChatFacts = { checkIn: '16:00', checkOut: '11:00', tiers: [{ days_before: 14, refund_pct: 100 }, { days_before: 7, refund_pct: 50 }, { days_before: 0, refund_pct: 0 }], feeTiers: [{ from: 1, to: 1, pct: 35 }, { from: 11, to: null, pct: 15 }] };
 const place = { title: 'Harbour Loft', price_cents: 20000, price_unit: 'night', max_guests: 4, category: 'property', is_sample: false, check_in_time: '15:00', check_out_time: null, amenities: ['wifi', 'parking'], house_rules: 'No smoking. Small dogs are welcome.', cleaning_fee_cents: 9000 };
@@ -27,4 +27,9 @@ test('a fact we do not have goes to a person', () => {
 });
 test('a problem, a refund, a stay in progress or a wish for a person goes to a person', () => {
   for (const q of [ASK_PERSON, 'I want a refund for the deposit', 'I am locked out and check-in was at 4', 'What is the price of my booking BK-10001?', 'the parking gate is not working', 'Is the piano tuned?', '']) assert.equal(chatAnswer(q, f), null, q);
+});
+test('a form about one topic has a plain code answer, a problem never does (REQ-142)', () => {
+  const said = (t: string) => forPerson(t) ? [] : chatFaqs(f).filter((x) => x.test.test(t)).map((x) => x.reply());
+  assert.match(said('Is there a deposit?')[0]!, /deposit is held/);
+  assert.equal(said('It is an emergency, is there a deposit?').length, 0);
 });
