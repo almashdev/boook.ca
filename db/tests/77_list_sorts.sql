@@ -1,4 +1,4 @@
--- 0209 (platform REQ-112): each person's sort of each list.
+-- 0211 (platform REQ-112): each person's sort of each list.
 select test.suite('list_sorts');
 select app.list_sort_save('person-a', 'stays', 'az'), app.list_sort_save('person-a', 'stays', 'oldest'), app.list_sort_save('person-b', 'tasks-sales', 'newest');
 select test.eq('one sort for each list, the last one', app.list_sorts('person-a'), '{"stays": "oldest"}'::jsonb);

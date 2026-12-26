@@ -8,7 +8,8 @@ import { safeGlance, sayer, timeWords, type Board, type BoardRow, type GlanceLoo
 export const DAY_PARTS = ['Arriving today', 'Leaving today', 'Turnovers today', 'Requests waiting for an answer', 'Offers that end today', 'Hottest leads', 'Tasks past their day', 'Money to collect', 'Deposit holds to settle', 'Repairs due', 'Supplies to reorder'] as const;
 const say = {
   yourStay: 'Your stay', yourPlaces: 'Your places', turnovers: 'Your turnovers', today: 'BOOOK today',
-  inFrom: 'Check-in from {time}', outBy: 'Check-out by {time}', inToday: 'Check-in today', outToday: 'Check-out today', in: 'Check-in', out: 'Check-out', idFirst: 'Photo ID needed first',
+  // the widget's lines are short: the smallest one holds about 20 letters
+  inFrom: 'Check-in from {time}', outBy: 'Check-out by {time}', inAt: 'Check-in {time}', outAt: 'Check-out {time}', inToday: 'Check-in today', outToday: 'Check-out today', in: 'Check-in', out: 'Check-out', idFirst: 'Photo ID needed first',
   stay: 'Stay {ref}', offer: 'Offer {ref}', answerBy: 'Answer by {time}', offerReady: 'Offer ready', yourAnswer: 'Ready for your answer', question: 'We have a question', pay: 'Payment open', photoId: 'Photo ID needed', needsYou: 'Needs you', noStays: 'No other stays booked',
   asks: 'Requests to answer', arrival: 'Arrival {ref}', departure: 'Departure {ref}', nextArrival: 'Next arrival', nextDeparture: 'Next departure', agreements: 'Agreements to sign', bank: 'Bank account needed', changes: 'Places to change', noMoves: 'No other arrivals or departures',
   turnover: 'Turnover {ref}', nextTurnover: 'Next turnover', readyBy: 'Ready by {time}', working: 'Working', free: 'Nobody has it yet', noTurnovers: 'No other turnovers',
@@ -31,6 +32,8 @@ type View = { board: Board | null; live: Live[] };
 const ahead = (iso: string, now: number, hours = 8) => { const left = Date.parse(iso) - now; return left > 0 && left <= hours * 3600_000 ? iso : null; };
 /** "4:00 p.m." today, else "Fri, Jan 2". */
 const when = (iso: string, now: number) => { const d = clock.day(iso, now); return d === 'Today' ? clock.clock(iso) : d; };
+/** "11 a.m.", with minutes only when there are some: a widget's row has room for about 18 letters beside its day. */
+const short = (iso: string) => clock.clock(iso).replace(':00 ', ' ');
 const count = (n: number, title: string, path: string, icon: BoardRow['icon'] = 'alert'): BoardRow[] => (n > 0 ? [{ title, note: '', time: String(Math.min(n, 9999)), icon, tone: 'warn', path }] : []);
 const booked = (s: GlanceStay) => s.status === 'confirmed' || s.status === 'checked_in';
 /** The guest is in, or the check-in day has passed: the check-out is what comes next. */
@@ -63,7 +66,7 @@ function guest(f: Extract<GlanceFacts, { kind: 'guest' }>, now: number): View {
   const o = f.owner;
   if (o) {
     const todo = [...count(o.to_sign, say.agreements, '/owner'), ...(o.bank ? [{ title: say.bank, note: '', time: '', icon: 'alert', tone: 'warn', path: '/owner/payouts' } satisfies BoardRow] : []), ...count(o.changes, say.changes, '/owner')];
-    const moves = o.moves.map((m): BoardRow => ({ title: t(m.kind === 'in' ? 'arrival' : 'departure', { ref: m.number }), note: t(m.kind === 'in' ? 'inFrom' : 'outBy', { time: clock.clock(m.at) }), time: clock.day(m.at, now), icon: m.kind === 'in' ? 'key' : 'bed', tone: 'brand', path: '/owner/stays', ...pic(m) }));
+    const moves = o.moves.map((m): BoardRow => ({ title: t(m.kind === 'in' ? 'arrival' : 'departure', { ref: m.number }), note: t(m.kind === 'in' ? 'inAt' : 'outAt', { time: short(m.at) }), time: clock.day(m.at, now), icon: m.kind === 'in' ? 'key' : 'bed', tone: 'brand', path: '/owner/stays', ...pic(m) }));
     const first = o.moves[0], waits = [...todo, ...needs];
     // an owner with nothing at their own places who has a stay booked sees the stay
     if (first || todo.length || !stays.length) {
@@ -76,10 +79,10 @@ function guest(f: Extract<GlanceFacts, { kind: 'guest' }>, now: number): View {
   const s = stays[0];
   if (!s && !needs.length) return { board: null, live };
   const at = s && (inside(s, now) ? s.out_at : s.in_at);
-  const lead: Board['lead'] = s && at ? { value: clock.day(at, now), label: t(at === s.out_at ? 'outBy' : 'inFrom', { time: clock.clock(at) }), icon: at === s.out_at ? 'clock' : 'key', tone: 'brand', until: ahead(at, now), path: stayPath(s), ...pic(s) }
+  const lead: Board['lead'] = s && at ? { value: clock.day(at, now), label: t(at === s.out_at ? 'outAt' : 'inAt', { time: short(at) }), icon: at === s.out_at ? 'clock' : 'key', tone: 'brand', until: ahead(at, now), path: stayPath(s), ...pic(s) }
     : f.stays[0]?.answer_by ? { value: say.offerReady, label: say.yourAnswer, icon: 'done', tone: 'good', until: null, path: needs[0]!.path }
       : { value: String(needs.length), label: say.needsYou, icon: 'alert', tone: 'warn', until: null, path: needs[0]!.path };
-  const rows = stays.map((x): BoardRow => ({ title: t('stay', { ref: x.number }), note: inside(x, now) ? t('outBy', { time: clock.clock(x.out_at) }) : t('inFrom', { time: clock.clock(x.in_at) }), time: clock.day(inside(x, now) ? x.out_at : x.in_at, now), icon: 'bed', tone: 'quiet', path: stayPath(x), ...pic(x) }));
+  const rows = stays.map((x): BoardRow => ({ title: t('stay', { ref: x.number }), note: inside(x, now) ? t('outAt', { time: short(x.out_at) }) : t('inAt', { time: short(x.in_at) }), time: clock.day(inside(x, now) ? x.out_at : x.in_at, now), icon: 'bed', tone: 'quiet', path: stayPath(x), ...pic(x) }));
   return { board: { title: say.yourStay, path: s ? stayPath(s) : '/account', lead, rows: [...needs, ...rows].slice(0, 3), nothing: say.noStays }, live };
 }
 
