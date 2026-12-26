@@ -63,6 +63,13 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
             </Callout>) : null}
           {o.shut && !offerEnded(o) && !done ? (
             <Callout kind="bad" title={o.shut}><P>{o.signed ? 'You owe nothing for them. Reply to our email and we find you another place or other dates.' : 'Nothing was charged. Pick other dates and ask again.'}</P></Callout>) : null}
+          {action === 'pay' ? (
+            <Card>
+              <H2>Pay to confirm</H2>
+              <P>{due < o.total_cents ? 'This is what is left for your stay.' : 'Your agreement is signed. Pay the total to confirm the stay.'}</P>
+              {error ? <Callout kind="bad" text={error} /> : null}
+              <Button busy={busy} title={`Pay ${dollars(due, true)}`} onPress={payAgain} />
+            </Card>) : null}
           <Section title="The price">
             {o.message ? <Callout text={o.message} /> : null}
             <Card>
@@ -89,13 +96,6 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
               <P>Card payments are paused for a short while. Your agreement is signed and the dates are held for you while the payment arrives.</P>
               {o.etransfer.steps ? o.etransfer.steps.map((x, i) => <P key={x}>{`${i + 1}. ${x}`}</P>)
                 : <P>{`Write to ${o.etransfer.help} with ${o.number} and we will send you a way to pay. Nothing has been charged.`}</P>}
-            </Card>) : null}
-          {action === 'pay' ? (
-            <Card>
-              <H2>Pay to confirm</H2>
-              <P>{due < o.total_cents ? 'This is what is left for your stay.' : 'Your agreement is signed. Pay the total to confirm the stay.'}</P>
-              {error ? <Callout kind="bad" text={error} /> : null}
-              <Button busy={busy} title={`Pay ${dollars(due, true)}`} onPress={payAgain} />
             </Card>) : null}
         </Screen>);
     }}</Loaded>

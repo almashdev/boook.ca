@@ -32,7 +32,7 @@ export interface CardPay { amount_cents: number; currency: string; kind: 'stay' 
 export interface Rewards { on: boolean; ladder: Array<{ name: string; min_points: number; perks: string[]; occasion_pct: number }>; ways: Array<{ label: string; points: number }>;
   rules: { points_per_dollar: number; cents_per_100: number; min_redeem: number; code_days: number; expire_months: number; black_credit_cents: number } }
 export interface Role { id: string; title: string; summary: string; type: string | null; location: string | null; applyUrl: string }
-export interface OwnerAgreement { token: string; title: string; status: string; document: string; sha256: string; fee_pct: number; listing: string | null; signer_name: string | null; signed_at: string | null; reviewed: boolean; drawn_png: string | null }
+export interface OwnerAgreement { owner_name?: string | null; token: string; title: string; status: string; document: string; sha256: string; fee_pct: number; listing: string | null; signer_name: string | null; signed_at: string | null; reviewed: boolean; drawn_png: string | null }
 export type Stroke = Array<[number, number]>;
 export type Signing = { name: string; agree: boolean; strokes: Stroke[] };
 export type FormId = 'stay_request' | 'contact' | 'game_claim' | 'owner_application' | 'supply_request' | 'supply_claim' | 'supply_join';

@@ -24,7 +24,7 @@ const DAYS = {
 export const signIn = `account-link/${'s'.repeat(43)}`;
 export const menu = 'Your stays|Find a place|Saved places|Updates';
 export const people = [
-  { who: 'check-in', home: 'Today|Check-in from', live: 'Check-in today' },
+  { who: 'check-in', home: 'Today|Check-in', live: 'Check-in today' },
   { who: 'owner', home: 'Tomorrow|Next arrival', live: null },
   { who: 'offer', home: 'Offer ready', live: null },
   { who: 'nothing', home: 'All clear', live: null }

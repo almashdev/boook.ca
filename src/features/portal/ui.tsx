@@ -8,6 +8,7 @@ import { StuckHelp } from '@/features/help/StuckHelp';
 import { Assistant } from '@/features/assistant/Assistant';
 import { dayClock } from '@/lib/clock';
 import { VoiceEnhancer } from '@almash/kit/dictation/enhancer';
+import { KeepPlace } from '@almash/kit/ui/keep-place';
 import { BugReport } from './BugReport';
 import { barFor, groupsFor, homeOf, youFor } from './nav';
 import { FamilyNav, PortalNav } from './PortalNav';
@@ -31,6 +32,7 @@ export function Shell({ role, sorts, children }: { role: Role; sorts: SavedSorts
       <main className="portal-main mx-auto max-w-7xl px-4 py-6"><FamilyNav groups={groups} /><SortPrefs saved={sorts}>{children}</SortPrefs></main>
       <VoiceEnhancer buttonClass="min-h-9 rounded border border-[var(--border)] px-3 text-sm font-semibold" />
       <LiveRefresh />
+      <KeepPlace />
       <Suspense fallback={null}><PageSeen seen={seeAlerts} /></Suspense>
       <StuckHelp role={role} />
       {role !== 'crew' && <Assistant />}

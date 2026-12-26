@@ -49,6 +49,13 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
             : <p className="mt-3"><Link href={`/book/${o.listing.slug}`} className="inline-block px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">Pick other dates</Link></p>}</div>}
         {live && !ended && !done && o.shut && <div role="alert" className="mb-6 border-l-4 border-red-600 bg-white p-4"><p className="font-semibold">{o.shut}</p><p className="text-sm mt-1">{o.signed ? 'You owe nothing for them. Reply to our email and we find you another place or other dates.' : <Link href={`/book/${o.listing.slug}`} className="underline">Pick other dates</Link>}</p></div>}
 
+        {due > 0 && !o.shut && !eTransfer && (
+          <form translate="no" action={payAgain} className="bg-white border border-[#0A0A0A] p-5 mb-6 grid gap-3">
+            <h2 className="text-xl font-bold">{part ? 'Pay the balance' : 'Pay to confirm'}</h2>
+            <p className="text-sm text-gray-700">{part ? `We have ${dollars(o.total_cents - due, true)} of ${dollars(o.total_cents, true)}. This is the rest.` : 'Your agreement is signed. Pay the total to confirm the stay.'}</p>
+            <input type="hidden" name="token" value={token} />
+            <button className="py-3 bg-[#0A0A0A] text-white font-medium">Pay {dollars(due, true)}</button>
+          </form>)}
         <section className="bg-white border border-gray-200 p-5 mb-6" aria-labelledby="price">
           <h2 id="price" className="text-xl font-bold mb-3">The price</h2>
           {o.message && <p className="mb-3 bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-3 text-sm whitespace-pre-line">{o.message}</p>}
@@ -84,13 +91,6 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
             {eTransfer.steps ? <ol className="list-decimal pl-5 text-sm grid gap-1">{eTransfer.steps.map((x) => <li key={x}>{x}</li>)}</ol>
               : <p className="text-sm">Write to <a className="underline" href={`mailto:${eTransfer.help}`}>{eTransfer.help}</a> with {o.number} and we will send you a way to pay. Nothing has been charged.</p>}
           </section>)}
-        {due > 0 && !o.shut && !eTransfer && (
-          <form translate="no" action={payAgain} className="bg-white border border-[#0A0A0A] p-5 grid gap-3">
-            <h2 className="text-xl font-bold">{part ? 'Pay the balance' : 'Pay to confirm'}</h2>
-            <p className="text-sm text-gray-700">{part ? `We have ${dollars(o.total_cents - due, true)} of ${dollars(o.total_cents, true)}. This is the rest.` : 'Your agreement is signed. Pay the total to confirm the stay.'}</p>
-            <input type="hidden" name="token" value={token} />
-            <button className="py-3 bg-[#0A0A0A] text-white font-medium">Pay {dollars(due, true)}</button>
-          </form>)}
       </div>
     </div>
   );

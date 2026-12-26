@@ -1,11 +1,12 @@
 "use client"
 
 import { Suspense, useEffect, useState } from "react"
+import { usePathname } from "next/navigation"
 import { CaptureForm, captureSent } from "@almash/kit/leads/capture"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
 import { sendForm } from "@/features/site/SiteContext"
 import { track } from "@/features/site/Beacon"
-import { addSeen, GAMES, nextGame, type GameKind } from "@/features/games/rules"
+import { addSeen, GAMES, gameStaysAway, nextGame, type GameKind } from "@/features/games/rules"
 import type { Play } from "@/features/games/types"
 import { claimMissing, GAME_LOOK, GAME_TEXT as T, GAME_WORDS as WORDS } from "@/features/games/words"
 import { GAME_LOADERS, gameComponent } from "@almash/kit/games/GameStage"
@@ -38,7 +39,9 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
   const [busy, setBusy] = useState(false)
   const [reduced, setReduced] = useState(false)
 
+  const away = gameStaysAway(usePathname() ?? "/")
   useEffect(() => {
+    if (away) return
     const on = GAMES.filter((g) => kinds.includes(g))
     // never over a document somebody reads and signs
     if (window.location.pathname.startsWith("/sign/")) return
@@ -51,7 +54,7 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
       void GAME_LOADERS[pick]().catch(() => undefined)
     }, forced ? 0 : afterSeconds * 1000)
     return () => window.clearTimeout(t)
-  }, [afterSeconds, kinds])
+  }, [afterSeconds, kinds, away])
   const close = () => { window.sessionStorage.setItem("bk-game", "1"); setStage("hidden") }
 
   const start = async () => {
@@ -73,7 +76,7 @@ export function PrizeGame({ afterSeconds, kinds }: { afterSeconds: number; kinds
     setBusy(false)
     if (r.ok) { captureSent("game_claim"); setCode(String(r.data.code ?? "")); setStage("claimed"); window.sessionStorage.setItem("bk-game", "1") } else setError(r.error)
   }
-  if (stage === "hidden") return null
+  if (stage === "hidden" || (away && stage === "offer")) return null
   const Game = COMPONENTS[game]
 
   return (

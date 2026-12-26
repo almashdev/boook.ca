@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addSeen, appGames, cupSwaps, GAMES, handValue, nextGame, packCards, plinkoPath, plinkoSlots, settle, slotStops, slotStrip, unseen, wheelSlices, wheelStop } from './rules.ts';
+import { gameStaysAway, addSeen, appGames, cupSwaps, GAMES, handValue, nextGame, packCards, plinkoPath, plinkoSlots, settle, slotStops, slotStrip, unseen, wheelSlices, wheelStop } from './rules.ts';
 
 // ported from the CarmaCars games rules tests (layouts and rotation only; the prize is the database's).
 const prizes = [{ key: 'pct_5', short: '5%', label: '5% off' }, { key: 'pct_10', short: '10%', label: '10% off' }, { key: 'pct_15', short: '15%', label: '15% off' }];
@@ -32,4 +32,8 @@ test('blackjack hands, the cups and the pack', () => {
   assert.equal(settle([10, 9, 5], [10, 7], seq(5)).result, 'bust'); assert.equal(settle([1, 13], [10, 7], seq(5)).result, 'blackjack'); assert.equal(settle([10, 9], [10, 6], seq(10)).result, 'win');
   const swaps = cupSwaps(Math.random); assert.equal(swaps.length, 7); for (let i = 1; i < swaps.length; i++) assert.notDeepEqual(swaps[i], swaps[i - 1]);
   const cards = packCards(Math.random); assert.equal(cards.length, 5); assert.equal(cards[4]!.kind, 'prize');
+});
+test('the game stays away from a stay, an offer and a payment', () => {
+  for (const p of ['/account', '/account/stays/BK-10001', '/owner/statements', '/offer/abc', '/pay/card/1', '/claim/x']) assert.equal(gameStaysAway(p), true, p);
+  for (const p of ['/', '/book', '/book/a-loft', '/owners', '/claims-guide']) assert.equal(gameStaysAway(p), false, p);
 });

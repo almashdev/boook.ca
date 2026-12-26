@@ -49,7 +49,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 
 1. Open **Requests** and open the request. A request that clashes with a block or another stay says so.
 2. If the dates clash, agree on other dates with the guest and save them under **Change the dates**, remove the block on the calendar, or decline. A clashing stay cannot be confirmed.
-3. Set any discount and its reason, a prize code if the guest has one, how long the offer stays open and a message to the guest.
+3. Set any discount and its reason, a prize code if the guest has one, how long the offer stays open and a message to the guest. A discount of more than 30% of the nights needs an Admin, and one larger than the nights is refused: check the amount you typed.
 4. Press **Send the offer**. The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.
 5. To change an open offer, use **Change the price or the dates**: change one line, add a charge or a discount, or pick other dates. The guest gets the next version of the offer, the other lines keep their price, and the old link opens the new offer.
 6. A guest who signed on paper: press **Record a paper signature**.
@@ -72,7 +72,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 
 1. Open the stay. The box above **Arrival** says **Good to go** or **Not yet**: the agreement, the payment, the photo ID, the deposit, the place and the way in.
 2. Each missing line says who it waits for, with a link when you can do it yourself.
-3. Press **Guest has checked in**. When something is still missing, write first why the guest goes in anyway. It is kept in the activity.
+3. Press **Guest has checked in**. The button is there from the day before the check-in. When something is still missing, write first why the guest goes in anyway. It is kept in the activity.
 
 ## When a guest asks to change the stay {#stay-asks}
 > blurb: More nights, an earlier check-in or a later check-out.

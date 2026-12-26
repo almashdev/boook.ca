@@ -219,9 +219,10 @@ export const HANDLERS: Record<string, Handler> = {
   'GET /rewards': async () => json({ ok: true, data: await rpc('rewards_public', {}).catch(() => null) }),
   'GET /agreements/:id': async (c) => {
     if (!agreementTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
-    if (!(await rpc<unknown>('owner_home', S(c)).catch(() => null))) return fail('refused', 'This account has no properties with BOOOK.', 403);
+    const home = await rpc<{ name: string | null } | null>('owner_home', S(c)).catch(() => null);
+    if (!home) return fail('refused', 'This account has no properties with BOOOK.', 403);
     const a = await rpc<Record<string, unknown> | null>('owner_agreement', { ...S(c), p_token: c.id });
-    return a ? json({ ok: true, data: a }) : fail('not_found', NOT_FOUND, 404);
+    return a ? json({ ok: true, data: { ...a, owner_name: home.name } }) : fail('not_found', NOT_FOUND, 404);
   },
   'POST /agreements/:id/sign': async (c) => {
     if (!agreementTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);

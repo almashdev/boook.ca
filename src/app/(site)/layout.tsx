@@ -1,4 +1,5 @@
 import { organization, website } from '@almash/kit/seo';
+import { KeepPlace } from '@almash/kit/ui/keep-place';
 import { Navbar } from '@/features/site/navbar';
 import { Footer } from '@/features/site/footer';
 import { WhatsAppButton } from '@/features/site/whatsapp-button';
@@ -25,6 +26,7 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
       <WhatsAppButton />
       <ChatBox />
       <Beacon />
+      <KeepPlace />
       <CookieNotice />
       <Lens />
       {s.game_enabled && <PrizeGame afterSeconds={s.game_trigger_seconds} kinds={s.game_kinds} />}
