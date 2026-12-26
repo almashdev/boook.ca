@@ -8,6 +8,8 @@
 @import '@almash/kit/site-menu/site-menu.css';
 @import '@almash/kit/browse/browse.css';
 @import '@almash/kit/leads/leads.css';
+@import '@almash/kit/request-steps/steps.css';
+.rqs { --rqs-accent: #C9A84C; --rqs-line: #e5e7eb; }
 @import '@almash/kit/greetings/greetings.css';
 @import '@almash/kit/ui/button-motion.css';
 @import '@almash/kit/ui/float.css';
