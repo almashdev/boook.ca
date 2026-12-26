@@ -42,10 +42,10 @@
     "check": "npm run -s check:text && npm run -s check:checkin-wording && npm run -s learn:check && npm run -s check:old-features && npm run -s check:migrations && npm run -s check:agents && npm run -s check:registry && npm run -s check:notifications && npm run -s lint && npm run -s typecheck && npm run -s test:unit && npm run -s check:emails && npm run -s check:app && npm run -s test:db && npm run -s check:types && npm run -s build && npm run -s test:smoke"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.106.0",
+    "@almash/kit": "github:almashdev/almash#kit-v0.107.0",
     "@tailwindcss/postcss": "^4.2.0",
     "lucide-react": "^0.564.0",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "pdf-lib": "^1.17.1",
     "postcss": "^8.5",
     "postgres": "^3.4.9",
@@ -63,7 +63,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.3",
     "pdfjs-dist": "4.10.38",
     "typescript": "^5.9.3"
   }
