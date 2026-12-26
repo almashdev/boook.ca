@@ -7,7 +7,7 @@ const place = { title: 'Harbour Loft', price_cents: 20000, price_unit: 'night', 
 
 test('every chip has an answer from the settings', () => { for (const q of QUICK) assert.ok(chatAnswer(q, f), q); });
 test('figures come from the settings and the place, never from the words', () => {
-  assert.match(chatAnswer('what time is check in?', f)!, /from 4:00 p\.m\. and check-out is by 11:00 a\.m\./);
+  assert.match(chatAnswer('what time is check in?', f)!, /from 4:00 p\.m\. and check-out is by 11:00 a\.m\. A few/);
   assert.match(chatAnswer('What time can I arrive?', { ...f, place })!, /Harbour Loft is from 3:00 p\.m\./);
   assert.match(chatAnswer('Can I cancel?', f)!, /a full refund when you cancel 14 days or more before check-in and 50% back when you cancel 7 days/);
   assert.match(chatAnswer('how much is it', { ...f, place })!, /from \$200 per night, plus a cleaning fee of \$90/);
@@ -32,4 +32,9 @@ test('a form about one topic has a plain code answer, a problem never does (REQ-
   const said = (t: string) => forPerson(t) ? [] : chatFaqs(f).filter((x) => x.test.test(t)).map((x) => x.reply());
   assert.match(said('Is there a deposit?')[0]!, /deposit is held/);
   assert.equal(said('It is an emergency, is there a deposit?').length, 0);
+});
+test('a place to do something else is not a search for a stay (live try of Dec 26)', () => {
+  assert.equal(chatAnswer('is there a place to charge an electric car near your stays?', f), null);
+  assert.match(String(chatAnswer('is there a place to stay near downtown?', f)), /Book page/);
+  assert.match(String(chatAnswer('do you have a place for four people in Toronto?', f)), /Book page/);
 });
