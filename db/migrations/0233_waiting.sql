@@ -7,6 +7,7 @@
 --   5. "Only a person writes": no automatic follow-up, marketing or agent message to that person
 --   6. the shared line opens the person who booked last with that number, not the oldest record
 --   7. a job says when it last did something, not only that it ran
+--   8. a drafted social caption opens with the words people search for
 -- Test: db/tests/99_waiting.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -209,5 +210,12 @@ create function app.note_rest_add(p_topic text, p_why text) returns void languag
   insert into app.note_rest (topic_id, why) values (left(p_topic, 200), left(p_why, 300)) on conflict (topic_id) do update set at = now(), why = excluded.why $$;
 revoke execute on function app.note_resting(), app.note_rest_add(text, text) from public, anon, authenticated;
 grant execute on function app.note_resting(), app.note_rest_add(text, text) to service_role;
+
+-- ------------------------------------------------------------------ 8. a caption opens with the words people search for
+select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, $o$'Staying in ' || coalesce(x ->> 'name', 'the city') || '? Furnished places for$o$, $n$'Short term rentals in ' || coalesce(x ->> 'name', 'the city') || ': furnished places for$n$);
+select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, $o$'Own a condo, a house or a cottage you do not use all year? BOOOK lists it,$o$, $n$'Property management for your condo, house or cottage: BOOOK lists it,$n$);
+select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, $o$'How a BOOOK stay works: ask$o$, $n$'How to book a furnished rental: ask$n$);
+select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, $o$'Arriving late? The way in$o$, $n$'Self check-in, also late at night: the way in$n$);
+select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, $o$'Between every stay our team$o$, $n$'Cleaned between every stay: our team$n$);
 
 update app.schema_marker set version = 233, applied_at = now();

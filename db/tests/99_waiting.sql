@@ -95,3 +95,6 @@ select app.note_rest_add('topic-w', 'too short');
 select test.eq('a topic that failed rests', app.note_resting(), '["topic-w"]'::jsonb);
 update app.note_rest set at = now() - interval '31 days';
 select test.eq('for 30 days', app.note_resting(), '[]'::jsonb);
+
+-- 8. captions
+select test.ok('an owner caption opens with what owners search for', app.social_compose(2, 'instagram', '2027-01-01') ->> 'caption' like 'Property management for your condo%');

@@ -9,6 +9,7 @@ The checks that found faults on the reference site were repeated here. What was 
 5. Nothing could stop automatic messages to one person. **Only a person writes to them** does, by email and phone number (`app.person_only`).
 6. The shared line opened the oldest record with a number. It now opens the person who booked last.
 7. A job reported only that it ran. It now keeps when it last did something and what (`last_did_at`, `last_did`).
+8. A drafted social caption opened with a question. It now opens with the words people search for, such as "Short term rentals in Toronto". Staff still approve each post.
 
 New settings: `chat_again_minutes` 60, `chat_holding_minutes` 30, `guest_id_keep_days` 365, `push_night` 22 to 8.
 
