@@ -60,7 +60,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 ## Change the price or the dates {#price-change}
 > blurb: One line, a charge, a discount or the dates, before and after the guest signs.
 
-1. Open the stay. Under **Change the price or the dates**, pick **Change one line**, **Add a charge or a discount** or **Change the dates**. Amounts are before taxes; the site works out the tax. No other line moves.
+1. Open the stay. Under **Change the price or the dates**, pick **Change one line**, **Add a charge or a discount** or **Change the dates**. Amounts are before taxes; the site works out the tax. No other line moves. Until the guest has paid, the nights may go down by 30% in all, with every discount counted; more needs an Admin.
 2. **Tell the guest by email** is ticked. Take the tick off to save without any email. The history then says **Not emailed**, no reminder names the change, and **Email the guest the new price** sends it when you are ready.
 3. Dearer after the guest signed: the difference is a balance with a Pay button on the guest's page.
 4. Cheaper after the guest paid: the difference waits as one To do for Finance, with the amount filled in under **Refund** on the stay. It follows later changes. Nothing goes back by itself. A refund that waits for an Admin never grows: a later price cut needs its own refund, and an Admin who lowered the price cannot approve it.

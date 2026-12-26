@@ -304,7 +304,7 @@ select test.eq('the payment reminder waits while the guest was not told the pric
 select pg_temp.door('Pete', 'staff_do', 'price_tell', jsonb_build_object('id', id)) from Q1;
 select test.eq('and goes out after', (select pg_temp.mailed(id, app.tick_stays() -> 'mails') from Q1), 'payment_reminder');
 select pg_temp.pay(id, pg_temp.total(id) - 5000) from Q1;
-select pg_temp.chg(id, '{"op":"add","label":"Half the boat","amount":"100","less":"true","tell":"false"}') from Q1;
+select pg_temp.chg(id, '{"op":"add","label":"Half the boat","amount":"50","less":"true","tell":"false"}') from Q1;
 create temp table Q2 as select pg_temp.door('Pete', 'staff_do', 'price_tell', jsonb_build_object('id', id)) as j from Q1;
 select test.eq('a quiet price that confirmed the stay: its confirmation goes with the email sent later', (select (select status from app.booking where id = (select id from Q1)) || ':' || (j ->> 'confirmed') || ':' || (j ->> 'told') from Q2), 'confirmed:true:true');
 create temp table U as select pg_temp.paid(3, current_date + 200, 3) as id;
