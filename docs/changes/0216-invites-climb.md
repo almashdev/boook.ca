@@ -9,6 +9,8 @@ The owner, Dec 26 2026: "10 a day isn't enough". Sending is off and this does no
 - **Booking emails first.** `app.outbox_due` gives 50 emails a run, oldest first. Fifty invitations that waited for 9 a.m. would have held back every email about a stay. Marketing now comes last.
 - **The site's own limit** of emails a day goes from 200 to 500, so 200 invitations leave room for the rest.
 
-Not changed: unsubscribe, who may be written to (0202), the reports first, and 30 days between Ajar and Boook (`app.invite_turn`).
+- **Fewer have to wait.** Only a business that Ajar lists too waits for its turn. Each morning a server job (`almash job ajar invites-compare`) gives both sites the hashes of the domains, no names and no addresses. A domain Ajar wrote to in the last 30 days waits, and one added since the last comparison waits for the next. Without a comparison everybody takes turns, as before. The shared functions are kit `invite-who` 0.97.0; `app.invite_domains()` is ours.
+
+Not changed: unsubscribe, who may be written to (0202), the reports first, and 30 days between Ajar and Boook.
 
 Tests: `db/tests/58_supply.sql`, `db/tests/05_staff.sql`. Rollback: the older site works on this schema.

@@ -56,10 +56,18 @@ select test.eq('two addresses of one business have the same turn, no address has
 create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable as $$ select false $$;
 select test.eq('not their turn: none', jsonb_array_length(app.supply_invites_take(10)), 0);
 create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable as $$ select true $$;
+-- the comparison with Ajar's list: a business only we list needs no turn, one that Ajar wrote to waits
+select test.ok('the list for the comparison holds hashes only', (select bool_and(k ~ '^[0-9a-f]{64}$') and count(*) > 2 from jsonb_object_keys(app.invite_domains()) k) and app.invite_domains() ? app.invite_domain_key('info@pine.example.test'));
+create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable as $$ select false $$;
+select app.invite_compare('replace', app.invite_domains(), jsonb_build_object(app.invite_domain_key('pine.example.test'), current_date));
+select test.eq('Ajar wrote to it today: it waits, the others need no turn', array[app.invite_may_write('info@pine.example.test', true, current_date), (app.supply_invite_counts() ->> 'turn_today')::integer > 0], array[false, true]);
+delete from app.invite_compared where true;
+create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable as $$ select true $$;
 create temp table inv as select x from jsonb_array_elements(app.supply_invites_take(10)) x;
 select test.eq('the first day is 1 when the setting says 1', app.supply_invite_cap(), 1);
 select test.eq('the daily cap holds', (select count(*) from inv), 1::bigint);
 select test.eq('no more today', jsonb_array_length(app.supply_invites_take(10)), 0);
+select test.ok('the comparison learns that we wrote today', exists (select 1 from jsonb_each_text(app.invite_domains()) where value = (now() at time zone 'America/Toronto')::date::text));
 update app.setting set value = '200' where key = 'supply_invite_daily';
 select test.eq('it starts at 25 a day', app.supply_invite_cap(), 25);
 create function pg_temp.cap_after(p integer) returns integer language plpgsql as $$ declare v integer; begin update app.supply_business set invited_at = invited_at - make_interval(days => p) where invited_at is not null; v := app.supply_invite_cap(); update app.supply_business set invited_at = invited_at + make_interval(days => p) where invited_at is not null; return v; end $$;
