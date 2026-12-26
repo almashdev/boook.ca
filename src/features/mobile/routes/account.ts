@@ -14,6 +14,8 @@ export const ROUTES: readonly MobileRoute[] = [
   g('POST', '/rewards/redeem', 10, 'Make a rewards code from points'),
   g('POST', '/rewards/cancel', 10, 'Give an open code back for its points'),
   g('POST', '/rewards/birthday', 6, 'Save my birthday (once)'),
+  g('GET', '/owed', 120, 'Everything I still have to pay'),
+  g('POST', '/owed/pay', 10, 'Pay one row of what I owe: the amount is asked again now'),
   // one stay
   g('GET', '/stays/:id/more', 120, 'A stay: photo ID, arriving, problems, messages, claims, review, monthly check-in'),
   g('POST', '/stays/:id/extend-quote', 30, 'The price of more nights'),

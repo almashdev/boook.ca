@@ -6,7 +6,7 @@ import type { StayFull, StayMoreView } from '../../api-account';
 import { account } from './store';
 import { KV, Section, useNav } from './common';
 import { AddToCalendar, Arriving, ArrivalPhotos, CancelStay, CheckinDetails, Charges, Claims, DepositHold, MonthlyCheckin, Messages, PhotoId, Problems, Review, SecondContact, Tip } from './StayParts';
-import { ChangeStay, FileButton, HouseGuide, NextThing, Ready, StepLine } from './StayPlan';
+import { ChangeStay, FileButton, HouseGuide, NextThing, Owed, Ready, StepLine } from './StayPlan';
 import { PAYMENT_KIND, STAY_WORDS, day, dayClock, money, plural, staySections, stayIcs } from './logic';
 
 // One stay for its guest (site: /account/stays/[number]). The address and the way in appear only for a signed, paid stay
@@ -35,7 +35,7 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
       <Text style={{ fontWeight: '700', fontSize: 16, color: c.text }}>{STAY_WORDS[s.status] ?? s.status}</Text>
       {err ? <Note kind="warn">{`${err} Showing what we had last.`}</Note> : null}
       {at === 'guide' ? guide : null}
-      {view ? <><StepLine v={view} /><NextThing v={view} number={s.number} reload={load} />{waiting ? change : null}<Ready v={view} /></> : null}
+      {view ? <><StepLine v={view} /><Owed rows={view.owed} />{view.plan?.credit_cents ? <Note kind="ok">{`${money(view.plan.credit_cents)} comes back to you. The price went down after you paid. A person on our team checks it and sends it.`}</Note> : null}<NextThing v={view} number={s.number} reload={load} />{waiting ? change : null}<Ready v={view} /></> : null}
       {sec.checkin ? <><CheckinDetails s={s} /><AddToCalendar s={s} ics={stayIcs(s)} /></> : null}
       {at === 'guide' ? null : guide}
       {ci && sec.visits ? <MonthlyCheckin ci={ci} number={s.number} reload={load} /> : null}
@@ -53,7 +53,7 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
       {s.offer ? (
         <Section title="Price and payments">
           {s.offer.quote.lines.map((l) => <KV key={l.code + l.label} k={l.label} v={money(l.amount_cents)} />)}
-          <KV k="Total" v={money(s.offer.total_cents)} /><KV k="Received" v={money(s.paid_cents)} />
+          <KV k="Total" v={money(s.offer.total_cents)} /><KV k="Received" v={money(s.paid_cents)} />{view?.plan?.balance_cents ? <KV k="Left to pay" v={money(view.plan.balance_cents)} /> : null}{view?.plan?.credit_cents ? <KV k="Coming back to you" v={money(view.plan.credit_cents)} /> : null}
           {s.payments.length > 0 ? <><P>Receipts</P>{s.payments.map((p) => <KV key={p.at + p.kind} k={`${PAYMENT_KIND[p.kind] ?? p.kind}, ${dayClock(p.at)}${p.status !== 'succeeded' ? `, ${p.status}` : ''}`} v={`${p.kind === 'refund' ? '-' : ''}${money(p.amount_cents)}`} />)}<FileButton title="Download my receipt (PDF)" get={() => account.receipt(s.number)} /></> : null}
         </Section>) : null}
       {s.agreement ? (

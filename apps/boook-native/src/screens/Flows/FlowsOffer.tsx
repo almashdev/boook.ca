@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { openOutside } from '../../links';
 import { Button, Card, Field, H1, H2, P, Screen, success } from '../../ui';
 import type { PayStep, Stroke } from '../../api-flows';
 import { flows, useGo } from './flowsApi';
 import { Callout, Fact, Loaded, Section, SignaturePad, Tick, useLoad } from './parts';
-import { dollars, offerAction, offerLead, offerTitle, signed } from './logic';
+import { dollars, offerAction, offerEnded, offerLead, offerTitle, signed } from './logic';
 
 // /offer/[token]: the price line by line, the stay agreement with the house rules, and one form to sign and pay.
 export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string; pay?: string }) {
@@ -17,6 +17,15 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
     else if (step.kind === 'test') go(`/pay/test/${step.payment_id}?offer=${token}`);
     else s.load();
   };
+  // an older link: the newest offer, never the old amount
+  const newest = s.data?.next_token;
+  useEffect(() => { if (newest) go(`/offer/${newest}`, 'return'); }, [newest]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each newer offer
+  async function askAgain() {
+    setBusy(true); setError('');
+    const r = await flows.askAgain(token);
+    setBusy(false);
+    if (r.ok) s.load(); else setError(r.error);
+  }
   async function signAndPay(typed: string) {
     setBusy(true); setError('');
     const r = await flows.sign(token, { name: typed, agree, strokes });
@@ -45,11 +54,15 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
               <Button kind="quiet" title="See your stay" onPress={() => go(`/account/stays/${o.number}`)} />
               <Button kind="quiet" title="Add it to your calendar" onPress={() => { openOutside(o.ics_url); }} />
             </Callout>) : null}
-          {o.expired && !o.signed ? (
-            <Callout kind="bad" title="This offer has ended.">
-              <P>Reply to the offer email and we will send a new one, or ask again for these dates.</P>
-              <Button kind="quiet" title="Ask again for these dates" onPress={() => go(`/book/${o.listing.slug}`)} />
+          {o.credit_cents ? <Callout text={`${dollars(o.credit_cents, true)} comes back to you. A person on our team checks it and sends it.`} /> : null}
+          {offerEnded(o) ? (
+            <Callout kind="bad" title={o.asked_again ? 'We have your request for a new offer.' : 'This offer has ended.'}>
+              <P>{o.asked_again ? 'It comes by email. Nothing was charged.' : `Nothing was charged.${o.shut ? ` ${o.shut}` : ''}`}</P>
+              {error ? <P>{error}</P> : null}
+              {o.asked_again ? null : o.can_ask_again ? <Button busy={busy} title="Ask for a new offer" onPress={askAgain} /> : <Button kind="quiet" title="Pick other dates" onPress={() => go(`/book/${o.listing.slug}`)} />}
             </Callout>) : null}
+          {o.shut && !offerEnded(o) && !done ? (
+            <Callout kind="bad" title={o.shut}><P>{o.signed ? 'You owe nothing for them. Reply to our email and we find you another place or other dates.' : 'Nothing was charged. Pick other dates and ask again.'}</P></Callout>) : null}
           <Section title="The price">
             {o.message ? <Callout text={o.message} /> : null}
             <Card>
@@ -57,7 +70,7 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
               <Fact k="Total" v={dollars(o.total_cents, true)} strong />
             </Card>
             {o.deposit_cents > 0 ? <P quiet>{`Damage deposit: a hold of ${dollars(o.deposit_cents, true)} is placed on your card before check-in. It is not a charge and is released after check-out.`}</P> : null}
-            {!o.signed && !o.expired ? <P quiet>{`This offer is open until ${o.expires_label}`}</P> : null}
+            {!o.signed && !offerEnded(o) ? <P quiet>{`This offer is open until ${o.expires_label}`}</P> : null}
           </Section>
           <Section title="Stay agreement and house rules"><Card><P exact>{o.agreement}</P></Card></Section>
           {action === 'sign' ? (

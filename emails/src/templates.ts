@@ -11,13 +11,15 @@ export interface PrizeData { name?: string | null; prize: string; code: string; 
 export interface StaffData { number?: string | null; listing?: string | null; checkIn?: string | null; checkOut?: string | null; guests?: number | null; source?: string | null; url: string; clashes?: string[] }
 
 export interface StayMail { name?: string | null; number: string; listing: string; checkIn: string; checkOut: string; guests: number; total?: string | null; url: string; amount?: string | null;
-  lines?: Array<[string, string]>; expires?: string | null; message?: string | null; deposit?: string | null; address?: string | null; accessCode?: string | null; accessNotes?: string | null; time?: string | null; reason?: string | null }
+  lines?: Array<[string, string]>; expires?: string | null; message?: string | null; deposit?: string | null; address?: string | null; accessCode?: string | null; accessNotes?: string | null; time?: string | null; reason?: string | null; credit?: string | null }
 export interface LinkData { name?: string | null; url: string }
 /** A notice kept in the person's account and emailed: the title and body are written where the moment happens. */
 export interface NoticeData { name?: string | null; title: string; body: string; url?: string | null; facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }
 export interface PartnerLinks { name?: string | null; portal: string; link: string }
 export interface ChatMail { name?: string | null; body?: string; page?: string | null; lines?: Array<[string, string]> }
 export interface DatesOpenMail { listing: string; location: string; checkIn: string; checkOut: string; url: string; stopUrl: string }
+/** A holiday greeting (REQ-132): the words of the kit's greetingWords and our mailing address. */
+export interface GreetingMail { subject: string; hello: string; message: string; points: string | null; code: { code: string; saves: string; until: string } | null; address: string }
 export interface StaffNote { title: string; line: string; url: string }
 export interface AdminDigestData { name?: string | null; items: Array<{ line: string; more: number }>; count: number; url: string }
 /** One person's day (0148): each part has a title, its count and up to five lines. */
@@ -146,6 +148,10 @@ export const TEMPLATES = {
   stay_moved: ((d, c) => ({ subject: `Your stay ${d.number} has moved to ${d.listing}`, category: 'transactional', block: {
     heading: 'Your stay has moved to another place', lines: [hi(d.name), `We are sorry for the change. Your stay is now at ${d.listing}, on the same dates and for the same price. The reason is below.`, 'If the new place does not work for you, reply to this email and we will cancel with a full refund.'],
     quote: d.reason, facts: stayRows(d), button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+  stay_price_changed: ((d, c) => ({ subject: d.amount ? `${d.amount} is left to pay: the price of ${d.number} changed` : `The price of your stay ${d.number} changed`, category: 'transactional', block: {
+    heading: 'The price of your stay changed', lines: [hi(d.name), `The new total for your stay at ${d.listing} is ${d.total}. What changed is below. Nothing else in your price changed.`,
+      d.amount ? `${d.amount} is left to pay. Pay it with the button.` : d.credit ? `You paid more than the new total, so ${d.credit} comes back to you. A person on our team checks it and sends it, and we email you then.` : 'There is nothing to pay.'],
+    quote: d.message, facts: [...stayRows(d), ...(d.lines ?? []), ['New total', d.total ?? ''], ...(d.amount ? [['Left to pay', d.amount] as [string, string]] : [])], button: go(d, c, d.amount ? 'Pay what is left' : 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   owner_application_received: ((d, c) => ({ subject: 'We have your property owner application', category: 'transactional', block: {
     heading: 'Thanks for applying to list with BOOOK', lines: [hi(d.name), `A person on our owner team reads every application and calls you to talk about your property, the fee and the next steps.${c.replyPromise ? ` ${c.replyPromise}.` : ''}`, 'Nothing is signed or charged at this step.'],
     button: { label: 'How management works', href: `${c.origin}/list-your-property` }, why: 'You are getting this email because you applied to list a property on boook.ca.' } })) as Builder<EnquiryData>,
@@ -231,6 +237,11 @@ export const TEMPLATES = {
     heading: 'You can finish it in a minute', lines: [`You started a form on our website (${d.form.charAt(0).toLowerCase() + d.form.slice(1)}) and it has not reached us as a request yet. The button opens the same page.`,
       'Would you rather have a person help you? Reply to this email. This is the only email we send about it.'],
     button: go(d, c, 'Finish my request'), why: 'You are getting this one email because you typed your address into a form on boook.ca.' } })) as Builder<{ form: string; url: string }>,
+  holiday_greeting: ((d, c) => ({ subject: d.subject, category: 'marketing', block: {
+    heading: d.subject, lines: [d.hello, d.message, ...(d.points ? [`Our gift to you: ${d.points} in BOOOK Rewards. They are in your account now.`] : []),
+      ...(d.code ? [`${d.points ? 'There is also' : 'Our gift to you:'} a code for your next stay with us. Write it in the message of your request. We answer with an offer that has it taken off the nights.`] : [])],
+    facts: d.code ? [['Your code', d.code.code], ['What it gives', `${d.code.saves}, once, not with another discount`], ['Send your request by', d.code.until]] : undefined,
+    button: { label: d.code ? 'Find a place to stay' : 'Visit boook.ca', href: `${c.origin}${d.code ? '/book' : '/'}` }, why: `You are getting this email because you agreed to emails from BOOOK. BOOOK, ${d.address}.` } })) as Builder<GreetingMail>,
   staff_note: ((d, c) => ({ subject: d.title, category: 'staff', block: { heading: d.title, lines: [d.line], button: { label: 'Open it', href: `${c.origin}${d.url}` }, why: WHY_STAFF } })) as Builder<StaffNote>,
   staff_stay_request_new: ((d, c) => ({ subject: `New stay request ${d.number ?? ''}`.trim(), category: 'staff', block: {
     heading: 'New stay request', lines: ['A guest asked for dates. Open it to check the calendar and answer.'],

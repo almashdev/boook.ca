@@ -12,6 +12,8 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f db/bootstrap/roles.sql
 seeded=
 for f in db/migrations/*.sql; do
   if [ -z "$seeded" ] && [ "$((10#$(basename "$f" | cut -c1-4)))" -gt 139 ]; then psql -q -v ON_ERROR_STOP=1 -1 -d "$DB" -f db/upgrade/before.sql >/dev/null; seeded=1; fi
+  b="db/upgrade/before-$(basename "$f" | cut -c1-4).sql"  # rows of the day before one migration
+  if [ -f "$b" ]; then psql -q -v ON_ERROR_STOP=1 -1 -d "$DB" -f "$b" >/dev/null; fi
   psql -q -v ON_ERROR_STOP=1 -1 -d "$DB" -f "$f" >/dev/null || { echo "FAILED on a database with rows: $f"; exit 1; }
 done
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f node_modules/@almash/kit/src/sql/test-helpers.sql >/dev/null

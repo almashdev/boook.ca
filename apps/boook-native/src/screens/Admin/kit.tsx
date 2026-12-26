@@ -89,16 +89,13 @@ export function ListPage<D>({ title, lead, load, build, header, searchable = fal
 }) {
   const { c } = useTheme();
   const { data, err, reload, loading } = useLoad(load); const { columns } = useWide(); const side = columns > 1;
-  const [q, setQ] = useState(''); const [showSearch, setShowSearch] = useState(false);
+  const [q, setQ] = useState('');
   const blocks = data ? build(data, q, reload) : [];
   const head = (
     <View style={{ gap: space.m }}>
       <H1>{title}</H1>
       {lead ? <P quiet>{lead}</P> : null}
       {err ? <View style={{ gap: space.s }}><Note kind="bad">{err.error}</Note><Button kind="quiet" title="Try again" onPress={reload} /></View> : null}
-      {showSearch || q ? <Field label="Search" value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} returnKeyType="search" /> : null}
-      {controls}
-      {data && header && !q ? header(data, reload) : null}
     </View>
   );
   if (loading) return <View style={{ flex: 1, backgroundColor: c.bg }}><View style={{ padding: space.l, gap: space.m }}><H1>{title}</H1><Skeleton lines={5} /></View></View>;
@@ -106,7 +103,7 @@ export function ListPage<D>({ title, lead, load, build, header, searchable = fal
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <PullActionsList<Block[]>
         roomy data={rowsOf(blocks, 2)} keyExtractor={(r) => r[0]!.key} renderItem={({ item }) => <Pair side={side}>{item.map((b) => <View key={b.key} style={side ? { flex: 1 } : undefined}>{b.node}</View>)}{side && item.length === 1 && !item[0]!.key.startsWith('h-') ? <View key="none" style={{ flex: 1 }} /> : null}</Pair>}
-        header={head} onRefresh={reload} hasSearch={searchable} onSearch={() => setShowSearch(true)}
+        header={head} under={controls || (data && header && !q) ? <>{controls}{data && header && !q ? header(data, reload) : null}</> : null} onRefresh={reload} search={searchable ? { value: q, onChange: setQ, placeholder: 'Search this list' } : undefined}
         ListEmptyComponent={data && !err ? <View><Empty title={q ? 'Nothing matches' : emptyTitle} body={q ? 'Try other words.' : emptyBody} /></View> : undefined} />
     </View>
   );

@@ -32,7 +32,7 @@ async function typed(name, who, path, label, before) {
   if (s.faults.length) check(`${name}: no error`, false, s.faults.join(' | '));
   await s.close();
 }
-await typed('book search box', 'visitor', '/book', /^Guests/);
+await typed('home search box', 'visitor', '', /^Guests/);
 await typed('request form', 'visitor', `/book/${w.id.slug}`, /name/i);
 await typed('owner property form', 'owner', `/owner/properties/${w.id.property}`);
 await typed('staff request page', 'guest_support', `/staff/requests/${w.id.booking}`);
@@ -41,8 +41,8 @@ await typed('admin settings', 'admin', '/admin/settings', null, async (p) => { c
 
 // an open sheet stays open, with what was chosen in it
 { const s = await b.open({ store: w.store('visitor'), path: '/book', size: 'duo' }), p = s.page;
-  await seen(p.getByRole('button', { name: /^Filters and order/ })).click(); await settle(p); await seen(p.getByLabel('Lowest price ($)')).fill('90');
-  for (const size of ['duoland', 'duo']) { await to(p, size); check(`filters sheet: open and filled at ${size}`, await seen(p.getByLabel('Lowest price ($)')).inputValue({ timeout: 3000 }).catch(() => 'gone') === '90'); }
+  await seen(p.getByRole('button', { name: /^Filters and order/ })).click(); await settle(p); await seen(p.getByLabel('Lowest', { exact: true })).fill('90');
+  for (const size of ['duoland', 'duo']) { await to(p, size); check(`filters sheet: open and filled at ${size}`, await seen(p.getByLabel('Lowest', { exact: true })).inputValue({ timeout: 3000 }).catch(() => 'gone') === '90'); }
   await s.close(); }
 // the place on the page stays
 for (const [who, path] of [['visitor', '/faq'], ['visitor', `/book/${w.id.slug}`], ['visitor', '/book'], ['admin', '/admin/settings'], ['admin', '/admin/listings'], ['admin', '/staff/guide'], ['owner', `/owner/properties/${w.id.property}`]]) {

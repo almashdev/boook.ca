@@ -59,6 +59,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `late_check_out_fee` | guest | transactional | The late check-out fee is added to the stay | yes |
 | `guest_id_needed` | guest | transactional | Check-in is near and the guest has not sent their photo ID | yes |
 | `guest_id_refused` | guest | transactional | Staff cannot accept the guest's photo ID, and once more a day later when no new one came | yes |
+| `stay_price_changed` | guest | transactional | Staff change the price or the dates of a signed stay, unless they save it without an email | yes |
 | `stay_moved` | guest | transactional | Staff move a stay to another place (an owner took theirs offline, or a problem at the place) | yes |
 | `owner_application_received` | customer | transactional | Someone applies on the list your property page | yes |
 | `partner_application_received` | customer | transactional | Someone applies on the referral partners page | yes |
@@ -122,6 +123,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `owner_fix_details` | owner | transactional | Staff send the owner the details to fix on their account (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `guest_fix_details` | guest | transactional | Staff send the guest the details to fix before their stay (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `finish_request` | customer | marketing | A form typed and not sent for an hour: one email in all to a person, with one-click unsubscribe; never to someone who unsubscribed | yes |
+| `holiday_greeting` | customer | marketing | The day of a holiday, once a person: the greeting with a small code and points, with one-click unsubscribe; nothing without our mailing address, to a person who switched off "Rewards and news", or who owes money or has an open problem | yes (db/migrations/0200_holiday_greetings.sql, tick job greetings) |
 | `dates_open` | customer | transactional | Nights a visitor asked to be told about are free again: one email, one-click stop; a signed-in guest also gets the update in the account ("Rewards and news" choice) | yes (db/migrations/0142_saved_places_dates_open.sql, tick job dates-open) |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |

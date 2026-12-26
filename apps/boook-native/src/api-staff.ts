@@ -3,6 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createClient, query, type Answer } from '@almash/kit/native-app/api-core';
+import type { LiveMapProps } from '@almash/kit/native-app/LiveMap';
+import { sendBugForm } from '@almash/kit/native-app/BugReport';
 import { netFetch } from './net';
 import type { Doc, Val } from '../../../src/server/mobile/staff/doc';
 import type { Role } from '../../../src/server/mobile/staff/doc';
@@ -17,8 +19,16 @@ export async function setStaffToken(t: string | null): Promise<void> { cached = 
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
 const BASE = extra.apiBase ?? 'https://boook.ca/api/m/v1';
-const BUILD = extra.build ?? 1;
+export const BUILD = extra.build ?? 1;
 const client = createClient(BASE, BUILD, 'x-boook-build', getStaffToken, netFetch as never);
+
+/** The Live map asks for itself, every few seconds while it is open: `url` comes with the map's block. The map says a refusal as the site's own does. */
+export const askMap = (url: string): NonNullable<LiveMapProps['ask']> => async (q) => {
+  const r = await client.get<unknown>(`${url}${q}`);
+  return r.ok ? { status: 200, body: r.data } : { status: r.code === 'auth' ? 401 : r.code === 'not_found' ? 403 : 503, body: { error: r.error } };
+};
+/** A report with the ids of its pictures, as the website sends it. */
+export const sendBug = sendBugForm(`${BASE}/staff/bug-report`, getStaffToken, () => ({ 'x-boook-build': String(BUILD) }));
 
 export type StaffMenu = { id: string; name: string | null; role: Role; tabs: Array<{ id: string; label: string; path: string }>; more: Array<{ label: string; path: string }>; grace: boolean; step_up_ok: boolean };
 export type ActResult = { go?: string; call_url?: string };

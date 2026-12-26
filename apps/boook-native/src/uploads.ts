@@ -2,7 +2,9 @@ import Constants from 'expo-constants';
 import { createAppUploads, appSender, type AppUploads } from '@almash/kit/native-app/uploads';
 import { readAnswer, Refused, WORDS, type Sender } from '@almash/kit/uploads';
 import { getToken } from './session';
-import { getStaffToken } from './api-staff';
+import { bugReportFinisher } from '@almash/kit/native-app/BugReport';
+import { getStaffToken, sendBug } from './api-staff';
+import { namedBox } from './named-box';
 import { netFetch } from './net';
 
 // The app's upload queue (kit uploads, REQ-112): a photo goes up by itself with a key made here, and a save that needs photos is
@@ -46,13 +48,17 @@ export const uploads: AppUploads = createAppUploads({
   senders: {
     turnover: to(getStaffToken, () => '/staff/upload?kind=turnover'), checkin: to(getStaffToken, () => '/staff/upload?kind=checkin'), listing: to(getStaffToken, () => '/staff/upload?kind=listing'),
     arrival: to(getToken, stay('arrival-photos')), issue: to(getToken, stay('issue')), id: to(getToken, stay('guest-id')), charge: to(getToken, () => '/charges/upload', 'file'),
+    'bug-shot': to(getStaffToken, () => '/staff/bug-report', 'shot'),
     place: to(getToken, (a) => `/owner/properties/${a.listing}/photos`), supply: to(getToken, () => '/listings/upload')
   },
   finishers: {
     act: (args, _files, { key }) => post(getStaffToken, (args as Save).group, '/staff/act', key, JSON.stringify((args as Save).body)),
+    'bug-report': async (args, files, ctx) => { const { group, body } = args as Save; if (!mine(group)) throw new Error('not signed in yet'); return bugReportFinisher(sendBug)(body, files, ctx); },
     issue: save(stay('issue')), id: save(stay('guest-id')), charge: save(() => '/charges/upload')
   }
 });
+/** The same queue for the kit's bug report form, which names its groups itself. */
+export const bugUploads: AppUploads = namedBox(uploads, (g) => own('staff', g), (group, body): Save => ({ group, a: {}, body }));
 /** The save of a group once its photos are in. false: nobody is signed in. */
 export const saveLater = (group: string, kind: 'act' | 'issue' | 'id' | 'charge', o: { a?: Record<string, string>; body?: unknown; label: string; href: string }): boolean =>
   mine(group) && !!uploads.finishWhenSent({ group, kind, args: { group, a: o.a ?? {}, body: o.body } satisfies Save, label: o.label, href: o.href });

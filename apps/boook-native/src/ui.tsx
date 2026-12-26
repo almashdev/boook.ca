@@ -1,13 +1,19 @@
 // The app's shared parts. Colours, motion, type and most components are the kit's (@almash/kit/native-app); the ones
 // below are BOOOK's own because the kit cannot be set for them yet: the brand's square corners (as on the site), sheets that
 // scroll and stay above the keyboard, lists with reachable search and actions, wide layouts, and the error boundary.
-import { Children, createContext, isValidElement, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type FlatListInstance, type FlatListProps, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type TextInputProps, type ViewProps } from 'react-native';
+import { Children, createContext, isValidElement, useCallback, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type FlatListInstance, type FlatListProps, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ScrollViewProps, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
+import { useBarActs, useBarSearch, useBarTitle, type BarSearch } from '@almash/kit/native-app/bar';
+import { tabTitle } from '@almash/kit/native-app/bar-map';
+import { BarTop, HeadCtx, useBarScroll } from '@almash/kit/src/native-app/rn/bar-head.ts';
+import { BarTitle } from '@almash/kit/src/native-app/rn/bar-title.tsx';
 import { contentMax, widthClass } from '@almash/kit/native-app/layout';
 import { useTheme } from '@almash/kit/native-app/theme';
 import * as Kit from '@almash/kit/native-app/ui';
+import { placeOf } from './bar-map';
+import { PageScroll } from './page-scroll';
 import { matchesWords, nice } from './words';
 import { HIT, space, type } from './theme';
 import { Icon } from './Icon';
@@ -18,7 +24,13 @@ export { Skeleton, Empty, Reveal, Reveal as Enter, Pressy, success } from '@alma
 const { Pressy } = Kit;
 /** The kit's text parts, with calendar days written the way a person reads them (src/words.ts). */
 const say = (x: ReactNode): ReactNode => (typeof x === 'string' ? nice(x) : Array.isArray(x) ? x.map(say) : x);
-export const H1 = (p: { children: ReactNode }) => <Kit.H1>{say(p.children)}</Kit.H1>;
+const plain = (x: ReactNode): string => (Array.isArray(x) ? x.map(plain).join('') : typeof x === 'string' || typeof x === 'number' ? String(x) : '');
+/** The name of the page. The bar at the top shows it too: on a tab as its large title, and then it is not said twice; on a page opened over the tabs once this one has scrolled away. */
+export function H1({ children }: { children: ReactNode }) {
+  const head = useContext(HeadCtx), text = nice(plain(children)), inBar = !!head?.tab && tabTitle('', text).said;
+  useBarTitle(head?.tab && !inBar ? null : text, true);
+  return inBar ? null : <Kit.H1>{say(children)}</Kit.H1>;
+}
 export const H2 = (p: { children: ReactNode }) => <Kit.H2>{say(p.children)}</Kit.H2>;
 /** `exact`: an agreement or another legal text is shown letter for letter, as it is signed. */
 /** A bold line on its own: it takes the theme's text colour (a bare <Text> is black in dark mode too). */
@@ -116,9 +128,20 @@ export function Field({ label, error, style, ...p }: TextInputProps & { label: s
   );
 }
 
-/** True on a screen with the phone's own header above it (App.tsx): the Back button already gives the space at the top. */
-export const UnderHeader = createContext(false);
-export const useTopSpace = () => (useContext(UnderHeader) ? space.xs : space.l);
+/** The space over the first thing on a page: the bar gives most of it already. */
+const useTopSpace = () => (useContext(HeadCtx) ? space.xs : space.l);
+/**
+ * The scroll view of a page, and the only one that a page draws itself: it tells the bar at the top how far the page is, starts
+ * with a tab's large title, and on an iPhone runs on under the system's bar. `inner` is the look of what is in it.
+ */
+export function PageScrollView({ box, inner, children, onScroll, ...p }: Omit<ScrollViewProps, 'ref'> & { box: RefObject<ScrollViewInstance | null>; inner: ViewStyle }) {
+  const { c } = useTheme(); const { under, onY } = useBarScroll(); const top = useTopSpace();
+  const view = (
+    <ScrollView ref={box} {...p} onScroll={(e) => { onY(e.nativeEvent.contentOffset.y); onScroll?.(e); }} scrollEventThrottle={16} contentInsetAdjustmentBehavior={under ? 'automatic' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
+      <BarTitle /><View style={[inner, inner.padding ? { paddingTop: top } : null]}>{children}</View>
+    </ScrollView>);
+  return under ? <PageScroll>{view}</PageScroll> : view;
+}
 
 /** A screen of content. It scrolls, keeps the field being typed in above the keyboard, and is centred on wide screens. */
 /** What the bar at the foot of a page asks for: the price, the dates chosen, and a button that goes to the form. */
@@ -135,12 +158,12 @@ export function Screen({ children, scroll = true, pad = true, onRefresh, ask }: 
   const [busy, refresh] = useRefresh(onRefresh);
   const box = useRef<ScrollViewInstance>(null); const keep = useKeepPlace((y) => box.current?.scrollTo({ y, animated: false }));
   const [spot, setSpot] = useState(0), [near, setNear] = useState(false);
-  const top = useTopSpace();
-  const inner = { padding: pad ? space.l : 0, paddingTop: pad ? top : 0, gap: space.m };
-  if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, inner]}>{children}</View>;
+  const top = useTopSpace(), covered = useContext(BarTop);
+  const inner = { padding: pad ? space.l : 0, gap: space.m };
+  if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, inner, { paddingTop: pad ? top : 0 }]}>{children}</View>;
   const page = (
-    <ScrollView ref={box} {...keep} onScroll={(e) => { keep.onScroll(e); if (ask) setNear(e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height * 0.7 > spot); }} scrollEventThrottle={64} style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[inner, { paddingBottom: space.xxl }, capped(max)]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
-      refreshControl={onRefresh ? <RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.text2} /> : undefined}>{children}</ScrollView>
+    <PageScrollView box={box} inner={{ ...inner, paddingBottom: space.xxl }} {...keep} onScroll={(e) => { keep.onScroll(e); if (ask) setNear(e.nativeEvent.contentOffset.y + e.nativeEvent.layoutMeasurement.height * 0.7 > spot); }} contentContainerStyle={capped(max)} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
+      refreshControl={onRefresh ? <RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.text2} /> : undefined}>{children}</PageScrollView>
   );
   if (!ask) return page;
   return (
@@ -149,7 +172,7 @@ export function Screen({ children, scroll = true, pad = true, onRefresh, ask }: 
         {near ? null : (
           <View testID="ask-bar" style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.l, paddingVertical: space.s, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
             <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{nice(ask.title)}</Text><Text numberOfLines={1} style={{ color: c.text2, fontSize: type.small }}>{nice(ask.sub)}</Text></View>
-            <Button kind="accent" title={ask.label} onPress={() => { box.current?.scrollTo({ y: Math.max(0, spot - space.m), animated: true }); }} />
+            <Button kind="accent" title={ask.label} onPress={() => { box.current?.scrollTo({ y: Math.max(0, spot - space.m - covered), animated: true }); }} />
           </View>)}
       </View>
     </Spot.Provider>
@@ -221,21 +244,6 @@ export function Sheet({ open, onClose, title, subtitle, children }: { open: bool
   );
 }
 
-/** Small buttons in one line that scrolls sideways: search and a list's own actions, or a few choices. */
-export function Bar({ items }: { items: Array<{ id: string; label: string; icon?: IconName; on?: boolean; press: () => void }> }) {
-  const { c } = useTheme();
-  if (!items.length) return null;
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -space.l, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: space.l, gap: space.s }}>
-      {items.map((x) => (
-        <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={x.label} accessibilityState={{ selected: !!x.on }} onPress={x.press} style={[s.chip, { borderColor: x.on ? c.ink : c.line, backgroundColor: x.on ? c.ink : c.card }]}>
-          {x.icon ? <Icon name={x.icon} size={17} color={x.on ? c.onInk : c.text} /> : null}
-          <Text style={{ color: x.on ? c.onInk : c.text, fontSize: 15, fontWeight: '600' }}>{x.label}</Text>
-        </Pressable>))}
-    </ScrollView>
-  );
-}
-
 /** One choice from a list. A few choices are chips; more than ten open in a sheet with a find box (there are 414 cities). */
 export function Choose<T extends string>({ value, options, onChange, label }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void; label: string }) {
   const { c } = useTheme();
@@ -261,14 +269,15 @@ export function Choose<T extends string>({ value, options, onChange, label }: { 
 }
 
 type ListProps<T> = Pick<FlatListProps<T>, 'contentContainerStyle' | 'ListEmptyComponent' | 'ListFooterComponent'> & {
-  data: readonly T[]; keyExtractor: (item: T, index: number) => string; renderItem: (x: { item: T; index: number }) => ReactNode; header?: ReactNode; actions?: PullAction[]; onAction?: (id: string) => void; onRefresh: () => unknown; hasSearch?: boolean; onSearch?: () => void;
+  data: readonly T[]; keyExtractor: (item: T, index: number) => string; renderItem: (x: { item: T; index: number }) => ReactNode; header?: ReactNode; /** more of the header, under the search */ under?: ReactNode; actions?: PullAction[]; onAction?: (id: string) => void; onRefresh: () => unknown;
+  /** the search under the title */ search?: BarSearch; /** the button that is on now (a filter) */ on?: string;
   columns?: number; /** Up to 960 points on a tablet although the list itself is one column. */ roomy?: boolean };
 /**
- * A list that pulls to refresh, with its search and actions as buttons under the heading, so nobody has to know a hidden
- * gesture. A list that may show two cards side by side passes `columns`: its cards stand in pairs, and a pair turns from
+ * A list that pulls to refresh, with its search under the title and its actions in the bar at the top (bar-map.ts), so nobody
+ * has to know a hidden gesture. A list that may show two cards side by side passes `columns`: its cards stand in pairs, and a pair turns from
  * one under the other to side by side when the phone is opened, so the list and what was typed in it stay as they were.
  */
-export function PullActionsList<T>({ header, actions = [], onAction, onRefresh, hasSearch, onSearch, columns, roomy = false, renderItem, keyExtractor, contentContainerStyle, data, ListEmptyComponent, ListFooterComponent }: ListProps<T>) {
+export function PullActionsList<T>({ header, under: more, actions = [], onAction, onRefresh, search, on, columns, roomy = false, renderItem, keyExtractor, contentContainerStyle, data, ListEmptyComponent, ListFooterComponent }: ListProps<T>) {
   const { c } = useTheme();
   const { max } = useWide();
   const top = useTopSpace();
@@ -276,16 +285,23 @@ export function PullActionsList<T>({ header, actions = [], onAction, onRefresh, 
   const box = useRef<FlatListInstance>(null); const { row, list } = useKeepRow((y) => box.current?.scrollToOffset({ offset: y, animated: false }));
   const per = columns === undefined ? 1 : 2, side = (columns ?? 1) > 1, rows: T[][] = [];
   for (let i = 0; i < data.length; i += per) rows.push(data.slice(i, i + per));
-  const bar = [...(hasSearch ? [{ id: 'search', label: 'Search', icon: 'search' as IconName, press: () => onSearch?.() }] : []), ...actions.filter((a) => !(hasSearch && a.id === 'search')).map((a) => ({ id: a.id, label: a.label, press: () => onAction?.(a.id) }))];
+  const { under, onY } = useBarScroll();
+  // a tab starts with its large title and the search under it; an opened page says its own title first
+  const inTab = !!useContext(HeadCtx)?.tab, find = <View style={{ marginHorizontal: -space.l, marginTop: inTab ? 0 : space.s }}><BarTitle /></View>;
+  useBarSearch(search ?? null);
+  useBarActs(actions.map((a) => ({ key: placeOf(a.id), item: { label: a.label, on: on === a.id, onPress: () => onAction?.(a.id) } })));
   return (<RowPlace.Provider value={row}>
-    <FlatList<T[]> ref={box} {...list} CellRendererComponent={Cell} scrollEventThrottle={64} data={rows} keyExtractor={(r, i) => keyExtractor(r[0]!, i * per)} style={{ flex: 1, backgroundColor: c.bg }}
+    <FlatList<T[]> ref={box} {...list} onScroll={(e) => { onY(e.nativeEvent.contentOffset.y); list.onScroll(e); }} CellRendererComponent={Cell} scrollEventThrottle={16} {...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: marked } : null)} data={rows} keyExtractor={(r, i) => keyExtractor(r[0]!, i * per)} style={{ flex: 1, backgroundColor: c.bg }}
       renderItem={({ item, index }) => <Pair side={side}>{item.map((x, k) => <View key={keyExtractor(x, index * per + k)} style={side ? { flex: 1 } : undefined}>{renderItem({ item: x, index: index * per + k })}</View>)}{side && item.length === 1 ? <View key="none" style={{ flex: 1 }} /> : null}</Pair>}
       contentContainerStyle={[{ padding: space.l, gap: space.m, paddingBottom: space.xxl }, contentContainerStyle, { paddingTop: top }, capped(max && (side || roomy) ? Math.max(max, 960) : max)]}
       keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
       refreshControl={<RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.text2} />}
-      ListHeaderComponent={<View onLayout={(e) => row(HEAD, { y: 0, height: e.nativeEvent.layout.height })} style={{ gap: space.m }}>{header}<Bar items={bar} /></View>} ListEmptyComponent={ListEmptyComponent} ListFooterComponent={ListFooterComponent} />
+      ListHeaderComponent={<View onLayout={(e) => row(HEAD, { y: 0, height: e.nativeEvent.layout.height })}>{inTab ? find : null}<View style={{ gap: space.m }}>{header}</View>{inTab ? null : find}{more ? <View style={{ gap: space.m, marginTop: space.m }}>{more}</View> : null}</View>} ListEmptyComponent={ListEmptyComponent} ListFooterComponent={ListFooterComponent} />
   </RowPlace.Provider>);
 }
+/** The iPhone's bar follows this one. The list gives its rows and its ref to the scroll view inside. */
+const marked = (q: ScrollViewProps) => <Marked {...q} />;
+const Marked = (q: ScrollViewProps) => <PageScroll><ScrollView {...q} /></PageScroll>;
 /** Two cards, side by side or one under the other. The cards keep their place in the tree, so a form in one keeps its words. */
 export function Pair({ side, children }: { side: boolean; children: ReactNode }) { return <View style={{ flexDirection: side ? 'row' : 'column', gap: space.m }}>{children}</View>; }
 

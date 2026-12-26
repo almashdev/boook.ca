@@ -21,7 +21,7 @@ export default ({ flow, eq, sql, w }) => {
   });
   flow('Admin finds a setting and changes it', async (open) => {
     const s = await open('admin', '/admin/settings'); await s.shot('admin-2-settings');
-    await s.tap('Search'); await s.type('Search', 'offer stays open');
+    await s.type('Search this list', 'offer stays open');
     await s.type(/^An offer stays open/, 'two days'); await s.shot('admin-3-setting-wrong'); await s.type(/^An offer stays open/, '72'); await s.tap('Save'); await s.sees('Saved.');
     eq('setting', sql(`select value from app.setting where key = 'offer_valid_hours'`), 72); await s.type(/^An offer stays open/, '48'); await s.tap('Save'); await s.sees('Saved.');
   });

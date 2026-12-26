@@ -210,6 +210,7 @@ export const PAGE_B: Record<string, Page> = {
         card('Quick answers', list('', (d.s.scripts as J[]).filter((x) => x.kind === 'faq').map((x) => ({ key: x.code, title: x.title, sub: fill(x.body.a ?? '') })))));
     }
   },
+  // for app builds before Dec 25, 2026: a newer one has its own form with pictures (REQ-112)
   '/staff/bug': {
     reads: () => [],
     build: (c) => doc('/staff/bug', 'Report a problem', { lead: 'Say what you did, what you expected and what happened. An Admin gets a to-do with your report.' },

@@ -137,6 +137,20 @@
     ]
   },
   {
+    "id": "2026-12-25-still-to-pay",
+    "title": "Still to pay, and prices that change without a new offer (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "A guest sees everything they owe in one list, and staff change a price without starting again (REQ-112).",
+    "points": [
+      "Guests: Still to pay on their first page and on the stay, on the website and in the app. Each amount has its own Pay button. A damage claim can be paid there by card.",
+      "Guests: an offer that ended or changed says so. One tap asks for a new one, and an old link opens the newest offer.",
+      "Guest support and Sales: change one line, add a charge or a discount, or change the dates of an open offer. The guest gets the next version.",
+      "Guest support: the same on a signed stay. Dearer leaves a balance with a Pay button; cheaper waits as one refund for Finance.",
+      "Every change can be saved without an email. The history says so, and one press sends it later.",
+      "Nights taken off a stay give back what each of them cost, weekend and season prices included."
+    ]
+  },
+  {
     "id": "2026-12-25-seo",
     "title": "One list for five things, and no claim without proof (2026-12-25)",
     "date": "2026-12-25",
@@ -226,6 +240,19 @@
     ]
   },
   {
+    "id": "2026-12-25-live-map",
+    "title": "A live map that keeps up, and one bar at the top of the app (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "The Live map asks who is on the site every few seconds, a bug report sends its pictures by itself, and every screen of the phone app has the same bar at the top (REQ-112).",
+    "points": [
+      "Sales, Guest support and Admins: a person who comes to the site or leaves it shows on the live map within a few seconds, on the website and in the app.",
+      "Everyone on the team: Report a bug takes up to six pictures and sends them in the background. The app has the same form as the website.",
+      "The phone app, with its next build: a bar at the top of every screen, on an iPhone the phone's own. The name of a page stays in sight while you scroll. Alerts, search, a call to BOOOK and the rest...",
+      "Lists in the app have their search under their name, open from the start.",
+      "Installed builds of the app go on working as before."
+    ]
+  },
+  {
     "id": "2026-12-25-leads",
     "title": "Unfinished forms and photo viewers become leads (2026-12-25)",
     "date": "2026-12-25",
@@ -262,6 +289,20 @@
       "It asks once a day for each side. The next photo comes to you as it is, so nobody is stuck.",
       "Nothing is approved or refused by the site: a person still decides on Guest ID.",
       "Change record: docs/changes/0197-id-photos.md."
+    ]
+  },
+  {
+    "id": "2026-12-25-holiday-greetings",
+    "title": "A greeting on every holiday (2026-12-25)",
+    "date": "2026-12-25",
+    "summary": "Guests who agreed to our emails can get a greeting on each holiday, with a small code for their next stay and points.",
+    "points": [
+      "Guests who agreed to our emails can get one email on each of 25 holidays, with a code for 5% off the nights (at most $50) and 100 points.",
+      "A holiday code goes in the Prize or rewards code box of an offer. It works once a person and never with another discount. An offer that ends unsigned, or a stay cancelled before it was paid, gives...",
+      "A request to book instantly with a holiday code in the message comes to staff as a request, so the code is in the offer.",
+      "Nobody is greeted who owes money or has an open problem with a stay.",
+      "Admins: Rewards has a page Holiday greetings with every holiday, its words, its next day and the gift.",
+      "Admins: the greetings are off for now. They start when a STOP sent by text reaches this site too, and our mailing address is in Settings, Partners and links."
     ]
   },
   {

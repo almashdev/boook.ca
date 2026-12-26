@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Field, H2, P, useTheme, Strong } from '../../ui';
 import { space } from '../../theme';
-import type { ExtendQuote, GuestGuide, StayAsk, StayMoreView } from '../../api-account';
+import type { ExtendQuote, GuestGuide, OwedRow, StayAsk, StayMoreView } from '../../api-account';
 import { account } from './store';
 import { shareFile } from './media';
 import { Chips, KV, Section, useAction, useMsg, useNav } from './common';
@@ -23,15 +23,31 @@ export function StepLine({ v }: { v: StayMoreView }) {
 /** The one next thing. Steps done on this screen (ID, arriving, a review) are the first card below, so only leaving ones get a button. */
 export function NextThing({ v, number, reload }: { v: StayMoreView; number: string; reload: Reload }) {
   const { ext } = useNav(); const [msg, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg); const n = v.next; if (!n) return null;
-  const token = v.plan?.offer_token ?? null;
+  const token = v.plan?.offer_token ?? v.plan?.ended_token ?? null, listed = !!v.owed?.length;   // the Pay button is on its row in Still to pay
   return (
     <Card>
       <H2>{n.title}</H2><P>{n.body}</P>
-      {n.go === 'offer' && token && n.button ? <Button kind="accent" title={n.button} onPress={() => ext.offer(token)} /> : null}
+      {n.go === 'offer' && token && n.button && !listed ? <Button kind="accent" title={n.button} onPress={() => ext.offer(token)} /> : null}
       {n.go === 'browse' && n.button ? <Button kind="accent" title={n.button} onPress={() => ext.find()} /> : null}
       {n.go === 'arrive' && n.button ? <Button kind="accent" title={n.button} busy={busy} onPress={() => run(() => account.selfCheck(number, 'in'), 'Thank you. We know you arrived safely.', reload)} /> : null}
       {msg ? note : null}
     </Card>);
+}
+/** Still to pay: every open amount with its own Pay button, and the total when there are two or more. The server asks the amount again when Pay is pressed. */
+export function Owed({ rows }: { rows: OwedRow[] | undefined }) {
+  const { ext } = useNav(); const [msg, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg);
+  if (!rows?.length) return null;
+  return (
+    <Section title="Still to pay">
+      {rows.length > 1 ? <Strong>{`Total ${money(rows.reduce((n, r) => n + r.cents, 0))}`}</Strong> : null}
+      {rows.map((r) => (
+        <Card key={r.key}>
+          <Strong>{`${r.title}: ${money(r.cents)}`}</Strong>{r.note ? <P quiet>{r.note}</P> : null}
+          {r.dueOn ? <P>{r.overdue ? `Overdue since ${day(r.dueOn)}` : `Due ${day(r.dueOn)}`}</P> : null}
+          {r.how ? <P>{r.how}</P> : <Button kind="accent" title={`Pay ${money(r.cents)}`} busy={busy} onPress={async () => { const x = await run(() => account.payOwed(r.key), 'The payment page opens next.'); if (x.ok) ext.open(x.data.url); }} />}
+        </Card>))}
+      {msg ? note : null}
+    </Section>);
 }
 export function Ready({ v }: { v: StayMoreView }) {
   if (!v.ready.length) return null;
