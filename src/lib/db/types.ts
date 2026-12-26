@@ -1281,6 +1281,7 @@ export interface Functions {
   supply_invite_counts: {  };
   supply_invite_hours: {  };
   supply_invite_undo: { p_business: unknown };
+  supply_invites_back: {  };
   supply_invites_take: { p_limit?: unknown };
   supply_item_save: { p_session: unknown; p: unknown };
   supply_item_state: { p_session: unknown; p_item: unknown; p_do: unknown };

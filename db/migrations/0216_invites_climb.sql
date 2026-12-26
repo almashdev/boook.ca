@@ -42,6 +42,8 @@ begin
   if jsonb_typeof(p_own) is distinct from 'object' or jsonb_typeof(p_other) is distinct from 'object' or p_own = '{}'::jsonb or p_other = '{}'::jsonb then
     raise exception 'A list of domains is missing or empty.' using errcode = '22023'; end if;
   if p_step = 'tighten' then
+    -- the first time: from here on a domain this brand adds waits, also when 'replace' never comes
+    if not exists (select from app.invite_compared) then insert into app.invite_compared (domain_key, only_here) select k, false from jsonb_object_keys(p_own) k; end if;
     update app.invite_compared c set only_here = false, other_at = greatest(c.other_at, (p_other ->> c.domain_key)::date) where p_other ? c.domain_key;
   elsif p_step = 'replace' then
     delete from app.invite_compared where true;
@@ -102,9 +104,34 @@ select pg_temp.patch_fn('app.supply_invites_take(integer)'::regprocedure, 'v_bad
 select pg_temp.patch_fn('app.supply_invites_take(integer)'::regprocedure, 'app.invite_turn(', 'app.invite_may_write(');
 select pg_temp.patch_fn('app.supply_invite_counts()'::regprocedure, 'app.invite_turn(', 'app.invite_may_write(');
 
+-- An invitation leaves on its own day or not at all: one that waited (email down, invitations stopped) would go out after its turn, or
+-- several days' worth at once. The sender passes it over, and the next release takes it back: the business may be invited again later.
+create function app.supply_invites_back() returns integer language plpgsql security definer set search_path = app, pg_temp as $$
+declare o app.notification_outbox; v_id uuid; n integer := 0;
+begin
+  for o in select * from app.notification_outbox where template = 'supply_invite' and status = 'queued' and created_at < date_trunc('day', now() at time zone 'America/Toronto') at time zone 'America/Toronto' for update skip locked loop
+    v_id := nullif(split_part(o.dedupe_key, ':', 2), '')::uuid;
+    update app.notification_outbox set status = 'suppressed', dedupe_key = null, last_error = 'Taken back: it did not leave on its day.' where id = o.id;
+    delete from app.supply_mail_proof where business_id = v_id and lower(address) = lower(o.to_address) and written_at between o.created_at - interval '10 minutes' and o.created_at;
+    perform app.supply_invite_undo(v_id);
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function app.supply_invites_back() from public, anon, authenticated;
+grant execute on function app.supply_invites_back() to service_role;
+select pg_temp.patch_fn('app.supply_invites_take(integer)'::regprocedure, 'begin
+  if not app.supply_mail_on()', 'begin
+  perform app.supply_invites_back();
+  if not app.supply_mail_on()');
+-- an invitation that never left must not block the one that may leave later (its key is used once)
+update app.notification_outbox set dedupe_key = null where template = 'supply_invite' and status = 'suppressed';
+
 -- a complaint after an unsubscribe is new: the stop must see its own day
 select pg_temp.patch_fn('app.email_suppress(text,text)'::regprocedure, 'do update set reason = excluded.reason where', 'do update set reason = excluded.reason, created_at = now() where');
--- marketing that waits for the morning must not fill the 50 places of a run
-select pg_temp.patch_fn('app.outbox_due(integer)'::regprocedure, 'send_after <= now() order by send_after limit p_limit', 'send_after <= now() order by (category = ''marketing''), send_after limit p_limit');
+-- marketing that waits for the morning must not fill the 50 places of a run, and an invitation leaves only on its day and while they are on
+select pg_temp.patch_fn('app.outbox_due(integer)'::regprocedure, 'send_after <= now() order by send_after limit p_limit', 'send_after <= now()
+               and (template is distinct from ''supply_invite'' or (app.setting_bool(''supply_invites_on'') and created_at >= date_trunc(''day'', now() at time zone ''America/Toronto'') at time zone ''America/Toronto''))
+             order by (category = ''marketing''), send_after limit p_limit');
 
 update app.schema_marker set version = 216, applied_at = now();

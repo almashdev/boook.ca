@@ -185,6 +185,18 @@ create temp table n1 as select app.supply_chase() -> 'none' x;
 select test.eq('nobody left: the visitor is told', jsonb_array_length((select x from n1)), 1);
 select app.supply_mailed(((select x from n1) #>> '{0,id}')::uuid);
 select test.eq('once', jsonb_array_length(app.supply_chase() -> 'none'), 0);
+-- one that did not leave on its day is taken back
+create temp table late as select id, 'late@oak.example.test' as mail from app.supply_business where source_id = 'oak';
+update app.supply_business set invited_at = now() - interval '2 days', customer_id = null where id = (select id from late);
+insert into app.notification_outbox (to_address, subject, html, body_text, category, unsubscribe_url, template, dedupe_key, created_at) select mail, 'Late', 'x', 'x', 'marketing', 'https://boook.example.test/u', 'supply_invite', 'supply_invite:' || id || ':' || mail, now() - interval '2 days' from late;
+select test.ok('the sender passes it over', not exists (select 1 from jsonb_array_elements(app.outbox_due() -> 'rows') r where r ->> 'subject' = 'Late'));
+select test.eq('and it is taken back', app.supply_invites_back(), 1);
+select test.ok('its business may be invited again', (select invited_at is null from app.supply_business where id = (select id from late)) and (select status = 'suppressed' and dedupe_key is null from app.notification_outbox where subject = 'Late'));
+insert into app.notification_outbox (to_address, subject, html, body_text, category, unsubscribe_url, template) values ('now@oak.example.test', 'Now', 'x', 'x', 'marketing', 'https://boook.example.test/u', 'supply_invite');
+create temp table due_on as select jsonb_array_length(app.outbox_due(500) -> 'rows') n;
+update app.setting set value = 'false' where key = 'supply_invites_on';
+select test.eq('after a stop the ones still waiting do not leave', jsonb_array_length(app.outbox_due(500) -> 'rows'), (select n - 1 from due_on));
+update app.setting set value = 'true' where key = 'supply_invites_on'; delete from app.notification_outbox where subject in ('Now', 'Late');
 -- invitations stop themselves
 insert into app.email_suppression (address, reason) values ('info@pine.example.test', 'complaint') on conflict (address) do update set reason = 'complaint';
 select app.supply_invites_take(1);
