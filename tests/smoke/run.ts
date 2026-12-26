@@ -631,7 +631,7 @@ async function main() {
 
   // the tools above a staff list (platform REQ-112): only a signed-in person keeps a sort, and it is theirs
   { const uid = sql(`select id from app.staff where email = 'admin.widgets@example.test'`);
-    sql(`insert into app.todo (title, priority, role, source, created_at) select 'List row ' || lpad(n::text, 2, '0'), 1 + n % 3, 'sales', 'lists:' || n, now() - n * interval '1 hour' from generate_series(1, 70) n`);
+    sql(`insert into app.todo (title, priority, role, source, created_at) select 'List row no' || lpad(n::text, 2, '0'), 1 + n % 3, 'sales', 'lists:' || n, now() - n * interval '1 hour' from generate_series(1, 70) n`);
     const admin = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'admin', functions: [], aal: 'aal2', sfa: Math.floor(Date.now() / 1000), mv: 1 }), sessionSecret)}`;
     const keep = (sort: string, headers: Record<string, string> = {}) => get('/api/list-sort', { method: 'POST', headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...headers }, body: JSON.stringify({ list: 'tasks-sales', sort }) }).then((r) => r.status);
     check('lists: a sort is kept only for a signed-in person, and only a known one', await keep('az') === 401 && await keep('random', { cookie: admin }) === 400 && await keep('usual', { cookie: admin }) === 204 && sql(`select sort from app.list_sort where person = '${uid}' and list = 'tasks-sales'`) === 'usual');

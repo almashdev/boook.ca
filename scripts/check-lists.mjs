@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The tools above a staff list (platform REQ-112), at 375 and 1440: find, filter, Show more, and a sort that is there on the next visit.
-//   BASE_URL=http://localhost:3000 CHECK_COOKIE="name=value" [SHOTS=/tmp/dir] node scripts/check-lists.mjs <page> <list id>   (a list of 65 rows or more, one named "List row 07")
+//   BASE_URL=http://localhost:3000 CHECK_COOKIE="name=value" [SHOTS=/tmp/dir] node scripts/check-lists.mjs <page> <list id>   (a list of 65 rows or more, one named "List row no07")
 import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 
@@ -19,7 +19,7 @@ try {
     must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways');
     if (process.env.SHOTS) await list.screenshot({ path: `${process.env.SHOTS}/list-${width}.png` });
     step = `Show more at ${width}`; await t('list-more').click(); must(await rows.count() > 60, 'the rest did not come');
-    step = `find at ${width}`; await t('list-find').fill('row 07 list'); must(await rows.count() === 1, 'one row was expected'); must(/^1 of /.test(await t('list-count').innerText()), 'the count is wrong');
+    step = `find at ${width}`; await t('list-find').fill('no07 row list'); must(await rows.count() === 1, 'one row was expected'); must(/^1 of /.test(await t('list-count').innerText()), 'the count is wrong');
     await t('list-clear').click(); must(await t('list-find').inputValue() === '', 'Show all did not clear the box');
     step = `filter at ${width}`; await t('list-filter').first().selectOption({ index: 1 }); const some = await rows.count();
     await page.reload({ waitUntil: 'networkidle' }); must(/ of /.test(await t('list-count').innerText()) && await rows.count() === Math.min(some, 60), 'the filter was not kept on this device'); await t('list-clear').click();
