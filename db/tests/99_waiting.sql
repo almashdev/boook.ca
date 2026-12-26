@@ -33,13 +33,14 @@ select app.reply_watch();
 select app.door(test.id('staff:Wanda'), 'aal2', 'staff_do', 'chat_close', jsonb_build_object('id', test.id('chat:x')));
 select test.eq('closing a chat by hand ends its To do and its wait', (select count(*) from app.todo where source = 'reply_unanswered:chat:' || test.id('chat:x') and done_at is null) + (select count(*) from app.reply_event where ref = test.id('chat:x')::text and replied_at is null), 0::bigint);
 
--- a chat an agent left to a person stays open until the person wrote or closed it
-insert into app.chat_thread (id, visitor_key, status, last_at) values (test.id('chat:y'), repeat('f7', 32), 'open', now() - interval '2 days');
+-- a chat an agent left to a person stays open until that To do is done
+insert into app.chat_thread (id, visitor_key, email, status, last_at) values (test.id('chat:y'), repeat('f7', 32), 'yara@example.test', 'open', now() - interval '2 days');
 insert into app.todo (kind, title, role, source) values ('agent_handback', 'AG-Y needs a person', 'sales', 'agent_handback:sales:chat:' || test.id('chat:y'));
 select app.tick_guest_ops();
 select test.eq('a chat left to a person does not close by itself', (select status from app.chat_thread where id = test.id('chat:y')), 'open');
-select app.door(test.id('staff:Wanda'), 'aal2', 'staff_do', 'chat_close', jsonb_build_object('id', test.id('chat:y')));
-select test.eq('closing it by hand ends that To do too', (select count(*) from app.todo where source = 'agent_handback:sales:chat:' || test.id('chat:y') and done_at is null), 0::bigint);
+update app.todo set done_at = now() where source = 'agent_handback:sales:chat:' || test.id('chat:y');
+select app.tick_guest_ops();
+select test.eq('and closes once that To do is done', (select status from app.chat_thread where id = test.id('chat:y')), 'closed');
 
 -- 2. the ID of the last stay
 insert into app.listing (id, slug, category, title, location_label, price_cents, price_unit, status, city_id, property_type, max_guests) values (test.id('list:w'), 'waits-loft', 'property', 'Waits Loft', 'King West', 10000, 'night', 'live', 'toronto', 'loft', 4);
