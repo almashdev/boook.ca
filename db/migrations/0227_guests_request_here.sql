@@ -220,6 +220,23 @@ select pg_temp.patch_fn('app.supply_photo_from(app.supply_item)'::regprocedure, 
 select pg_temp.patch_fn('app.supply_photo_from(app.supply_item)'::regprocedure, $o$then i.photo_from end$o$, $n$then i.photo_from || jsonb_build_object('url', null) end$n$);
 select pg_temp.patch_fn('app.supply_feed(text)'::regprocedure, $o$i.kind, i.title, b.name business$o$, $n$i.kind, app.supply_title(i.title, b) title, app.supply_name(b) business$n$);
 
+-- the terms a business signs say the same: no guest details, and our team arranges each booking
+insert into app.biz_claim_terms (version, body) values (2, $t$These terms are between you and BOOOK, a service of Almash Corp. They apply to the business account you are about to open. The terms of use at boook.ca/terms and the privacy policy at boook.ca/privacy apply too.
+
+1. You speak for the business. You own it or work for it, and you may take over its page on BOOOK. If that is not true, we take the page back, remove what was entered and may close the account.
+
+2. The account is free. You pay nothing to claim the page, to add listings or to get requests, and we take no fee for these bookings today. We will ask you to agree again before any fee.
+
+3. You decide. You set your prices, your days and your rules, and you say yes or no to each request. A booking is an agreement between your business and the visitor. Requests come through BOOOK: you see the dates and what is needed, not who is asking. After you say yes, our team arranges the booking and the payment with both sides.
+
+4. What you publish is true and yours to use. That goes for listings, prices, photos and texts. You keep your rights. You let BOOOK show them on its website, in its apps, on ajar.rent and in links to them.
+
+5. We read your website. Facts, prices and photos on your page may come from it. You can change them, or ask us to stop, at any time.
+
+6. We do not give you a visitor's name, email or phone. Anything you learn about a visitor is for the booking only: you do not pass it on or use it for advertising.
+
+7. You can leave at any time. Remove your listings, delete the account or ask us to remove the page. Please honour the bookings you said yes to.$t$);
+
 -- ---------------------------------------------------------------- the request: what they need, never who to the business
 alter table app.supply_request add column details jsonb not null default '{}' check (jsonb_typeof(details) = 'object');
 create function app.supply_needs(d jsonb, p_message text) returns text language sql immutable set search_path = app, pg_temp as $$
