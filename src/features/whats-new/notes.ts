@@ -9,6 +9,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'A photo ID you approved counts for the next stays of the same guest for one year.',
       'A call on the shared line opens the person who booked last with that number.',
       'Admins: Site health shows when each job last did something, and you hear the first time the mail service refuses an email.'
+    ] },
   { release: 'p2026-12-26-find-choice', date: '2026-12-26', summary: 'Type to find a choice in every long drop-down list.',
     items: [
       'Open a list with more than a few choices and type part of the name. It works on the website and in the app, on a phone and on a computer.'
