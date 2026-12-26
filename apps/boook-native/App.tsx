@@ -92,14 +92,15 @@ function SignInLinks({ ready }: { ready: boolean }) {
   return null;
 }
 
-/** Said once at the top while the phone has no connection, with the time of the page when it comes from this phone. */
+/** Said once at the top while the phone has no connection, with the time of the page when it comes from this phone. The colour
+ *  itself keeps clear of the side bar of an opened iPhone Duo, where the clock stands. */
 function OfflineBar() {
   const { c } = useTheme(); const { top, left, right } = useSafeAreaInsets();
   const [off, setOff] = useState(isOffline());
   useEffect(() => onOffline(setOff), []);
   const at = useSavedAt();
   if (!off && !at) return null;
-  return <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.warn, paddingTop: top, paddingLeft: space.l + left, paddingRight: space.l + right }}><Text style={{ color: c.onInk, textAlign: 'center', paddingVertical: space.s, fontSize: 14, fontWeight: '600' }}>{at ? savedLine(at, undefined, undefined, true) : 'No connection. Pull down to try again.'}</Text></View>;
+  return <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.warn, marginLeft: left, marginRight: right, paddingTop: top, paddingHorizontal: space.l }}><Text style={{ color: c.onInk, textAlign: 'center', paddingVertical: space.s, fontSize: 14, fontWeight: '600' }}>{at ? savedLine(at, undefined, undefined, true) : 'No connection. Pull down to try again.'}</Text></View>;
 }
 
 /** Photos on their way, over every screen (src/uploads.ts knows whose they are). */

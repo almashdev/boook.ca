@@ -115,7 +115,9 @@ async function look(shape, first) {
     await as('guest'); const pages = [['visitor', '/book/[slug]'], ['guest', '/account/stays/[number]']];
     for (const [w, r] of pages) await to(w, r);
     await ask(`__signal?off=1`); launch(); await sleep(8000); // a fresh start: what shows comes from the phone, not from the open app
-    try { for (const [w, r] of pages) { sim('openurl', id, `${SCHEME}://${people[w].find((x) => x.route === r).url.slice(1)}`); await sleep(4000); hands('testWords', at(`no_signal${r.replace(/\W+/g, '_')}`), { WANT: 'Weak or no signal', NEVER }); } }
+    try { for (const [w, r] of pages) { sim('openurl', id, `${SCHEME}://${people[w].find((x) => x.route === r).url.slice(1)}`); await sleep(4000); hands('testWords', at(`no_signal${r.replace(/\W+/g, '_')}`), { WANT: 'Weak or no signal', NEVER }); }
+      // the line's colour keeps clear of the clock at the side of a wide open Duo, and of the top of a folded one
+      if (kind === 'duo') { duo('rotate', 'landscape'); await sleep(2000); await picture(at('no_signal-wide')); duo('rotate', 'portrait'); duo('close'); await sleep(2500); await picture(at('no_signal-folded')); duo('open', '--duration', 1); await sleep(2500); } }
     finally { await ask(`__signal`); }
   });
 }
