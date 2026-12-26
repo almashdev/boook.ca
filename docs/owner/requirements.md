@@ -479,8 +479,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### A typing mistake in a discount never reaches the guest (platform REQ-135)
 - Status: in progress (built; open: the release and the live check)
-- Proof: db/migrations/0223_discount_limit.sql, docs/changes/r75-discount-limit.md
-- Test: db/tests/99_discount_limit.sql
+- Proof: db/migrations/0223_discount_limit.sql (live Dec 26, 10:15Z), db/migrations/0225_price_guard.sql, docs/changes/r75-discount-limit.md, docs/changes/0225-price-guard.md
+- Test: db/tests/99_discount_limit.sql, db/tests/99_price_guard.sql
 - Asked: Dec 26 2026 (found by walking the offer by hand: 5000 typed for 50 sent an offer of $0.00)
 - Rule: a discount above the price of the nights is refused for everyone; above the share in Settings (30%) an Admin sends it. Prize and rewards codes are not counted.
-- Done when: live shows schema 0223 or newer.
+- Done when: live shows schema 0225 or newer.
