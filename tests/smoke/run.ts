@@ -717,6 +717,8 @@ async function main() {
     const answer = { method: 'typed', signed_name: 'Wes Waiver', consent: true, file_sha256: file, values: {} };
     check('documents: a signature from another website, or without a yes, is refused', (await send(`/api${link}`, answer, { origin: 'https://evil.example.test' })).status === 403 && (await send(`/api${link}`, { ...answer, consent: false }, { origin: BASE })).status >= 400 && sql(`select status from app.sign_doc where id = '${id}'`) === 'sent');
     const done = await send(`/api${link}`, answer, { origin: BASE }); await runTick('sign-copies');
+    // the site makes the copy itself after its answer; when it holds the job, the tick above has nothing to do
+    for (let i = 0; i < 50 && sql(`select count(*) from app.notification_outbox where template in ('document_signed', 'staff_document_signed')`) !== '2'; i++) await new Promise((r) => setTimeout(r, 200));
     const copy = await as(`${mine}?what=signed`);
     check('documents: signed, and the signed copy reaches both', done.status === 200 && sql(`select status from app.sign_doc where id = '${id}'`) === 'signed' && copy.headers.get('content-type') === 'application/pdf' && (await copy.arrayBuffer()).byteLength > 3000 && sql(`select string_agg(template, ',' order by template) from app.notification_outbox where template in ('document_signed', 'staff_document_signed')`) === 'document_signed,staff_document_signed', `${done.status} ${JSON.stringify(done.body)}`);
     for (const p of ['/staff/documents', `/staff/documents/${id}`]) { const r = await as(p); check(`portal ${p.replace(id, ':id')} answers 200`, r.status === 200 && (await r.text()).includes('Pool waiver')); }

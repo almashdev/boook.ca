@@ -3,6 +3,7 @@
 //   node --experimental-strip-types scripts/sim/demo.mjs        (needs Postgres, and the site's build: npm run build)
 // The address answers /api as the site does, and tells the look (look.mjs) and the entry of the app (index.tsx):
 //   /__people        every screen of each person        /__person?who=  who signs in next    /__signed-in  the app did so
+//   /__signal?off=1  the phone has no signal: every other request breaks off     /__photos  how many photos the owner's place has
 //   /__quiet         waits until the app asks nothing more, then says what failed since the last time
 import { spawn } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
@@ -37,17 +38,20 @@ for (const who of PEOPLE) {
 }
 if (gaps) stop(1);
 
-let person = 'visitor', signedIn = false, busy = 0, last = Date.now(), bad = [];
+let person = 'visitor', signedIn = false, busy = 0, last = Date.now(), bad = [], off = false;
 const short = (u) => decodeURIComponent(`${u.pathname}${u.searchParams.has('path') ? ` ${u.searchParams.get('path')}` : ''}`).replace(/[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{32,}/g, '[id]');
 await serve({ target: w.hold.base, port: PORT, own(req, res, u) {
   const say = (x, status = 200) => { res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(x)); return true; };
   if (u.pathname === '/__people') return say(Object.fromEntries(Object.entries(people).map(([who, p]) => [who, p.list])));
   if (u.pathname === '/__person') { const who = u.searchParams.get('who'); if (who && !people[who]) return say({}, 404); if (who) { person = who; signedIn = false; bad = []; } return say({ store: people[person].store }); }
   if (u.pathname === '/__signed-in') { signedIn = true; return say({}); }
+  if (u.pathname === '/__signal') { off = u.searchParams.has('off'); return say({}); }
+  if (u.pathname === '/__photos') return say({ photos: Number(w.sql(`select count(*) from app.listing_photo where listing_id = '${w.id.property}'`)) });
   if (u.pathname === '/__quiet') {
     (async () => { for (let i = 0; i < 100 && (busy || Date.now() - last < 700); i++) await sleep(200); w.sql('delete from app.rate_limit_hits'); const now = busy ? [...bad, 'still loading after 20 s'] : bad; bad = []; say({ signedIn, bad: now }); })();
     return true;
   }
+  if (off) { req.socket.destroy(); return true; }
   // the street tiles are only on the live server: no file here, so the map draws its own outlines
   if (u.pathname === '/live-map/tiles/status.json') return say({});
   // an error in the app itself (kit native-app/problem) is kept here
