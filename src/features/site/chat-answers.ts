@@ -43,7 +43,7 @@ const TOPICS: Topic[] = [
   [/\bcheck[\s-]?(in|out)\b|\barriv\w*|\b(what|which) time\b|\bearly|\blate\b/i, (f) => {
     const a = clock12(f.place?.check_in_time ?? f.checkIn), b = clock12(f.place?.check_out_time ?? f.checkOut);
     if (f.place && f.place.category !== 'property') return null;
-    return a && b ? `Check-in ${f.place ? `at ${f.place.title} ` : ''}is from ${a} and check-out is by ${b}.${f.place ? '' : ' A few places have their own times, shown on their page.'} To arrive early or leave late, ask in your request.` : null; }],
+    return a && b ? `Check-in ${f.place ? `at ${f.place.title} ` : ''}is from ${a} and check-out is by ${b.replace(/\.$/, '')}.${f.place ? '' : ' A few places have their own times, shown on their page.'} To arrive early or leave late, ask in your request.` : null; }],
   [/\b(price|prices|cost|costs|how much|rate|rates|cheap\w*|fees?|tax|taxes)\b/i, (f) => f.place
     ? `${f.place.title} is ${f.place.is_sample ? 'a sample; a place like it is about ' : 'from '}${dollars(f.place.price_cents)} per ${unitLabel(f.place.price_unit)}${f.place.cleaning_fee_cents ? `, plus a cleaning fee of ${dollars(f.place.cleaning_fee_cents)} a stay` : ''}, before taxes. Pick your dates on this page and you see every line and the total. Nothing is charged when you ask.`
     : 'Every place shows its price on the Book page. Pick your dates there and you see the nights, the cleaning fee, the taxes and the total before you ask. Nothing is charged when you send a request.'],
