@@ -1,4 +1,5 @@
 import 'server-only';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { photoCache } from '@almash/kit/supply/photo-cache';
@@ -12,8 +13,10 @@ async function resize(body: Uint8Array, width: number): Promise<Uint8Array | nul
 }
 
 let cache: ReturnType<typeof photoCache> | null = null;
-/** A business's website photo, read once and kept in the container's temporary space (400 MB at most): it fills again by itself. */
+/** The server's folder for copies stays after a release and is not in the nightly backup; a computer without it uses temporary space. */
+const KEEP = '/data/copies';
+/** A business's website photo, read once and kept (400 MB at most). */
 export function sitePhoto(url: string, width: number): Promise<Uint8Array | null> {
-  cache ??= photoCache({ dir: join(tmpdir(), 'site-photos'), userAgent: `BOOOK photo reader (+${origin()}/contact)`, referer: `${origin()}/`, resize });
+  cache ??= photoCache({ dir: join(existsSync(KEEP) ? KEEP : tmpdir(), 'site-photos'), userAgent: `BOOOK photo reader (+${origin()}/contact)`, referer: `${origin()}/`, resize });
   return cache(url, width);
 }
