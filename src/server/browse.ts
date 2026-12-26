@@ -34,7 +34,7 @@ const carCard = (c: Car): ListCard => ({ slug: c.id, category: 'vehicle', kind: 
 const CATEGORY: Record<Local['kind'], string> = { stay: 'property', boat: 'boat', jet_ski: 'boat', chauffeur: 'chauffeur' };
 const localCard = (c: Local & { capacity: number | null }, like = c.photo ? null : exampleOf(c.id, c.kind, c.style)): ListCard => ({ slug: `local-${c.id}`, category: CATEGORY[c.kind], kind: KIND_WORD[c.kind], title: c.title, location: placeText(c.town, c.region), market: '',
   description: [c.title === c.business ? styleWord(c.style) : c.business, ...factWords(c.facts), ...c.offers.slice(0, 4).map(offerWord)].join(', '), ...PLAIN, price_cents: c.price_cents, price_unit: (c.price_unit ?? 'day') as PriceUnit, max_guests: c.capacity ?? c.facts?.max_people ?? 500,
-  images: c.photo ? [c.photo] : like ? [like.src] : [], ...(like ? { example: EXAMPLE } : {}), ...(c.photo && c.photo_from ? { credit: c.photo_from.name } : {}), url: c.url ?? `/find/b/${c.slug}`, cta: c.url ? 'Ask for dates on ajar.rent' : 'Ask for your dates' });
+  images: c.photo ? [c.photo] : like ? [like.src] : [], ...(like ? { example: EXAMPLE } : {}), ...(c.photo && c.photo_from ? { credit: c.photo_from.name } : {}), url: c.url ?? `/find/b/${c.slug}`, cta: c.url ? 'Request on ajar.rent' : 'Request' });
 
 export interface Browsed { cards: ListCard[]; total: number; page: number; pages: number; taken: number; filters: Filter[]; /** with nothing found: a few of the same category */ near: ListCard[] }
 // The whole list is read for every new set of filters: two at a time, so that a crawler on the filters never takes the connections a booking needs.

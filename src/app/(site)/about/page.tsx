@@ -8,7 +8,7 @@ export default function Page() {
   return (
     <ContentPage path="/about" title="About BOOOK" lead="BOOOK is one list for cars, boats, jet skis, small stays and chauffeurs.">
       <h2>For guests</h2>
-      <p>Pick a stay for a few nights or a few months, tell us your dates and what you need, and a person on the team sends you one offer with every price shown before you pay. Cars are booked through CarmaCars.ca, and boats, jet skis, chauffeurs and more stays come from <Link href="/find">local businesses across Canada</Link>, who answer your request themselves. See <Link href="/book">what you can book</Link> or browse <Link href="/rentals">rentals by place</Link>.</p>
+      <p>Pick a stay for a few nights or a few months, tell us your dates and what you need, and a person on the team sends you one offer with every price shown before you pay. Cars are booked through CarmaCars.ca, and boats, jet skis, chauffeurs and more stays come from <Link href="/find">local businesses across Canada</Link>. See <Link href="/book">what you can book</Link> or browse <Link href="/rentals">rentals by place</Link>.</p>
       <h2>How a stay works</h2>
       <ul>
         <li>You send a request with your dates and guests. We reply with an offer, or a question if something needs checking.</li>

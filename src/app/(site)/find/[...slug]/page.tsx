@@ -30,7 +30,7 @@ async function load({ params, searchParams }: Props) {
 export async function generateMetadata(p: Props): Promise<Metadata> {
   const d = await load(p);
   return meta({ title: titleOf(...[d.where, d.place].map((w) => `${d.kind === 'stay' ? 'Small stay rentals' : d.words.plural} in ${w}`)), path: d.path, noindex: d.page > 1,
-    description: descriptionOf(`${d.words.plural} in ${d.where}: ${d.found.total} local ${d.found.total === 1 ? 'business' : 'businesses'}. ${d.prices[0] ? rangeText(d.prices[0]) : `${d.words.lead}.`} See what each one offers and how to ask for your dates.`) });
+    description: descriptionOf(`${d.words.plural} in ${d.where}: ${d.found.total} local ${d.found.total === 1 ? 'business' : 'businesses'}. ${d.prices[0] ? rangeText(d.prices[0]) : `${d.words.lead}.`} See what each one offers and request your dates.`) });
 }
 export default async function FindPage(p: Props) {
   const d = await load(p), { words, found, page } = d;
@@ -39,9 +39,9 @@ export default async function FindPage(p: Props) {
     <JsonLd nodes={[breadcrumbs(SITE, trail.map(([n, h]) => (h ? [n, h] : [n]) as [string, string]), d.path)]} />
     <Crumbs trail={trail} />
     <h1 className="text-3xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{words.plural} in {d.where}</h1>
-    <p className="text-lg text-gray-700 mb-8 max-w-3xl">{words.lead}. {found.total > 0 ? `${found.total.toLocaleString('en-CA')} here now.` : 'The first ones are being added.'} Open one to see what it offers and how to ask for your dates.</p>
+    <p className="text-lg text-gray-700 mb-8 max-w-3xl">{words.lead}. {found.total > 0 ? `${found.total.toLocaleString('en-CA')} here now.` : 'The first ones are being added.'} Open one to see what it offers and request your dates.</p>
     <KindTabs on={d.kind} />
-    {d.prices.length > 0 && <section className="mb-8 border border-gray-200 bg-[#F8F7F5] p-5" data-testid="price-range"><h2 className="text-lg font-semibold mb-2">What it costs in {d.place}</h2>{d.prices.map((r) => <p key={r.unit} className="text-gray-700">{rangeText(r)}</p>)}<p className="text-sm text-gray-600 mt-2">Starting prices, as the businesses show them. Ask for the price of your dates.</p></section>}
+    {d.prices.length > 0 && <section className="mb-8 border border-gray-200 bg-[#F8F7F5] p-5" data-testid="price-range"><h2 className="text-lg font-semibold mb-2">What it costs in {d.place}</h2>{d.prices.map((r) => <p key={r.unit} className="text-gray-700">{rangeText(r)}</p>)}<p className="text-sm text-gray-600 mt-2">Starting prices.</p></section>}
     <CardGrid items={found.items} />
     {(found.pages ?? 1) > 1 && <nav aria-label="Pages" className="flex items-center gap-4 mt-8 text-sm">{page > 1 && <Link rel="prev" href={page === 2 ? d.path : `${d.path}?page=${page - 1}`} className="underline">Previous</Link>}<span>Page {page} of {found.pages}</span>{page < found.pages! && <Link rel="next" href={`${d.path}?page=${page + 1}`} className="underline">Next</Link>}</nav>}
     {d.places.length > 0 && <section className="mt-12"><h2 className="text-2xl font-semibold mb-4">{d.region ? `Towns in ${d.where}` : 'By province'}</h2>

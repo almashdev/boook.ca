@@ -68,7 +68,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
         l.is_sample ? null : product(SITE, { name: l.title, path: `/book/${l.slug}`, description: l.description, images: l.images, priceCents: l.price_cents, currency: 'CAD', inStock: l.available, rating: rated })]} />
       <div className="container mx-auto px-6">
         <nav aria-label="Breadcrumb" className="text-sm text-gray-600 mb-6"><Link href="/" className="hover:text-[#0A0A0A]">Home</Link> / <Link href="/book" className="hover:text-[#0A0A0A]">Book</Link> / <span className="text-[#0A0A0A]">{l.title}</span></nav>
-        {l.is_sample && <p className="mb-6 bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-4 text-sm"><strong>Sample listing.</strong> This shows the kind of listing we arrange, with a stock photo. Ask about it and we match you with a real one like it.</p>}
+        {l.is_sample && <p className="mb-6 bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-4 text-sm"><strong>Sample listing.</strong> This shows the kind of listing we arrange, with a stock photo. Request it and we match you with a real one like it.</p>}
         <div className="grid lg:grid-cols-[1.4fr_1fr] gap-10">
           <div className="min-w-0">
             <Gallery images={l.images} alt={l.is_sample ? `${l.title}, sample photo` : l.title} />

@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { CaptureForm, captureSent } from "@almash/kit/leads/capture"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
+import { RequestSteps } from "@almash/kit/request-steps"
+import { NeedDays, STEP_BUTTONS } from "@/features/site/steps"
 import { DatesOpen } from "@/features/site/DatesOpen"
 import { RangeCalendar } from "@/features/site/RangeCalendar"
 import { dayRange } from "@/lib/dates"
@@ -20,13 +22,13 @@ interface Quote { nudge?: { text: string; button: string; addNights: number } | 
 // email, phone, message. It shows the live price, offers the next free dates when the nights are taken, lists what is
 // missing beside the send button and keeps what was typed. On a phone the price and the way here stay at the foot of the page.
 export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }: { listing: RequestListing; dateFrom?: string; dateTo?: string; guests?: number }) {
-  const { replyPromise, contactEmail } = useSite()
+  const { contactEmail } = useSite()
   const [f, setF, forget] = useKept(`stay-${listing.slug}`, { name: "", email: "", phone: "", message: "", check_in: dateFrom, check_out: dateTo, guests, consent: false, heard: "" })
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle")
   // r50 (3900): on a property with instant book the guest chooses Book instantly or Request to book
   const [how, setHow] = useState<"instant" | "request">("instant")
   const [error, setError] = useState("")
-  const [sent, setSent] = useState<{ number?: string | null; token?: string | null; offer?: string | null; byEmail?: boolean }>({})
+  const [sent, setSent] = useState<{ number?: string | null; token?: string | null; offer?: string | null }>({})
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoteNote, setQuoteNote] = useState("")
   const today = torontoToday()
@@ -67,11 +69,14 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     if (missing.length) { setError(`Still needed: ${missing.join(", ")}.`); return }
     setStatus("loading"); setError("")
     const r = await sendForm({ form: "stay_request", listing: listing.slug, check_in: f.check_in, check_out: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, consent_marketing: f.consent, ...(priced?.instant_book ? { how } : {}), detail: f.heard ? { heard: f.heard } : {} })
-    if (r.ok) { captureSent("stay_request"); forget(); setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null, byEmail: r.data.by_email === true }); setStatus("success") }
+    if (r.ok) { captureSent("stay_request"); forget(); setSent({ number: r.data.number as string | null, token: r.data.token as string | null, offer: (r.data.offer_token as string | null) ?? null }); setStatus("success") }
     else { setError(r.error); setStatus("idle") }
   }
 
   const chosen = !!f.check_in && f.check_out > f.check_in
+  const short = chosen && nights < (listing.min_nights ?? 1)
+  // days kept from an earlier visit that have passed are picked again
+  useEffect(() => { if (f.check_in && f.check_in < today) setDates("", "") }, [f.check_in, today])   // eslint-disable-line react-hooks/exhaustive-deps
   // no answer from the price yet (or a sample): the calendar on the page still knows the taken nights
   const nightsTaken = chosen && (clash || priced?.free === false)
 
@@ -79,7 +84,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     <div ref={toView} className="p-8 text-center" role="status">
       <div className="text-5xl mb-4 text-[#C9A84C]" aria-hidden="true">✓</div>
       <p className="text-xl font-bold text-[#0A0A0A] mb-2">{sent.number ? `Request ${sent.number} sent.` : "Message sent."}</p>
-      <p className="text-gray-600 mb-6">{listing.is_sample ? "This is a sample listing, so we will match you with a real one like it." : "We are checking the calendar. Nothing is charged at this step."} {replyPromise ? `${replyPromise}.` : ""} {sent.byEmail ? "Open the link in the email we just sent you to follow it." : "A copy is on its way to your email."}</p>
+      <p className="text-gray-600 mb-6">We will email you shortly.</p>
       <div className="flex flex-wrap gap-3 justify-center">
         {sent.offer && <Link href={`/offer/${sent.offer}`} className="px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">These dates are free: sign and pay now</Link>}
         {sent.token && <Link href={`/my-request/${sent.token}`} className="px-6 py-3 bg-[#0A0A0A] text-white font-medium">See my request</Link>}
@@ -92,10 +97,12 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
     <div ref={box} id="request" className="scroll-mt-20">
     <div className="bk-bar web-only" data-away={away || undefined} data-testid="sticky-bar">
       <p className="text-sm min-w-0"><strong className="block text-base">{priced ? `${dollars(priced.total_cents)} in total` : `${dollars(listing.price_cents)} / ${unitLabel(listing.price_unit)}`}</strong><span className="text-gray-600">{chosen ? dayRange(f.check_in, f.check_out) : "Pick your dates"}</span></p>
-      <a href="#request" className="shrink-0 inline-flex items-center min-h-11 px-5 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">{listing.is_sample ? "Ask about it" : chosen ? "Request these dates" : "Ask for dates"}</a>
+      <a href="#request" className="shrink-0 inline-flex items-center min-h-11 px-5 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">{chosen ? "Request these dates" : "Request"}</a>
     </div>
     <form onSubmit={submit} method="post" className="p-4 sm:p-6 flex flex-col gap-4" noValidate>
       <CaptureForm form="stay_request" />
+      <RequestSteps {...STEP_BUTTONS} steps={[
+        { title: "Your dates", body: <>
       <RangeCalendar from={f.check_in} to={f.check_out} taken={listing.taken ?? []} today={today} onChange={setDates} />
       <p className="text-sm" role="status" data-testid="chosen">{chosen ? <><strong>{dayRange(f.check_in, f.check_out)}</strong>, {nights} night{nights === 1 ? "" : "s"}</> : f.check_in ? "Now press your check-out day." : "Press your check-in day."}{(listing.min_nights ?? 1) > 1 ? ` Stays here are ${listing.min_nights} nights or more.` : ""}</p>
       <details><summary className="text-sm underline cursor-pointer py-3">Type the dates instead</summary>
@@ -129,13 +136,16 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
         </span>
         <span className="font-bold text-[#0A0A0A]">{dollars(total)}</span>
       </div>)}
+          <NeedDays ok={chosen && !clash && !short && !quoteNote} label={short ? `A stay of ${listing.min_nights} nights or more` : "Check-in and check-out days"} />
+        </> },
+        { title: "Your details", body: <>
       <div>
         <label htmlFor="rf-name" className="block text-sm font-medium text-[#0A0A0A] mb-1">Full Name *</label>
-        <input id="rf-name" name="name" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+        <input id="rf-name" name="name" required autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
       </div>
       <div>
         <label htmlFor="rf-email" className="block text-sm font-medium text-[#0A0A0A] mb-1">Email *</label>
-        <input id="rf-email" name="email" type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={field} /><AppleRelayNote inputId="rf-email" className="text-xs text-gray-600 mt-1" />
+        <input id="rf-email" name="email" type="email" required autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={field} /><AppleRelayNote inputId="rf-email" className="text-xs text-gray-600 mt-1" />
       </div>
       <div>
         <label htmlFor="rf-phone" className="block text-sm font-medium text-[#0A0A0A] mb-1">Phone</label>
@@ -155,12 +165,16 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
         <input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} className="mt-1" />
         <span>Email me BOOOK offers and new places. Optional. Unsubscribe with one click at any time.</span>
       </label>
+        </> },
+      ]} />
+      <div className="rqs-send flex flex-col gap-4">
       {error && <p role="alert" className="text-sm text-red-600">{error} <span className="text-gray-600">You can also write to {contactEmail}.</span></p>}
       {!error && missing.length > 0 && <p className="text-xs text-gray-600">Still needed: {missing.join(", ")}.</p>}
       <button type="submit" disabled={status === "loading"} title={status === "loading" ? 'One moment: this is still working.' : undefined} className="py-3 bg-[#0A0A0A] text-white font-medium disabled:opacity-50">
-        {status === "loading" ? "Sending..." : listing.is_sample ? "Ask about one like this" : priced?.instant_book ? (how === "instant" ? "Book instantly" : "Request to book") : "Send stay request"}
+        {status === "loading" ? "Sending..." : listing.is_sample ? "Request one like this" : priced?.instant_book ? (how === "instant" ? "Book instantly" : "Request to book") : "Send stay request"}
       </button>
       <p className="text-xs text-gray-600">By sending you agree to our <Link href="/terms" className="underline">Terms of Service</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.</p>
+      </div>
     </form></div>
   )
 }

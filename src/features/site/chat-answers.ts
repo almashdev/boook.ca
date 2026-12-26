@@ -50,6 +50,10 @@ const TOPICS: Topic[] = [
   [/\b(photo id|id check|identification|passport|licen[cs]e)\b/i, () => 'We ask for one photo ID of the guest who booked, before check-in, to keep every home and guest safe. A person on our team checks it, and it is deleted after your stay unless a charge is still open.'],
   [/\bhow (do|can|to)\b.*\b(book|reserve|request)\b|\b(book|reserve) (a|this|the) (stay|place)\b/i, () => 'Open a place, pick your dates and send the request. We reply with an offer that lists every price. Your stay is booked once you accept, sign and pay on one page.'],
 ];
+/** Someone to talk to, a problem or their own stay: no quick answer and no AI. */
+export const forPerson = (text: string): boolean => PERSON.test(text);
+/** The same answers one topic at a time, for a form or an email (REQ-142): the kit answers only a short message about exactly one of them. */
+export const chatFaqs = (f: ChatFacts) => TOPICS.flatMap(([test, say]) => { const said = say(f); return said ? [{ topic: 'answer', test, reply: () => said }] : []; });
 /** The quick answer to a message, or null when a person should answer. */
 export function chatAnswer(text: string, f: ChatFacts): string | null {
   const t = text.trim().slice(0, 500);

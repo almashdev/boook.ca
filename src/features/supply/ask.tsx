@@ -39,5 +39,5 @@ export function ChosenDays() {
 /** Under an item of several: fills the form with this one and goes there. */
 export function AskFor({ id }: { id: string }) {
   const a = useAsk()
-  return <a href="#request" onClick={() => a.pick(id)} className="inline-flex items-center min-h-11 px-5 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">Ask for this one</a>
+  return <a href="#request" onClick={() => a.pick(id)} className="inline-flex items-center min-h-11 px-5 bg-[#C9A84C] text-[#0A0A0A] font-bold text-sm">Request this one</a>
 }
