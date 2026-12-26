@@ -283,6 +283,7 @@ export async function chatReply(f: FormData) {
     if (typeof r.email === 'string') await queueMail(r.email, 'chat_reply_visitor', { name: r.name as string | null, body: s(f, 'body'), page: '/' }, String(r.once));
   });
 }
+export async function personOnly(f: FormData) { return run(f, 'staff_do', 'person_only', { id: s(f, 'id'), on: s(f, 'on') === 'true' }); }
 export async function chatClose(f: FormData) {
   return run(f, 'staff_do', 'chat_close', { id: s(f, 'id') }, async (r) => {
     if (typeof r.email === 'string') await queueMail(r.email, 'chat_transcript', { name: r.name as string | null, lines: r.messages as Array<[string, string]> }, `transcript:${String(r.id)}`);

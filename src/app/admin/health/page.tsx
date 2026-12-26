@@ -6,7 +6,7 @@ import { door, requireAdmin } from '@/server/session';
 type Health = { schema: number; outbox: { queued: number; stale: number; failed_today: number; sent_today: number }; cache: { rows: number; hits: number }; gazetteer: number; line_set: boolean;
   local_admin: { enabled: boolean; last_used_at: string | null }; client_errors: Array<{ at: string; path: string; message: string; count: number }>;
   bugs: Array<{ id: string; page: string; body: string; status: string; created_at: string; by: string | null }>; owner_steps: Array<{ code: string; title: string; detail: string; done_at: string | null }>;
-  jobs: Array<{ name: string; last_ok_at: string | null; last_error: string | null; last_error_at: string | null }> };
+  jobs: Array<{ name: string; last_ok_at: string | null; last_did_at: string | null; last_did: string | null; last_error: string | null; last_error_at: string | null }> };
 
 type Stuck = { settings: { on?: boolean; idle_minutes?: number; errors?: number } | null; routes: Array<{ portal: string; route: string; shown: number; guide: number; snooze: number; idle: number; errors: number; loop: number; last: string }> };
 
@@ -27,7 +27,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
     <Flash sp={await searchParams} />
     <Card title="Now"><dl className="text-sm divide-y divide-[var(--line)]">{facts.map(([k, v, ok]) => <div key={k} className="py-2 flex flex-wrap justify-between gap-3"><dt className="text-[var(--text-2)]">{k}</dt><dd className="font-medium text-right">{v} <Badge tone={ok ? 'dark' : 'warn'}>{ok ? 'Good' : 'Look'}</Badge></dd></div>)}</dl></Card>
     <Card title="Scheduled jobs">{h.jobs.length === 0 ? <Empty>No job has run yet. The server calls the tick every minute.</Empty> : (
-      <Table head={['Job', 'Last good run', 'Last error']}>{h.jobs.map((j) => <tr key={j.name} className="border-b border-[var(--line)]"><td className="p-3 font-medium">{j.name}</td><td className="p-3 whitespace-nowrap">{when(j.last_ok_at) || 'Never'}</td><td className="p-3">{j.last_error ? `${j.last_error} (${when(j.last_error_at)})` : 'None'}</td></tr>)}</Table>)}</Card>
+      <Table head={['Job', 'Last good run', 'Last did something', 'Last error']}>{h.jobs.map((j) => <tr key={j.name} className="border-b border-[var(--line)]"><td className="p-3 font-medium">{j.name}</td><td className="p-3 whitespace-nowrap">{when(j.last_ok_at) || 'Never'}</td><td className="p-3">{j.last_did_at ? `${when(j.last_did_at)}: ${j.last_did}` : 'Nothing yet'}</td><td className="p-3">{j.last_error ? `${j.last_error} (${when(j.last_error_at)})` : 'None'}</td></tr>)}</Table>)}</Card>
     <Card title="Owner steps">
       <ul className="divide-y divide-[var(--line)] text-sm">{h.owner_steps.map((s) => <li key={s.code} className="py-2 flex flex-wrap items-center justify-between gap-3">
         <span><strong>{s.title}</strong><br /><span className="text-[var(--text-2)]">{s.detail}</span></span>

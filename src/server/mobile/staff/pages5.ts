@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
 import { bestText, priceText, termLabel, totalText, type QuoteBoard } from '@almash/kit/supplier-quotes';
+import { timesInWords } from '../../../lib/clock.ts';
+import { clock12 } from '../../../lib/dates.ts';
 import { basisWords, dayName, firstWords, hours, type CrewPlan } from '../../../lib/crew-plan.ts';
 import { KINDS, ruleValue, whyNight, type Pricing, type RuleKind } from '../../../lib/pricing-rules.ts';
 import { kindsFor, type Records } from '../../../lib/records.ts';
@@ -24,8 +26,8 @@ export const PAGE_E: Record<string, Page> = {
     reads: () => [{ key: 'd', name: 'my_day' }],
     build: (_c, { d }: J) => doc('/staff/daily', 'My day', { lead: 'What needs you today, for your role. The same list goes out as a morning email.', refresh_s: 60 },
       d.parts.length === 0 ? text('Nothing is waiting for you today.', true) : null,
-      ...d.parts.map((p: J): Block => card(`${p.title} (${p.count})`, list('', p.items.map(([t, u]: [string, string], i: number) => ({ key: String(i), title: t, go: u }))), p.count > p.items.length ? { t: 'link', label: `See all ${p.count}`, go: p.url } : null)),
-      card('Morning email', text(!d.all_on ? 'The morning email is off for everyone. An Admin can switch it on in Settings.' : d.email_on ? `You get this list by email once a day, from ${String(d.hour).padStart(2, '0')}:00. A day with nothing in it sends nothing.` : 'You do not get the morning email.'),
+      ...d.parts.map((p: J): Block => card(`${p.title} (${p.count})`, list('', p.items.map(([t, u]: [string, string], i: number) => ({ key: String(i), title: timesInWords(t), go: u }))), p.count > p.items.length ? { t: 'link', label: `See all ${p.count}`, go: p.url } : null)),
+      card('Morning email', text(!d.all_on ? 'The morning email is off for everyone. An Admin can switch it on in Settings.' : d.email_on ? `You get this list by email once a day, from ${clock12(`${d.hour}:00`)} A day with nothing in it sends nothing.` : 'You do not get the morning email.'),
         d.all_on ? acts(A('my_day_email', d.email_on ? 'Stop the email' : 'Send me the email', { on: !d.email_on }, { tone: 'quiet' })) : null))
   },
   // a PDF is prepared and downloaded on the website; the app follows it, reminds and withdraws

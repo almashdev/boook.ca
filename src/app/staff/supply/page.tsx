@@ -9,12 +9,15 @@ interface Desk { counts: Record<string, number | Record<string, number> | null>;
   requests: Array<{ id: string; number: string; kind: string; from_date: string; to_date: string; guests: number | null; status: string; created_at: string; asked: number; business: string | null }>;
   found: Array<{ id: string; slug: string; name: string; style: string; town: string | null; region: string; status: string; website: string | null; source: string; claimed: boolean; invited_at: string | null; no_solicit: boolean; site_state: string | null; site_photos: number; photos_off: boolean }> }
 
+const COUNT: Record<string, string> = { listed: 'On the site', claimed: 'Claimed by the business', priced: 'With a price', photos: 'With photos', photos_n: 'Photos in all', photos_off: 'Photos switched off', with_facts: 'With facts from their site', rich: 'With a full page', registry: 'In a public register', registry_only: 'Only from a register', proved: 'Checked and added', asked: 'Waiting for a check', held: 'Held back', removed: 'Removed',
+  site_read: 'Websites read', site_waiting: 'Websites to read', email_published: 'With a public email', mailable: 'May be invited', invited: 'Invited' };
+
 // Local businesses (REQ-119): listings people posted wait here for a yes; then the requests, the counts, and any one business.
 export default async function SupplyPage({ searchParams }: { searchParams: Promise<{ q?: string; ok?: string; error?: string }> }) {
   const staff = await requireStaff('/staff/supply'), sp = await searchParams;
   const d = await door<Desk>(staff, 'staff_read', 'supply', { q: sp.q ?? '' });
   const can = ['admin', 'sales', 'operations'].includes(staff.role), back = <input type="hidden" name="back" value={`/staff/supply${sp.q ? `?q=${encodeURIComponent(sp.q)}` : ''}`} />;
-  const counts = Object.entries(d.counts).filter((e): e is [string, number] => typeof e[1] === 'number');
+  const counts = Object.entries(d.counts).filter((e): e is [string, number] => typeof e[1] === 'number' && e[0] in COUNT);
   return (<>
     <Head title="Local businesses" lead={`Stays, boats, jet skis and chauffeurs from other businesses. Invitations are ${d.invites_on ? (d.mail_ready ? 'on' : 'on, and wait for our mailing address in Settings') : 'off'}.`} />
     <Flash sp={sp} />
@@ -46,6 +49,6 @@ export default async function SupplyPage({ searchParams }: { searchParams: Promi
           <td className="p-3">{can && b.source !== 'ajar' && <form action={supplyBusiness} className="grid gap-2 min-w-52"><input type="hidden" name="id" value={b.id} />{back}{!b.claimed && b.status !== 'removed' && <><label className="text-xs">Email they gave you on the phone<input name="email" type="email" className={input} /></label><label className="text-xs">Who answered, at which number from its website<input name="note" maxLength={500} className={input} /></label><button name="do" value="link" className={btn2}>Send the page link</button></>}<span className="flex flex-wrap gap-2">{b.status === 'listed' ? <button name="do" value="hide" className={btn2}>Hide</button> : <button name="do" value="show" className={btn2}>Show</button>}{!b.photos_off && b.status !== 'removed' && <button name="do" value="photos_off" className={btn2}>Website photos off</button>}{b.status !== 'removed' && <button name="do" value="remove" className={btn2}>Remove for good</button>}</span></form>}</td></tr>))}</Table>}
     </Card>
     <Card title="Latest requests">{d.requests.length === 0 ? <Empty>No requests yet.</Empty> : <Table head={['Request', 'Dates', 'Asked now', 'Asked so far', 'State']}>{d.requests.map((r) => (<tr key={r.id} className="border-b border-[var(--line)]"><td className="p-3">{r.number}<br /><span className="text-[var(--text-2)]">{words(r.kind)}, {when(r.created_at)}</span></td><td className="p-3">{r.from_date} to {r.to_date}</td><td className="p-3">{r.business}</td><td className="p-3">{r.asked}</td><td className="p-3"><Badge tone={r.status === 'none' ? 'warn' : r.status === 'accepted' ? 'dark' : 'gold'}>{r.status === 'none' ? 'nobody could' : words(r.status)}</Badge></td></tr>))}</Table>}</Card>
-    <Card title="Numbers"><dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">{counts.map(([k, n]) => <div key={k}><dt className="text-sm text-[var(--text-2)]">{words(k)}</dt><dd className="text-xl font-bold">{n.toLocaleString('en-CA')}</dd></div>)}</dl></Card>
+    <Card title="Numbers"><dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">{counts.map(([k, n]) => <div key={k}><dt className="text-sm text-[var(--text-2)]">{COUNT[k]}</dt><dd className="text-xl font-bold">{n.toLocaleString('en-CA')}</dd></div>)}</dl></Card>
   </>);
 }

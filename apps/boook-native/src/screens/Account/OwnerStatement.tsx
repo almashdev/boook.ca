@@ -2,6 +2,7 @@ import { P } from '../../ui';
 import { account } from './store';
 import { FileButton } from './StayPlan';
 import { KV, Page, Section, State, useLoad } from './common';
+import { dayRange } from '../Flows/logic';
 import { day, money, month } from './logic';
 
 // One statement: every total is from the database and ties to the cent.
@@ -17,7 +18,7 @@ export function OwnerStatement({ id }: { id: string }) {
           {s.first_period ? <P quiet>{`Your first statement${partial ? `: it covers the stays from ${day(s.first_signed)}, the day the agreement was signed, to the end of the month` : ''}.`}</P> : null}
           <Section title="Stays that ended in the month">
             {s.lines.length === 0 ? <P quiet>None.</P> : s.lines.map((l2) => (
-              <Section key={l2.number}><P>{`${l2.number}${l2.status === 'cancelled' ? ' (cancelled)' : ''}: ${l2.listing}`}</P><P quiet>{`${day(l2.check_in)} to ${day(l2.check_out)}, ${l2.nights} nights`}</P>
+              <Section key={l2.number}><P>{`${l2.number}${l2.status === 'cancelled' ? ' (cancelled)' : ''}: ${l2.listing}`}</P><P quiet>{`${dayRange(l2.check_in, l2.check_out)}, ${l2.nights} nights`}</P>
                 <KV k="Stay revenue" v={money(l2.base_cents)} /><KV k={`Fee (${l2.fee_pct}%)`} v={`-${money(l2.fee_cents)}`} /><KV k="Damage paid" v={money(l2.damage_cents)} /><KV k="Your share" v={money(l2.owner_cents + l2.damage_cents)} /></Section>))}
           </Section>
           <Section title="Expenses charged to you">{s.expenses.length === 0 ? <P quiet>None.</P> : s.expenses.map((e, i) => <KV key={i} k={`${day(e.spent_on)}, ${e.listing}: ${e.note}`} v={`-${money(e.amount_cents)}`} />)}</Section>
