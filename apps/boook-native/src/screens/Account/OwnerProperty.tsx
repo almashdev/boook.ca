@@ -100,7 +100,7 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
             <PropertyPhoto id={ph.id} edit={ph.edit} alt={`${p.title}, photo ${i + 1}${ph.cover ? ', the cover' : ''}`} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, alignItems: 'center' }}>
               {ph.cover ? <Badge>Cover</Badge> : <Button kind="quiet" title="Make cover" onPress={() => photos.run(() => account.photoChange(id, ph.id, 'cover'), 'Saved.', refresh)} />}
-              <Button kind="quiet" title="Earlier" onPress={() => photos.run(() => account.photoChange(id, ph.id, 'up'), 'Saved.', refresh)} /><Button kind="quiet" title="Later" onPress={() => photos.run(() => account.photoChange(id, ph.id, 'down'), 'Saved.', refresh)} />
+              {i > 0 ? <Button kind="quiet" title="Earlier" onPress={() => photos.run(() => account.photoChange(id, ph.id, 'up'), 'Saved.', refresh)} /> : null}{i < p.photos.length - 1 ? <Button kind="quiet" title="Later" onPress={() => photos.run(() => account.photoChange(id, ph.id, 'down'), 'Saved.', refresh)} /> : null}
               <Button kind="quiet" title="Remove" onPress={() => Alert.alert('Remove this photo?', 'It is taken off the property and cannot be brought back.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: () => { photos.run(() => account.photoChange(id, ph.id, 'remove'), 'Removed.', refresh); } }])} />
               <Button kind="quiet" title="Edit" onPress={() => setEditing(editing === ph.id ? null : ph.id)} />
               {ph.edit ? <Button kind="quiet" title="Undo edit" onPress={() => photos.run(() => account.photoChange(id, ph.id, 'undo'), 'Saved.', refresh)} /> : null}

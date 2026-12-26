@@ -27,6 +27,8 @@ async function at(who, link, store = w.store(who)) {
       await l.nth(o.nth ?? 0).click(); await settle(p); return me;
     },
     async last(name) { const l = seen(p.getByRole('button', { name, exact: true })); await l.first().waitFor({ timeout: 8000 }); await l.last().click(); await settle(p); return me; },
+    /** The first button of this name after some words: several parts of a page have the same photo buttons. */
+    async after(words, name) { const l = seen(p.getByText(words)).first().locator(`xpath=following::*[@role="button"][normalize-space(.)="${name}"][1]`); await l.waitFor({ timeout: 8000 }).catch(() => { throw new Error(`no button "${name}" after "${words}"`); }); await l.click(); await settle(p); return me; },
     async type(label, value, nth = 0) { const l = seen(p.getByLabel(label, { exact: true })); await l.first().waitFor({ timeout: 8000 }).catch(() => { throw new Error(`no field "${label}"`); }); await l.nth(nth).fill(String(value)); return me; },
     async tick(name) { await seen(p.getByRole('checkbox', { name })).first().click(); return me; },
     /** A day in a date field (its label), or in the calendar on the page (no label). */

@@ -9,3 +9,4 @@ export const requestMediaLibraryPermissionsAsync = async () => ({ granted: true 
 export const launchCameraAsync = async () => ({ canceled: false, assets: [await photo(0)] });
 export const launchImageLibraryAsync = async (o = {}) => ({ canceled: false, assets: o.allowsMultipleSelection ? [await photo(0), await photo(1)] : [await photo(1)] });
 export const MediaTypeOptions = { Images: 'Images' };
+export const UIImagePickerPreferredAssetRepresentationMode = { Automatic: 'automatic', Compatible: 'compatible', Current: 'current' };
