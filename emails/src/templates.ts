@@ -304,15 +304,14 @@ export const TEMPLATES = {
     heading: 'Your page has an owner now', lines: ['Hello,', `${d.by} claimed the page of ${d.business} on boook.ca and proved an address at its website.`, 'If that is right, there is nothing to do. If you do not know this person, tell us and we take the page back.'],
     button: { label: 'This is not right', href: `${c.origin}/contact` }, why: 'You are getting this email because this address is on the website of the business.' } })) as Builder<ClaimMailData>,
   supply_listing_decided: notice('Open my listings', WHY_LISTING, '/account/listings'),
-  supply_request_received: ((d) => ({ subject: `We asked for you: ${d.number}`, category: 'transactional', block: {
-    heading: 'We are asking them now', lines: [hi(d.name), `We sent your dates to ${d.business}. If they cannot do it or do not answer, we ask a similar one nearby, until somebody can.`, 'Nothing is booked and nothing is charged yet. We email you as soon as there is an answer.'],
+  supply_request_received: ((d) => ({ subject: `We have your request: ${d.number}`, category: 'transactional', block: {
+    heading: 'We have your request', lines: [hi(d.name), 'We will email you shortly. Nothing is booked or charged yet.'],
     facts: supplyRows(d), why: WHY_REQUEST } })) as Builder<SupplyMail>,
   supply_request_by_team: ((d) => ({ subject: `We have your request: ${d.number}`, category: 'transactional', block: {
-    heading: 'Our team contacts them for you', lines: [hi(d.name), `${d.business} does not take requests on BOOOK yet, so your dates did not go to them by themselves. A person on our team contacts them for you and writes to you with the answer.`,
-      'Nothing more is needed from you now.', 'Nothing is booked and nothing is charged.'],
+    heading: 'We have your request', lines: [hi(d.name), 'We will email you shortly. Nothing is booked or charged yet.'],
     facts: supplyRows(d), why: WHY_REQUEST } })) as Builder<SupplyMail>,
-  supply_request_accepted: ((d, c) => ({ subject: `${d.business!.slice(0, 50)} said yes: ${d.number}`, category: 'transactional', block: {
-    heading: 'Good news: they said yes', lines: [hi(d.name), `${d.business} is free on your dates. Our team sends you the price and how to pay. Nothing is charged until you agree.`],
+  supply_request_accepted: ((d, c) => ({ subject: `Your dates are available: ${d.number}`, category: 'transactional', block: {
+    heading: 'Your dates are available', lines: [hi(d.name), 'We will send you the price and how to pay. Nothing is charged until you agree.'],
     quote: d.note, facts: supplyRows(d), button: go({ url: d.url! }, c, 'See their page'), why: WHY_REQUEST } })) as Builder<SupplyMail>,
   supply_request_none: ((d, c) => ({ subject: `No answer yet for ${d.number}`, category: 'transactional', block: {
     heading: 'We have no yes for your dates yet', lines: [hi(d.name), 'Nobody has said yes to your request so far. Our team keeps looking, and writes to you if they find one. You can also try other dates or another town.'],

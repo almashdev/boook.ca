@@ -6,7 +6,7 @@ const FACTS = [
   { icon: MapPin, title: "One list", text: "Cars, boats, jet skis, stays and chauffeurs together. Pick what you want, the place and the dates." },
   { icon: CalendarCheck, title: "Our stays show their calendar", text: "Each of our own stays has a calendar with the nights that are taken, so you ask for nights that are free." },
   { icon: FileText, title: "The price in writing first", text: "For our own stays you get an offer with every line of the price, and you sign the agreement before you pay." },
-  { icon: ShieldCheck, title: "Local businesses answer you", text: "Ask one for your dates for free. The business says yes or no, and you pay the business, not us." },
+  { icon: ShieldCheck, title: "Request in a minute", text: "Pick your dates and add your details. Requesting is free, and we take it from there." },
 ]
 
 export function GuestExperience() {

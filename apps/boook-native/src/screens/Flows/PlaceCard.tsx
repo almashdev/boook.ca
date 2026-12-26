@@ -43,7 +43,7 @@ export function PlaceCard({ l, go, onCheck }: { l: Place; go: (path: string) => 
       {l.credit && l.credit !== l.title ? <Text style={{ color: c.text2, fontSize: type.small }}>{l.credit}</Text> : null}
       <Text numberOfLines={2} style={{ color: c.text2, fontSize: 15 }}>{l.description}</Text>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{l.price_cents === null ? 'Ask for the price' : <>{dollars(l.price_cents)}<Text style={{ fontWeight: '400', color: c.text2 }}>{` / ${unitLabel(l.price_unit)}`}</Text></>}</Text>
+        <Text style={{ color: c.text, fontSize: type.body, fontWeight: '700' }}>{l.price_cents === null ? 'Price on request' : <>{dollars(l.price_cents)}<Text style={{ fontWeight: '400', color: c.text2 }}>{` / ${unitLabel(l.price_unit)}`}</Text></>}</Text>
         {l.url ? null : <Badge kind={l.available ? 'ok' : 'plain'}>{l.available ? 'Available' : 'Inquire'}</Badge>}
       </View>
       </Pressable>
