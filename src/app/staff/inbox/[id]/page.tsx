@@ -4,8 +4,9 @@ import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/por
 import { chatClose, chatReply } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 import { dayRange } from '@/lib/dates';
+import { answerGoes } from '@/lib/chat-answer';
 
-type Thread = { id: string; status: string; name: string; email: string | null; page: string | null; created_at: string; assignee: string | null;
+type Thread = { id: string; status: string; name: string; email: string | null; mail_ok: boolean; page: string | null; created_at: string; assignee: string | null;
   booking: { id: string; number: string; listing: string; check_in: string; check_out: string; status: string } | null; messages: Array<{ id: number; author: string; body: string; at: string; by: string | null }> };
 // One conversation. A reply shows in the visitor's chat box at once; a guest with a stay also gets it by email (at most
 // one email per half hour), and a visitor who left an email and the page gets it by email.
@@ -24,10 +25,11 @@ export default async function ThreadPage({ params, searchParams }: { params: Pro
       <span className={`inline-block max-w-[85%] px-3 py-2 text-left whitespace-pre-line ${m.author === 'staff' ? 'bg-[var(--black)] text-[var(--white)]' : m.author === 'system' ? 'bg-[var(--bg)] border border-[var(--black)]' : 'bg-[var(--grey-50)] border border-[var(--line)]'}`}>{m.body}</span>
       <span className="block text-xs text-[var(--text-2)] mt-1">{m.author === 'staff' ? m.by ?? 'Staff' : m.author === 'system' ? 'Automatic answer' : t.name}, {when(m.at)}</span></li>)}</ol></Card>
     <Card title="Reply">
+      <p className="text-sm text-[var(--text-2)] mb-2">{answerGoes(t)}</p>
       <form action={chatReply} className="grid gap-2"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">Your reply (sign with your own name only)<textarea name="body" required maxLength={2000} rows={3} className={input} /></label>
         <div><button className={btn}>Send</button></div></form>
       {t.status !== 'closed' && <form action={chatClose} className="mt-3"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} /><button className={btn2}>Close the chat</button>
-        <p className="text-xs text-[var(--text-2)] mt-1">A visitor who left an email gets a copy of the chat. Chats with no message for a day close by themselves.</p></form>}</Card>
+        <p className="text-xs text-[var(--text-2)] mt-1">A visitor who left an email gets a copy of the chat. An answered chat with no message for a day closes by itself.</p></form>}</Card>
   </>);
 }

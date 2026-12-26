@@ -77,7 +77,7 @@ test('reader mapping: every read is a door read name the site pages use', () => 
   const c = { role: 'admin' as Role, id: '11111111-1111-1111-1111-111111111111', q: { in: '2026-01-01', out: '2026-01-03' }, me: 'me' };
   for (const [pattern, page] of Object.entries(REGISTRY)) for (const r of page.reads(c)) assert.ok(SITE.has(r.name), `${pattern} reads ${r.name}`);
   assert.deepEqual(REGISTRY['/staff/requests/[id]']!.reads(c).map((r) => r.name), ['stay', 'charges', 'listings', 'stay_asks']);
-  assert.deepEqual(REGISTRY['/staff/requests/[id]']!.reads({ ...c, role: 'finance' }).map((r) => r.name), ['stay', 'charges']);
+  assert.deepEqual(REGISTRY['/staff/requests/[id]']!.reads({ ...c, role: 'finance' }).map((r) => r.name), ['stay', 'charges', 'stay_asks']);
   assert.deepEqual(REGISTRY['/staff/requests']!.reads({ ...c, q: { status: 'confirmed' } })[0], { key: 'r', name: 'requests', p: { status: 'confirmed' } });
   assert.deepEqual(REGISTRY['/staff/requests']!.reads({ ...c, q: { status: 'bogus' } })[0]!.p, {});
   assert.equal(REGISTRY['/staff/leads/[id]']!.reads(c)[1]!.write, true);

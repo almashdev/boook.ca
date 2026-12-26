@@ -1,9 +1,10 @@
 import { Card, Head } from '@/features/portal/ui';
+import { timesInWords } from '@/lib/clock';
 import { door, requireStaff } from '@/server/session';
 
 type Scripts = { scripts: Array<{ kind: 'situation' | 'faq'; code: string; title: string; body: { steps?: string[]; a?: string } }>; tokens: Record<string, unknown> };
 /** Policy values come from settings tokens, never typed numbers. An empty setting reads "ask the team lead". */
-const fill = (s: string, t: Record<string, unknown>) => s.replace(/\{\{([a-z_]+)\}\}/g, (_m, k: string) => (typeof t[k] === 'string' && t[k] ? String(t[k]) : 'ask the team lead (not set yet in Settings)'));
+const fill = (s: string, t: Record<string, unknown>) => timesInWords(s.replace(/\{\{([a-z_]+)\}\}/g, (_m, k: string) => (typeof t[k] === 'string' && t[k] ? String(t[k]) : 'ask the team lead (not set yet in Settings)')));
 
 // The Boook tab of the call helper. The line is shared by every Almash business: greet with your own name only.
 export default async function PhonePage() {

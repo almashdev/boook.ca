@@ -1,10 +1,10 @@
-import { torontoToday } from '../Flows/logic';
+import { dayRange, torontoToday } from '../Flows/logic';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { H1, P, useTheme } from '../../ui';
 import { account } from './store';
 import { KV, PullList, Section, useLoad } from './common';
-import { OWNER_WORDS, PULL, day, money } from './logic';
+import { OWNER_WORDS, PULL, money } from './logic';
 
 // Every stay at the owner's properties: dates, nights, guests and the owner's share. Never the guest's contact, the taxes,
 // the cleaning fee or what the guest paid in total (owner fee privacy).
@@ -19,7 +19,7 @@ export function OwnerStays() {
       render={(s) => (
         <Section>
           <Text style={{ fontSize: 16, fontWeight: '700', color: c.text }}>{`${s.number}: ${s.listing}`}</Text>
-          <P quiet>{`${day(s.check_in)} to ${day(s.check_out)}, ${s.nights} night${s.nights === 1 ? '' : 's'}. ${s.own ? 'Your own stay' : `${s.guests}, ${s.guest}`}. ${OWNER_WORDS[s.status] ?? s.status}`}</P>
+          <P quiet>{`${dayRange(s.check_in, s.check_out)}, ${s.nights} night${s.nights === 1 ? '' : 's'}. ${s.own ? 'Your own stay' : `${s.guests}, ${s.guest}`}. ${OWNER_WORDS[s.status] ?? s.status}`}</P>
           <KV k="Stay revenue" v={money(s.split.base_cents)} /><KV k="Fee" v={s.split.fee_cents ? `-${money(s.split.fee_cents)}` : money(0)} /><KV k="Your share" v={money(s.split.owner_cents)} />
         </Section>)} />
   );

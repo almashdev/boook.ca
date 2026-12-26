@@ -30,7 +30,8 @@ function HeroSearch() {
 
 // The night sky, "book with an extra ..." and the search. The words follow the scroll and never a timer (REQ-894): the
 // hero stays put for a little over half a screen while they turn, then the page carries on. The space comes from the
-// CSS (globals.css, .bk-hero); with reduced motion there is no extra scroll and the first word stays.
+// CSS (globals.css, .bk-hero); with reduced motion there is no extra scroll and the first word stays. On a phone nothing
+// is pinned: the hero is short, what there is to book shows under it, and the words turn while it scrolls away.
 export function HeroSection() {
   const box = useRef<HTMLDivElement>(null)
   const [step, setStep] = useState(0)
@@ -39,7 +40,9 @@ export function HeroSection() {
     const read = () => { frame = 0
       const el = box.current; if (!el) return
       const room = el.offsetHeight - window.innerHeight
-      setStep(room > 40 ? Math.min(WORDS.length, Math.max(0, Math.floor((window.scrollY / room) * (WORDS.length + 1)))) : 0) }
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced"
+      const way = room > 40 ? room : !still && innerWidth < 768 ? el.offsetHeight * 0.45 : 0
+      setStep(way ? Math.min(WORDS.length, Math.max(0, Math.floor((window.scrollY / way) * (WORDS.length + 1)))) : 0) }
     const on = () => { if (!frame) frame = requestAnimationFrame(read) }
     read(); window.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on)
     return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", on); window.removeEventListener("resize", on) }

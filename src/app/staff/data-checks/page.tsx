@@ -3,7 +3,7 @@ import { readIssues, type DataIssue } from '@almash/kit/data-checks';
 import { Badge, Card, Empty, Flash, Head, when, words, Rows } from '@/features/portal/ui';
 import { AnswerForms, RemindForm } from '@/features/portal/DataChecks';
 import { door, requireStaff } from '@/server/session';
-import { day } from '@/lib/dates';
+import { day, dayRange } from '@/lib/dates';
 
 type Data = { owners: Array<{ id: string; name: string; status: string; issues: DataIssue[] }>; guests: Array<{ id: string; name: string; booking_id: string; number: string; check_in: string; issues: DataIssue[] }>;
   stays: Array<{ id: string; number: string; place: string; check_in: string; check_out: string; status: string; issues: DataIssue[] }>; swept: { at: string; stays: number; issues: number; opened: number; closed: number } | null };
@@ -26,7 +26,7 @@ export default async function DataChecks({ searchParams }: { searchParams: Promi
     <Card title={`Stays (${d.stays.length})`}>
       <p className="text-sm mb-3 text-[var(--text-2)]">Dates that clash, payments that do not add up, holds, signatures, turnovers and offers past their end.{d.swept ? ` Checked for everyone each night; the last time was ${when(d.swept.at)}: ${d.swept.opened} new To dos, ${d.swept.closed} closed.` : ' Checked for everyone each night, with a To do for each problem.'}</p>
       {d.stays.length === 0 ? <Empty>Every stay adds up.</Empty> : <Rows id="check-stays" className="grid gap-4" data-testid="dc-stays">{d.stays.map((k) => (
-        <li key={k.id} className="grid gap-3 border-b border-[var(--line)] pb-4"><p><Link className="underline font-semibold" href={`/staff/requests/${k.id}`}>{k.number}</Link>, {k.place}, {k.check_in} to {k.check_out} ({words(k.status)})</p>
+        <li key={k.id} className="grid gap-3 border-b border-[var(--line)] pb-4"><p><Link className="underline font-semibold" href={`/staff/requests/${k.id}`}>{k.number}</Link>, {k.place}, {dayRange(k.check_in, k.check_out)} ({words(k.status)})</p>
           {readIssues(k.issues).map((i) => <Issue key={i.key} issue={i} subjectId={k.id} />)}</li>))}</Rows>}
     </Card>
     <Card title={`Owners (${d.owners.length})`}>

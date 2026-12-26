@@ -57,7 +57,7 @@ export function Flag({ label, value, onChange }: { label: string; value: boolean
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: HIT }}>
       <Text style={{ flex: 1, fontSize: 16, color: c.text }}>{label}</Text>
-      <Switch style={{ alignSelf: 'center' }} trackColor={{ true: '#A8893A' }} thumbColor="#FFFFFF" value={value} onValueChange={onChange} accessibilityLabel={label} />
+      <Switch style={{ alignSelf: 'center' }} trackColor={{ true: '#A8893A', false: '#8B857B' }} ios_backgroundColor="#8B857B" thumbColor="#FFFFFF" value={value} onValueChange={onChange} accessibilityLabel={label} />
     </View>
   );
 }

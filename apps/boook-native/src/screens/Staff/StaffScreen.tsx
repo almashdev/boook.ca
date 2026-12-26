@@ -8,7 +8,7 @@ import { staffApi } from '../../api-staff';
 import { Badge, Button, Empty, Enter, H1, Note, P, Sheet, Skeleton, Screen, PullActionsList, Columns } from '../../ui';
 import { space } from '../../theme';
 import { own, saveLater, uploads } from '../../uploads';
-import { BlockView, type Run } from './StaffBlocks';
+import { BlockView, kind, type Run } from './StaffBlocks';
 import { bodyFor, matches, rowsFor, saidOf, type Values } from './logic';
 
 type Props = { path: string; open: (path: string) => void; onAuth: () => void; onStepUp: () => Promise<boolean> };
@@ -74,7 +74,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
         header={(
           <View style={{ gap: space.m }}>
             <Enter><H1>{doc.title}</H1></Enter>
-            {doc.badges?.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{doc.badges.map((b, i) => <Badge key={i} kind={b.tone === 'warn' ? 'warn' : b.tone === 'dark' ? 'ok' : 'accent'}>{b.t}</Badge>)}</View> : null}
+            {doc.badges?.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{doc.badges.map((b, i) => <Badge key={i} kind={kind(b.tone)}>{b.t}</Badge>)}</View> : null}
             {doc.lead ? <P quiet>{doc.lead}</P> : null}
             {err ? <Note kind="warn">{err.code === 'offline' ? 'No connection. Showing what loaded last. Pull down to try again.' : err.text}</Note> : null}
             {notice ? <Note kind="ok">{notice}</Note> : null}

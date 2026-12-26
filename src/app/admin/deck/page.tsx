@@ -11,5 +11,5 @@ import updates from '@/content/deck-updates.json';
 export const metadata = { title: 'Investor deck', robots: { index: false, follow: false } };
 export default async function DeckPage() {
   await requireAdmin(LEARN.deck);
-  return <DeckView deck={{ ...deck, asOf: deck.asOf && day(deck.asOf) }} updates={updates as DeckUpdate[]} />;
+  return <DeckView deck={{ ...deck, asOf: deck.asOf && day(deck.asOf) }} updates={(updates as DeckUpdate[]).map((u) => ({ ...u, date: u.date && day(u.date) }))} />;
 }

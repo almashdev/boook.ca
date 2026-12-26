@@ -16,7 +16,7 @@ export function OwnerDocuments() {
       render={(d) => (
         <Card onPress={() => ext.open(`/owner/agreements/${d.token}`)}>
           <Text style={{ fontSize: 16, fontWeight: '700', color: c.text }}>{`${d.title}${d.listing ? `, ${d.listing}` : ''}`}</Text>
-          <P quiet>{`${OWNER_WORDS[d.status] ?? d.status}${d.signed_at ? ` ${day(d.signed_at)}` : `, sent ${day(d.sent_at)}`}`}</P>
+          <P quiet>{`${d.status === 'sent' ? 'Waiting for your signature' : OWNER_WORDS[d.status] ?? d.status}${d.signed_at ? ` ${day(d.signed_at)}` : `, sent ${day(d.sent_at)}`}`}</P>
         </Card>)} />
   );
 }

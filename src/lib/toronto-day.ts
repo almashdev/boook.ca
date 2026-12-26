@@ -6,3 +6,8 @@ export const torontoDay = (iso: string | null | undefined): string => (iso ? day
 export const torontoToday = (now = new Date()): string => isoDay(now);
 /** Tomorrow in Toronto. */
 export const torontoTomorrow = (): string => torontoToday(new Date(Date.now() + 864e5));
+/** Minutes from UTC in Toronto at that moment: -300 in winter, -240 in summer. */
+export const torontoOffset = (at = new Date()): number => {
+  const [y, m, d, h, min] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(at).filter((p) => p.type !== 'literal').map((p) => Number(p.value)) as [number, number, number, number, number];
+  return Math.round((Date.UTC(y, m - 1, d, h, min) - at.getTime()) / 60_000);
+};
