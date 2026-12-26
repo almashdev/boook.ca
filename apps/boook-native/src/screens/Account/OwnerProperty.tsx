@@ -1,5 +1,5 @@
 import { torontoToday } from '../Flows/logic';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Image, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
 import { actionWords, progressWords, STATE_WORDS, waitsOn, type Track } from '@almash/kit/steps';
@@ -44,7 +44,9 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
   const from = (x: typeof spot) => { const run: typeof act = (...a) => { setSpot(x); return act(...a); }; return { run, bad: (text: string) => { setSpot(x); setM({ kind: 'bad', text }); } }; };
   const top = from('top'), details = from('details'), photos = from('photos'), stay = from('stay'), offline = from('offline');
   const [editing, setEditing] = useState<string | null>(null); const [own, setOwn] = useState({ check_in: '', check_out: '', guests: '1', reason: '' }); const [off, setOff] = useState({ from: '', to: '', reason: '' });
-  const load = useCallback(async () => { const r = await account.property(id); if (r.ok) { setV(r.data); setErr(null); setF((x) => x ?? propertyForm(r.data.property)); } else setErr(r.error); }, [id]);
+  // a copy from this phone is only read: the form fills again when the site answers
+  const copied = useRef(false), [copy, setCopy] = useState(false);
+  const load = useCallback(async () => { const r = await account.property(id); if (r.ok) { setV(r.data); setErr(null); const now = propertyForm(r.data.property), was = copied.current; copied.current = !!r.savedAt; setCopy(!!r.savedAt); setF((x) => (x && !was ? x : now)); } else setErr(r.error); }, [id]);
   useFresh(load);
   if (!v || !f) return <Screen>{back ? <Button title="Back" kind="quiet" onPress={back} /> : null}{err ? <Card><Note kind="bad">{err}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={6} />}</Screen>;
   const p = v.property, editable = propertyEditable(p), today = torontoToday();
@@ -60,14 +62,14 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
       <H1>{p.title}</H1>
       <P quiet>{`${p.address}. ${OWNER_WORDS[p.status === 'live' ? 'live' : p.review] ?? p.review}.`}</P>
       {err ? <Note kind="warn">{`${err} Showing what we had last.`}</Note> : null}
-      {at('top')}
+      {at('top')}{copy ? <P quiet>Changes need a signal.</P> : null}
       {start === 'guide' ? <GuideEditor id={id} start /> : null}
       {p.review === 'changes' && p.review_note ? <Card><P>{`Our team asked for changes: ${p.review_note}`}</P></Card> : null}
       {v.steps && v.steps.stage ? <Steps t={v.steps as unknown as Track} /> : null}
       {p.status !== 'live' ? (
         <Section title="Before it goes live">
           {p.blockers.length === 0 ? <P>{`Everything is in. ${p.review === 'submitted' ? 'Our team is reviewing it now.' : 'Send it for review.'}`}</P> : p.blockers.map((b) => <P key={b}>{`• ${b}`}</P>)}
-          {editable ? <Button kind="accent" title="Send for review" busy={busy} onPress={() => top.run(() => account.submitProperty(id), 'Sent. Our team is reviewing it now.', refresh)} /> : null}
+          {editable ? <Button kind="accent" title="Send for review" busy={busy} disabled={copy} onPress={() => top.run(() => account.submitProperty(id), 'Sent. Our team is reviewing it now.', refresh)} /> : null}
           {p.agreement?.status === 'sent' ? <Button kind="quiet" title="Read and sign the agreement" onPress={() => ext.open(`/owner/agreements/${p.agreement!.token}`)} /> : null}
         </Section>) : null}
       {p.status === 'live' ? (
@@ -88,7 +90,7 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
           <Field label="Nightly price you suggest ($)" value={f.price} onChangeText={set('price')} keyboardType="decimal-pad" /></> : null}
         <Field label="Lowest nightly price ($)" value={f.owner_min} onChangeText={set('owner_min')} keyboardType="decimal-pad" /><Field label="Highest nightly price ($)" value={f.owner_max} onChangeText={set('owner_max')} keyboardType="decimal-pad" />
         <P quiet>We set the nightly rate for each date between your lowest and highest price. Leave them empty to let us set it.</P>
-        <Button title="Save details" busy={busy} onPress={save} />{at('details')}
+        <Button title="Save details" busy={busy} disabled={copy} onPress={save} />{at('details')}
       </Section>
       <Section title="Photos">
         <P quiet>{`Real photos of this property only, at least ${p.min_photos}. The cover photo is the first guests see: a bright main room or the outside works best. JPG or PNG, up to 12 MB each.`}</P>

@@ -17,6 +17,6 @@ Properties, a property's photos (turn, crop, brighten, undo), price limits, stat
 Staff
 "Staff" in the Account tab is for people who work for BOOOK. They sign in on our website with two-step sign-in and come back to the app, so a reviewer cannot open it. Everything a guest or an owner can do works without it. We can show the staff screens on a call or a video on request.
 
-Permissions: the camera and the photo library are asked for only when a person adds a photo; alerts only when a person turns them on; no location, contacts or microphone.
+Permissions: the camera and the photo library are asked for only when a person adds a photo; alerts only when a person turns them on; the microphone only when a signed-in person presses Speak or Fill by voice (the recording becomes text and is not kept); no location or contacts.
 Reviews by guests of a stay show on a place's page. Only a guest who finished a stay can write one, and our team can hide one that breaks the rules.
 Export compliance: the app uses only standard HTTPS (usesNonExemptEncryption is false).

@@ -1,8 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { createAccountApi, type AccountApi } from '../../api-account';
-import { netFetch } from '../../net';
+import { API_BASE, appFetch, BUILD } from '../../kept-net';
 import { getToken } from '../../session';
-import Constants from 'expo-constants';
 
 // The investor's session and a partner's key link live in the Keychain or Keystore only, like the guest session.
 const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
@@ -16,5 +15,4 @@ export async function partnerKey(): Promise<{ id: string; key: string } | null> 
 }
 export async function setPartnerKey(k: { id: string; key: string } | null): Promise<void> { if (k) await SecureStore.setItemAsync(PART, JSON.stringify(k), opts); else await SecureStore.deleteItemAsync(PART, opts); }
 
-const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-export const account: AccountApi = createAccountApi(extra.apiBase ?? 'https://boook.ca/api/m/v1', extra.build ?? 1, getToken, investorToken, netFetch as never);
+export const account: AccountApi = createAccountApi(API_BASE, BUILD, getToken, investorToken, appFetch);

@@ -12,6 +12,7 @@ import { BarTitle } from '@almash/kit/src/native-app/rn/bar-title.tsx';
 import { contentMax, widthClass } from '@almash/kit/native-app/layout';
 import { useTheme } from '@almash/kit/native-app/theme';
 import * as Kit from '@almash/kit/native-app/ui';
+import { voice } from '@almash/kit/native-app/voice-slot';
 import { placeOf } from './bar-map';
 import { PageScroll } from './page-scroll';
 import { matchesWords, nice } from './words';
@@ -20,6 +21,8 @@ import { Icon } from './Icon';
 import type { IconName } from './icon-paths';
 
 export { useTheme } from '@almash/kit/native-app/theme';
+export { Done } from '@almash/kit/native-app/Done';
+export { FormVoice } from '@almash/kit/native-app/voice-slot';
 export { Skeleton, Empty, Reveal, Reveal as Enter, Pressy, success } from '@almash/kit/native-app/ui';
 const { Pressy } = Kit;
 /** The kit's text parts, with calendar days written the way a person reads them (src/words.ts). */
@@ -118,11 +121,12 @@ export function Button({ title, label = title, onPress, kind = 'primary', busy =
 }
 
 export function Field({ label, error, style, ...p }: TextInputProps & { label: string; error?: string }) {
-  const { c } = useTheme();
+  const { c } = useTheme(), Speak = p.multiline && p.onChangeText && p.editable !== false ? voice.parts?.Speak : undefined;
   return (
     <View style={{ gap: space.xs }}>
       <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{label}</Text>
       <TextInput placeholderTextColor={c.text2} accessibilityLabel={label} {...p} style={[s.input, { color: c.text, borderColor: error ? c.bad : c.line, backgroundColor: c.card }, p.multiline ? { minHeight: 96, textAlignVertical: 'top' } : null, style]} />
+      {Speak ? <Speak value={p.value ?? ''} onText={p.onChangeText!} max={p.maxLength} /> : null}
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: c.bad, fontSize: type.small }}>{error}</Text> : null}
     </View>
   );

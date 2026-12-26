@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSavedReload } from '@almash/kit/native-app/saved-files';
 import { View } from 'react-native';
 import { change, type BrowseState } from '@almash/kit/browse';
 import { BrowseFilters } from '@almash/kit/native-app/Browse';
@@ -25,6 +26,7 @@ export function FlowsBookList(p: Record<string, string | undefined>) {
     setCards((x) => (r.data.page > 1 ? [...x, ...r.data.cards.filter((c) => !x.some((o) => o.slug === c.slug))] : r.data.cards));
   };
   useEffect(() => { let on = true; void flows.book(want).then((r) => { if (on) take(r); }); return () => { on = false; }; }, [want]);
+  useSavedReload(true, async () => { if (!want.page) take(await flows.book(want)); });
   const refresh = async () => { if (want.page) { setBusy(true); setWant(change(want, {})); } else take(await flows.book(want)); };
   /** The button of a card: its own page when it has one, else the request form here. */
   const check = (l: ListCard) => () => { if (l.url) go(l.url); else setSel({ ...l, price_cents: l.price_cents ?? 0 }); };

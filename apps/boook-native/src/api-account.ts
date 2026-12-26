@@ -44,7 +44,7 @@ export interface OwnerStayRow { number: string; listing_id: string; listing: str
   split: { base_cents: number; fee_pct: number; fee_cents: number; owner_cents: number; damage_cents: number } }
 export interface OwnerHome { id: string; name: string | null; email: string; phone: string | null; company: string | null; status: string; fee_pct: number;
   properties: Array<{ id: string; title: string; status: string; review: string; review_note: string | null; slug: string; location: string; cover: string | null; blockers: string[] }>;
-  upcoming: OwnerStayRow[]; month_cents: number; to_sign: Array<{ token: string; title: string; listing: string | null; sent_at: string }>; unread: number; payouts_ready: boolean; todo: OwnerTodo[] }
+  /** null, like `todo`, on a page kept on the phone */ upcoming: OwnerStayRow[] | null; month_cents: number; to_sign: Array<{ token: string; title: string; listing: string | null; sent_at: string }>; unread: number; payouts_ready: boolean; todo: OwnerTodo[] | null }
 export interface OwnerTodo { key: string; title: string; body: string; button: string; url: string; first: boolean }
 export interface PerfRates { available: number; booked: number; revenue_cents: number; occupancy: number | null; nightly_cents: number | null; per_available_cents: number | null }
 export interface OwnerPerformance { since: string | null; months: unknown[]; properties: Array<{ id: string; title: string }>; total: PerfRates; ahead: PerfRates; rows: Array<{ month: string; now: { revenue_cents: number } | null; before: { revenue_cents: number } | null }> }
