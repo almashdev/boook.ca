@@ -3,7 +3,7 @@ select test.suite('leads from unsent forms');
 select test.mk_staff('lu_adm', 'admin'); select test.mk_staff('lu_sam', 'sales'); select test.mk_staff('lu_kim', 'sales'); select test.mk_staff('lu_gus', 'guest_support'); select test.mk_staff('lu_fin', 'finance');
 update app.lead set owner_id = test.id('staff:lu_adm') where owner_id is null;   -- leads of the suites before: not free here
 create function pg_temp.b(n integer) returns text language sql as $$ select '00000000-0000-4000-8000-00000070' || lpad(n::text, 4, '0') $$;
-create function pg_temp.typed(n integer, p jsonb) returns boolean language sql as $$ select (app.lead_typed(jsonb_build_object('browser', pg_temp.b(n), 'form', 'contact', 'visitor', 'v70') || p) ->> 'ok')::boolean $$;
+create function pg_temp.typed(n integer, p jsonb) returns boolean language sql as $$ select (app.lead_typed(jsonb_build_object('browser', pg_temp.b(n), 'form', 'contact', 'visitor', 'v70-' || n) || p) ->> 'ok')::boolean $$;
 create function pg_temp.d(who text, act text, p jsonb) returns jsonb language sql as $$ select app.door(test.id('staff:' || who), 'aal2', 'staff_do', act, p) $$;
 create function pg_temp.lead(e text) returns uuid language sql as $$ select id from app.lead where email = e and merged_into is null and status <> 'merged' order by created_at desc limit 1 $$;
 create function pg_temp.mails(n interval) returns text language sql as $$ select coalesce(string_agg(x ->> 'to', ',' order by x ->> 'to'), 'none') from jsonb_array_elements(app.lead_follow(now() + n) -> 'finish') x $$;
