@@ -17,3 +17,8 @@ export const makeAgentStep = (op: Op, after: After): Op => async (hash, name, ar
   if (!key || out.ok !== true || !obj(full)) return out;
   try { await after(key, full, obj(args.args) ? args.args : {}); return out; } catch { console.error(`agent ${key}: the email could not be queued`); return { ...out, message: NOT_SENT }; }
 };
+
+/** The email of a fixed text ("we have your message"): the reply's own email, through the same function. A tool with none sends nothing. */
+export const makeHeldMail = (after: After) => async (m: { tool: string; args: Record<string, unknown>; answer: Record<string, unknown> }) => {
+  if (Object.hasOwn(AGENT_AFTER, m.tool)) await after(AGENT_AFTER[m.tool]!, m.answer, m.args);
+};
