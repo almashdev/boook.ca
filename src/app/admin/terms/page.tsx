@@ -1,4 +1,4 @@
-import { btn, Card, Empty, Flash, Head, input, when, words } from '@/features/portal/ui';
+import { btn, Card, Empty, Flash, Head, input, when, words, Rows } from '@/features/portal/ui';
 import { termsPublish } from '@/server/actions/staff';
 import { door, requireAdmin } from '@/server/session';
 
@@ -19,7 +19,7 @@ export default async function TermsPage({ searchParams }: { searchParams: Promis
         <label className="text-sm md:col-span-2">What changed, in plain words<textarea name="summary" required minLength={20} maxLength={1000} rows={4} className={input} /></label>
         <div><button className={btn}>Publish</button></div></form></Card>
     {rows.length === 0 ? <Empty>No terms updates yet.</Empty> : <Card title="Published">
-      <ul className="divide-y divide-[var(--line)] text-sm">{rows.map((r) => <li key={r.id} className="py-2"><strong>{r.title}</strong> for {words(r.audience)}, {when(r.published_at)}{r.by ? ` by ${r.by}` : ''}: {r.acks} confirmed
-        <p className="text-[var(--text-2)] break-words">{r.summary}</p></li>)}</ul></Card>}
+      <Rows id="terms" list={{ order: 'newest' }} className="divide-y divide-[var(--line)] text-sm">{rows.map((r) => <li key={r.id} className="py-2"><strong>{r.title}</strong> for {words(r.audience)}, {when(r.published_at)}{r.by ? ` by ${r.by}` : ''}: {r.acks} confirmed
+        <p className="text-[var(--text-2)] break-words">{r.summary}</p></li>)}</Rows></Card>}
   </>);
 }

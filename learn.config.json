@@ -29,7 +29,9 @@
     "node_modules/@almash/kit/src/lens",
     "node_modules/@almash/kit/src/agents",
     "node_modules/@almash/kit/src/live-map",
-    "node_modules/@almash/kit/src/claim"
+    "node_modules/@almash/kit/src/claim",
+    "node_modules/@almash/kit/src/list",
+    "node_modules/@almash/kit/src/sort"
   ],
   "ignoreLabels": [],
   "sql": {

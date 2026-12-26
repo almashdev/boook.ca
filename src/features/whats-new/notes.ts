@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Find, filter and sort every list.',
+    items: [
+      'A list with 8 rows or more has a box to find a row, filters such as Status, and the order. The site remembers your order on every device.',
+      'A long list opens with 50 rows. Press the line at the foot for the rest.',
+      'The line under each page title is shorter. The details are in the staff guide.',
+      'What\'s new no longer opens over an offer, a payment or a check-in.'
+    ] },
   { release: 'p2026-12-25-ready', date: '2026-12-25', summary: 'Every stay says Good to go or Not yet, and a deposit waits when somebody wrote about damage.',
     items: [
       'Guest support, Operations and Admins: a stay shows Good to go, or Not yet with what is missing, before check-in. If the guest goes in anyway, write why.',

@@ -1,4 +1,4 @@
-import { Badge, btn, btn2, Card, Empty, Flash, Head, input, when } from '@/features/portal/ui';
+import { Badge, btn, btn2, Card, Empty, Flash, Head, input, when, Rows } from '@/features/portal/ui';
 import { reviewAdd, reviewHide, reviewReply } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
@@ -15,7 +15,7 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
   return (<>
     <Head title="Reviews" lead={`${d.summary.count} published${d.summary.average ? `, ${d.summary.average} of 5 on average` : ''}. ${d.summary.unanswered_low} low review${d.summary.unanswered_low === 1 ? '' : 's'} without a reply.`} />
     <Flash sp={sp} />
-    <Card>{d.rows.length === 0 ? <Empty>No reviews yet. Guests are asked the day after they check out.</Empty> : <ul className="divide-y divide-[var(--line)]">{d.rows.map((r) => (
+    <Card>{d.rows.length === 0 ? <Empty>No reviews yet. Guests are asked the day after they check out.</Empty> : <Rows id="reviews" className="divide-y divide-[var(--line)]">{d.rows.map((r) => (
       <li key={r.id} className="py-3 text-sm">
         <p><strong>{r.rating} of 5</strong> for {r.listing}, by {r.author} ({SRC[r.source] ?? r.source}{r.number ? `, ${r.number}` : ''}), {when(r.at)} {r.status === 'hidden' && <Badge tone="warn">hidden</Badge>} {r.rating <= 3 && !r.reply && <Badge tone="gold">needs a reply</Badge>}</p>
         {(r.cleanliness || r.accuracy || r.communication || r.location) && <p className="text-xs text-[var(--text-2)]">Cleanliness {r.cleanliness ?? '-'}, as described {r.accuracy ?? '-'}, our team {r.communication ?? '-'}, location {r.location ?? '-'}</p>}
@@ -29,7 +29,7 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
         {staff.role === 'admin' && <form action={reviewHide} className="flex flex-wrap gap-2 items-end mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
           {r.status === 'published' ? <><label className="text-sm">Rule it breaks<input name="reason" required minLength={5} maxLength={300} className={input} /></label><button className={btn2}>Hide it</button></>
             : <><input type="hidden" name="hide" value="false" /><button className={btn2}>Publish it again</button></>}</form>}
-      </li>))}</ul>}</Card>
+      </li>))}</Rows>}</Card>
     {can && <Card title="Add a review from another site">
       <form action={reviewAdd} className="grid sm:grid-cols-3 gap-2 items-end"><input type="hidden" name="back" value={back} />
         <label className="text-sm">Property<select name="listing_id" required className={input}><option value="">Pick a property</option>{d.listings.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label>

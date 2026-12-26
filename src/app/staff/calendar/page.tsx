@@ -1,7 +1,7 @@
 import { mayDo } from '@/server/mobile/staff/actions';
 import { torontoToday } from '@/lib/toronto-day';
 import Link from 'next/link';
-import { btn, btn2, Card, Empty, Flash, Head, input, words } from '@/features/portal/ui';
+import { btn, btn2, Card, Empty, Flash, Head, input, words, Rows } from '@/features/portal/ui';
 import { Occupancy, type Tonight } from '@/features/staff/Occupancy';
 import { blockAdd, blockRemove } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
@@ -44,9 +44,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     <Card title="Which places are free">
       <form method="get" className="flex flex-wrap items-end gap-2">{listing && <input type="hidden" name="listing" value={listing} />}<input type="hidden" name="from" value={from} /><label className="text-xs">Check-in<input type="date" name="in" defaultValue={fIn ?? ''} required className={input} /></label>
         <label className="text-xs">Check-out<input type="date" name="out" defaultValue={fOut ?? ''} required className={input} /></label><button className={btn}>Show</button></form>
-      {typeof free === 'string' ? <p role="alert" className="mt-3 text-sm">{free}</p> : free && <ul className="mt-3 text-sm divide-y divide-[var(--line)]" data-testid="free-places">{free.map((x) => (
+      {typeof free === 'string' ? <p role="alert" className="mt-3 text-sm">{free}</p> : free && <Rows id="free-places" className="mt-3 text-sm divide-y divide-[var(--line)]" data-testid="free-places">{free.map((x) => (
         <li key={x.id} className="py-2 flex flex-wrap justify-between gap-2"><span className="font-medium">{x.title}</span>
-          <span>{x.free ? <strong>Free</strong> : <>Not free: {WHY[x.reason ?? ''] ?? x.reason}{x.next_free ? `, free next from ${day(x.next_free)}` : ', not in the next 120 days'}</>}</span></li>))}</ul>}
+          <span>{x.free ? <strong>Free</strong> : <>Not free: {WHY[x.reason ?? ''] ?? x.reason}{x.next_free ? `, free next from ${day(x.next_free)}` : ', not in the next 120 days'}</>}</span></li>))}</Rows>}
     </Card>
     <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-4 text-xs text-[var(--text-2)]" aria-label="Colours">{KEY.map(([look, name]) => <li key={name} className="flex items-center gap-1.5"><span className={`w-4 h-4 ${look}`} aria-hidden="true" />{name}</li>)}</ul>
     {cal.listings.length === 0 ? <Empty>The calendar shows real listings. Add the first one in Admin, Listings.</Empty> : cal.listings.map((l) => (

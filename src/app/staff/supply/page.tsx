@@ -1,4 +1,4 @@
-import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, when, words } from '@/features/portal/ui';
+import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, when, words, Rows } from '@/features/portal/ui';
 import { placeText, priceText, styleWord } from '@/features/supply/words';
 import { CLAIM_WORDS, claimActs, claimLine, type ClaimRow } from '@almash/kit/claim';
 import { supplyBusiness, supplyClaim, supplyItem } from '@/server/actions/staff';
@@ -19,24 +19,24 @@ export default async function SupplyPage({ searchParams }: { searchParams: Promi
     <Head title="Local businesses" lead={`Stays, boats, jet skis and chauffeurs from other businesses. Invitations are ${d.invites_on ? (d.mail_ready ? 'on' : 'on, and wait for our mailing address in Settings') : 'off'}.`} />
     <Flash sp={sp} />
     <Card title={`To review (${d.review.length})`} warn={d.review.length > 0}>
-      {d.review.length === 0 ? <Empty>Nothing waits. A listing someone posts shows here first.</Empty> : <ul className="grid gap-4">{d.review.map((r) => (
+      {d.review.length === 0 ? <Empty>Nothing waits. A listing someone posts shows here first.</Empty> : <Rows id="supply-review" className="grid gap-4">{d.review.map((r) => (
         <li key={r.id} className="border border-[var(--line)] p-3"><p className="font-semibold">{r.title} <Badge>{words(r.kind)}</Badge></p><p className="text-sm text-[var(--text-2)]">{r.business}, {placeText(r.town, r.region)}, {when(r.at)}{priceText(r.price_cents, r.price_unit) ? `. ${priceText(r.price_cents, r.price_unit)}` : ''}</p>
           {r.website && <p className="text-sm"><a className="underline" href={r.website} target="_blank" rel="noopener noreferrer nofollow">Their website</a></p>}
           {r.description && <p className="text-sm whitespace-pre-line mt-2">{r.description}</p>}
           {r.photos.length > 0 && <div className="flex flex-wrap gap-2 mt-2">{r.photos.map((p, n) => (
           // eslint-disable-next-line @next/next/no-img-element -- a private photo served by our own route
           <img key={p} src={p} referrerPolicy="strict-origin-when-cross-origin" alt={`Photo ${n + 1} of ${r.title}`} width={150} height={100} loading="lazy" className="w-36 aspect-[3/2] object-cover" />))}</div>}
-          {can && <form action={supplyItem} className="grid gap-2 mt-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"><input type="hidden" name="id" value={r.id} />{back}<label className="text-sm">Note to the owner (needed when it must change)<input name="note" maxLength={500} className={input} /></label><button name="do" value="publish" className={btn}>{r.kind === 'car' ? 'Sent to the car partner' : 'Publish'}</button><button name="do" value="decline" className={btn2}>Ask for a change</button></form>}</li>))}</ul>}
+          {can && <form action={supplyItem} className="grid gap-2 mt-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"><input type="hidden" name="id" value={r.id} />{back}<label className="text-sm">Note to the owner (needed when it must change)<input name="note" maxLength={500} className={input} /></label><button name="do" value="publish" className={btn}>{r.kind === 'car' ? 'Sent to the car partner' : 'Publish'}</button><button name="do" value="decline" className={btn2}>Ask for a change</button></form>}</li>))}</Rows>}
     </Card>
     <div id="claims" className="scroll-mt-24"><Card title={`Claims (${d.claims.length})`} warn={d.claims.some((c) => c.status === 'check')}>
       <p className="text-sm text-[var(--text-2)] mb-3">{d.claims.length ? 'A business takes over its page. Most prove it with a link to the address on their own website. For the others: find the phone number on the website of the business, call it, and ask. Never use a number the person gives you.' : 'No claim yet. "Claim this business" on a business page starts one.'}</p>
-      <ul className="grid gap-3">{d.claims.map((c) => (
+      <Rows id="supply-claims" className="grid gap-3">{d.claims.map((c) => (
         <li key={c.id} className="border border-[var(--line)] p-3" data-testid="claim-row" data-status={c.status}><p className="font-semibold"><a className="underline" href={`/find/b/${c.slug}`}>{c.business}</a> <Badge tone={c.status === 'check' ? 'warn' : c.status === 'done' ? 'dark' : 'gold'}>{CLAIM_WORDS[c.status]}</Badge></p>
           <p className="text-sm text-[var(--text-2)]">{[c.place, when(c.created_at)].filter(Boolean).join(', ')}</p><p className="text-sm mt-1 [overflow-wrap:anywhere]">{claimLine(c)}</p>
           <p className="text-sm flex flex-wrap gap-4 mt-1">{c.website && <a className="underline" href={c.website} target="_blank" rel="noopener noreferrer nofollow">Its website</a>}{can && c.docs.map((x, i) => <a key={x.id} className="underline" href={`/api/files/${x.id}`} target="_blank" rel="noopener">{c.docs.length === 1 ? 'Open the document' : `Open document ${c.docs.length - i}`}, {when(x.at)}</a>)}</p>
           {can && claimActs(c, staff.role === 'admin').map((a) => (
             <details key={a.do} className="mt-2"><summary className="cursor-pointer underline text-sm py-2">{a.label}</summary><form action={supplyClaim} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value="/staff/supply" />
-              {a.confirm && <p className="text-sm sm:col-span-2">{a.confirm}</p>}<label className="text-sm">{a.note}<input name="note" required minLength={5} maxLength={500} className={input} /></label><button name="do" value={a.do} className={a.quiet ? btn2 : btn}>{a.label}</button></form></details>))}</li>))}</ul>
+              {a.confirm && <p className="text-sm sm:col-span-2">{a.confirm}</p>}<label className="text-sm">{a.note}<input name="note" required minLength={5} maxLength={500} className={input} /></label><button name="do" value={a.do} className={a.quiet ? btn2 : btn}>{a.label}</button></form></details>))}</li>))}</Rows>
     </Card></div>
     <Card title="Find a business">
       <form className="flex flex-wrap gap-2 mb-3"><label className="grow text-sm">Name<input name="q" defaultValue={sp.q ?? ''} className={input} /></label><button className={`${btn2} self-end`}>Search</button></form>

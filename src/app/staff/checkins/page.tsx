@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Badge, btn2, Card, Empty, Flash, Head, input, when } from '@/features/portal/ui';
+import { Badge, btn2, Card, Empty, Flash, Head, input, when, Rows } from '@/features/portal/ui';
 import { checkinSettings } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 import { day } from '@/lib/dates';
@@ -17,14 +17,14 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
   const [sp, q] = await Promise.all([searchParams, door<Queue>(staff, 'staff_read', 'checkin_queue')]);
   const groups = (['booked', 'overdue', 'due', 'done'] as const).map((b) => [b, q.visits.filter((v) => v.bucket === b)] as const);
   return (<>
-    <Head title="Check-ins" lead={`Long stays get a short visit every ${q.settings.interval_days} days: the condition, damage and anything to fix. Guests are asked, never charged.`} />
+    <Head title="Check-ins" lead={`Long stays get a short visit every ${q.settings.interval_days} days. Guests are asked, never charged.`} />
     <Flash sp={sp} />
     {!q.settings.enabled && <Card warn><p className="text-sm">Check-in visits are switched off. An Admin turns them on below.</p></Card>}
     {q.visits.length === 0 ? <Empty>No check-in visit in the next week. They appear five days before each is due.</Empty> : groups.filter(([, l]) => l.length).map(([b, list]) => (
       <Card key={b} title={`${TITLE[b]} (${list.length})`}>
-        <ul className="divide-y divide-[var(--line)]">{list.map((v) => <li key={v.id} className="py-2 flex flex-wrap justify-between gap-2">
+        <Rows id={`checkins-${b}`} className="divide-y divide-[var(--line)]">{list.map((v) => <li key={v.id} className="py-2 flex flex-wrap justify-between gap-2">
           <span className="min-w-0 break-words"><Link className="underline font-medium" href={`/staff/checkins/${v.id}`}>{v.listing}</Link> <span className="text-sm text-[var(--text-2)]">{v.location}, stay {v.number}{v.guest ? `, ${v.guest}` : ''}, visit {v.seq}</span></span>
-          <span className="text-sm flex gap-2 items-center"><Badge tone={TONE[v.bucket]}>{b === 'booked' ? when(v.slot_at) : b === 'done' ? when(v.done_at) : `due ${day(v.due_on)}`}</Badge>{v.damage_found && <Badge tone="warn">damage</Badge>}</span></li>)}</ul>
+          <span className="text-sm flex gap-2 items-center"><Badge tone={TONE[v.bucket]}>{b === 'booked' ? when(v.slot_at) : b === 'done' ? when(v.done_at) : `due ${day(v.due_on)}`}</Badge>{v.damage_found && <Badge tone="warn">damage</Badge>}</span></li>)}</Rows>
       </Card>))}
     {staff.role === 'admin' && <Card title="Settings (Admin)">
       <form action={checkinSettings} className="grid gap-2 sm:grid-cols-3"><input type="hidden" name="back" value="/staff/checkins" />

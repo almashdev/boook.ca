@@ -21,9 +21,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       <li key={r.id}><Link href={r.href} className="flex items-center justify-between gap-3 py-2.5 min-h-11 group"><span className="min-w-0"><span className="font-medium underline">{r.name}</span><span className="block text-sm text-[var(--text-2)]">{r.more}</span></span>{r.tag}</Link></li>))}</ul></Card>);
   const say = (...x: Array<string | null | undefined | false>) => x.filter(Boolean).join(', ');
   return (<>
-    <Head title="Search" lead="Stays, guests, places, owners and leads: by name, stay number, email, a whole phone number or its last 4 digits." />
+    <Head title="Search" lead="By name, stay number, email or phone (the last 4 digits are enough)." />
     <form role="search" className="flex gap-2 mb-5 max-w-xl"><input type="search" name="q" defaultValue={q} autoFocus={!q} minLength={2} maxLength={80} required enterKeyHint="search" aria-label="Search" placeholder="Name, BK-10001, email or phone" className={input} /><button className={btn}>Search</button></form>
-    {f && total === 0 && <Empty>Nothing matches &quot;{q}&quot;. Try part of the name, the stay number or the last 4 digits of the phone.</Empty>}
+    {f && total === 0 && <Empty>Nothing matches &quot;{q}&quot;. Try part of the name or the stay number.</Empty>}
     {f && part('Stays', f.stays.map((r) => ({ id: r.id, href: `/staff/requests/${r.id}`, name: r.number, more: say(r.guest, r.place, dayRange(r.check_in, r.check_out)), tag: <Badge tone={statusTone(r.status)}>{words(r.status)}</Badge> })))}
     {f && part('Guests', f.guests.map((r) => ({ id: r.id, href: `/staff/requests/${r.stay_id}`, name: r.name ?? 'Guest', more: say(`${r.stays} ${r.stays === 1 ? 'stay' : 'stays'}`, `latest check-in ${day(r.last_in)}`, r.phone) })))}
     {f && part('Places', f.places.map((r) => ({ id: r.id, href: r.url, name: r.title, more: say(r.area), tag: <Badge>{words(r.status)}</Badge> })))}

@@ -1,4 +1,4 @@
-import { btn2, Card, Empty, Flash, Head, input, Table, when, words } from '@/features/portal/ui';
+import { btn2, Card, Empty, Flash, Head, input, Table, when, words, Rows } from '@/features/portal/ui';
 import { rewardsAction, rewardsAdjust, rewardsTier } from '@/server/actions/staff';
 import { door, requireAdmin } from '@/server/session';
 
@@ -15,7 +15,7 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
   const d = await door<Data>(staff, 'admin_read', 'rewards', {});
   const back = '/admin/rewards';
   return (<>
-    <Head title="Rewards" lead="Guests earn points on the nights of completed stays and turn them into codes. Rewards discounts come out of our share, never the owner's. Points per dollar, code value, expiry and the holiday dates are the rewards setting." />
+    <Head title="Rewards" lead="Points on completed stays become codes. The discount is ours, never the owner's." />
     <Flash sp={sp} />
     <Card title="Tiers and perks">{d.tiers.map((t) => <form key={t.code} action={rewardsTier} className="grid sm:grid-cols-6 gap-2 items-end border-b border-[var(--line)] py-3"><input type="hidden" name="back" value={back} /><input type="hidden" name="code" value={t.code} />
       <label className="text-xs">Name<input name="name" defaultValue={t.name} className={input} /></label>
@@ -35,6 +35,6 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
     <Card title="Members">{d.members.length === 0 ? <Empty>No member has points yet.</Empty> : (
       <Table head={['Guest', 'Tier', 'Earned in 12 months', 'To use']}>{d.members.map((m) => <tr key={m.id} className="border-b border-[var(--line)]"><td className="p-3">{m.name ?? m.email}</td><td className="p-3">{m.tier}</td><td className="p-3">{m.points_12m}</td><td className="p-3">{m.balance}</td></tr>)}</Table>)}</Card>
     <Card title="Latest movements">{d.recent.length === 0 ? <Empty>Nothing yet.</Empty> : (
-      <ul className="text-sm divide-y divide-[var(--line)]">{d.recent.map((r) => <li key={r.id} className="py-2">{r.name}: {r.points > 0 ? '+' : ''}{r.points} ({words(r.kind)}), {r.label}{r.by ? `, by ${r.by}` : ''} <span className="text-[var(--text-2)]">{when(r.at)}</span></li>)}</ul>)}</Card>
+      <Rows id="reward-moves" list={{ order: 'newest' }} className="text-sm divide-y divide-[var(--line)]">{d.recent.map((r) => <li key={r.id} className="py-2">{r.name}: {r.points > 0 ? '+' : ''}{r.points} ({words(r.kind)}), {r.label}{r.by ? `, by ${r.by}` : ''} <span className="text-[var(--text-2)]">{when(r.at)}</span></li>)}</Rows>)}</Card>
   </>);
 }

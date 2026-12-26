@@ -629,6 +629,15 @@ async function main() {
     check('uploads: a phone picks several photos, finishes, moves on, and finds the visit done with its photos (check-uploads)', o.code === 0, o.out.slice(0, 2500));
     if (!process.env.SMOKE_HOLD) check('uploads: the visit is done on the server with every photo, once', sql(`select status || ' ' || (select count(*) from app.stay_file where checkin_visit_id = v.id) from app.checkin_visit v where id = '${visit}'`) === 'done 5', sql(`select status from app.checkin_visit where id = '${visit}'`)); }
 
+  // the tools above a staff list (platform REQ-112): only a signed-in person keeps a sort, and it is theirs
+  { const uid = sql(`select id from app.staff where email = 'admin.widgets@example.test'`);
+    sql(`insert into app.todo (title, priority, role, source, created_at) select 'List row ' || lpad(n::text, 2, '0'), 1 + n % 3, 'sales', 'lists:' || n, now() - n * interval '1 hour' from generate_series(1, 70) n`);
+    const admin = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'admin', functions: [], aal: 'aal2', sfa: Math.floor(Date.now() / 1000), mv: 1 }), sessionSecret)}`;
+    const keep = (sort: string, headers: Record<string, string> = {}) => get('/api/list-sort', { method: 'POST', headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...headers }, body: JSON.stringify({ list: 'tasks-sales', sort }) }).then((r) => r.status);
+    check('lists: a sort is kept only for a signed-in person, and only a known one', await keep('az') === 401 && await keep('random', { cookie: admin }) === 400 && await keep('usual', { cookie: admin }) === 204 && sql(`select sort from app.list_sort where person = '${uid}' and list = 'tasks-sales'`) === 'usual');
+    const o = await browserTool('node', ['scripts/check-lists.mjs', '/staff/tasks?role=all', 'tasks-sales'], { BASE_URL: BASE, CHECK_COOKIE: admin });
+    check('lists: find, filter, Show more and a remembered sort at 375 and 1440 (check-lists)', o.code === 0, o.out.slice(0, 2500)); }
+
   // no text over text, cut off, under 12 px or off the side, on one page of every kind, at 375 and 1440 (scripts/check-text-fit.mjs)
   { const uid = sql(`select id from app.staff where email = 'admin.widgets@example.test'`), now = Math.floor(Date.now() / 1000);
     const admin = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: uid, role: 'admin', functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
