@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react"
 import { CaptureForm, captureSent } from "@almash/kit/leads/capture"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
+import { RequestSteps } from "@almash/kit/request-steps"
+import { NeedDays, STEP_BUTTONS } from "@/features/site/steps"
 import { sendForm, toView } from "@/features/site/SiteContext"
 import { dayRange } from "@/lib/dates"
 import { ChosenDays, ItemCalendar, useAsk } from "./ask"
@@ -51,26 +53,37 @@ export function DatesForm() {
     </div>
     <form onSubmit={submit} method="post" noValidate className="grid grid-cols-1 gap-4 p-5 bg-[#F5F3F0] border border-gray-200">
       <CaptureForm form="supply_request" />
-      {items.length > 1 ? <><label className={label}>What would you like<select className={input} value={one.id} onChange={(e) => pick(e.target.value)}>{items.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}</select></label>{typed}</>
-        : <><div className="bg-white border border-gray-200 p-3"><ItemCalendar id={one.id} /></div><ChosenDays /><details><summary className="text-sm underline cursor-pointer py-3">Type the dates instead</summary>{typed}</details></>}
-      {clash && <p role="alert" className="text-sm text-red-700">Some of these days are taken. Pick other days.</p>}
-      <div className="grid sm:grid-cols-2 gap-4">
-        <label className={label}>People<input className={input} type="number" min={1} max={500} inputMode="numeric" value={f.guests} onChange={set("guests")} /></label>
-        <label className={label}>Your name<input name="name" className={input} required autoComplete="name" value={f.name} onChange={set("name")} /></label>
-        <label className={label}>Email<input id="sr-email" name="email" className={input} type="email" required autoComplete="email" value={f.email} onChange={set("email")} /></label>
-        <label className={label}>Phone<input name="phone" className={input} type="tel" required autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
-        {needs.map((n) => <label key={`${one.kind}-${n.key}`} className={label}>{n.label}{n.type === "choice"
-          ? <select className={input} value={more[n.key] ?? ""} onChange={(e) => setMore({ ...more, [n.key]: e.target.value })}><option value="">Pick one</option>{n.choices!.map((c) => <option key={c}>{c}</option>)}</select>
-          : <input className={input} type={n.type} required={n.required} min={n.type === "number" ? 1 : undefined} inputMode={n.type === "number" ? "numeric" : undefined} maxLength={120} value={more[n.key] ?? ""} onChange={(e) => setMore({ ...more, [n.key]: e.target.value })} />}</label>)}
+      <RequestSteps {...STEP_BUTTONS} steps={[
+        { title: "Your dates", body: <>
+          {items.length > 1 ? <><label className={label}>What would you like<select className={input} value={one.id} onChange={(e) => pick(e.target.value)}>{items.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}</select></label>{typed}</>
+            : <><div className="bg-white border border-gray-200 p-3"><ItemCalendar id={one.id} /></div><ChosenDays /><details><summary className="text-sm underline cursor-pointer py-3">Type the dates instead</summary>{typed}</details></>}
+          <NeedDays ok={!!from && (!stay || to > from) && !clash} label={stay ? "Check-in and check-out days" : "A day"} />
+          {clash && <p role="alert" className="text-sm text-red-700">Some of these days are taken. Pick other days.</p>}
+          <div className="grid sm:grid-cols-2 gap-4">
+            <label className={label}>People<input className={input} type="number" min={1} max={500} inputMode="numeric" value={f.guests} onChange={set("guests")} /></label>
+            {needs.map((n) => <label key={`${one.kind}-${n.key}`} className={label}><span>{n.label}</span>{n.type === "choice"
+              ? <select className={input} required={n.required} value={more[n.key] ?? ""} onChange={(e) => setMore({ ...more, [n.key]: e.target.value })}><option value="">Pick one</option>{n.choices!.map((c) => <option key={c}>{c}</option>)}</select>
+              : <input className={input} type={n.type} required={n.required} min={n.type === "number" ? 1 : undefined} inputMode={n.type === "number" ? "numeric" : undefined} maxLength={120} value={more[n.key] ?? ""} onChange={(e) => setMore({ ...more, [n.key]: e.target.value })} />}</label>)}
+          </div>
+        </> },
+        { title: "Your details", body: <>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <label className={label}>Your name<input name="name" className={input} required autoComplete="name" value={f.name} onChange={set("name")} /></label>
+            <label className={label}>Email<input id="sr-email" name="email" className={input} type="email" required autoComplete="email" value={f.email} onChange={set("email")} /></label>
+            <label className={label}>Phone<input name="phone" className={input} type="tel" required autoComplete="tel" value={f.phone} onChange={set("phone")} /></label>
+          </div>
+          <AppleRelayNote inputId="sr-email" className="text-xs text-gray-600" />
+          <label className={label}>Anything else (optional)<textarea className={input} rows={3} maxLength={2000} value={f.message} onChange={set("message")} /></label>
+        </> },
+      ]} />
+      <div className="rqs-send grid gap-3">
+        {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" disabled={state === "sending" || missing.length > 0} title={missing.length > 0 ? "Fill in what is listed as missing first." : undefined} className={dark}>{state === "sending" ? "Sending" : "Request these dates"}</button>
+          {missing.length > 0 && <p className="text-sm text-gray-600">Still needed: {missing.join(", ")}.</p>}
+        </div>
+        <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">Free to request. Nothing is charged now.</p>
       </div>
-      <AppleRelayNote inputId="sr-email" className="text-xs text-gray-600" />
-      <label className={label}>Anything else (optional)<textarea className={input} rows={3} maxLength={2000} value={f.message} onChange={set("message")} /></label>
-      {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={state === "sending" || missing.length > 0} title={missing.length > 0 ? "Fill in what is listed as missing first." : undefined} className={dark}>{state === "sending" ? "Sending" : "Request these dates"}</button>
-        {missing.length > 0 && <p className="text-sm text-gray-600">Still needed: {missing.join(", ")}.</p>}
-      </div>
-      <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">Free to request. Nothing is charged now.</p>
     </form></div>
   )
 }
