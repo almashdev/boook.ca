@@ -23,5 +23,3 @@ export function niceDoc<T>(x: T, badge = false): T {
   // "t" is a block's kind, except in a badge, where it is the words
   return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, KEEP.has(k) && !(k === 't' && badge) ? v : niceDoc(v, k === 'badges')])) as T;
 }
-/** True when every typed word is in the text, in any order and any case. */
-export const matchesWords = (text: string, q: string): boolean => q.toLowerCase().split(/\s+/).every((w) => text.toLowerCase().includes(w));

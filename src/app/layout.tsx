@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { AppShellMount } from '@/features/app-shell/AppShellMount';
 import { ButtonMotion } from '@almash/kit/ui/button-motion';
+import { SelectSearch } from '@almash/kit/select';
 import { appShellOf, SHELL_MARK_SCRIPT } from '@/lib/native/shell';
 import './globals.css';
+import '@almash/kit/select/select.css';
 import '@/features/app-shell/app-shell.css';
 import { StaleGuard } from '@almash/kit/client-error/StaleGuard';
 import { DomGuard } from '@/lib/client-error/DomGuard'
@@ -27,7 +29,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body className="font-sans antialiased"><StaleGuard />
         <script nonce={h.get('x-nonce') ?? undefined} dangerouslySetInnerHTML={{ __html: SHELL_MARK_SCRIPT }} />
         {children}
-        <ButtonMotion />
+        <ButtonMotion /><SelectSearch />
         <AppShellMount />
       </body>
     </html>
