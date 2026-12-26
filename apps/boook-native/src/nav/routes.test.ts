@@ -25,6 +25,10 @@ test('every page of the site has a link that opens its own native screen', () =>
     if (want) assert.ok(r.name.startsWith(want), `${path} (${screen}) opens ${r.name}`);
   }
 });
+test('the look on a Simulator has an address for every page with a blank in it', () => {
+  const said = ['screens.mjs', 'examples.json'].map((f) => readFileSync(fileURLToPath(new URL(`../../scripts/preview/${f}`, import.meta.url).href), 'utf8')).join('\n');
+  assert.deepEqual(Object.entries(parity).filter(([p, s]) => p.includes('[') && !s.startsWith('none') && !said.includes(`'${p}':`) && !said.includes(`"${p}":`)).map(([p]) => p), []);
+});
 test('parity.json has every page of the site', () => {
   const dir = fileURLToPath(new URL('../../../../src/app', import.meta.url).href);
   const pages = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /(^|\/)page\.tsx$/.test(f)).map((f) => `/${f.split('/').slice(0, -1).filter((x) => !x.startsWith('(')).join('/')}`);

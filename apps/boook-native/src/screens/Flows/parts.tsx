@@ -1,7 +1,9 @@
 import { torontoToday } from './logic';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { PanResponder, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { holdPage } from '@almash/kit/native-app/hold-page';
 import { useFresh } from '../../nav/fresh';
+import { useStaysOpen } from '../../nav/stays-open';
 import { openOutside } from '../../links';
 import { nice } from '../../words';
 import type { Answer } from '@almash/kit/native-app/api-core';
@@ -175,19 +177,24 @@ export function SignaturePad({ value, onChange, label = 'Draw your signature' }:
   const [size, setSize] = useState({ w: 300, h: 150 });
   const live = useRef<Stroke[]>(value);
   const box = useRef(size);
+  // On an iPhone the page must stand still under a stroke, up, down or sideways (almash REQ-135).
+  const pad = useRef<ComponentRef<typeof View>>(null), letGo = useRef<() => void>(() => undefined);
+  useStaysOpen();
+  useEffect(() => () => letGo.current(), []);
   useEffect(() => { live.current = value; box.current = size; }, [value, size]);
   const pt = (x: number, y: number): [number, number] => [Math.min(1, Math.max(0, x / box.current.w)), Math.min(1, Math.max(0, y / box.current.h))];
   // The responder is made once; its handlers read the latest strokes and size through refs, only when a finger moves.
   const [pan] = useState(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (e) => { if (live.current.length < 40) onChange([...live.current, [pt(e.nativeEvent.locationX, e.nativeEvent.locationY)]]); },
+    onPanResponderGrant: (e) => { letGo.current = holdPage(pad.current); if (live.current.length < 40) onChange([...live.current, [pt(e.nativeEvent.locationX, e.nativeEvent.locationY)]]); },
     onPanResponderMove: (e) => {
       const s = live.current, last = s[s.length - 1];
       if (!last || last.length >= 600) return;
       const p = pt(e.nativeEvent.locationX, e.nativeEvent.locationY), q = last[last.length - 1]!;
       if (Math.hypot((p[0] - q[0]) * box.current.w, (p[1] - q[1]) * box.current.h) < 2) return;
       onChange([...s.slice(0, -1), [...last, p]]);
-    }
+    },
+    onPanResponderRelease: () => letGo.current(), onPanResponderTerminate: () => letGo.current()
   }));
   const segs: Array<{ x: number; y: number; len: number; deg: number }> = [];
   for (const s of value) for (let i = 1; i < s.length; i++) {
@@ -198,7 +205,7 @@ export function SignaturePad({ value, onChange, label = 'Draw your signature' }:
   return (
     <View style={{ gap: space.xs }}>
       <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>{label}</Text>
-      <View accessible accessibilityLabel={label} accessibilityHint="Draw with one finger inside the box" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...pan.panHandlers}
+      <View ref={pad} accessible accessibilityLabel={label} accessibilityHint="Draw with one finger inside the box" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...pan.panHandlers}
         style={{ height: 150, borderWidth: 1, borderColor: c.text2, backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
         {segs.map((s, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', left: s.x - s.len / 2, top: s.y - 1.5, width: s.len, height: 3, borderRadius: 1.5, backgroundColor: '#0A0A0A', transform: [{ rotate: `${s.deg}deg` }] }} />)}
       </View>
