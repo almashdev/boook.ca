@@ -453,9 +453,17 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: merged, deployed, and live shows schema 0182 or newer and the stop page with its button.
 
 ### Emails to businesses without an account keep to the anti-spam law (platform REQ-105, REQ-119)
-- Status: in progress
+- Status: done (live Dec 26 2026, 01:57Z, version fde2fd9, schema 0208: 5 old invitations suppressed, none ever sent, 1,204 businesses may be written to, 477 of them in Ontario)
 - Proof: db/migrations/0202_invite_who.sql (live Dec 26, 00:21Z), db/migrations/0205_invites_again.sql, emails/src/templates.ts (supply_invite), docs/changes/0202-invite-who.md
 - Test: db/tests/58_supply.sql, emails/check.ts
 - Asked: Dec 25 2026, 23:41Z (the same check as Ajar pull request 154, asked by the project's coordinator)
 - Rule: we write first only to a shared mailbox the business itself published at its own website in the last 60 days, keep the proof of it, and never say that an account is ready. Invitations stay off until this is live and our mailing address is set.
 - Done when: live shows schema 0205 or newer, no invitation written under the old rules can leave, and the number of businesses that qualify is known.
+
+### Invitations start slowly, and never close to one from Ajar (platform REQ-105, REQ-119)
+- Status: in progress (Amazon's reports are not connected to boook.ca yet; sending is off)
+- Proof: db/migrations/0210_invites_slow_start.sql, src/app/api/webhooks/ses/route.ts, docs/changes/0210-invites-slow-start.md
+- Test: db/tests/58_supply.sql, src/lib/security-audit.test.ts
+- Asked: Dec 26 2026, 02:00Z (by the project's coordinator, the same rules as Ajar)
+- Rule: 10 invitations a day to start, slower growth than doubling every five days, a stop at the first complaint, nothing before Amazon's bounce and complaint reports reach the site, and 30 days or more between an invitation from Ajar and one from Boook to the same business. Sending stays off until the owner says yes.
+- Done when: live shows schema 0210 or newer, the counts say the reports are connected, Ajar keeps its own turn, and the owner's answer is known.
