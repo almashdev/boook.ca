@@ -79,7 +79,7 @@ export function DatesForm() {
       <div className="rqs-send grid gap-3">
         {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={state === "sending" || missing.length > 0} title={missing.length > 0 ? "Fill in what is listed as missing first." : undefined} className={dark}>{state === "sending" ? "Sending" : "Request these dates"}</button>
+          <button type="submit" disabled={state === "sending" || missing.length > 0} title={missing.length > 0 ? "Fill in what is listed as missing first." : undefined} className={`${dark} max-sm:w-full`}>{state === "sending" ? "Sending" : "Request these dates"}</button>
           {missing.length > 0 && <p className="text-sm text-gray-600">Still needed: {missing.join(", ")}.</p>}
         </div>
         <p className="text-xs text-gray-600 [overflow-wrap:anywhere]">Free to request. Nothing is charged now.</p>
