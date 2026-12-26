@@ -1,4 +1,4 @@
--- 0200: what a guest owes, a price that changes after the offer, nights taken off and put back, and no dead ends.
+-- 0203: what a guest owes, a price that changes after the offer, nights taken off and put back, and no dead ends.
 set timezone to 'America/Toronto';
 select test.suite('still to pay');
 create temp table keep as select key, value from app.setting;

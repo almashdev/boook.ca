@@ -29,7 +29,7 @@ export interface SupplyMail { name?: string | null; number: string; item: string
 /** `photosUrl`: set when the page shows photos of the business's own website. */
 /** The emails of a claim (platform REQ-112). `by`: the person who has the page now, masked. */
 export interface ClaimMailData { name?: string | null; business: string; place?: string | null; url: string; proven?: boolean; last?: boolean; by?: string | null }
-export interface SupplyInvite { name: string; page: string; url: string; photosUrl?: string | null; seenUrl: string | null; address: string; french: boolean }
+export interface SupplyInvite { name: string; page: string; url: string; photosUrl?: string | null; seenUrl: string | null; address: string }
 
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
 const stayFacts = (d: StayData): Array<[string, string]> => [['Request', d.number], ['Place', d.listing], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)], ['Guests', String(d.guests)],
@@ -257,14 +257,13 @@ export const TEMPLATES = {
       ...d.items.map((i) => `${i.line}${i.more > 0 ? ` (and ${i.more} more like it)` : ''}`), 'Choose which emails come at once under Settings, Emails to you.'],
     button: { label: 'Open the Admin portal', href: `${c.origin}${d.url}` }, why: WHY_ADMIN } })) as Builder<AdminDigestData>,
   // local businesses and people's own listings (REQ-119)
-  supply_invite: ((d, c) => ({ subject: `${d.name.slice(0, 50)} has a free page on boook.ca`, category: 'marketing', block: {
-    heading: 'Your free page is ready', lines: [`Hello ${d.name},`, 'BOOOK is a Canadian site where people look for small stays, boats, jet skis and chauffeurs. We made a page for your business from public facts.',
+  supply_invite: ((d, c) => ({ subject: `${d.name.slice(0, 45)} is listed on boook.ca: claim the page for free`, category: 'marketing', block: {
+    heading: 'Claim your page on BOOOK', lines: [`Hello ${d.name},`, 'BOOOK is a Canadian site where people look for small stays, boats, jet skis and chauffeurs. Your business is listed there with public facts. You did not ask for this, so nothing is open in your name.',
       'Open the link below to make the page yours. You can add your photos and prices, block the days that are taken, and answer the people who ask for dates. It costs nothing, and we take no fee from you or your customers.',
-      'You can also use the link to take the page off the site. That works at once, and we will not write again.',
-      ...(d.french ? ['En français : votre entreprise a une page gratuite sur boook.ca. Le lien ci-dessous vous permet de la gérer ou de la retirer du site. Vous pouvez aussi vous désabonner ci-dessous.'] : [])],
+      'You can also use the link to take the page off the site. That works at once, and we will not write again.'],
     facts: [['Your page now', `${c.origin}${d.page}`]], button: go(d, c, 'Claim my business'), ...photosLink(d.photosUrl, c), why: `${seenAt(d.seenUrl)} BOOOK, ${d.address}.` } })) as Builder<SupplyInvite>,
   supply_ask_open: ((d, c) => ({ subject: `Someone asks for dates: ${d.item}`.slice(0, 88), category: 'marketing', block: {
-    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'A visitor on boook.ca asked if you are free on the dates below. Open the link, claim your free page in about 3 minutes, and answer yes or no. When you say yes you get their name, phone and email, and you settle the rest with them.', 'It is free. If you do not answer, we ask a similar business nearby.'],
+    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'A visitor on boook.ca asked if you are free on the dates below. Open the link, claim your page in about 3 minutes, and answer yes or no. When you say yes you get their name, phone and email, and you settle the rest with them.', 'It is free. If you do not answer, we ask a similar business nearby.'],
     facts: supplyRows(d), button: go({ url: d.url! }, c, 'See the request'), why: `${seenAt(d.seenUrl ?? null)} BOOOK, ${d.address}.` } })) as Builder<SupplyMail>,
   supply_ask: ((d, c) => ({ subject: `New request ${d.number}: ${d.item}`.slice(0, 88), category: 'transactional', block: {
     heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'Please say yes or no in your account. When you say yes you get their name, phone and email. If you do not answer, we ask a similar business nearby.'],

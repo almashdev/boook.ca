@@ -1,4 +1,4 @@
--- 0200 What the guest owes (almash REQ-112).
+-- 0203 What the guest owes (almash REQ-112).
 -- 1. Everything open in one list (app.account_owed), and a damage claim can be paid by card (app.account_claim_pay).
 -- 2. A change of a price: while an offer is out it sends the next version, on a signed stay it leaves a balance or a
 --    credit that waits for Finance. One line changes, every other line keeps its price. With or without an email.
@@ -686,4 +686,4 @@ revoke all on function app.payment_credit_ask(), app.stay_paid_cents(uuid), app.
 grant execute on function app.payment_credit_ask(), app.stay_paid_cents(uuid), app.owed_cents(app.booking), app.refund_own(app.refund_ask), app.line_nights(jsonb), app.night_lines(jsonb,date,date,app.listing), app.night_costs(app.booking,jsonb), app.price_credit_todo(uuid), app.stay_over_cents(app.booking), app.booking_price_moved(), app.booking_price_credit(), app.payment_credit(), app.quote_change(app.booking,jsonb,integer,jsonb), app.quote_shorten(app.booking,jsonb,date),
   app.price_mail(app.booking,app.offer,text), app.d_price_change(jsonb), app.d_price_tell(jsonb), app.claim_settle(uuid,text,integer,text,text,uuid), app.account_claim_pay(text,uuid), app.claim_paid(uuid), app.account_owed(text,text), app.stay_shut(app.booking), app.offer_ask_again(text) to service_role;
 
-update app.schema_marker set version = 200, applied_at = now();
+update app.schema_marker set version = 203, applied_at = now();

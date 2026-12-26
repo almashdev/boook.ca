@@ -15,7 +15,7 @@ select test.eq('near a point', (app.supply_list('{"kind":"stay","lat":60,"lng":-
 select test.ok('the ones that say the same are nearest first', (select bool_and(d >= prev) from (select d, lag(d, 1, 0) over (order by n) prev from (select n, app.km_between(45.3, -79.2, b.lat::double precision, b.lng::double precision) d
   from jsonb_array_elements(app.supply_list('{"kind":"stay","lat":45.3,"lng":-79.2}') -> 'items') with ordinality x (c, n) join app.supply_business b on b.slug = c ->> 'slug' where b.website is not null and b.offers = '{}') y) z));
 -- what its own site says
-select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@' || source_id || '.example.test', 'emailUrl', 'https://' || source_id || '.example.test/contact', 'noSolicit', source_id = 'elm', 'offers', '["wifi","pool","pets"]'::jsonb,
+select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@' || source_id || '.example.test', 'email_sure', true, 'emailUrl', 'https://' || source_id || '.example.test/contact', 'noSolicit', source_id = 'elm', 'offers', '["wifi","pool","pets"]'::jsonb,
   'price', '{"cents":9900,"unit":"night","url":"https://x.example.test/rates"}'::jsonb)) from app.supply_business where source_id in ('pine', 'oak', 'elm', 'west')));
 select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', null, 'emailUrl', null, 'noSolicit', false, 'offers', '["pontoon","jet_ski"]'::jsonb, 'price', null)) from app.supply_business where source_id = 'wave'));
 select test.eq('a boat company that rents jet skis is under both', (app.supply_list('{"kind":"jet_ski","region":"ON"}') ->> 'total')::integer, 1);
@@ -75,13 +75,25 @@ select test.eq('and it stays off', (app.supply_import(jsonb_build_object('releas
 select test.throws('nor can staff bring back what its business took off', format($$select app.door(%L, 'aal2', 'staff_do', 'supply_business', jsonb_build_object('id', (select id from app.supply_business where source_id = 'oak'), 'do', 'show'))$$, test.id('staff:Sela')), 'stays off');
 -- the account is for the address the link went to; one no is the whole business's no
 select app.supply_import(jsonb_build_object('release', 'r1', 'rows', jsonb_build_array(pg_temp.biz('ash', 'Ash Lodge', '{stay}', 'Barrie'), pg_temp.biz('fir', 'Fir Lodge', '{stay}', 'Barrie'))));
-select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@' || source_id || '.example.test', 'emailUrl', 'https://' || source_id || '.example.test/', 'noSolicit', false, 'offers', '[]'::jsonb, 'price', null)) from app.supply_business where source_id in ('ash', 'fir')));
+select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@' || source_id || '.example.test', 'email_sure', true, 'emailUrl', 'https://' || source_id || '.example.test/', 'noSolicit', false, 'offers', '[]'::jsonb, 'price', null)) from app.supply_business where source_id in ('ash', 'fir')));
 update app.supply_business set lat = 60 where source_id in ('ash', 'fir');   -- far from the businesses of the requests below
 create temp table ash as select app.supply_claim_ask('ash-lodge-barrie', 'boss@ash.example.test', 'claim', 'k3') ->> 'token' t;
 update app.supply_business set contact_email = 'desk@elsewhere.example.test' where source_id = 'ash';
 select app.supply_claim_use((select t from ash));
 select test.eq('the account is for the address the link went to', (select c.email from app.supply_business b join app.customer c on c.id = b.customer_id where b.source_id = 'ash'), 'boss@ash.example.test');
 select test.ok('it may be written to', (select app.supply_mailable(b) from app.supply_business b where source_id = 'fir'));
+-- who may be written to (0202)
+create function pg_temp.block(p jsonb) returns text language sql as $$ select app.supply_mail_block(jsonb_populate_record(b, p)) from app.supply_business b where b.source_id = 'fir' $$;
+select test.eq('an address a visitor may have written is held', pg_temp.block('{"email_sure":null}'), 'the page may show the address of somebody else');
+select test.eq('an address somewhere else is held', pg_temp.block('{"contact_email":"info@other.example.test","email_sure":"info@other.example.test"}'), 'not an address at its own website');
+select test.eq('so is one at a mail provider', pg_temp.block('{"contact_email":"info@gmail.com","email_sure":"info@gmail.com","website":"https://fir.gmail.com/"}'), 'not an address at its own website');
+select test.eq('an address that may be one person''s is held', pg_temp.block('{"contact_email":"jane.doe@fir.example.test","email_sure":"jane.doe@fir.example.test"}'), 'the address may be one person''s');
+select test.eq('a page read long ago proves nothing', pg_temp.block(jsonb_build_object('email_seen_at', now() - interval '61 days')), 'read more than 60 days ago');
+select test.eq('Quebec waits for an email in French', pg_temp.block('{"region":"QC"}'), 'Quebec: the emails are not in French yet');
+select test.eq('a note against commercial email holds it', pg_temp.block('{"no_solicit":true}'), 'it asks for no commercial email');
+select test.eq('no page with the address, no email', pg_temp.block('{"email_url":null}'), 'its website shows no address');
+select test.eq('mailboxes of a business and of a person', (select string_agg(app.is_shared_mailbox(x)::text, ',' order by o) from unnest(array['info@example.test', 'stay.north@example.test', 'pinelake@pinelake.example.test', 'infosam@example.test', 'sam@example.test', null]) with ordinality u(x, o)), 'true,true,true,false,false,false');
+select test.eq('each invitation keeps its proof, also after the claim: the address, the page and the day', (select string_agg(p.address || ' ' || p.page || ' ' || (p.read_at <= p.written_at), ', ' order by p.address) from app.supply_mail_proof p), 'info@oak.example.test https://oak.example.test/contact true, info@pine.example.test https://pine.example.test/contact true');
 select app.supply_claim_ask('fir-lodge-barrie', 'boss@fir.example.test', 'claim', 'k4'); select app.unsubscribe('boss@fir.example.test');
 select test.ok('until any of its people says no', (select not app.supply_mailable(b) from app.supply_business b where source_id = 'fir'));
 update app.supply_business set website = 'https://fir.example.test/two' where source_id = 'elm';
@@ -126,7 +138,7 @@ select test.ok('after yes the owner sees who asks', app.supply_mine((select pine
 select test.throws('someone else cannot answer', format($$select app.supply_answer('nope', %L, true, null)$$, (select b from q)), 'Sign in');
 -- the chase: Pine is silent, Elm (asked not to be written to) is passed over, the next one that may be asked is Birch
 select app.supply_import(jsonb_build_object('release', 'r2', 'rows', jsonb_build_array(pg_temp.biz('birch', 'Birch Lodge', '{stay}', p_lat => 45.6))));
-select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@birch.example.test', 'emailUrl', 'https://birch.example.test/', 'noSolicit', false, 'offers', '[]'::jsonb, 'price', null)) from app.supply_business where source_id = 'birch'));
+select app.supply_site_result((select jsonb_agg(jsonb_build_object('id', id, 'state', 'ok', 'email', 'info@birch.example.test', 'email_sure', true, 'emailUrl', 'https://birch.example.test/', 'noSolicit', false, 'offers', '[]'::jsonb, 'price', null)) from app.supply_business where source_id = 'birch'));
 create temp table c as select pg_temp.ask((select i.id from app.supply_item i join app.supply_business b on b.id = i.business_id where b.source_id = 'pine'), 20, 22, 'cleo@example.test') a;
 select test.eq('nobody else is asked at once', jsonb_array_length(app.supply_chase() -> 'asks'), 0);
 update app.supply_ask set asked_at = now() - interval '5 minutes' where id = (select a from c);

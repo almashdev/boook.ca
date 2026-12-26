@@ -17,7 +17,7 @@ select test.ok('the first night opens 20 To dos at most', (select count(*) betwe
 select app.stay_sweep_run((current_date + 1 + time '03:05') at time zone 'America/Toronto');
 select test.ok('the next night takes the next ones and closes none of the first', (select count(*) between 21 and 40 and bool_and(done_at is null) from app.todo where kind = 'stay_check'));
 select test.eq('a business keeps the automatic claim link only when its website is known to be the one it came in with', (select string_agg(source_id || ' ' || site_first, ', ' order by source_id) from app.supply_business where source_id like 'up-%'), 'up-late false, up-none false, up-same true');
--- 0200: old rows whose money or nights would be counted wrong
+-- 0203: old rows whose money or nights would be counted wrong
 select test.eq('and that guest is not asked for money', (select app.owed_cents(k) from app.booking k join public.up_owed on dead = k.id), 0);
 update app.booking set total_cents = total_cents + 20000 where id = (select twice from public.up_owed);
 select test.eq('paid twice, one given back, then dearer: the whole difference is owed', (select app.booking_balance_cents(twice) from public.up_owed), 20000);
