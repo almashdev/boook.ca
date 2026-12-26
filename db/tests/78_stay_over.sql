@@ -1,4 +1,4 @@
--- 0240 REQ-135: when a stay ends, extra nights that were agreed, never paid and never used come off; used nights stay owed.
+-- 0242 REQ-135: when a stay ends, extra nights that were agreed, never paid and never used come off; used nights stay owed.
 set timezone to 'America/Toronto';
 select test.suite('stay over');
 create temp table keep as select key, value from app.setting;

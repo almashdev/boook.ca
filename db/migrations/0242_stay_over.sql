@@ -1,4 +1,4 @@
--- 0240 REQ-135: a stay that is over keeps nothing open that was never used.
+-- 0242 REQ-135: a stay that is over keeps nothing open that was never used.
 -- Before: a guest who accepted extra nights, did not pay them and left on the first day of those nights still owed them: the pay link stayed open and
 -- reminders went out for two weeks. An ask that nobody had answered stayed on the list after the stay had ended or was cancelled.
 -- The rule: leaving on or before the old check-out day takes unpaid extra nights off. Nights that were used stay owed. ported from carmacars REQ-1454.
@@ -105,4 +105,4 @@ select pg_temp.patch_fn('app.s_today(jsonb)'::regprocedure, $o$      (select id,
        where app.todo_seen(role, assignee_staff_id) and$o$, $n$      (select id, kind, title, detail, role, url, priority, due, created_at, assignee_staff_id, snoozed_until, app.todo_waits_for(d) as waits_for from app.todo d
        where app.todo_seen(role, assignee_staff_id) and (role is null or assignee_staff_id = app.me() or exists (select from app.staff s where s.id = app.me() and (s.role in (d.role, 'admin') or s.owner))) and$n$);
 
-update app.schema_marker set version = 240, applied_at = now();
+update app.schema_marker set version = 242, applied_at = now();

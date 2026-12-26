@@ -1,4 +1,4 @@
-# 0240: a stay that is over keeps nothing open (REQ-135)
+# 0242: a stay that is over keeps nothing open (REQ-135)
 
 - **Extra nights.** A guest accepted extra nights, did not pay, and left before them: they still owed the nights, with an open pay link and reminders for two weeks. Now check-out (by staff or by the guest) takes such nights off, the same way as "Not paid: take the change back". The guest and the owner are told. Nights that were used, or paid, stay. A payment that was on its way becomes a To do for Finance.
 - **Asks.** A request for a change that nobody answered closes, with its To do, when the stay ends or is cancelled. Stays that are over already: only their open asks are closed, nobody is written to.
