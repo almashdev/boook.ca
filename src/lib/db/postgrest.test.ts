@@ -20,6 +20,12 @@ test('a message the database wrote for people is shown; anything else is not', a
   assert.equal(refusal({ code: '23505', message: 'duplicate key value (email)=(a@example.test)' }).message, GENERIC);
 });
 
+test('a refusal under a code Postgres uses too is shown when it is ours, and hidden when it is not', () => {
+  const says = (code: string, message: string) => new DbRefusal(message, code).message;
+  for (const [code, m] of [['22023', 'The transit number is 5 digits.'], ['P0002', 'That recording is no longer kept.'], ['42501', 'Only an Admin may do this.'], ['42883', 'That action is not available.']] as const) assert.equal(says(code, m), m);
+  for (const [code, m] of [['22023', 'cannot extract elements from an object'], ['22023', 'invalid value for parameter "TimeZone": "zz"'], ['22023', 'Unknown read secret_list'], ['P0002', 'query returned no rows'], ['42501', 'permission denied for table staff'], ['42883', 'function app.x(integer) does not exist']] as const) assert.equal(says(code, m), GENERIC, m);
+});
+
 test('an upload queue tries again when the database could not answer, and never when a rule said no', () => {
   for (const code of ['', 'P0429', '08006', '53300', '57014']) assert.equal(new DbRefusal('x', code).later, true, code);
   for (const code of ['P0001', 'P0002', '22023', '23505', '42501']) assert.equal(new DbRefusal('x', code).later, false, code);
