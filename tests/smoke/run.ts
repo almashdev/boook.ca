@@ -822,7 +822,7 @@ async function main() {
     const r = await get(path); check(`grid family: ${path} is 200`, r.status === 200);
   }
   const gIdx = await (await get('/sitemap-grid.xml')).text();
-  check('grid: the sitemap index lists its hubs and 50,000-address files', gIdx.includes('/sitemaps/hubs.xml') && gIdx.includes('/sitemaps/core-1.xml') && (() => { const n = [...gIdx.matchAll(/\/sitemaps\/core-(\d+)\.xml/g)].map((m) => Number(m[1])); return n.length >= 5 && Math.max(...n) === n.length; })());
+  check('grid: the sitemap index lists its hubs and 50,000-address files', gIdx.includes('/sitemaps/hubs.xml') && gIdx.includes('/sitemaps/core-1.xml') && (() => { const n = [...gIdx.matchAll(/\/sitemaps\/core-(\d+)\.xml/g)].map((m) => Number(m[1])); return n.length > 100 && Math.max(...n) === n.length; })());
   const core1 = await (await get('/sitemaps/core-1.xml')).text(), nCore = (core1.match(/<loc>/g) ?? []).length;
   check('grid: a sitemap file holds 50,000 addresses, less those another page answers', nCore > 49_900 && nCore <= 50_000, String(nCore));
   const gTwin = await (await get('/stays/loft/in/canada-ontario-toronto')).text();
