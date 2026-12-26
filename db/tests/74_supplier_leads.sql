@@ -35,3 +35,12 @@ select test.eq('not twice', app.supply_interest_due(), '[]'::jsonb);
 -- a name or title that is itself a way to reach them never shows
 update app.supply_business set name = 'Gull Boats 807-555-0142' where source_id = 'gull';
 select test.ok('a number in the name is not shown', (select app.supply_page(slug) ->> 'name' = 'Boat Rental in Kenora' and app.supply_page(slug)::text !~ '555-0142' from g));
+
+-- a business's website photo goes out under our address, and only while it may be shown
+update app.supply_business set name = 'Gull Boats', site_photos = '{https://gull.example.test/1.jpg}', photos_off = false where source_id = 'gull';
+select test.ok('the page shows our address, never theirs', (select app.supply_page(slug) #>> '{items,0,photo}' like '/media/site/' || item || '/0?v=%' and app.supply_page(slug)::text !~ 'gull\.example\.test' and app.supply_feed()::text !~ 'gull\.example\.test' from g));
+select test.eq('the server reads it from theirs', (select app.supply_photo_source(item, 0) from g), 'https://gull.example.test/1.jpg');
+select test.eq('there is no second one', (select app.supply_photo_source(item, 1) from g), null::text);
+update app.setting set value = 'false' where key = 'supply_site_photos';
+select test.eq('switched off, the address stops', (select app.supply_photo_source(item, 0) from g), null::text);
+update app.setting set value = 'true' where key = 'supply_site_photos';

@@ -78,7 +78,7 @@ export function claimDoc(token: string, b: Claim | null, v: ClaimView | null = n
     b.photos_off && text('The photos of your website are off your page, and we do not take them up again. Your page stays.'),
     v?.state === 'open' && text(W.openLead),
     // not "claim:...": an app build from before these buttons sends every other claim button as "open my account"
-    acts(v?.state === 'open' && A('claim:open', v.started ? W.goOn : W.open, { token }), !b.photos_off && A('claim_photos', 'Remove my photos', { token }, { tone: 'quiet', confirm: b.photos ? 'The photos on your page are loaded from your own website. They go off at once and your page stays.' : 'We show no photos of your website now, and never will. Your page stays.' }),
+    acts(v?.state === 'open' && A('claim:open', v.started ? W.goOn : W.open, { token }), !b.photos_off && A('claim_photos', 'Remove my photos', { token }, { tone: 'quiet', confirm: b.photos ? 'The photos on your page come from your own website. They go off at once and your page stays.' : 'We show no photos of your website now, and never will. Your page stays.' }),
       A('claim:remove', 'Remove my business', { token }, { tone: 'quiet', confirm: 'The page goes off at once and we do not write to you again.' }), v?.state === 'open' && A('claim_stop', W.stop, { token }, { tone: 'quiet', confirm: 'We stop writing to you about this business.' })));
 }
 

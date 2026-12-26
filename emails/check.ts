@@ -49,7 +49,7 @@ for (const code of codes) {
   if (/\b20\d\d-\d\d-\d\d\b|\b\d\d:00\b(?! [ap]\.m)/.test(m.text.replace(/https?:\S+/g, ''))) problems.push(`${code}: a date or time is written the way a computer keeps it`);
   if (/[ap]\.m\.\./.test(m.html + m.subject + m.text)) problems.push(`${code}: two full stops after a time`);
   if (/[\u2014\u2013]/.test(m.html + m.subject + m.text)) problems.push(`${code}: has a long dash`);
-  if ((code === 'supply_invite' || code === 'supply_claim_link') && ![m.html, m.text].every((x) => x.includes('loaded from your own website') && x.includes('https://boook.ca/claim/abc?do=photos'))) problems.push(`${code}: no way to remove the photos`);
+  if ((code === 'supply_invite' || code === 'supply_claim_link') && ![m.html, m.text].every((x) => x.includes('come from your own website') && x.includes('https://boook.ca/claim/abc?do=photos'))) problems.push(`${code}: no way to remove the photos`);
   const pn = privateName(m.html + ' ' + m.subject + ' ' + m.text); if (pn) problems.push(`${code}: names an owner: "${pn}"`);
   if (/<b>Guest<\/b>|<two>/.test(m.html)) problems.push(`${code}: input is not escaped`);
   if (!m.subject.trim() || m.subject.length > 90) problems.push(`${code}: subject missing or too long`);

@@ -49,7 +49,7 @@ const go = (d: { url: string }, c: Ctx, label: string) => ({ label, href: `${c.o
 
 const supplyRows = (d: SupplyMail): Array<[string, string]> => [['Request', d.number], ['For', d.item], ...(d.business ? [['Business', d.business] as [string, string]] : []), ['From', day(d.from)], ['To', day(d.to)], ...(d.guests ? [['People', String(d.guests)] as [string, string]] : [])];
 const seenAt = (u: string | null) => (u ? `We found this address on your website: ${u}.` : 'We found this address on your website.');
-const photosLink = (u: string | null | undefined, c: Ctx) => (u ? { link: { text: 'The photos on your page are loaded from your own website.', label: 'Remove my photos', href: `${c.origin}${u}` } } : {});
+const photosLink = (u: string | null | undefined, c: Ctx) => (u ? { link: { text: 'The photos on your page come from your own website.', label: 'Remove my photos', href: `${c.origin}${u}` } } : {});
 const WHY_CLAIM = 'You are getting this email because someone asked for this link on boook.ca with your address.';
 /** The other ways out of a claim, on every email of one. */
 const claimOut = (d: { url: string }, c: Ctx) => ({ link: { text: 'Do you not want to be on this site?', label: 'Remove my business', href: `${c.origin}${d.url}?do=remove` }, stop: { label: 'I did not ask for this', href: `${c.origin}${d.url}?stop=1` } });
