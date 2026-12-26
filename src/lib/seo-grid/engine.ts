@@ -215,7 +215,7 @@ export function resolve(brand: Brand, path: string): Resolved | null {
   let place: Place | null = null; let uc: UseCase | null = null;
   const inAt = segs.lastIndexOf('in'); if (inAt >= 1 && inAt === segs.length - 2) { place = placeBySlug(segs[inAt + 1]!); if (!place) return null; segs.length = inAt; }
   const forAt = segs.lastIndexOf('for'); if (forAt >= 1 && forAt === segs.length - 2) { uc = ucBy(brand, segs[forAt + 1]!); if (!uc) return null; segs.length = forAt; }
-  if (segs[0] === 'for') { if (segs.length !== 2) return null; const u = ucBy(brand, segs[1]!); return u ? oneNational({ page: ucHub(brand, u, place ?? undefined), index: !place || idx.coreSet.has(place.slug) }, place) : null; }
+  if (segs[0] === 'for') { if (segs.length !== 2) return null; const u = ucBy(brand, segs[1]!); return u ? oneNational({ page: ucHub(brand, u, place ?? undefined), index: !place }, place) : null; }   // an occasion says the same in every town: only its page with no place is offered
   if (uc && segs.length === 0) return null;
   const aliases = aliasesOf(brand); let alias: Aliased | undefined;
   const canon = segs.map((s, i) => { if (i === 0) return s; const a = aliases.get(s); if (!a) return s; alias = alias ?? a; return a.item.slug; });
@@ -265,7 +265,7 @@ export function basePaths(brand: Brand): string[] {
   for (const u of brand.useCases) out.push(`/for/${u.slug}`);
   return out;
 }
-/** The sitemap core with no place: a family page with up to two choices, every comparison and every occasion hub. In a place: the one-choice pages. Longer combinations are served, linked and not listed. */
+/** The sitemap core with no place: a family page with up to two choices, every comparison and every occasion hub. In a place: the one-choice family pages. Longer combinations are served, linked and not listed. */
 const coreBaseCache = new WeakMap<Brand, string[]>();
 export const coreBases = (brand: Brand): string[] => coreBaseCache.get(brand) ?? (coreBaseCache.set(brand, basePaths(brand).filter((b) => b.split('/').filter(Boolean).length <= 3 && !/\/any-[a-z]+$/.test(b))), coreBaseCache.get(brand)!);
 const baseCache = new WeakMap<Brand, string[]>();
@@ -277,7 +277,7 @@ type Block = { bases: string[]; places: Place[] };
 const blockCache = new WeakMap<Brand, Block[]>();
 const blocks = (brand: Brand): Block[] => {
   const hit = blockCache.get(brand); if (hit) return hit;
-  const one = coreBases(brand).filter((b) => b.split('/').filter(Boolean).length === 2);
+  const one = coreBases(brand).filter((b) => b.split('/').filter(Boolean).length === 2 && !b.startsWith('/for/'));
   // a province has few facts of its own, so each of its pages is asked whether it says enough (resolve does the same for its robots tag)
   const wide = corePlaces().filter((p) => p.slug !== 'canada' && (p.feature === 'region' || p.feature === 'country'));
   const out: Block[] = [...wide.map((p) => ({ bases: one.filter((b) => resolve(brand, `${b}/in/${p.slug}`)?.index), places: [p] })).filter((b) => b.bases.length),

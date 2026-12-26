@@ -86,7 +86,7 @@ test('titles: unique, whole words, say rental on a stay, and nothing Boook does 
   const seen = new Map<string, string>();
   for (const place of ['', '/in/canada-ontario-toronto', '/in/canada-ontario-greater-sudbury']) for (const b of coreBases(BOOOK)) {
     if (place && b.split('/').length !== 3) continue;
-    const r = get(`${b}${place}`)!; assert.equal(r.index, true, r.page.path);
+    const r = get(`${b}${place}`)!; assert.equal(r.index, !(place && b.startsWith('/for/')), r.page.path);   // an occasion says the same in every town (REQ-112)
     const t = r.page.title;
     assert.ok(t.length >= 20 && t.length <= 60, `${r.page.path}: ${t.length} ${t}`);
     assert.equal(seen.get(t), undefined, `${r.page.path} and ${seen.get(t)}: ${t}`); seen.set(t, r.page.path);

@@ -15,12 +15,13 @@ export const earned = earnedPages({ load: () => rpc<string[]>('seo_earned_paths'
 const GRID = /^\/(stays|boats|cars|car-models|chauffeur|host|compare|for|in)\//;
 /** The page still answers at this address by itself: none that is gone, moved, answered by another page or written another way. */
 async function stands(path: string): Promise<boolean> {
-  if (GRID.test(path)) { const r = resolve(BOOOK, path); return !!r && r.page.canonical === path && !(await twinNow(path)); }
+  if (GRID.test(path)) {   // one that is in search by its own strength is in the grid's sitemaps already
+    const r = resolve(BOOOK, path); return !!r && !r.index && r.page.canonical === path && !(await twinNow(path)); }
   const [root, a = '', b, c, ...rest] = path.slice(1).split('/');
   if (rest.length) return false;
   if (root === 'rentals') { const p = smallRental(path) ? await seoPage(a, c ? b! : null, c ?? b ?? '') : null; return p?.path === path; }
   if (root !== 'find') return false;   // every other page has no gate: the sitemap has it already
-  if (a === 'b') return !c && !!(await businessPage(b ?? ''));
+  if (a === 'b') return !c && !!(await businessPage(b ?? ''))?.items.length;
   const kind = kindOf(a), region = b?.toUpperCase();
   return !!kind && !!region && b === b!.toLowerCase() && !!REGIONS[region] && (await findList({ kind, region, town: c, page: 1 })).total > 0;
 }
