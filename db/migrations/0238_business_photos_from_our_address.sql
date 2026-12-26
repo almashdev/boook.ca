@@ -25,4 +25,4 @@ revoke all on function app.supply_photo_source(uuid, integer) from public, anon,
 grant execute on function app.own_photo(uuid, integer, text) to service_role;
 grant execute on function app.supply_photo_source(uuid, integer) to service_role;
 
-update app.schema_marker set version = 236, applied_at = now();
+update app.schema_marker set version = 238, applied_at = now();

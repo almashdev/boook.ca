@@ -44,3 +44,20 @@ select test.eq('there is no second one', (select app.supply_photo_source(item, 1
 update app.setting set value = 'false' where key = 'supply_site_photos';
 select test.eq('switched off, the address stops', (select app.supply_photo_source(item, 0) from g), null::text);
 update app.setting set value = 'true' where key = 'supply_site_photos';
+
+-- what a business reads never follows from a typed contact
+delete from app.biz_lead;
+create function pg_temp.typed(p_browser integer, p_email text, p_account uuid default null) returns jsonb language sql as $$
+  select app.lead_typed(jsonb_build_object('browser', '00000000-0000-4000-8000-00000074' || lpad(p_browser::text, 4, '0'), 'form', 'contact', 'visitor', 'v74p' || p_browser, 'about', '/find/b/' || (select slug from g), 'email', p_email, 'account_id', p_account)) $$;
+select pg_temp.typed(1, 'pia74@example.test');
+select pg_temp.typed(2, 'pia74@example.test');
+select test.eq('the same typed address in two browsers is two people', (select count(*) from app.biz_lead), 2::bigint);
+select test.eq('a form being typed is not listed yet', (select jsonb_array_length(app.biz_leads(business)) from g), 0);
+update app.biz_lead set at = now() - interval '1 hour';
+select test.eq('left unsent, it is', (select jsonb_array_length(app.biz_leads(business)) from g), 2);
+select app.lead_form_done(jsonb_build_object('browser', '00000000-0000-4000-8000-000000740001', 'form', 'contact'));
+select test.eq('sent, it goes', (select count(*) from app.biz_lead), 1::bigint);
+select app.lead_forget(jsonb_build_object('browser', '00000000-0000-4000-8000-000000740002'));
+select test.eq('taken back, it goes', (select count(*) from app.biz_lead), 0::bigint);
+select pg_temp.typed(3, 'owner74@example.test', (select id from app.customer where email = 'owner74@example.test'));
+select test.eq('the business''s own account is not interest', (select count(*) from app.biz_lead), 0::bigint);
