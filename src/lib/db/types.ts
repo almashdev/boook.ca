@@ -1471,3 +1471,5 @@ export interface Functions {
   weekend_night: { d: unknown };
 }
 export type DbFn = keyof Functions;
+/** Arguments that are a Postgres array (text[], uuid[]), not JSON. */
+export const ARRAY_ARGS: ReadonlySet<string> = new Set(['admin_digest_sent.p_ids', 'alert_seen.p_ids', 'files_purged.p_ids', 'live_bump.p_topics', 'need_role.p_roles', 'notify_prefs.p_kinds', 'sign_doc_tell.p_signers', 'sign_doc_untold.p_signers', 'sign_files_gone.p_ids', 'sign_notices_sent.p_ids', 'staff_emails.p_roles', 'step_reminders.p_days', 'supply_import_done.p_regions', 'supply_photos_ok.p', 'supply_sites_due.p_regions', 'supply_twin.p_kinds', 'supply_twin.p_sources', 'terms_ack_put.p_kinds', 'terms_pending.p_kinds', 'todo_tell.p_to']);

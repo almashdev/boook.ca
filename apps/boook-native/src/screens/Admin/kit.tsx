@@ -3,7 +3,7 @@ import { Alert, Switch, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { AdminApi } from '../../api-admin';
-import { Done, Badge as KitBadge, Button, Card, Choose, Empty, Field, H1, H2, Note, P, Screen, Skeleton, Strong, success, useTheme, useWide, Pair, PullActionsList } from '../../ui';
+import { Done, Badge as KitBadge, Button, Card, Choose, Empty, Field, H1, H2, Note, P, Screen, Skeleton, Strong, success, useTheme, useWide, Pair, part, PullActionsList } from '../../ui';
 import { HIT, space } from '../../theme';
 import { nice } from '../../words';
 import { rowsOf } from './logic';
@@ -102,7 +102,7 @@ export function ListPage<D>({ title, lead, load, build, header, searchable = fal
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <PullActionsList<Block[]>
-        roomy data={rowsOf(blocks, 2)} keyExtractor={(r) => r[0]!.key} renderItem={({ item }) => <Pair side={side}>{item.map((b) => <View key={b.key} style={side ? { flex: 1 } : undefined}>{b.node}</View>)}{side && item.length === 1 && !item[0]!.key.startsWith('h-') ? <View key="none" style={{ flex: 1 }} /> : null}</Pair>}
+        roomy data={rowsOf(blocks, 2)} keyExtractor={(r) => r[0]!.key} renderItem={({ item }) => <Pair side={side}>{item.map((b) => <View key={b.key} style={part(side)}>{b.node}</View>)}{side && item.length === 1 && !item[0]!.key.startsWith('h-') ? <View key="none" style={part(side)} /> : null}</Pair>}
         header={head} under={controls || (data && header && !q) ? <>{controls}{data && header && !q ? header(data, reload) : null}</> : null} onRefresh={reload} search={searchable ? { value: q, onChange: setQ, placeholder: 'Search this list' } : undefined}
         ListEmptyComponent={data && !err ? <View><Empty title={q ? 'Nothing matches' : emptyTitle} body={q ? 'Try other words.' : emptyBody} /></View> : undefined} />
     </View>

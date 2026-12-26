@@ -15,7 +15,7 @@ const TS = { uuid: 'string', text: 'string', varchar: 'string', bpchar: 'string'
 const ts = (udt) => (udt.startsWith('_') ? `${TS[udt.slice(1)] ?? 'unknown'}[]` : TS[udt] ?? 'unknown');
 
 const cols = q(`select coalesce(json_agg(json_build_object('t', table_name, 'c', column_name, 'u', udt_name, 'n', is_nullable = 'YES') order by table_name, ordinal_position), '[]') from information_schema.columns where table_schema = 'app'`);
-const fns = q(`select coalesce(json_agg(json_build_object('f', p.proname, 'a', coalesce(p.proargnames[1:p.pronargs], '{}'), 'd', p.pronargdefaults, 'r', (select typname from pg_type where oid = p.prorettype)) order by p.proname, p.pronargs), '[]')
+const fns = q(`select coalesce(json_agg(json_build_object('f', p.proname, 'a', coalesce(p.proargnames[1:p.pronargs], '{}'), 'd', p.pronargdefaults, 'l', coalesce((select json_agg(p.proargnames[z.o]) from unnest(p.proargtypes::oid[]) with ordinality z(ty, o) join pg_type y on y.oid = z.ty where y.typcategory = 'A'), '[]'), 'r', (select typname from pg_type where oid = p.prorettype)) order by p.proname, p.pronargs), '[]')
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.prokind = 'f' and (select typname from pg_type where oid = p.prorettype) <> 'trigger' and has_function_privilege('service_role', p.oid, 'execute')`);
 const marker = q(`select json_build_array(version) from app.schema_marker`)[0];
 execFileSync('psql', ['-q', '-d', 'postgres', '-c', `drop database if exists "${DB}"`], { env, stdio: 'ignore' });
@@ -33,6 +33,8 @@ for (const f of fns) {
   out += `  ${f.f}: { ${f.a.map((a, i) => `${a}${i >= required ? '?' : ''}: unknown`).join('; ')} };\n`;
 }
 out += `}\nexport type DbFn = keyof Functions;\n`;
+const lists = [...new Set(fns.flatMap((f) => f.l.map((x) => `'${f.f}.${x}'`)))].sort();
+out += `/** Arguments that are a Postgres array (text[], uuid[]), not JSON. */\nexport const ARRAY_ARGS: ReadonlySet<string> = new Set([${lists.join(', ')}]);\n`;
 
 const path = 'src/lib/db/types.ts';
 if (process.argv.includes('--check')) {
