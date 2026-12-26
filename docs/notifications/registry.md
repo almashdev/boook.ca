@@ -13,6 +13,11 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 | Code | Goes to | Category | Moment | Wired in code |
 | --- | --- | --- | --- | --- |
+| `document_to_sign` | signer | transactional | Staff send a document to be signed: each signer gets a private link | yes |
+| `document_reminder` | signer | transactional | Staff remind a signer (once a day at most) | yes |
+| `document_signed` | signer | transactional | Everyone has signed and the signed PDF is ready | yes |
+| `document_withdrawn` | signer | transactional | Staff withdraw a document that somebody had signed: sent to the people who signed | yes |
+| `staff_document_signed` | staff | staff | Everyone has signed and the signed PDF is ready: sent to the staff member who made it | yes |
 | `supply_invite` | business | marketing | Invitation to claim the free page of a business found in open map data (off until an Admin turns it on; one per address, daily cap, own sending address) | yes |
 | `supply_ask_open` | business | marketing | A visitor asks a business with no account yet for dates (only when emails to businesses are on) | yes |
 | `supply_ask` | business | transactional | A visitor asks a business with an account for dates | yes |

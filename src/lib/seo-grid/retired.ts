@@ -2,13 +2,13 @@ import { loadWorldPlaces } from '@almash/kit/world-places';
 import { retiredPath, retiredPlaces } from '@almash/kit/src/seo/removed-pages.ts';
 import { BOOOK } from './defs.ts';
 import { resolve, widerPath } from './engine.ts';
-import { dir, placeIndex } from './places.ts';
+import { dir, placeIndex, sameTown } from './places.ts';
 
 // REQ-028 + REQ-029 (kit removed-pages, platform REQ-101): the grid serves Canada, its provinces and the 2,600 places in placeIndex().
 // Every other world place (a smaller Canadian town or neighbourhood, a foreign town) answers one permanent redirect to its nearest
 // served place; a foreign place with no served parent goes to Canada.
 let retired: ((slug: string) => string | null) | null = null;
-export const retiredSlug = (slug: string): string | null => (retired ??= retiredPlaces(loadWorldPlaces(dir()).all(), (p) => placeIndex().bySlug.has(p.slug), 'canada'))(slug);
+export const retiredSlug = (slug: string): string | null => sameTown(slug) ?? (retired ??= retiredPlaces(loadWorldPlaces(dir()).all(), (p) => placeIndex().bySlug.has(p.slug), 'canada'))(slug);
 
 // What Boook stopped doing on Dec 25 2026 (lib/offer.ts): tickets, management, large homes, event comparisons.
 const HOME: Record<string, string> = { villa: 'house', mansion: 'house', estate: 'house', estates: 'house', penthouse: 'condo' };
@@ -46,7 +46,9 @@ export function movedTo(path: string): string | null {
   let p = path;
   for (const step of [droppedPath, (x: string) => retiredPath(x, retiredSlug), (x: string) => widerPath(BOOOK, x)]) {
     p = step(p) ?? p;
-    if (p !== path && (p.split('/').length === 2 || resolve(BOOOK, p))) return p;
+    if (p === path) continue;
+    if (p.split('/').length === 2) return p;
+    const r = resolve(BOOOK, p); if (r) return r.moved ?? p;
   }
   return null;
 }

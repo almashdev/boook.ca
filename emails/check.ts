@@ -3,6 +3,7 @@
 // no long dashes; no personal data in staff mail.
 import { readFileSync } from 'node:fs';
 import { privateName } from '@almash/kit/src/seo/private-names.ts';
+import { SIGN_MAIL_SAMPLE, SIGN_MAILS } from '@almash/kit/sign-docs';
 import { NOTICE_CODES, render, TEMPLATES, type Code } from './src/templates.ts';
 import { THEME } from './src/theme.ts';
 
@@ -32,6 +33,7 @@ const SAMPLE = {
   supply_invite: { name: 'Pine Lake <b>Guest</b>', page: '/find/b/pine', url: '/claim/abc', photosUrl: '/claim/abc?do=photos', seenUrl: 'https://pine.example.test/contact', address: '100 Example Street, Toronto ON' }, ...Object.fromEntries(['supply_claim_reminder', 'supply_claim_refused', 'supply_claim_told'].map((k) => [k, { name: 'Pat <b>Guest</b>', business: 'Pine Lake <two>', place: 'Huntsville, ON', url: '/claim/abc', proven: true, last: true, by: 'p***@pine.example.test' }])), supply_claim_link: { name: 'Pine Lake', url: '/claim/abc', photosUrl: '/claim/abc?do=photos' },
   ...Object.fromEntries((NOTICE_CODES ).map((k) => [k, { name: 'Olga <b>Guest</b>', title: 'Your statement for October 2026 is ready', body: 'Line <two>', url: '/owner/statements/x', facts: [['Amount for you', '$404.50']], note: 'Line <two>' }]))
 } as Record<Code, unknown>;
+for (const k of Object.keys(SIGN_MAILS) as Code[]) SAMPLE[k] = { ...SIGN_MAIL_SAMPLE, name: 'Gina', title: 'Waiver <two>', note: 'Line <two>', url: 'https://boook.ca/sign/abc' };
 const OTHER_BRANDS = /carmacars|almash|zillions|cleanguys|adrunners|tokenrocket|piggybank|buyback|ajar/i;
 const problems: string[] = [];
 const codes = Object.keys(TEMPLATES) as Code[];

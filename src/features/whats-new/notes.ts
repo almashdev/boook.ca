@@ -21,6 +21,18 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Guests: Directions beside the address opens the maps of the phone.',
       'Property owners: a property they opened before opens with no signal. Money and stays ahead need a signal.'
     ] },
+  { release: 'p2026-12-26-sign-docs', date: '2026-12-26', summary: 'Send any PDF to be signed, and get it back with its certificate.',
+    items: [
+      'Everyone: open Documents to sign, add a PDF and up to 10 people. Type a name to find a guest, a property owner or a partner. The page finds the places to fill in and to sign.',
+      'Each person gets an email with a private link and signs on a phone or a computer. Send a reminder from its page, once a day at most. When all have signed, everyone gets the signed PDF with its certificate.',
+      'Write what your desk does next: it becomes a To do once the last person has signed.',
+      'The agreement of a stay is still signed with its offer.'
+    ] },
+  { release: 'p2026-12-26-more-invitations', date: '2026-12-26', summary: 'Invitations to local businesses grow to 200 a day. They are off for now.',
+    items: [
+      'Sales and Admins: when invitations start, 25 go out on the first day, then 50, 100 and 200 a day. They leave between 9 a.m. and 5 p.m.',
+      'Admins: they stop by themselves when more than 3 in 100 bounce or more than 1 in 1,000 are marked as spam. You get an alert, and switch them on again in settings.'
+    ] },
   { release: 'p2026-12-26-slow-invitations', date: '2026-12-26', summary: 'Invitations to local businesses will start slowly. They are off for now.',
     items: [
       'Sales and Admins: when invitations are switched on, 10 go out a day. An Admin who raises the limit lets them grow by 10 a week.',

@@ -2,6 +2,7 @@
 // `next build`): a fresh database, a fake hub, the real server on PORT, then every R1 acceptance item over HTTP.
 //   npm run build && npm run test:smoke
 import { ACTIONS } from '../../src/server/mobile/staff/actions.ts';
+import { samplePdf } from '@almash/kit/sign-docs/sample';
 import { signAirwallexWebhook } from '@almash/kit/payments';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -257,6 +258,10 @@ async function main() {
   const pushed = await signedRaw('POST', '/internal/v1/settings/line', { phone_e164: '+14165550142' });
   check('the hub sets the shared line with a signed call', pushed.status === 200 && sql(`select value #>> '{}' from app.setting where key = 'phone_e164'`) === '+14165550142', `got ${pushed.status}`);
   check('an unsigned call cannot set the line', (await fetch(`${BASE}/internal/v1/settings/line`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: '{"phone_e164":"+14165550199"}' })).status === 401);
+  // a text STOP also stops marketing email (REQ-132): the hub posts the whole list
+  const stops = await signedRaw('POST', '/internal/v1/comms/stops', { numbers: ['+14165550163'] });
+  check('the hub sets the STOP list with a signed call', stops.status === 200 && sql(`select count(*) from app.text_stop where phone_key = '4165550163'`) === '1' && sql(`select app.text_stops_known()`) === 't', `got ${stops.status}`);
+  check('a list that is not clean changes nothing', (await signedRaw('POST', '/internal/v1/comms/stops', { numbers: ['416-555-0164'] })).status === 400 && sql(`select count(*) from app.text_stop`) === '1');
   await new Promise((r) => setTimeout(r, 31_000));   // the settings copy is kept 30 seconds
   const contactNow = await (await get('/contact')).text();
   check('the buttons appear with the shared line once the hub provides it', contactNow.includes('href="tel:+14165550142"') && contactNow.includes('href="sms:+14165550142"') && contactNow.includes('https://wa.me/14165550142'));
@@ -394,7 +399,7 @@ async function main() {
   const prop = JSON.parse(sql(`select app.owner_property_add('${ownerSession}', '{"address":"5 Smoke Owner Lane Unit 2","city_id":"toronto","property_type":"condo"}')`)) as { id: string };
   sql(`select app.owner_property_save('${ownerSession}', '{"id":"${prop.id}","title":"Smoke Owner Condo","description":"A bright two bedroom condo with a long view of the lake, a full kitchen and a quiet desk.","bedrooms":"2","beds":"2","baths":"1","max_guests":"4","price":"210"}')`);
   // a real picture: the app and the look on a Simulator show these (REQ-120)
-  const jpg = new Uint8Array(readFileSync(new URL('../../public/examples/cabin-2.jpg', import.meta.url)));
+  const jpg = new Uint8Array(readFileSync(new URL('../fixtures/photo.jpg', import.meta.url)));
   const fd = new FormData(); fd.set('listing_id', prop.id); for (let i = 0; i < 5; i++) fd.append('photos', new Blob([jpg], { type: 'image/jpeg' }), `p${i}.jpg`);
   const up = await fetch(`${BASE}/api/owner/photo`, { method: 'POST', redirect: 'manual', headers: { cookie: ownerCookie, origin: BASE }, body: fd });
   check('the owner uploads photos: checked by their bytes and stored', up.status === 303 && (up.headers.get('location') ?? '').includes('ok=1') && sql(`select count(*) from app.listing_photo where listing_id = '${prop.id}'`) === '5', up.headers.get('location') ?? '');
@@ -566,7 +571,7 @@ async function main() {
       && (await get('/staff/bug-reports', { headers: { cookie: ck } })).status === 200, `${r.status}`);
     check('Report a bug: a visitor with no session is refused', (await fetch(`${BASE}/api/bug-report`, { method: 'POST', headers: { origin: BASE }, body: fd })).status === 401);
     // its pictures ahead of it (0200), from the website and from the app: one key stores one, and the report names them
-    const t = randomBytes(32).toString('hex'), pic = new Uint8Array(readFileSync(new URL('../../public/examples/cabin-2.jpg', import.meta.url)));
+    const t = randomBytes(32).toString('hex'), pic = new Uint8Array(readFileSync(new URL('../fixtures/photo.jpg', import.meta.url)));
     sql(`insert into app.staff_app_session (token_hash, staff_id, sid, role, aal, sfa, mv, checked_at, device, expires_at) values ('${createHash('sha256').update(t).digest('hex')}', '${uid}', '${randomUUID()}', 'sales', 'aal2', extract(epoch from now())::bigint, 1, now(), 'smoke', now() + interval '1 hour')`);
     for (const [from, path, who] of [['website', '/api/bug-report', { cookie: ck, origin: BASE }], ['app', '/api/m/v1/staff/bug-report', { authorization: `Bearer ${t}` }]] as const) {
       const group = randomUUID(), key = randomUUID(), about = `/staff/leads/${from}`;
@@ -696,6 +701,29 @@ async function main() {
     check('still to pay: the claim is paid by card and closes by itself', claimUrl.includes('claim=') && sql(`select status || paid_cents from app.stay_claim where booking_id = '${owedStay}'`) === 'paid12000' && (await appOwed()).length === 1);
   }
 
+  // documents to sign (REQ-112): a PDF goes up and out, is signed by its private link, and comes back with its certificate
+  { const own = { origin: BASE, cookie: session }, form = new FormData();
+    form.set('file', new Blob([Buffer.from(await samplePdf())], { type: 'application/pdf' }), 'waiver.pdf'); form.set('title', 'Pool waiver'); form.set('signers', JSON.stringify([{ name: 'Wes Waiver', email: 'wes@example.test', party_kind: 'other' }]));
+    const send = async (path: string, body: unknown, headers: Record<string, string> = own) => { const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => ({})) as Record<string, unknown> }; };
+    const up = await fetch(`${BASE}/api/staff/sign-doc`, { method: 'POST', headers: own, body: form }), id = String(((await up.json()) as { id?: string }).id), mine = `/api/staff/sign-doc/${id}`;
+    const saved = await send(mine, { what: 'save', fields: [{ id: 'a', kind: 'signature', who: 'signer', n: 0, page: 1, x: 0.1, y: 0.8, w: 0.3, h: 0.05 }] });
+    const sent = await send(mine, { what: 'send', updated_at: saved.body.updated_at });
+    check('documents: a PDF is uploaded, saved and sent', up.status === 200 && saved.status === 200 && sent.status === 200 && (sent.body.lost as unknown[]).length === 0, `${up.status} ${JSON.stringify(saved.body)} ${JSON.stringify(sent.body)}`.slice(0, 400));
+    check('documents: nobody else uploads or reads it', (await fetch(`${BASE}/api/staff/sign-doc`, { method: 'POST', headers: { origin: BASE }, body: form })).status === 401 && (await get(mine)).status === 401);
+    const link = /\/sign\/[0-9a-f]{64}/.exec(sql(`select body_text from app.notification_outbox where to_address = 'wes@example.test' and template = 'document_to_sign'`))?.[0] ?? '', file = sql(`select sent_sha256 from app.sign_doc where id = '${id}'`), opened = await get(link), page = await opened.text();
+    check('documents: the link opens the page, closed to search engines and with no prize game', opened.status === 200 && /<h1[^>]*>Pool waiver/.test(page) && (opened.headers.get('x-robots-tag') ?? '').includes('noindex') && (await get(`/api${link}`)).headers.get('content-type') === 'application/pdf');
+    check('documents: a scan packed as JPEG 2000 may be drawn there, and nowhere else', (opened.headers.get('content-security-policy') ?? '').includes("'wasm-unsafe-eval'") && !csp.includes('wasm-unsafe-eval'));
+    check('documents: a wrong link shows nothing', /This link does not work/.test(await (await get(`/sign/${'0'.repeat(64)}`)).text()) && (await get(`/api/sign/${'0'.repeat(64)}`)).status === 404);
+    const answer = { method: 'typed', signed_name: 'Wes Waiver', consent: true, file_sha256: file, values: {} };
+    check('documents: a signature from another website, or without a yes, is refused', (await send(`/api${link}`, answer, { origin: 'https://evil.example.test' })).status === 403 && (await send(`/api${link}`, { ...answer, consent: false }, { origin: BASE })).status >= 400 && sql(`select status from app.sign_doc where id = '${id}'`) === 'sent');
+    const done = await send(`/api${link}`, answer, { origin: BASE }); await runTick('sign-copies');
+    // the site makes the copy itself after its answer; when it holds the job, the tick above has nothing to do
+    for (let i = 0; i < 50 && sql(`select count(*) from app.notification_outbox where template in ('document_signed', 'staff_document_signed')`) !== '2'; i++) await new Promise((r) => setTimeout(r, 200));
+    const copy = await as(`${mine}?what=signed`);
+    check('documents: signed, and the signed copy reaches both', done.status === 200 && sql(`select status from app.sign_doc where id = '${id}'`) === 'signed' && copy.headers.get('content-type') === 'application/pdf' && (await copy.arrayBuffer()).byteLength > 3000 && sql(`select string_agg(template, ',' order by template) from app.notification_outbox where template in ('document_signed', 'staff_document_signed')`) === 'document_signed,staff_document_signed', `${done.status} ${JSON.stringify(done.body)}`);
+    for (const p of ['/staff/documents', `/staff/documents/${id}`]) { const r = await as(p); check(`portal ${p.replace(id, ':id')} answers 200`, r.status === 200 && (await r.text()).includes('Pool waiver')); }
+  }
+
   // SMOKE_HOLD=<file>: stop here with the seeded server up, for checks by hand or with a browser script. The file gets a signed-in cookie for every
   // role, the guest and the owner, and the ids of the seeded stay. Ctrl+C ends it.
   if (process.env.SMOKE_HOLD) {
@@ -823,19 +851,23 @@ async function main() {
   check('grid: a base page is 200, indexable, with its canonical', gBase.status === 200 && !/noindex/.test(gBaseHtml) && gBaseHtml.includes(`rel="canonical" href="${BASE}/stays/condo/2-bedroom/monthly/parking"`));
   const gTo = await get('/stays/condo/in/canada-ontario-toronto'); const gToHtml = await gTo.text();
   check('grid: a base page in Toronto is indexable and names the Greater Toronto Area', gTo.status === 200 && !/noindex/.test(gToHtml) && gToHtml.includes('Greater Toronto Area'));
-  check('grid: a place page carries the sourced data cards', gToHtml.includes('Daylight through the year') && gToHtml.includes('Sources:'));
+  check('grid: a place page carries the sourced data cards', gToHtml.includes('Weather through the year') && gToHtml.includes('Sources:'));
   const gFar = await get('/stays/house/for/family/in/canada-ontario-ottawa'); const gFarHtml = await gFar.text();
-  check('grid: a use case in a place not yet served is 200, noindex, coming soon', gFar.status === 200 && /noindex, follow/.test(gFarHtml) && gFarHtml.includes('coming soon'));
+  check('grid: a use case in a place not yet served is 200, offered to search, coming soon', gFar.status === 200 && !/noindex/.test(gFarHtml) && gFarHtml.includes('coming soon'));
   check('grid: an unknown combination is 404', (await get('/stays/condo/nope')).status === 404 && (await get('/stays/condo/in/nowhere-land')).status === 404);
   for (const path of ['/boats/jet-ski/up-to-6/half-day/life-jackets/in/canada-ontario-toronto', '/cars/suv/weekly/winter-tires/in/canada-ontario-toronto', '/car-models/toyota-rav4/in/canada-ontario-toronto', '/chauffeur/airport-transfer/suv/in/canada-ontario-toronto', '/host/pontoon/insurance/in/canada-ontario-toronto', '/host', '/boats', '/cars', '/car-models', '/chauffeur']) {
     const r = await get(path); check(`grid family: ${path} is 200`, r.status === 200);
   }
   const gIdx = await (await get('/sitemap-grid.xml')).text();
-  check('grid: the sitemap index lists its hubs and 50,000-address files', gIdx.includes('/sitemaps/hubs.xml') && gIdx.includes('/sitemaps/core-1.xml') && (() => { const n = [...gIdx.matchAll(/\/sitemaps\/core-(\d+)\.xml/g)].map((m) => Number(m[1])); return n.length > 100 && Math.max(...n) === n.length; })());
-  const core1 = await (await get('/sitemaps/core-1.xml')).text(), nCore = (core1.match(/<loc>/g) ?? []).length;
-  check('grid: a sitemap file holds 50,000 addresses, less those another page answers', nCore > 49_900 && nCore <= 50_000, String(nCore));
+  check('grid: the sitemap index lists every kind of page', ['base', 'places', 'core', 'deep', 'for', 'fordeep', 'areas'].every((k) => gIdx.includes(`/sitemaps/${k}-1.xml<`)) && (gIdx.match(/<loc>/g) ?? []).length > 7_000);
+  const core1 = await (await get('/sitemaps/core-1.xml')).text();
+  check('grid: a sitemap file holds 50,000 addresses', (core1.match(/<loc>/g) ?? []).length === 50_000);
+  const gAlias = await get('/stays/condominium/any-size/in/canada-ontario-toronto');
+  check('grid: another way of writing a page moves to it', gAlias.status === 308 && (gAlias.headers.get('location') ?? '').endsWith('/stays/condo/in/canada-ontario-toronto'), `${gAlias.status} ${gAlias.headers.get('location')}`);
+  const drawn = await browserTool('node', ['node_modules/@almash/kit/bin/sitemap-check.mjs', BASE, '--per-kind=4'], {});
+  check('random pages of every sitemap file answer 200, say index and name themselves (almash REQ-134)', drawn.code === 0, drawn.out.trim().split('\n').slice(0, 8).join(' | '));
   const gTwin = await (await get('/stays/loft/in/canada-ontario-toronto')).text();
-  check('one page a query: a grid page gives way to a real listings page with the same words, and links to it', /noindex, follow/.test(gTwin) && gTwin.includes('href="/rentals/loft/toronto"') && !/noindex/.test(bodies.get('/rentals/loft/toronto')!) && !core1.includes('/stays/loft/in/canada-ontario-toronto<'));
+  check('a grid page links to the page with our own places for the same words, and both are offered', !/noindex/.test(gTwin) && gTwin.includes('href="/rentals/loft/toronto"') && !/noindex/.test(bodies.get('/rentals/loft/toronto')!));
   const gBoat = await (await get('/boats/pontoon/in/canada-ontario-toronto')).text();
   check('grid: a page in a place shows real local businesses and links to their page', /href="\/find\/b\//.test(gBoat) && /href="\/find\/boats/.test(gBoat));
   check('grid: a file past the end is 404 and robots lists the grid sitemap', (await get('/sitemaps/core-99999.xml')).status === 404 && (await (await get('/robots.txt')).text()).includes('sitemap-grid.xml'));

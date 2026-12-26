@@ -7,3 +7,7 @@ node_modules/
 tsconfig.tsbuildinfo
 next-env.d.ts
 /public/live-map/
+# the PDF reader, copied from pdfjs-dist by npm run build
+/public/vendor/pdfjs/
+/apps/boook-native/scripts/sim/hands/build/
+/apps/boook-native/scripts/sim/hands/*.xcodeproj/

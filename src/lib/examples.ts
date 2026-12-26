@@ -39,7 +39,7 @@ const PICK: Record<string, readonly string[]> = {
   boat: ['boat', 'marina'], boat_charter: ['charter'], fishing_charter: ['charter'], boat_tour: ['tour'], paddle_rental: ['paddle'], marina: ['marina'], jet_ski: ['jetski'], chauffeur: ['car'], limousine: ['limo']
 };
 export interface Example { src: string; by: string; licence: string; page: string }
-const make = (n: string): Example => { const [by, licence, file] = FROM[n]!; return { src: `/examples/${n}.jpg`, by, licence, page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}` }; };
+const make = (n: string): Example => { const [by, licence, file] = FROM[n]!; return { src: `/examples/${n}.webp`, by, licence, page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}` }; };
 /** Every example, for the list of credits. */
 export const EXAMPLES: readonly Example[] = Object.keys(FROM).map(make);
 /** The example for a business: by its `style`, else by what it rents. A jet ski of a boat company is a jet ski. */

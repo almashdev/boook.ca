@@ -10,7 +10,7 @@ import { asksStaff, staffCookieNow, withCookie } from '@/server/staff-standing';
 // Runs before every request (Node): the cross-site write guard, the bot shield, the per-request nonce content
 // security policy, the schema header, and for staff pages and calls the 5 minute hub check with its grace period.
 const SLUG = 'boook';
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'break-glass', 'offer', 'pay', 'account-link', 'claim', 'owner'], queryViewPattern: /^\/(book|rentals)(\/|$)/ });
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'break-glass', 'offer', 'pay', 'account-link', 'claim', 'sign', 'owner'], queryViewPattern: /^\/(book|rentals)(\/|$)/ });
 const base = { [SCHEMA_HEADER]: SCHEMA_MARKER };
 const crowd = createCrowd();
 
@@ -52,7 +52,9 @@ export async function proxy(req: NextRequest): Promise<Response> {
   const nonce = newNonce();
   // the card processor's script and frames (Airwallex's Drop-in by default in production) are allowed only on the card page, for the processor in use
   const card = pathname.startsWith('/pay/card/') ? (process.env.PAYMENTS_PROVIDER ?? (process.env.NODE_ENV === 'production' ? 'airwallex' : '')) : '';
-  const csp = cspHeader(nonce, { turnstile: true, airwallex: card === 'airwallex', upgrade: req.nextUrl.protocol === 'https:' });
+  // the PDF pages: pdf.js reads some scanned pictures (JPEG 2000) with WebAssembly. Without it such a page shows blank.
+  const wasm = /^\/(sign|staff\/documents|vendor\/pdfjs)\//.test(pathname);
+  const csp = cspHeader(nonce, { turnstile: true, wasm, airwallex: card === 'airwallex', upgrade: req.nextUrl.protocol === 'https:' });
   const headers = new Headers(req.headers);
   headers.set('x-nonce', nonce);
   headers.set('content-security-policy', csp);

@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // Opens every screen of every role in the real app on one Simulator and keeps a picture of each. Called by
 // .github/workflows/simulator-look.yml with the demo stack (demo.mjs) already up on this Mac:
-//   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3271 --out <folder> [--only guest,admin]
+//   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3271 --out <folder> [--only guest,admin] [--hands]
+// --hands takes the short look in its place: one real photo upload, typing in the lowest field of a long form and in a chat,
+// opened pages with a list, and pages opened again with no signal, light and dark (hands/Hands.swift is the finger).
 // The iPhone Duo is walked folded and open, and folded and turned with a screen up; duoctl (DUOCTL) does that, Apple's simctl
 // cannot. Dark mode: the tabs of every role, a form, a list and a public page (DARK below). The run fails when the app stopped, threw an error, was refused an answer by the
 // demo site, did not sign the person in, a fold was refused or a picture is missing. The log names screens, never what is on them.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const [kind, app, demo, out] = ['kind', 'app', 'demo', 'out'].map((n) => arg(n)); const only = arg('only', '').split(',').filter(Boolean);
@@ -35,11 +38,15 @@ function device() {
 const id = device(), duo = (...a) => sh('python3', [process.env.DUOCTL, '-d', id, ...a.map(String)]);
 const running = () => (spawnSync('xcrun', ['simctl', 'spawn', id, 'launchctl', 'list'], { encoding: 'utf8', timeout: 60_000 }).stdout ?? '').includes(BUNDLE);
 const launch = () => sim('launch', '--terminate-running-process', id, BUNDLE);
-/** A picture once the app asks the demo site nothing more, with what went wrong on the way. */
-async function picture(name) {
+/** Waits until the app asks the demo site nothing more, and names what went wrong since the last time. */
+async function quiet(name) {
   const { signedIn, bad } = await (await fetch(`${demo}/__quiet`)).json();
   if (!signedIn) fault(`${name}: the app has not signed the demo person in`);
   for (const b of new Set(bad)) fault(`${name}: ${b}`);
+}
+/** A picture once the app asks the demo site nothing more, with what went wrong on the way. */
+async function picture(name) {
+  await quiet(name);
   await sleep(600); // the screen slides in
   try {
     const file = join(out, `${name}.png`);
@@ -71,12 +78,54 @@ const DARK = {
 const dark = (w) => [...people[w].filter((s) => s.route.startsWith('tab ')), ...(DARK[w] ?? []).flatMap((route) => { const s = people[w].find((x) => x.route === route); if (!s) fault(`dark: ${w} has no screen ${route}`); return s ? [s] : []; }), { route: '/about', url: '/about' }];
 const who = Object.keys(people).filter((w) => !only.length || only.includes(w));
 const step = async (name, run) => { try { await run(); } catch (e) { fault(`${name}: ${why(e)}`); } };
-for (const w of who) {
-  if (kind !== 'duo') { await step(w, () => tour(w, 'tall')); continue; }
-  await step(`${w} folded`, async () => { duo('close'); await sleep(2000); await tour(w, 'folded'); });
-  await step(`${w} opened with the last screen up`, async () => { duo('open', '--duration', 1); await sleep(2500); await picture(`${w}-opened-same_screen`); });
-  await step(`${w} open`, async () => { duo('rotate', 'landscape'); await sleep(1500); await tour(w, 'open'); duo('rotate', 'portrait'); await sleep(2000); await picture(`${w}-turned-same_screen`); });
+
+const NEVER = 'This page did not open|This did not load|No connection|You are offline';
+/** One test of hands/Hands.swift on the screen that is open. Its own words name the fault. */
+function hands(test, name, more = {}) {
+  const env = { ...process.env, TEST_RUNNER_OUT: resolve(out), TEST_RUNNER_NAME: name, ...Object.fromEntries(Object.entries(more).map(([k, v]) => [`TEST_RUNNER_${k}`, v])) };
+  const r = spawnSync('xcodebuild', ['test-without-building', '-project', 'Hands.xcodeproj', '-scheme', 'Hands', '-destination', `id=${id}`, '-derivedDataPath', 'build', `-only-testing:Hands/Hands/${test}`], { cwd: HANDS, env, encoding: 'utf8', timeout: 600_000, maxBuffer: 1e8 });
+  const said = `${r.stdout ?? ''}`; for (const l of said.matchAll(/^SEEN .*/gm)) console.log(`${name}: ${l[0]}`);
+  pictures.push(name);
+  if (r.status !== 0) fault(`${name}: ${[...said.matchAll(/error: .*? : (.*)/g)].map((m) => m[1].replace(/^.*? - /, '')).join('; ').slice(0, 300) || `the test ended with ${r.status}`}`);
 }
-await step('dark', async () => { sim('ui', id, 'appearance', 'dark'); for (const w of who) await tour(w, 'dark', dark(w)); });
+const HANDS = fileURLToPath(new URL('./hands/', import.meta.url));
+const to = async (w, route) => { const s = people[w].find((x) => x.route === route); if (!s) throw new Error(`${w} has no screen ${route}`); sim('openurl', id, `${SCHEME}://${s.url.slice(1)}`); await sleep(2500); await quiet(route); await sleep(800); };
+const as = async (w) => { await fetch(`${demo}/__person?who=${w}`); launch(); await sleep(7000); await quiet(`${w} signs in`); };
+const photos = async () => (await (await fetch(`${demo}/__photos`)).json()).photos;
+async function look(shape, first) {
+  const at = (n) => `${n}-${shape}`;
+  await as('owner');
+  if (first) await step('upload', async () => {
+    await to('owner', '/owner/properties/[id]'); const before = await photos(); hands('testPhoto', at('upload'));
+    for (let i = 0; i < 20 && (await photos()) === before; i++) await sleep(2000);
+    if ((await photos()) !== before + 1) fault(`upload: the site has ${(await photos()) - before} new photos, not 1`);
+    await picture(at('upload-stored'));
+  });
+  for (const [w, route, word] of [['owner', '/owner/statements', 'statement'], ['sales', '/staff/leads', 'lead'], ['visitor', '/book', 'place']]) await step(route, async () => { if (w !== 'owner') await as(w); await to(w, route); hands('testWords', at(`list${route.replace(/\W+/g, '_')}`), { WANT: word, NEVER }); });
+  await step('long form', async () => { await to('visitor', '/list-your-property'); hands('testType', at('typing-form'), { LABEL: 'Tell us about the property' }); });
+  await step('chat', async () => { await as('sales'); await to('sales', '/staff/inbox/[id]'); hands('testType', at('typing-chat'), { LABEL: 'Your reply (sign with your own name only)' }); });
+  await step('no signal', async () => {
+    await as('guest'); const pages = [['visitor', '/book/[slug]'], ['guest', '/account/stays/[number]']];
+    for (const [w, r] of pages) await to(w, r);
+    await fetch(`${demo}/__signal?off=1`); launch(); await sleep(8000); // a fresh start: what shows comes from the phone, not from the open app
+    try { for (const [w, r] of pages) { sim('openurl', id, `${SCHEME}://${people[w].find((x) => x.route === r).url.slice(1)}`); await sleep(4000); hands('testWords', at(`no_signal${r.replace(/\W+/g, '_')}`), { WANT: 'Weak or no signal', NEVER }); } }
+    finally { await fetch(`${demo}/__signal`); }
+  });
+}
+if (process.argv.includes('--hands')) {
+  sh('xcodegen', ['-q'], { cwd: HANDS });
+  sh('xcodebuild', ['build-for-testing', '-project', 'Hands.xcodeproj', '-scheme', 'Hands', '-destination', `id=${id}`, '-derivedDataPath', 'build', 'CODE_SIGN_IDENTITY=-'], { cwd: HANDS, timeout: 1_200_000, maxBuffer: 1e8 });
+  sim('addmedia', id, fileURLToPath(new URL('./widget-photo.jpg', import.meta.url)));
+  if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2500); }
+  await look('light', true); sim('ui', id, 'appearance', 'dark'); await sleep(1500); await look('dark', false);
+} else {
+  for (const w of who) {
+    if (kind !== 'duo') { await step(w, () => tour(w, 'tall')); continue; }
+    await step(`${w} folded`, async () => { duo('close'); await sleep(2000); await tour(w, 'folded'); });
+    await step(`${w} opened with the last screen up`, async () => { duo('open', '--duration', 1); await sleep(2500); await picture(`${w}-opened-same_screen`); });
+    await step(`${w} open`, async () => { duo('rotate', 'landscape'); await sleep(1500); await tour(w, 'open'); duo('rotate', 'portrait'); await sleep(2000); await picture(`${w}-turned-same_screen`); });
+  }
+  await step('dark', async () => { sim('ui', id, 'appearance', 'dark'); for (const w of who) await tour(w, 'dark', dark(w)); });
+}
 writeFileSync(join(out, 'result.json'), JSON.stringify({ kind, pictures, faults }, null, 1));
 console.log(`${pictures.length} pictures, ${faults.length} faults`); process.exit(faults.length ? 1 : 0);

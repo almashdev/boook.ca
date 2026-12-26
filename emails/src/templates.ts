@@ -1,5 +1,6 @@
 import { clock12, day } from '../../src/lib/dates.ts';
 import { dayClock as when } from '../../src/lib/clock.ts';
+import { signMailWords, type SignMailCode } from '@almash/kit/sign-docs';
 import { layout, plain, type Block, type Ctx } from './theme.ts';
 
 // Every email BOOOK sends, by code (emails/catalogue.json lists when each goes out). Data in, subject + html + text out.
@@ -54,6 +55,13 @@ const WHY_CLAIM = 'You are getting this email because someone asked for this lin
 const claimOut = (d: { url: string }, c: Ctx) => ({ link: { text: 'Do you not want to be on this site?', label: 'Remove my business', href: `${c.origin}${d.url}?do=remove` }, stop: { label: 'I did not ask for this', href: `${c.origin}${d.url}?stop=1` } });
 const WHY_REQUEST = 'You are getting this email because you sent a request on boook.ca.';
 const WHY_LISTING = 'You are getting this email because you have a listing on boook.ca.';
+
+/** A document to sign (REQ-112): the words come from the kit; url is the whole address, made by the server. */
+const signMail = (code: SignMailCode): Builder<Record<string, string>> => (d) => {
+  const m = signMailWords(code, d), staff = code === 'staff_document_signed';
+  return { subject: m.subject, category: staff ? 'staff' : 'transactional', block: { heading: m.heading, lines: [...m.paragraphs, ...(m.note ? [m.note] : [])], facts: m.rows, ...(m.button ? { button: { label: m.button.label, href: m.button.url } } : {}),
+    why: staff ? 'You are getting this email because you sent this document to be signed.' : 'You are getting this email because BOOOK sent you a document to sign.' } };
+};
 
 type Builder<T> = (d: T, c: Ctx) => { subject: string; category: Category; block: Block };
 const WHY_OWNER = 'You are getting this email because you have an owner account with BOOOK.';
@@ -305,7 +313,12 @@ export const TEMPLATES = {
     quote: d.note, facts: [...supplyRows(d), ...(d.website ? [['Website', d.website] as [string, string]] : [])], button: go({ url: d.url! }, c, 'See their page'), why: WHY_REQUEST } })) as Builder<SupplyMail>,
   supply_request_none: ((d, c) => ({ subject: `No answer yet for ${d.number}`, category: 'transactional', block: {
     heading: 'We have no yes for your dates yet', lines: [hi(d.name), 'Nobody has said yes to your request so far. Our team keeps looking, and writes to you if they find one. You can also contact the business on its own website, or try other dates or another town.'],
-    button: { label: 'Look again', href: `${c.origin}/find` }, why: WHY_REQUEST } })) as Builder<{ name?: string | null; number: string; kind: string }>
+    button: { label: 'Look again', href: `${c.origin}/find` }, why: WHY_REQUEST } })) as Builder<{ name?: string | null; number: string; kind: string }>,
+  document_to_sign: signMail('document_to_sign'),
+  document_reminder: signMail('document_reminder'),
+  document_signed: signMail('document_signed'),
+  document_withdrawn: signMail('document_withdrawn'),
+  staff_document_signed: signMail('staff_document_signed')
 };
 export type Code = keyof typeof TEMPLATES;
 /** Notices written by the database (app.notice) and emailed by the minute tick, one template shape for all. */

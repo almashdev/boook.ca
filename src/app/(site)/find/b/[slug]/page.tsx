@@ -29,7 +29,7 @@ type Props = { params: Promise<{ slug: string }> };
 const load = cache(async (slug: string) => { const b = await businessPage(slug); if (!b || !b.items.length) notFound(); return b; });
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const b = await load((await params).slug), k = b.items[0]!.kind, place = placeText(b.town, b.region);
-  return meta({ title: titleOf(`${b.name}, ${place}`, `${b.name}, ${b.town ?? b.region}`, `${b.name}: ${KINDS[k].plural}`, b.name), path: `/find/b/${b.slug}`, noindex: !b.rich,
+  return meta({ title: titleOf(`${b.name}, ${place}`, `${b.name}, ${b.town ?? b.region}`, `${b.name}: ${KINDS[k].plural}`, b.name), path: `/find/b/${b.slug}`,
     description: descriptionOf(`${b.name} in ${place}: ${styleWord(b.style).toLowerCase()}${b.offers.length ? ` with ${b.offers.slice(0, 4).map((o) => offerInText(o)).join(', ')}` : ''}. See what they offer and how to ask for your dates.`) });
 }
 /** No picture of theirs: an example that says so on the picture and under it. */

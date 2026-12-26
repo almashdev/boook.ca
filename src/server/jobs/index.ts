@@ -20,6 +20,7 @@ import { watchFleet } from '../fleet';
 import { claimsDue } from '../claim';
 import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { sendGreetings } from '../greetings';
+import { signDocs } from '../sign-docs';
 import { runNotes } from '../notes';
 import { sweepHolds } from '../deposit-hold';
 import { placeDeposits, retryDrops, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
@@ -67,11 +68,10 @@ async function indexNowGrid(): Promise<void> {
   const key = env('INDEXNOW_KEY');
   if (!key) return;
   const { indexNowWindow } = await import('@/lib/seo-grid/engine');
-  const { ownPages } = await import('@/server/one-page');
   const { BOOOK } = await import('@/lib/seo-grid/defs');
   const host = new URL(origin()).host;
   await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(20_000),
-    body: JSON.stringify({ host, key, keyLocation: `${origin()}/indexnow.txt`, urlList: (await ownPages(indexNowWindow(BOOOK, Math.floor(Date.now() / 86_400_000)))).map((p) => origin() + p) }) });
+    body: JSON.stringify({ host, key, keyLocation: `${origin()}/indexnow.txt`, urlList: indexNowWindow(BOOOK, Math.floor(Date.now() / 86_400_000)).map((p) => origin() + p) }) });
 }
 
 /** Search Console, once a day (the database holds the gate): the pages inspected are this site's own sitemap paths. */
@@ -136,11 +136,15 @@ export const JOBS: readonly Job[] = [
   { name: 'visit-purge', every: 1440, run: () => rpc('visit_live_purge') },
   // local businesses (0120): ask the next one when nobody answers, invitations, and Ajar members' listings
   { name: 'supply-chase', every: 5, run: () => chase() },
-  { name: 'supply-invites', every: 5, run: () => invites() },
+  { name: 'supply-invites', every: 10, run: () => invites() },
   { name: 'supply-claims', every: 5, run: () => claimsDue() },   // reminders of unfinished claims (0185)
   { name: 'supply-photos', every: 30, run: () => purgePhotos() },
   { name: 'supply-ajar', every: 30, run: () => syncAjar() },
   { name: 'supply-cars', every: 5, run: () => sendCars() },
+  // documents to sign (REQ-112): the signed copies and their emails, PDFs of withdrawn ones, and a daily look at the signatures
+  { name: 'sign-copies', every: 1, run: () => signDocs.copies() },
+  { name: 'sign-files', every: 60, run: () => signDocs.clearFiles() },
+  { name: 'sign-check', every: 1440, run: () => signDocs.check() },
   // the CarmaCars cars on this site are the ones in their feed (REQ-121)
   { name: 'fleet-watch', every: 5, run: () => watchFleet() }
 ];

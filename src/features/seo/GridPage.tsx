@@ -47,8 +47,8 @@ export function GridView({ page, children }: { page: Page; children?: React.Reac
         <KindBar />
         <p className="mb-10"><Link href={page.cta.href} className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">{page.cta.label}</Link></p>
         {children}
-        <PlaceBoard path={page.path} />
         <div className="mb-10"><VizBoard sections={boardSections(page)} /></div>
+        <PlaceBoard path={page.path} />
         <div className="mb-10"><VizFaq items={page.faqs} /></div>
         {page.links.length > 0 && <div className="mb-10"><VizBoard sections={page.links.map((g, i) => ({ id: `links-${i}`, heading: g.title, icon: 'arrow', paras: [], links: g.links }))} idPrefix="vzl" glanceTitle="" /></div>}
         {page.credit && <p className="text-xs text-gray-500 mt-10">{page.credit}</p>}

@@ -205,7 +205,7 @@ A list with 8 rows or more has tools above it.
 6. **Latest requests** shows who is asked now. When nobody could take the dates, you get a To do: help the visitor find another one.
 7. A page shows photos, the price and where we saw it, a calendar, who the visitor rents from, the details and how booking works. A business with no picture of its own shows an **Example picture**, marked as one. What we do not know is said so. The owner fills it in under **Your listings**, which says what is missing.
 8. Some businesses cannot get a request by themselves: they have no account and we may not email them. The visitor is told that our team contacts them, and Sales gets a To do. Contact the business and write back to the visitor.
-9. The top of the page says whether invitations are on. No invitation leaves without our mailing address in settings. None leaves before Amazon tells this site about bounces and complaints either. They start at 10 a day. When an Admin raises the limit in settings, they grow by 10 a week up to it, and the first complaint stops them.
+9. The top of the page says whether invitations are on. No invitation leaves without our mailing address in settings. None leaves before Amazon tells this site about bounces and complaints either. They leave between 9 a.m. and 5 p.m.: 25 on the first day, then 50, 100 and 200 a day, up to the limit in settings. They stop by themselves when more than 3 in 100 bounce, or when more than 1 in 1,000 are marked as spam. Then Admins get an alert: check the list, and switch them on again in settings.
 10. Admins, Sales and Operations can publish and change listings here. Guest support can read the page.
 
 Cars on the site are a different thing: **Book** and the cars for rent page show our partner's cars, and the visitor books them on the partner's site, CarmaCars.ca. We do not take those bookings.
@@ -273,6 +273,19 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 1. **Partners** lists applications, commissions and every partner.
 2. Sales: press **Make them a partner**. The partner gets their link and their private partner page by email. **Email a new page link** replaces a link that got out.
 3. Finance: a commission is approved only after the partner signed their agreement. Press **Approve** to queue its payout, or write why and press **Void**.
+
+## Documents to sign {#documents}
+> blurb: Send any PDF to one or more people, and get the signed copy with its certificate.
+
+1. Open **Documents to sign**. Pick the PDF (up to 15 MB and 60 pages), give it a title that the signer understands, and name up to 10 people. Start to type a name to find a guest, a property owner or a partner; for anybody else, type the full name and the email.
+2. Press **Upload and find the places**. The page marks what is to be filled in: names, dates, boxes and signatures. Check each one. Drag a place to move it, and choose who fills it in. Fill in the places that are ours yourself: they are printed on the PDF before it goes out.
+3. Write in **What we must do once it is signed** what your desk does next. It becomes a to do at that moment.
+4. Press **Send to be signed**. Each person gets an email with a private link. They read the PDF, fill in their places, agree and sign, typed or drawn, on a phone or a computer. A link works for 14 days (Settings).
+5. The page of the document shows who opened it and who signed. **Send a reminder** sends a new email, once a day at most. **Copy the link** is for a person who does not find the email: give it to that person only, because it opens the document.
+6. When everyone has signed, each person and you get the signed PDF by email. Its last page is the certificate: who signed, when and how. Download it on the page of the document.
+7. A document that was sent does not change. Nobody signed yet: **Withdraw it**, then **Change it and send again**. Somebody signed: write why, and that person is told. Everyone signed: it stays. For a longer period or new terms, press **Make a new one from it**. The first one stays valid for its own period.
+
+> Good to know: Sales, Guest support, Operations and Finance each have their own desk; an Admin sees every document. The agreement of a stay is signed with its offer, and an owner's management agreement on the owner's page. This page is for every other paper.
 
 ## Problems, the Inbox and claims {#guest-care}
 > blurb: Answer guests during and after their stay.

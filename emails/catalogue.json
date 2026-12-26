@@ -110,5 +110,10 @@
   {"code": "supply_request_received", "to": "customer", "category": "transactional", "when": "A visitor asks a local business for dates"},
   {"code": "supply_request_by_team", "to": "customer", "category": "transactional", "when": "A visitor asks for a local business that we cannot reach by email: our team contacts it"},
   {"code": "supply_request_accepted", "to": "customer", "category": "transactional", "when": "A business said yes to the visitor's request"},
-  {"code": "supply_request_none", "to": "customer", "category": "transactional", "when": "No business could take the visitor's dates"}
+  {"code": "supply_request_none", "to": "customer", "category": "transactional", "when": "No business could take the visitor's dates"},
+  {"code": "document_to_sign", "to": "signer", "category": "transactional", "when": "Staff send a document to be signed: each signer gets a private link"},
+  {"code": "document_reminder", "to": "signer", "category": "transactional", "when": "Staff remind a signer (once a day at most)"},
+  {"code": "document_signed", "to": "signer", "category": "transactional", "when": "Everyone has signed and the signed PDF is ready"},
+  {"code": "document_withdrawn", "to": "signer", "category": "transactional", "when": "Staff withdraw a document that somebody had signed: sent to the people who signed"},
+  {"code": "staff_document_signed", "to": "staff", "category": "staff", "when": "Everyone has signed and the signed PDF is ready: sent to the staff member who made it"}
 ]

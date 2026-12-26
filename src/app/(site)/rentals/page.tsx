@@ -7,10 +7,9 @@ import { meta } from '@/features/seo/meta';
 import { SITE } from '@/lib/site-seo';
 import { gatedPages } from '@/server/public';
 
-// The hub of the place pages. It lists only pages that pass the quality gate, and is itself indexed only once one does.
+// The hub of the place pages. It lists every place page: one exists as soon as a real property is in it.
 export async function generateMetadata(): Promise<Metadata> {
-  const pages = await gatedPages().catch(() => []);
-  return meta({ title: 'Rentals by Type and Place', path: '/rentals', noindex: pages.length === 0,
+  return meta({ title: 'Rentals by Type and Place', path: '/rentals',
     description: 'Short-term and monthly rentals by property type and place: real prices, free nights and the places themselves, from BOOOK listings in Ontario.' });
 }
 export default async function RentalsHub() {
