@@ -38,20 +38,31 @@ select test.eq('what staff hid stays hidden', (select status from app.supply_bus
 update app.supply_business set status = 'listed' where source_id = 'a9';
 select test.eq('gone from the feed: hidden', app.supply_ajar_sync('[]') ->> 'hidden', '1');
 -- invitations
-select test.ok('on, from their own address, at most 200 a day', app.setting_bool('supply_invites_on') and app.setting_text('supply_mail_from') like '%@listings.boook.ca>' and app.setting_int('supply_invite_daily') = 200);
+select test.ok('on, from their own address, at most 10 a day', app.setting_bool('supply_invites_on') and app.setting_text('supply_mail_from') like '%@listings.boook.ca>' and app.setting_int('supply_invite_daily') = 10);
 select test.eq('none without our mailing address', jsonb_array_length(app.supply_invites_take(10)), 0);
 update app.setting set value = '"100 Example Street, Toronto ON"' where key = 'supply_mail_address'; update app.setting set value = '1' where key = 'supply_invite_daily';
+select test.eq('none before Amazon''s reports reach us', jsonb_array_length(app.supply_invites_take(10)), 0);
+select app.mail_events_seen();
+-- every day of 120 for each brand: 30 days each, never closer than 30 days to the other's
+create temp table turn as select e, d, app.invite_turn(e, false, date '2026-12-26' + d) as ajar, app.invite_turn(e, true, date '2026-12-26' + d) as boook from unnest(array['info@pine.example.test', 'stay@oak.example.test', 'hello@lake.example.test']) e, generate_series(0, 359) d;
+select test.eq('each brand has 90 days of 360 for an address', (select array_agg(distinct array[a, b]) from (select count(*) filter (where ajar) a, count(*) filter (where boook) b from turn group by e) x), array[array[90, 90]]::bigint[]);
+select test.ok('and the two never write within 30 days', not exists (select 1 from turn x join turn y on y.e = x.e and x.ajar and y.boook and abs(x.d - y.d) <= 30));
+select test.eq('two addresses of one business have the same turn, no address has none', array[app.invite_turn('Info@pine.example.test', true, date '2026-12-26') = app.invite_turn('stay@pine.example.test', true, date '2026-12-26'), app.invite_turn(null, true, date '2026-12-26')], array[true, false]);
+-- from here every address has its turn, so the tests below do not depend on today's date
+create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable as $$ select false $$;
+select test.eq('not their turn: none', jsonb_array_length(app.supply_invites_take(10)), 0);
+create or replace function app.invite_turn(p_email text, p_second boolean, p_day date) returns boolean language sql immutable as $$ select true $$;
 create temp table inv as select x from jsonb_array_elements(app.supply_invites_take(10)) x;
 select test.eq('the first day is 1 when the setting says 1', app.supply_invite_cap(), 1);
 select test.eq('the daily cap holds', (select count(*) from inv), 1::bigint);
 select test.eq('no more today', jsonb_array_length(app.supply_invites_take(10)), 0);
 update app.setting set value = '200' where key = 'supply_invite_daily';
-select test.eq('it starts at 25 a day', app.supply_invite_cap(), 25);
+select test.eq('it starts at 10 a day', app.supply_invite_cap(), 10);
 create function pg_temp.cap_after(p integer) returns integer language plpgsql as $$ declare v integer; begin update app.supply_business set invited_at = invited_at - make_interval(days => p) where invited_at is not null; v := app.supply_invite_cap(); update app.supply_business set invited_at = invited_at + make_interval(days => p) where invited_at is not null; return v; end $$;
-select test.eq('and doubles every 5 days up to the setting', array[pg_temp.cap_after(4), pg_temp.cap_after(5), pg_temp.cap_after(10), pg_temp.cap_after(15), pg_temp.cap_after(40)], array[25, 50, 100, 200, 200]);
+select test.eq('and grows by 10 a week up to the setting', array[pg_temp.cap_after(6), pg_temp.cap_after(7), pg_temp.cap_after(14), pg_temp.cap_after(28), pg_temp.cap_after(400)], array[10, 20, 30, 50, 200]);
 create temp table ic as select app.supply_invite_counts() x;
 insert into inv select x from jsonb_array_elements(app.supply_invites_take(10)) x;
-select test.ok('the counts say how many are ready, and why each other one is held', (select (x ->> 'ready')::integer = 1 and (x ->> 'allowed')::integer + (select sum(v::integer) from jsonb_each_text(x -> 'held') h(k, v)) = (x ->> 'listed')::integer and (x ->> 'address_set')::boolean from ic));
+select test.ok('the counts say how many are ready, and why each other one is held', (select (x ->> 'ready')::integer = 1 and (x ->> 'allowed')::integer + (select sum(v::integer) from jsonb_each_text(x -> 'held') h(k, v)) = (x ->> 'listed')::integer and (x ->> 'address_set')::boolean and (x ->> 'reports_connected')::boolean and (x ->> 'turn_today')::integer = 1 from ic));
 select test.eq('only published addresses in the chosen provinces, never one that said no', (select string_agg(x ->> 'name', ',' order by x ->> 'name') from inv), 'Oak Inn,Pine Lake Motel');
 -- claim
 create function pg_temp.tok(p text) returns text language sql as $$ select x ->> 'token' from inv where x ->> 'name' = p $$;

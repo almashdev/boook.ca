@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-slow-invitations', date: '2026-12-26', summary: 'Invitations to local businesses will start slowly. They are off for now.',
+    items: [
+      'Sales and Admins: when invitations are switched on, 10 go out a day. An Admin who raises the limit lets them grow by 10 a week.',
+      'Admins: none goes out before Amazon tells this site about bounces and complaints. The first complaint stops them all.',
+      'Guests and owners, in the app: the widget shows the whole line, for example Check-in 4 p.m.'
+    ] },
   { release: 'p2026-12-25-live-map', date: '2026-12-25', summary: 'The live map keeps up by itself, and a bug report takes your own pictures.',
     items: [
       'Sales, Guest support and Admins: a person who comes to the site or leaves it shows on the live map within a few seconds, on the website and in the app.',
