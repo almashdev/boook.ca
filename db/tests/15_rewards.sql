@@ -153,8 +153,7 @@ insert into app.contact_consent (email, brand_id, channel, status, basis) values
 insert into app.stay_issue (booking_id, category, body) select id, 'other', 'The heating is off.' from app.booking where customer_id = (select id from app.customer where email = 'late.guest@example.test');
 update app.booking set status = 'accepted', signed_at = now(), total_cents = 40000 where customer_id = (select id from app.customer where email = 'other.guest@example.test');
 select test.ok('without our mailing address the job gets no go', app.greeting_ready() ->> 'address' is null);
-select test.ok('greetings are off as they ship', not (select enabled from app.greeting_settings));
-update app.greeting_settings set enabled = true;
+select test.ok('greetings are on (0227)', (select enabled from app.greeting_settings));
 -- a text STOP also stops marketing email (0218, REQ-132): until the hub sent the list, no greeting
 select test.eq('greetings wait for the STOP list', app.greeting_open('2030-07-01 15:00-04'), 'waiting for the STOP list');
 insert into app.customer (kind, name, email, phone) values ('guest', 'Stella Guest', 'stella.guest@example.test', '+14165550151');
@@ -176,3 +175,9 @@ select test.ok('START ends it', app.email_may_send('stella.guest@example.test', 
 select test.eq('a greeting never leaves after its day, and no other email is touched', (select string_agg(subject || ' ' || status, ', ' order by subject) from app.notification_outbox where to_address = 'late.mail@example.test'), 'finish_request queued, holiday_greeting suppressed, today queued');
 select test.throws('only an Admin changes the greetings', $$select pg_temp.door('Rae', 'admin_do', 'greeting_save', '{"points": 1000}')$$, 'administrators');
 select test.throws('a limit is said in plain words', $$select pg_temp.door('Ari', 'admin_do', 'greeting_save', '{"discount_bps": 9000}')$$, 'outside its limits');
+-- a deleted account leaves the list of who was greeted (0227)
+insert into app.customer (kind, name, email) values ('guest', 'Gone Guest', 'gone.greeted@example.test');
+insert into app.customer_session (token_hash, customer_id, expires_at, via) select app.token_hash(repeat('q', 43)), id, now() + interval '1 day', 'app' from app.customer where email = 'gone.greeted@example.test';
+insert into app.greeting_send (run_id, email, name) select id, 'gone.greeted@example.test', 'Gone' from app.greeting_run limit 1;
+select app.account_delete(repeat('q', 43));
+select test.ok('deleted: gone from the greetings, and only that person', not exists (select 1 from app.greeting_send where email = 'gone.greeted@example.test') and exists (select 1 from app.greeting_send where email = 'holly.guest@example.test'));

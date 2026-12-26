@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-greetings-on', date: '2026-12-26', summary: 'Holiday greetings are on, with a small code and points.',
+    items: [
+      'Guests who agreed to our emails get one greeting on the day of each holiday. The code goes in the Prize or rewards code box of an offer.',
+      'Admins: stop or change them under Rewards, Holiday greetings.',
+      'Nothing goes out while our mailing address in Settings is empty.'
+    ] },
   { release: 'p2026-12-26-price', date: '2026-12-26', summary: 'The 30% limit counts every way to make the nights cheaper.',
     items: [
       'A lower price on a line, several small discounts, and a discount on extra nights count together. More than 30% of the usual price of the nights needs an Admin.',
