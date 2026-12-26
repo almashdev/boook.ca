@@ -16,7 +16,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
     <Head title="Stay requests" lead="Newest first. A request that clashes with a block or another stay says so."><Link href="/staff/records" className={btn2}>Search and files</Link>{mayDo(staff.role, 'booking_create') && <Link href="/staff/requests/new" className={btn}>New request by phone</Link>}</Head>
     <Chips label="Status" items={[{ href: '/staff/requests', label: 'All', on: !status }, ...FILTERS.map((f) => ({ href: `/staff/requests?status=${f}`, label: words(f), on: status === f }))]} />
     {rows.length === 0 ? <Empty>No requests here yet. They arrive from the listing pages.</Empty> : (
-      <Table head={['Request', 'Place', 'Guest', 'Dates', 'Guests', 'Estimate', 'Status', 'Asked']}>{rows.map((r) => (
+      <Table head={['Request', 'Place', 'Guest', 'Dates', 'Guests', 'Estimate', 'Status', 'Asked']} list={{ filters: [] }}>{rows.map((r) => (
         <tr key={r.id} className="border-b border-gray-100">
           <td className="p-3 font-medium"><Link href={`/staff/requests/${r.id}`} className="underline" data-guide="request-open">{r.number}</Link></td><td className="p-3">{r.listing}</td><td className="p-3">{r.customer}</td>
           <td className="p-3 whitespace-nowrap">{dayRange(r.check_in, r.check_out)} {r.conflicts > 0 && <Badge tone="warn">Dates clash</Badge>}</td><td className="p-3">{r.guests}</td><td className="p-3">{dollars(r.estimate_cents)}</td>

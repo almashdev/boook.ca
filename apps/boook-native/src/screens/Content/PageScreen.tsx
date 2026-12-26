@@ -6,6 +6,7 @@ import { StickyCta } from './Sticky';
 import { Button, Empty, Note, Skeleton, useKeepPlace, useTheme, PageScrollView } from '../../ui';
 import { space } from '../../theme';
 import type { PageDoc } from '../../api-content';
+import { useSavedReload } from '@almash/kit/native-app/saved-files';
 import { contentApi } from './contentApi';
 import { PageBlocks } from './PageBlocks';
 
@@ -25,6 +26,7 @@ export function usePage(path: string) {
     setBusy(false);
   }, [path]);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
+  useSavedReload(true, load);
   return { doc, err, busy, load };
 }
 

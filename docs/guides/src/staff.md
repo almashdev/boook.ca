@@ -93,6 +93,19 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 
 > Watch out: A file holds guest details. Keep it only as long as you need it and never send it to anyone outside the team.
 
+## Find, filter and sort a list {#lists}
+> blurb: The tools above each list, and the sort that stays yours.
+
+A list with 8 rows or more has tools above it.
+
+1. Type in **Find in this list** to keep only the rows with those words.
+2. Pick a value in a filter, such as Status. The number beside each value says how many rows have it.
+3. Change the order with the last box: **Newest first**, **Oldest first**, **A to Z** or **Usual order**. The site remembers it for you, on every device.
+4. Press **Show all** to clear the filters. They stay on this device until you do.
+5. A long list opens with 50 rows. Press the line at the foot, such as Show 20 more, for the rest.
+
+> Good to know: when the line above a list says that only the first rows are loaded, older ones exist. Find those under **Search and files**, or with the search box in the menu.
+
 ## Keep the calendar right {#calendar}
 > blurb: Today at a glance, which places are free, and blocks.
 
@@ -337,6 +350,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 6. Turn on **Unlock BOOOK with Face ID or fingerprint** under **Account** so nobody else reads your phone.
 7. Add the **BOOOK** widget to your Home Screen: it counts what is in **My day**. It shows counts only, never a name or an amount. It needs your staff sign-in, so open the app when it is empty.
 8. Hold the app icon to open the pages of your role.
+9. Press **Speak instead of typing** under a long box and say it, up to 60 times a day. Check the words before you send. With no signal, staff pages do not open: they hold other people's details.
 
 > Tip: Files (CSV) from **Search and files** come from the website only.
 ## The agent of your role {#agents}

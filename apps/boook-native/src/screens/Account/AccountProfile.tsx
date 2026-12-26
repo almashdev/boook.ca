@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSavedReload } from '@almash/kit/native-app/saved-files';
 import { api, setToken } from '../../session';
 import { Button, Field, P } from '../../ui';
 import { setSide } from '../../uploads';
@@ -13,14 +14,18 @@ export function AccountProfile() {
   const [email, setEmail] = useState(''); const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [word, setWord] = useState('');
   const [, setM1, n1] = useMsg(); const [, setM2, n2] = useMsg(); const [, setM3, n3] = useMsg(); const [, setM4, n4] = useMsg();
   const a1 = useAction(setM1), a2 = useAction(setM2), a3 = useAction(setM3), a4 = useAction(setM4);
-  useEffect(() => { api.me().then((r) => { if (r.ok) { setEmail(r.data.email); setName(r.data.name ?? ''); setPhone(r.data.phone ?? ''); } }); }, []);
+  const [copy, setCopy] = useState(false);   // old words from this phone are read, not saved back
+  const load = () => api.me().then((r) => { if (r.ok) { setCopy(!!r.savedAt); setEmail(r.data.email); setName(r.data.name ?? ''); setPhone(r.data.phone ?? ''); } });
+  useEffect(() => { void load(); }, []);
+  useSavedReload(copy, load);
   return (
     <Page title="Your profile" lead={`Use your first and last name as they are on your photo ID. Your email, ${email}, is how you sign in. To change it, email us from the new address.`}>
+      {copy ? <P quiet>Changes need a signal.</P> : null}
       <Section><Field label="Your name" value={name} onChangeText={setName} autoComplete="name" />{n1}
-        <Button title="Save name" busy={a1.busy} onPress={() => { const v = checkName(name); return v.ok ? a1.run(() => account.fix('name', name.trim()), 'Saved.') : setM1({ kind: 'bad', text: v.error }); }} /></Section>
+        <Button title="Save name" busy={a1.busy} disabled={copy} onPress={() => { const v = checkName(name); return v.ok ? a1.run(() => account.fix('name', name.trim()), 'Saved.') : setM1({ kind: 'bad', text: v.error }); }} /></Section>
       <Section><Field label="Mobile phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
         <P quiet>We text about check-in, the way in and payment problems. Never marketing unless you choose it.</P>{n2}
-        <Button title="Save phone" busy={a2.busy} onPress={() => { const v = checkPhone(phone); return v.ok ? a2.run(() => account.fix('phone', phone.trim()), 'Saved.') : setM2({ kind: 'bad', text: v.error }); }} /></Section>
+        <Button title="Save phone" busy={a2.busy} disabled={copy} onPress={() => { const v = checkPhone(phone); return v.ok ? a2.run(() => account.fix('phone', phone.trim()), 'Saved.') : setM2({ kind: 'bad', text: v.error }); }} /></Section>
       <Section title="Also">
         <Button kind="quiet" title="How we keep you posted" onPress={() => go({ portal: 'guest', screen: 'notifications' })} />
         <Button kind="quiet" title="Your rewards" onPress={() => go({ portal: 'guest', screen: 'rewards' })} /></Section>

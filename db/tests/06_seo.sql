@@ -1,5 +1,5 @@
 select test.suite('seo');
--- so far Toronto has 2 real lofts (sec-test-loft, t-loft-1): every page with something real on it is offered to search (0211)
+-- so far Toronto has 2 real lofts (sec-test-loft, t-loft-1): every page with something real on it is offered to search (0214)
 select test.ok('a page with one or two real properties is in the sitemap', (select count(*) from app.sitemap_pages() where path = '/rentals/loft/toronto') = 1);
 select test.eq('unknown type is no page', app.seo_page('castle', null, 'toronto'), null::jsonb);
 select test.eq('unknown place is no page', app.seo_page('loft', null, 'atlantis'), null::jsonb);

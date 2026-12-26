@@ -35,7 +35,8 @@ Checked against the code on 2026-12-24. Everything travels over HTTPS, and an ac
 | Signature drawing | Yes, when signing | Yes | The agreement | `Flows/parts.tsx` |
 | Device id (the token for alerts) | Only after the person turns alerts on | Yes | Alerts | `src/push.ts` |
 | Crash data | Yes: the screen and the error words, with ids taken out | No | To fix faults | `src/report.ts` |
-| Location, contacts, browsing, advertising id, audio, health | No | | | |
+| Voice (App Store: Audio data) | Only when the person presses Speak or Fill by voice. The recording becomes text and is deleted at once | No | To type by speaking | `index.ts`, `src/server/mobile/voice.ts` |
+| Location, contacts, browsing, advertising id, health | No | | | |
 
 Photo ID photos are deleted after the stay (setting `guest_id_purge_days`).
 

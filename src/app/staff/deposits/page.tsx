@@ -14,7 +14,7 @@ export default async function Deposits() {
   const rows = await door<Row[]>(staff, 'staff_read', 'deposits');
   const ready = (r: Row) => r.past_check_out && r.turnover === 'done' && r.blockers.length === 0;
   return (<>
-    <Head title="Deposits" lead="Holds still on a guest's card. A hold is not money received. Open a stay to read what its hold waits for, or to release it." />
+    <Head title="Deposits" lead="Holds still on a guest's card: not money received. Open a stay to release one." />
     <Card>{rows.length === 0 ? <Empty>No deposit holds are open.</Empty> : (
       <Table head={['Check-out', 'Stay', 'Place', 'Hold', 'Crew', 'Waits for', 'State']}>{rows.map((r) => (
         <tr key={r.payment_id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{day(r.check_out)}</td>

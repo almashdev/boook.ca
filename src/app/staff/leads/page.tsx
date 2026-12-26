@@ -28,15 +28,15 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const [rows, box] = await Promise.all([door<Row[]>(staff, 'staff_read', 'leads', { ...(status ? { status } : {}), ...(newest ? { sort: 'newest' } : {}) }), works ? door<GateDay[]>(staff, 'staff_read', 'lead_box') : []]);
   const t = gateTotals(box);
   return (<>
-    <Head title="Leads" lead="Every form, also one started and not sent, phone numbers left on the photos, prize claims and missed calls. The hottest come first with the reason. Phone numbers are masked in lists.">
+    <Head title="Leads" lead="Forms, started forms, phone numbers, prize claims and missed calls. The hottest are first.">
       {works && <form action={leadNext}><button className={btn}>Take the next free lead</button></form>}</Head>
     <Flash sp={{ error: q.error }} />
     <LeadDuplicates staff={staff} />
     {chips}
     <p className="flex flex-wrap gap-4 mb-4 text-sm">{([['Hottest first', false], ['Newest first', true]] as const).map(([label, n]) => <Link key={label} href={order(n)} aria-current={newest === n ? 'true' : undefined} className={`py-1 ${newest === n ? 'font-semibold' : 'underline'}`}>{label}</Link>)}</p>
     {t.shown > 0 && <p className="mb-4 text-sm text-[var(--text-2)]" data-testid="box-report">Phone box on the photos, last 30 days: asked {t.shown}, gave a number {t.given}, skipped {t.skipped}, closed {t.closed}.</p>}
-    {rows.length === 0 ? <Empty>No leads here yet. They arrive from the site forms, the phone box on the photos, the prize wheel and missed calls.</Empty> : (
-      <Table head={['Name', 'Heat', 'From', 'They are', 'Contact', 'Owner', 'Status', 'Arrived']}>{rows.map((r) => (
+    {rows.length === 0 ? <Empty>No leads here yet. They arrive from the site forms and missed calls.</Empty> : (
+      <Table head={['Name', 'Heat', 'From', 'They are', 'Contact', 'Owner', 'Status', 'Arrived']} list={{ sort: false, filters: [] }}>{rows.map((r) => (
         <tr key={r.id} className="border-b border-gray-100">
           <td className="p-3 font-medium"><Link href={`/staff/leads/${r.id}`} className="underline">{r.name ?? 'No name yet'}</Link> {r.held_by && <Badge>Open with {r.held_by}</Badge>}</td>
           <td className="p-3 min-w-48">{r.heat.why.length > 0 ? <><Badge tone={r.heat.score >= 60 ? 'gold' : 'plain'}>{r.heat.score}</Badge><span className="block text-xs mt-1 text-[var(--text-2)]">{r.heat.why.slice(0, 3).join(', ')}</span></> : ''}</td>

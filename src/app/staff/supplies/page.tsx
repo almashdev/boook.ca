@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { Badge, btn2, Card, Empty, Flash, Head, input, when } from '@/features/portal/ui';
+import { Badge, btn2, Card, Empty, Flash, Head, input, when, Rows } from '@/features/portal/ui';
 import { supplyCount, supplyRemove, supplySave } from '@/server/actions/backoffice';
 import { door, requireStaff } from '@/server/session';
 
@@ -20,14 +20,14 @@ export default async function SuppliesPage({ searchParams }: { searchParams: Pro
   const [sp, d] = await Promise.all([searchParams, door<Data>(staff, 'staff_read', 'supplies')]);
   const places = [...new Set(d.items.map((i) => i.place))].sort();
   return (<>
-    <Head title="Supplies" lead="Count what is left. When an item reaches its low level, Operations get a To do to reorder it." />
+    <Head title="Supplies" lead="Count what is left. At the low level, Operations get a To do to reorder." />
     <Flash sp={sp} />
     {d.items.length === 0 && <Empty>No supplies are listed yet.</Empty>}
-    {places.map((p) => (<Card key={p} title={p}><ul className="grid gap-4">{d.items.filter((i) => i.place === p).map((i) => (<li key={i.id} className="border-b border-[var(--line)] pb-4">
+    {places.map((p) => (<Card key={p} title={p}><Rows id="supplies" className="grid gap-4">{d.items.filter((i) => i.place === p).map((i) => (<li key={i.id} className="border-b border-[var(--line)] pb-4">
       <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="flex flex-wrap items-center gap-2"><strong>{i.name}</strong>{i.low && <Badge tone="warn">Reorder</Badge>}</p><p className="text-sm">{i.count} {i.unit}, low at {i.low_at}{i.buy_note ? `. ${i.buy_note}` : ''}</p>{i.counted_at && <p className="text-xs text-[var(--text-2)]">Counted {when(i.counted_at)}{i.counted_by ? ` by ${i.counted_by}` : ''}</p>}</div>
         <form action={supplyCount} className="flex items-end gap-2"><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={i.id} /><label className="text-xs">Count now<input name="count" type="number" inputMode="numeric" min="0" max="99999" step="1" required defaultValue={i.count} className={`${input} max-w-28`} /></label><button className={btn2}>Save the count</button></form></div>
       {d.may_edit && <details className="mt-2"><summary className="text-sm underline cursor-pointer min-h-11 content-center">Change</summary><form action={supplySave} className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end mt-2"><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={i.id} /><Fields i={i} /><div className="col-span-2 md:col-span-4"><button className={btn2}>Save</button></div></form>
-        <form action={supplyRemove} className="mt-2"><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={i.id} /><button className="text-sm underline min-h-11">Remove this item</button></form></details>}</li>))}</ul></Card>))}
+        <form action={supplyRemove} className="mt-2"><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={i.id} /><button className="text-sm underline min-h-11">Remove this item</button></form></details>}</li>))}</Rows></Card>))}
     {d.may_edit && <Card title="Add an item"><form action={supplySave} className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end"><input type="hidden" name="back" value={back} />
       <label className="text-sm col-span-2">Kept at<select name="listing_id" className={input}><option value="">Store room</option>{d.places.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label><Fields /><div className="col-span-2 md:col-span-4"><button className={btn2}>Add</button></div></form></Card>}
   </>);

@@ -1,4 +1,4 @@
-# 0211: every page is offered to search (REQ-112, almash REQ-134)
+# 0214: every page is offered to search (REQ-112, almash REQ-134)
 
 Owner, Dec 26: "Make sure [the reference platform] is offering every single page, then use the same rules for the other Almash builds."
 
@@ -17,4 +17,4 @@ Backward compatible: the site before this one reads `indexable` as missing and k
 
 Guide: none, no step changed. Two lines left Admin, Settings, Search.
 
-Test: src/lib/seo-grid/grid.test.ts, db/tests/06_seo.sql, db/tests/58_supply.sql, and the sitemap check in the smoke run. Schema marker 0211.
+Test: src/lib/seo-grid/grid.test.ts, db/tests/06_seo.sql, db/tests/58_supply.sql, and the sitemap check in the smoke run. Schema marker 0214.

@@ -1,4 +1,4 @@
--- 0211: every page a person can open is offered to search (almash REQ-134; owner, Dec 26: "offering every single page").
+-- 0214: every page a person can open is offered to search (almash REQ-134; owner, Dec 26: "offering every single page").
 --   A place page (/rentals/<type>/<place>) needed 3 properties and 8 facts, a province or a town under /find needed 3 businesses, and a
 --   business page needed 3 facts from its own site. Those gates are gone: each page with something real on it is in the sitemap.
 --   Still out: sample listings, a page with nothing on it (404), and cars (they have their own pages).
@@ -28,4 +28,4 @@ create or replace function app.supply_sitemap() returns jsonb language sql stabl
     union all select '/find/' || app.supply_kind_path(kind) || '/' || lower(region) || '/' || town_slug, max(updated_at) from x where town_slug is not null group by kind, region, town_slug)
   select coalesce(jsonb_agg(jsonb_build_object('path', path, 'lastmod', lastmod) order by path), '[]'::jsonb) from pages where path is not null $$;
 
-update app.schema_marker set version = 211, applied_at = now();
+update app.schema_marker set version = 214, applied_at = now();

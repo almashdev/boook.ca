@@ -25,7 +25,7 @@ export default async function Company({ searchParams }: { searchParams: Promise<
   const d = await door<Data>(staff, 'staff_read', 'company', { month: sp.month && /^\d{4}-\d{2}(-\d{2})?$/.test(sp.month) ? sp.month.slice(0, 7) + '-01' : '' });
   const f = d.figures, back = `/staff/company?month=${d.month}`;
   return (<>
-    <Head title={`Company statement, ${monthName(d.month)}`} lead="Booked: stays that checked out in the month. Cash: money that moved in the month. Salaries are paid in their own currency and shown apart." />
+    <Head title={`Company statement, ${monthName(d.month)}`} lead="Booked: stays that checked out. Cash: money that moved. Salaries are shown apart." />
     <Flash sp={sp} />
     <p className="text-sm mb-3 flex flex-wrap gap-3 print:hidden">{d.months.map((m) => <a key={m.period} className="underline" href={`/staff/company?month=${m.period}`}>{monthName(m.period)}{m.status === 'final' ? ' (final)' : ''}</a>)}
       <a className="underline" href={`/staff/company/export?month=${d.month}`}>Download as a spreadsheet (CSV)</a></p>

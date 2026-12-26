@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Field, H2, Note, P, success, useTheme } from '../../ui';
+import { Done, FormVoice, Button, Card, Field, Note, P, success, useTheme } from '../../ui';
 import { space, type } from '../../theme';
 import type { Quote, Sent } from '../../api-flows';
 import { captureSent, captureTyped } from './leads';
@@ -12,6 +12,8 @@ import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 import type { Card as PlaceCard, PriceUnit } from '../../api-flows';
 
 export type RequestListing = Pick<PlaceCard, 'slug' | 'title' | 'price_cents' | 'max_guests' | 'is_sample'> & { price_unit: PriceUnit; taken?: Array<[string, string]>; min_nights?: number };
+
+const SPOKEN = [{ id: 'name', label: 'Full name', kind: 'text' }, { id: 'email', label: 'Email', kind: 'email' }, { id: 'phone', label: 'Phone', kind: 'text' }, { id: 'message', label: 'Message', kind: 'long' }];
 
 // The stay request form, the same fields and words as the site's: dates, guests, name, email, phone, message. It lists what is
 // missing beside the send button, keeps what was typed when sending fails, and shows the real price for the dates.
@@ -53,8 +55,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
 
   if (sent) return (
     <View accessibilityLiveRegion="polite" style={{ gap: space.m, alignItems: 'center', padding: space.l }}>
-      <Text style={{ fontSize: 44, color: c.accent }} accessibilityElementsHidden>✓</Text>
-      <H2>{sent.number ? `Request ${sent.number} sent.` : 'Message sent.'}</H2>
+      <Done tap={false}>{sent.number ? `Request ${sent.number} sent.` : 'Message sent.'}</Done>
       <P quiet>{`${listing.is_sample ? 'This is a sample listing, so we will match you with a real one like it.' : 'We are checking the calendar. Nothing is charged at this step.'} ${replyPromise ? `${replyPromise}.` : ''} ${sent.by_email ? 'Open the link in the email we just sent you to follow it.' : 'A copy is on its way to your email.'}`}</P>
       {sent.offer_token ? <Button kind="accent" title="These dates are free: sign and pay now" onPress={() => go(`/offer/${sent.offer_token}`)} /> : null}
       {sent.token ? <Button title="See my request" onPress={() => go(`/my-request/${sent.token}`)} /> : null}
@@ -93,6 +94,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
             <Text style={{ color: c.text, fontSize: 18, fontWeight: '700' }}>{dollars(total)}</Text>
           </View>
         </Card>)}
+      <FormVoice fields={SPOKEN} values={f} onFill={(got) => setF((x) => ({ ...x, ...got }))} />
       <Field label="Full Name *" value={f.name} onChangeText={(t) => set('name', t)} onBlur={left} autoComplete="name" textContentType="name" autoCapitalize="words" />
       <Field label="Email *" value={f.email} onChangeText={(t) => set('email', t)} onBlur={left} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" />
       {isAppleRelay(f.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}

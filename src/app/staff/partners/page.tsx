@@ -1,4 +1,4 @@
-import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, when, words } from '@/features/portal/ui';
+import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, when, words, Rows } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
 import { commissionDecide, partnerAdd, partnerNewKey, partnerUpdate } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
@@ -12,15 +12,15 @@ export default async function Partners({ searchParams }: { searchParams: Promise
   const [sp, d] = await Promise.all([searchParams, door<P>(staff, 'staff_read', 'partners')]);
   const sales = staff.role === 'sales' || staff.role === 'admin', fin = staff.role === 'finance' || staff.role === 'admin';
   return (<>
-    <Head title="Referral partners" lead="Partners share their own link; guests and owners who come through it are theirs. Commissions are checked by Finance." />
+    <Head title="Referral partners" lead="Guests and owners who use a partner's link are theirs. Finance checks each commission." />
     <Flash sp={sp} />
     {sales && <Card title={`Applications (${d.applications.length})`}>
-      {d.applications.length === 0 ? <Empty>No open applications.</Empty> : <ul className="grid gap-3">{d.applications.map((a) => <li key={a.id} className="border border-[var(--line)] p-3">
+      {d.applications.length === 0 ? <Empty>No open applications.</Empty> : <Rows id="partner-applications" className="grid gap-3">{d.applications.map((a) => <li key={a.id} className="border border-[var(--line)] p-3">
         <p className="font-semibold">{a.name} <span className="text-sm font-normal">{a.email}, {when(a.at)}{a.form === 'concierge_partner' ? ', concierge form' : ''}</span></p>
         <p className="text-sm">{[a.detail.business, a.detail.kind, a.detail.audience].filter(Boolean).join('. ')}{a.message ? `. ${a.message}` : ''}</p>
         <form action={partnerAdd} className="flex flex-wrap gap-2 items-end mt-2"><input type="hidden" name="lead_id" value={a.id} /><input type="hidden" name="back" value="/staff/partners" />
           <label className="text-sm">Kind<select name="kind" className={input}><option value="agent">Agent</option><option value="cleaner">Cleaner</option><option value="concierge">Concierge</option><option value="host">Host</option><option value="other">Other</option></select></label>
-          <button className={btn}>Make them a partner</button></form></li>)}</ul>}
+          <button className={btn}>Make them a partner</button></form></li>)}</Rows>}
       <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Add a partner who did not apply online</summary>
         <form action={partnerAdd} className="grid sm:grid-cols-3 gap-2 mt-2 items-end"><input type="hidden" name="back" value="/staff/partners" />
           <label className="text-sm">Name<input name="name" required className={input} /></label><label className="text-sm">Email<input name="email" type="email" required className={input} /></label><label className="text-sm">Phone<input name="phone" type="tel" className={input} /></label>

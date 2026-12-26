@@ -8,6 +8,8 @@ import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
 import * as QuickActions from 'expo-quick-actions';
 import { getInitialNotification, getMessaging, onNotificationOpenedApp } from '@react-native-firebase/messaging';
+import { savedLine } from '@almash/kit/native-app/saved';
+import { useSavedAt } from '@almash/kit/native-app/saved-files';
 import { ThemeProvider } from '@almash/kit/native-app/theme';
 import { BarFrame } from '@almash/kit/native-app/bar';
 import { UploadTray } from '@almash/kit/native-app/upload-parts';
@@ -90,13 +92,14 @@ function SignInLinks({ ready }: { ready: boolean }) {
   return null;
 }
 
-/** Said once at the top while the phone has no connection; screens keep what they already loaded. */
+/** Said once at the top while the phone has no connection, with the time of the page when it comes from this phone. */
 function OfflineBar() {
   const { c } = useTheme(); const { top, left, right } = useSafeAreaInsets();
   const [off, setOff] = useState(isOffline());
   useEffect(() => onOffline(setOff), []);
-  if (!off) return null;
-  return <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.warn, paddingTop: top, paddingLeft: space.l + left, paddingRight: space.l + right }}><Text style={{ color: c.onInk, textAlign: 'center', paddingVertical: space.s, fontSize: 14, fontWeight: '600' }}>No connection. Pull down to try again.</Text></View>;
+  const at = useSavedAt();
+  if (!off && !at) return null;
+  return <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.warn, paddingTop: top, paddingLeft: space.l + left, paddingRight: space.l + right }}><Text style={{ color: c.onInk, textAlign: 'center', paddingVertical: space.s, fontSize: 14, fontWeight: '600' }}>{at ? savedLine(at, undefined, undefined, true) : 'No connection. Pull down to try again.'}</Text></View>;
 }
 
 /** Photos on their way, over every screen (src/uploads.ts knows whose they are). */

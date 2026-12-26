@@ -47,7 +47,6 @@
         "CAMERA"
       ],
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE"
       ],
       "intentFilters": [
@@ -1725,6 +1724,13 @@
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "BOOOK uses the microphone when you press Speak or Fill by voice, to turn your words into text.",
+          "enableBackgroundPlayback": false
+        }
+      ],
       "@almash/kit/native-app/bar-plugin",
       [
         "@almash/kit/native-app/glance-plugin",
@@ -1779,7 +1785,7 @@
         {
           "photosPermission": "BOOOK reads photos you choose to attach to a stay, property or issue.",
           "cameraPermission": "BOOOK uses the camera to take photos for your stay, property or turnover.",
-          "microphonePermission": false
+          "microphonePermission": "BOOOK uses the microphone when you press Speak or Fill by voice, to turn your words into text."
         }
       ]
     ],

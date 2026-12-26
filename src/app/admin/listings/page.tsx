@@ -9,7 +9,7 @@ export default async function ListingsPage() {
   const rows = await door<Row[]>(staff, 'staff_read', 'listings');
   const real = rows.filter((r) => !r.is_sample).length;
   return (<>
-    <Head title="Listings" lead={`${real} real, ${rows.length - real} sample. Sample items are labelled on the site, stay out of the sitemap and place pages, and never take a stay.`}><Link href="/admin/listings/new" className={btn}>Add a listing</Link></Head>
+    <Head title="Listings" lead={`${real} real, ${rows.length - real} sample. Samples are labelled and never take a stay.`}><Link href="/admin/listings/new" className={btn}>Add a listing</Link></Head>
     {rows.length === 0 ? <Empty>No listings yet. Add the first one.</Empty> : (
       <Table head={['Title', 'Category', 'City', 'Price', 'State', 'Waiting for dates', 'Changed']}>{rows.map((r) => (
         <tr key={r.id} className="border-b border-gray-100"><td className="p-3 font-medium"><Link href={`/admin/listings/${r.id}`} className="underline">{r.title}</Link></td><td className="p-3 capitalize">{r.category}</td><td className="p-3">{r.city ?? ''}</td>
