@@ -81,7 +81,9 @@ const aliasesOf = (b: Brand) => aliasCache.get(b) ?? (aliasCache.set(b, aliasMap
 interface Ctx { brand: Brand; kind: 'family' | 'compare'; fam?: Family; sel: Item[]; group?: CompareGroup; uc?: UseCase; place?: Place; basePath: string; alias?: Aliased }
 const ucBy = (b: Brand, s: string) => b.useCases.find((u) => u.slug === s) ?? null;
 
-function placeBlock(ctx: Ctx, p: Place): { sections: Section[]; sentence: string; faq: { question: string; answer: string }; facts: number } {
+/** What we know of a place. `whole`: its own page says all of it; every other page about the place keeps the people and the nearest
+ * places, and says what Boook does there once, in its lead (almash REQ-112: the pages of one place repeated each other). */
+function placeBlock(ctx: Ctx, p: Place, whole = false): { sections: Section[]; sentence: string; faq: { question: string; answer: string } | null; facts: number } {
   const { brand } = ctx; const idx = placeIndex(); const sv = brand.serve(p); const near = idx.nearby(p, 8);
   const kind = p.feature === 'neighbourhood' ? 'neighbourhood' : p.feature;
   const where = p.feature === 'country' ? '' : ` in ${p.feature === 'region' ? p.countryName : (p.regionName || p.countryName)}`;
@@ -90,8 +92,10 @@ function placeBlock(ctx: Ctx, p: Place): { sections: Section[]; sentence: string
   if (p.lat !== null && p.lng !== null) rows.push(`Position: ${p.lat.toFixed(3)}, ${p.lng.toFixed(3)}.`);
   for (const n of near.slice(0, 5)) rows.push(`${n.place.name} is about ${n.km < 1 ? 'under 1 km' : `${Math.round(n.km)} km`} away.`);
   const ar = idx.around(p, 12).filter((a) => a.km <= 40); if (ar.length) rows.push(`Other areas close by: ${ar.map((a) => `${a.name} (${a.km < 1 ? 'under 1 km' : `${Math.round(a.km)} km`})`).join(', ')}.`);
+  const facts = rows.length + 1;
+  if (!whole) return { sections: [{ h: `About ${p.name}`, ul: rows.filter((t) => !/^(Position|Other areas close by): /.test(t)) }], sentence: sv.line, faq: null, facts };
   const sections: Section[] = [{ h: `About ${p.name}`, ul: rows }, { h: sv.served ? `${brand.name} in ${p.name}` : `${brand.name} and ${p.name}: coming soon`, p: [sv.line] }];
-  return { sections, sentence: sv.line, faq: { question: sv.served ? `Does ${brand.name} work in ${p.name}?` : `Is ${brand.name} available in ${p.name}?`, answer: sv.line }, facts: rows.length + 1 };
+  return { sections, sentence: sv.line, faq: { question: sv.served ? `Does ${brand.name} work in ${p.name}?` : `Is ${brand.name} available in ${p.name}?`, answer: sv.line }, facts };
 }
 
 /** "What should I know about condos?", "How does it work with parking?", "What should I know about studio apartments?" */
@@ -115,7 +119,7 @@ function build(ctx: Ctx): GridPage {
   if (alias) faqs.push({ question: `Is ${alias.text} the same as ${alias.item.name.toLowerCase()}?`, answer: `Yes. ${cap(alias.text)} is another name for ${alias.item.name.toLowerCase()}. ${alias.item.blurb}` });
   for (const it of sel) { if (!it.blurb) continue; sections.push({ h: cap(it.name), p: [it.blurb], ul: it.tips.length ? it.tips : undefined }); facts += 1 + it.tips.length + it.facts.length; faqs.push({ question: ask(fam, sel, it), answer: `${it.blurb}${it.tips[0] ? ` ${it.tips[0]}` : ''}` }); }
   if (uc) { sections.push({ h: `Planning this for ${uc.audience}`, p: [uc.blurb], ul: uc.tips }); facts += 1 + uc.tips.length; faqs.push({ question: `Is this a good fit for ${uc.audience}?`, answer: `${uc.blurb} ${uc.tips[0] ?? ''}`.trim() }); }
-  if (pb) { sections.push(...pb.sections); faqs.push(pb.faq); facts += pb.facts; }
+  if (pb) { sections.push(...pb.sections); facts += pb.facts; }
   let table: GridPage['table'];
   if (kind === 'compare') {
     const labels = [...new Set(sel.flatMap((i) => i.facts.map(([k]) => k)))];
@@ -151,12 +155,12 @@ function build(ctx: Ctx): GridPage {
 }
 
 function hubPage(brand: Brand, place: Place): GridPage {
-  const idx = placeIndex(); const sv = brand.serve(place); const kids = idx.children(place, 24); const near = idx.nearby(place, 12); const pb = placeBlock({ brand, kind: 'family', sel: [], basePath: '' }, place);
+  const idx = placeIndex(); const sv = brand.serve(place); const kids = idx.children(place, 24); const near = idx.nearby(place, 12); const pb = placeBlock({ brand, kind: 'family', sel: [], basePath: '' }, place, true);
   const top = brand.families.filter((f) => !f.scope || f.scope(place)).flatMap((f) => f.dims[0]!.items.slice(0, 4).map((it) => ({ href: `/${f.slug}/${it.slug}/in/${place.slug}`, label: `${cap(f.phrase([it]))} in ${place.name}` })));
   return {
     path: `/in/${place.slug}`, canonical: `/in/${place.slug}`, title: titleOf(`${brand.name}: Pages for ${place.name}`), h1: `${brand.name} in ${placeLabel(place)}`,
     description: clip(`${brand.name} in ${placeLabel(place)}: ${sv.line}`, 160), lead: `${sv.line} ${brand.about}`, trail: [['Home', '/'], ['Places', '/in'], [place.name]],
-    sections: pb.sections, faqs: [pb.faq],
+    sections: pb.sections, faqs: pb.faq ? [pb.faq] : [],
     links: [{ title: `Popular in ${place.name}`, links: top }, ...(near.length ? [{ title: 'Nearby places', links: near.map((n) => ({ href: `/in/${n.place.slug}`, label: `${brand.name} in ${n.place.name}` })) }] : []), ...(kids.length ? [{ title: place.feature === 'country' ? 'Regions' : 'Places inside', links: kids.map((q) => ({ href: `/in/${q.slug}`, label: `${brand.name} in ${q.name}` })) }] : [])],
     cta: brand.cta, facts: pb.facts + 2, credit: creditFor(place)
   };
@@ -168,7 +172,7 @@ function ucHub(brand: Brand, u: UseCase, place?: Place): GridPage {
   return {
     path: `/for/${u.slug}${tail}`, canonical: `/for/${u.slug}${tail}`, title: titleOf(`${brand.name} for ${cap(u.audience)}`, place ?? undefined), h1, description: clip(`${h1}. ${u.blurb} ${pb?.sentence ?? ''}`, 160),
     lead: clip(`${u.blurb} ${pb ? pb.sentence : brand.about}`, 700), trail: [['Home', '/'], ['Use cases', '/for'], [cap(u.audience)]],
-    sections: [{ h: `Planning this for ${u.audience}`, p: [u.blurb], ul: u.tips }, ...(pb?.sections ?? [])], faqs: [{ question: `Is ${brand.name} a good fit for ${u.audience}?`, answer: `${u.blurb} ${u.tips[0] ?? ''}`.trim() }, ...(pb ? [pb.faq] : [])],
+    sections: [{ h: `Planning this for ${u.audience}`, p: [u.blurb], ul: u.tips }, ...(pb?.sections ?? [])], faqs: [{ question: `Is ${brand.name} a good fit for ${u.audience}?`, answer: `${u.blurb} ${u.tips[0] ?? ''}`.trim() }],
     links: [{ title: `${cap(u.audience)}: choices`, links: brand.families.filter((f) => !f.noOccasions).flatMap((f) => f.dims[0]!.items.map((it) => ({ href: `/${f.slug}/${it.slug}/for/${u.slug}${tail}`, label: `${cap(f.phrase([it]))} for ${u.audience}` }))) }, { title: 'Other use cases', links: brand.useCases.filter((o) => o.slug !== u.slug).map((o) => ({ href: `/for/${o.slug}${tail}`, label: `${brand.name} for ${o.audience}` })) }],
     cta: brand.cta, facts: 4 + u.tips.length + (pb?.facts ?? 0), credit: place ? creditFor(place) : null
   };
@@ -193,9 +197,11 @@ const isAny = (it: Item): boolean => it.slug.startsWith('any-');
 /** Boook's grid is Canada, so "condo rentals in Canada" is the page "condo rentals" again: the one without a place is kept (one page a query). */
 const NATIONAL = '/in/canada';
 const oneNational = (r: Resolved, place: Place | null): Resolved => (place?.slug === 'canada' && r.page.path.endsWith(NATIONAL) ? { index: false, page: { ...r.page, canonical: r.page.canonical.slice(0, -NATIONAL.length) } } : r);
-/** The one indexing gate, for the page's robots tag and for the sitemap. `choices` is how many items the address picks. */
-export const indexable = (brand: Brand, place: Place | null, choices: number): boolean =>
-  !place || (placeIndex().coreSet.has(place.slug) && (choices <= 1 || brand.serve(place).served || placeIndex().local.has(place.slug)));
+/** The one indexing gate, for the page's robots tag and for the sitemap. `choices` is how many items the address picks. In a place only a
+ * one-choice page is offered: "2-bedroom condos in Barrie" and "3-bedroom condos in Barrie" say 9 words in 10 the same (almash REQ-112).
+ * The others stay served and linked, and one that people found in search stays in it (server/earned.ts). */
+export const indexable = (place: Place | null, choices: number): boolean =>
+  !place || (placeIndex().coreSet.has(place.slug) && choices <= 1);
 
 // ---- resolving an address -----------------------------------------------------------------------------------------------
 export function resolve(brand: Brand, path: string): Resolved | null {
@@ -218,7 +224,7 @@ export function resolve(brand: Brand, path: string): Resolved | null {
     const g = brand.compare.find((x) => x.slug === canon[1]); const m = canon.length === 3 ? /^(.+)-vs-(.+)$/.exec(canon[2]!) : null; if (!g || !m) return null;
     const a = g.items.find((i) => i.slug === m[1]), b = g.items.find((i) => i.slug === m[2]); if (!a || !b || a.slug >= b.slug) return null;
     const page = build({ brand, kind: 'compare', sel: [a, b], group: g, uc: uc ?? undefined, place: place ?? undefined, basePath: fullBase() });
-    return oneNational({ page, index: !alias && !uc && indexable(brand, place, 2) }, place);
+    return oneNational({ page, index: !alias && !uc && indexable(place, 2) }, place);
   }
   const fam = brand.families.find((f) => f.slug === canon[0]); if (!fam || canon.length < 2 || canon.length - 1 > fam.dims.length) return null;
   const sel: Item[] = [];
@@ -229,7 +235,7 @@ export function resolve(brand: Brand, path: string): Resolved | null {
   // "condos, any size" is the condos page again: search engines are sent to that one
   let n = sel.length; while (n > 1 && isAny(sel[n - 1]!)) n--;
   if (n < sel.length) page.canonical = page.path.replace(fullBase(), `/${canon.slice(0, n + 1).join('/')}`);
-  return oneNational({ page, index: !alias && !uc && n === sel.length && indexable(brand, place, sel.length) && (!place || page.facts >= 8) }, place);   // with no place it is the national page (oneNational), so it stays in
+  return oneNational({ page, index: !alias && !uc && n === sel.length && indexable(place, sel.length) && (!place || page.facts >= 8) }, place);   // with no place it is the national page (oneNational), so it stays in
 }
 
 /** An address whose choices do not exist together ("7-bedroom tiny homes") goes to the longest part of it that does. */
@@ -259,24 +265,23 @@ export function basePaths(brand: Brand): string[] {
   for (const u of brand.useCases) out.push(`/for/${u.slug}`);
   return out;
 }
-/** The sitemap core: a family page with up to two choices, every comparison and every occasion hub. Longer combinations are served, linked and not listed. */
+/** The sitemap core with no place: a family page with up to two choices, every comparison and every occasion hub. In a place: the one-choice pages. Longer combinations are served, linked and not listed. */
 const coreBaseCache = new WeakMap<Brand, string[]>();
 export const coreBases = (brand: Brand): string[] => coreBaseCache.get(brand) ?? (coreBaseCache.set(brand, basePaths(brand).filter((b) => b.split('/').filter(Boolean).length <= 3 && !/\/any-[a-z]+$/.test(b))), coreBaseCache.get(brand)!);
 const baseCache = new WeakMap<Brand, string[]>();
 export const bases = (brand: Brand): string[] => baseCache.get(brand) ?? (baseCache.set(brand, basePaths(brand)), baseCache.get(brand)!);
 export const CORE_FILE = 50_000;
 export const corePlaces = (): Place[] => placeIndex().core;
-// Blocks, each every base in every place: a province takes the pages that say enough, the towns with local facts the whole core, the others only its one-choice pages.
+// Blocks, each every base in every place: the towns take the one-choice pages, a province those that say enough.
 type Block = { bases: string[]; places: Place[] };
 const blockCache = new WeakMap<Brand, Block[]>();
 const blocks = (brand: Brand): Block[] => {
   const hit = blockCache.get(brand); if (hit) return hit;
-  const all = coreBases(brand); const one = all.filter((b) => b.split('/').filter(Boolean).length === 2);
+  const one = coreBases(brand).filter((b) => b.split('/').filter(Boolean).length === 2);
   // a province has few facts of its own, so each of its pages is asked whether it says enough (resolve does the same for its robots tag)
   const wide = corePlaces().filter((p) => p.slug !== 'canada' && (p.feature === 'region' || p.feature === 'country'));
-  const town = (p: Place): boolean => !wide.includes(p);
-  const out: Block[] = [...wide.map((p) => ({ bases: all.filter((b) => resolve(brand, `${b}/in/${p.slug}`)?.index), places: [p] })).filter((b) => b.bases.length),
-    { bases: all, places: corePlaces().filter((p) => town(p) && indexable(brand, p, 2)) }, { bases: one, places: corePlaces().filter((p) => p.slug !== 'canada' && town(p) && !indexable(brand, p, 2)) }];
+  const out: Block[] = [...wide.map((p) => ({ bases: one.filter((b) => resolve(brand, `${b}/in/${p.slug}`)?.index), places: [p] })).filter((b) => b.bases.length),
+    { bases: one, places: corePlaces().filter((p) => p.slug !== 'canada' && !wide.includes(p)) }];
   blockCache.set(brand, out); return out;
 };
 export const coreCount = (brand: Brand): number => blocks(brand).reduce((n, b) => n + b.bases.length * b.places.length, 0);

@@ -17,7 +17,7 @@ try {
   await page.route('**/api/staff/checkin-photo', async (r) => { await new Promise((go) => setTimeout(go, 2500)); await r.continue(); });
   await page.goto(BASE + PAGE, { waitUntil: 'networkidle' });
   step = 'picking several photos from the roll';
-  const roll = page.getByTestId('visit-photos-input'), photo = fs.readFileSync(new URL('../public/examples/cabin-2.jpg', import.meta.url));
+  const roll = page.getByTestId('visit-photos-input'), photo = fs.readFileSync(new URL('../tests/fixtures/photo.jpg', import.meta.url));
   if (await roll.getAttribute('capture') !== null || await roll.getAttribute('multiple') === null) throw new Error('the picker must open the roll and take many');
   await roll.setInputFiles(Array.from({ length: MANY }, (_, i) => ({ name: `room-${i + 1}.jpg`, mimeType: 'image/jpeg', buffer: photo })));
   await page.getByTestId('visit-photos').locator('li').nth(MANY - 1).waitFor();

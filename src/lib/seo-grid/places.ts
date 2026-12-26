@@ -15,8 +15,6 @@ export interface PlaceIndex {
   all: Place[]; bySlug: Map<string, Place>;
   /** the indexed core: Canada, its provinces and territories, and every Canadian city and neighbourhood with a position and a population */
   core: Place[]; coreSet: Set<string>;
-  /** the core places with facts of their own to state: a population and at least 3 measured neighbours (Canada and a province have none, so only their widest pages are indexed) */
-  local: Set<string>;
   nearby(p: Place, n?: number): Array<{ place: Place; km: number }>;
   children(p: Place, n?: number): Place[];
   /** the nearest neighbourhoods that have no page of their own (no census population): their names and distances still go on the page (REQ-028, folded in) */
@@ -64,7 +62,7 @@ export function placeIndex(): PlaceIndex {
   const rad = Math.PI / 180;
   const km = (a: { lat: number | null; lng: number | null }, b: { lat: number | null; lng: number | null }) => { const h = Math.sin(((b.lat! - a.lat!) * rad) / 2) ** 2 + Math.cos(a.lat! * rad) * Math.cos(b.lat! * rad) * Math.sin(((b.lng! - a.lng!) * rad) / 2) ** 2; return 2 * 6371.0088 * Math.asin(Math.min(1, Math.sqrt(h))); };
   const index: PlaceIndex = {
-    all, bySlug, core, coreSet: new Set(core.map((p) => p.slug)), local: new Set(),
+    all, bySlug, core, coreSet: new Set(core.map((p) => p.slug)),
     nearby(p, n = 8) {
       if (p.lat === null || p.lng === null) return [];
       const [cy, cx] = [Math.floor(p.lat * 2), Math.floor(p.lng * 2)]; const found: Array<{ place: Place; km: number }> = [];
@@ -91,7 +89,6 @@ export function placeIndex(): PlaceIndex {
     if (p.near) said.add(p.near);
   }
   index.core = core.filter((p) => index.coreSet.has(p.slug));
-  for (const p of index.core) if ((p.feature === 'city' || p.feature === 'neighbourhood') && p.population !== null && index.nearby(p, 3).length + index.around(p, 3).length >= 3) index.local.add(p.slug);
   return (cache = index);
 }
 export const placeBySlug = (s: string): Place | null => placeIndex().bySlug.get(s) ?? null;

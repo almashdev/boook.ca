@@ -7,6 +7,7 @@ import { meta } from '@/features/seo/meta';
 import { CardGrid, Crumbs, KindTabs, FindShell } from '@/features/supply/ui';
 import { CREDIT, descriptionOf, KINDS, kindOf, rangeText, REGIONS, titleOf, type PublicKind } from '@/features/supply/words';
 import { SITE } from '@/lib/site-seo';
+import { earned } from '@/server/earned';
 import { findList, findPrices, findRegions, findTowns } from '@/server/supply';
 
 // /find/<kind>, /find/<kind>/<province>, /find/<kind>/<province>/<town>. A place with nothing in it answers 404; a place
@@ -29,7 +30,7 @@ async function load({ params, searchParams }: Props) {
 }
 export async function generateMetadata(p: Props): Promise<Metadata> {
   const d = await load(p);
-  return meta({ title: titleOf(...[d.where, d.place].map((w) => `${d.kind === 'stay' ? 'Small stay rentals' : d.words.plural} in ${w}`)), path: d.path, noindex: d.page > 1 || d.found.total < (d.region ? 3 : 1),
+  return meta({ title: titleOf(...[d.where, d.place].map((w) => `${d.kind === 'stay' ? 'Small stay rentals' : d.words.plural} in ${w}`)), path: d.path, noindex: d.page > 1 || (d.found.total < (d.region ? 3 : 1) && !(await earned.has(d.path))),
     description: descriptionOf(`${d.words.plural} in ${d.where}: ${d.found.total} local ${d.found.total === 1 ? 'business' : 'businesses'}. ${d.prices[0] ? rangeText(d.prices[0]) : `${d.words.lead}.`} See what each one offers and how to ask for your dates.`) });
 }
 export default async function FindPage(p: Props) {

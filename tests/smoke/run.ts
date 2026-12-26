@@ -394,7 +394,7 @@ async function main() {
   const prop = JSON.parse(sql(`select app.owner_property_add('${ownerSession}', '{"address":"5 Smoke Owner Lane Unit 2","city_id":"toronto","property_type":"condo"}')`)) as { id: string };
   sql(`select app.owner_property_save('${ownerSession}', '{"id":"${prop.id}","title":"Smoke Owner Condo","description":"A bright two bedroom condo with a long view of the lake, a full kitchen and a quiet desk.","bedrooms":"2","beds":"2","baths":"1","max_guests":"4","price":"210"}')`);
   // a real picture: the app and the look on a Simulator show these (REQ-120)
-  const jpg = new Uint8Array(readFileSync(new URL('../../public/examples/cabin-2.jpg', import.meta.url)));
+  const jpg = new Uint8Array(readFileSync(new URL('../fixtures/photo.jpg', import.meta.url)));
   const fd = new FormData(); fd.set('listing_id', prop.id); for (let i = 0; i < 5; i++) fd.append('photos', new Blob([jpg], { type: 'image/jpeg' }), `p${i}.jpg`);
   const up = await fetch(`${BASE}/api/owner/photo`, { method: 'POST', redirect: 'manual', headers: { cookie: ownerCookie, origin: BASE }, body: fd });
   check('the owner uploads photos: checked by their bytes and stored', up.status === 303 && (up.headers.get('location') ?? '').includes('ok=1') && sql(`select count(*) from app.listing_photo where listing_id = '${prop.id}'`) === '5', up.headers.get('location') ?? '');
@@ -566,7 +566,7 @@ async function main() {
       && (await get('/staff/bug-reports', { headers: { cookie: ck } })).status === 200, `${r.status}`);
     check('Report a bug: a visitor with no session is refused', (await fetch(`${BASE}/api/bug-report`, { method: 'POST', headers: { origin: BASE }, body: fd })).status === 401);
     // its pictures ahead of it (0200), from the website and from the app: one key stores one, and the report names them
-    const t = randomBytes(32).toString('hex'), pic = new Uint8Array(readFileSync(new URL('../../public/examples/cabin-2.jpg', import.meta.url)));
+    const t = randomBytes(32).toString('hex'), pic = new Uint8Array(readFileSync(new URL('../fixtures/photo.jpg', import.meta.url)));
     sql(`insert into app.staff_app_session (token_hash, staff_id, sid, role, aal, sfa, mv, checked_at, device, expires_at) values ('${createHash('sha256').update(t).digest('hex')}', '${uid}', '${randomUUID()}', 'sales', 'aal2', extract(epoch from now())::bigint, 1, now(), 'smoke', now() + interval '1 hour')`);
     for (const [from, path, who] of [['website', '/api/bug-report', { cookie: ck, origin: BASE }], ['app', '/api/m/v1/staff/bug-report', { authorization: `Bearer ${t}` }]] as const) {
       const group = randomUUID(), key = randomUUID(), about = `/staff/leads/${from}`;

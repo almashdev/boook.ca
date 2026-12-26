@@ -43,6 +43,7 @@ const config: NextConfig = {
   // the existing site's redirects, kept
   async redirects() {
     return [
+      { source: '/examples/:name.jpg', destination: '/examples/:name.webp', permanent: true },
       { source: '/for-owners', destination: '/owners', permanent: true },
       { source: '/for-vehicles', destination: '/post-a-listing', permanent: true },
       { source: '/for-investors', destination: '/owners', permanent: true },

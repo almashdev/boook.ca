@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { meta } from '@/features/seo/meta';
 import { origin } from '@/server/env';
+import { earned } from '@/server/earned';
 import { twinNow } from '@/server/one-page';
 import { BOOOK } from './defs.ts';
 import { clip, resolve, type Resolved } from './engine.ts';
@@ -19,8 +20,9 @@ export const pageFor = (root: string, parts: string[]): Resolved => {
 export const metaFor = async (root: string, parts: string[]): Promise<Metadata> => {
   const r = resolve(BOOOK, `/${root}/${parts.join('/')}`);
   if (!r) return { title: 'Page not found', robots: { index: false, follow: false } };
+  const path = `/${root}/${parts.join('/')}`, own = !r.index && r.page.canonical === path && await earned.has(path);   // a weak page people found stays in search
   const twin = await twinNow(r.page.canonical);   // a page with real businesses or listings has the same words: that one is in search
-  return meta({ title: r.page.title, path: r.page.canonical, description: r.page.description, noindex: !r.index || !!twin });
+  return meta({ title: r.page.title, path: r.page.canonical, description: r.page.description, noindex: !(r.index || own) || !!twin });
 };
 export const hubMeta = (root: string): Metadata => { const h = HUBS[root]!; return meta({ title: h.title, path: `/${root}`, description: clip(h.intro, 160) }); };
 /** A whole tree of pages Boook no longer has (/tickets, /manage): each address answers one permanent redirect. */
