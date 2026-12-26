@@ -1232,6 +1232,7 @@ export interface Functions {
   supply_import_done: { p_release: unknown; p_regions: unknown };
   supply_in_season: { p_details: unknown; p_first: unknown; p_last: unknown };
   supply_invite_cap: {  };
+  supply_invite_counts: {  };
   supply_invite_undo: { p_business: unknown };
   supply_invites_take: { p_limit?: unknown };
   supply_item_save: { p_session: unknown; p: unknown };

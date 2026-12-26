@@ -454,8 +454,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### Emails to businesses without an account keep to the anti-spam law (platform REQ-105, REQ-119)
 - Status: in progress
-- Proof: db/migrations/0202_invite_who.sql, emails/src/templates.ts (supply_invite), docs/changes/0202-invite-who.md
+- Proof: db/migrations/0202_invite_who.sql (live Dec 26, 00:21Z), db/migrations/0205_invites_again.sql, emails/src/templates.ts (supply_invite), docs/changes/0202-invite-who.md
 - Test: db/tests/58_supply.sql, emails/check.ts
 - Asked: Dec 25 2026, 23:41Z (the same check as Ajar pull request 154, asked by the project's coordinator)
 - Rule: we write first only to a shared mailbox the business itself published at its own website in the last 60 days, keep the proof of it, and never say that an account is ready. Invitations stay off until this is live and our mailing address is set.
-- Done when: live shows schema 0202 or newer, and the number of businesses that qualify is known.
+- Done when: live shows schema 0205 or newer, no invitation written under the old rules can leave, and the number of businesses that qualify is known.

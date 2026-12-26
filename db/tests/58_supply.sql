@@ -49,7 +49,9 @@ update app.setting set value = '200' where key = 'supply_invite_daily';
 select test.eq('it starts at 25 a day', app.supply_invite_cap(), 25);
 create function pg_temp.cap_after(p integer) returns integer language plpgsql as $$ declare v integer; begin update app.supply_business set invited_at = invited_at - make_interval(days => p) where invited_at is not null; v := app.supply_invite_cap(); update app.supply_business set invited_at = invited_at + make_interval(days => p) where invited_at is not null; return v; end $$;
 select test.eq('and doubles every 5 days up to the setting', array[pg_temp.cap_after(4), pg_temp.cap_after(5), pg_temp.cap_after(10), pg_temp.cap_after(15), pg_temp.cap_after(40)], array[25, 50, 100, 200, 200]);
+create temp table ic as select app.supply_invite_counts() x;
 insert into inv select x from jsonb_array_elements(app.supply_invites_take(10)) x;
+select test.ok('the counts say how many are ready, and why each other one is held', (select (x ->> 'ready')::integer = 1 and (x ->> 'allowed')::integer + (select sum(v::integer) from jsonb_each_text(x -> 'held') h(k, v)) = (x ->> 'listed')::integer and (x ->> 'address_set')::boolean from ic));
 select test.eq('only published addresses in the chosen provinces, never one that said no', (select string_agg(x ->> 'name', ',' order by x ->> 'name') from inv), 'Oak Inn,Pine Lake Motel');
 -- claim
 create function pg_temp.tok(p text) returns text language sql as $$ select x ->> 'token' from inv where x ->> 'name' = p $$;
