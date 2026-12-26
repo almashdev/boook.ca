@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Card, Field, H1, H2, Note, P, Screen, success, useTheme } from '../../ui';
+import { Done, FormVoice, Button, Card, Field, H1, H2, Note, P, Screen, success, useTheme } from '../../ui';
 import { space } from '../../theme';
 import { captureSent, captureTyped } from './leads';
 import { flows, useGo } from './flowsApi';
@@ -30,6 +30,8 @@ const INCLUDED = [
   'Cleaning and a checklist with photos after every check-out, and repairs reported to you with the receipt.',
   'An owner account with your stays, your share of each one, monthly statements, payouts, documents and updates.'
 ];
+
+const SPOKEN = [{ id: 'name', label: 'Full name', kind: 'text' }, { id: 'email', label: 'Email', kind: 'email' }, { id: 'phone', label: 'Phone', kind: 'text' }, ...OWNER_FIELDS.map(([id, label]) => ({ id, label, kind: 'text' })), { id: 'message', label: 'Tell us about the property', kind: 'long' }];
 
 // /list-your-property: how it works, what is included, the fee, the questions owners ask, and the application form.
 export function FlowsList() {
@@ -71,9 +73,10 @@ export function FlowsList() {
       {QA.map((q) => <View key={q.question} style={{ gap: space.xs }}><Text accessibilityRole="header" style={{ color: c.text, fontWeight: '600', fontSize: 16 }}>{q.question}</Text><P quiet>{q.answer}</P></View>)}
       <H2>Apply to list your property</H2>
       {state === 'sent' ? (
-        <Card><H2>Thank you, we have your application.</H2><P>A person on our owner team calls you to talk about your property. We emailed you a copy.</P></Card>
+        <Card><Done tap={false}>Thank you, we have your application.</Done><P>A person on our owner team calls you to talk about your property. We emailed you a copy.</P></Card>
       ) : (
         <Card>
+          <FormVoice fields={SPOKEN} values={f} onFill={(got) => setF((x) => ({ ...x, ...got }))} />
           <Field label="Full name" value={f.name} onChangeText={set('name')} onBlur={left} autoComplete="name" textContentType="name" autoCapitalize="words" />
           <Field label="Email" value={f.email} onChangeText={set('email')} onBlur={left} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" />
           <Field label="Phone (optional)" value={f.phone} onChangeText={set('phone')} onBlur={left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />

@@ -3,7 +3,7 @@ import { Alert, Switch, Text, View } from 'react-native';
 import { useFresh } from '../../nav/fresh';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { AdminApi } from '../../api-admin';
-import { Badge as KitBadge, Button, Card, Choose, Empty, Field, H1, H2, Note, P, Screen, Skeleton, Strong, success, useTheme, useWide, Pair, PullActionsList } from '../../ui';
+import { Done, Badge as KitBadge, Button, Card, Choose, Empty, Field, H1, H2, Note, P, Screen, Skeleton, Strong, success, useTheme, useWide, Pair, PullActionsList } from '../../ui';
 import { HIT, space } from '../../theme';
 import { nice } from '../../words';
 import { rowsOf } from './logic';
@@ -34,7 +34,7 @@ export function useAct(after?: () => void | Promise<unknown>) {
   }, [after]);
   return { msg, busy, run, say: setMsg };
 }
-export const Say = ({ m }: { m: { kind: 'ok' | 'bad'; text: string } | null }) => (m ? <Note kind={m.kind}>{m.text}</Note> : null);
+export const Say = ({ m }: { m: { kind: 'ok' | 'bad'; text: string } | null }) => (m ? m.kind === 'ok' ? <Done key={m.text} tap={false}>{m.text}</Done> : <Note kind={m.kind}>{m.text}</Note> : null);
 
 /** Money and other actions that cannot be taken back ask once, in words, before they go. */
 export const sure = (title: string, body: string, yes: string): Promise<boolean> => new Promise((res) => Alert.alert(title, body, [{ text: 'Cancel', style: 'cancel', onPress: () => res(false) }, { text: yes, onPress: () => res(true) }], { cancelable: true, onDismiss: () => res(false) }));

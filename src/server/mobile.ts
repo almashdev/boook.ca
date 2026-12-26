@@ -17,12 +17,13 @@ import { HANDLERS as ADMIN } from './mobile/admin';
 import { HANDLERS as ATTEST } from './mobile/attest';
 import { HANDLERS as LISTINGS } from './mobile/listings';
 import { HANDLERS as GLANCE } from './mobile/glance';
+import { HANDLERS as VOICE } from './mobile/voice';
 import { makeDispatch } from './mobile/dispatch';
 import { requireMobileAdmin } from './mobile/admin';
 import { json, fail, body, S, type Handler, type Me } from './mobile/kit';
 import { ownerTodo, type OwnerTodoIn } from '@/lib/owner-todo';
 const HANDLERS: Record<string, Handler> = {
-  ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST, ...LISTINGS, ...GLANCE,
+  ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST, ...LISTINGS, ...GLANCE, ...VOICE,
   'GET /meta': async () => json({ ok: true, data: { version: MOBILE_API_VERSION, min_build: MOBILE_MIN_BUILD, site: origin(), help: `${origin()}/faq`, privacy: `${origin()}/privacy`, terms: `${origin()}/terms`, delete_account: `${origin()}/account` } }),
   'POST /auth/start': async ({ req }) => {
     const email = foldEmail((await body(req)).email);
