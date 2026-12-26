@@ -4,7 +4,7 @@ import { acts, badge, card, dollars, f, form, inWords, kv, list, opts, statusTon
 import { torontoTomorrow } from '../../../lib/toronto-day.ts';
 import { askWords } from '../../../lib/stay-steps.ts';
 import { changeable } from '../../../lib/price-lines.ts';
-import { priceRole } from './actions.ts';
+import { mayDo, priceRole } from './actions.ts';
 import { readyState, type ReadyLine } from '@almash/kit/ready/model';
 
 // One builder per staff page. Each takes what the page's own door reads return and makes the screen document. Every
@@ -187,7 +187,7 @@ export const PAGE: Record<string, Page> = {
         r.source === 'owner' ? card("Owner's own stay", text('The owner blocked these nights for themselves at $0. It is not on their statement.')) : null,
         r.cancel_reason ? card('Cancelled', text(r.cancel_reason)) : null,
         NEXT[r.status] ? card('Answer', form([f('reply', 'Message to the guest (goes in the email; needed when you ask a question)', 'long')], { do: 'booking_status', label: NEXT[r.status]![0]![1], p: { id, status: NEXT[r.status]![0]![0] }, ...(NEXT[r.status]![0]![0] === 'confirmed' ? { tone: 'quiet' as const } : {}) }),
-          { t: 'acts', items: NEXT[r.status]!.slice(1).map(([s, l]) => ({ do: 'booking_status', label: l, p: { id, status: s }, tone: 'quiet' as const, fields: [f('reply', 'Message to the guest', 'long')] })) },
+          { t: 'acts', items: NEXT[r.status]!.slice(1).filter(([s]) => s !== 'cancelled' || !mayDo(c.role, 'stay_cancel')).map(([s, l]) => ({ do: 'booking_status', label: l, p: { id, status: s }, tone: 'quiet' as const, fields: [f('reply', 'Message to the guest', 'long')] })) },
           text('The guest gets a BOOOK email for confirm, question, decline and cancel. Confirm the dates here only when the stay is paid another way; otherwise send an offer above.', true)) : null,
         r.staff_reply ? card('Last message to the guest', text(r.staff_reply)) : null,
         (ops.id_required && ['accepted', 'confirmed', 'checked_in'].includes(r.status)) || ops.guest_id ? { ...card('Guest ID', !ops.guest_id ? text('The guest has not sent their ID yet. The check-in details open once it is approved.') : text(`${ops.guest_id.status === 'submitted' ? 'waiting for a check' : words(ops.guest_id.status)}. Sent ${when(ops.guest_id.submitted_at)}${ops.guest_id.reviewed_at ? `, checked by ${ops.guest_id.by ?? 'staff'} ${when(ops.guest_id.reviewed_at)}` : ''}${ops.guest_id.reason ? `: ${ops.guest_id.reason}` : ''}`),

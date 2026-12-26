@@ -5,6 +5,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
   { release: 'p2026-12-26-phone', date: '2026-12-26', summary: 'Easier to work with on a phone.',
     items: [
       'The page stays where you are when you tick a job or send a form.',
+      'A discount of more than 30% of the nights needs an Admin. More than the nights is refused for everyone.',
       'A stay with an open problem shows the problem first.',
       'Guest has checked in shows from the day before the check-in.',
       'Confirm the dates is a plain button now, because it skips the payment. Send the offer is the usual way.'

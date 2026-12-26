@@ -32,6 +32,22 @@ export default async function PropertyPage({ params, searchParams }: { params: P
   const editable = p.review === 'draft' || p.review === 'changes';
   const cal = await rpc<CalendarView>('owner_calendar', { p_session: guest.session, p: { listing_id: id, month: /^20\d\d-(0[1-9]|1[0-2])$/.test(sp.month ?? '') ? sp.month : '' } }).catch(() => null);
   const today = cal?.today ?? torontoToday();
+  // a draft has an empty calendar, so what is left to fill in comes first
+  const calendar = (
+    <Box title="Calendar" id="calendar">
+      {cal && <MonthCalendar c={cal} base={`/owner/properties/${p.id}`} />}
+      {p.status === 'live' && cal?.limits.on && (<div className="border-t border-gray-200 mt-5 pt-4">
+        <h3 className="font-semibold mb-1">Block nights for yourself</h3>
+        <p className="text-sm text-gray-700 mb-2">Your own nights cost nothing and are not on your statement. Pick nights that are free, up to {cal.limits.max_nights} at a time{cal.limits.max_per_year ? ` and ${cal.limits.max_per_year} in a year` : ''}. Our team sees them on the calendar.</p>
+        <form action={ownStay} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="month" value={cal.month} />
+          <label className="text-sm font-medium">First night<input name="check_in" type="date" min={today} required className={field} /></label>
+          <label className="text-sm font-medium">Day you leave<input name="check_out" type="date" min={today} required className={field} /></label>
+          <label className="text-sm font-medium">Guests<input name="guests" type="number" inputMode="numeric" min={1} max={50} defaultValue={1} className={field} /></label>
+          <label className="text-sm font-medium">Reason (optional)<input name="reason" maxLength={200} placeholder="Family visit" className={field} /></label>
+          <div className="sm:col-span-2 lg:col-span-4"><button className={btn}>Block these nights</button></div></form>
+      </div>)}
+    </Box>
+  );
   return (
     <OwnerPage title={p.title} lead={`${p.address}. ${STATUS[p.status === 'live' ? 'live' : p.review] ?? p.review}.`} current="/owner" unread={home.unread}>
       <Note sp={sp} />
@@ -45,19 +61,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
         </Box>)}
       {p.status === 'live' && <p className="mb-4"><Link className="underline" href={`/book/${p.slug}`}>See the page guests see</Link></p>}
 
-      <Box title="Calendar" id="calendar">
-        {cal && <MonthCalendar c={cal} base={`/owner/properties/${p.id}`} />}
-        {p.status === 'live' && cal?.limits.on && (<div className="border-t border-gray-200 mt-5 pt-4">
-          <h3 className="font-semibold mb-1">Block nights for yourself</h3>
-          <p className="text-sm text-gray-700 mb-2">Your own nights cost nothing and are not on your statement. Pick nights that are free, up to {cal.limits.max_nights} at a time{cal.limits.max_per_year ? ` and ${cal.limits.max_per_year} in a year` : ''}. Our team sees them on the calendar.</p>
-          <form action={ownStay} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="month" value={cal.month} />
-            <label className="text-sm font-medium">First night<input name="check_in" type="date" min={today} required className={field} /></label>
-            <label className="text-sm font-medium">Day you leave<input name="check_out" type="date" min={today} required className={field} /></label>
-            <label className="text-sm font-medium">Guests<input name="guests" type="number" inputMode="numeric" min={1} max={50} defaultValue={1} className={field} /></label>
-            <label className="text-sm font-medium">Reason (optional)<input name="reason" maxLength={200} placeholder="Family visit" className={field} /></label>
-            <div className="sm:col-span-2 lg:col-span-4"><button className={btn}>Block these nights</button></div></form>
-        </div>)}
-      </Box>
+      {p.status === 'live' && calendar}
 
       {p.status === 'live' && (
         <Box title="Guest QR code">
@@ -106,6 +110,8 @@ export default async function PropertyPage({ params, searchParams }: { params: P
           </li>))}</ul>}
         <Photos queue="account" group={`place:${p.id}`} sender="place" args={{ listing_id: p.id }} label="Add photos" max={60} already={p.photos.length} />
       </Box>
+
+      {p.status !== 'live' && calendar}
 
       <Box title="House guide">
         <p className="text-gray-700">Wifi, parking, heating, garbage day, appliances and shut-offs, in one place for your guests. Only a guest with a signed, paid stay sees it, from shortly before check-in.</p>

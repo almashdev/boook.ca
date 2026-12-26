@@ -146,7 +146,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm font-medium" htmlFor="reply">Message to the guest (goes in the email; needed when you ask a question)</label>
         <textarea id="reply" name="reply" rows={3} className={input} defaultValue="" />
-        <div className="flex flex-wrap gap-2">{NEXT[r.status]!.map(([v, label], i) => <button key={v} name="status" value={v} className={i === 0 && v !== 'confirmed' ? btn : btn2}>{label}</button>)}</div>
+        <div className="flex flex-wrap gap-2">{NEXT[r.status]!.filter(([v]) => v !== 'cancelled' || !mayDo(r.role, 'stay_cancel')).map(([v, label], i) => <button key={v} name="status" value={v} className={i === 0 && v !== 'confirmed' ? btn : btn2}>{label}</button>)}</div>
         <p className="text-xs text-gray-600">The guest gets a BOOOK email for confirm, question, decline and cancel. Confirm the dates here only when the stay is paid another way; otherwise send an offer above.</p>
       </form></Card>}
     {r.staff_reply && <Card title="Last message to the guest"><p className="text-sm whitespace-pre-line">{r.staff_reply}</p></Card>}

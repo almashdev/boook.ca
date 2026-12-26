@@ -31,7 +31,7 @@ export default async function AgreementPage({ params, searchParams }: { params: 
           <form action={agreementSign} className="grid gap-3">
             <input type="hidden" name="token" value={a.token} /><input type="hidden" name="sha256" value={a.sha256} />
             <label className="flex gap-2 items-start text-sm"><input type="checkbox" name="agree" required className="mt-1" /> I have read this agreement and I agree to it.</label>
-            <label className="text-sm font-medium">Your full name<input name="name" required minLength={2} maxLength={120} autoComplete="name" className={field} /></label>
+            <label className="text-sm font-medium">Your full name<input name="name" defaultValue={home.name ?? ''} required minLength={2} maxLength={120} autoComplete="name" className={field} /></label>
             <SignaturePad />
             <div><button className={btnGold}>Sign the agreement</button></div>
           </form>

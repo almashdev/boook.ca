@@ -12,13 +12,14 @@ const STATUS: Record<string, string> = { draft: 'Draft', live: 'Live on BOOOK', 
 // /owner/agreements/[token]: read the whole text, tick, type your full name, draw your signature, sign. The signature is accepted only for the exact text shown.
 export function FlowsAgreement({ token }: { token: string }) {
   const s = useLoad(() => flows.agreement(token), [token]);
-  const [agree, setAgree] = useState(false); const [name, setName] = useState(''); const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [agree, setAgree] = useState(false); const [name, setName] = useState<string | null>(null); const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   return (
     <Loaded s={s} lines={8}>{(a) => {
+      const typed = name ?? a.owner_name ?? '';
       async function sign() {
         setBusy(true); setError('');
-        const r = await flows.signAgreement(token, { name, agree, strokes, sha256: a.sha256 });
+        const r = await flows.signAgreement(token, { name: typed, agree, strokes, sha256: a.sha256 });
         setBusy(false);
         if (r.ok) { success(); s.load(); } else setError(r.error);
       }
@@ -38,7 +39,7 @@ export function FlowsAgreement({ token }: { token: string }) {
               <H2>Sign</H2>
               {error ? <Callout kind="bad" text={error} /> : null}
               <Tick on={agree} onChange={setAgree}>I have read this agreement and I agree to it.</Tick>
-              <Field label="Your full name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={120} />
+              <Field label="Your full name" value={typed} onChangeText={setName} autoComplete="name" textContentType="name" autoCapitalize="words" maxLength={120} />
               <SignaturePad value={strokes} onChange={setStrokes} />
               <Button busy={busy} title="Sign the agreement" onPress={sign} />
             </Card>) : null}

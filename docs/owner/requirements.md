@@ -476,3 +476,11 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Asked: Dec 26 2026 (by the project's coordinator)
 - Rule: someone who texts STOP on the shared line gets no marketing email of this business either; START ends it; email about a booking or payment still goes.
 - Done when: live shows schema 0218 or newer and `app.text_stops_known()` is true.
+
+### A typing mistake in a discount never reaches the guest (platform REQ-135)
+- Status: in progress (built; open: the release and the live check)
+- Proof: db/migrations/0223_discount_limit.sql, docs/changes/r75-discount-limit.md
+- Test: db/tests/99_discount_limit.sql
+- Asked: Dec 26 2026 (found by walking the offer by hand: 5000 typed for 50 sent an offer of $0.00)
+- Rule: a discount above the price of the nights is refused for everyone; above the share in Settings (30%) an Admin sends it. Prize and rewards codes are not counted.
+- Done when: live shows schema 0223 or newer.
