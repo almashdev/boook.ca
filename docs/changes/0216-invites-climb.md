@@ -1,0 +1,14 @@
+# 0216: invitations climb to 200 a day (REQ-105, REQ-119)
+
+The owner, Dec 26 2026: "10 a day isn't enough". Sending is off and this does not switch it on.
+
+- **25, 50, 100, 200.** The limit goes from 10 to 200. The first day on which invitations go out has 25, and each next one doubles, up to the limit. Days without any do not count. Ajar takes the same steps.
+- **The stop.** Complaints stop them when they pass 1 in 1,000 of all sent, the rate Amazon asks to stay under. Below 1,000 sent that is still the first one. More than 3 in 100 bounced stops them as before.
+- **On again.** After an Admin switches them on again, only newer bounces and complaints count (`supply_invites_stopped_at`). Before, the same complaint stopped them again within 5 minutes for 30 days.
+- **Between 9 and 5.** Before, a day's invitations were made at midnight and waited for the morning.
+- **Booking emails first.** `app.outbox_due` gives 50 emails a run, oldest first. Fifty invitations that waited for 9 a.m. would have held back every email about a stay. Marketing now comes last.
+- **The site's own limit** of emails a day goes from 200 to 500, so 200 invitations leave room for the rest.
+
+Not changed: unsubscribe, who may be written to (0202), the reports first, and 30 days between Ajar and Boook (`app.invite_turn`).
+
+Tests: `db/tests/58_supply.sql`, `db/tests/05_staff.sql`. Rollback: the older site works on this schema.

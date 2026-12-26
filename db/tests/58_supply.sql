@@ -38,11 +38,15 @@ select test.eq('what staff hid stays hidden', (select status from app.supply_bus
 update app.supply_business set status = 'listed' where source_id = 'a9';
 select test.eq('gone from the feed: hidden', app.supply_ajar_sync('[]') ->> 'hidden', '1');
 -- invitations
-select test.ok('on, from their own address, at most 10 a day', app.setting_bool('supply_invites_on') and app.setting_text('supply_mail_from') like '%@listings.boook.ca>' and app.setting_int('supply_invite_daily') = 10);
+select test.ok('on, from their own address, at most 200 a day, with room for other email', app.setting_bool('supply_invites_on') and app.setting_text('supply_mail_from') like '%@listings.boook.ca>' and app.setting_int('supply_invite_daily') = 200 and app.setting_int('ses_daily_cap') >= 500);
+select test.eq('they leave between 9 and 5', app.supply_invite_hours(), extract(hour from now() at time zone 'America/Toronto') between 9 and 16);
+create or replace function app.supply_invite_hours() returns boolean language sql stable as $$ select false $$;
 select test.eq('none without our mailing address', jsonb_array_length(app.supply_invites_take(10)), 0);
 update app.setting set value = '"100 Example Street, Toronto ON"' where key = 'supply_mail_address'; update app.setting set value = '1' where key = 'supply_invite_daily';
 select test.eq('none before Amazon''s reports reach us', jsonb_array_length(app.supply_invites_take(10)), 0);
 select app.mail_events_seen();
+select test.eq('none at night', jsonb_array_length(app.supply_invites_take(10)), 0);
+create or replace function app.supply_invite_hours() returns boolean language sql stable as $$ select true $$;
 -- every day of 120 for each brand: 30 days each, never closer than 30 days to the other's
 create temp table turn as select e, d, app.invite_turn(e, false, date '2026-12-26' + d) as ajar, app.invite_turn(e, true, date '2026-12-26' + d) as boook from unnest(array['info@pine.example.test', 'stay@oak.example.test', 'hello@lake.example.test']) e, generate_series(0, 359) d;
 select test.eq('each brand has 90 days of 360 for an address', (select array_agg(distinct array[a, b]) from (select count(*) filter (where ajar) a, count(*) filter (where boook) b from turn group by e) x), array[array[90, 90]]::bigint[]);
@@ -57,9 +61,12 @@ select test.eq('the first day is 1 when the setting says 1', app.supply_invite_c
 select test.eq('the daily cap holds', (select count(*) from inv), 1::bigint);
 select test.eq('no more today', jsonb_array_length(app.supply_invites_take(10)), 0);
 update app.setting set value = '200' where key = 'supply_invite_daily';
-select test.eq('it starts at 10 a day', app.supply_invite_cap(), 10);
+select test.eq('it starts at 25 a day', app.supply_invite_cap(), 25);
 create function pg_temp.cap_after(p integer) returns integer language plpgsql as $$ declare v integer; begin update app.supply_business set invited_at = invited_at - make_interval(days => p) where invited_at is not null; v := app.supply_invite_cap(); update app.supply_business set invited_at = invited_at + make_interval(days => p) where invited_at is not null; return v; end $$;
-select test.eq('and grows by 10 a week up to the setting', array[pg_temp.cap_after(6), pg_temp.cap_after(7), pg_temp.cap_after(14), pg_temp.cap_after(28), pg_temp.cap_after(400)], array[10, 20, 30, 50, 200]);
+select test.eq('a day off does not count: only days on which they went out', array[pg_temp.cap_after(1), pg_temp.cap_after(30)], array[50, 50]);
+create temp table was as select id, invited_at from app.supply_business;
+create function pg_temp.cap_days(p integer) returns integer language plpgsql as $$ declare v integer; begin update app.supply_business b set invited_at = now() - make_interval(days => x.n::integer) from (select id, row_number() over (order by id) n from app.supply_business) x where x.id = b.id and x.n <= p; v := app.supply_invite_cap(); update app.supply_business b set invited_at = w.invited_at from was w where w.id = b.id; return v; end $$;
+select test.eq('then 100 and 200, and never above the setting', array[pg_temp.cap_days(2), pg_temp.cap_days(3), pg_temp.cap_days(4)], array[100, 200, 200]);
 create temp table ic as select app.supply_invite_counts() x;
 insert into inv select x from jsonb_array_elements(app.supply_invites_take(10)) x;
 select test.ok('the counts say how many are ready, and why each other one is held', (select (x ->> 'ready')::integer = 1 and (x ->> 'allowed')::integer + (select sum(v::integer) from jsonb_each_text(x -> 'held') h(k, v)) = (x ->> 'listed')::integer and (x ->> 'address_set')::boolean and (x ->> 'reports_connected')::boolean and (x ->> 'turn_today')::integer = 1 from ic));
@@ -173,7 +180,20 @@ select test.eq('once', jsonb_array_length(app.supply_chase() -> 'none'), 0);
 -- invitations stop themselves
 insert into app.email_suppression (address, reason) values ('info@pine.example.test', 'complaint') on conflict (address) do update set reason = 'complaint';
 select app.supply_invites_take(1);
-select test.eq('one spam complaint stops the invitations', app.setting_bool('supply_invites_on'), false);
+select test.eq('one spam complaint stops the invitations while fewer than 1,000 went out', app.setting_bool('supply_invites_on'), false);
+update app.setting set value = 'true' where key = 'supply_invites_on';
+update app.email_suppression set created_at = now() - interval '1 minute' where address = 'info@pine.example.test'; update app.setting set value = to_jsonb(now()) where key = 'supply_invites_stopped_at';
+select app.supply_invites_take(1);
+select test.eq('switched on again: the old complaint does not stop them twice', app.setting_bool('supply_invites_on'), true);
+update app.setting set value = to_jsonb(now() - interval '1 hour') where key = 'supply_invites_stopped_at';
+insert into app.supply_mail_proof (business_id, address, page, read_at) select gen_random_uuid(), 'w' || n || '@many.example.test', 'https://many.example.test', now() from generate_series(1, 1000) n;
+select app.supply_invites_take(1);
+select test.eq('1 complaint of more than 1,000 is under the line', app.setting_bool('supply_invites_on'), true);
+insert into app.email_suppression (address, reason) values ('w1@many.example.test', 'unsubscribe'); update app.email_suppression set created_at = now() - interval '2 hours' where address = 'w1@many.example.test';
+select app.email_suppress('w1@many.example.test', 'complaint');
+select app.supply_invites_take(1);
+select test.eq('2 are over it, also from one who unsubscribed first', app.setting_bool('supply_invites_on'), false);
+select test.ok('the site keeps when it stopped', app.setting_text('supply_invites_stopped_at')::timestamptz > now() - interval '1 minute');
 select test.eq('the desk opens for Sales', (app.door(test.id('staff:Sela'), 'aal2', 'staff_read', 'supply') #>> '{counts,claimed}')::integer >= 1, true);
 select test.throws('not for Finance', format($$select app.door(%L, 'aal2', 'staff_read', 'supply')$$, test.id('staff:Finn')));
 select test.eq('not in the newest map: hidden', app.supply_import_done('r2', array['BC']) ->> 'hidden_now', '1');

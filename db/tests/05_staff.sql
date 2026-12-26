@@ -33,3 +33,7 @@ select app.outbox_queue('Gina@example.test', 'Hello', '<p>Hi</p>', 'Hi', 'transa
 select test.eq('outbox row is due', jsonb_array_length(app.outbox_due() -> 'rows'), 1);
 select app.outbox_result(jsonb_build_array(jsonb_build_object('id', (select id from app.notification_outbox limit 1), 'status', 'sent', 'provider', 'ses', 'messageId', 'm1')));
 select test.eq('sent rows leave the queue', jsonb_array_length(app.outbox_due() -> 'rows'), 0);
+insert into app.notification_outbox (to_address, subject, html, body_text, category, unsubscribe_url, send_after) values ('shop@example.test', 'News', '<p>Hi</p>', 'Hi', 'marketing', 'https://boook.example.test/unsubscribe', now() - interval '1 hour');
+select app.outbox_queue('gina@example.test', 'Your stay', '<p>Hi</p>', 'Hi', 'transactional');
+select test.eq('an email about a stay goes before older marketing', app.outbox_due(1) #>> '{rows,0,subject}', 'Your stay');
+delete from app.notification_outbox where subject in ('News', 'Your stay');

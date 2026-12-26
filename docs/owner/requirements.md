@@ -465,5 +465,6 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Proof: db/migrations/0209_invites_slow_start.sql, src/app/api/webhooks/ses/route.ts, docs/changes/0209-invites-slow-start.md
 - Test: db/tests/58_supply.sql, src/lib/security-audit.test.ts
 - Asked: Dec 26 2026, 02:00Z (by the project's coordinator, the same rules as Ajar)
-- Rule: 10 invitations a day to start, slower growth than doubling every five days, a stop at the first complaint, nothing before Amazon's bounce and complaint reports reach the site, and 30 days or more between an invitation from Ajar and one from Boook to the same business. Sending stays off until the owner says yes.
+- Changed Dec 26 (05:17Z, the owner): "10 a day isn't enough". The steps are 25, 50, 100 and 200 a day (0216).
+- Rule: 25 invitations on the first sending day, then 50, 100 and 200 a day, a stop when complaints pass 1 in 1,000 or bounces 3 in 100, nothing before Amazon's bounce and complaint reports reach the site, and 30 days or more between an invitation from Ajar and one from Boook to the same business. Sending stays off until the owner says yes.
 - Done when: live shows schema 0209 or newer, the counts say the reports are connected, Ajar keeps its own turn, and the owner's answer is known.
