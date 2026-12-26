@@ -182,9 +182,10 @@ end $$;
 
 -- the name guests see, and a title that repeats it
 create function app.supply_name(b app.supply_business) returns text language sql stable security definer set search_path = app, pg_temp as $$
-  select case when app.setting_bool('supply_show_names') then b.name else initcap(replace(b.style, '_', ' ')) || ' in ' || coalesce(b.town, b.region) end $$;
+  -- a name that itself is a way to reach them (a number, an address, a web address) is not shown either
+  select case when app.setting_bool('supply_show_names') and app.mask_contact(b.name) not like '%[hidden]%' then b.name else initcap(replace(b.style, '_', ' ')) || ' in ' || coalesce(b.town, b.region) end $$;
 create function app.supply_title(t text, b app.supply_business) returns text language sql stable security definer set search_path = app, pg_temp as $$
-  select app.mask_contact(case when app.setting_bool('supply_show_names') then t else replace(t, b.name, app.supply_name(b)) end) $$;
+  select app.mask_contact(replace(t, b.name, app.supply_name(b))) $$;
 -- the page each item shows
 create function app.biz_about(p_about text) returns table (business_id uuid, item_id uuid, item text) language sql stable security definer set search_path = app, pg_temp as $$
   (select b.id, i.id, app.supply_title(i.title, b) from app.supply_business b join app.supply_item i on i.business_id = b.id
@@ -215,6 +216,8 @@ select pg_temp.patch_fn('app.supply_page(text)'::regprocedure, $o$'details', i.d
 select pg_temp.patch_fn('app.supply_card(app.supply_item,app.supply_business)'::regprocedure, $o$'title', i.title, 'business', b.name$o$, $n$'title', app.supply_title(i.title, b), 'business', app.supply_name(b)$n$);
 -- the credit stays, the link to their website goes
 select pg_temp.patch_fn('app.supply_photo_from(app.supply_item)'::regprocedure, $o$jsonb_build_object('name', b.name, 'url', coalesce(b.site_photos_url, b.website))$o$, $n$jsonb_build_object('name', case when app.setting_bool('supply_show_names') then b.name else 'their own website' end, 'url', null)$n$);
+-- nor the link a partner's feed sent with its photos
+select pg_temp.patch_fn('app.supply_photo_from(app.supply_item)'::regprocedure, $o$then i.photo_from end$o$, $n$then i.photo_from || jsonb_build_object('url', null) end$n$);
 select pg_temp.patch_fn('app.supply_feed(text)'::regprocedure, $o$i.kind, i.title, b.name business$o$, $n$i.kind, app.supply_title(i.title, b) title, app.supply_name(b) business$n$);
 
 -- ---------------------------------------------------------------- the request: what they need, never who to the business
@@ -252,6 +255,10 @@ select pg_temp.patch_fn('app.supply_answer(text,uuid,boolean,text)'::regprocedur
 create function app.supply_interest_due() returns jsonb language sql security definer set search_path = app, pg_temp as $$
   select coalesce(jsonb_agg(x || jsonb_build_object('to', c.email, 'name', b.name)), '[]'::jsonb) from jsonb_array_elements(app.biz_lead_due()) x
     join app.supply_business b on b.id = (x ->> 'business_id')::uuid join app.customer c on c.id = b.customer_id and c.deleted_at is null and c.email is not null where b.status = 'listed' $$;
+
+-- the guest's answers and emails carry the title as the page shows it
+select pg_temp.patch_fn('app.supply_request_new(jsonb,text)'::regprocedure, $o$'number', r.number, 'item', i.title$o$, $n$'number', r.number, 'item', app.supply_title(i.title, b)$n$);
+select pg_temp.patch_fn('app.supply_answer(text,uuid,boolean,text)'::regprocedure, $o$'item', i.title, 'business'$o$, $n$'item', app.supply_title(i.title, b), 'business'$n$);
 
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('supply_name', 'supply_title', 'supply_needs', 'supply_interest_due', 'biz_customer_gone') loop

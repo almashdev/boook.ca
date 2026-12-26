@@ -7,6 +7,7 @@ import { later, sendClaimMail, startClaim } from './claim';
 import { env, origin } from './env';
 import { removeFiles } from './files';
 import { queueMail, unsubscribeUrl } from './mail';
+import { torontoToday } from '@/lib/toronto-day';
 import { cached } from './page-cache';
 
 // Local businesses and people's own listings (REQ-119, mig 0120): public reads, the emails of each moment and the jobs.
@@ -120,7 +121,7 @@ export async function chase(): Promise<void> {
 /** A business with an account hears, at most once a day, that someone started a request or looked for a while. Never who (kit supplier-leads). */
 export async function interest(): Promise<void> {
   const due = await rpc<Array<{ business_id: string; to: string; name: string; n: number; items: string[] }>>('supply_interest_due');
-  await each(due, (b) => queueMail(b.to, 'supply_interest', { name: b.name, n: b.n, items: b.items, url: '/account/listings#interest' }, b.business_id), (b) => rpc('biz_lead_undo', { p_business: b.business_id }));
+  await each(due, (b) => queueMail(b.to, 'supply_interest', { name: b.name, n: b.n, items: b.items, url: '/account/listings#interest' }, `${b.business_id}:${torontoToday()}`), (b) => rpc('biz_lead_undo', { p_business: b.business_id }));
 }
 export async function invites(): Promise<void> {
   // a missing key would stop the invitations without a word: three failures in a row raise the site health alert

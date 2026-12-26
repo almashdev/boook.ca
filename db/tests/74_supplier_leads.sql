@@ -31,3 +31,7 @@ select test.ok('the business hears of it without who', (select app.biz_leads(bus
 update app.biz_lead set at = now() - interval '1 hour' where business_id = (select business from g);
 select test.ok('the joined business is told once, without who', (select d @> '[{"to":"owner74@example.test","n":1}]' and d::text !~ 'omar74' from (select app.supply_interest_due() d) t));
 select test.eq('not twice', app.supply_interest_due(), '[]'::jsonb);
+
+-- a name or title that is itself a way to reach them never shows
+update app.supply_business set name = 'Gull Boats 807-555-0142' where source_id = 'gull';
+select test.ok('a number in the name is not shown', (select app.supply_page(slug) ->> 'name' = 'Boat Rental in Kenora' and app.supply_page(slug)::text !~ '555-0142' from g));
