@@ -1,4 +1,4 @@
--- Rows as production has them before 0198 (what a guest owes): signed and never paid with the days gone, paid twice with one
+-- Rows as production has them before 0200 (what a guest owes): signed and never paid with the days gone, paid twice with one
 -- payment given back, and more nights at another price, paid. Made by the functions of that day. The table up holds the first rows.
 insert into app.listing (slug, category, title, location_label, city_id, price_cents, price_unit, property_type, max_guests)
   select 'owed-' || n, 'property', 'Owed ' || n, 'Downtown', 'toronto', 10000, 'night', 'condo', 2 from generate_series(1, 4) n;

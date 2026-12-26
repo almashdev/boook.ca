@@ -50,7 +50,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `stay_cancelled_by_us` | guest | transactional | Staff cancel a stay for our own reasons | yes |
 | `stay_cancelled_paid` | guest | transactional | A stay with money on it is cancelled at the guest's request | yes |
 | `refund_issued` | guest | transactional | Finance sends a refund | yes |
-| `deposit_declined` | guest | transactional | The card refuses the damage deposit hold | yes |
+| `deposit_declined` | guest | transactional | The card refuses the damage deposit hold: once a stay, not once a try | yes |
 | `deposit_released` | guest | transactional | Finance releases the damage deposit hold | yes |
 | `account_sign_in` | guest | transactional | A guest asks for a sign-in link | yes |
 | `staff_note` | staff | staff | Calendar feed failing, payment failed, card dispute, guest asked to cancel | yes |
@@ -58,7 +58,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `late_check_out_notice` | guest | transactional | The check-out time and the grace minutes have passed and the stay is not checked out | yes |
 | `late_check_out_fee` | guest | transactional | The late check-out fee is added to the stay | yes |
 | `guest_id_needed` | guest | transactional | Check-in is near and the guest has not sent their photo ID | yes |
-| `guest_id_refused` | guest | transactional | Staff cannot accept the guest's photo ID | yes |
+| `guest_id_refused` | guest | transactional | Staff cannot accept the guest's photo ID, and once more a day later when no new one came | yes |
 | `stay_price_changed` | guest | transactional | Staff change the price or the dates of a signed stay, unless they save it without an email | yes |
 | `stay_moved` | guest | transactional | Staff move a stay to another place (an owner took theirs offline, or a problem at the place) | yes |
 | `owner_application_received` | customer | transactional | Someone applies on the list your property page | yes |

@@ -37,7 +37,7 @@ select test.eq('the To do is Guest support''s, due before check-in', (select rol
 create temp table nk as select app.deposit_result(jsonb_build_object('booking_id', aw, 'ok', false, 'amount_cents', 50000, 'provider', 'airwallex', 'error', 'the card used for the stay was not kept', 'why', 'no_card')) as j from S;
 select test.eq('no card kept: no refusal email to the guest', (select j ->> 'mail' from nk), null::text);
 select test.ok('and a To do says why', exists (select from app.todo, S where ref = 'holdfail:' || S.aw and detail like 'The card was not kept%' and done_at is null));
-select test.ok('a failed hold waits six hours', (select pg_temp.due(aw) is null from S));
+select test.ok('a failed hold waits three hours', (select pg_temp.due(aw) is null from S));
 update app.payment set created_at = now() - interval '7 hours' where kind = 'deposit_hold' and booking_id = (select aw from S);
 select test.eq('then it is tried again, as a new try', (select (pg_temp.due(aw) ->> 'try')::integer from S), 1);
 select test.eq('a refused card emails the guest', (select app.deposit_result(jsonb_build_object('booking_id', aw, 'ok', false, 'amount_cents', 50000, 'provider', 'airwallex', 'error', 'declined', 'why', 'declined')) ->> 'mail' from S), 'deposit_declined');

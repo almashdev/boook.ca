@@ -48,6 +48,8 @@ await serve({ target: w.hold.base, port: PORT, own(req, res, u) {
     (async () => { for (let i = 0; i < 100 && (busy || Date.now() - last < 700); i++) await sleep(200); w.sql('delete from app.rate_limit_hits'); const now = busy ? [...bad, 'still loading after 20 s'] : bad; bad = []; say({ signedIn, bad: now }); })();
     return true;
   }
+  // the street tiles are only on the live server: no file here, so the map draws its own outlines
+  if (u.pathname === '/live-map/tiles/status.json') return say({});
   // an error in the app itself (kit native-app/problem) is kept here
   if (u.pathname === '/api/track') { let raw = ''; req.on('data', (d) => { raw += d; }).on('end', () => { let m = 'unknown'; try { m = JSON.parse(raw).message; } catch { /* said as unknown */ } bad.push(`error in the app: ${String(m).slice(0, 200)}`); say({}); }); return true; }
   busy++;

@@ -31,7 +31,7 @@ type Checkin = { settings: { enabled: boolean; interval_days: number }; visits: 
 // One stay for its guest: the steps and the one next thing first, then what is needed now, then the rest closed until
 // asked for. The address and the way in appear here only for a signed, paid stay inside the check-in window; they are
 // never kept on the device.
-export default async function StayPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ error?: string; ok?: string; asked?: string; extend?: string; reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string; paid?: string }> }) {
+export default async function StayPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ error?: string; ok?: string; asked?: string; extend?: string; reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string; paid?: string; held?: string }> }) {
   const { number } = await params; const sp = await searchParams;
   if (!/^BK-\d{4,9}$/.test(number)) notFound();
   const g = await requireGuest(`/account/stays/${number}`);

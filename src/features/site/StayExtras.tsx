@@ -1,6 +1,6 @@
 import { dollars } from '@/lib/money';
 import { dayClock } from '@/lib/clock';
-import { chatSend, claimAnswer, reviewSubmit, selfCheck } from '@/server/actions/guest';
+import { chatSend, claimAnswer, depositHold, reviewSubmit, selfCheck } from '@/server/actions/guest';
 import { ArrivalPhotos, GuestCharges, TipBox, type Tip } from '@/features/charges/GuestCharges';
 import type { Charge } from '@/features/charges/types';
 import { IdForm, IssueForm } from '@/features/uploads/parts';
@@ -8,7 +8,7 @@ import { Fold } from './Fold';
 
 // The parts of a guest's stay page for the stay itself and after it: the photo ID, arriving and leaving, problems,
 // messages with our team, charges and claims after the stay, and the review. The database decides what is open.
-export interface StayOps { id_required: boolean; id_status: string | null; id_reason: string | null; charges: Charge[]; checkin_photos: number; can_add_checkin: boolean; tip: Tip | null }
+export interface StayOps { id_required: boolean; id_status: string | null; id_reason: string | null; id_back_only?: boolean; hold?: { state: 'done' | 'soon' | 'later' | 'needed'; amount_cents: number; refused: boolean; same_card: boolean } | null; charges: Charge[]; checkin_photos: number; can_add_checkin: boolean; tip: Tip | null }
 export interface StayMore {
   self_check: boolean; can_arrive: boolean; can_leave: boolean; can_report: boolean; can_review: boolean; google_review_url: string | null;
   issues: Array<{ id: string; label: string; urgent: boolean; status: string; body: string; reply: string | null; at: string }>;
@@ -16,7 +16,7 @@ export interface StayMore {
   review: { rating: number; body: string | null; reply: string | null; status: string } | null;
   chat: { id: string; status: string; messages: Array<{ author: string; body: string; at: string; by: string | null }> } | null;
 }
-type Sp = { reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string };
+type Sp = { held?: string; reported?: string; reviewed?: string; google?: string; sent?: string; answered?: string; photos?: string; tipped?: string };
 const box = 'bg-white border border-gray-200 p-5 mb-6';
 const field = 'block w-full border border-gray-300 p-2 mt-1 text-base';
 const btn = 'btn btn--ghost rounded-none! px-4 py-2 border border-[#0A0A0A] text-sm font-medium';
@@ -36,17 +36,33 @@ function Leave({ number, lastDay }: { number: string; lastDay: boolean }) {
           <div><button className={lastDay ? gold : btn}>I have left</button></div></form></>);
 }
 
+/** The damage deposit when it needs the guest: the same card once more, or another card on the secure card page. */
+function DepositHold({ number, hold, held }: { number: string; hold: NonNullable<StayOps['hold']> | null; held: boolean }) {
+  if (!hold || (hold.state !== 'needed' && !held)) return null;
+  const amount = dollars(hold.amount_cents, true);
+  return (<section id="deposit" className={`${box} scroll-mt-28`} aria-labelledby="deposit-h" data-testid="stay-deposit"><h2 id="deposit-h" className="text-xl font-bold mb-1">Your damage deposit</h2>
+    {hold.state !== 'needed' ? <p role="status" className="text-sm">Thank you. The {amount} hold is on your card. Nothing is charged, and it goes back after your stay.</p> : (<>
+      {hold.refused && <p role="alert" className="mb-3 border-l-4 border-red-600 bg-white p-3 text-sm">Your card refused the {amount} hold. This is often the card&apos;s limit. Nothing was charged.</p>}
+      <p className="text-sm text-gray-700 mb-3">We hold {amount} on a card for your stay. It is a hold, not a charge: it goes back after check-out once our crew has checked the place.</p>
+      <div className="flex flex-wrap gap-3">
+        <form action={depositHold}><input type="hidden" name="number" value={number} /><input type="hidden" name="how" value="other" /><button className={gold}>{hold.same_card ? 'Use another card' : 'Add a card'}</button></form>
+        {hold.same_card && <form action={depositHold}><input type="hidden" name="number" value={number} /><input type="hidden" name="how" value="same" /><button className={`${btn} min-h-12`}>Try the same card again</button></form>}
+      </div></>)}
+  </section>);
+}
+
 export function StayExtras({ number, ops, more, sp, lastDay }: { number: string; ops: StayOps | null; more: StayMore | null; sp: Sp; lastDay: boolean }) {
   if (!more) return null;
   const idOpen = ops && ops.id_required && ops.id_status !== 'approved';
   return (<>
     {idOpen && <section id="guest-id" className={`${box} scroll-mt-28`} aria-labelledby="id-h"><h2 id="id-h" className="text-xl font-bold mb-1">Your photo ID</h2>
       {ops!.id_status === 'submitted' ? <p className="text-sm">We have your ID and check it shortly. The address and how to get in open here once it is approved.</p> : (<>
-        <p className="text-sm text-gray-700 mb-3">Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</p>
-        {ops!.id_status === 'rejected' && ops!.id_reason && <p role="alert" className="mb-3 border-l-4 border-red-600 bg-white p-3 text-sm">We could not accept the last one: {ops!.id_reason}</p>}
-        <IdForm number={number} look={{ field, button: btn }} /></>)}
+        {!ops!.id_back_only && <p className="text-sm text-gray-700 mb-3">Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</p>}
+        {ops!.id_status === 'rejected' && ops!.id_reason && <p role="alert" className="mb-3 border-l-4 border-red-600 bg-white p-3 text-sm">{ops!.id_back_only ? '' : 'We could not accept the last one: '}{ops!.id_reason}</p>}
+        <IdForm number={number} backOnly={!!ops!.id_back_only} look={{ field, button: btn }} /></>)}
     </section>}
 
+    <DepositHold number={number} hold={ops?.hold ?? null} held={!!sp.held} />
     {more.self_check && more.can_leave && lastDay && <section id="leave" className={`${box} scroll-mt-28`} aria-labelledby="leave-h"><h2 id="leave-h" className="text-xl font-bold mb-1">Leaving</h2><Leave number={number} lastDay /></section>}
     {ops && <ArrivalPhotos number={number} count={ops.checkin_photos} open={ops.can_add_checkin} sp={sp} />}
     {ops && <GuestCharges number={number} charges={ops.charges} sp={sp} />}

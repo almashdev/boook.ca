@@ -4,6 +4,7 @@ import { acts, badge, card, dollars, f, form, inWords, kv, list, opts, statusTon
 import { askWords } from '../../../lib/stay-steps.ts';
 import { changeable } from '../../../lib/price-lines.ts';
 import { priceRole } from './actions.ts';
+import { readyState, type ReadyLine } from '@almash/kit/ready/model';
 
 // One builder per staff page. Each takes what the page's own door reads return and makes the screen document. Every
 // heading, line of help text, empty message, column, badge and button is the site's own wording (read from
@@ -53,7 +54,7 @@ const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', r
 const NEXT: Record<string, Array<[string, string]>> = { requested: [['confirmed', 'Confirm the dates'], ['needs_info', 'Ask the guest a question'], ['declined', 'Decline'], ['cancelled', 'Cancel']],
   needs_info: [['confirmed', 'Confirm the dates'], ['requested', 'Back to new'], ['declined', 'Decline'], ['cancelled', 'Cancel']], offered: [['needs_info', 'Ask the guest a question'], ['declined', 'Decline']], checked_out: [['completed', 'Close the stay']] };
 
-const stayRows = (rows: J[], empty: string, owed = false): Block => list(empty, rows.map((r) => ({ key: r.id, title: `${r.number}, ${r.listing}`, sub: `${r.customer ?? ''} ${r.check_in} to ${r.check_out}`.trim(), meta: owed ? `Owed ${money(r.balance_cents)}` : `${r.guests} guests`, go: `/staff/requests/${r.id}` })));
+const stayRows = (rows: J[], empty: string, owed = false): Block => list(empty, rows.map((r) => ({ key: r.id, title: `${r.number}, ${r.listing}`, sub: `${r.customer ?? ''} ${r.check_in} to ${r.check_out}${r.missing ? `. Still open: ${r.missing}` : ''}`.trim(), ...(r.missing === undefined ? {} : { badges: [r.missing ? badge('Not yet', 'warn') : badge('Good to go', 'dark')] }), meta: owed ? `Owed ${money(r.balance_cents)}` : `${r.guests} guests`, go: `/staff/requests/${r.id}` })));
 
 const ASK: Record<string, string> = { asked: 'Waiting for you', approved: 'Waiting for the guest', accepted: 'On the stay', declined: 'Declined', withdrawn: 'Taken back by the guest', undone: 'Taken back, not paid' };
 /** Change one line, add one or change the dates (site: PriceChange); each says if the guest is emailed. */
@@ -166,11 +167,14 @@ export const PAGE: Record<string, Page> = {
           kv([['Agreement', r.signature ? `Signed by ${r.signature.signer_name}, ${when(r.signature.signed_at)}${r.signature.method === 'paper' ? ', on paper' : ''} (version ${r.signature.version})` : 'Not signed'], ['Total', money(r.total_cents ?? r.estimate_cents)],
             ['Received', `${money(r.paid_cents)} ${r.balance_cents > 0 ? `Owed ${money(r.balance_cents)}` : r.paid_at ? 'Paid' : ''}`], ['To give back', r.price_credit_cents > 0 ? `${money(r.price_credit_cents)}, the price went down` : ''], ['Check-in details', r.checkin_open ? 'Open to the guest now' : 'Closed to the guest (opens before check-in for a signed, paid stay)']]),
           list('', r.payments.map((p: J) => ({ key: p.id, title: `${p.kind === 'refund' ? '-' : ''}${money(p.amount_cents)} ${KIND[p.kind] ?? p.kind}, ${words(p.method)}`, sub: `${when(p.at)}${p.by ? `, ${p.by}` : ''}${p.note ? `: ${p.note}` : ''}`, badges: [badge(words(p.status), p.status === 'failed' || p.status === 'expired' ? 'warn' : p.status === 'held' ? 'gold' : 'plain')],
-            acts: p.kind === 'deposit_hold' && p.status === 'held' && fi ? [A('deposit_release', 'Release the hold', { payment_id: p.id }, { money: true, tone: 'quiet', confirm: `Release the ${money(p.amount_cents)} hold on ${r.number}?` })] : undefined }))),
+            acts: p.kind === 'deposit_hold' && p.status === 'held' && fi && !ops.hold_waits?.length ? [A('deposit_release', 'Release the hold', { payment_id: p.id }, { money: true, tone: 'quiet', confirm: `Release the ${money(p.amount_cents)} hold on ${r.number}?` })] : undefined }))),
           fi ? form([f('amount', 'Amount', 'number', { required: true, min: 0.01 }), f('method', 'How', 'select', { options: opts(['etransfer', 'E-transfer'], ['cash', 'Cash'], ['card', 'Card terminal'], ['other', 'Other']), value: 'etransfer' }), f('note', 'Note', 'text', { max: 500 })], A('payment_manual', 'Record payment', { id }, { money: true, tone: 'quiet' }), 'Record money received another way') : text('Recording money, refunds and releasing a hold are Finance actions.', true),
           fi ? form([f('amount', `Amount (up to ${money(r.paid_cents)}${r.status === 'cancelled' ? `; the guest gets back ${money(r.cancel.refund_cents)}` : ''})`, 'number', { required: true, min: 0.01, value: r.price_credit_cents > 0 ? (r.price_credit_cents / 100).toFixed(2) : undefined }), f('note', 'Reason for the guest', 'text', { max: 500, value: r.price_credit_cents > 0 ? 'The price of your stay went down.' : undefined })], A('refund', 'Send refund', { id }, { money: true, tone: 'quiet', confirm: 'Send this refund to the guest?' }), 'Refund') : null,
           fi ? text('Above the Finance limit a refund waits on Approvals for an Admin other than you.', true) : null) : null,
-        r.status === 'confirmed' || r.status === 'checked_in' ? card(r.status === 'confirmed' ? 'Arrival' : 'Departure', acts(A(r.status === 'confirmed' ? 'check_in' : 'check_out', r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out', { id }))) : null,
+        holdWaits(ops.hold_waits, r.payments.find((p: J) => p.kind === 'deposit_hold' && p.status === 'held'), id, r.role, ['checked_out', 'completed'].includes(r.status)),
+        ...goodToGo(ops.ready),
+        r.status === 'confirmed' || r.status === 'checked_in' ? card(r.status === 'confirmed' ? 'Arrival' : 'Departure', acts(A(r.status === 'confirmed' ? 'check_in' : 'check_out', r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out', { id },
+          r.status === 'confirmed' && (ops.ready as J[] | null)?.some((l) => !l.done && !l.optional) ? { fields: [f('reason', 'Not everything is ready. Why does the guest go in anyway?', 'text', { required: true, min: 5, max: 300 })] } : {}))) : null,
         ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) ? card('Cancel', r.paid_cents > 0 ? text(`${untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds ${r.cancel.refund_pct}%${r.cancel.credit_cents > 0 ? `, and ${money(r.cancel.credit_cents)} goes back because the price went down` : ''}: ${money(r.cancel.refund_cents)} of ${money(r.cancel.paid_cents)}. Finance sends the refund after you cancel.`) : null,
           form([f('reason', 'Reason (the guest reads it)', 'text', { required: true, max: 500 }), f('by_us', 'We are cancelling (refund everything)', 'switch')], A('stay_cancel', 'Cancel the stay', { id }, { tone: 'quiet', confirm: 'Cancel this stay?' }))) : null,
         movable ? card('Move to another place', text('Same dates and price; the guest and both owners are told. Use it when a place goes offline or has a problem.'),
@@ -184,7 +188,7 @@ export const PAGE: Record<string, Page> = {
         (ops.id_required && ['accepted', 'confirmed', 'checked_in'].includes(r.status)) || ops.guest_id ? { ...card('Guest ID', !ops.guest_id ? text('The guest has not sent their ID yet. The check-in details open once it is approved.') : text(`${ops.guest_id.status === 'submitted' ? 'waiting for a check' : words(ops.guest_id.status)}. Sent ${when(ops.guest_id.submitted_at)}${ops.guest_id.reviewed_at ? `, checked by ${ops.guest_id.by ?? 'staff'} ${when(ops.guest_id.reviewed_at)}` : ''}${ops.guest_id.reason ? `: ${ops.guest_id.reason}` : ''}`),
           ops.guest_id && ops.guest_id.files.length ? { t: 'files', ids: ops.guest_id.files, alt: 'Guest ID', base: 'files' } : ops.guest_id ? text('The photos were deleted after the stay.', true) : null,
           ops.guest_id?.status === 'submitted' && ['guest_support', 'operations', 'admin'].includes(r.role) ? acts(A('id_review', 'The ID matches: approve', { id, approve: true })) : null,
-          ops.guest_id?.status === 'submitted' && ['guest_support', 'operations', 'admin'].includes(r.role) ? form([f('reason', 'What is wrong (the guest reads it)', 'text', { required: true, min: 5, max: 300 })], A('id_review', 'Ask for it again', { id, approve: false }, { tone: 'quiet' })) : null), warn: ops.guest_id?.status === 'submitted' } as Block : null,
+          ops.guest_id?.status === 'submitted' && ['guest_support', 'operations', 'admin'].includes(r.role) ? form([f('code', 'What is wrong', 'select', { required: true, options: opts(...((ops.id_fixes ?? []) as J[]).map((x): [string, string] => [x.code, x.label]), ['other', 'Something else']) }), f('reason', 'In your own words (the guest reads it; needed for something else)', 'text', { max: 150 })], A('id_review', 'Ask for it again', { id, approve: false }, { tone: 'quiet' })) : null), warn: ops.guest_id?.status === 'submitted' } as Block : null,
         ops.turnover ? card('Turnover', text(`${ops.turnover.damage_found ? 'done, damage found' : words(ops.turnover.status)}. Ready by ${when(ops.turnover.due_at)}, ${ops.turnover.assignee ?? 'nobody assigned'}, ${ops.turnover.photos.length} photo${ops.turnover.photos.length === 1 ? '' : 's'}.`),
           ops.turnover.notes ? text(ops.turnover.notes) : null, link('Open the turnover', `/staff/turnovers/${ops.turnover.id}`),
           ops.turnover.photos.some((p: J) => p.kind === 'damage_photo') ? { t: 'files', ids: ops.turnover.photos.filter((p: J) => p.kind === 'damage_photo').map((p: J) => p.id), alt: 'Damage photo', base: 'files' } : null,
@@ -206,6 +210,22 @@ export const PAGE: Record<string, Page> = {
     }
   }
 } as Record<string, Page>;
+
+/** What the deposit hold waits for, as on the site: each line, the words to read, and Not damage to charge with the reason. */
+function holdWaits(rows: J[] | null | undefined, hold: J | undefined, id: string, role: string, warn: boolean): Block | null {
+  if (!rows?.length || !hold) return null;
+  const may = ['finance', 'operations', 'admin'].includes(role);
+  return { ...card(`The ${money(hold.amount_cents)} deposit hold waits`, text('This hold does not go back while one of these is open.'),
+    list('', rows.map((b, i) => ({ key: b.source ?? String(i), title: b.label, sub: [b.text, b.at && b.kind !== 'turnover' ? when(b.at) : ''].filter(Boolean).join('. '),
+      acts: b.source && may ? [A('deposit_clear', 'Not damage to charge', { id, source: b.source }, { tone: 'quiet', fields: [f('reason', 'Why it is not damage to charge', 'text', { required: true, min: 5, max: 500 })] })] : undefined }))),
+    role === 'admin' ? acts(A('deposit_release', 'Release the hold anyway', { payment_id: hold.id }, { money: true, tone: 'quiet', fields: [f('reason', 'Why it goes back (kept in the activity)', 'text', { required: true, min: 10, max: 300 })] })) : null), warn } as Block;
+}
+/** Good to go, or Not yet with what is missing (kit ready), before a check-in. */
+function goodToGo(lines: J[] | null | undefined): Block[] {
+  if (!lines?.length) return [];
+  const s = readyState(lines as ReadyLine[], 'check-in'), row = (l: ReadyLine) => ({ key: l.key, title: l.label, sub: [l.hint, l.who ? `Waiting for ${l.who}.` : ''].filter(Boolean).join(' '), ...(l.href?.startsWith('/') ? { go: l.href } : {}) });
+  return [{ ...card(s.title, text(s.line), s.missing.length ? list('', s.missing.map(row)) : null, s.extra.length ? list('', s.extra.map(row)) : null, s.done.length ? text(`Done: ${s.done.map((l) => l.label).join(', ')}.`, true) : null), warn: !s.good } as Block];
+}
 
 function charges(c: Ctx, ch: J, r: J, id: string): Block | null {
   const open = ['checked_in', 'checked_out', 'completed'].includes(r.status);

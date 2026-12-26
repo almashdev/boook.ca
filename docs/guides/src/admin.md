@@ -75,7 +75,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 > blurb: Tell people the terms changed; the money defaults of the stay set.
 
 1. **Terms updates**: choose who it is for, the page with the full text, a title and what changed in plain words, then **Publish**. Each person sees it once and confirms with one click; the count shows here.
-2. Charge amounts, the owner split of each kind, the answer days and the hold days are in **Settings** under **Prices, deposits and fees**. Tips and the birthday credit are under **Rewards, games and tips**. The checklist lines that propose a charge and the photo look are under **Turnovers and repairs**.
+2. Charge amounts, the owner split of each kind, the answer days, the hold days, how often a refused hold is tried and the words that keep a deposit are in **Settings** under **Prices, deposits and fees**. What a guest is asked to fix on an ID is under **Stays and guests**. Tips and the birthday credit are under **Rewards, games and tips**. The checklist lines that propose a charge and the photo look are under **Turnovers and repairs**.
 3. Photos: every new listing photo is brought to the standard (4:3, levelled, no location data). On a property, **Use the original** keeps the photo as it was taken.
 
 ## Self-healing {#self-healing}

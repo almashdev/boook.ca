@@ -30,13 +30,17 @@ sort: 1
 
 1. **Today** lists what needs an answer now, newest first. Press **Done** when one is handled, or **Snooze a day**.
 2. **My day** is your own list, by role: stays, tasks and people that wait for you today. The same list comes once by email each morning; press **Stop the email** or **Send me the email** at the bottom of the page. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
-3. **Now** shows arrivals and departures for today and tomorrow, guests in the house, money owed and holds to release.
+3. **Now** shows arrivals and departures for today and tomorrow, guests in the house, money owed and holds to release. Each arrival says **Good to go** or **Not yet** with what is missing.
 4. **Unanswered** lists everyone waiting on us, longest wait first: stay requests with no answer and new leads nobody has contacted. Work it from the top.
 
-Two To dos need a call before check-in:
+These To dos need a call before check-in:
 
-- "No deposit is held on" a stay: the stay was not paid by card on the site, or the card refused the hold. Ask the guest for a card, or ask Finance to waive the hold.
+- "No deposit is held on" a stay: the stay was not paid by card on the site, or the card refused the hold. A refused hold is tried again by itself. The guest gets one email with a button to use another card on their stay page. Call them when check-in is near.
 - "Balance of" an amount "open on" a stay: the guest got the reminder emails and still has money to pay. Call them.
+- A stay that "starts" soon "and is not ready": check-in is less than 24 hours away and something is missing. From 3 hours before check-in the alert repeats every 30 minutes until it is done, or until somebody presses **Done** on the To do.
+- "The guest of" a stay "waits at" the place: they wrote that they are there, or called twice, and nobody answered. Call them now. The alert repeats every 10 minutes until somebody answers.
+
+When a check-in, a check-out or a turnover was never recorded, Operations get a To do the next day. It closes by itself when it is recorded.
 
 Each night the site also checks the data of every stay. A problem opens a To do and closes by itself once it is fixed.
 
@@ -62,6 +66,13 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 4. Cheaper after the guest paid: the difference waits as one To do for Finance, with the amount filled in under **Refund** on the stay. It follows later changes. Nothing goes back by itself. A refund that waits for an Admin never grows: a later price cut needs its own refund, and an Admin who lowered the price cannot approve it.
 5. More nights are priced on their own, so nights already on the stay are never billed again. Nights taken off give back what each of them cost, once. If a To do asks you to check what the nights cost, the price is from before Boook kept it for each night: check the amount first. Put back, they cost the same again.
 6. After the guest signs, Guest support and Admins make the change, and the check-in day stays. For another check-in day, cancel the stay and make a new request.
+
+## Check a stay in {#good-to-go}
+> blurb: Good to go, or Not yet with what is missing.
+
+1. Open the stay. The box above **Arrival** says **Good to go** or **Not yet**: the agreement, the payment, the photo ID, the deposit, the place and the way in.
+2. Each missing line says who it waits for, with a link when you can do it yourself.
+3. Press **Guest has checked in**. When something is still missing, write first why the guest goes in anyway. It is kept in the activity.
 
 ## When a guest asks to change the stay {#stay-asks}
 > blurb: More nights, an earlier check-in or a later check-out.
@@ -130,7 +141,9 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 
 1. Open **Guest ID**. Each ID waits with its stay, guest and place. The site asks the guest once for a new photo when one is too dark, blurred or small; the next one comes to you as it is.
 2. Check the ID against the name on the stay.
-3. Press **The ID matches: approve**, or write what is wrong and press **Ask for it again**. The guest reads your reason and sends it again.
+3. Press **The ID matches: approve**.
+4. If it is not right, pick **What is wrong** and press **Ask for it again**. The guest gets the exact fix by email and on their stay page. When only the back is missing, they send only the back.
+5. The new photo opens the same To do again. A guest who sends nothing gets one reminder after a day.
 
 ## Money (Finance) {#money}
 > blurb: Payments, refunds and deposit holds.
@@ -138,13 +151,23 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 1. **Payments**, in the **Money** group, lists payments, refunds and deposit holds, newest first. A hold is not money received.
 2. On a stay, **Record payment** records money received another way (e-transfer, cash, card terminal).
 3. **Send refund** refunds the guest, with a reason they read.
-4. **Release the hold** releases the damage deposit hold after the stay.
+4. **Release the hold** on the stay releases the damage deposit hold. See the next section for a hold that waits.
 5. A refund and a deposit hold go through the card company that took the payment. A refused refund becomes a To do for Finance.
-6. **Deposits**, in the **Stays** group, lists every hold still on a card (Admins, Finance, Operations and Guest support). "Ready to release" means the guest has left, the turnover is done and no charge is open. Open the stay to release it (Finance).
+6. **Deposits**, in the **Stays** group, lists every hold still on a card (Admins, Finance, Operations and Guest support). **Waits for** says what keeps each hold. "Ready to release" means the guest has left, the turnover is done and nothing keeps it. Open the stay to release it (Finance).
 7. A guest still in after check-out time gets a notice after 30 minutes. After 2 hours a late check-out fee is proposed and Finance gets a To do. An agreed later time moves both. An Admin can change the times and the fee in settings.
 8. Under **Charges after the stay**, **Propose a charge**: pick the kind (smoking, damage, extra cleaning, keys not returned, overstay, unauthorised guests, party), the hours or extra guest nights when it is charged by them, and the reason the guest reads. Add what cannot be gathered by itself with **Add evidence** or **Add the note**. Finance then presses **Take the charge** or **Drop it**.
 
 > Watch out: Recording money, refunds and releasing a hold are Finance and Admin actions. The database refuses them for everyone else.
+
+## A deposit hold that waits {#hold-waits}
+> blurb: Damage words, a claim, damage found or money owed.
+
+1. A hold does not go back, by itself or by hand, while one of these is open: a charge or claim, damage found at the turnover, a message or note about damage since check-in, or money owed on the stay.
+2. Open the stay. The box about the deposit hold shows each one with the words that were written.
+3. Read it. If it is not damage to charge, write why and press **Not damage to charge** (Finance, Operations and Admins). If it is damage, propose a charge.
+4. When nothing is left, the hold goes back by itself a day after the turnover is done, or Finance presses **Release the hold**.
+5. An Admin can press **Release the hold anyway** with a written reason.
+6. When the deposit of a stay is changed, the new hold is placed first and then the old one goes back.
 
 ## Leads and the shared line {#leads}
 > blurb: Forms, forms not sent, phone numbers from the photos, prize claims and missed calls.

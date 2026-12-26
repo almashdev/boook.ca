@@ -1,4 +1,4 @@
-# 0198: what the guest owes (REQ-112)
+# 0200: what the guest owes (REQ-112)
 
 - `app.account_owed`: every open amount of a guest in one list: the first payment of a signed stay, what a change or added nights left, and each damage claim sent. Only their own.
 - `app.account_claim_pay`: a damage claim is paid by card. The amount is the database's, one payment is open at a time, and a paid claim closes by itself (`app.claim_paid`). A payment for a claim closed meanwhile becomes a refund To do.
@@ -11,13 +11,15 @@
 - Every line of the nights knows its days and their weight (`on`, `app.night_lines`), so a night taken off is worth what it cost (`app.night_costs`), discounts in proportion. Older prices are read from their lines where that is certain. Where it is not, the average goes off and Finance gets a To do to check it. Accepted extensions from before get their dates.
 - `refund_ask.credit_cents`: the part of an ask that is money above the price. An ask only goes down. An approval names the amount, and is refused when it changed. The Admin who lowered the price counts as the one who asked (`app.refund_own`). A gift never uses up a later price cut.
 - Commission and points take off only the part of a refund that is not already in the lower price.
-- A guest cancels with a credit open: one refund To do with the rule and the credit (`app.cancel_quote`).
-- A payment event locks the stay first, as a price change does.
+- A guest cancels with a credit open: one refund To do with the rule and the credit (`app.cancel_quote`). The rule counts on what was paid without the credit, and never gives more than is held.
+- A refund the card processor refuses comes back as a credit only as far as the stay is still paid above its price. A waiting ask follows down after every change of the total and after every refund that is saved.
+- One order of locks: the stay first, then its offer, ask, claim or payment (`payment_event`, `offer_sign`, `d_sign_paper`, `d_offer_withdraw`, `d_stay_ask`, `account_ask_accept`, `d_claim_settle`, `account_claim_pay`).
+- A deposit hold (0198) is never owed and never counts as paid: only payments of the kind `stay` and the credit part of refunds are counted.
 
 First day after the release: signed stays that were never paid and are over leave the guest's list and get no reminder. Checked-out stays with an open balance stay open until Finance records or collects it.
 
 Backward compatible: the site before this one works on this schema. The new columns have defaults, and new keys in answers are extra.
 
-`0199_learn_content` loads the words of the guides that changed with it.
+`0201_learn_content` loads the words of the guides that changed with it.
 
-Test: db/tests/76_still_to_pay.sql, db/upgrade/before-0198.sql with after.sql, src/lib/owed.test.ts, tests/smoke/run.ts (still to pay). Schema marker 0199.
+Test: db/tests/76_still_to_pay.sql, db/upgrade/before-0200.sql with after.sql, src/lib/owed.test.ts, tests/smoke/run.ts (still to pay). Schema marker 0201.

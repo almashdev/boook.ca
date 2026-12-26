@@ -88,17 +88,17 @@ export function EvidenceForm({ queue, charge, args, label, href, look, button }:
   );
 }
 /** The guest's photo ID: held in memory only, never on the device. */
-export function IdForm({ number, look }: { number: string; look: Look }) {
+export function IdForm({ number, look, backOnly = false }: { number: string; look: Look; backOnly?: boolean }) {
   const box = useUploads(queueOf('account')), group = `id:${number}`, waits = box.finishes.some((f) => f.group === group && f.state !== 'refused' && !box.lost(f));
   const [said, setSaid] = useState('');
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!box.group(group).length) { setSaid('Add a photo of the front of your ID.'); return; }
+    if (!box.group(group).length) { setSaid(`Add a photo of the ${backOnly ? 'back' : 'front'} of your ID.`); return; }
     setSaid(box.finishWhenSent({ group, kind: 'id', args: [['number', number]], label: 'Your photo ID', href: `/account/stays/${number}#guest-id` }) ? '' : box.words.signIn);
   }
   return (
     <form onSubmit={submit} className="grid gap-3">
-      <MultiPhoto box={box} group={group} sender="id" args={{ number }} label="Front, and the back if it has one" hint="It is sent straight to us and is not kept on this device." accept={PDF} max={2} maxMb={MB} keep={false} chooseLabel="Choose from your photos" testId="guest-id-photos" />
+      <MultiPhoto box={box} group={group} sender="id" args={{ number }} label={backOnly ? 'The back of your ID' : 'Front, and the back if it has one'} hint="It is sent straight to us and is not kept on this device." accept={PDF} max={backOnly ? 1 : 2} maxMb={MB} keep={false} chooseLabel="Choose from your photos" testId="guest-id-photos" />
       <div><button className={look.button} disabled={waits}>Send my ID</button></div>
       <p role="status" className="text-sm empty:hidden">{waits ? 'We are sending your ID. You can carry on here: keep this page open until it is in.' : said}</p>
     </form>

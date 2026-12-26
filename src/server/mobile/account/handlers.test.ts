@@ -22,6 +22,7 @@ function setup(answers: Record<string, unknown> = {}) {
     photo: async (s, id) => (id === LISTING ? { content_type: 'image/png', b64: 'AAA' } : null),
     photoEdit: async () => null,
     paper: { stay: async (_s, kind) => ({ name: `${kind}.pdf`, b64: 'AAA' }), statement: async () => ({ name: 's.pdf', b64: 'AAA' }), year: async (_y, csv) => ({ name: csv ? 'y.csv' : 'y.pdf', content_type: csv ? 'text/csv' : 'application/pdf', b64: 'AAA' }) },
+    hold: async (_s, n, how) => (n === 'BK-9999' ? { refused: true } : how === 'same' ? { done: true } : { url: `/pay/card/h?back=${n}&hold=1` }),
     payoutSetup: async (_w, back) => `https://pay.example/setup?back=${back}`, payoutRefresh: async () => undefined,
     qr: () => ['101', '010', '101'], qrAddress: (slug) => `https://boook.ca/q/${slug}`, ipKey: async () => 'k', foldEmail: (v) => (typeof v === 'string' && /@/.test(v) ? v.toLowerCase() : ''),
     investor: { start: async () => undefined, use: async (t) => (t === 'C'.repeat(43) ? INV : null), me: async (s) => (s === INV ? { name: 'Ina' } : null), library: async () => ({ kinds: [] }), feed: () => [], read: async () => undefined,
@@ -162,6 +163,13 @@ test('still to pay: the list, and one row paid by its key', async () => {
   assert.equal((await t.call('POST /owed/pay', { body: { key: 'stay:BK-10001' } })).json.data.url, '/pay/card/x?k=stay:BK-10001');
   assert.equal((await t.call('POST /owed/pay', { body: { key: 'offer:abc' } })).status, 404);
   assert.match((await t.call('POST /owed/pay', { body: { key: 'stay:BK-9999' } })).json.error ?? '', /could not open/);
+});
+test('deposit hold: the same card, another card, a refusal said kindly', async () => {
+  const t = setup({});
+  assert.equal((await t.call('POST /stays/:id/deposit', { id: 'BK-10001', body: { how: 'same' } })).json.data.url, null);
+  assert.equal((await t.call('POST /stays/:id/deposit', { id: 'BK-10001', body: { how: 'other' } })).json.data.url, '/pay/card/h?back=BK-10001&hold=1');
+  const r = await t.call('POST /stays/:id/deposit', { id: 'BK-9999', body: { how: 'same' } });
+  assert.equal(r.status, 422); assert.match(r.json.error ?? '', /nothing was charged/);
 });
 test('tip: choices become a payment address; closed card payment is said kindly', async () => {
   const t = setup();

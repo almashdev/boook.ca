@@ -53,16 +53,32 @@ export function PhotoId({ s }: { s: StayFull; reload: Reload }) {
   if (!ops || !ops.id_required || ops.id_status === 'approved') return null;
   if (ops.id_status === 'submitted') return <Section title="Your photo ID"><P>We have your ID and check it shortly. The address and how to get in open here once it is approved.</P></Section>;
   function send() {
-    if (!box.group(group).length) return setMsg({ kind: 'bad', text: 'Add a photo of the front of your ID.' });
+    if (!box.group(group).length) return setMsg({ kind: 'bad', text: `Add a photo of the ${ops!.id_back_only ? 'back' : 'front'} of your ID.` });
     return setMsg(saveLater(group, 'id', { a: { number: s.number }, label: 'Your photo ID', href: `/account/stays/${s.number}` }) ? null : { kind: 'bad', text: box.words.signIn });
   }
   return (
     <Section title="Your photo ID">
-      <P quiet>Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</P>
-      {ops.id_status === 'rejected' && ops.id_reason ? <P>{`We could not accept the last one: ${ops.id_reason}`}</P> : null}
-      <MultiPhoto box={box} group={group} sender="id" args={{ number: s.number }} label="Front, and the back if it has one" hint="It is sent straight to us and is not kept on this phone." max={2} maxMb={MB} keep={false} />
+      {ops.id_back_only ? null : <P quiet>Before we share the address and how to get in, we check the photo ID of the guest who booked. Add a photo of your driver&apos;s licence, passport or other government ID. We delete it after your stay.</P>}
+      {ops.id_status === 'rejected' && ops.id_reason ? <P>{ops.id_back_only ? ops.id_reason : `We could not accept the last one: ${ops.id_reason}`}</P> : null}
+      <MultiPhoto box={box} group={group} sender="id" args={{ number: s.number }} label={ops.id_back_only ? 'The back of your ID' : 'Front, and the back if it has one'} hint="It is sent straight to us and is not kept on this phone." max={ops.id_back_only ? 1 : 2} maxMb={MB} keep={false} />
       {msg ? note : null}
       {waits ? <P>We are sending your ID. You can carry on: keep the app open until it is in.</P> : <Button title="Send my ID" onPress={send} />}
+    </Section>
+  );
+}
+
+/** The damage deposit when it needs the guest: the same card once more, or another card on the secure card page. */
+export function DepositHold({ s, reload }: { s: StayFull; reload: Reload }) {
+  const { ext } = useNav(); const [msg, setMsg, note] = useMsg(); const { busy, run } = useAction(setMsg); const h = s.ops?.hold;
+  if (!h || h.state !== 'needed') return msg ? <Section title="Your damage deposit">{note}</Section> : null;
+  const amount = money(h.amount_cents);
+  return (
+    <Section title="Your damage deposit">
+      {h.refused ? <P>{`Your card refused the ${amount} hold. This is often the card's limit. Nothing was charged.`}</P> : null}
+      <P quiet>{`We hold ${amount} on a card for your stay. It is a hold, not a charge: it goes back after check-out once our crew has checked the place.`}</P>
+      {msg ? note : null}
+      <Button kind="accent" title={h.same_card ? 'Use another card' : 'Add a card'} busy={busy} onPress={async () => { const r = await run(() => account.deposit(s.number, 'other'), 'The card page opens next.'); if (r.ok) { if (r.data.url) ext.open(r.data.url); else await reload(); } }} />
+      {h.same_card ? <Button kind="quiet" title="Try the same card again" busy={busy} onPress={() => run(() => account.deposit(s.number, 'same'), 'Thank you. The hold is on your card and nothing is charged.', reload)} /> : null}
     </Section>
   );
 }

@@ -18,7 +18,7 @@ export interface StayFull { number: string; status: string; check_in: string; ch
   agreement: { signed_at: string; signer_name: string; document: string } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>;
   cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number; credit_cents?: number }; cancel_asked: boolean;
   checkin: { address: string | null; access_code: string | null; access_notes: string | null; check_in_time: string; check_out_time: string } | null; checkin_opens_at: string;
-  ops: { id_required: boolean; id_status: string | null; id_reason: string | null; charges: StayCharge[]; checkin_photos: number; can_add_checkin: boolean;
+  ops: { id_required: boolean; id_status: string | null; id_reason: string | null; id_back_only?: boolean; hold?: { state: 'done' | 'soon' | 'later' | 'needed'; amount_cents: number; refused: boolean; same_card: boolean } | null; charges: StayCharge[]; checkin_photos: number; can_add_checkin: boolean;
     tip: { open: boolean; paid_cents: number | null; choices: number[]; base_cents: number; cleaner: string | null } | null } | null }
 export interface StayMore { self_check: boolean; can_arrive: boolean; can_leave: boolean; can_report: boolean; can_review: boolean; google_review_url: string | null;
   issues: Array<{ id: string; label: string; urgent: boolean; status: string; body: string; reply: string | null; at: string }>;
@@ -119,6 +119,7 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
     chat: (n: string, body: string) => g.post<Ok>(`${stay(n)}/chat`, { body }),
     /** The words of a report, once for its key; its photos follow by themselves (src/uploads.ts). */
     issue: (n: string, form: FormData, key: string) => upload<{ id: string }>(`${stay(n)}/issue`, form, key),
+    deposit: (n: string, how: 'same' | 'other') => g.post<{ url: string | null }>(`${stay(n)}/deposit`, { how }),
     tip: (n: string, t: { pct?: number | null; amount?: string; note?: string }) => g.post<{ url: string }>(`${stay(n)}/tip`, t),
     answerCharge: (charge: string, agree: boolean, answer: string) => g.post<Ok>('/charges/answer', { charge, agree, answer }),
     chargeKit: (charge: string) => g.get<File64>(`/charges/${seg(charge)}/kit`),
