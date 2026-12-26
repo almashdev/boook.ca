@@ -20,6 +20,6 @@ First day after the release: signed stays that were never paid and are over leav
 
 Backward compatible: the site before this one works on this schema. The new columns have defaults, and new keys in answers are extra.
 
-`0204_learn_content` loads the words of the guides that changed with it.
+`0208_learn_content` loads the words of the guides that changed with it.
 
-Test: db/tests/76_still_to_pay.sql, db/upgrade/before-0203.sql with after.sql, src/lib/owed.test.ts, tests/smoke/run.ts (still to pay). Schema marker 0204.
+Test: db/tests/76_still_to_pay.sql, db/upgrade/before-0203.sql with after.sql, src/lib/owed.test.ts, tests/smoke/run.ts (still to pay). Schema marker 0208.

@@ -18,6 +18,13 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Take the tick off Tell the guest by email to save quietly. The history says Not emailed, and one press sends it later.',
       'Guests see everything they owe under Still to pay, and can pay a damage claim there by card. A paid claim closes by itself.'
       ] },
+  { release: 'p2026-12-25-holiday-greetings', date: '2026-12-25', summary: 'Holiday greetings for guests are ready, with a small code and points.',
+    items: [
+      'Guests who agreed to our emails can get one email on each holiday, with a code for 5% off the nights (at most $50) and 100 points.',
+      'A holiday code goes in the Prize or rewards code box when you send an offer. It works once a person and never with another discount.',
+      'Admins: Rewards, Holiday greetings has every holiday, its words, its next day and the gift.',
+      'Admins: the greetings are off for now. They start when a STOP sent by text reaches this site too, and our mailing address is in Settings, Partners and links.'
+    ] },
   { release: 'p2026-12-25-ready', date: '2026-12-25', summary: 'Every stay says Good to go or Not yet, and a deposit waits when somebody wrote about damage.',
     items: [
       'Guest support, Operations and Admins: a stay shows Good to go, or Not yet with what is missing, before check-in. If the guest goes in anyway, write why.',

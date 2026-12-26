@@ -111,6 +111,7 @@
   "owner_fix_details": {"roles": ["owner"], "channels": ["email", "inbox", "push"], "surfaces": ["alert"], "opens": "/owner/profile"},
   "guest_fix_details": {"roles": ["guest"], "channels": ["email", "inbox", "push"], "surfaces": ["alert"], "opens": "/account"},
   "finish_request": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing: email only"},
+  "holiday_greeting": {"roles": ["customer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing: email only"},
   "dates_open": {"roles": ["customer"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/book/:slug", "why": "email, and the update in the account of a signed-in guest"},
   "investor_sign_in": {"roles": ["investor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "account: email only"},
   "investor_invite": {"roles": ["investor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "account: email only"},

@@ -19,6 +19,7 @@ import { sendDatesOpen } from '../saved';
 import { watchFleet } from '../fleet';
 import { claimsDue } from '../claim';
 import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
+import { sendGreetings } from '../greetings';
 import { runNotes } from '../notes';
 import { sweepHolds } from '../deposit-hold';
 import { placeDeposits, retryDrops, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
@@ -83,6 +84,7 @@ async function syncSearchConsole(): Promise<void> {
 
 export const JOBS: readonly Job[] = [
   { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
+  { name: 'greetings', every: 1, run: () => sendGreetings() },   // the holiday greeting of the day (0207); before the outbox, so a late one is stopped first
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'stays', every: 1, run: () => stayMoments() },
   { name: 'dates-open', every: 1, run: () => sendDatesOpen() },

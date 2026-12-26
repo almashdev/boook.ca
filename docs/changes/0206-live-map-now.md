@@ -9,6 +9,6 @@
 
 Backward compatible: the site before this one never asks for the part.
 
-`0207_learn_content` loads the words of the guides that changed with it.
+`0208_learn_content` loads the words of the guides that changed with it.
 
 Test: db/tests/60_live_map.sql, db/tests/75_uploads.sql, tests/smoke/run.ts (live map, bug report), apps/boook-native/src/bar-map.test.ts, apps/boook-native/src/named-box.test.ts. Schema marker 0204.

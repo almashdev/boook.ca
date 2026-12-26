@@ -9,6 +9,7 @@ import { queueMail } from '../mail';
 import { door, requireStaff } from '../session';
 import { run, s } from './run';
 import { env } from '../env';
+import { greetingForm } from '@almash/kit/greetings/model';
 import { requestHubCall } from '@almash/kit/comms';
 import { captureCharge } from '../operations';
 import { priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
@@ -305,6 +306,11 @@ export async function companyStep(f: FormData) { return run(f, 'staff_do', 'comp
 // ---------------------------------------------------------------- BOOOK Rewards (Admin)
 export async function rewardsAdjust(f: FormData) { return run(f, 'admin_do', 'rewards_adjust', { email: s(f, 'email'), points: Number(s(f, 'points')) || 0, reason: s(f, 'reason') }); }
 export async function rewardsTier(f: FormData) { return run(f, 'admin_do', 'rewards_tier', { code: s(f, 'code'), name: s(f, 'name'), min_points: Number(s(f, 'min_points')) || 0, occasion_pct: s(f, 'occasion_pct'), perks: s(f, 'perks') }); }
+/** Holiday greetings (0207): the gift, or one holiday's words and day. */
+export async function greetingSave(f: FormData) {
+  f.set('back', '/admin/rewards?view=holidays');
+  return run(f, 'admin_do', 'greeting_save', greetingForm(f));
+}
 export async function rewardsAction(f: FormData) { return run(f, 'admin_do', 'rewards_action', { code: s(f, 'code'), points: Number(s(f, 'points')) || 0, on: f.get('on') === 'on' }); }
 
 // Data checks (REQ-029): answer a warning (later, or correct with the reason) and email the person what to fix.
