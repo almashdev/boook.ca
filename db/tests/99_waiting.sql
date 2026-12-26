@@ -98,3 +98,16 @@ select test.eq('for 30 days', app.note_resting(), '[]'::jsonb);
 
 -- 8. captions
 select test.ok('an owner caption opens with what owners search for', app.social_compose(2, 'instagram', '2027-01-01') ->> 'caption' like 'Property management for your condo%');
+
+-- 9. two readers, one email
+select app.outbox_queue('twice@example.test', 'Once only', '<p>x</p>', 'x', 'transactional');
+create function pg_temp.twice() returns integer language sql as $$ select count(*)::integer from jsonb_array_elements(app.outbox_due(500) -> 'rows') x where x ->> 'to' = 'twice@example.test' $$;
+select test.eq('the first run takes the email', pg_temp.twice(), 1);
+select test.eq('the second does not get it', pg_temp.twice(), 0);
+select app.outbox_result(jsonb_build_array(jsonb_build_object('id', (select id from app.notification_outbox where to_address = 'twice@example.test'), 'status', 'held')));
+select test.eq('one that could not leave is there for the next run', pg_temp.twice(), 1);
+update app.notification_outbox set claimed_until = now() - interval '1 second' where to_address = 'twice@example.test';
+select test.eq('and so is one of a run that died', pg_temp.twice(), 1);
+insert into app.email_suppression (address, reason) values ('bounced@example.test', 'bounce');
+insert into app.chat_thread (id, visitor_key, name, email, status) values (test.id('chat:bounced'), repeat('b', 64), 'Bo', 'bounced@example.test', 'waiting');
+select test.eq('staff see that the address bounced', app.s_thread(jsonb_build_object('id', test.id('chat:bounced'))) -> 'mail_ok', 'false'::jsonb);

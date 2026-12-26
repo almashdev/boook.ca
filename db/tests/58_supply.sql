@@ -201,7 +201,9 @@ select test.ok('the sender passes it over', not exists (select 1 from jsonb_arra
 select test.eq('and it is taken back', app.supply_invites_back(), 1);
 select test.ok('its business may be invited again', (select invited_at is null from app.supply_business where id = (select id from late)) and (select status = 'suppressed' and dedupe_key is null from app.notification_outbox where subject = 'Late'));
 insert into app.notification_outbox (to_address, subject, html, body_text, category, unsubscribe_url, template) values ('now@oak.example.test', 'Now', 'x', 'x', 'marketing', 'https://boook.example.test/u', 'supply_invite');
+update app.notification_outbox set claimed_until = null where claimed_until is not null;
 create temp table due_on as select jsonb_array_length(app.outbox_due(500) -> 'rows') n;
+update app.notification_outbox set claimed_until = null where claimed_until is not null;
 update app.setting set value = 'false' where key = 'supply_invites_on';
 select test.eq('after a stop the ones still waiting do not leave', jsonb_array_length(app.outbox_due(500) -> 'rows'), (select n - 1 from due_on));
 update app.setting set value = 'true' where key = 'supply_invites_on'; delete from app.notification_outbox where subject in ('Now', 'Late');

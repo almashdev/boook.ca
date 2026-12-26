@@ -7,6 +7,7 @@
 --   5. "Only a person writes": no automatic follow-up, marketing or agent message to that person
 --   6. the shared line opens the person who booked last with that number, not the oldest record
 --   7. a job says when it last did something, not only that it ran
+--   9. one email never goes out twice when two runs read the queue at once, and staff see where a chat answer goes
 --   8. a drafted social caption opens with the words people search for
 -- Test: db/tests/99_waiting.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -217,5 +218,24 @@ select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure,
 select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, $o$'How a BOOOK stay works: ask$o$, $n$'How to book a furnished rental: ask$n$);
 select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, $o$'Arriving late? The way in$o$, $n$'Self check-in, also late at night: the way in$n$);
 select pg_temp.patch_fn('app.social_compose(integer, text, date)'::regprocedure, $o$'Between every stay our team$o$, $n$'Cleaned between every stay: our team$n$);
+
+-- ------------------------------------------------------------------ 9. the reader takes the emails it reads
+-- a second run in the same minute gets the others. A run that died gives its emails back after 10 minutes; send_after
+-- stays as it is, so the alert about waiting email still counts them.
+alter table app.notification_outbox add column claimed_until timestamptz;
+select pg_temp.patch_fn('app.outbox_due(integer)'::regprocedure, ' STABLE SECURITY DEFINER', ' SECURITY DEFINER');
+select pg_temp.patch_fn('app.outbox_due(integer)'::regprocedure, $o$  select jsonb_build_object(
+    'rows',$o$, $n$  with due as (select id from app.notification_outbox where status = 'queued' and send_after <= now() and (expires_at is null or expires_at > now()) and (claimed_until is null or claimed_until <= now())
+               and (template is distinct from 'supply_invite' or (app.setting_bool('supply_invites_on') and created_at >= date_trunc('day', now() at time zone 'America/Toronto') at time zone 'America/Toronto'))
+             order by (category = 'marketing'), send_after limit p_limit for update skip locked),
+  taken as (update app.notification_outbox o set claimed_until = now() + interval '10 minutes' from due d where o.id = d.id returning o.id)
+  select jsonb_build_object(
+    'rows',$n$);
+select pg_temp.patch_fn('app.outbox_due(integer)'::regprocedure, $o$from (select * from app.notification_outbox where status = 'queued' and send_after <= now() and (expires_at is null or expires_at > now())
+               and (template is distinct from 'supply_invite' or (app.setting_bool('supply_invites_on') and created_at >= date_trunc('day', now() at time zone 'America/Toronto') at time zone 'America/Toronto'))
+             order by (category = 'marketing'), send_after limit p_limit) o)$o$, $n$from (select * from app.notification_outbox where id in (select id from taken) order by (category = 'marketing'), send_after) o)$n$);
+select pg_temp.patch_fn('app.outbox_result(jsonb)'::regprocedure, '      attempts = attempts + case', '      claimed_until = null, attempts = attempts + case');
+-- where an answer in the chat goes: a stopped or bounced address is said before the reply is typed
+select pg_temp.patch_fn('app.s_thread(jsonb)'::regprocedure, $o$'email', t.email, 'page'$o$, $n$'email', t.email, 'mail_ok', app.email_may_send(coalesce(t.email, (select c.email from app.customer c where c.id = t.customer_id)), 'transactional'), 'page'$n$);
 
 update app.schema_marker set version = 233, applied_at = now();
