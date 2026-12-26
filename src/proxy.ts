@@ -52,7 +52,9 @@ export async function proxy(req: NextRequest): Promise<Response> {
   const nonce = newNonce();
   // the card processor's script and frames (Airwallex's Drop-in by default in production) are allowed only on the card page, for the processor in use
   const card = pathname.startsWith('/pay/card/') ? (process.env.PAYMENTS_PROVIDER ?? (process.env.NODE_ENV === 'production' ? 'airwallex' : '')) : '';
-  const csp = cspHeader(nonce, { turnstile: true, airwallex: card === 'airwallex', upgrade: req.nextUrl.protocol === 'https:' });
+  // the PDF pages: pdf.js reads some scanned pictures (JPEG 2000) with WebAssembly. Without it such a page shows blank.
+  const wasm = /^\/(sign|staff\/documents|vendor\/pdfjs)\//.test(pathname);
+  const csp = cspHeader(nonce, { turnstile: true, wasm, airwallex: card === 'airwallex', upgrade: req.nextUrl.protocol === 'https:' });
   const headers = new Headers(req.headers);
   headers.set('x-nonce', nonce);
   headers.set('content-security-policy', csp);
