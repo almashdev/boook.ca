@@ -98,6 +98,11 @@ insert into app.notification_outbox (to_address, subject, html, body_text, categ
   ('planned@example.test', 's', 'h', 't', 'transactional', 0, now() - interval '1 hour', now() + interval '1 hour');
 select test.eq('mail that was refused counts as waiting, mail planned for later does not', (app.tick_housekeeping() ->> 'stale')::integer, :stale + 1);
 delete from app.notification_outbox where to_address in ('tried@example.test', 'planned@example.test');
+-- texts say when they were made, and one that is kept back is no wrong number
+insert into app.text_outbox (to_e164, body, created_at) values ('+15555550177', 'Your room is ready', now() - interval '10 minutes');
+select test.ok('the hub hears when a text was made', (select (e ->> 'written_at')::timestamptz between now() - interval '15 minutes' and now() - interval '9 minutes' from jsonb_array_elements(app.texts_take(50)) e where e ->> 'to' = '+15555550177'));
+delete from app.text_outbox where to_e164 = '+15555550177';
+
 -- To dos: each role sees its own on Today, and Done is not offered where it is refused
 create function pg_temp.todo(who text, p_ref text, p_read text, p_list text) returns jsonb language sql as $$
   select e from jsonb_array_elements(pg_temp.door(who, 'staff_read', p_read, '{}') -> p_list) e where e ->> 'id' = (select id::text from app.todo where ref = p_ref) $$;

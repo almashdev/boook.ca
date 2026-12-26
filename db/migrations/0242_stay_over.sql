@@ -105,4 +105,7 @@ select pg_temp.patch_fn('app.s_today(jsonb)'::regprocedure, $o$      (select id,
        where app.todo_seen(role, assignee_staff_id) and$o$, $n$      (select id, kind, title, detail, role, url, priority, due, created_at, assignee_staff_id, snoozed_until, app.todo_waits_for(d) as waits_for from app.todo d
        where app.todo_seen(role, assignee_staff_id) and (role is null or assignee_staff_id = app.me() or exists (select from app.staff s where s.id = app.me() and (s.role in (d.role, 'admin') or s.owner))) and$n$);
 
+-- The hub is told when a text was made, so an old one is not sent late (almash hub 0044)
+select pg_temp.patch_fn('app.texts_take(integer)'::regprocedure, $o$'from_number_id', 'shared')$o$, $n$'from_number_id', 'shared', 'written_at', c.created_at)$n$);
+
 update app.schema_marker set version = 242, applied_at = now();
