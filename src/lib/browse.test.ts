@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ask, filtersOf, homeWord, nounOf, readBrowse, typeOfOwn, type Found, carFacts } from './browse.ts';
 
 const read = (q: string) => readBrowse(new URLSearchParams(q));
@@ -47,4 +48,9 @@ test('strange values in the address are dropped or shown as plain words', () => 
   assert.equal(readBrowse({ from: '2026-02-31', to: '2026-03-05' }).from, undefined);
   assert.equal(readBrowse({ where: 'constructor' }).where, undefined);
   assert.equal(typeof homeWord('constructor'), 'string');
+});
+
+test('the order is the kit\'s own, letter for letter: a change is made there, for every site', () => {
+  const rule = readFileSync(new URL('../../node_modules/@almash/kit/src/sql/feed-order.sql.tmpl', import.meta.url), 'utf8'), ours = readFileSync(new URL('../../db/migrations/0236_feed_order.sql', import.meta.url), 'utf8');
+  assert.ok(ours.includes(rule.slice(rule.indexOf('create function app.feed_score')).trim()));
 });
