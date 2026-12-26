@@ -41,11 +41,12 @@ export const H2 = (p: { children: ReactNode }) => <Kit.H2>{say(p.children)}</Kit
 export function Strong({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text style={{ color: c.text, fontSize: 16, fontWeight: '700' }}>{say(children)}</Text>; }
 export const P = (p: { children: ReactNode; quiet?: boolean; exact?: boolean }) => <Kit.P quiet={p.quiet}>{p.exact ? p.children : say(p.children)}</Kit.P>;
 export const Note = (p: { kind: 'ok' | 'warn' | 'bad'; children: ReactNode }) => <Kit.Note kind={p.kind}>{say(p.children)}</Kit.Note>;
+const capital = (v: ReactNode) => { const s = nice(plain(v)); return s.charAt(0).toUpperCase() + s.slice(1); };
 /** A status word, filled as on the site (features/portal/ui.tsx): gold waits, black is good, red needs a person, grey is only said. */
 export function Badge({ children, kind = 'accent' }: { children: ReactNode; kind?: 'plain' | 'accent' | 'ok' | 'warn' | 'bad' }) {
-  const { c } = useTheme(), words = nice(plain(children));
+  const { c } = useTheme();
   const [bg, fg] = kind === 'accent' ? [c.accent, '#0A0A0A'] : kind === 'ok' ? [c.text, c.bg] : kind === 'plain' ? [c.surface, c.text] : [c.bad, c.onInk];
-  return <View style={{ alignSelf: 'flex-start', paddingHorizontal: space.s, paddingVertical: 3, backgroundColor: bg }}><Text style={{ color: fg, fontSize: type.small, fontWeight: '600' }}>{words.charAt(0).toUpperCase() + words.slice(1)}</Text></View>;
+  return <View style={{ alignSelf: 'flex-start', paddingHorizontal: space.s, paddingVertical: 3, backgroundColor: bg }}><Text style={{ color: fg, fontSize: type.small, fontWeight: '600' }}>{capital(children)}</Text></View>;
 }
 export { Icon };
 
