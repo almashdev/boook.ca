@@ -1544,7 +1544,7 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000"
      },
-     "undo": {"table": "app.chat_thread", "label": "name", "path": "/staff/inbox/{id}", "cols": ["status", "closed_at"]}
+     "undo": {"table": "app.chat_thread", "label": "name", "path": "/staff/inbox/{id}", "sent": true}
     },
     {
      "tool": "ask_guest",
@@ -2331,7 +2331,7 @@
       "id": "00000000-0000-4000-8000-000000000000",
       "staff_id": "00000000-0000-4000-8000-000000000000"
      },
-     "undo": {"table": "app.turnover", "label": "due_at", "path": "/staff/turnovers/{id}", "cols": ["assignee_staff_id"]}
+     "undo": {"table": "app.turnover", "label": "due_at", "path": "/staff/turnovers/{id}", "cols": ["assignee_staff_id", "status"]}
     },
     {
      "tool": "book_visit",
