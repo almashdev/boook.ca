@@ -372,5 +372,14 @@ select pg_temp.pay(id, 11300) from DH;
 select pg_temp.door('Olga', 'staff_do', 'refund', jsonb_build_object('id', id, 'amount', '40')) from DH;
 select test.eq('so after both the stay is ready and nothing holds the deposit', (select (select e ->> 'done' from jsonb_array_elements(app.stay_ready(id)) e where e ->> 'key' = 'pay') || ':' || jsonb_array_length(app.deposit_blockers(id)) from DH), 'true:0');
 
+-- ------------------------------------------------ an ask made after the cancellation is a part of its To do, so a smaller refund beside it leaves it whole
+create temp table CA as select pg_temp.paid(8, current_date + 160, 5) as id;
+select pg_temp.chg(id, '{"op":"add","label":"Off","amount":"200","less":"true"}') from CA;
+select pg_temp.door('Pete', 'staff_do', 'stay_cancel', jsonb_build_object('id', id, 'reason', 'Guest asked')) from CA;
+update app.setting set value = '10000' where key = 'refund_finance_limit_cents';
+create temp table CB as select pg_temp.door('Olga', 'staff_do', 'refund', jsonb_build_object('id', id, 'amount', '585.40')) as j from CA;
+select pg_temp.door('Olga', 'staff_do', 'refund', jsonb_build_object('id', id, 'amount', '100')) from CA;
+select test.eq('a refund asked after the cancellation stays whole when a smaller one goes out beside it', (select (pg_temp.ask(id)).amount_cents::text from CA), '58540');
+
 update app.setting s set value = k.value from keep k where k.key = s.key and s.value is distinct from k.value;
 drop table keep;

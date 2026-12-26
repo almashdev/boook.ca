@@ -74,7 +74,8 @@ begin
     on conflict (ref) do update set title = excluded.title, detail = excluded.detail, due = excluded.due, done_at = null, closed_note = null;
   end if;
   select * into a from app.refund_ask where booking_id = p_booking and status = 'waiting' for update;
-  if found and a.credit_cents > 0 then
+  -- an ask made after the cancellation is a part of that refund To do, so it stays as it was asked
+  if found and a.credit_cents > 0 and (k.status <> 'cancelled' or a.created_at < k.cancelled_at) then
     -- an ask only ever goes down: more money needs an ask of its own. A cancelled stay has one To do with the whole amount
     v_less := a.credit_cents - least(a.credit_cents, case when k.status = 'cancelled' then 0 else app.stay_over_cents(k) end);
     if v_less = a.amount_cents then
