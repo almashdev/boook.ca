@@ -291,7 +291,8 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "text": "Checked the dates."
-     }
+     },
+     "undo": {"table": "app.lead", "label": "name", "path": "/staff/leads/{id}"}
     },
     {
      "tool": "stay_note",
@@ -410,7 +411,8 @@
      },
      "needs": [
       "todo"
-     ]
+     ],
+     "undo": {"table": "app.todo", "label": "title", "cols": ["done_at"]}
     },
     {
      "tool": "todo_assign",
@@ -438,7 +440,8 @@
      "needs": [
       "todo",
       "person"
-     ]
+     ],
+     "undo": {"table": "app.todo", "label": "title", "cols": ["assignee_staff_id"]}
     }
    ]
   },
@@ -447,6 +450,24 @@
    "label": "Sales",
    "preview_only": false,
    "tools": [
+    {
+     "tool": "promo_lookup",
+     "call": "own_read",
+     "name": "promo_lookup",
+     "about": "One code a person gives you: if we have it, if it works today, what it takes off and its rules. It never lists codes. Look one up only when the person typed it, and never offer a code yourself.",
+     "params": {
+      "code": {
+       "type": "string",
+       "description": "The code, as the person wrote it."
+      }
+     },
+     "required": [
+      "code"
+     ],
+     "sample": {
+      "code": "NOSUCHCODE"
+     }
+    },
     {
      "tool": "find",
      "call": "own_read",
@@ -839,7 +860,8 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "text": "Checked the dates."
-     }
+     },
+     "undo": {"table": "app.lead", "label": "name", "path": "/staff/leads/{id}"}
     },
     {
      "tool": "lead_status",
@@ -878,7 +900,8 @@
       "id": "00000000-0000-4000-8000-000000000000",
       "status": "contacted",
       "next_step": "Waits for dates"
-     }
+     },
+     "undo": {"table": "app.lead", "label": "name", "path": "/staff/leads/{id}", "cols": ["status", "next_step", "last_contact_at"]}
     },
     {
      "tool": "send_offer",
@@ -1105,7 +1128,8 @@
      },
      "needs": [
       "todo"
-     ]
+     ],
+     "undo": {"table": "app.todo", "label": "title", "cols": ["done_at"]}
     },
     {
      "tool": "todo_assign",
@@ -1133,7 +1157,8 @@
      "needs": [
       "todo",
       "person"
-     ]
+     ],
+     "undo": {"table": "app.todo", "label": "title", "cols": ["assignee_staff_id"]}
     }
    ]
   },
@@ -1142,6 +1167,24 @@
    "label": "Guest support",
    "preview_only": false,
    "tools": [
+    {
+     "tool": "promo_lookup",
+     "call": "own_read",
+     "name": "promo_lookup",
+     "about": "One code a person gives you: if we have it, if it works today, what it takes off and its rules. It never lists codes. Look one up only when the person typed it, and never offer a code yourself.",
+     "params": {
+      "code": {
+       "type": "string",
+       "description": "The code, as the person wrote it."
+      }
+     },
+     "required": [
+      "code"
+     ],
+     "sample": {
+      "code": "NOSUCHCODE"
+     }
+    },
     {
      "tool": "find",
      "call": "own_read",
@@ -1500,7 +1543,8 @@
      ],
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000"
-     }
+     },
+     "undo": {"table": "app.chat_thread", "label": "name", "path": "/staff/inbox/{id}", "sent": true}
     },
     {
      "tool": "ask_guest",
@@ -1855,7 +1899,8 @@
      },
      "needs": [
       "todo"
-     ]
+     ],
+     "undo": {"table": "app.todo", "label": "title", "cols": ["done_at"]}
     },
     {
      "tool": "todo_assign",
@@ -1883,7 +1928,8 @@
      "needs": [
       "todo",
       "person"
-     ]
+     ],
+     "undo": {"table": "app.todo", "label": "title", "cols": ["assignee_staff_id"]}
     }
    ]
   },
@@ -2284,7 +2330,8 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "staff_id": "00000000-0000-4000-8000-000000000000"
-     }
+     },
+     "undo": {"table": "app.turnover", "label": "due_at", "path": "/staff/turnovers/{id}", "cols": ["assignee_staff_id", "status"]}
     },
     {
      "tool": "book_visit",
@@ -2314,7 +2361,8 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "at": "2031-03-10T15:00:00Z"
-     }
+     },
+     "undo": {"sent": true}
     },
     {
      "tool": "repair_add",
@@ -2430,7 +2478,8 @@
       "status": "scheduled",
       "due_on": "2031-03-10",
       "priority": "normal"
-     }
+     },
+     "undo": {"table": "app.maintenance_item", "label": "title", "path": "/staff/maintenance", "cols": ["status", "due_on", "priority"]}
     },
     {
      "tool": "ask_changes",
@@ -2594,7 +2643,8 @@
      },
      "needs": [
       "todo"
-     ]
+     ],
+     "undo": {"table": "app.todo", "label": "title", "cols": ["done_at"]}
     },
     {
      "tool": "todo_assign",
@@ -2622,7 +2672,8 @@
      "needs": [
       "todo",
       "person"
-     ]
+     ],
+     "undo": {"table": "app.todo", "label": "title", "cols": ["assignee_staff_id"]}
     }
    ]
   },
@@ -3030,7 +3081,8 @@
      },
      "needs": [
       "todo"
-     ]
+     ],
+     "undo": {"table": "app.todo", "label": "title", "cols": ["done_at"]}
     },
     {
      "tool": "todo_assign",
@@ -3058,7 +3110,8 @@
      "needs": [
       "todo",
       "person"
-     ]
+     ],
+     "undo": {"table": "app.todo", "label": "title", "cols": ["assignee_staff_id"]}
     }
    ]
   },
@@ -3361,7 +3414,8 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "at": "2031-03-10T15:00:00Z"
-     }
+     },
+     "undo": {"sent": true}
     },
     {
      "tool": "todo_make",
@@ -3453,7 +3507,8 @@
      },
      "needs": [
       "todo"
-     ]
+     ],
+     "undo": {"table": "app.todo", "label": "title", "cols": ["done_at"]}
     }
    ]
   }
