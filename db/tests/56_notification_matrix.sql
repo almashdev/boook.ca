@@ -7,9 +7,9 @@ create temp table cat as select x ->> 'code' as code, x ->> 'to' as rcpt, x ->> 
 select test.ok('the catalogue is read', (select count(*) from cat) > 80);
 select test.eq('every catalogued email has a code', (select count(*)::int from cat where coalesce(code, '') = ''), 0);
 select test.eq('every catalogued email names its recipient', (select string_agg(code, ', ') from cat where coalesce(rcpt, '') = ''), null::text);
--- a recipient is a staff member, a kind of account the database keeps (a customer is any guest or owner account) or a local business (app.supply_business)
+-- a recipient is a staff member, a kind of account the database keeps (a customer is any guest or owner account), a local business (app.supply_business) or a person who signs a document (app.sign_doc_signer)
 select test.eq('every recipient is a person the database knows', (select string_agg(code || ' (' || rcpt || ')', ', ') from cat
-  where rcpt not in ('staff', 'customer', 'business') and position(quote_literal(rcpt) in (select pg_get_constraintdef(oid) from pg_constraint where conname = 'customer_kind_check' and conrelid = 'app.customer'::regclass)) = 0), null::text);
+  where rcpt not in ('staff', 'customer', 'business', 'signer') and position(quote_literal(rcpt) in (select pg_get_constraintdef(oid) from pg_constraint where conname = 'customer_kind_check' and conrelid = 'app.customer'::regclass)) = 0), null::text);
 select test.eq('every email leaves on a channel the outbox sends', (select string_agg(code || ' (' || coalesce(category, 'none') || ')', ', ') from cat
   where category is null or position(quote_literal(category) in (select pg_get_constraintdef(oid) from pg_constraint where conname = 'notification_outbox_category_check')) = 0), null::text);
 select test.eq('staff emails are only staff mail', (select string_agg(code, ', ') from cat where (rcpt = 'staff') <> (category = 'staff')), null::text);

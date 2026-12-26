@@ -331,3 +331,5 @@ body:has(.ckbar) .bk-bar { display: none; }
 
 /* the kit's claim pages (platform REQ-112) in Boook's colours */
 :root { --clm-accent: #C9A84C; --clm-on: #0A0A0A; --clm-ink: #0A0A0A; --clm-muted: #4B5563; --clm-line: #E5E7EB; --clm-line-strong: #6B7280; --clm-soft: #F5F3F0; --clm-radius: 0; }
+/* the kit's documents to sign (REQ-112) */
+:root { --sd-accent: #0A0A0A; --sd-on: #FFFFFF; --sd-ink: #0A0A0A; --sd-muted: #4B5563; --sd-line: #E5E7EB; --sd-strong: #6B7280; --sd-card: #FFFFFF; --sd-input: #FFFFFF; --sd-soft: #F5F3F0; --sd-bad: #B91C1C; --sd-radius: 0; --sd-radius-in: 0; --sd-focus: #C9A84C; --sd-top: 80px; } .portal { --sd-top: 64px; }

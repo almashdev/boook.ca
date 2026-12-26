@@ -1,6 +1,11 @@
 {
  "app": "apps/boook-native",
  "events": {
+  "document_to_sign": {"roles": ["signer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},
+  "document_reminder": {"roles": ["signer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},
+  "document_signed": {"roles": ["signer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},
+  "document_withdrawn": {"roles": ["signer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the link is private, so it goes by email only and opens in the browser"},
+  "staff_document_signed": {"roles": ["staff"], "channels": ["email"], "surfaces": [], "opens": "/staff/documents", "why": "email with the link to the signed document; its page is in the app"},
   "supply_invite": {"roles": ["business"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing: email only"},
   "supply_ask_open": {"roles": ["business"], "channels": ["email"], "surfaces": [], "opens": null, "why": "marketing: email only"},
   "supply_ask": {"roles": ["business"], "channels": ["email"], "surfaces": ["widget"], "opens": "/account/listings", "why": "email; the widget counts requests to answer"},

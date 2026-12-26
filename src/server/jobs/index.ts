@@ -20,6 +20,7 @@ import { watchFleet } from '../fleet';
 import { claimsDue } from '../claim';
 import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { sendGreetings } from '../greetings';
+import { signDocs } from '../sign-docs';
 import { runNotes } from '../notes';
 import { sweepHolds } from '../deposit-hold';
 import { placeDeposits, retryDrops, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
@@ -141,6 +142,10 @@ export const JOBS: readonly Job[] = [
   { name: 'supply-photos', every: 30, run: () => purgePhotos() },
   { name: 'supply-ajar', every: 30, run: () => syncAjar() },
   { name: 'supply-cars', every: 5, run: () => sendCars() },
+  // documents to sign (REQ-112): the signed copies and their emails, PDFs of withdrawn ones, and a daily look at the signatures
+  { name: 'sign-copies', every: 1, run: () => signDocs.copies() },
+  { name: 'sign-files', every: 60, run: () => signDocs.clearFiles() },
+  { name: 'sign-check', every: 1440, run: () => signDocs.check() },
   // the CarmaCars cars on this site are the ones in their feed (REQ-121)
   { name: 'fleet-watch', every: 5, run: () => watchFleet() }
 ];

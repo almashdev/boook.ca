@@ -523,6 +523,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/staff/documents"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/staff/expenses"
             },
             {
@@ -839,6 +844,11 @@
               "scheme": "https",
               "host": "boook.ca",
               "pathPrefix": "/staff/checkins/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/staff/documents/"
             },
             {
               "scheme": "https",
@@ -1353,6 +1363,11 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/staff/documents"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/staff/expenses"
             },
             {
@@ -1669,6 +1684,11 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "pathPrefix": "/staff/checkins/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/staff/documents/"
             },
             {
               "scheme": "https",
