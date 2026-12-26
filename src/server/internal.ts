@@ -86,7 +86,7 @@ const routes: Record<string, Route> = {
     if (phone !== null && (typeof phone !== 'string' || !/^\+[0-9]{8,15}$/.test(phone))) throw new ApiFailure(400, 'bad_request', 'phone_e164 must be in E.164 form or null.');
     return { data: await rpc('hub_line_set', { p_phone: phone }) };
   } },
-  // the shared line's whole STOP list: those people get no marketing email here either (0216, REQ-132)
+  // the shared line's whole STOP list: those people get no marketing email here either (0218, REQ-132)
   'POST /comms/stops': textStopsRoute((numbers) => rpc('text_stops_set', { p_numbers: numbers })),
   'GET /staff': { handle: list('api_staff') },
   'POST /staff/sync': { handle: async (c) => {

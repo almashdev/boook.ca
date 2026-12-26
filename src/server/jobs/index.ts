@@ -136,7 +136,7 @@ export const JOBS: readonly Job[] = [
   { name: 'visit-purge', every: 1440, run: () => rpc('visit_live_purge') },
   // local businesses (0120): ask the next one when nobody answers, invitations, and Ajar members' listings
   { name: 'supply-chase', every: 5, run: () => chase() },
-  { name: 'supply-invites', every: 5, run: () => invites() },
+  { name: 'supply-invites', every: 10, run: () => invites() },
   { name: 'supply-claims', every: 5, run: () => claimsDue() },   // reminders of unfinished claims (0185)
   { name: 'supply-photos', every: 30, run: () => purgePhotos() },
   { name: 'supply-ajar', every: 30, run: () => syncAjar() },

@@ -155,7 +155,7 @@ update app.booking set status = 'accepted', signed_at = now(), total_cents = 400
 select test.ok('without our mailing address the job gets no go', app.greeting_ready() ->> 'address' is null);
 select test.ok('greetings are off as they ship', not (select enabled from app.greeting_settings));
 update app.greeting_settings set enabled = true;
--- a text STOP also stops marketing email (0216, REQ-132): until the hub sent the list, no greeting
+-- a text STOP also stops marketing email (0218, REQ-132): until the hub sent the list, no greeting
 select test.eq('greetings wait for the STOP list', app.greeting_open('2030-07-01 15:00-04'), 'waiting for the STOP list');
 insert into app.customer (kind, name, email, phone) values ('guest', 'Stella Guest', 'stella.guest@example.test', '+14165550151');
 insert into app.lead (name, email, phone, source, form) values ('Lee Lead', 'lee.guest@example.test', '+1 416 555 0152 ext 4', 'test', 'contact');
