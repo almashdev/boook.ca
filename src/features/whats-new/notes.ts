@@ -6,6 +6,12 @@ export const STAFF_NOTES: ReleaseNote[] = [
     items: [
       'Sales and Guest support: a lead who called and left no email address has a field for it now, on the website and in the app. Ask for it, type it and press Save email address.'
     ] },
+  { release: 'p2026-12-27-emails', date: '2026-12-27', summary: 'Emails to our addresses show up as leads and get an answer.',
+    items: [
+      'An email a guest sends to hello, support, billing or privacy is a new lead that says it came by email. It gets the first answer by itself, like a form. You take over what needs a person.',
+      'The note on the lead says which number of theirs they name. If the number is not theirs, tell them nothing about it.',
+      'A new lead gets its first answer in one to two minutes.'
+    ] },
   { release: 'p2026-12-26-today', date: '2026-12-26', summary: 'Today shows the To dos of your own role.',
     items: [
       'Today lists what your role has to do. Tasks, Everyone still lists the whole team. An Admin sees everything on Today.',

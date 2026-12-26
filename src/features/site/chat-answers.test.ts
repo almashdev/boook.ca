@@ -7,7 +7,7 @@ const place = { title: 'Harbour Loft', price_cents: 20000, price_unit: 'night', 
 
 test('every chip has an answer from the settings', () => { for (const q of QUICK) assert.ok(chatAnswer(q, f), q); });
 test('figures come from the settings and the place, never from the words', () => {
-  assert.match(chatAnswer('what time is check in?', f)!, /from 4:00 p\.m\. and check-out is by 11:00 a\.m\./);
+  assert.match(chatAnswer('what time is check in?', f)!, /from 4:00 p\.m\. and check-out is by 11:00 a\.m\. A few/);
   assert.match(chatAnswer('What time can I arrive?', { ...f, place })!, /Harbour Loft is from 3:00 p\.m\./);
   assert.match(chatAnswer('Can I cancel?', f)!, /a full refund when you cancel 14 days or more before check-in and 50% back when you cancel 7 days/);
   assert.match(chatAnswer('how much is it', { ...f, place })!, /from \$200 per night, plus a cleaning fee of \$90/);
