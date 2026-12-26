@@ -18,7 +18,7 @@ import { followLeads } from '../leads';
 import { sendDatesOpen } from '../saved';
 import { watchFleet } from '../fleet';
 import { claimsDue } from '../claim';
-import { chase, invites, purgePhotos, sendCars, syncAjar } from '../supply';
+import { chase, interest, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { sendGreetings } from '../greetings';
 import { signDocs } from '../sign-docs';
 import { runNotes } from '../notes';
@@ -137,6 +137,7 @@ export const JOBS: readonly Job[] = [
   { name: 'visit-purge', every: 1440, run: () => rpc('visit_live_purge') },
   // local businesses (0120): ask the next one when nobody answers, invitations, and Ajar members' listings
   { name: 'supply-chase', every: 5, run: () => chase() },
+  { name: 'supply-interest', every: 30, run: () => interest() },
   { name: 'supply-invites', every: 10, run: () => invites() },
   { name: 'supply-claims', every: 5, run: () => claimsDue() },   // reminders of unfinished claims (0185)
   { name: 'supply-photos', every: 30, run: () => purgePhotos() },

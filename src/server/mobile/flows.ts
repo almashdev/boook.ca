@@ -145,7 +145,9 @@ export const HANDLERS: Record<string, Handler> = {
     if (raw.length > 16 * 1024) return fail('bad_request', 'That request could not be read.', 400);
     if (await attestOn() && !(await proofOk(c.req, raw))) return fail('refused', REFUSED, 403);
     const b = parseBody(raw);
-    const input = cleanInput({ ...b, form: c.id, path: pageField(b.path), origin: { utm_source: 'boook_app', landing: pageField(b.path, 120) ?? 'app' } });
+    // the kind's own questions arrive as fields named need_<key>, in every app build
+    const needs = Object.fromEntries(Object.entries(b).filter(([k]) => k.startsWith('need_')).map(([k, v]) => [k.slice(5), String(v ?? '')]));
+    const input = cleanInput({ ...b, detail: { ...(b.detail as object | undefined), ...needs }, form: c.id, path: pageField(b.path), origin: { utm_source: 'boook_app', landing: pageField(b.path, 120) ?? 'app' } });
     try { return json({ ok: true, data: await capture(input, { ip: c.ip, visitor: c.id === 'game_claim' ? await visitorKey(c.req.headers) : null }, { app: true }) }); }
     catch (e) { if (e instanceof FormProblem) return fail('bad_request', e.message, 400); throw e; }
   },

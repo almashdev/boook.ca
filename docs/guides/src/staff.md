@@ -222,7 +222,7 @@ A list with 8 rows or more has tools above it.
 
 Cars on the site are a different thing: **Book** and the cars for rent page show our partner's cars, and the visitor books them on the partner's site, CarmaCars.ca. We do not take those bookings.
 
-> Tip: Never give a business's private email or phone number to a visitor. The visitor gets the details after the business says yes.
+> Tip: Never give a visitor a business's phone, email or website, and never give a business a visitor's name, email or phone, also after a yes. When a business says yes, a To do asks Sales to finish: send the guest the price and how to pay.
 
 ## A business claims its page {#claims}
 > blurb: What happens by itself, what to check, and what never to do.

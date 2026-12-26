@@ -28,7 +28,7 @@ export interface StaffDaily { name?: string | null; day: string; parts: Array<{ 
 export interface DigestData { name?: string | null; weekly: boolean; items: Array<[string, string]> }
 
 /** A request to a local business (REQ-119). `name` is who the email is to: the visitor, or the business. */
-export interface SupplyMail { name?: string | null; number: string; item: string; business?: string; from: string; to: string; guests?: number | null; message?: string | null; note?: string | null; website?: string | null; phone?: string | null; url?: string; seenUrl?: string | null; address?: string }
+export interface SupplyMail { name?: string | null; number: string; item: string; business?: string; from: string; to: string; guests?: number | null; message?: string | null; note?: string | null; url?: string; seenUrl?: string | null; address?: string }
 /** `photosUrl`: set when the page shows photos of the business's own website. */
 /** The emails of a claim (platform REQ-112). `by`: the person who has the page now, masked. */
 export interface ClaimMailData { name?: string | null; business: string; place?: string | null; url: string; proven?: boolean; last?: boolean; by?: string | null }
@@ -274,18 +274,21 @@ export const TEMPLATES = {
   // local businesses and people's own listings (REQ-119)
   supply_invite: ((d, c) => ({ subject: `${d.name.slice(0, 45)} is listed on boook.ca: claim the page for free`, category: 'marketing', block: {
     heading: 'Claim your page on BOOOK', lines: [`Hello ${d.name},`, 'BOOOK is a Canadian site where people look for small stays, boats, jet skis and chauffeurs. Your business is listed there with public facts. You did not ask for this, so nothing is open in your name.',
-      'Open the link below to make the page yours. You can add your photos and prices, block the days that are taken, and answer the people who ask for dates. It costs nothing, and we take no fee from you or your customers.',
+      'Open the link below to make the page yours. You can add your photos and prices, block the days that are taken, and answer the people who ask for dates. Listing and getting requests cost nothing.',
       'You can also use the link to take the page off the site. That works at once, and we will not write again.'],
     facts: [['Your page now', `${c.origin}${d.page}`]], button: go(d, c, 'Claim my business'), ...photosLink(d.photosUrl, c), why: `${seenAt(d.seenUrl)} BOOOK, ${d.address}.` } })) as Builder<SupplyInvite>,
   supply_ask_open: ((d, c) => ({ subject: `Someone asks for dates: ${d.item}`.slice(0, 88), category: 'marketing', block: {
-    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'A visitor on boook.ca asked if you are free on the dates below. Open the link, claim your page in about 3 minutes, and answer yes or no. When you say yes you get their name, phone and email, and you settle the rest with them.', 'It is free. If you do not answer, we ask a similar business nearby.'],
+    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'A visitor on boook.ca asked if you are free on the dates below. Open the link, claim your page in about 3 minutes, and answer yes or no. After a yes, our team arranges the price and payment with them and confirms with you.', 'It is free. If you do not answer, we ask a similar business nearby.'],
     facts: supplyRows(d), button: go({ url: d.url! }, c, 'See the request'), why: `${seenAt(d.seenUrl ?? null)} BOOOK, ${d.address}.` } })) as Builder<SupplyMail>,
   supply_ask: ((d, c) => ({ subject: `New request ${d.number}: ${d.item}`.slice(0, 88), category: 'transactional', block: {
-    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'Please say yes or no in your account. When you say yes you get their name, phone and email. If you do not answer, we ask a similar business nearby.'],
+    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'Please say yes or no in your account. After a yes, our team arranges the price and payment with them and confirms with you. If you do not answer, we ask a similar business nearby.'],
     quote: d.message, facts: supplyRows(d), button: go({ url: d.url! }, c, 'Answer the request'), why: WHY_LISTING } })) as Builder<SupplyMail>,
   supply_booked: ((d, c) => ({ subject: `You said yes to ${d.number}`, category: 'transactional', block: {
-    heading: 'The dates are yours to host', lines: [`Hello ${d.name},`, 'We told the visitor. Their name, phone and email are in your account. Please contact them today to agree on payment and the details.'],
-    facts: supplyRows({ ...d, business: undefined }), button: go({ url: d.url! }, c, 'See their details'), why: WHY_LISTING } })) as Builder<SupplyMail>,
+    heading: 'The dates are yours to host', lines: [`Hello ${d.name},`, 'We told the visitor. Our team sends them the price and how to pay, then confirms with you. There is nothing you need to send them.'],
+    facts: supplyRows({ ...d, business: undefined }), button: go({ url: d.url! }, c, 'See the request'), why: WHY_LISTING } })) as Builder<SupplyMail>,
+  supply_interest: ((d, c) => ({ subject: 'People are looking at your listing', category: 'transactional', block: {
+    heading: 'Interest in your listings', lines: [`Hello ${d.name},`, `${d.n === 1 ? 'Someone' : `${d.n} people`} started a request or looked for a while at: ${d.items.join(', ')}.`, 'Open your listings to see it. Keeping your price, photos and free days up to date brings more requests.'],
+    button: go({ url: d.url }, c, 'See the interest'), why: WHY_LISTING } })) as Builder<{ name: string; n: number; items: string[]; url: string }>,
   supply_claim_link: ((d, c) => (d.claim ? { subject: `Your link to claim ${d.business}`.slice(0, 88), category: 'transactional', block: {
     heading: 'Claim your page', lines: [hi(d.name), `You asked for the page of ${d.business}${d.place ? ` in ${d.place}` : ''} on boook.ca. Press the button: your address is confirmed, then you check your details, sign the terms, and your free account is open.`, 'The link works once and only for this address. Do not pass it on.'],
     button: go(d, c, d.proven ? 'Go on where I left off' : 'Claim my business'), ...claimOut(d, c), why: WHY_CLAIM } } : { subject: 'Your link to manage your page on boook.ca', category: 'transactional', block: {
@@ -306,13 +309,13 @@ export const TEMPLATES = {
     facts: supplyRows(d), why: WHY_REQUEST } })) as Builder<SupplyMail>,
   supply_request_by_team: ((d) => ({ subject: `We have your request: ${d.number}`, category: 'transactional', block: {
     heading: 'Our team contacts them for you', lines: [hi(d.name), `${d.business} does not take requests on BOOOK yet, so your dates did not go to them by themselves. A person on our team contacts them for you and writes to you with the answer.`,
-      d.website ? 'In a hurry? Contact them on their own website below.' : d.phone ? 'In a hurry? Call them on the number below.' : 'Nothing more is needed from you now.', 'Nothing is booked and nothing is charged.'],
-    facts: [...supplyRows(d), ...(d.website ? [['Website', d.website] as [string, string]] : d.phone ? [['Phone', d.phone] as [string, string]] : [])], why: WHY_REQUEST } })) as Builder<SupplyMail>,
+      'Nothing more is needed from you now.', 'Nothing is booked and nothing is charged.'],
+    facts: supplyRows(d), why: WHY_REQUEST } })) as Builder<SupplyMail>,
   supply_request_accepted: ((d, c) => ({ subject: `${d.business!.slice(0, 50)} said yes: ${d.number}`, category: 'transactional', block: {
-    heading: 'Good news: they said yes', lines: [hi(d.name), `${d.business} is free on your dates. They will contact you to agree on payment and the details. You pay them directly, not BOOOK.`],
-    quote: d.note, facts: [...supplyRows(d), ...(d.website ? [['Website', d.website] as [string, string]] : [])], button: go({ url: d.url! }, c, 'See their page'), why: WHY_REQUEST } })) as Builder<SupplyMail>,
+    heading: 'Good news: they said yes', lines: [hi(d.name), `${d.business} is free on your dates. Our team sends you the price and how to pay. Nothing is charged until you agree.`],
+    quote: d.note, facts: supplyRows(d), button: go({ url: d.url! }, c, 'See their page'), why: WHY_REQUEST } })) as Builder<SupplyMail>,
   supply_request_none: ((d, c) => ({ subject: `No answer yet for ${d.number}`, category: 'transactional', block: {
-    heading: 'We have no yes for your dates yet', lines: [hi(d.name), 'Nobody has said yes to your request so far. Our team keeps looking, and writes to you if they find one. You can also contact the business on its own website, or try other dates or another town.'],
+    heading: 'We have no yes for your dates yet', lines: [hi(d.name), 'Nobody has said yes to your request so far. Our team keeps looking, and writes to you if they find one. You can also try other dates or another town.'],
     button: { label: 'Look again', href: `${c.origin}/find` }, why: WHY_REQUEST } })) as Builder<{ name?: string | null; number: string; kind: string }>,
   document_to_sign: signMail('document_to_sign'),
   document_reminder: signMail('document_reminder'),

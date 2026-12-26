@@ -9,7 +9,7 @@ import { goto } from '../../nav/router';
 import { BlockView, type Files, type Run } from '../Staff/StaffBlocks';
 import { bodyFor } from '../Staff/logic';
 import { onArrived } from '../../uploads';
-import { captureSent, captureTyped } from './leads';
+import { captureSent, captureTyped, useLook } from './leads';
 import { flows } from './flowsApi';
 import type { FormId } from '../../api-flows';
 
@@ -46,6 +46,8 @@ export function FlowsListing({ path }: { path: string }) {
   // back from another screen (a new listing, the sign-in) the page reads again
   useEffect(() => { if (shown) Promise.resolve().then(load); }, [shown, load]);
   useEffect(() => onArrived(() => { if (shown) load(); }), [shown, load]);
+
+  useLook(path.startsWith('/find/b/') ? path : null);
 
   const run: Run = useMemo(() => ({
     ...files, open, refresh: load,

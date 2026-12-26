@@ -13,8 +13,8 @@ import { cached } from './page-cache';
 export interface Card { id: string; slug: string; kind: PublicKind; title: string; business: string; style: string; town: string | null; region: string; price_cents: number | null; price_unit: string | null; offers: string[]; /** what its own website states: factLines() of the kit writes them */ facts: Facts; photo: string | null; /** whose website the photos stand on; nothing for photos the business gave us */ photo_from?: { name: string; url: string } | null; claimed: boolean; url: string | null }
 export interface Found { total: number; items: Card[]; town: string | null; pages?: number }
 export interface PageItem extends Card { description: string | null; capacity: number | null; price_seen_at: string | null; from_site: boolean; photos: string[]; single: boolean; /** its owner keeps its calendar here; false: we do not know its free days */ calendar: boolean; /** what its owner states about this one: facts, and the house rules */ details: Facts & { rules?: string }; taken: Array<[string, string]> }
-export interface BusinessPage { id: string; slug: string; name: string; style: string; kinds: Kind[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; website: string | null; offers: string[]; facts: Facts; about: string | null;
-  claimed: boolean; /** a request reaches them by itself; if not, our team contacts them */ direct: boolean; phone: string | null; rich: boolean; checked_at: string | null; updated_at: string; from_map: boolean; /** a public tourism registry has it */ registry: boolean; /** when we listed it */ since: string; claimed_at: string | null; answer_hours: number; /** the middle time to its last answers, from three on */ answers: { n: number; hours: number } | null; items: PageItem[] }
+export interface BusinessPage { id: string; slug: string; name: string; style: string; kinds: Kind[]; region: string; town: string | null; town_slug: string | null; lat: number | null; lng: number | null; offers: string[]; facts: Facts; about: string | null;
+  claimed: boolean; /** a request reaches them by itself; if not, our team contacts them */ direct: boolean; rich: boolean; checked_at: string | null; updated_at: string; from_map: boolean; /** a public tourism registry has it */ registry: boolean; /** when we listed it */ since: string; claimed_at: string | null; answer_hours: number; /** the middle time to its last answers, from three on */ answers: { n: number; hours: number } | null; items: PageItem[] }
 
 /** The middle of the area most visitors look in. */
 export const NEAR = { lat: 43.7, lng: -79.4 };
@@ -41,19 +41,19 @@ export async function feedPage(cursor: string | null): Promise<{ v: 1; items: un
 }
 
 // ---------------------------------------------------------------- the public forms (through capture.ts: bot check, phone, rate key)
-export interface SupplyForm { form: 'supply_request' | 'supply_claim' | 'supply_join'; name?: string; email?: string; phone?: string | null; message?: string; listing?: string; check_in?: string; check_out?: string; guests?: number; role?: string }
+export interface SupplyForm { form: 'supply_request' | 'supply_claim' | 'supply_join'; name?: string; email?: string; phone?: string | null; message?: string; listing?: string; check_in?: string; check_out?: string; guests?: number; role?: string; detail?: Record<string, unknown> }
 export async function supplyForm(f: SupplyForm, rateKey: string | null): Promise<Record<string, unknown>> {
   if (f.form === 'supply_request') {
     const id = /^[0-9a-f-]{36}$/.test(f.listing ?? '') ? f.listing! : '00000000-0000-0000-0000-000000000000';
-    const r = await rpc<{ number: string; item: string; business: string; claimed: boolean; ask_id: string; website: string | null; phone: string | null }>('supply_request_new',
-      { p: { item_id: id, from: f.check_in, to: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message }, p_rate_key: rateKey });
+    const r = await rpc<{ number: string; item: string; business: string; claimed: boolean; ask_id: string }>('supply_request_new',
+      { p: { item_id: id, from: f.check_in, to: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, details: f.detail ?? {} }, p_rate_key: rateKey });
     // stored already: an email that cannot queue never loses the request
     let sent = false;
     try { sent = await askMail(r.ask_id); } catch { console.error('a request email could not be queued'); }
     try {
-      await queueMail(f.email!, sent ? 'supply_request_received' : 'supply_request_by_team', { name: f.name, number: r.number, item: r.item, business: r.business, from: f.check_in!, to: f.check_out || f.check_in!, guests: f.guests, website: r.website, phone: r.phone }, r.number);
+      await queueMail(f.email!, sent ? 'supply_request_received' : 'supply_request_by_team', { name: f.name, number: r.number, item: r.item, business: r.business, from: f.check_in!, to: f.check_out || f.check_in!, guests: f.guests }, r.number);
     } catch { console.error('a request email could not be queued'); }
-    return { number: r.number, business: r.business, sent, website: r.website, phone: r.phone };
+    return { number: r.number, business: r.business, sent };
   }
   if (f.form === 'supply_claim') {
     if (f.role !== 'remove' && f.role !== 'photos') return { sent: true, ...(await startClaim({ slug: f.listing ?? '', email: f.email ?? '', name: f.name }, rateKey)) };
@@ -85,12 +85,12 @@ export async function askMail(ask: string): Promise<boolean> {
   await rpc('supply_mailed', { p_id: a.ask_id });
   return true;
 }
-interface Answered { yes: boolean; number: string; to: string; name: string; item: string; business: string; website: string | null; slug: string; from: string; to_date: string; guests: number | null; note: string | null; business_email: string }
-/** The business answered. Yes: the visitor learns who it is and how to go on, and the business has the visitor's details in its account. No: the job asks the next business within five minutes. */
+interface Answered { yes: boolean; number: string; to: string; name: string; item: string; business: string; slug: string; from: string; to_date: string; guests: number | null; note: string | null; business_email: string }
+/** The business answered. Yes: both are told, neither gets the other's details, and a To do asks our team to arrange it. No: the job asks the next business within five minutes. */
 async function answered(r: Answered): Promise<void> {
   if (!r.yes) return;
   const d = { name: r.name, number: r.number, item: r.item, business: r.business, from: r.from, to: r.to_date, guests: r.guests, note: r.note };
-  await queueMail(r.to, 'supply_request_accepted', { ...d, website: r.website, url: `/find/b/${r.slug}` }, r.number);
+  await queueMail(r.to, 'supply_request_accepted', { ...d, url: `/find/b/${r.slug}` }, r.number);
   await queueMail(r.business_email, 'supply_booked', { ...d, name: r.business, url: '/account/listings#requests' }, r.number);
 }
 
@@ -116,6 +116,11 @@ export async function chase(): Promise<void> {
   const r = await rpc<{ asks: string[]; none: Array<{ id: string; to: string; name: string; number: string; kind: PublicKind }> }>('supply_chase', { p_open: openMail() });
   const none = r.none.map((n) => async () => { await queueMail(n.to, 'supply_request_none', { name: n.name, number: n.number, kind: n.kind }, n.number); await rpc('supply_mailed', { p_id: n.id }); });
   await each([...r.asks.map((a) => async () => { await askMail(a); }), ...none], (send) => send());
+}
+/** A business with an account hears, at most once a day, that someone started a request or looked for a while. Never who (kit supplier-leads). */
+export async function interest(): Promise<void> {
+  const due = await rpc<Array<{ business_id: string; to: string; name: string; n: number; items: string[] }>>('supply_interest_due');
+  await each(due, (b) => queueMail(b.to, 'supply_interest', { name: b.name, n: b.n, items: b.items, url: '/account/listings#interest' }, b.business_id), (b) => rpc('biz_lead_undo', { p_business: b.business_id }));
 }
 export async function invites(): Promise<void> {
   // a missing key would stop the invitations without a word: three failures in a row raise the site health alert
