@@ -75,6 +75,8 @@ test('webhooks: a recorded SES notice sent again later is refused', () => {
   assert.equal(noticeFresh('2026-11-20T12:30:00Z', now), false);
   assert.equal(noticeFresh(undefined, now), false);
   assert.match(read('src/app/api/webhooks/ses/route.ts'), /if \(!noticeFresh\(m\.Timestamp\)\)/);
+  // anybody can make an Amazon topic: without ours every notice is refused
+  assert.match(read('src/app/api/webhooks/ses/route.ts'), /if \(!topicArn\) return new Response\('not configured', \{ status: 503 \}\);[^]*verifySns\(raw, \{ topicArn \}\)/);
   assert.match(read('src/app/api/webhooks/stripe/route.ts'), /readWebhook\(/);
 });
 
