@@ -18,7 +18,10 @@ export interface Tables {
   admin_email_rule: { template: string; mode: string; label: string | null; updated_at: string };
   admin_email_sent: { staff_id: string; at: string };
   agent_call: { id: number; item_id: string; tool: string; tag: string | null; args: Json; hash: string; target: string | null; state: string; answer: string | null; at: string; opens: string[]; people: string[]; figures: string[]; before: Json | null; after: Json | null; sent: boolean };
+  agent_handback_told: { id: number; source: string; at: string };
+  agent_hold_mail: { id: number; tool: string; args: Json; answer: Json; at: string };
   agent_item: { id: string; number: string; role: string; source: string; source_ref: string | null; kind: string; title: string; detail: string | null; priority: number; status: string; attempts: number; asked_by: string | null; claimed_at: string | null; finished_at: string | null; outcome: string | null; created_at: string };
+  agent_person_only: { conv: string; set_by: string | null; at: string };
   agent_role: { role: string; label: string; brief: string; preview_only: boolean; staff_id: string | null; key_hash: string | null; enabled: boolean; note: string | null; max_per_hour: number; max_per_day: number; updated_at: string; updated_by: string | null };
   agent_setting: { one: boolean; business: string; rules: string; banned: string | null; swept_at: string | null; sites: string[]; chat_wait_minutes: number; taken_chat_wait_minutes: number };
   agent_tool: { role: string; tool: string; call: string; name: string; about: string; params: Json; required: string[]; fixed: Json; tag: string | null; needs: string[]; body_key: string | null; target_key: string | null; prepares: boolean; sample: Json; undo: Json | null };
@@ -38,6 +41,8 @@ export interface Tables {
   biz_claim_file: { id: string; claim_id: string; key_hash: string; file: Json; created_at: string };
   biz_claim_link: { token_hash: string; claim_id: string; kind: string; expires_at: string; used_at: string | null; created_at: string };
   biz_claim_terms: { version: number; body: string; sha256: string; created_at: string };
+  biz_lead: { id: string; business_id: string | null; item_id: string; item: string; stage: string; email_key: string | null; phone_key: string | null; from_date: string | null; to_date: string | null; quantity: number | null; needs: string | null; at: string; told_at: string | null };
+  biz_told: { business_id: string; at: string };
   booking: { id: string; number: string; listing_id: string; customer_id: string; status: string; check_in: string; check_out: string; guests: number; purpose: string | null; message: string | null; estimate_cents: number; currency: string; is_placeholder: boolean; token: string; assignee_staff_id: string | null; staff_reply: string | null; placed_at: string; answered_at: string | null; updated_at: string; source: string; signed_at: string | null; paid_at: string | null; checked_in_at: string | null; checked_out_at: string | null; cancelled_at: string | null; cancel_reason: string | null; total_cents: number | null; secondary_contact: Json | null; created_by: string | null; partner_id: string | null; sales_staff_id: string | null; book_choice: string | null; book_choice_note: string | null; in_time_agreed: string | null; out_time_agreed: string | null; price_credit_cents: number };
   booking_moment: { booking_id: string; moment: string; at: string };
   booking_note: { id: string; booking_id: string; body: string; author: string | null; via: string; at: string };
@@ -88,7 +93,7 @@ export interface Tables {
   gsc_page_totals: { path: string; clicks: number; impressions: number; ctr: number | null; position: number | null; window_start: string; window_end: string; stored_at: string };
   gsc_rewrite_queue: { id: number; ref: string; path: string; reason: string; clicks: number; impressions: number; ctr: number | null; position: number | null; queries: Json; status: string; queued_at: string; queued_day: string; done_at: string | null };
   gsc_url_inspection: { path: string; state: string; bucket: string; sitemap: string | null; last_crawl: string | null; inspected_at: string; pings: number; next_ping_at: string | null };
-  guest_id: { booking_id: string; customer_id: string; status: string; reason: string | null; submitted_at: string; reviewed_by: string | null; reviewed_at: string | null; code: string | null };
+  guest_id: { booking_id: string; customer_id: string; status: string; reason: string | null; submitted_at: string; reviewed_by: string | null; reviewed_at: string | null; code: string | null; from_booking: string | null; carry: boolean };
   guide: { portal: string; title: string; blurb: string; audience: string[]; sort: number; seeded_at: string };
   guide_me_pref: { person_kind: string; person_id: string; keep_on: boolean; updated_at: string };
   guide_me_run: { id: string; person_kind: string; person_id: string; flow: string; portal: string; steps_total: number; step_index: number; step_id: string | null; skipped: string[]; status: string; started_at: string; updated_at: string; finished_at: string | null };
@@ -119,7 +124,7 @@ export interface Tables {
   investor_notice: { id: string; investor_id: string; item_id: string; version: number; title: string; created_at: string; read_at: string | null };
   investor_session: { token_sha256: string; investor_id: string; expires_at: string; ended_at: string | null; created_at: string };
   invite_compared: { domain_key: string; only_here: boolean; other_at: string | null; compared_at: string };
-  job_run: { name: string; last_ok_at: string | null; last_error: string | null; last_error_at: string | null; fails_in_row: number };
+  job_run: { name: string; last_ok_at: string | null; last_error: string | null; last_error_at: string | null; fails_in_row: number; last_did_at: string | null; last_did: string | null };
   journal: { id: number; source_key: string; kind: string; posted_on: string; event_on: string; ref: string | null; memo: string; created_by: string | null; created_at: string };
   journal_line: { id: number; journal_id: number; account_code: string; debit_cents: number; credit_cents: number; party_id: string | null };
   lead: { id: string; created_at: string; name: string | null; email: string | null; phone: string | null; message: string | null; source: string; path: string | null; visitor: string | null; status: string; owner_id: string | null; brand_id: string | null; form: string; role_hint: string | null; market: string | null; detail: Json; customer_id: string | null; booking_id: string | null; updated_at: string; last_contact_at: string | null; next_step: string | null; value_cents: number | null; hold_until: string | null; held_by: string | null; unassigned_alerted_at: string | null; partner_id: string | null; origin: Json; merged_into: string | null; claim_until: string | null; follow_up_at: string | null; lost_why: string | null };
@@ -143,10 +148,12 @@ export interface Tables {
   listing_photo: { id: string; listing_id: string; storage_key: string; content_type: string; bytes: number; sort: number; is_cover: boolean; by_customer: string | null; by_staff: string | null; created_at: string; std_key: string | null; std_status: string; std_error: string | null; std_at: string | null; std_tries: number; edit_key: string | null; picked: number | null };
   live_topic: { topic: string; version: number; bumped_at: string };
   local_admin: { id: boolean; password_hash: string | null; totp_secret: string | null; enabled: boolean; updated_at: string; failed_tries: number; locked_until: string | null; last_used_at: string | null; last_step: number | null };
+  mail_late: { template: string; hours: number };
   maintenance_item: { id: string; listing_id: string; title: string; detail: string | null; kind: string; priority: string; status: string; due_on: string | null; every_days: number | null; issue_id: string | null; turnover_id: string | null; cost_cents: number | null; expense_id: string | null; created_by: string | null; created_at: string; done_by: string | null; done_at: string | null; done_note: string | null };
   note_post: { slug: string; title: string; description: string; body_md: string; topic_id: string; persona_id: string; tags: string[]; status: string; links: string[]; source: string; published_at: string | null; created_at: string; updated_at: string };
+  note_rest: { topic_id: string; at: string; why: string | null };
   notice: { id: number; customer_id: string | null; partner_id: string | null; code: string; title: string; body: string; url: string | null; urgent: boolean; data: Json; once_key: string | null; emailed: boolean; created_at: string; read_at: string | null; plan: Json; send_after: string | null };
-  notification_outbox: { id: string; to_address: string; subject: string; html: string; body_text: string; category: string; status: string; attempts: number; send_after: string; unsubscribe_url: string | null; provider: string | null; message_id: string | null; last_error: string | null; created_at: string; sent_at: string | null; dedupe_key: string | null; template: string | null };
+  notification_outbox: { id: string; to_address: string; subject: string; html: string; body_text: string; category: string; status: string; attempts: number; send_after: string; unsubscribe_url: string | null; provider: string | null; message_id: string | null; last_error: string | null; created_at: string; sent_at: string | null; dedupe_key: string | null; template: string | null; expires_at: string | null; claimed_until: string | null };
   notify_digest_item: { id: number; who: string; title: string; url: string | null; created_at: string };
   notify_pref: { who: string; type: string; email: boolean; push: boolean; text: boolean };
   notify_setting: { who: string; frequency: string; quiet_on: boolean; quiet_from: string; quiet_until: string; digest_sent_at: string | null; updated_at: string };
@@ -166,6 +173,7 @@ export interface Tables {
   payout_switch: { one: boolean; on_: boolean };
   payroll_line: { id: string; run_id: string; staff_id: string; salary_cents: number; hours: number; hourly_cents: number; commission_cents: number; adjust_cents: number; adjust_note: string | null; currency: string; total_cents: number; paid_at: string | null; paid_method: string | null; paid_ref: string | null; tip_cents: number };
   payroll_run: { id: string; period_start: string; period_end: string; status: string; created_by: string | null; sent_by: string | null; approved_by: string | null; approved_at: string | null; paid_at: string | null; created_at: string };
+  person_only: { id: string; email: string | null; phone: string | null; by_staff: string | null; at: string };
   phone_call: { id: string; thread_id: string; direction: string; line: string | null; started_at: string; answered_at: string | null; ended_at: string | null; missed: boolean; answered_by: string | null; matched_brand: string | null; followup_sent_at: string | null };
   phone_message: { id: string; thread_id: string; direction: string; at: string; body: string; sent_by: string | null; kind: string };
   phone_note: { id: string; thread_id: string; brand_id: string | null; body: string; author: string | null; from_call: string | null; at: string };
@@ -176,12 +184,12 @@ export interface Tables {
   property_type: { id: string; label: string; plural: string; sort: number };
   public_cache: { key: string; signature: string; body: Json; built_at: string; hits: number };
   push_device: { id: string; customer_id: string | null; staff_id: string | null; platform: string; token: string; created_at: string; last_seen_at: string; refused: number };
-  push_outbox: { id: number; device_id: string; title: string; body: string | null; url: string; tag: string | null; status: string; created_at: string; sent_at: string | null };
+  push_outbox: { id: number; device_id: string; title: string; body: string | null; url: string; tag: string | null; status: string; created_at: string; sent_at: string | null; can_wait: boolean };
   rate_limit_hits: { key: string; window_start: string; window_length: string; hits: number; last_hit_at: string };
   referral_event: { id: number; listing_id: string; kind: string; service: string | null; created_at: string };
   refund_ask: { id: string; booking_id: string; amount_cents: number; note: string | null; status: string; asked_by: string; decided_by: string | null; decided_at: string | null; reason: string | null; created_at: string; credit_cents: number };
   reply_channel: { channel: string; label: string; sort: number; enabled: boolean; connected: boolean; missing: string | null; window_minutes: number };
-  reply_event: { id: number; channel: string; ref: string; received_at: string; replied_at: string | null; replied_by: string | null; alerted: boolean };
+  reply_event: { id: number; channel: string; ref: string; received_at: string; replied_at: string | null; replied_by: string | null; alerted: boolean; again_at: string | null; held_at: string | null };
   review: { id: string; booking_id: string | null; listing_id: string; customer_id: string | null; source: string; rating: number; cleanliness: number | null; accuracy: number | null; communication: number | null; location: number | null; body: string | null; author: string; stayed_on: string | null; status: string; hidden_reason: string | null; reply: string | null; replied_by: string | null; replied_at: string | null; added_by: string | null; outside_url: string | null; created_at: string };
   revoked_sessions: { sid: string; revoked_at: string; reason: string | null };
   reward_action: { code: string; label: string; points: number; on_off: boolean };
@@ -235,7 +243,7 @@ export interface Tables {
   supply_link: { token_hash: string; business_id: string; email: string; expires_at: string; created_at: string };
   supply_mail_proof: { id: number; business_id: string; address: string; page: string; read_at: string; written_at: string };
   supply_photo: { id: string; item_id: string; storage_key: string; content_type: string; bytes: number; sort: number; created_at: string; picked: number | null };
-  supply_request: { id: string; number: string; customer_id: string | null; kind: string; name: string; email: string; phone: string | null; from_date: string; to_date: string; guests: number | null; message: string | null; status: string; told_at: string | null; created_at: string; updated_at: string };
+  supply_request: { id: string; number: string; customer_id: string | null; kind: string; name: string; email: string; phone: string | null; from_date: string; to_date: string; guests: number | null; message: string | null; status: string; told_at: string | null; created_at: string; updated_at: string; details: Json };
   tax_rule: { id: string; city_id: string | null; code: string; label: string; rate_bps: number; base: string; max_nights: number | null; sort: number; active: boolean };
   terms_ack: { notice_id: number; who: string; at: string };
   terms_notice: { id: number; audience: string; title: string; summary: string; url: string; published_at: string; published_by: string | null };
@@ -272,9 +280,16 @@ export interface Functions {
   _agent_facts: {  };
   _agent_figure_error: { p_item: unknown; p_body: unknown };
   _agent_figures: { v: unknown; p_facts: unknown };
+  _agent_finished: { p_item: unknown; p_customer: unknown };
+  _agent_gives: { s: unknown; p_whole: unknown };
   _agent_handback: { p_item: unknown };
   _agent_handback_again: { p_item: unknown; p_src: unknown };
+  _agent_handbacks_remind: { p_now?: unknown };
   _agent_handbacks_tick: { p_now?: unknown };
+  _agent_hold: { p_item: unknown };
+  _agent_hold_call: { p_item: unknown };
+  _agent_hold_mail: { p_answer: unknown };
+  _agent_hold_text: {  };
   _agent_host_ok: { p_item: unknown; p_host: unknown };
   _agent_is_id: { p_key: unknown };
   _agent_keep: { p_undo: unknown; p_args: unknown; p_lock: unknown };
@@ -290,13 +305,17 @@ export interface Functions {
   _agent_opens: { p_args: unknown; v: unknown };
   _agent_opted_out: { p_email: unknown; p_phone: unknown };
   _agent_outbound: {  };
+  _agent_over: { p_role: unknown; p_ref: unknown; p_kind: unknown; p_title: unknown; p_detail: unknown; p_priority: unknown; p_why: unknown };
   _agent_own: { p_staff: unknown; p_name: unknown; p: unknown };
   _agent_people: { p_ref: unknown };
+  _agent_person_wrote: { p_conv: unknown; p_since: unknown };
+  _agent_promise_error: { p_item: unknown; p_body: unknown };
   _agent_promo: { p_code: unknown };
   _agent_ready: { p_role: unknown };
   _agent_record: { p_undo: unknown; p_args: unknown; p_lock?: unknown };
   _agent_rule: { p_name: unknown; p: unknown };
   _agent_seed: { p: unknown };
+  _agent_settle: { p_wait: unknown };
   _agent_setup_make: { p_hashes: unknown };
   _agent_states_facts: { p: unknown };
   _agent_sweep: { p_now?: unknown };
@@ -311,7 +330,9 @@ export interface Functions {
   _agent_unread_amount: { p_body: unknown };
   _agent_uuid: { p: unknown };
   _agent_waits: {  };
+  _agent_waits_on: { p_item: unknown };
   _agent_work: { p_role: unknown };
+  _agent_wrote: { p_item: unknown };
   _checkin_window: { v: unknown; s: unknown };
   _hub_decided: { p_staff: unknown; p_id: unknown; p_approve: unknown; p_reason: unknown; p_request: unknown };
   _hub_door: { p_staff: unknown; p_call: unknown; p_name: unknown; p: unknown };
@@ -421,6 +442,7 @@ export interface Functions {
   attest_seen: { p_id: unknown };
   balance_reminders: {  };
   birthday_credits: {  };
+  biz_about: { p_about: unknown };
   biz_claim_again: { p: unknown };
   biz_claim_ask_team: { p_claim: unknown };
   biz_claim_at_home: { p_site: unknown; p_email: unknown };
@@ -468,6 +490,13 @@ export interface Functions {
   biz_claim_token: {  };
   biz_claim_view: { p_token: unknown };
   biz_claim_within: { p_page: unknown; p_site: unknown };
+  biz_email_key: { p: unknown };
+  biz_forget: { p_email: unknown; p_phone: unknown };
+  biz_lead_add: { p: unknown };
+  biz_lead_due: { p_limit?: unknown };
+  biz_lead_undo: { p_business: unknown };
+  biz_leads: { p_business: unknown };
+  biz_phone_key: { p: unknown };
   booking_balance_cents: { p_booking: unknown };
   booking_holds: { p_status: unknown };
   booking_mail: { k: unknown };
@@ -497,6 +526,7 @@ export interface Functions {
   charge_json: { c: unknown };
   charge_kit: { p_charge: unknown; p_team: unknown };
   charge_open: { p_booking: unknown; p_kind: unknown; p_units: unknown; p_cents: unknown; p_reason: unknown; p_by: unknown };
+  chat_waits: { p_now?: unknown };
   checkin_book: { p_visit: unknown; p_at: unknown; p_by: unknown };
   checkin_complete: { p_visit: unknown; p_staff: unknown; p: unknown };
   checkin_details: { p_booking: unknown };
@@ -606,6 +636,7 @@ export interface Functions {
   d_payout_manual: { p: unknown };
   d_payout_switch: { p: unknown };
   d_payroll: { p: unknown };
+  d_person_only: { p: unknown };
   d_photo_add: { p: unknown };
   d_photo_change: { p: unknown };
   d_photo_edit: { p: unknown };
@@ -845,6 +876,7 @@ export interface Functions {
   lead_form_sent: { p_lead: unknown; p_form: unknown };
   lead_give_back: { p_staff: unknown; p: unknown };
   lead_heat: { d: unknown };
+  lead_look: { p: unknown };
   lead_may: { p_staff: unknown; p_lead: unknown };
   lead_open: { p: unknown };
   lead_opt: { p_key: unknown };
@@ -914,8 +946,10 @@ export interface Functions {
   local_admin_read: {  };
   local_admin_result: { p_ok: unknown; p_sid: unknown; p_step?: unknown };
   local_admin_set: { p_hash: unknown; p_totp: unknown; p_enabled: unknown };
+  mail_drop_late: {  };
   mail_events_seen: {  };
   maint_row: { m: unknown };
+  mask_contact: { p: unknown };
   mask_phone: { p: unknown };
   may_export: { p_kind: unknown };
   may_market: { p_email: unknown };
@@ -930,9 +964,12 @@ export interface Functions {
   nights_free: { p_listing: unknown; p_in: unknown; p_out: unknown; p_except: unknown };
   note_get: { p_slug: unknown };
   note_list: {  };
+  note_rest_add: { p_topic: unknown; p_why: unknown };
+  note_resting: {  };
   note_save: { p: unknown };
   notice_add: { p_customer: unknown; p_partner: unknown; p_code: unknown; p_title: unknown; p_body: unknown; p_url: unknown; p_urgent: unknown; p_data: unknown; p_once: unknown; p_emailed?: unknown };
   notice_log: { p_customer: unknown; p_code: unknown; p_title: unknown; p_body: unknown; p_url: unknown; p_urgent: unknown; p_once: unknown };
+  notices_again: { p_ids: unknown };
   notices_read: { p_session: unknown };
   notices_to_email: { p_limit?: unknown };
   notify_digest_due: {  };
@@ -948,6 +985,7 @@ export interface Functions {
   offer_make: { p_booking: unknown; p_staff: unknown; p_discount?: unknown; p_label?: unknown; p_message?: unknown; p_hours?: unknown };
   offer_sign: { p_token: unknown; p_name: unknown; p_agree: unknown; p_ip_key?: unknown; p_drawn?: unknown };
   offer_view: { p_token: unknown };
+  only_person_writes: { p_email: unknown; p_phone: unknown };
   outbox_due: { p_limit?: unknown };
   outbox_queue: { p_to: unknown; p_subject: unknown; p_html: unknown; p_text: unknown; p_category: unknown; p_unsubscribe_url?: unknown; p_template?: unknown };
   outbox_queue_once: { p_key: unknown; p_to: unknown; p_subject: unknown; p_html: unknown; p_text: unknown; p_category: unknown; p_unsubscribe_url?: unknown; p_template?: unknown };
@@ -1068,6 +1106,7 @@ export interface Functions {
   public_settings: {  };
   push_due: { p_limit?: unknown };
   push_forget: { p_token: unknown; p_session: unknown };
+  push_is_night: { p_now: unknown };
   push_queue: { p_customer: unknown; p_title: unknown; p_body: unknown; p_url: unknown; p_tag: unknown };
   push_register: { p_token: unknown; p_platform: unknown; p_session?: unknown; p_staff?: unknown };
   push_result: { p: unknown };
@@ -1353,6 +1392,7 @@ export interface Functions {
   supply_import: { p: unknown };
   supply_import_done: { p_release: unknown; p_regions: unknown };
   supply_in_season: { p_details: unknown; p_first: unknown; p_last: unknown };
+  supply_interest_due: {  };
   supply_invite_cap: {  };
   supply_invite_counts: {  };
   supply_invite_hours: {  };
@@ -1374,7 +1414,9 @@ export interface Functions {
   supply_mine: { p_session: unknown };
   supply_mine_item: { p_session: unknown; p_item: unknown };
   supply_my_photos_off: { p_session: unknown; p_item: unknown };
+  supply_name: { b: unknown };
   supply_need: { p_session: unknown };
+  supply_needs: { d: unknown; p_message: unknown };
   supply_new_slug: { p_name: unknown; p_town: unknown };
   supply_page: { p_slug: unknown };
   supply_photo_add: { p_session: unknown; p: unknown };
@@ -1403,6 +1445,7 @@ export interface Functions {
   supply_sitemap: {  };
   supply_sites_due: { p_regions: unknown; p_limit: unknown };
   supply_slug: { p: unknown };
+  supply_title: { t: unknown; b: unknown };
   supply_twin: { p: unknown; p_kinds: unknown; p_sources: unknown };
   supply_website: { b: unknown };
   supply_with_photo: {  };
@@ -1458,4 +1501,4 @@ export interface Functions {
 }
 export type DbFn = keyof Functions;
 /** Arguments that are a Postgres array (text[], uuid[]), not JSON. */
-export const ARRAY_ARGS: ReadonlySet<string> = new Set(['admin_digest_sent.p_ids', 'alert_seen.p_ids', 'files_purged.p_ids', 'live_bump.p_topics', 'need_role.p_roles', 'notify_prefs.p_kinds', 'sign_doc_tell.p_signers', 'sign_doc_untold.p_signers', 'sign_files_gone.p_ids', 'sign_notices_sent.p_ids', 'staff_emails.p_roles', 'step_reminders.p_days', 'supply_import_done.p_regions', 'supply_photos_ok.p', 'supply_sites_due.p_regions', 'supply_twin.p_kinds', 'supply_twin.p_sources', 'terms_ack_put.p_kinds', 'terms_pending.p_kinds', 'todo_tell.p_to']);
+export const ARRAY_ARGS: ReadonlySet<string> = new Set(['admin_digest_sent.p_ids', 'alert_seen.p_ids', 'files_purged.p_ids', 'live_bump.p_topics', 'need_role.p_roles', 'notices_again.p_ids', 'notify_prefs.p_kinds', 'sign_doc_tell.p_signers', 'sign_doc_untold.p_signers', 'sign_files_gone.p_ids', 'sign_notices_sent.p_ids', 'staff_emails.p_roles', 'step_reminders.p_days', 'supply_import_done.p_regions', 'supply_photos_ok.p', 'supply_sites_due.p_regions', 'supply_twin.p_kinds', 'supply_twin.p_sources', 'terms_ack_put.p_kinds', 'terms_pending.p_kinds', 'todo_tell.p_to']);

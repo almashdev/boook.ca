@@ -1,11 +1,11 @@
 import { Text, View } from 'react-native';
 import { Badge, Button, H1, P, useTheme } from '../../ui';
 import { space } from '../../theme';
-import { torontoToday } from '../Flows/logic';
+import { dayRange, torontoToday } from '../Flows/logic';
 import { account } from './store';
 import { Performance } from './OwnerTools';
 import { KV, PullList, Section, useLoad, useNav } from './common';
-import { OWNER_WORDS, PULL, day, money, parseAccountLink, plural } from './logic';
+import { OWNER_WORDS, PULL, money, parseAccountLink, plural } from './logic';
 
 // The owner's home (site: /owner): the money first, then what needs them now (sign, finish a property, set up payouts), their properties, the stays ahead.
 export function OwnerHome({ at }: { at?: string }) {
@@ -26,7 +26,7 @@ export function OwnerHome({ at }: { at?: string }) {
         {h && h.todo?.length ? (
           <Section title="To do">{h.todo.map((t) => <View key={t.key} style={{ gap: space.xs }}><P>{t.title}</P><P quiet>{t.body}</P><Button kind={t.first ? 'accent' : 'quiet'} title={t.button} onPress={() => open(t.url)} /></View>)}</Section>) : null}
         {h ? <>{h.upcoming ? <><Section title={`Stays ahead (${h.upcoming.length})`}>
-            {h.upcoming.length === 0 ? <P quiet>No stays booked yet. We tell you by email the moment one is.</P> : h.upcoming.map((s) => <KV key={s.number} k={`${s.listing}: ${day(s.check_in)} to ${day(s.check_out)}, ${plural(s.guests, 'guest')}${s.own ? ' (your own stay)' : ''}`} v={s.own ? '$0' : `Your share ${money(s.split.owner_cents)}`} />)}
+            {h.upcoming.length === 0 ? <P quiet>No stays booked yet. We tell you by email the moment one is.</P> : h.upcoming.map((s) => <KV key={s.number} k={`${s.listing}: ${dayRange(s.check_in, s.check_out)}, ${plural(s.guests, 'guest')}${s.own ? ' (your own stay)' : ''}`} v={s.own ? '$0' : `Your share ${money(s.split.owner_cents)}`} />)}
           </Section>{at === 'performance' ? null : <Performance />}</> : <P quiet>Your stays ahead and your money show here with a signal.</P>}<Text style={{ fontSize: 20, fontWeight: '600', color: c.text }}>Your properties</Text></> : null}
       </View>}
       render={(p) => (

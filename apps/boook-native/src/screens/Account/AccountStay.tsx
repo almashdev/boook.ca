@@ -7,7 +7,8 @@ import { account } from './store';
 import { KV, Section, useNav } from './common';
 import { AddToCalendar, Arriving, ArrivalPhotos, CancelStay, CheckinDetails, Charges, Claims, DepositHold, MonthlyCheckin, Messages, PhotoId, Problems, Review, SecondContact, Tip } from './StayParts';
 import { ChangeStay, FileButton, HouseGuide, NextThing, Owed, Ready, StepLine } from './StayPlan';
-import { PAYMENT_KIND, STAY_WORDS, day, dayClock, money, plural, staySections, stayIcs } from './logic';
+import { dayRange } from '../Flows/logic';
+import { PAYMENT_KIND, STAY_WORDS, dayClock, money, plural, staySections, stayIcs } from './logic';
 
 // One stay for its guest (site: /account/stays/[number]). The address and the way in appear only for a signed, paid stay
 // inside the check-in window; they are never kept on the phone (src/kept.ts). The database decides what is open.
@@ -33,7 +34,7 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
     <Screen>
       {back ? <Button title="Back" kind="quiet" onPress={back} /> : null}
       <H1>{s.listing.title}</H1>
-      <P quiet>{`${s.listing.location}. ${day(s.check_in)} to ${day(s.check_out)}, ${plural(s.guests, 'guest')}.`}</P>
+      <P quiet>{`${s.listing.location}. ${dayRange(s.check_in, s.check_out)}, ${plural(s.guests, 'guest')}.`}</P>
       <Text style={{ fontWeight: '700', fontSize: 16, color: c.text }}>{STAY_WORDS[s.status] ?? s.status}</Text>
       {err ? <Note kind="warn">{`${err} Showing what we had last.`}</Note> : null}
       {at === 'guide' ? guide : null}

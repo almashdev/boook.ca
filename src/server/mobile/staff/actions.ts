@@ -29,6 +29,7 @@ export const ACTIONS: Record<string, Spec> = {
   lead_give_back: S('lead_give_back', 'id:s', { roles: ['admin', 'sales', 'guest_support'] }),
   lead_outcome: S('lead_outcome', 'id:s,how:s,result:s,again:s,lost_why:s,note:s', { roles: ['admin', 'sales', 'guest_support'] }),
   lead_note: S('lead_note', 'id:s,text:s', { roles: SALES }),
+  person_only: S('person_only', 'id:s,on:b', { roles: ['admin', 'guest_support', 'sales', 'operations'] }),
   lead_status: S('lead_status', 'id:s,status:s,next_step:s', { roles: SALES }),
   lead_merge: S('lead_merge', 'keep:s,other:s', { roles: SALES }),
   todo_close: S('todo_close', 'id:s,note:s', { roles: NOCREW }),

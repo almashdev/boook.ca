@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { AGENT_AFTER, makeAgentStep, NOT_SENT } from './agent-step.ts';
+import { AGENT_AFTER, makeAgentStep, makeHeldMail, NOT_SENT } from './agent-step.ts';
 
 const run = (answer: unknown, fail = false) => {
   const sent: unknown[] = [];
@@ -45,4 +45,10 @@ test('every tool with a follow-up exists, and every door write that needs one ha
   const after = readFileSync(new URL('./mobile/staff/after.ts', import.meta.url), 'utf8'), cases = new Set([...after.matchAll(/case '([a-z_]+)'/g)].map((m) => m[1]!));
   for (const [t, k] of Object.entries(AGENT_AFTER)) { assert.ok(tools.some((x) => x.tool === t), t); assert.ok(cases.has(k), k); }
   for (const x of tools) if (x.call.endsWith('_do') && cases.has(x.name)) assert.equal(AGENT_AFTER[x.tool], x.name, x.tool);
+});
+test('the email of a fixed text goes out as the email of that reply, and a tool with no email sends nothing', async () => {
+  const sent: unknown[] = [], held = makeHeldMail(async (k, r, p) => { sent.push([k, r, p]); });
+  await held({ tool: 'chat_reply', args: { id: 'x', body: 'We have it.' }, answer: { id: 'x', email: 'v@guest.ca', token: 'k' } });
+  await held({ tool: 'problem_reply', args: { id: 'y' }, answer: { id: 'y', email: 'v@guest.ca' } });
+  assert.deepEqual(sent, [['chat_reply', { id: 'x', email: 'v@guest.ca', token: 'k' }, { id: 'x', body: 'We have it.' }]]);
 });

@@ -63,7 +63,7 @@ export const settingStart = (cs: Control[]): Record<string, Control['value']> =>
 export const settingPart = (cs: Control[], i: number): string | null => { const c = cs[i]!, p = cs[i - 1]; return c.group && (p?.group !== c.group || p?.row !== c.row) ? c.group : null; };
 export const settingTick = (v: string[], x: string): string[] => (v.includes(x) ? v.filter((y) => y !== x) : [...v, x]);
 export const EMAIL_WORD = { now: 'At once', digest: 'Daily email', off: 'Off' } as const;
-export const emailRuleName = (r: { template: string; label: string | null }) => r.label ?? r.template.replace(/^staff_/, '').replace(/_/g, ' ');
+export const emailRuleName = (r: { template: string; label: string | null }) => { const s = r.label ?? r.template.replace(/^staff_/, '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 // ---- Logs and email
 export function auditLine(l: { action: string; subject: string | null; target: string | null; via: string | null; actor: string; at: string }) {

@@ -5,6 +5,7 @@ import { rpc } from '@/lib/db/repo';
 import { render, type Code, TEMPLATES } from '../../emails/src/templates';
 import { env, origin } from './env';
 import { settings } from './public';
+import { torontoOffset } from '@/lib/toronto-day';
 
 // Every email is rendered in BOOOK's own theme (emails/) and queued in the database outbox; the minute tick sends:
 // Amazon SES only. Nothing is sent from a request. The template code travels with the row, so a staff
@@ -43,7 +44,7 @@ export async function sendOutbox(): Promise<{ due: number; sent: number }> {
   const from = env('EMAIL_FROM') ?? `BOOOK <${s.contact_email}>`, options = {
     now: Date.now(), suppressed: new Set(due.suppressed), unsubscribed: new Set(due.unsubscribed ?? []),
     sesUsedToday: due.ses_today, sesDailyCap: due.ses_cap, sesEnabled: !!ses,
-    quiet: { ...due.quiet, offsetMinutes: -300 }
+    quiet: { ...due.quiet, offsetMinutes: torontoOffset() }
   };
   const outcomes = await runOutbox(due.rows.filter((r) => !LISTING_MAIL.has(r.template)), from, senders, options);
   // the first part counts against the day's cap before the second starts

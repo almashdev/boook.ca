@@ -29,9 +29,9 @@ sort: 10
 > blurb: Ask small businesses across Canada for your dates.
 
 1. Open the local businesses page at boook.ca/find, pick what you need and your province.
-2. Open a business, pick your dates and press **Ask for these dates** (or **Ask our team** when the page says the business does not take requests here yet). Asking is free.
+2. Open a business, pick your dates, type your name, email and phone, answer the few questions for that kind of rental and press **Ask for these dates** (or **Ask our team** when the page says the business does not take requests here yet). Asking is free. The business sees what you need, never who you are.
 3. If the business says yes, you get an email from us. If it says no or does not answer, we may ask a similar one nearby.
-4. You agree on payment with the business directly.
+4. After a yes, our team sends you the price and how to pay.
 
 ## Saved places {#saved}
 > blurb: Keep the places you like and compare them.
@@ -161,7 +161,9 @@ sort: 10
 3. A line says how complete your page is and what to add next. Fill in the price, how many people, the check-in and check-out times, the season, the shortest stay or booking and **House rules (optional)**, then press **Save**.
 4. Write **About you or the business** under **Business name, website and description**.
 5. Under **Days that are taken**, press the first and the last day in the calendar, then **Close these days**. Press **Free these days** to open them again. Visitors see these days in the calendar of your page and cannot ask for them.
-6. We email you each request. Press **Yes, we can do it** to see the person's name, phone and email, or **No, not these dates**. They pay you directly.
+6. We email you each request with the dates and what the person needs. Press **Yes, we can do it** or **No, not these dates**. You never get their name, phone or email: after a yes, our team arranges the booking and the payment with both sides.
+
+Somebody who started a request or looked at your page for a while shows under **Interest in your listings**, without who they are.
 7. If you do not answer in time, we ask a similar listing nearby. A late yes still counts while nobody else has said yes.
 8. **Hide it for now** takes a listing off the site until you press **Put it back on the site**.
 

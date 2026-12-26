@@ -3,6 +3,7 @@
 // scroll and stay above the keyboard, lists with reachable search and actions, wide layouts, and the error boundary.
 import { Children, createContext, isValidElement, useCallback, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type FlatListInstance, type FlatListProps, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ScrollViewProps, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
+import { fit } from '@almash/kit/select/match';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { useBarActs, useBarSearch, useBarTitle, type BarSearch } from '@almash/kit/native-app/bar';
@@ -15,7 +16,7 @@ import * as Kit from '@almash/kit/native-app/ui';
 import { voice } from '@almash/kit/native-app/voice-slot';
 import { placeOf } from './bar-map';
 import { PageScroll } from './page-scroll';
-import { matchesWords, nice } from './words';
+import { nice } from './words';
 import { HIT, space, type } from './theme';
 import { Icon } from './Icon';
 import type { IconName } from './icon-paths';
@@ -40,7 +41,13 @@ export const H2 = (p: { children: ReactNode }) => <Kit.H2>{say(p.children)}</Kit
 export function Strong({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text style={{ color: c.text, fontSize: 16, fontWeight: '700' }}>{say(children)}</Text>; }
 export const P = (p: { children: ReactNode; quiet?: boolean; exact?: boolean }) => <Kit.P quiet={p.quiet}>{p.exact ? p.children : say(p.children)}</Kit.P>;
 export const Note = (p: { kind: 'ok' | 'warn' | 'bad'; children: ReactNode }) => <Kit.Note kind={p.kind}>{say(p.children)}</Kit.Note>;
-export const Badge = (p: { children: ReactNode; kind?: 'accent' | 'ok' | 'warn' | 'bad' }) => <Kit.Badge kind={p.kind}>{say(p.children)}</Kit.Badge>;
+const capital = (v: ReactNode) => { const s = nice(plain(v)); return s.charAt(0).toUpperCase() + s.slice(1); };
+/** A status word, filled as on the site (features/portal/ui.tsx): gold waits, black is good, red needs a person, grey is only said. */
+export function Badge({ children, kind = 'accent' }: { children: ReactNode; kind?: 'plain' | 'accent' | 'ok' | 'warn' | 'bad' }) {
+  const { c } = useTheme();
+  const [bg, fg] = kind === 'accent' ? [c.accent, '#0A0A0A'] : kind === 'ok' ? [c.text, c.bg] : kind === 'plain' ? [c.surface, c.text] : [c.bad, c.onInk];
+  return <View style={{ alignSelf: 'flex-start', paddingHorizontal: space.s, paddingVertical: 3, backgroundColor: bg }}><Text style={{ color: fg, fontSize: type.small, fontWeight: '600' }}>{capital(children)}</Text></View>;
+}
 export { Icon };
 
 /** The space a screen has: the side tab bar from an open foldable (600 points) up, two columns
@@ -259,7 +266,7 @@ export function Choose<T extends string>({ value, options, onChange, label }: { 
         <Text style={{ color: v === value ? c.onInk : c.text, fontSize: 15, fontWeight: '600', flexShrink: 1 }}>{nice(l)}</Text>
       </Pressable>))}</View>
   );
-  const now = options.find(([v]) => v === value)?.[1];
+  const now = options.find(([v]) => v === value)?.[1], fits = fit(options, q, ([, l]) => l);
   const close = () => { setOpen(false); setQ(''); };
   return (<>
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${now ?? 'choose'}`} onPress={() => setOpen(true)} style={[s.input, { flexDirection: 'row', alignItems: 'center', gap: space.s, borderColor: c.line, backgroundColor: c.card }]}>
@@ -267,8 +274,8 @@ export function Choose<T extends string>({ value, options, onChange, label }: { 
     </Pressable>
     <Sheet open={open} onClose={close} title={label}>
       <Field label="Find" value={q} onChangeText={setQ} autoCorrect={false} />
-      {options.filter(([, l]) => matchesWords(l, q)).slice(0, 60).map(([v, l]) => <Row key={v} title={l} trailing={v === value ? 'Chosen' : undefined} onPress={() => { onChange(v); close(); }} />)}
-      {options.some(([, l]) => matchesWords(l, q)) ? null : <P quiet>Nothing matches. Try fewer letters.</P>}
+      {fits.slice(0, 60).map(([v, l]) => <Row key={v} title={l} trailing={v === value ? 'Chosen' : undefined} onPress={() => { onChange(v); close(); }} />)}
+      {fits.length ? null : <P quiet>Nothing matches. Try fewer letters.</P>}
     </Sheet>
   </>);
 }
