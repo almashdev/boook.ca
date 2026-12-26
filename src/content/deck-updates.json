@@ -147,6 +147,17 @@
     ]
   },
   {
+    "id": "2026-12-26-agent-undo",
+    "title": "December 26, 2026: undo for agents",
+    "date": "2026-12-26",
+    "summary": "The team sees every change an agent made and can undo it.",
+    "points": [
+      "Agents: an Admin sees every change an agent made and can undo it. All agents stay off until an Admin switches them on.",
+      "Codes: an agent can check one code that a person typed: whether it works today and what it takes off.",
+      "Leads: nobody can change, close or delete the unfinished form lead of another person by typing their email address."
+    ]
+  },
+  {
     "id": "2026-12-25-todos",
     "title": "To dos that close by themselves (2026-12-25)",
     "date": "2026-12-25",

@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-follow-up', date: '2026-12-26', summary: 'See and undo what an agent changed.',
+    items: [
+      'Admins: Agents lists each change an agent made, with what it was before and Undo.',
+      'The Sales and Guest support agents can look up a code that a guest typed and say whether it works today.'
+    ] },
   { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Find, filter and sort every list.',
     items: [
       'A list with 8 rows or more has a box to find a row, filters such as Status, and the order. The site remembers your order on every device.',

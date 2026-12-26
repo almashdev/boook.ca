@@ -1,7 +1,7 @@
 // The admin slice's handlers, written against injected dependencies so node --test can run them without the database
 // (src/server/mobile/admin.ts wires the real ones). Every handler asks for an Admin first; every read and write goes
 // through the same door names as the site's /admin pages and actions (src/server/actions/staff.ts and heal.ts).
-import { deskAction } from '@almash/kit/agents';
+import { changeRows, deskAction, type AgentOverview } from '@almash/kit/agents';
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
 import { readSetting, settingForm, type SettingRow } from '../../../lib/settings-form.ts';
 
@@ -153,7 +153,7 @@ export function makeAdminHandlers(d: AdminDeps): Record<string, AdminHandler> {
     'GET /admin/investors': admin(async (_c, st) => ok(await d.investorRead(st.id))),
     'GET /admin/self-healing': admin(async (_c, st) => ok(await d.rpc('heal_status', { p_by: st.id }))),
     'GET /admin/reply-channels': admin(async () => ok(await d.rpc('reply_channel_matrix', {}))),
-    'GET /admin/agents': admin(async (_c, st) => ok(await d.rpc('agent_overview', { p_staff: st.id }))),
+    'GET /admin/agents': admin(async (_c, st) => { const o = await d.rpc<AgentOverview>('agent_overview', { p_staff: st.id }); return ok({ ...o, changes: changeRows({ did: o?.did, roles: o?.roles ?? [] }) }); }),
     'POST /admin/agents/act': admin(async (c, st) => {
       const a = deskAction(formOf(await readBody(c.req), ['action', 'role', 'title', 'detail', 'id', 'on', 'note']));
       if (!a) return refuse('bad_request', 'That action is not available.', 400);
