@@ -26,7 +26,7 @@ const wordsOf = (type: string | undefined) => WORDS[(type as Type) ?? 'all'] ?? 
 /** One page for a search engine per category; every other filter is the same list, narrowed. */
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const s = readBrowse(await searchParams), w = wordsOf(s.type);
-  return meta({ title: w.title, path: HOME_OF[s.type as Type] ?? '/book', noindex: Object.keys(s).some((k) => k !== 'type'), description: `${w.text} Filter by place, price and what you need, then ask for your dates.` });
+  return meta({ title: w.title, path: HOME_OF[s.type as Type] ?? '/book', noindex: Object.keys(s).some((k) => k !== 'type'), description: `${w.text} Filter by place, price and what you need, then request your dates.` });
 }
 export default async function BookPage({ searchParams }: Props) {
   const s = readBrowse(await searchParams), r = await browse(s).catch(() => null), w = wordsOf(s.type), dates = new URLSearchParams(Object.entries({ from: s.from, to: s.to, guests: s.guests }).flatMap(([k, v]) => (v ? [[k, v]] : []))).toString(), query = dates ? `?${dates}` : '';

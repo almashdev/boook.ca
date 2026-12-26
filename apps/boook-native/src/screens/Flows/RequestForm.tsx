@@ -17,7 +17,7 @@ const SPOKEN = [{ id: 'name', label: 'Full name', kind: 'text' }, { id: 'email',
 
 // The stay request form, the same fields and words as the site's: dates, guests, name, email, phone, message. It lists what is
 // missing beside the send button, keeps what was typed when sending fails, and shows the real price for the dates.
-export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, replyPromise, contactEmail, onDone }: { listing: RequestListing; dateFrom?: string; dateTo?: string; guests?: number; replyPromise: string | null; contactEmail: string; onDone?: () => void }) {
+export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, contactEmail, onDone }: { listing: RequestListing; dateFrom?: string; dateTo?: string; guests?: number; contactEmail: string; onDone?: () => void }) {
   const { c } = useTheme();
   const go = useGo();
   const [f, setF] = useState({ name: '', email: '', phone: '', message: '', check_in: dateFrom, check_out: dateTo, guests, consent: false, heard: '' });
@@ -56,7 +56,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
   if (sent) return (
     <View accessibilityLiveRegion="polite" style={{ gap: space.m, alignItems: 'center', padding: space.l }}>
       <Done tap={false}>{sent.number ? `Request ${sent.number} sent.` : 'Message sent.'}</Done>
-      <P quiet>{`${listing.is_sample ? 'This is a sample listing, so we will match you with a real one like it.' : 'We are checking the calendar. Nothing is charged at this step.'} ${replyPromise ? `${replyPromise}.` : ''} ${sent.by_email ? 'Open the link in the email we just sent you to follow it.' : 'A copy is on its way to your email.'}`}</P>
+      <P quiet>We will email you shortly.</P>
       {sent.offer_token ? <Button kind="accent" title="These dates are free: sign and pay now" onPress={() => go(`/offer/${sent.offer_token}`)} /> : null}
       {sent.token ? <Button title="See my request" onPress={() => go(`/my-request/${sent.token}`)} /> : null}
       {onDone ? <Button kind="quiet" title="Close" onPress={onDone} /> : null}
@@ -103,7 +103,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, r
       <Pills label="How did you hear about us? (optional)" value={f.heard} onChange={(v) => set('heard', f.heard === v ? '' : v)} options={HEARD.map((x) => ({ value: x, label: x }))} />
       <Tick on={f.consent} onChange={(v) => set('consent', v)}>Email me BOOOK offers and new places. Optional. Unsubscribe with one click at any time.</Tick>
       {error ? <Note kind="bad">{`${error} You can also write to ${contactEmail}.`}</Note> : missing.length > 0 ? <P quiet>{stillNeeded(missing)}</P> : null}
-      <Button busy={busy} title={listing.is_sample ? 'Ask about one like this' : priced?.instant_book ? (how === 'instant' ? 'Book instantly' : 'Request to book') : 'Send stay request'} onPress={submit} />
+      <Button busy={busy} title={listing.is_sample ? 'Request one like this' : priced?.instant_book ? (how === 'instant' ? 'Book instantly' : 'Request to book') : 'Send stay request'} onPress={submit} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignItems: 'center' }}>
         <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 22 }}>By sending you agree to our <Text accessibilityRole="link" onPress={() => go('/terms')} style={{ color: c.text, textDecorationLine: 'underline' }}>Terms of Service</Text> and <Text accessibilityRole="link" onPress={() => go('/privacy')} style={{ color: c.text, textDecorationLine: 'underline' }}>Privacy Policy</Text></Text>
       </View>
