@@ -64,6 +64,11 @@ export function fill(w) {
     sql(`select app.supply_import('${JSON.stringify({ release: 'demo', rows: [local('demo-pine', 'Pine Bay Cottages', ['stay'], 'Huntsville', 45.33, -79.22), local('demo-dock', 'Maple Dock Boats', ['boat'], 'Toronto', 43.64, -79.38)] })}'::jsonb)`);
     sql(`update app.supply_business set customer_id = (select customer_id from app.booking where id = '${hold.booking}'), claimed_at = now() where source_id = 'demo-pine'`);
   }
+  // a document that waits for a signature, one at each desk
+  if (sql(`select count(*) from app.sign_doc where title = 'Pool rules'`) === '0') {
+    const key = 'sign/2026/12/00000000-0000-4000-8000-000000000001.pdf', sum = '0'.repeat(64);
+    sql(`with d as (insert into app.sign_doc (title, desk, status, file_key, file_sha256, bytes, pages, sent_key, sent_sha256, sent_at) select 'Pool rules', x, 'sent', '${key}', '${sum}', 48200, 2, '${key}', '${sum}', now() from unnest(array['sales', 'guest_support', 'operations', 'finance']) x returning id) insert into app.sign_doc_signer (doc_id, place, name, email, told_at, told_count) select id, 0, 'Wes Waters', 'wes@example.test', now(), 1 from d`);
+  }
   sql(`insert into app.stay_ask (booking_id, kind, want_time, note, status, amount_cents) values ('${hold.booking}', 'early_check_in', '13:00', 'Our flight lands at 11 and we have a small child.', 'asked', 0), ('${hold.booking}', 'late_check_out', '14:00', null, 'approved', 4500) ${twice}`);
 }
 
