@@ -1,4 +1,4 @@
-# 0215 Documents to sign: any PDF, one or more people, one signed copy (almash REQ-112)
+# 0211 Documents to sign: any PDF, one or more people, one signed copy (almash REQ-112)
 
 From the reference platform (REQ-1339) through kit 0.89.0 (`sign-docs`). The rental agreement of a stay and the management agreement of an owner stay as they are.
 
@@ -13,4 +13,4 @@ From the reference platform (REQ-1339) through kit 0.89.0 (`sign-docs`). The ren
 - pdf.js is served from the site itself (`public/vendor/pdfjs`, made by the build).
 - Tests: `db/tests/77_documents_to_sign.sql`, `tests/smoke/run.ts`, `src/server/mobile/staff/staff.test.ts`; the rules and the PDFs in the kit.
 - Rollback: put the previous site version back; it does not use these tables. Signed documents stay in the database and the storage.
-- Migration `0216` brings the guide text.
+- Migration `0212` brings the guide text.
