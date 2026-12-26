@@ -16,13 +16,13 @@ export default async function MyPay({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   const d = await door<Data>(staff, 'staff_read', 'my_pay', {});
   return (<>
-    <Head title="My pay and scorecard" lead="Your week against your role's targets, your commissions and your pay statements. Only you and our Finance team see your money." />
+    <Head title="My pay and scorecard" lead="Your week, commissions and pay statements. Only you and Finance see your money." />
     <Flash sp={sp} />
     <Card title={`This week (from ${day(d.card.week)})`}><Scorecard card={d.card} /></Card>
     {d.leaderboard && <Card title="Sales this month"><Leaderboard rows={d.leaderboard} /></Card>}
     {(staff.role === 'sales' || d.commissions.length > 0) && <Card title="My commissions">
-      <p className="text-xs text-[var(--text-2)] mb-2">You earn on the nights of each completed stay credited to you, once it is paid in full. The month&apos;s tier covers all its stays and is final when the month ends. A refund after approval shows as an adjustment.</p>
-      {d.commissions.length === 0 ? <Empty>No commission yet. Send offers on new requests: the first Sales person to send one is credited.</Empty> : (
+      <p className="text-xs text-[var(--text-2)] mb-2">You earn on each completed stay credited to you, once it is paid in full. The month&apos;s tier covers all its stays. A refund after approval shows as an adjustment.</p>
+      {d.commissions.length === 0 ? <Empty>No commission yet. The first Sales person to send the offer is credited.</Empty> : (
         <Table head={['Stay', 'Month', 'Nights', 'Rate', 'Amount', 'Status']}>{d.commissions.map((c) => <tr key={c.id} className="border-b border-[var(--line)]">
           <td className="p-3">{c.number}, {c.listing}{c.kind === 'adjust' ? ' (adjustment)' : ''}</td><td className="p-3">{monthName(c.month)}</td><td className="p-3">{c.nights}</td><td className="p-3">{c.bps / 100}%</td>
           <td className="p-3">{dollars(c.amount_cents, true)}</td><td className="p-3">{STATUS[c.status] ?? words(c.status)}{c.paid_method ? `, by ${words(c.paid_method)}` : ''}</td></tr>)}</Table>)}</Card>}

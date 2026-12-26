@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { Badge, btn, btn2, Card, Empty, Flash, Head, input } from '@/features/portal/ui';
+import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Rows } from '@/features/portal/ui';
 import { KINDS, ruleValue, whyNight, type Day, type Pricing, type Rule, type RuleKind } from '@/lib/pricing-rules';
 import { dollars } from '@/lib/money';
 import { pricingApply, pricingRuleRemove, pricingRuleSave, pricingSwitch } from '@/server/actions/backoffice';
@@ -46,7 +46,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const url = (o: { add?: string; drafts?: boolean }) => { const u = new URLSearchParams({ ...(id ? { listing: id } : {}), ...(o.drafts ?? drafts ? { drafts: '1' } : {}), ...(o.add ? { add: o.add } : {}) }).toString(); return `/staff/pricing${u ? `?${u}` : ''}`; };
   const back = url({}), here = d.listing;
   return (<>
-    <Head title="Pricing" lead="Seasons, weekends, longer stays and short gaps. The rules start switched off, and an offer already sent keeps its price." />
+    <Head title="Pricing" lead="Rules start switched off. An offer already sent keeps its price." />
     <Flash sp={sp} />
     <Card title={d.on ? 'Pricing rules are on' : 'Pricing rules are off'}>
       <p className="text-sm mb-3">{d.on ? 'New quotes on the site, in the app and in offers use the rules that are on.' : 'Every price comes from the listing alone. The preview below shows what the rules would do.'}</p>
@@ -57,16 +57,16 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       {here && <p className="text-sm mt-3 text-[var(--text-2)]">Listing price {dollars(here.price_cents, true)}{here.weekend_price_cents ? `, weekend ${dollars(here.weekend_price_cents, true)}` : ''}{Number(here.weekly_discount_pct) > 0 ? `, ${Number(here.weekly_discount_pct)}% off a week` : ''}{Number(here.monthly_discount_pct) > 0 ? `, ${Number(here.monthly_discount_pct)}% off a month` : ''}, {here.min_nights} {here.min_nights === 1 ? 'night' : 'nights'} at least{here.owner_min_cents || here.owner_max_cents ? `. The owner's range: ${here.owner_min_cents ? dollars(here.owner_min_cents, true) : 'no lowest'} to ${here.owner_max_cents ? dollars(here.owner_max_cents, true) : 'no highest'}` : ''}.</p>}
     </Card>
     {here && <Card title={`Suggestions for ${here.title}`}>
-      {d.suggestions.length === 0 ? <Empty>Nothing to suggest: the prices fit the bookings of the next weeks.</Empty> : <ul className="grid gap-4">{d.suggestions.map((x) => (
+      {d.suggestions.length === 0 ? <Empty>Nothing to suggest: the prices fit the bookings of the next weeks.</Empty> : <Rows id="price-ideas" className="grid gap-4">{d.suggestions.map((x) => (
         <li key={x.key} className="border-b border-[var(--line)] pb-4"><p className="font-semibold">{x.title}</p><p className="text-sm mt-1">{x.why}</p><p className="text-sm mt-1 text-[var(--text-2)]">{x.will}</p>
-          {d.may_edit && <form action={pricingApply} className="mt-2"><input type="hidden" name="back" value={back} /><input type="hidden" name="listing_id" value={here.id} /><input type="hidden" name="key" value={x.key} /><button className={btn2}>Apply</button></form>}</li>))}</ul>}
+          {d.may_edit && <form action={pricingApply} className="mt-2"><input type="hidden" name="back" value={back} /><input type="hidden" name="listing_id" value={here.id} /><input type="hidden" name="key" value={x.key} /><button className={btn2}>Apply</button></form>}</li>))}</Rows>}
       <p className="text-sm text-[var(--text-2)] mt-3">Worked out from this place&rsquo;s own bookings. Nothing changes until somebody presses Apply.</p>
     </Card>}
     <Card title={here ? `Rules for ${here.title} and for every place` : 'Rules'}>
-      {d.rules.length === 0 ? <Empty>No rules yet.</Empty> : <ul className="grid gap-3">{d.rules.map((r) => (
+      {d.rules.length === 0 ? <Empty>No rules yet.</Empty> : <Rows id="price-rules" className="grid gap-3">{d.rules.map((r) => (
         <li key={r.id} className="border border-[var(--line)] p-3"><p className="flex flex-wrap items-center gap-2"><strong>{r.name}</strong><Badge tone={r.active ? 'dark' : 'plain'}>{r.active ? 'on' : 'off'}</Badge><Badge>{r.listing ?? 'Every place'}</Badge></p><p className="text-sm mt-1">{r.words}.</p>
           {d.may_edit && <details className="mt-2"><summary className="text-sm underline cursor-pointer min-h-11 content-center">Change</summary><div className="mt-3 grid gap-3"><RuleForm kind={r.kind} rule={r} listing={here} back={back} />
-            <form action={pricingRuleRemove}><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={r.id} /><button className="text-sm underline min-h-11">Remove this rule</button></form></div></details>}</li>))}</ul>}
+            <form action={pricingRuleRemove}><input type="hidden" name="back" value={back} /><input type="hidden" name="id" value={r.id} /><button className="text-sm underline min-h-11">Remove this rule</button></form></div></details>}</li>))}</Rows>}
       {d.may_edit && <><h3 className="font-semibold mt-5" id="add">Add a rule</h3><p className="flex flex-wrap gap-2 mt-2">{(Object.keys(KINDS) as RuleKind[]).map((k) => <Link key={k} href={`${url({ add: k })}#add`} scroll={false} aria-current={add === k ? 'true' : undefined} className={chip(add === k)}>{KINDS[k].label}</Link>)}</p>
         {add && <div className="mt-4 border-t border-[var(--line)] pt-4"><h3 className="font-semibold mb-2">New rule: {KINDS[add].label.toLowerCase()}</h3><RuleForm kind={add} listing={here} back={back} /></div>}</>}
     </Card>

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { fillScript, type Board, type BoardRow } from '@almash/kit/steps';
-import { Badge, btn2, Card, Empty, Flash, Head, input, when } from '@/features/portal/ui';
+import { Badge, btn2, Card, Empty, Flash, Head, input, when, Rows } from '@/features/portal/ui';
 import { ownerNudge, ownerStageOverride } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
@@ -17,7 +17,7 @@ export default async function OnboardingBoard({ searchParams }: { searchParams: 
   const open = b.rows.filter((r) => r.stage);
   const nudger = ['admin', 'sales', 'guest_support'].includes(staff.role);
   return (<>
-    <Head title="Owner onboarding" lead={`Every owner's property, step by step. A step that waits more than ${b.stall_days} days alerts the Admins and Sales.`} />
+    <Head title="Owner onboarding" lead={`Every property, step by step. A step open for ${b.stall_days} days alerts Admins and Sales.`} />
     <p className="text-sm mb-4"><Link className="underline" href="/staff/owners">Back to Owners</Link></p>
     <Flash sp={sp} />
     {b.stages.map((st) => {
@@ -25,7 +25,7 @@ export default async function OnboardingBoard({ searchParams }: { searchParams: 
       return (
         <Card key={st.code} title={`${st.label} (${rows.length})`}>
           <p className="text-xs text-[var(--text-2)] mb-2">Who acts: {st.actor === 'owner' ? 'the owner' : st.actor === 'ops' ? 'Operations' : st.actor === 'sales' ? 'Sales' : 'an Admin'}. Usually {st.expected.toLowerCase()}.</p>
-          {rows.length === 0 ? <Empty>Nobody at this step.</Empty> : <ul className="divide-y divide-[var(--line)]">{rows.map((r) => (
+          {rows.length === 0 ? <Empty>Nobody at this step.</Empty> : <Rows id={`onboarding-${st.code}`.replaceAll('_', '-')} className="divide-y divide-[var(--line)]">{rows.map((r) => (
             <li key={r.subject_id} className="py-3 grid gap-2">
               <div className="flex flex-wrap justify-between gap-2"><span className="min-w-0 break-words"><Link className="underline font-medium" href={r.owner_page}>{r.place}</Link> <span className="text-sm text-[var(--text-2)]">{r.owner}</span></span>
                 <span className="flex gap-2 items-center text-sm">{r.stalled ? <Badge tone="warn">{r.days_in_stage} days</Badge> : <Badge>{r.days_in_stage} days</Badge>}{r.nudges > 0 && <span className="text-[var(--text-2)]">nudged {r.nudges}, last {when(r.last_nudge_at)}</span>}</span></div>
@@ -38,7 +38,7 @@ export default async function OnboardingBoard({ searchParams }: { searchParams: 
                     <label className="text-sm">Mark it<select name="status" className={input} defaultValue="done"><option value="done">Done</option><option value="not_needed">Not needed</option></select></label>
                     <label className="text-sm">Why (kept with the step)<input name="note" required minLength={3} maxLength={300} className={input} /></label><button className={btn2}>Save</button></form></details>}
               </div>
-            </li>))}</ul>}
+            </li>))}</Rows>}
         </Card>);
     })}
     <Card title={`Live (${b.rows.length - open.length})`}><p className="text-sm text-[var(--text-2)]">Properties with every step done.</p></Card>

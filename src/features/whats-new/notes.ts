@@ -7,6 +7,13 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Admins: Agents lists each change an agent made, with what it was before and Undo.',
       'The Sales and Guest support agents can look up a code that a guest typed and say whether it works today.'
     ] },
+  { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Find, filter and sort every list.',
+    items: [
+      'A list with 8 rows or more has a box to find a row, filters such as Status, and the order. The site remembers your order on every device.',
+      'A long list opens with 50 rows. Press the line at the foot for the rest.',
+      'The line under each page title is shorter. The details are in the staff guide.',
+      'What\'s new no longer opens over an offer, a payment or a check-in.'
+    ] },
   { release: 'p2026-12-26-app-offline-voice', date: '2026-12-26', summary: 'Speak instead of typing in the app, and stays open with no signal.',
     items: [
       'Everyone, in the app from its next update: under each long box, Speak instead of typing turns your words into text. Check them before you send.',

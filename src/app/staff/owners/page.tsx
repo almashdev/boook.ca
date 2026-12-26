@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Badge, btn, Card, Empty, Flash, Head, input, Table, when, words } from '@/features/portal/ui';
+import { Badge, btn, Card, Empty, Flash, Head, input, Table, when, words, Rows } from '@/features/portal/ui';
 import { ownerApprove } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
@@ -18,13 +18,13 @@ export default async function OwnersPage({ searchParams }: { searchParams: Promi
     <Flash sp={sp} />
     <Card title={`Applications (${o.applications.length})`}>
       {o.applications.length === 0 ? <Empty>No open applications. They arrive from the list your property page.</Empty> : (
-        <ul className="grid gap-3">{o.applications.map((a) => (
+        <Rows id="owner-applications" className="grid gap-3">{o.applications.map((a) => (
           <li key={a.id} className="border border-[var(--line)] p-3 grid gap-2">
             <div className="flex flex-wrap justify-between gap-2"><span className="font-semibold"><Link className="underline" href={`/staff/leads/${a.id}`}>{a.name ?? 'No name'}</Link> <Badge>{words(a.status)}</Badge></span><span className="text-sm text-[var(--text-2)]">{when(a.at)}{a.assignee ? `, ${a.assignee}` : ''}</span></div>
             <p className="text-sm">{[a.detail.city && `City: ${a.detail.city}`, a.detail.properties && `Properties: ${a.detail.properties}`, a.detail.listed && `Listed now: ${a.detail.listed}`].filter(Boolean).join('. ')}{a.message ? `. ${a.message}` : ''}</p>
             {sales && <form action={ownerApprove} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="lead_id" value={a.id} /><input type="hidden" name="back" value="/staff/owners" />
               <label className="text-sm">Company (optional)<input name="company" className={input} /></label><button className={btn}>Make the owner account</button></form>}
-          </li>))}</ul>)}
+          </li>))}</Rows>)}
       {sales && <details className="mt-4"><summary className="cursor-pointer text-sm font-medium">Add an owner who did not apply online</summary>
         <form action={ownerApprove} className="grid sm:grid-cols-2 gap-2 mt-3"><input type="hidden" name="back" value="/staff/owners" />
           <label className="text-sm">Name<input name="name" required className={input} /></label><label className="text-sm">Email<input name="email" type="email" required className={input} /></label>
@@ -32,7 +32,7 @@ export default async function OwnersPage({ searchParams }: { searchParams: Promi
           <div><button className={btn}>Make the owner account</button></div></form></details>}
     </Card>
     <Card title={`Properties to review (${o.review.length})`}>
-      {o.review.length === 0 ? <Empty>Nothing waiting.</Empty> : <ul className="grid gap-2">{o.review.map((r) => <li key={r.id}><Link className="underline font-medium" href={`/staff/owners/listing/${r.id}`}>{r.title}</Link> from {r.owner}, sent {when(r.submitted_at)}</li>)}</ul>}
+      {o.review.length === 0 ? <Empty>Nothing waiting.</Empty> : <Rows id="owner-review" className="grid gap-2">{o.review.map((r) => <li key={r.id}><Link className="underline font-medium" href={`/staff/owners/listing/${r.id}`}>{r.title}</Link> from {r.owner}, sent {when(r.submitted_at)}</li>)}</Rows>}
     </Card>
     <Card title={`Owners (${o.owners.length})`}>
       {o.owners.length === 0 ? <Empty>No owners yet.</Empty> : (
