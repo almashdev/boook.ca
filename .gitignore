@@ -7,3 +7,5 @@ node_modules/
 tsconfig.tsbuildinfo
 next-env.d.ts
 /public/live-map/
+/apps/boook-native/scripts/sim/hands/build/
+/apps/boook-native/scripts/sim/hands/*.xcodeproj/

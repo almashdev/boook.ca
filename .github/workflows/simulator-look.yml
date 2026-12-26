@@ -11,6 +11,7 @@ on:
       devices: { description: 'JSON list of iphone, ipad, duo', type: string, default: '["iphone","ipad"]' }
       runner: { description: 'macos-26 or macos-26-intel (iphone, ipad), or xcode-27 (also duo)', type: string, default: macos-26 }
       only: { description: 'Roles with commas, empty for all: visitor,guest,owner,partner,investor,sales,guest_support,operations,finance,crew,admin', type: string, default: '' }
+      hands: { description: 'The short look with a finger: upload, typing, lists, no signal', type: boolean, default: false }
 permissions:
   contents: read
 jobs:
@@ -85,8 +86,10 @@ jobs:
           for i in $(seq 1 180); do curl -fsS http://127.0.0.1:3271/__people >/dev/null 2>&1 && exit 0; kill -0 $! 2>/dev/null || break; sleep 5; done
           exit 1
       - name: Every screen of every role
-        env: { ONLY: '${{ inputs.only }}', KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl' }
-        run: node apps/boook-native/scripts/sim/look.mjs --kind "$KIND" --app parts/BOOOK.app --demo http://127.0.0.1:3271 --out look ${ONLY:+--only "$ONLY"}
+        env: { ONLY: '${{ inputs.only }}', HANDS: "${{ inputs.hands && '--hands' || '' }}", KIND: '${{ matrix.device }}', DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl' }
+        run: |
+          if [ -n "$HANDS" ] && ! command -v xcodegen >/dev/null; then HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen; fi
+          node apps/boook-native/scripts/sim/look.mjs --kind "$KIND" --app parts/BOOOK.app --demo http://127.0.0.1:3271 --out look ${ONLY:+--only "$ONLY"} $HANDS
       # the log of this repo is public: which check failed, not the values it found
       - name: What went wrong
         if: failure()

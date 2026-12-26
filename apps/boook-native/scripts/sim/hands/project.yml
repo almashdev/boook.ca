@@ -1,0 +1,8 @@
+name: Hands
+options: { bundleIdPrefix: ca.boook.check, deploymentTarget: { iOS: '17.0' } }
+settings: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: '5.9' }
+targets:
+  Host: { type: application, platform: iOS, sources: [Host.swift] }
+  Hands: { type: bundle.ui-testing, platform: iOS, sources: [Hands.swift], dependencies: [{ target: Host }] }
+schemes:
+  Hands: { build: { targets: { Host: all, Hands: [test] } }, test: { targets: [Hands] } }
