@@ -1,4 +1,4 @@
--- 0227: guests request a listed business's item only through BOOOK (REQ-135; owner, Dec 26: "We shouldn't be giving them the option to
+-- 0227: guests request a listed business's item only through BOOOK (REQ-140; owner, Dec 26: "We shouldn't be giving them the option to
 -- contact the business directly ever"). No page, app screen, feed or email hands a guest a business's website, phone or address, or a
 -- business a guest's name, email or phone. A business hears of requests, unsent forms and long looks, never of who.
 -- Kit supplier-leads (middle part, unchanged). Test: db/tests/74_supplier_leads.sql.

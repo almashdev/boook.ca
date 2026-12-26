@@ -1,4 +1,4 @@
-# Change record: guests request here, businesses never get the guest (0227, REQ-136, 2026-12-26)
+# Change record: guests request here, businesses never get the guest (0227, REQ-140, 2026-12-26)
 
 Before, a business page linked to the business's own website or showed its phone, and after a yes the business saw the guest's name, email and phone.
 

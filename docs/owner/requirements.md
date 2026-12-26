@@ -485,7 +485,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Rule: a discount above the price of the nights is refused for everyone; above the share in Settings (30%) an Admin sends it. Prize and rewards codes are not counted.
 - Done when: live shows schema 0225 or newer.
 
-### Guests request on our own site; a business gets the lead, never the guest (platform REQ-136)
+### Guests request on our own site; a business gets the lead, never the guest (platform REQ-140)
 - Status: in progress (built; open: the release and the live check)
 - Proof: db/migrations/0227_guests_request_here.sql, docs/changes/0227-guests-request-here.md
 - Test: db/tests/74_supplier_leads.sql, db/tests/58_supply.sql, src/server/mobile/listings-doc.test.ts

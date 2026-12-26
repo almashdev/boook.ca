@@ -24,7 +24,7 @@ import { businessPage, nearBusiness, type PageItem } from '@/server/supply';
 import { torontoToday } from '@/lib/toronto-day';
 
 // One local business (REQ-122): photos it gave us, its price with where we saw it, a calendar, who it is, the details, how booking works and
-// a form that asks it for dates. Guests never get its website, phone, email or street: every request goes through us (REQ-135). Until the
+// a form that asks it for dates. Guests never get its website, phone, email or street: every request goes through us (REQ-140). Until the
 // business claims the page, the page says so.
 type Props = { params: Promise<{ slug: string }> };
 const load = cache(async (slug: string) => { const b = await businessPage(slug); if (!b || !b.items.length) notFound(); return b; });
