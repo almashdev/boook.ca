@@ -229,12 +229,13 @@ export function Photo({ uri, alt, ratio = 4 / 3 }: { uri: string | null; alt: st
 /** A bottom sheet for forms, pickers and confirmations. Long forms scroll, the keyboard never covers them, and it opens in landscape too. */
 export function Sheet({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
   const { c } = useTheme();
-  const { bottom, left, right } = useSafeAreaInsets();
+  const { top, bottom, left, right } = useSafeAreaInsets();
   const { wide } = useWide();
   const { height } = useWindowDimensions();
   return (
     <Modal visible={open} transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={onClose} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']} statusBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', ...(wide ? { paddingLeft: left, paddingRight: right } : null) }}>
+      {/* paddingTop: with the keyboard up a tall sheet fills the room above it, and its title stays under the clock */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, paddingTop: top, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', ...(wide ? { paddingLeft: left, paddingRight: right } : null) }}>
         <Pressable accessibilityLabel="Close" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]} onPress={onClose} />
         <View accessibilityViewIsModal style={{ width: '100%', maxWidth: wide ? 560 : undefined, maxHeight: height * 0.88, flexShrink: 1, backgroundColor: c.bg, ...(wide ? null : { paddingLeft: left, paddingRight: right }) }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: space.l, paddingRight: space.s, paddingVertical: space.s, gap: space.m, borderBottomWidth: 1, borderBottomColor: c.line }}>
@@ -296,7 +297,7 @@ export function PullActionsList<T>({ header, under: more, actions = [], onAction
   useBarActs(actions.map((a) => ({ key: placeOf(a.id), item: { label: a.label, on: on === a.id, onPress: () => onAction?.(a.id) } })));
   return (<RowPlace.Provider value={row}>
     <FlatList<T[]> ref={box} {...list} onScroll={(e) => { onY(e.nativeEvent.contentOffset.y); list.onScroll(e); }} CellRendererComponent={Cell} scrollEventThrottle={16} {...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: marked } : null)} data={rows} keyExtractor={(r, i) => keyExtractor(r[0]!, i * per)} style={{ flex: 1, backgroundColor: c.bg }}
-      renderItem={({ item, index }) => <Pair side={side}>{item.map((x, k) => <View key={keyExtractor(x, index * per + k)} style={side ? { flex: 1 } : undefined}>{renderItem({ item: x, index: index * per + k })}</View>)}{side && item.length === 1 ? <View key="none" style={{ flex: 1 }} /> : null}</Pair>}
+      renderItem={({ item, index }) => <Pair side={side}>{item.map((x, k) => <View key={keyExtractor(x, index * per + k)} style={part(side)}>{renderItem({ item: x, index: index * per + k })}</View>)}{side && item.length === 1 ? <View key="none" style={part(side)} /> : null}</Pair>}
       contentContainerStyle={[{ padding: space.l, gap: space.m, paddingBottom: space.xxl }, contentContainerStyle, { paddingTop: top }, capped(max && (side || roomy) ? Math.max(max, 960) : max)]}
       keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
       refreshControl={<RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.text2} />}
@@ -306,8 +307,11 @@ export function PullActionsList<T>({ header, under: more, actions = [], onAction
 /** The iPhone's bar follows this one. The list gives its rows and its ref to the scroll view inside. */
 const marked = (q: ScrollViewProps) => <Marked {...q} />;
 const Marked = (q: ScrollViewProps) => <PageScroll><ScrollView {...q} /></PageScroll>;
+/** The width of a card in a Pair. A width, never `flex: 1` that comes and goes: when a Duo is unfolded, iOS keeps the old width of such a card and the
+ * second one runs off the screen. */
+export const part = (side: boolean) => ({ width: side ? '48.5%' : '100%' }) as const;
 /** Two cards, side by side or one under the other. The cards keep their place in the tree, so a form in one keeps its words. */
-export function Pair({ side, children }: { side: boolean; children: ReactNode }) { return <View style={{ flexDirection: side ? 'row' : 'column', gap: space.m }}>{children}</View>; }
+export function Pair({ side, children }: { side: boolean; children: ReactNode }) { return <View style={{ flexDirection: side ? 'row' : 'column', justifyContent: 'space-between', rowGap: space.m }}>{children}</View>; }
 
 /** Cards in two columns on wide screens, one under the other on a phone. Every card stays the same card when that changes
  *  (a card that moved to another column would start again, empty): in two columns each stands at the height of those above it. */

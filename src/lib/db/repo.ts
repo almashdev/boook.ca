@@ -1,5 +1,6 @@
 import 'server-only';
 import { DbRefusal, refusal, rpcOverPostgrest } from './postgrest';
+import { callSql } from './call-sql';
 import type { DbFn, Functions } from './types';
 
 // The one module that talks to the database. Two backends, one call shape:
@@ -19,16 +20,6 @@ function driver(): Promise<Pg> {
   return pg;
 }
 const backend = () => ((process.env.DATA_BACKEND ?? '').toLowerCase() === 'supabase' ? 'supabase' : 'postgres');
-
-/** `select app.fn(a => $1, b => $2::jsonb) as r`: objects and arrays travel as JSON, exactly as PostgREST sends them. */
-function callSql(fn: string, args: Record<string, unknown>): { text: string; params: unknown[] } {
-  if (!/^[a-z_][a-z0-9_]*$/.test(fn)) throw new DbRefusal('Bad function name.', '');
-  const keys = Object.keys(args);
-  const isJson = (v: unknown) => v !== null && typeof v === 'object' && !(v instanceof Date);
-  for (const k of keys) if (!/^[a-z_][a-z0-9_]*$/.test(k)) throw new DbRefusal('Bad argument name.', '');
-  return { text: `select app.${fn}(${keys.map((k, i) => `${k} => $${i + 1}${isJson(args[k]) ? '::text::jsonb' : ''}`).join(', ')}) as r`,
-    params: keys.map((k) => (isJson(args[k]) ? JSON.stringify(args[k]) : args[k])) };
-}
 
 /** Calls one function of schema app. The name and the argument names are checked against the generated types. */
 export async function rpc<T = unknown, F extends DbFn = DbFn>(fn: F, args?: Functions[F]): Promise<T>;
