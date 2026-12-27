@@ -200,7 +200,7 @@ A list with 8 rows or more has tools above it.
 
 1. **Leads** lists every form, a form a person started and did not send, a phone number left to see the photos, every prize claim and every missed call, the hottest first. The number from 0 to 100 says how likely the person is to book, with the reasons under it. Press **Newest first** for the order they came in. Phone numbers are masked in lists; open the lead to see them.
 2. Press **Take the next free lead** (Admins, Sales and Guest support), or open a lead marked "Free to take" and press **Take this lead**. Work on it soon: a lead you took and did nothing with goes back to the list. Press **Give it back** if you cannot work on it. The lead page also shows what the person typed and the page they were on.
-3. Press **Call on the shared line**. The call opens in the Almash hub from the shared number. Greet with your own name, never a business name.
+3. Press **Call on the shared line**. The call opens in the Almash hub from the shared number. Greet with your own name, never a business name. They left no email address? Ask for it, type it under **Their email address** and press **Save email address**: an offer goes by email.
 4. After a call, text or email, fill in **What happened**: how you contacted them, what came of it and when to try again. You get a reminder at that time. A lost lead needs a reason.
 5. Write what was agreed under **Add a note (calls, what was agreed)** and press **Save note**. Set the status and the next step and press **Save**.
 6. A person who did not send a form gets one email in all to finish it, only when they may be emailed, and none after they unsubscribe.

@@ -17,7 +17,7 @@ import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
 import { checkinFinish, turnoverFinish } from '../finish';
 import { readSetting, type SettingAnswer, type SettingRow } from '@/lib/settings-form';
-import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
+import { addLeadEmail, sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '../investor';
 
 const MAIL = { needs_info: 'stay_request_needs_info', confirmed: 'stay_request_confirmed', declined: 'stay_request_declined', cancelled: 'stay_request_cancelled' } as const;
@@ -330,4 +330,10 @@ export async function emailLead(id: string, v: { subject: string; body: string }
   const lead = await door<{ staff: Array<{ id: string; name: string }> } | null>(staff, 'staff_read', 'lead', { id });
   if (!lead) return { ok: false, message: 'That lead was not found.' };
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: lead.staff.find((x) => x.id === staff.id)?.name ?? '', send: (p) => door(staff, 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof DbRefusal ? e.message : null) });
+}
+
+/** The email address of a lead who left none, as they said it on the phone. */
+export async function addLeadAddress(id: string, email: string): Promise<LeadEmailResult> {
+  const staff = await requireStaff(`/staff/leads/${id}`);
+  return addLeadEmail({ id, email, save: (p) => door(staff, 'staff_do', 'lead_email_add', p), refusal: (e) => (e instanceof DbRefusal ? e.message : null) });
 }
