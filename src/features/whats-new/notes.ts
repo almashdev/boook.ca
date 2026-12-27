@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-27-etransfers', date: '2026-12-27', summary: 'e-Transfers find their stay.',
+    items: [
+      'Finance and Admins: Payments has a list of e-Transfers that wait, each with the stay it is most likely for. Record it with one press. The guest gets the receipt.',
+      'You get a To do only for an e-Transfer that the site cannot place.',
+      'Owners: the switch to record proven ones by itself is on the same page. It is off.'
+    ] },
   { release: 'p2026-12-26-caller-address', date: '2026-12-26', summary: 'Add the email address of a caller to their lead.',
     items: [
       'Sales and Guest support: a lead who called and left no email address has a field for it now, on the website and in the app. Ask for it, type it and press Save email address.'

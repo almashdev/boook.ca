@@ -1,5 +1,7 @@
 import Link from 'next/link';
-import { Badge, Card, Empty, Head, Table, when, words } from '@/features/portal/ui';
+import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, when, words } from '@/features/portal/ui';
+import { BankReceipts, type BankReceiptData } from '@almash/kit/payments/BankReceipts';
+import { etransferSettle, etransferSwitch } from '@/server/actions/staff';
 import { dollars } from '@/lib/money';
 import { door, requireStaff } from '@/server/session';
 
@@ -7,13 +9,17 @@ type Money = { payments: Array<{ id: string; kind: string; method: string; amoun
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Deposit hold' };
 
 // Payments view (Finance and Admin). Deposit holds are listed, and are never part of the money received.
-export default async function MoneyPage() {
+export default async function MoneyPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
+  const sp = await searchParams;
   const staff = await requireStaff('/staff/money');
-  const m = await door<Money>(staff, 'staff_read', 'money');
+  const [m, e] = await Promise.all([door<Money>(staff, 'staff_read', 'money'), door<BankReceiptData>(staff, 'staff_read', 'bank_receipts')]);
   return (<>
     <Head title="Money" lead="Payments, refunds and deposit holds, newest first. A hold is not money received." />
+    <Flash sp={sp} />
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">{([['Received this month', m.month.received_cents], ['Refunded this month', m.month.refunded_cents], ['On hold now (not revenue)', m.held_cents]] as Array<[string, number]>).map(([k, v]) => (
       <div key={k} className="bg-[var(--bg)] border border-[var(--line)] p-4"><p className="text-sm text-[var(--text-2)]">{k}</p><p className="text-2xl font-bold">{dollars(v, true)}</p></div>))}</div>
+    {e.waiting.length || e.settled.length || e.owner ? <Card title="e-Transfers"><BankReceipts data={e} money={(c) => dollars(c, true)} time={when} settle={etransferSettle} setSwitch={etransferSwitch}
+      look={{ box: 'grid gap-4', bar: 'flex flex-wrap items-center justify-between gap-3 text-sm', list: 'grid gap-4', row: 'grid gap-2 border-t border-[var(--line)] pt-4', title: 'font-medium', note: 'text-sm text-[var(--text-2)]', warn: 'text-sm font-medium', form: 'flex flex-wrap items-end gap-2 text-sm', field: input, main: btn, plain: btn2 }} /></Card> : null}
     <Card>{m.payments.length === 0 ? <Empty>No payments yet.</Empty> : (
       <Table head={['When', 'Stay', 'What', 'How', 'Amount', 'State']}>{m.payments.map((p) => (
         <tr key={p.id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{when(p.at)}</td><td className="p-3"><Link href={`/staff/requests/${p.booking_id}`} className="underline">{p.number}</Link></td><td className="p-3">{KIND[p.kind] ?? p.kind}</td>

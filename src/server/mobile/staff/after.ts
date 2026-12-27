@@ -1,5 +1,6 @@
 import 'server-only';
 import { queueMail } from '../../mail';
+import { etransferReceipts } from '../../etransfers';
 import { captureCharge } from '../../operations';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../../files';
@@ -27,6 +28,7 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
       await stayMail('payment_receipt', mail(r), `pay:${String(r.payment_id)}`, { amount: String(r.amount) });
       if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`);
       return;
+    case 'etransfer': await etransferReceipts(); return;
     case 'refund':
       if (r.waiting) { await staffNote(r.notify as Array<{ email: string }>, `A refund of ${String(r.amount)} on ${String(r.number)} waits for you`, 'It is above the Finance limit, so an Admin other than the person who asked approves or declines it.', '/staff/approvals', `refundask:${String(r.ask_id)}`); return; }
       await sendRefund(r as unknown as Parameters<typeof sendRefund>[0], str(p.note) || null); return;

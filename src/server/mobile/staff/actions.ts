@@ -49,6 +49,8 @@ export const ACTIONS: Record<string, Spec> = {
   offer_withdraw: S('offer_withdraw', 'id:s', { roles: SALES }),
   sign_paper: S('sign_paper', 'id:s,name:s', { roles: SUPPORT, after: 'sign_paper' }),
   payment_manual: S('payment_manual', 'id:s,amount:s,method:s,note:s,kind:s', { roles: FIN, money: true, after: 'payment_manual' }),
+  bank_receipt_record: S('bank_receipt_settle', 'id:s,item:s', { roles: FIN, money: true, fixed: { do: 'record' }, after: 'etransfer' }),
+  bank_receipt_close: S('bank_receipt_settle', 'id:s,note:s', { roles: FIN, money: true, fixed: { do: 'ignore' } }),
   refund: S('refund', 'id:s,amount:s,note:s', { roles: FIN, money: true, after: 'refund' }),
   stay_cancel: S('stay_cancel', 'id:s,reason:s,by_us:b', { roles: SUPPORT, after: 'stay_cancel' }),
   stay_move: S('stay_move', 'id:s,listing_id:s,reason:s', { roles: ['admin', 'operations', 'guest_support'], after: 'stay_move' }),

@@ -176,12 +176,14 @@ A list with 8 rows or more has tools above it.
 
 1. **Payments**, in the **Money** group, lists payments, refunds and deposit holds, newest first. A hold is not money received.
 2. On a stay, **Record payment** records money received another way (e-transfer, cash, card terminal).
-3. **Send refund** refunds the guest, with a reason they read.
-4. **Release the hold** on the stay releases the damage deposit hold. See the next section for a hold that waits.
-5. A refund and a deposit hold go through the card company that took the payment. A refused refund becomes a To do for Finance.
-6. **Deposits**, in the **Stays** group, lists every hold still on a card (Admins, Finance, Operations and Guest support). **Waits for** says what keeps each hold. "Ready to release" means the guest has left, the turnover is done and nothing keeps it. Open the stay to release it (Finance).
-7. A guest still in after check-out time gets a notice after 30 minutes. After 2 hours a late check-out fee is proposed and Finance gets a To do. An agreed later time moves both. An Admin can change the times and the fee in settings.
-8. Under **Charges after the stay**, **Propose a charge**: pick the kind (smoking, damage, extra cleaning, keys not returned, overstay, unauthorised guests, party), the hours or extra guest nights when it is charged by them, and the reason the guest reads. Add what cannot be gathered by itself with **Add evidence** or **Add the note**. Finance then presses **Take the charge** or **Drop it**.
+3. An e-Transfer that waits for you is under **e-Transfers** on **Payments**, with the stay it is most likely for. Look at the bank account when it says that it is not proven. Choose what it pays and press **Record**, or open **Close it without recording** and write why. The guest gets the receipt by email.
+4. When an owner has switched it on, an e-Transfer with the stay's number or the guest's full name and the right amount is recorded by itself. You get a To do only for one that the site cannot place. Up to $1 too much counts as the right amount.
+5. **Send refund** refunds the guest, with a reason they read.
+6. **Release the hold** on the stay releases the damage deposit hold. See the next section for a hold that waits.
+7. A refund and a deposit hold go through the card company that took the payment. A refused refund becomes a To do for Finance.
+8. **Deposits**, in the **Stays** group, lists every hold still on a card (Admins, Finance, Operations and Guest support). **Waits for** says what keeps each hold. "Ready to release" means the guest has left, the turnover is done and nothing keeps it. Open the stay to release it (Finance).
+9. A guest still in after check-out time gets a notice after 30 minutes. After 2 hours a late check-out fee is proposed and Finance gets a To do. An agreed later time moves both. An Admin can change the times and the fee in settings.
+10. Under **Charges after the stay**, **Propose a charge**: pick the kind (smoking, damage, extra cleaning, keys not returned, overstay, unauthorised guests, party), the hours or extra guest nights when it is charged by them, and the reason the guest reads. Add what cannot be gathered by itself with **Add evidence** or **Add the note**. Finance then presses **Take the charge** or **Drop it**.
 
 > Watch out: Recording money, refunds and releasing a hold are Finance and Admin actions. The database refuses them for everyone else.
 

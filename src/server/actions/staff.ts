@@ -11,6 +11,7 @@ import { run, s } from './run';
 import { env } from '../env';
 import { greetingForm } from '@almash/kit/greetings/model';
 import { requestHubCall } from '@almash/kit/comms';
+import { etransferReceipts } from '../etransfers';
 import { captureCharge } from '../operations';
 import { priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 import { unusedFiles } from '@/lib/photo-edit';
@@ -119,6 +120,15 @@ export async function paymentManual(f: FormData) {
     await stayMail('payment_receipt', mail(r), `pay:${String(r.payment_id)}`, { amount: String(r.amount) });
     if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`);
   });
+}
+/** An e-Transfer that waits for a person: recorded on what it pays, or closed with a note. */
+export async function etransferSettle(f: FormData) {
+  f.set('back', '/staff/money');
+  return run(f, 'staff_do', 'bank_receipt_settle', { id: s(f, 'id'), do: s(f, 'do'), item: s(f, 'item'), note: s(f, 'note') }, async () => { await etransferReceipts(); });
+}
+export async function etransferSwitch(f: FormData) {
+  f.set('back', '/staff/money');
+  return run(f, 'staff_do', 'bank_receipt_switch', { on: s(f, 'on') === 'on' });
 }
 export async function refund(f: FormData) {
   return run(f, 'staff_do', 'refund', { id: s(f, 'id'), amount: s(f, 'amount'), note: s(f, 'note') }, async (r) => {

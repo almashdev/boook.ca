@@ -23,6 +23,7 @@ import { sendGreetings } from '../greetings';
 import { signDocs } from '../sign-docs';
 import { runNotes } from '../notes';
 import { watchCardPage } from '../card-watch';
+import { matchEtransfers } from '../etransfers';
 import { sweepHolds } from '../deposit-hold';
 import { placeDeposits, retryDrops, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
 
@@ -118,6 +119,7 @@ export const JOBS: readonly Job[] = [
   { name: 'owner-money', every: 60, run: () => ownerMoney() },
   { name: 'payouts', every: 5, run: () => sendPayouts() },
   { name: 'deposits', every: 5, run: async () => ({ ...(await sweepHolds()), ...(await retryDrops()), ...(await placeDeposits()) }) },
+  { name: 'etransfers', every: 5, run: () => matchEtransfers() },   // after the bank emails of /api/webhooks/mail (0255)
   { name: 'refunds', every: 5, run: () => sendOpenRefunds() },
   { name: 'deposit-release', every: 15, run: () => releaseDeposits() },
   { name: 'deposit-renew', every: 60, run: () => renewDeposits() },

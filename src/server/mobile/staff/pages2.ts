@@ -242,11 +242,15 @@ export const PAGE_B: Record<string, Page> = {
           badges: [...(r.damage_found ? [badge('damage found', 'warn')] : []), ready ? badge('Ready to release', 'gold') : badge(r.past_check_out ? 'Waiting' : 'Stay not over')], go: `/staff/requests/${r.booking_id}` }; })))
   },
   '/staff/money': {
-    reads: () => [{ key: 'm', name: 'money' }],
+    reads: () => [{ key: 'm', name: 'money' }, { key: 'e', name: 'bank_receipts' }],
     build: (_c, d) => {
       const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Deposit hold' };
       return doc('/staff/money', 'Money', { lead: 'Payments, refunds and deposit holds, newest first. A hold is not money received.', search: true },
         { t: 'stats', items: [{ k: 'Received this month', v: money(d.m.month.received_cents) }, { k: 'Refunded this month', v: money(d.m.month.refunded_cents) }, { k: 'On hold now (not revenue)', v: money(d.m.held_cents) }] },
+        d.e.waiting.length ? card('e-Transfers that wait for you', list('', (d.e.waiting as J[]).map((r) => ({ key: r.id, title: `${money(r.amount_cents)}${r.sender ? ` from ${r.sender}` : ''}`,
+          sub: [when(r.at), r.memo ? `Message: ${r.memo}` : 'No message', r.why, r.verified ? '' : 'Check the bank account first.'].filter(Boolean).join('. '), badges: r.verified ? [] : [badge('not proven', 'warn')],
+          acts: [A('bank_receipt_record', `Record ${money(r.amount_cents)}`, { id: r.id }, { money: true, fields: [f('item', 'For', 'select', { required: true, value: r.item ?? undefined, options: opts(...(d.e.open as J[]).map((o): [string, string] => [o.item, [o.number, o.name, `${money(o.owed_cents)} owed`].filter(Boolean).join(', ')])) })] }),
+            A('bank_receipt_close', 'Close without recording', { id: r.id }, { tone: 'quiet', money: true, fields: [f('note', 'Why', 'text', { required: true, min: 3, max: 500 })] })] })))) : null,
         list('No payments yet.', (d.m.payments as J[]).map((p) => ({ key: p.id, title: `${p.kind === 'refund' ? '-' : ''}${money(p.amount_cents)} ${KIND[p.kind] ?? p.kind}`, sub: `${p.number}, ${words(p.method)}${p.provider === 'manual' ? ', recorded by hand' : p.provider === 'fake' ? ', test' : ''}, ${when(p.at)}`,
           badges: [badge(words(p.status), p.status === 'failed' || p.status === 'expired' ? 'warn' : p.status === 'held' ? 'gold' : 'plain')], go: `/staff/requests/${p.booking_id}` }))));
     }
