@@ -9,6 +9,7 @@ import type { PageDoc } from '../../api-content';
 import { useSavedReload } from '@almash/kit/native-app/saved-files';
 import { contentApi } from './contentApi';
 import { PageBlocks } from './PageBlocks';
+import { ApplyForm } from '../Flows/ApplyForm';
 
 // Every public content page of the site (about, FAQ, guides, notes, cities, rentals, cars, boats, legal...) in one
 // native screen: it asks the server for the page's blocks and draws them. Links go through `go` (the in-app router).
@@ -39,7 +40,7 @@ export function PageScreen({ path, go }: { path: string; go: (href: string) => v
   const box = useRef<ScrollViewInstance>(null); const keep = useKeepPlace((y) => box.current?.scrollTo({ y, animated: false }));
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-    <PageScrollView box={box} onContentSizeChange={keep.onContentSizeChange} onScroll={(e) => { keep.onScroll(e); const a = e.nativeEvent.contentOffset.y > 240; if (a !== away) setAway(a); }} inner={{ padding: space.l, gap: space.l, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
+    <PageScrollView box={box} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" onContentSizeChange={keep.onContentSizeChange} onScroll={(e) => { keep.onScroll(e); const a = e.nativeEvent.contentOffset.y > 240; if (a !== away) setAway(a); }} inner={{ padding: space.l, gap: space.l, paddingBottom: doc?.sticky ? 96 : space.xxl }} refreshControl={<RefreshControl refreshing={busy && !!doc} onRefresh={load} />}>
       {err && doc ? <Note kind="warn">{err.offline ? 'No connection. Showing the copy saved on this phone.' : err.text}</Note> : null}
       {!doc && !err ? <View style={{ gap: space.xl }}><Skeleton lines={2} /><Skeleton lines={4} /><Skeleton lines={3} /></View> : null}
       {!doc && err ? (
@@ -50,6 +51,7 @@ export function PageScreen({ path, go }: { path: string; go: (href: string) => v
       ) : null}
       {doc && doc.blocks.length === 0 ? <Empty title={doc.title || 'Nothing here yet'} body="This page has no content to show yet." /> : null}
       {doc ? <PageBlocks blocks={doc.blocks} go={go} /> : null}
+      {doc && path === '/partners' ? <ApplyForm kind="partner" /> : null}
       {doc && doc.blocks.length > 0 && doc.blocks.every((b) => b.type === 'hero' || b.type === 'breadcrumb') ? <Empty title="Nothing here yet" body="New ones show here as soon as they are out." /> : null}
     </PageScrollView>
     {doc?.sticky ? <StickyCta cta={doc.sticky} shown={away} go={go} /> : null}

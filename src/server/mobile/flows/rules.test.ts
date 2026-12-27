@@ -8,8 +8,8 @@ import { MOBILE_ROUTES, matchRoute } from '../../../features/mobile/contract.ts'
 const line: Stroke = Array.from({ length: 30 }, (_, i) => [0.1 + i * 0.02, 0.5 + Math.sin(i / 3) * 0.2] as [number, number]);
 
 test('only the public forms are open to the app', () => {
-  assert.ok(formOk('stay_request') && formOk('contact') && formOk('owner_application') && formOk('supply_request') && formOk('supply_claim') && formOk('supply_join') && formOk('game_claim'));
-  for (const f of ['partner_application', 'concierge_partner', '', 5, null]) assert.equal(formOk(f), false);
+  assert.ok(formOk('stay_request') && formOk('contact') && formOk('owner_application') && formOk('partner_application') && formOk('supply_request') && formOk('supply_claim') && formOk('supply_join') && formOk('game_claim'));
+  for (const f of ['concierge_partner', '', 5, null]) assert.equal(formOk(f), false);
 });
 test('tokens, ids and days are checked by shape', () => {
   assert.ok(offerTokenOk('a'.repeat(32)) && !offerTokenOk('a'.repeat(31)) && !offerTokenOk('A'.repeat(40)));

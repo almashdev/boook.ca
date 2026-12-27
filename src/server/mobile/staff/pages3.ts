@@ -12,7 +12,7 @@ type J = any;
 const photoFile = (p: J): string => (p.edit ? `${p.id}?v=${p.edit}` : p.id);
 const month = (q: Record<string, string>, k = 'month') => (q[k] && /^\d{4}-\d{2}(-\d{2})?$/.test(q[k]!) ? `${q[k]!.slice(0, 7)}-01` : '');
 const shift = (m: string, n: number) => { const d = new Date(`${m}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
-const plain = (html: string) => html.replace(/(<(?:span|b)[^>]*gd-n[^>]*>\s*\d+)\s*<\/(span|b)>/g, '$1. </$2>').replace(/<\/(td|th)>\s*(?=<t[dh])/g, ': ').replace(/<\/(li|p|tr|h\d|div)>/g, '\n').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\n{3,}/g, '\n\n').trim();
+const plain = (html: string) => html.replace(/(<span class="gd-lbl">[^<]*)<\/span>/g, '$1: </span>').replace(/(<(?:span|b)[^>]*gd-n[^>]*>\s*\d+)\s*<\/(span|b)>/g, '$1. </$2>').replace(/<\/(td|th)>\s*(?=<t[dh])/g, ': ').replace(/<\/(li|p|tr|h\d|div)>/g, '\n').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\n{3,}/g, '\n\n').trim();
 /** The books' tables with the site's own words (src/features/staff/ledger.ts). */
 const ledgerTables = (d: Record<string, unknown>, plainNumbers = false) => tables(d, plainNumbers, { party: 'Owner, partner or staff', payee: 'Owner or partner', money: (c) => signed(c) });
 const kpi = (v: number | null, unit: string) => (v === null ? 'No cases yet' : unit === 'pct' ? `${v}%` : unit === 'min' ? `${v} min` : unit === 'nights' ? `${v} nights` : String(v));
