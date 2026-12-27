@@ -181,20 +181,25 @@ export function SignaturePad({ value, onChange, label = 'Draw your signature' }:
   const pad = useRef<ComponentRef<typeof View>>(null), letGo = useRef<() => void>(() => undefined);
   useStaysOpen();
   useEffect(() => () => letGo.current(), []);
-  useEffect(() => { live.current = value; box.current = size; }, [value, size]);
+  // On a slow phone the finger is ahead of the screen: the strokes and the box size are kept the moment they change, and a
+  // screen drawn late never puts older strokes back under a finger that still draws.
+  const drawing = useRef(false);
+  const put = (next: Stroke[]) => { live.current = next; onChange(next); };
+  const end = () => { drawing.current = false; letGo.current(); };
+  useEffect(() => { if (!drawing.current) live.current = value; }, [value]);
   const pt = (x: number, y: number): [number, number] => [Math.min(1, Math.max(0, x / box.current.w)), Math.min(1, Math.max(0, y / box.current.h))];
   // The responder is made once; its handlers read the latest strokes and size through refs, only when a finger moves.
   const [pan] = useState(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true, onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (e) => { letGo.current = holdPage(pad.current); if (live.current.length < 40) onChange([...live.current, [pt(e.nativeEvent.locationX, e.nativeEvent.locationY)]]); },
+    onPanResponderGrant: (e) => { letGo.current = holdPage(pad.current); if (live.current.length < 40) { drawing.current = true; put([...live.current, [pt(e.nativeEvent.locationX, e.nativeEvent.locationY)]]); } },
     onPanResponderMove: (e) => {
       const s = live.current, last = s[s.length - 1];
-      if (!last || last.length >= 600) return;
+      if (!drawing.current || !last || last.length >= 600) return;
       const p = pt(e.nativeEvent.locationX, e.nativeEvent.locationY), q = last[last.length - 1]!;
       if (Math.hypot((p[0] - q[0]) * box.current.w, (p[1] - q[1]) * box.current.h) < 2) return;
-      onChange([...s.slice(0, -1), [...last, p]]);
+      put([...s.slice(0, -1), [...last, p]]);
     },
-    onPanResponderRelease: () => letGo.current(), onPanResponderTerminate: () => letGo.current()
+    onPanResponderRelease: end, onPanResponderTerminate: end
   }));
   const segs: Array<{ x: number; y: number; len: number; deg: number }> = [];
   for (const s of value) for (let i = 1; i < s.length; i++) {
@@ -205,13 +210,13 @@ export function SignaturePad({ value, onChange, label = 'Draw your signature' }:
   return (
     <View style={{ gap: space.xs }}>
       <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>{label}</Text>
-      <View ref={pad} accessible accessibilityLabel={label} accessibilityHint="Draw with one finger inside the box" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...pan.panHandlers}
+      <View ref={pad} accessible accessibilityLabel={label} accessibilityHint="Draw with one finger inside the box" onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; box.current = { w, h }; setSize(box.current); }} {...pan.panHandlers}
         style={{ height: 150, borderWidth: 1, borderColor: c.text2, backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
         {segs.map((s, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', left: s.x - s.len / 2, top: s.y - 1.5, width: s.len, height: 3, borderRadius: 1.5, backgroundColor: '#0A0A0A', transform: [{ rotate: `${s.deg}deg` }] }} />)}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ color: c.text2, fontSize: type.small }}>{drawn ? 'Signature drawn.' : 'Sign in the box above.'}</Text>
-        <Pressy onPress={() => onChange([])} label="Draw again"><Text style={{ color: c.text, textDecorationLine: 'underline', fontSize: type.small, padding: space.s }}>Draw again</Text></Pressy>
+        <Pressy onPress={() => put([])} label="Draw again"><Text style={{ color: c.text, textDecorationLine: 'underline', fontSize: type.small, padding: space.s }}>Draw again</Text></Pressy>
       </View>
     </View>
   );
