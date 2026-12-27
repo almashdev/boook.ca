@@ -1,7 +1,8 @@
 import XCTest
 
 // What a picture alone cannot show: a finger in the real app. Started by ../look.mjs --hands on the screen that is already open.
-// From its environment: OUT (folder), NAME (the picture's name), LABEL (the field to type in), WANT and NEVER (words that must
+// From its environment: OUT (folder), NAME (the picture's name), LABEL (the field to type in), PRESS (the start of
+// the name of a button that opens the sheet with that field), WANT and NEVER (words that must
 // and must not be on the screen, with | between them). The log says which of those words it met, never what else is there.
 @MainActor final class Hands: XCTestCase {
   private let app = XCUIApplication(bundleIdentifier: "ca.boook.app")
@@ -18,13 +19,22 @@ import XCTest
   }
   private func words(_ key: String) -> [String] { (env[key] ?? "").split(separator: "|").map(String.init) }
   private func has(_ word: String) -> Bool { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", word)).firstMatch.exists }
-  /// a slow drag at the edge, so nothing under the finger is pressed
+  /// a slow drag near the edge, so nothing under the finger is pressed, and past the 20 points where iOS waits for a swipe back
   private func up(_ a: Double = 0.7, _ b: Double = 0.3) {
-    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: a)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: b))
+    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: a)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: b))
     from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.1)
   }
   private func reach(_ e: XCUIElement) -> Bool {
-    for _ in 0..<60 { if e.exists && e.isHittable && e.frame.maxY < app.frame.maxY - 90 { return true }; up() }
+    var still = 0, last = CGRect.zero
+    for _ in 0..<60 {
+      if e.exists && e.isHittable && e.frame.maxY < app.frame.maxY - 90 { return true }
+      up()
+      let now = e.exists ? e.frame : .zero
+      still = now == last ? still + 1 : 0; last = now
+      if still == 12 { break } // the page does not move under the finger
+    }
+    print("SEEN screen \(Int(app.frame.width)) by \(Int(app.frame.height)), there \(e.exists), at \(Int(last.minY)) to \(Int(last.maxY))")
+    shot("-stopped")
     return false
   }
 
@@ -41,6 +51,11 @@ import XCTest
     start()
     let label = env["LABEL"] ?? "", mine = NSPredicate(format: "label == %@", label)
     let field = app.descendants(matching: .any).matching(NSCompoundPredicate(andPredicateWithSubpredicates: [mine, NSPredicate(format: "elementType == 49 OR elementType == 52")])).firstMatch
+    if let press = env["PRESS"] {
+      let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", press)).firstMatch
+      XCTAssertTrue(button.waitForExistence(timeout: 20) && reach(button), "the button \"\(press)\" could not be reached")
+      button.tap(); wait(1.5)
+    }
     XCTAssertTrue(reach(field), "the field \"\(label)\" could not be reached")
     field.tap(); wait(2)
     for l in ["Continue", "Not Now"] where app.buttons[l].exists && app.keyboards.count > 0 { app.buttons[l].tap(); wait(1) } // the keyboard's own first-time tips
