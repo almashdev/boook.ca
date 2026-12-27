@@ -6,6 +6,12 @@ export default ({ flow, eq, sql, w }) => {
     await v.type('Full name', 'Olga Newowner'); await v.type('Email', mail); await v.type('Phone (optional)', '+14165550181'); await v.type('Tell us about the property', 'A two bedroom condo by the lake.');
     await v.tap('Apply to list my property'); await v.sees(/thank|received|soon/i); await v.shot('owner-1-applied');
   });
+  flow('a visitor asks to be a partner', async (open) => {
+    const v = await open('visitor', '/partners');
+    await v.type('Full name', 'Pia Newpartner'); await v.type('Email', 'pia.newpartner@example.test'); await v.type('What you do (agent, cleaner, concierge, host)', 'Agent'); await v.shot('partner-0-form');
+    await v.tap('Apply to be a partner'); await v.sees('Thank you, we have your application.'); await v.shot('partner-0-applied');
+    eq('application', sql("select count(*) from app.lead where email = 'pia.newpartner@example.test'"), 1);
+  });
   flow('owner adds a property', async (open) => {
     me = w.store('owner');
     const o = await open('owner', '/owner/properties/new', me);

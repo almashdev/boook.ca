@@ -1,11 +1,9 @@
-import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Done, FormVoice, Button, Card, Field, H1, H2, Note, P, Screen, success, useTheme } from '../../ui';
+import { Card, H1, H2, P, Screen, useTheme } from '../../ui';
 import { space } from '../../theme';
-import { captureSent, captureTyped } from './leads';
+import { ApplyForm } from './ApplyForm';
 import { flows, useGo } from './flowsApi';
 import { useLoad } from './parts';
-import { OWNER_FIELDS, applyMissing, stillNeededAnd } from './logic';
 
 const QA = [
   { question: 'What does BOOOK do for an owner?', answer: 'We list the property, set the nightly price within your own lowest and highest price, answer guests, take bookings and payments, check guests in and out, clean between stays and look after the place during each stay.' },
@@ -31,26 +29,12 @@ const INCLUDED = [
   'An owner account with your stays, your share of each one, monthly statements, payouts, documents and updates.'
 ];
 
-const SPOKEN = [{ id: 'name', label: 'Full name', kind: 'text' }, { id: 'email', label: 'Email', kind: 'email' }, { id: 'phone', label: 'Phone', kind: 'text' }, ...OWNER_FIELDS.map(([id, label]) => ({ id, label, kind: 'text' })), { id: 'message', label: 'Tell us about the property', kind: 'long' }];
-
 // /list-your-property: how it works, what is included, the fee, the questions owners ask, and the application form.
 export function FlowsList() {
   const { c } = useTheme();
   const go = useGo();
   const site = useLoad(() => flows.site());
-  const [f, setF] = useState<Record<string, string>>({ name: '', email: '', phone: '', message: '' });
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle'); const [problem, setProblem] = useState('');
-  const missing = applyMissing({ name: f.name ?? '', email: f.email ?? '' });
-  const left = () => captureTyped('owner_application', f, '/list-your-property');
   const tiers = site.data?.fee_tiers ?? [];
-  async function submit() {
-    if (missing.length) return;
-    setState('sending');
-    const detail = Object.fromEntries(OWNER_FIELDS.map(([k]) => [k, (f[k] ?? '').slice(0, 200)]).filter(([, v]) => v));
-    const r = await flows.send('owner_application', { name: f.name, email: f.email, phone: f.phone || undefined, message: f.message || undefined, detail, path: '/list-your-property' });
-    if (r.ok) { captureSent('owner_application'); setState('sent'); success(); } else { setProblem(r.code === 'offline' ? 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.' : r.error); setState('error'); }
-  }
-  const set = (k: string) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const link = (label: string, path: string) => <Text accessibilityRole="link" onPress={() => go(path)} style={{ color: c.text, textDecorationLine: 'underline' }}>{label}</Text>;
   return (
     <Screen>
@@ -72,20 +56,7 @@ export function FlowsList() {
       <H2>Questions owners ask</H2>
       {QA.map((q) => <View key={q.question} style={{ gap: space.xs }}><Text accessibilityRole="header" style={{ color: c.text, fontWeight: '600', fontSize: 16 }}>{q.question}</Text><P quiet>{q.answer}</P></View>)}
       <H2>Apply to list your property</H2>
-      {state === 'sent' ? (
-        <Card><Done tap={false}>Thank you, we have your application.</Done><P>A person on our owner team calls you to talk about your property. We emailed you a copy.</P></Card>
-      ) : (
-        <Card>
-          <FormVoice fields={SPOKEN} values={f} onFill={(got) => setF((x) => ({ ...x, ...got }))} />
-          <Field label="Full name" value={f.name} onChangeText={set('name')} onBlur={left} autoComplete="name" textContentType="name" autoCapitalize="words" />
-          <Field label="Email" value={f.email} onChangeText={set('email')} onBlur={left} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCapitalize="none" inputMode="email" />
-          <Field label="Phone (optional)" value={f.phone} onChangeText={set('phone')} onBlur={left} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
-          {OWNER_FIELDS.map(([k, label]) => <Field key={k} label={label} value={f[k] ?? ''} onChangeText={set(k)} maxLength={200} />)}
-          <Field label="Tell us about the property" value={f.message} onChangeText={set('message')} multiline numberOfLines={4} maxLength={4000} style={{ minHeight: 100, textAlignVertical: 'top' }} />
-          {state === 'error' ? <Note kind="bad">{problem}</Note> : null}
-          <Button busy={state === 'sending'} disabled={missing.length > 0} title={state === 'sending' ? 'Sending' : 'Apply to list my property'} onPress={submit} />
-          {missing.length > 0 ? <P quiet>{stillNeededAnd(missing)}</P> : null}
-        </Card>)}
+      <ApplyForm kind="owner" />
       <Text style={{ color: c.text, fontSize: 16, lineHeight: 23 }}>Already an owner? {link('Sign in to your owner account', '/account/sign-in?next=/owner')} or read the {link('owner guide', '/owners/guide')}. Know someone with a property? Our {link('referral partners', '/partners')} earn when they introduce owners.</Text>
     </Screen>
   );
