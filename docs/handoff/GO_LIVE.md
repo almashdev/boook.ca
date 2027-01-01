@@ -54,7 +54,7 @@ not been written.
 |---|---|
 | `AI_API_KEY`, `CLOUDFLARE_ACCOUNT_ID` (or `AI_API_BASE`) | The staff assistant and the blog writer use the paid API (REQ-086); without it the assistant answers from the guide sections and no post is written |
 | `GOOGLE_API_KEY` | Drive photo import (step 6) |
-| `INDEXNOW_KEY`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | IndexNow, Search Console sync |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Search Console sync |
 | `APP_APPLE_TEAM_ID`, `APP_ANDROID_CERT_SHA256`, `FCM_SERVICE_ACCOUNT` | Universal links and phone alerts for the store apps |
 
 Never set in production: `PAYMENTS_PROVIDER=fake`. `LOCAL_FILES_DIR` is `/data/files` on the server (the Almash compose file sets it): uploads stay there across releases.

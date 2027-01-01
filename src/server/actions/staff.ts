@@ -13,7 +13,9 @@ import { greetingForm } from '@almash/kit/greetings/model';
 import { requestHubCall } from '@almash/kit/comms';
 import { etransferReceipts } from '../etransfers';
 import { captureCharge } from '../operations';
-import { priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
+import { sendFollowUps } from '../carry';
+import { after as afterWrite, requestMade } from '../mobile/staff/after';
+import { payHow, priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
 import { checkinFinish, turnoverFinish } from '../finish';
@@ -111,13 +113,20 @@ export async function priceChange(f: FormData) {
   return run(f, 'staff_do', 'price_change', { id: s(f, 'id'), op: s(f, 'op'), line: s(f, 'line'), amount: s(f, 'amount'), label: s(f, 'label'), less: s(f, 'less'), check_in: s(f, 'check_in'), check_out: s(f, 'check_out'), message: s(f, 'message'), tell: f.get('tell') === 'on' }, priceSaved);
 }
 export async function priceTell(f: FormData) { return run(f, 'staff_do', 'price_tell', { id: s(f, 'id') }, priceSaved); }
-export async function offerWithdraw(f: FormData) { return run(f, 'staff_do', 'offer_withdraw', { id: s(f, 'id') }); }
+export async function offerWithdraw(f: FormData) { return run(f, 'staff_do', 'offer_withdraw', { id: s(f, 'id'), note: s(f, 'note') }); }
+/** A link to pay what is open; an e-Transfer that did not work; a payment typed on the wrong stay or with a wrong amount (0261). */
+export async function payLink(f: FormData) { return run(f, 'staff_do', 'pay_link', { id: s(f, 'id'), note: s(f, 'note') }); }
+export async function etransferDeclined(f: FormData) { return run(f, 'staff_do', 'etransfer_declined', { id: s(f, 'id'), reason: s(f, 'reason') }); }
+export async function paymentFix(f: FormData) { return run(f, 'staff_do', 'payment_fix', { id: s(f, 'id'), payment_id: s(f, 'payment_id'), reason: s(f, 'reason'), to: s(f, 'to') }, (r) => afterWrite('payment_fix', r, {})); }
+export async function leadFollowupSend(f: FormData) { return run(f, 'staff_do', 'lead_followup_send', { ids: f.getAll('ids').filter((x) => typeof x === 'string').join(',') }, sendFollowUps); }
+export async function ownerFeePlan(f: FormData) { return run(f, 'admin_do', 'owner_fee_plan', { owner_id: s(f, 'owner_id'), pct: s(f, 'pct'), from: s(f, 'from'), reason: s(f, 'reason') }); }
+export async function ownerFeePlanCancel(f: FormData) { return run(f, 'admin_do', 'owner_fee_plan_cancel', { id: s(f, 'id') }); }
 export async function signPaper(f: FormData) {
   return run(f, 'staff_do', 'sign_paper', { id: s(f, 'id'), name: s(f, 'name') }, async (r) => { if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`); });
 }
 export async function paymentManual(f: FormData) {
   return run(f, 'staff_do', 'payment_manual', { id: s(f, 'id'), amount: s(f, 'amount'), method: s(f, 'method'), note: s(f, 'note'), kind: s(f, 'kind') }, async (r) => {
-    await stayMail('payment_receipt', mail(r), `pay:${String(r.payment_id)}`, { amount: String(r.amount) });
+    await stayMail('payment_receipt', mail(r), `pay:${String(r.payment_id)}`, { amount: String(r.amount), how: payHow(r.method) });
     if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`);
   });
 }
@@ -156,8 +165,8 @@ export async function bookingCreate(f: FormData) {
   const { normalisePhone } = await import('@almash/kit/track');
   const raw = s(f, 'phone'), phone = raw ? normalisePhone(raw) : '';
   if (raw && !phone) redirect(`/staff/requests/new?error=${encodeURIComponent('That phone number does not look right. Please check it.')}`);
-  return run(f, 'staff_do', 'booking_create', { listing_id: s(f, 'listing_id'), name: s(f, 'name'), email: s(f, 'email').toLowerCase(), phone, check_in: s(f, 'check_in'), check_out: s(f, 'check_out'), guests: s(f, 'guests'), message: s(f, 'message') },
-    async (r) => `/staff/requests/${String(r.booking_id)}`);
+  const p = { listing_id: s(f, 'listing_id'), name: s(f, 'name'), email: s(f, 'email').toLowerCase(), phone, check_in: s(f, 'check_in'), check_out: s(f, 'check_out'), guests: s(f, 'guests'), message: s(f, 'message'), lead_id: s(f, 'lead_id') };
+  return run(f, 'staff_do', 'booking_create', p, async (r) => { await requestMade(r, p); return `/staff/requests/${String(r.booking_id)}`; });
 }
 export async function feedAdd(f: FormData) { return run(f, 'staff_do', 'feed_add', { listing_id: s(f, 'listing_id'), name: s(f, 'name'), url: s(f, 'url') }); }
 export async function feedRemove(f: FormData) { return run(f, 'staff_do', 'feed_remove', { id: s(f, 'id') }); }
@@ -225,7 +234,7 @@ export async function staffPhotoChange(f: FormData) {
   return run(f, 'staff_do', 'photo_change', { listing_id: s(f, 'listing_id'), photo_id: s(f, 'photo_id'), action: s(f, 'action') }, async (r) => { await removeFiles(unusedFiles(r)); });
 }
 export async function staffTermsAck(f: FormData) { return run(f, 'staff_do', 'terms_ack', { id: Number(s(f, 'id')) }); }
-export async function termsPublish(f: FormData) { return run(f, 'admin_do', 'terms_publish', { audience: s(f, 'audience'), url: s(f, 'url'), title: s(f, 'title'), summary: s(f, 'summary') }); }
+export async function termsPublish(f: FormData) { return run(f, 'admin_do', 'terms_publish', { audience: s(f, 'audience'), url: s(f, 'url'), title: s(f, 'title'), summary: s(f, 'summary'), starts_on: s(f, 'starts_on') }); }
 export async function socialDo(f: FormData) { return run(f, 'staff_do', 'social', { do: s(f, 'do'), id: s(f, 'id'), month: s(f, 'month'), caption: s(f, 'caption'), url: s(f, 'url') }); }
 export async function leadMerge(f: FormData) { return run(f, 'staff_do', 'lead_merge', { keep: s(f, 'keep'), other: s(f, 'other') }); }
 export async function ledgerEntry(f: FormData) {
@@ -340,6 +349,14 @@ export async function emailLead(id: string, v: { subject: string; body: string }
   const lead = await door<{ staff: Array<{ id: string; name: string }> } | null>(staff, 'staff_read', 'lead', { id });
   if (!lead) return { ok: false, message: 'That lead was not found.' };
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: lead.staff.find((x) => x.id === staff.id)?.name ?? '', send: (p) => door(staff, 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof DbRefusal ? e.message : null) });
+}
+
+/** Email the guest of a stay from its page: the same box, the note goes on the stay (0261). */
+export async function emailGuest(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
+  const staff = await requireStaff(`/staff/requests/${id}`);
+  const r = await door<{ me_name: string | null } | null>(staff, 'staff_read', 'stay', { id });
+  if (!r) return { ok: false, message: 'That stay was not found.' };
+  return sendLeadEmail({ brand: investorDeps().brand, id: `stay:${id}`, subject: v.subject, body: v.body, from: r.me_name ?? '', send: (p) => door(staff, 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof DbRefusal ? e.message : null) });
 }
 
 /** The email address of a lead who left none, as they said it on the phone. */

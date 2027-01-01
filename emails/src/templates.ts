@@ -13,7 +13,7 @@ export interface PrizeData { name?: string | null; prize: string; code: string; 
 export interface StaffData { number?: string | null; listing?: string | null; checkIn?: string | null; checkOut?: string | null; guests?: number | null; source?: string | null; url: string; clashes?: string[] }
 
 export interface StayMail { name?: string | null; number: string; listing: string; checkIn: string; checkOut: string; guests: number; total?: string | null; url: string; amount?: string | null;
-  lines?: Array<[string, string]>; expires?: string | null; message?: string | null; deposit?: string | null; address?: string | null; accessCode?: string | null; accessNotes?: string | null; time?: string | null; reason?: string | null; credit?: string | null }
+  lines?: Array<[string, string]>; expires?: string | null; message?: string | null; deposit?: string | null; address?: string | null; accessCode?: string | null; accessNotes?: string | null; time?: string | null; reason?: string | null; credit?: string | null; how?: string | null }
 export interface LinkData { name?: string | null; url: string }
 /** A notice kept in the person's account and emailed: the title and body are written where the moment happens. */
 export interface NoticeData { name?: string | null; title: string; body: string; url?: string | null; facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }
@@ -109,7 +109,7 @@ export const TEMPLATES = {
     heading: 'Your stay is confirmed', lines: [hi(d.name), `${d.listing} is yours. The address and how to get in arrive by email before check-in, and they are in your account from then on.`],
     facts: [...stayRows(d), ['Paid', d.amount ?? d.total ?? '']], button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   payment_receipt: ((d, c) => ({ subject: `Receipt for ${d.amount}: ${d.number}`, category: 'transactional', block: {
-    heading: 'We received your payment', lines: [hi(d.name), `Thank you. We received ${d.amount} for your stay at ${d.listing}.`], facts: [...stayRows(d), ['Received', d.amount ?? '']], button: go(d, c, 'See the receipt'), why: WHY_STAY } })) as Builder<StayMail>,
+    heading: 'We received your payment', lines: [hi(d.name), `Thank you. We received ${d.amount} for your stay at ${d.listing}.`], facts: [...stayRows(d), ['Received', d.amount ?? ''], ...(d.how ? [['How it came in', d.how] as [string, string]] : [])], button: go(d, c, 'See the receipt'), why: WHY_STAY } })) as Builder<StayMail>,
   payment_failed: ((d, c) => ({ subject: `Your payment did not go through: ${d.number}`, category: 'transactional', block: {
     heading: 'Your payment did not go through', lines: [hi(d.name), `Your card was not charged for ${d.listing}. Please try again with the same or another card. Your dates are held while the offer is open.`], facts: stayRows(d), button: go(d, c, 'Try the payment again'), why: WHY_STAY } })) as Builder<StayMail>,
   payment_reminder: ((d, c) => ({ subject: `Pay to confirm your stay: ${d.number}`, category: 'transactional', block: {
@@ -171,6 +171,21 @@ export const TEMPLATES = {
     heading: 'Your owner account is ready', lines: [hi(d.name), 'Welcome to BOOOK. In your owner account you add your property with its address and photos, sign the management agreement, set up your payouts, and see every stay and statement.',
       'The button signs you in. It works once, for 7 days. After that, sign in any time with your email address and we send you a new link.'],
     button: { label: 'Open my owner account', href: `${c.origin}${d.url}` }, why: WHY_OWNER } })) as Builder<LinkData>,
+  stay_offer_ended: notice('Ask for these dates again', WHY_GUEST, '/book'),
+  stay_offer_withdrawn: notice('Open the offer', WHY_GUEST, '/book'),
+  guest_id_approved: notice('See my stay', WHY_STAY, '/account'),
+  payment_etransfer_declined: notice('See how to pay', WHY_STAY, '/account'),
+  payment_corrected: notice('See my stay', WHY_STAY, '/account'),
+  stay_payment_link: notice('Pay now', WHY_STAY, '/account'),
+  owner_terms_fee: notice('Open my owner account', WHY_OWNER),
+  owner_terms_change: notice('Read the terms', WHY_OWNER, '/terms'),
+  partner_terms_change: notice('Read the terms', WHY_PARTNER, '/terms'),
+  stay_again: ((d, c) => ({ subject: 'Would you like to stay with us again?', category: 'marketing', block: {
+    heading: 'Would you like to stay again?', lines: [`Thank you for staying at ${d.place}. Are you planning another trip? Pick your dates and see the price before you ask.`, 'Would you like a person to help? Reply to this email.'],
+    button: go(d, c, 'Pick my dates'), why: `You are getting this email because you agreed to emails from BOOOK. BOOOK, ${d.address}.` } })) as Builder<{ place: string; url: string; address: string }>,
+  lead_follow_up: ((d, c) => ({ subject: 'Do you still need help from BOOOK?', category: 'marketing', block: {
+    heading: 'Do you still need help?', lines: [`We were in touch about your ${d.form.charAt(0).toLowerCase() + d.form.slice(1)} and have not heard back. Reply to this email and a person on our team picks it up.`, 'Did you find something else? Then you do not have to do anything. We do not ask again.'],
+    button: { label: 'See every place', href: `${c.origin}/book` }, why: `You are getting this one email because you wrote to us or called us. BOOOK, ${d.address}.` } })) as Builder<{ form: string; address: string }>,
   owner_agreement_ready: notice('Read and sign', WHY_OWNER),
   owner_agreement_signed: notice('See my signed copy', WHY_OWNER),
   owner_property_submitted: notice('See my property', WHY_OWNER),
@@ -331,7 +346,7 @@ export const NOTICE_CODES = ['supply_listing_decided', 'owner_agreement_ready', 
   'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',
   'stay_checked_in', 'stay_checked_out', 'stay_ask_answer', 'stay_issue_received', 'stay_issue_update', 'damage_claim', 'damage_claim_settled', 'review_request', 'review_replied', 'chat_reply',
   'owner_issue_reported', 'owner_maintenance', 'owner_review', 'rewards_earned', 'rewards_tier_up', 'rewards_code', 'rewards_expiring',
-  'stay_charge_proposed', 'stay_charge_decided', 'tip_invite', 'tip_receipt', 'birthday_credit', 'text_failed', 'push_stopped'] as const satisfies readonly Code[];
+  'stay_charge_proposed', 'stay_charge_decided', 'tip_invite', 'tip_receipt', 'birthday_credit', 'text_failed', 'push_stopped', 'stay_offer_ended', 'stay_offer_withdrawn', 'guest_id_approved', 'payment_etransfer_declined', 'payment_corrected', 'stay_payment_link', 'owner_terms_fee', 'owner_terms_change', 'partner_terms_change'] as const satisfies readonly Code[];
 /** Emails that go on their own beside the kinds the kit already keeps apart (sign-in, money, papers, late, safety,
  *  summaries, marketing): how to get in, and an alert with its own stop link. */
 export const GO_ALONE: readonly Code[] = ['check_in_details', 'dates_open'];

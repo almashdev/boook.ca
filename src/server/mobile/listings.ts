@@ -7,10 +7,13 @@ import type { MyBusiness, MyRequest } from '@/features/supply/account';
 import { fileStore, UploadProblem } from '../files';
 import { answerAsk, businessPage, nearBusiness, saveItem, uuid } from '../supply';
 import { origin } from '../env';
+import { kindTiles, pickFor, pickKinds } from '../pick';
+import { readPick } from '@/lib/pick';
+import { torontoToday } from '@/lib/toronto-day';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { addOnce, picked } from '../uploads';
 import { body, fail, json, type Handler } from './kit';
-import { businessDoc, claimDoc, claimKeyDoc, claimStartDoc, claimStepsDoc, editDoc, mineDoc, newDoc, postDoc, type Claim } from './listings-doc';
+import { businessDoc, claimDoc, claimKeyDoc, claimStartDoc, claimStepsDoc, editDoc, mineDoc, newDoc, pickDoc, pickKindDoc, postDoc, type Claim, type Picked } from './listings-doc';
 
 // Native API handlers for local businesses and people's own listings (REQ-119). The same database functions as the site's
 // pages and actions (src/server/actions/supply.ts): the database checks whose listing it is on every call.
@@ -28,12 +31,20 @@ async function claimStep(s: (k: string) => string, agree: boolean): Promise<Resp
   return json({ ok: true, data: { token: r.session } });
 }
 
+/** The pick the address of a business page carries, if any. */
+async function pickOf(q: URLSearchParams): Promise<Picked | undefined> {
+  const a = readPick({ ...Object.fromEntries(q), kind: q.get('pick') ?? '' }, torontoToday()), k = a.kind ? (await pickKinds().catch(() => [])).find((x) => x.code === a.kind) : undefined;
+  return k && { ...a, label: k.label, item: q.get('item') ?? '' };
+}
 export const HANDLERS: Record<string, Handler> = {
   'GET /listings/screen': async ({ url, session }) => {
     const path = (url.searchParams.get('path') ?? '').split('?')[0]!.replace(/\/+$/, ''), done = (d: unknown) => json({ ok: true, data: d });
     if (path === '/post-a-listing') return done(postDoc());
+    if (path === '/pick') return done(pickDoc(await kindTiles()));
+    const kind = /^\/pick\/([a-z_]{2,20})$/.exec(path)?.[1];
+    if (kind) { const k = (await pickKinds()).find((x) => x.code === kind); return k ? done(pickKindDoc(k)) : GONE(); }
     let m = /^\/find\/b\/([a-z0-9-]+)$/.exec(path);
-    if (m) { const b = await businessPage(m[1]!); return b?.items.length ? done(businessDoc(b, await nearBusiness(b), origin())) : GONE(); }
+    if (m) { const b = await businessPage(m[1]!); return b?.items.length ? done(businessDoc(b, await nearBusiness(b), origin(), await pickOf(url.searchParams))) : GONE(); }
     m = /^\/claim\/([a-f0-9]{64})$/.exec(path);
     if (m) return done(claimDoc(m[1]!, ...(await Promise.all([rpc<Claim | null>('supply_claim_view', { p_token: m[1] }), claimView(m[1]!)]))));
     m = /^\/claim\/([bdse])\.([a-z0-9-]{2,120})$/.exec(path);
@@ -46,6 +57,12 @@ export const HANDLERS: Record<string, Handler> = {
     if (path === `${MINE}/new`) return done(newDoc(mine.businesses));
     const i = mine.businesses.flatMap((b) => b.items).find((x) => `${MINE}/${x.id}` === path);
     return i ? done(editDoc(i)) : GONE();
+  },
+  'POST /listings/pick': async ({ req }) => {
+    const s = str(await body(req)), a = readPick({ kind: s('kind'), where: s('where'), from: s('from'), to: s('to'), guests: s('guests') }, torontoToday());
+    if (!a.from) return fail('bad_request', 'Pick your days first.', 400);
+    const go = await pickFor(a);
+    return go ? json({ ok: true, data: { go } }) : fail('refused', 'Nothing of this kind fits those days there. Try other days or another place.', 422);
   },
   'POST /listings/claim': async ({ req }) => {
     if (!(await visitorWithin('claim-app', 60, '15 minutes'))) return fail('rate', 'Too many tries. Wait a few minutes.', 429);

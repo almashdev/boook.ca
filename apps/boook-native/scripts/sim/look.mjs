@@ -108,7 +108,10 @@ async function look(shape, first) {
   });
   for (const [w, route, word] of [['owner', '/owner/statements', 'statement'], ['sales', '/staff/leads', 'lead'], ['visitor', '/book', 'place']]) await step(route, async () => { if (w !== 'owner') await as(w); await to(w, route); hands('testWords', at(`list${route.replace(/\W+/g, '_')}`), { WANT: word, NEVER }); });
   await step('long form', async () => { await to('visitor', '/list-your-property'); hands('testType', at('typing-form'), { LABEL: 'Tell us about the property' }); });
+  await step('partner form', async () => { await to('visitor', '/partners'); hands('testType', at('typing-partner'), { LABEL: 'Who you would refer' }); });
+  await step('visitor chat', async () => { await to('visitor', '/book'); hands('testType', at('typing-visitor-chat'), { LABEL: 'Your message', PRESS: 'Chat' }); });
   await step('chat', async () => { await as('sales'); await to('sales', '/staff/inbox/[id]'); hands('testType', at('typing-chat'), { LABEL: 'Your reply (sign with your own name only)' }); });
+  await step('visitor map', async () => { await to('sales', '/staff/visitors'); await sleep(15_000); await picture(at('visitors-map')); });
   await step('sheet', async () => { await as('operations'); await to('operations', '/staff/maintenance'); hands('testType', at('typing-sheet'), { LABEL: 'What was done', PRESS: 'Mark done' }); });
   await step('signature', async () => { await as('owner'); await to('owner', '/owner/agreements/[token]'); hands('testSign', at('signature')); });
   await step('no signal', async () => {
@@ -125,7 +128,7 @@ if (process.argv.includes('--hands')) {
   sh('xcodegen', ['-q'], { cwd: HANDS });
   sh('xcodebuild', ['build-for-testing', '-project', 'Hands.xcodeproj', '-scheme', 'Hands', '-destination', `id=${id}`, '-derivedDataPath', 'build', 'CODE_SIGN_IDENTITY=-'], { cwd: HANDS, timeout: 1_200_000, maxBuffer: 1e8 });
   sim('addmedia', id, fileURLToPath(new URL('./widget-photo.jpg', import.meta.url)));
-  if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2500); }
+  if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2500); duo('rotate', 'landscape'); await sleep(2000); } // upright, a finger does not move the page
   await look('light', true); sim('ui', id, 'appearance', 'dark'); await sleep(1500); await look('dark', false);
 } else {
   for (const w of who) {

@@ -19,19 +19,21 @@ import XCTest
   }
   private func words(_ key: String) -> [String] { (env[key] ?? "").split(separator: "|").map(String.init) }
   private func has(_ word: String) -> Bool { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", word)).firstMatch.exists }
-  /// a slow drag near the edge, so nothing under the finger is pressed, and past the 20 points where iOS waits for a swipe back
-  private func up(_ a: Double = 0.7, _ b: Double = 0.3) {
-    let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: a)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: b))
-    from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.1)
+  /// A drag near the left edge, so nothing under the finger is pressed. In points from the app's own corner, and at 3% of the width:
+  /// on the open iPhone Duo a part of the window's size, or a drag further in, does not move the page.
+  private func drag(_ a: Double = 0.7, _ b: Double = 0.35) {
+    let size = app.frame.size, corner = app.coordinate(withNormalizedOffset: .zero)
+    let at = { (y: Double) in corner.withOffset(CGVector(dx: size.width * 0.03, dy: size.height * y)) }
+    at(a).press(forDuration: 0.05, thenDragTo: at(b)); wait(0.8)
   }
   private func reach(_ e: XCUIElement) -> Bool {
     var still = 0, last = CGRect.zero
     for _ in 0..<60 {
       if e.exists && e.isHittable && e.frame.maxY < app.frame.maxY - 90 { return true }
-      up()
+      if e.exists && e.frame.midY < app.frame.minY + 90 { drag(0.35, 0.7) } else { drag() }
       let now = e.exists ? e.frame : .zero
       still = now == last ? still + 1 : 0; last = now
-      if still == 12 { break } // the page does not move under the finger
+      if still == 4 { break } // the page does not move under the finger
     }
     print("SEEN screen \(Int(app.frame.width)) by \(Int(app.frame.height)), there \(e.exists), at \(Int(last.minY)) to \(Int(last.maxY))")
     shot("-stopped")
@@ -84,7 +86,7 @@ import XCTest
     }
     shot()
     XCTAssertTrue(has("Signature drawn"), "the strokes were not kept")
-    if far { up(0.3, 0.7); wait(1); XCTAssertNotEqual(pad.frame.minY, before.minY, "the page is stuck after signing") }
+    if far { drag(0.3, 0.7); wait(1); XCTAssertNotEqual(pad.frame.minY, before.minY, "the page is stuck after signing") }
   }
 
   func testPhoto() {

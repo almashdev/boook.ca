@@ -4,13 +4,13 @@ import { runEtransferJudge, type JudgeItem } from '@almash/kit/payments/etransfe
 import { rpc } from '@/lib/db/repo';
 import { aiSpend } from './ai-spend';
 import { env } from './env';
-import { stayMail, type MailRow } from './stays';
+import { payHow, stayMail, type MailRow } from './stays';
 
 /** The receipt of each e-Transfer recorded from its bank email, once: the same two emails as a payment Finance types in. */
 export async function etransferReceipts(): Promise<number> {
   const due = await rpc<Array<MailRow & { receipt: string; payment_id: string; amount: string; confirmed: boolean }>>('bank_receipt_mails');
   for (const r of due) {
-    await stayMail('payment_receipt', r, `pay:${r.payment_id}`, { amount: r.amount });
+    await stayMail('payment_receipt', r, `pay:${r.payment_id}`, { amount: r.amount, how: payHow('etransfer') });
     if (r.confirmed) await stayMail('stay_confirmed', r, `confirmed:${r.booking_id}`);
     await rpc('bank_receipt_mailed', { p_id: r.receipt });
   }

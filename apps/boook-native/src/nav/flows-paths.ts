@@ -17,6 +17,8 @@ export const FLOW_PATHS: Record<string, string> = {
   FlowsGame: 'play',
   FlowsAgreement: 'owner/agreements/:token',
   FlowsPost: 'post-a-listing',
+  FlowsPick: 'pick',
+  FlowsPickKind: 'pick/:kind',
   FlowsBusiness: 'find/b/:slug',
   FlowsClaim: 'claim/:token',
   FlowsListings: 'account/listings',

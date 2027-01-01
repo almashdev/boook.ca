@@ -45,6 +45,13 @@ export async function payAgain(f: FormData) {
   try { url = (await startPayment(t)).url; } catch (e) { if (e instanceof Error && (e.message === 'not-open' || e.message === 'provider')) redirect(`/offer/${t}?error=${encodeURIComponent('The payment page could not open. Please try again in a moment.')}`); fail(`/offer/${t}`, e); }
   redirect(url);
 }
+/** "I sent the e-Transfer": Finance looks for it. It records no payment (0261). */
+export async function etransferSaid(f: FormData) {
+  const t = token(s(f, 'token'));
+  if (!t) redirect('/book');
+  try { await rpc('etransfer_said_put', { p_token: t }); } catch (e) { fail(`/offer/${t}?pay=etransfer`, e); }
+  redirect(`/offer/${t}?pay=etransfer`);
+}
 /** Pay one row of Still to pay: the database says the amount now, and an earlier link of the same row is replaced. */
 export async function owedPay(f: FormData) {
   const back = /^\/account(\/stays\/BK-\d{4,9})?$/.test(s(f, 'back')) ? s(f, 'back') : '/account', g = await requireGuest(back);

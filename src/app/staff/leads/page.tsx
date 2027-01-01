@@ -7,24 +7,31 @@ import { rangeOf, type LeadDashboardData } from '@almash/kit/lead-dashboard';
 import '@almash/kit/lead-dashboard/lead-dashboard.css';
 import { gateTotals, heldLine, nextLine, type GateDay } from '@almash/kit/leads';
 import { leadFrom } from '@/features/leads/words';
-import { leadNext } from '@/server/actions/staff';
+import { leadFollowupSend, leadNext } from '@/server/actions/staff';
 import { LeadDuplicates } from '@/features/staff/LeadDuplicates';
 
 type Row = { id: string; created_at: string; status: string; source: string; form: string; claim_until: string | null; follow_up_at: string | null; name: string | null; has_email: boolean; phone_masked: string | null; owner: string | null; role_hint: string | null; market: string | null; booking_id: string | null; held_by: string | null; heat: { score: number; why: string[] } };
 const CLOSED = new Set(['won', 'lost', 'spam', 'merged']);
 const heldWords = (r: Row) => (r.owner ? heldLine(r) : 'Nobody');
 const FILTERS = ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
-export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string; sort?: string; error?: string }> }) {
+export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string; sort?: string; error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/leads');
   const q = await searchParams, mayDash = ['admin', 'sales', 'finance'].includes(staff.role), dash = mayDash && q.view === 'dashboard';
   const status = FILTERS.includes(q.status ?? '') ? q.status! : null;
   const newest = q.sort === 'newest', order = (n: boolean) => { const u = new URLSearchParams({ ...(status ? { status } : {}), ...(n ? { sort: 'newest' } : {}) }).toString(); return `/staff/leads${u ? `?${u}` : ''}`; };
-  const chips = <Chips label="Status" items={[{ href: '/staff/leads', label: 'All', on: !dash && !status }, ...FILTERS.map((f) => ({ href: `/staff/leads?status=${f}`, label: f, on: !dash && status === f })), ...(mayDash ? [{ href: '/staff/leads?view=dashboard', label: 'Dashboard', on: dash }] : [])]} />;
+  const works = ['admin', 'sales', 'guest_support'].includes(staff.role), quiet = works && q.view === 'quiet';
+  const chips = <Chips label="Status" items={[{ href: '/staff/leads', label: 'All', on: !dash && !quiet && !status }, ...FILTERS.map((f) => ({ href: `/staff/leads?status=${f}`, label: f, on: !dash && !quiet && status === f })), ...(works ? [{ href: '/staff/leads?view=quiet', label: 'Went quiet', on: quiet }] : []), ...(mayDash ? [{ href: '/staff/leads?view=dashboard', label: 'Dashboard', on: dash }] : [])]} />;
   if (dash) {
     const d = await door<LeadDashboardData>(staff, 'staff_read', 'lead_dashboard', { range: rangeOf(q.range) });
     return (<><Head title="Leads" lead="Every way people reach us, and what became of them." />{chips}<LeadDashboard d={d} base="/staff/leads?view=dashboard" words={{ request: 'Booking requests', win: 'Paid bookings' }} /></>);
   }
-  const works = ['admin', 'sales', 'guest_support'].includes(staff.role);
+  if (quiet) {
+    const d = await door<{ ready: boolean; people: Array<{ id: string; name: string | null; last_contact_at: string }> }>(staff, 'staff_read', 'lead_followups');
+    return (<><Head title="Leads" lead="We were in touch and they did not come back. One email asks if they still need help." />{chips}<Flash sp={{ error: q.error, ok: q.ok }} />
+      {d.people.length === 0 ? <Empty>Nobody went quiet. A lead shows here two days after our last contact.</Empty> : <form action={leadFollowupSend} className="grid gap-3 max-w-2xl"><input type="hidden" name="back" value="/staff/leads?view=quiet" />
+        <ul className="divide-y divide-[var(--line)] text-sm bg-white border border-[var(--line)] px-4">{d.people.map((p) => <li key={p.id} className="py-3 flex items-center gap-3"><input type="checkbox" name="ids" value={p.id} defaultChecked aria-label={p.name ?? 'No name yet'} className="w-5 h-5" /><Link href={`/staff/leads/${p.id}`} className="underline">{p.name ?? 'No name yet'}</Link><span className="ml-auto text-[var(--text-2)]">Last contact {when(p.last_contact_at)}</span></li>)}</ul>
+        {d.ready ? <div><button className={btn}>Ask if they still need help</button></div> : <p className="text-sm">The email needs our mailing address. An Admin adds it in Settings.</p>}</form>}</>);
+  }
   const [rows, box] = await Promise.all([door<Row[]>(staff, 'staff_read', 'leads', { ...(status ? { status } : {}), ...(newest ? { sort: 'newest' } : {}) }), works ? door<GateDay[]>(staff, 'staff_read', 'lead_box') : []]);
   const t = gateTotals(box);
   return (<>

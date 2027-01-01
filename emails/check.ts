@@ -27,6 +27,7 @@ const SAMPLE = {
   partner_welcome: { name: 'Paula <b>Guest</b>', portal: '/partners/portal/x/y', link: '/r/paula1234' },
   notice_digest: { name: 'Gina <b>Guest</b>', weekly: true, items: [['Line <two>', 'https://boook.ca/account']] },
   chat_reply_visitor: { name: 'Pat <b>Guest</b>', body: 'Line <two>', page: '/book' }, lead_reply: { name: 'Pat <b>Guest</b>', body: 'Line <two>' }, chat_transcript: { name: 'Pat', lines: [['Pat', 'Do you allow dogs?'], ['Gwen', 'Line <two>']] },
+  stay_again: { place: 'Test <two> Loft', url: '/book/test-loft', address: '100 Example Street, Toronto ON' }, lead_follow_up: { form: 'Stay request', address: '100 Example Street, Toronto ON' },
   finish_request: { form: 'Stay request', url: '/book/test-loft' },
   dates_open: { listing: 'Test <two> Loft', location: 'King West', checkIn: '2026-12-01', checkOut: '2026-12-04', url: '/book/test-loft?from=2026-12-01&to=2026-12-04', stopUrl: '/api/date-watch/stop?t=abc' },
   ...Object.fromEntries(['supply_ask_open', 'supply_ask', 'supply_booked', 'supply_request_received', 'supply_request_by_team', 'supply_request_accepted', 'supply_request_none', 'supply_interest'].map((k) => [k, { name: 'Gina <b>Guest</b>', number: 'BR-10001', item: 'Lake pontoon <two>', business: 'Pine Lake Boats', from: '2026-12-01', to: '2026-12-02', guests: 4, message: 'Line <two>', note: 'Line <two>', url: '/claim/abc', seenUrl: 'https://pine.example.test/contact', address: '100 Example Street, Toronto ON', kind: 'boat', n: 2, items: ['Lake pontoon <two>'] }])),

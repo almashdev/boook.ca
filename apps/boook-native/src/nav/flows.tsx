@@ -23,7 +23,7 @@ import { FLOW_PATHS } from './flows-paths';
 type P = Record<string, string | undefined>;
 const withParams = <C extends object>(C: ComponentType<C>) => function Routed() { const { params } = useRoute(); return <C {...((params ?? {}) as unknown as C)} />; };
 /** Local businesses and a person's own listings: one screen that draws what the server sends for the path. */
-const listing = (base: string) => function ListingRouted() { const { params } = useRoute(); const q = (params ?? {}) as P; return <FlowsListing path={`${base}${q.slug ?? q.token ?? q.id ?? ''}`} />; };
+const listing = (base: string) => function ListingRouted() { const { params } = useRoute(); const q = (params ?? {}) as P; return <FlowsListing path={`${base}${q.slug ?? q.token ?? q.id ?? q.kind ?? ''}`} {...(q.pick ? { picked: Object.fromEntries(['pick', 'item', 'from', 'to', 'guests'].flatMap((k) => (q[k] ? [[k, q[k]!]] : []))) } : {})} />; };
 const unsub = withParams<{ e?: string; t?: string; ask?: string; done?: string }>(FlowsUnsubscribe);
 
 export const FLOW_SCREENS: Array<{ name: string; title: string; component: ComponentType }> = [
@@ -44,6 +44,8 @@ export const FLOW_SCREENS: Array<{ name: string; title: string; component: Compo
   { name: 'FlowsGame', title: 'Prize game', component: withParams<{ game?: string }>(FlowsGame) },
   { name: 'FlowsAgreement', title: 'Agreement', component: withParams<{ token: string }>(FlowsAgreement) },
   { name: 'FlowsPost', title: 'Post a listing', component: listing('/post-a-listing') },
+  { name: 'FlowsPick', title: 'Pick a kind', component: listing('/pick/') },
+  { name: 'FlowsPickKind', title: 'Pick a kind', component: listing('/pick/') },
   { name: 'FlowsBusiness', title: 'Local business', component: listing('/find/b/') },
   { name: 'FlowsClaim', title: 'Your business page', component: listing('/claim/') },
   { name: 'FlowsListings', title: 'Your listings', component: listing('/account/listings') },

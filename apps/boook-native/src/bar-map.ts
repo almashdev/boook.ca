@@ -5,17 +5,17 @@ import type { BarKey, BarMap, BarPlan } from '@almash/kit/native-app/bar-map';
 // nav/bar.tsx. A button that a person does not have now (nobody signed in, one side only) is left out by the kit.
 // Staff have no Call: every Almash staff phone call starts from a record, on the shared line of the hub.
 const MENU: BarKey[] = ['page', 'filter'];
-/** A guest looking for a place: the list, their alerts, and the phone. */
-const LOOK: BarPlan = { lead: ['portals'], main: ['create', 'search', 'alerts', 'call'], more: [...MENU, 'account', 'help'] };
-const GUEST: BarPlan = { lead: ['portals'], main: ['create', 'alerts', 'call'], more: [...MENU, 'account', 'help'] };
-const OWNER: BarPlan = { lead: ['portals'], main: ['create', 'alerts', 'call'], more: [...MENU, 'account', 'help'] };
-const PARTNER: BarPlan = { lead: ['portals'], main: ['call'], more: [...MENU, 'account', 'help'] };
+/** A guest looking for a place: the chat, the list, their alerts, and the phone. */
+const LOOK: BarPlan = { lead: ['portals'], main: ['create', 'chat', 'search', 'alerts', 'call'], more: [...MENU, 'account', 'help'] };
+const GUEST: BarPlan = { lead: ['portals'], main: ['create', 'alerts', 'chat', 'call'], more: [...MENU, 'account', 'help'] };
+const OWNER: BarPlan = { lead: ['portals'], main: ['create', 'alerts', 'chat', 'call'], more: [...MENU, 'account', 'help'] };
+const PARTNER: BarPlan = { lead: ['portals'], main: ['chat', 'call'], more: [...MENU, 'account', 'help'] };
 const INVESTOR: BarPlan = { lead: ['portals'], main: ['alerts'], more: [...MENU, 'account'] };
 const STAFF: BarPlan = { lead: ['portals'], main: ['create', 'search', 'alerts'], more: [...MENU, 'help', 'problem'] };
 /** Signing, paying, signing in and the prize game: nothing beside the way back leads away. */
-const QUIET: BarPlan = { main: [], more: [...MENU, 'call', 'help'] };
+const QUIET: BarPlan = { main: [], more: [...MENU, 'chat', 'call', 'help'] };
 
-const PUBLIC = ['about', 'boats', 'cancellation-policy', 'car-models', 'careers', 'cars', 'cars-for-rent', 'chauffeur', 'compare', 'faq', 'find', 'for', 'guide', 'guides', 'host', 'how-it-works', 'in', 'link-expired', 'notes', 'privacy', 'q',
+const PUBLIC = ['about', 'answers', 'boats', 'cancellation-policy', 'car-models', 'careers', 'cars', 'cars-for-rent', 'chauffeur', 'compare', 'faq', 'find', 'for', 'guide', 'guides', 'host', 'how-it-works', 'in', 'link-expired', 'notes', 'pick', 'privacy', 'q',
   'rentals', 'rewards', 'saved', 'services', 'stays', 'terms', 'account/house'];
 const same = (paths: string[], plan: BarPlan): BarMap => Object.fromEntries(paths.map((p) => [p, plan]));
 export const BAR: BarMap = {
@@ -28,7 +28,7 @@ export const BAR: BarMap = {
   ...same(['staff:/staff', 'staff:/staff/alerts', 'staff:/staff/calendar', 'staff:/staff/checkins', 'staff:/staff/inbox', 'staff:/staff/issues', 'staff:/staff/leads', 'staff:/staff/money', 'staff:/staff/now', 'staff:/staff/payouts', 'staff:/staff/requests', 'staff:/staff/statements',
     'staff:/staff/turnovers', '/staff/*', '/admin/*'], STAFF),
   // on its own tab a button that leads there would do nothing
-  Account: { lead: ['portals'], main: ['alerts', 'call'], more: ['help'] },
+  Account: { lead: ['portals'], main: ['alerts', 'chat', 'call'], more: ['help'] },
   Menu: { lead: ['portals'], main: ['search', 'alerts'], more: ['help', 'problem'] },
   ...same(['/account/sign-in', '/offer/[token]', '/owner/agreements/[token]', '/owner/properties/[id]/sign', '/pay/*', '/play', '/unsubscribe', '/api/unsubscribe', '/claim/*', '/break-glass'], QUIET)
 };

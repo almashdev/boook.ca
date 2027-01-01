@@ -18,9 +18,9 @@ const dark = "py-3 px-6 bg-[#0A0A0A] text-white font-medium disabled:opacity-50 
 const okMail = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.trim())
 type State = "idle" | "sending" | "sent"
 
-export function DatesForm() {
+export function DatesForm({ guests = "2", kind }: { guests?: string; /** the kind we picked it for (REQ-148) */ kind?: string }) {
   const { items, one, from, to, today, clash, pick, setDates } = useAsk(), stay = one.stay
-  const [f, setF] = useState({ guests: "2", name: "", email: "", phone: "", message: "" }), [more, setMore] = useState<Record<string, string>>({})
+  const [f, setF] = useState({ guests, name: "", email: "", phone: "", message: "" }), [more, setMore] = useState<Record<string, string>>({})
   const needs = NEEDS[one.kind]
   const [state, setState] = useState<State>("idle"), [problem, setProblem] = useState(""), [number, setNumber] = useState("")
   const box = useRef<HTMLDivElement>(null), [away, setAway] = useState(false)   // the bar at the foot steps aside while the form is on screen
@@ -32,7 +32,7 @@ export function DatesForm() {
     e.preventDefault()
     if (missing.length) return
     setState("sending"); setProblem("")
-    const r = await sendForm({ form: "supply_request", listing: one.id, check_in: from, check_out: to || from, guests: Number(f.guests) || undefined, name: f.name, email: f.email, phone: f.phone, message: f.message || undefined, detail: Object.fromEntries(needs.map((n) => [n.key, more[n.key] ?? ""]).filter(([, v]) => v)) })
+    const r = await sendForm({ form: "supply_request", listing: one.id, pick: kind, check_in: from, check_out: to || from, guests: Number(f.guests) || undefined, name: f.name, email: f.email, phone: f.phone, message: f.message || undefined, detail: Object.fromEntries(needs.map((n) => [n.key, more[n.key] ?? ""]).filter(([, v]) => v)) })
     if (r.ok) { captureSent("supply_request"); setNumber(String(r.data.number ?? "")); setState("sent") } else { setProblem(r.error); setState("idle") }
   }
   if (state === "sent") return (

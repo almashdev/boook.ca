@@ -8,7 +8,7 @@ sort: 10
 > kind: start
 > blurb: Pick a place and your dates. Nothing is charged at this step.
 
-1. Search from the home page with your dates and guests, or open **Book**. Cars, boats, jet skis, small stays and chauffeurs are in one list. Pick what you want at the top, then narrow it: where, dates, type of place, bedrooms, people, price and what it must have. When some have not told us a fact, the list says how many, and you can show them too.
+1. The quickest way: on the home page press a kind, such as a cottage or a boat. Say where and when, then press **Show me the pick**. We pick the lowest price that fits your days and open its page with your days filled in. Or search from the home page with your dates and guests, or open **Book**. Cars, boats, jet skis, small stays and chauffeurs are in one list. Pick what you want at the top, then narrow it: where, dates, type of place, bedrooms, people, price and what it must have. When some have not told us a fact, the list says how many, and you can show them too.
 2. Open a place. Read the details, what is included and the house rules.
 3. Pick your dates on the calendar: taken nights are marked. Choose the number of guests. The full price shows before you send anything.
 4. Fill in your full name and email (and your phone if you like), then send the request.
@@ -117,7 +117,7 @@ sort: 10
 4. If we find damage the deposit hold did not cover, you get a damage claim. Pay it under **Still to pay**, press **I accept the claim** to pay later, or say why you disagree and press **Send my answer**.
 5. If we find something after your stay (smoking, damage, extra cleaning, keys not returned, an overstay, extra guests, a party), you see it under **Charges after the stay** with the photos and the checklist. Pick **I agree** or **I do not agree**, say why, and press **Send my answer**. **Add to the charge** sends your own photos or documents, several at once. You have 3 days.
 6. **Download everything about this charge (PDF)** gives you the same evidence our team decides on.
-7. On any page of the site, press **Questions? Chat with us** to ask about a place before you book. Common questions get an answer at once; for anything else, or when you want a person, our team answers.
+7. On any page of the site, press **Questions? Chat with us** to ask about a place before you book. In the phone app, the chat button is in the bar at the top. Common questions get an answer at once; for anything else, or when you want a person, our team answers.
 
 ## Notifications {#notifications}
 > blurb: Choose how we keep you posted.
