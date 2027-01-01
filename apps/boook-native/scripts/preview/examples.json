@@ -1,4 +1,5 @@
 {
+ "/answers/[slug]": "/answers/rent-boat-toronto",
  "/boats/[...slug]": "/boats/pontoon",
  "/cars/[...slug]": "/cars/economy",
  "/car-models/[...slug]": "/car-models/toyota-corolla",

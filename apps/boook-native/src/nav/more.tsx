@@ -27,7 +27,7 @@ export const SITE_MENUS: Array<{ title: string; icon: IconName; links: Link[] }>
   { title: 'Browse by type', icon: 'home', links: [['Stays by type and size', '/stays'], ['Rentals by place', '/rentals'], ['Boats and jet skis', '/boats'], ['Car rentals', '/cars'], ['Cars by make and model', '/car-models'], ['Chauffeur service', '/chauffeur'], ['With your stay', '/services']] },
   { title: 'Find what fits', icon: 'pin', links: [['By place', '/in'], ['By occasion', '/for'], ['Compare', '/compare'], ['Boat and jet ski licence', '/guides/boat-and-jet-ski-licence-ontario']] },
   { title: 'For owners and partners', icon: 'building', links: [['For owners', '/owners'], ['List your property', '/list-your-property'], ['Post a listing', '/post-a-listing'], ['How to list and price', '/host'], ['Toronto rental rules', '/guides/toronto-short-term-rental-rules'], ['Owner guide', '/owners/guide'], ['Referral partners', '/partners']] },
-  { title: 'Help and guides', icon: 'book', links: [['How it works', '/how-it-works'], ['Questions and answers', '/faq'], ['Guest guide', '/guide'], ['Guides', '/guides'], ['BOOOK Rewards', '/rewards'], ['Cancellations', '/cancellation-policy'], ['Contact', '/contact']] },
+  { title: 'Help and guides', icon: 'book', links: [['How it works', '/how-it-works'], ['Questions and answers', '/faq'], ['Answers before you book', '/answers'], ['Guest guide', '/guide'], ['Guides', '/guides'], ['BOOOK Rewards', '/rewards'], ['Cancellations', '/cancellation-policy'], ['Contact', '/contact']] },
   { title: 'About BOOOK', icon: 'file', links: [['About', '/about'], ['Careers', '/careers'], ['Partner guide', '/partners/guide'], ['Notes', '/notes'], ['Terms', '/terms'], ['Privacy', '/privacy']] }
 ];
 

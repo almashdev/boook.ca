@@ -2,6 +2,8 @@
   "/cars-for-rent": "PageScreen",
   "/": "HomeScreen",
   "/about": "PageScreen",
+  "/answers": "PageScreen",
+  "/answers/[slug]": "PageScreen",
   "/faq": "PageScreen",
   "/guide": "PageScreen",
   "/guides": "PageScreen",
