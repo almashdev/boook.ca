@@ -508,7 +508,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### A guest books by kind, and we pick the place (platform REQ-148)
 - Status: in progress (built; open: the release and the live check)
-- Proof: db/migrations/0257_by_category.sql, src/app/(site)/pick/page.tsx, src/server/pick.ts, docs/changes/0257-by-category.md
+- Proof: db/migrations/0258_by_category.sql, src/app/(site)/pick/page.tsx, src/server/pick.ts, docs/changes/0258-by-category.md
 - Test: db/tests/99_zzz_by_category.sql, src/lib/pick.test.ts, src/server/mobile/listings-doc.test.ts
 - Asked: Dec 31 2026, 12:10 pm Toronto
 - Owner: "we need a feature across all Almash builds [...] to have a book or purchase by category. So, for example, for Zillions, it would be t-shirt, and you can just pick the cheapest t-shirt. We'll pick it for you. [...] Kind of like how Enterprise does it. These are all things that need to be built out like ASAP." And at 12:47 pm: "I want a permanent fix so that these things never happen again."

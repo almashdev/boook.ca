@@ -14,7 +14,7 @@ import { supplyForm } from './supply';
 export const FORMS = ['stay_request', 'contact', 'game_claim', 'owner_application', 'partner_application', 'supply_request', 'supply_claim', 'supply_join'] as const;
 export type Form = (typeof FORMS)[number];
 export interface CaptureInput { form: Form; name?: string; email?: string; phone?: string; message?: string; role?: string; market?: string; listing?: string;
-  check_in?: string; check_out?: string; guests?: number; /** the kind we picked the listing for (0257) */ pick?: string; purpose?: string; how?: 'instant' | 'request'; consent_marketing?: boolean; path?: string; detail?: Record<string, unknown>; turnstile?: string; ref?: string; origin?: Record<string, string> }
+  check_in?: string; check_out?: string; guests?: number; /** the kind we picked the listing for (0258) */ pick?: string; purpose?: string; how?: 'instant' | 'request'; consent_marketing?: boolean; path?: string; detail?: Record<string, unknown>; turnstile?: string; ref?: string; origin?: Record<string, string> }
 interface Captured { lead_id: string; booking_id: string | null; number: string | null; token: string | null; estimate_cents: number | null; listing_title: string | null; is_sample: boolean;
   conflicts: Array<{ kind: string; label: string; from: string; to: string }>; code: string | null; prize: string | null; code_expires_at: string | null; offer_token: string | null; by_email: boolean | null; notify: Array<{ email: string; name: string }> }
 export class FormProblem extends Error {}

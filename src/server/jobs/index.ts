@@ -148,7 +148,7 @@ export const JOBS: readonly Job[] = [
   { name: 'visit-purge', every: 1440, run: () => rpc('visit_live_purge') },
   // local businesses (0120): ask the next one when nobody answers, invitations, and Ajar members' listings
   { name: 'supply-chase', every: 5, run: () => chase() },
-  { name: 'pick-kinds', every: 60, run: () => rpc('pick_watch') },   // a kind guests can pick has nothing to book: a To do (0257)
+  { name: 'pick-kinds', every: 60, run: () => rpc('pick_watch') },   // a kind guests can pick has nothing to book: a To do (0258)
   { name: 'supply-interest', every: 30, run: () => interest() },
   { name: 'supply-invites', every: 10, run: () => invites() },
   { name: 'supply-claims', every: 5, run: () => claimsDue() },   // reminders of unfinished claims (0185)
