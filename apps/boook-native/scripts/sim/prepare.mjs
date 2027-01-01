@@ -11,3 +11,10 @@ change('app.json', ({ expo }) => {
   expo.ios.infoPlist.NSAppTransportSecurity = { NSAllowsLocalNetworking: true };
   delete expo.ios.associatedDomains; // a Simulator has no business with the live site's links
 });
+
+// the typing lab (branch claude/typing-proof-jan1 only)
+const plugin = 'node_modules/@almash/kit/src/native-app/bar-plugin/index.cjs', lab = readFileSync('scripts/sim/lab.m', 'utf8');
+const was = readFileSync(plugin, 'utf8'), mark = 'static CGRect almashKeys;\n\n+ (void)load\n{\n';
+if (was.split(mark).length !== 2) throw new Error('no place for the lab');
+const [fns, load] = lab.split('//LOAD\n');
+writeFileSync(plugin, was.replace(mark, () => `static CGRect almashKeys;\n${fns.replace(/[\\`$]/g, '\\$&')}\n+ (void)load\n{\n${load.replace(/[\\`$]/g, '\\$&')}`));

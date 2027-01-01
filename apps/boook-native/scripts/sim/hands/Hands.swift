@@ -101,4 +101,26 @@ import XCTest
     for l in ["Add", "Done"] where app.buttons[l].firstMatch.isHittable { app.buttons[l].firstMatch.tap(); break }
     wait(8); shot()
   }
+
+  /// how a field takes letters at a pace: 0 is all at once
+  func testLab() {
+    continueAfterFailure = false
+    let app = XCUIApplication(bundleIdentifier: env["APP"] ?? "ca.boook.app")
+    if env["APP"] != nil { app.launch() } else { app.activate() }
+    wait(1.5)
+    let label = env["LABEL"] ?? "", pace = Double(env["PACE"] ?? "0") ?? 0
+    let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == 49 OR elementType == 52)", label)).firstMatch
+    if env["APP"] == nil {
+      if let press = env["PRESS"] { let b = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", press)).firstMatch; XCTAssertTrue(b.waitForExistence(timeout: 20) && reach(b), "no button"); b.tap(); wait(1.5) }
+      XCTAssertTrue(reach(field), "no field")
+    } else { XCTAssertTrue(field.waitForExistence(timeout: 20), "no field") }
+    field.tap(); wait(2)
+    for l in ["Continue", "Not Now"] where app.buttons[l].exists && app.keyboards.count > 0 { app.buttons[l].tap(); wait(1) }
+    let words = "A quiet place near the lake", from = Date()
+    if env["KEYS"] != nil {
+      for ch in words { let k = ch == " " ? "space" : String(ch); let key = app.keyboards.keys[k].exists ? app.keyboards.keys[k] : app.keyboards.buttons[k]; key.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+    } else if pace == 0 { app.typeText(words) } else { for ch in words { app.typeText(String(ch)); wait(pace) } }
+    let took = Date().timeIntervalSince(from); wait(1.5)
+    print("SEEN \((field.value as? String) ?? "") | \(Int(took * 1000 / 27)) ms a letter")
+  }
 }

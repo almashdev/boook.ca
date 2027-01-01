@@ -129,7 +129,19 @@ if (process.argv.includes('--hands')) {
   sh('xcodebuild', ['build-for-testing', '-project', 'Hands.xcodeproj', '-scheme', 'Hands', '-destination', `id=${id}`, '-derivedDataPath', 'build', 'CODE_SIGN_IDENTITY=-'], { cwd: HANDS, timeout: 1_200_000, maxBuffer: 1e8 });
   sim('addmedia', id, fileURLToPath(new URL('./widget-photo.jpg', import.meta.url)));
   if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2500); duo('rotate', 'landscape'); await sleep(2000); } // upright, a finger does not move the page
-  await look('light', true); sim('ui', id, 'appearance', 'dark'); await sleep(1500); await look('dark', false);
+  const { readFileSync, rmSync } = await import('node:fs');
+  const data = sim('get_app_container', id, BUNDLE, 'data').trim(), trace = join(data, 'Documents/almash-trace.txt'), lab = async (mode, name, env, go) => {
+    writeFileSync(join(data, 'Documents/almash-mode'), String(mode)); rmSync(trace, { force: true });
+    await step(name, async () => { if (go) await go(); hands('testLab', `m${mode} ${name}`, env); });
+    try { console.log(`TRACE m${mode} ${name}: ${readFileSync(trace, 'utf8').slice(0, 3500)}`); } catch { console.log(`TRACE m${mode} ${name}: none`); }
+  };
+  for (const PACE of ['0', '0', '0', '0.05']) await lab(0, `plain ${PACE}`, { APP: 'ca.boook.check.Host', LABEL: 'Plain', PACE });
+  const partner = async () => { launch(); await sleep(6000); await to('visitor', '/partners'); }, L = { LABEL: 'Who you would refer' };
+  await as('visitor');
+  for (const mode of [0, 1, 2, 3]) {
+    for (const PACE of ['0', '0', '0', '0.05', '0.15']) await lab(mode, `partner ${PACE}`, { ...L, PACE }, partner);
+    await lab(mode, 'partner keys', { ...L, KEYS: '1' }, partner);
+  }
 } else {
   for (const w of who) {
     if (kind !== 'duo') { await step(w, () => tour(w, 'tall')); continue; }
