@@ -48,6 +48,7 @@ export const isRole = (v: unknown): v is Role => typeof v === 'string' && (ROLES
 
 // ---- helpers the page builders share
 export const words = (s: string | null | undefined) => (s ?? '').replace(/_/g, ' ').replace(/\betransfer\b/, 'e-transfer');
+export const wordsCap = (s: string | null | undefined) => { const w = words(s); return w.charAt(0).toUpperCase() + w.slice(1); };
 export const dollars = (cents: number | null | undefined, exact = true): string => { const c = cents ?? 0; const d = exact || c % 100 !== 0 ? 2 : 0; return `$${(c / 100).toLocaleString('en-CA', { maximumFractionDigits: d, minimumFractionDigits: d })}`; };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "Dec 7, 2:05 p.m." in Toronto time, the same words as the site (dayClock). */
@@ -64,7 +65,9 @@ export const badge = (t: string, tone: Tone = 'plain'): Badge => ({ t: t.charAt(
 export const card = (title: string | undefined, ...body: Array<Block | null | false | undefined>): Block => ({ t: 'card', ...(title ? { title } : {}), body: body.filter(Boolean) as Block[] });
 export const warnCard = (title: string | undefined, ...body: Array<Block | null | false | undefined>): Block => ({ ...(card(title, ...body) as Extract<Block, { t: 'card' }>), warn: true });
 export const text = (s: string, quiet = false): Block => ({ t: 'text', text: s, ...(quiet ? { quiet } : {}) });
-export const kv = (rows: Array<[string, string | number | null | undefined]>): Block => ({ t: 'kv', rows: rows.filter(([, v]) => v !== null && v !== undefined && String(v) !== '').map(([k, v]) => [k, String(v)] as [string, string]) });
+/** A value that is only small letters ("property owner", "none") is a word of ours, so it starts with a capital; an address, a code or what a person typed stays as it is. */
+const shown = (k: string, v: string): string => (k !== 'Message' && /^[a-z][a-z ]*$/.test(v) ? v[0]!.toUpperCase() + v.slice(1) : v);
+export const kv = (rows: Array<[string, string | number | null | undefined]>): Block => ({ t: 'kv', rows: rows.filter(([, v]) => v !== null && v !== undefined && String(v) !== '').map(([k, v]) => [k, shown(k, String(v))] as [string, string]) });
 export const list = (empty: string, items: Item[]): Block => ({ t: 'list', empty, items });
 export const form = (fields: Field[], act: Act, title?: string): Block => ({ t: 'form', ...(title ? { title } : {}), fields, act });
 export const acts = (...items: Array<Act | null | false | undefined>): Block => ({ t: 'acts', items: items.filter(Boolean) as Act[] });

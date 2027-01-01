@@ -9,6 +9,6 @@ export default async function StaffNotFound() {
   const staff = await requireStaff('/staff');
   return (<>
     <Head title="We could not find that" lead="The record may be removed, or the address is mistyped." />
-    <Card><p className="text-sm mb-4">Pick a page in the menu, or search for it by name or number.</p><Link className={btn} href={homeOf(staff.role)}>Back to {staff.role === 'crew' ? 'Turnovers' : 'Today'}</Link></Card>
+    <Card><p className="text-sm mb-4">Pick a page in the menu, or search by name or number.</p><Link className={btn} href={homeOf(staff.role)}>Back to {staff.role === 'crew' ? 'Turnovers' : 'Today'}</Link></Card>
   </>);
 }

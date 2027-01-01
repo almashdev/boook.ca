@@ -202,7 +202,7 @@ export const PAGE_B: Record<string, Page> = {
   '/staff/visitors': {
     reads: () => [{ key: 'v', name: 'visitors' }],
     build: (_c, d) => doc('/staff/visitors', 'Visitors', { lead: "The last 24 hours, from the site's own beacon. A visitor is a daily anonymous key: no cookies, no names.", search: true },
-      list('No visits recorded in the last 24 hours.', (d.v as J[]).map((v) => ({ key: v.visitor + v.first_at, title: `${v.visitor}: ${v.last_path}`, sub: `${v.views} pages, ${v.forms} forms. Came from ${v.referrer ?? 'Direct'}${v.place ? `. ${v.place}` : ''}. First seen ${when(v.first_at)}, last seen ${when(v.last_at)}` }))))
+      list('No visits recorded in the last 24 hours.', (d.v as J[]).map((v) => ({ key: v.visitor + v.first_at, title: v.last_path, sub: `Visitor ${v.visitor}, ${v.views} ${v.views === 1 ? 'page' : 'pages'}, ${v.forms} ${v.forms === 1 ? 'form' : 'forms'}. Came from ${v.referrer ?? 'Direct'}${v.place ? `. ${v.place}` : ''}. First seen ${when(v.first_at)}, last seen ${when(v.last_at)}` }))))
   },
   '/staff/phone': {
     reads: () => [{ key: 's', name: 'scripts' }],
