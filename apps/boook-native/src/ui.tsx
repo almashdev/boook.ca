@@ -150,7 +150,7 @@ const useTopSpace = () => (useContext(HeadCtx) ? space.xs : space.l);
 export function PageScrollView({ box, inner, children, onScroll, ...p }: Omit<ScrollViewProps, 'ref'> & { box: RefObject<ScrollViewInstance | null>; inner: ViewStyle }) {
   const { c } = useTheme(); const { under, onY } = useBarScroll(); const top = useTopSpace(), first = useRef<number | null>(null);
   const view = (
-    <ScrollView ref={box} {...p} scrollToOverflowEnabled={under} onScroll={(e) => { first.current ??= e.nativeEvent.contentOffset.y; onY(e.nativeEvent.contentOffset.y); onScroll?.(e); }} scrollEventThrottle={16} contentInsetAdjustmentBehavior={under ? 'automatic' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
+    <ScrollView keyboardShouldPersistTaps="handled" ref={box} {...p} scrollToOverflowEnabled={under} onScroll={(e) => { first.current ??= e.nativeEvent.contentOffset.y; onY(e.nativeEvent.contentOffset.y); onScroll?.(e); }} scrollEventThrottle={16} contentInsetAdjustmentBehavior={under ? 'automatic' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
       <BarTitle /><View style={[inner, inner.padding ? { paddingTop: top } : null]}>{children}</View>
     </ScrollView>);
   return <>{under ? <PageScroll>{view}</PageScroll> : view}<ToTop first={first} under={under} go={(y, animated) => box.current?.scrollTo({ y, animated })} /></>;
@@ -310,17 +310,17 @@ export function PullActionsList<T>({ header, under: more, actions = [], onAction
   useBarSearch(search ?? null);
   useBarActs(actions.map((a) => ({ key: placeOf(a.id), item: { label: a.label, on: on === a.id, onPress: () => onAction?.(a.id) } })));
   return (<RowPlace.Provider value={row}><ToTop first={first} under={under} go={(y, animated) => box.current?.scrollToOffset({ offset: y, animated })} />
-    <FlatList<T[]> ref={box} {...list} scrollToOverflowEnabled={under} onScroll={(e) => { first.current ??= e.nativeEvent.contentOffset.y; onY(e.nativeEvent.contentOffset.y); list.onScroll(e); }} CellRendererComponent={Cell} scrollEventThrottle={16} {...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: marked } : null)} data={rows} keyExtractor={(r, i) => keyExtractor(r[0]!, i * per)} style={{ flex: 1, backgroundColor: c.bg }}
+    <FlatList<T[]> keyboardShouldPersistTaps="handled" ref={box} {...list} scrollToOverflowEnabled={under} onScroll={(e) => { first.current ??= e.nativeEvent.contentOffset.y; onY(e.nativeEvent.contentOffset.y); list.onScroll(e); }} CellRendererComponent={Cell} scrollEventThrottle={16} {...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: marked } : null)} data={rows} keyExtractor={(r, i) => keyExtractor(r[0]!, i * per)} style={{ flex: 1, backgroundColor: c.bg }}
       renderItem={({ item, index }) => <Pair side={side}>{item.map((x, k) => <View key={keyExtractor(x, index * per + k)} style={part(side)}>{renderItem({ item: x, index: index * per + k })}</View>)}{side && item.length === 1 ? <View key="none" style={part(side)} /> : null}</Pair>}
       contentContainerStyle={[{ padding: space.l, gap: space.m, paddingBottom: space.xxl }, contentContainerStyle, { paddingTop: top }, capped(max && (side || roomy) ? Math.max(max, 960) : max)]}
-      keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
+      automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"
       refreshControl={<RefreshControl refreshing={busy} onRefresh={refresh} tintColor={c.text2} />}
       ListHeaderComponent={<View onLayout={(e) => row(HEAD, { y: 0, height: e.nativeEvent.layout.height })}>{inTab ? find : null}<View style={{ gap: space.m }}>{header}</View>{inTab ? null : find}{more ? <View style={{ gap: space.m, marginTop: space.m }}>{more}</View> : null}</View>} ListEmptyComponent={ListEmptyComponent} ListFooterComponent={ListFooterComponent} />
   </RowPlace.Provider>);
 }
 /** The iPhone's bar follows this one. The list gives its rows and its ref to the scroll view inside. */
 const marked = (q: ScrollViewProps) => <Marked {...q} />;
-const Marked = (q: ScrollViewProps) => <PageScroll><ScrollView {...q} /></PageScroll>;
+const Marked = (q: ScrollViewProps) => <PageScroll><ScrollView keyboardShouldPersistTaps="handled" {...q} /></PageScroll>;
 /** The width of a card in a Pair. A width, never `flex: 1` that comes and goes: when a Duo is unfolded, iOS keeps the old width of such a card and the
  * second one runs off the screen. */
 export const part = (side: boolean) => ({ width: side ? '48.5%' : '100%' }) as const;

@@ -12,6 +12,12 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'A signed-in guest shows in the chat under their own name.',
       'Guests and owners get an email when a new device signs in, and can sign out their other devices.'
     ] },
+  { release: 'p2027-01-01-alerts', date: '2027-01-01', summary: 'Every alert opens what it is about.',
+    items: [
+      'Press an alert, a To do or a phone notice and its own stay, message or page opens.',
+      'Dates and times read as people say them, such as January 2, 2:05 pm.',
+      'Calendar: a property says when an outside calendar stopped updating, so you check before you book those nights.'
+    ] },
   { release: 'p2027-01-01-emails', date: '2027-01-01', summary: 'Guests, owners and leads hear from us at the right moment.',
     items: [
       'A guest hears when an offer ends or is taken back, when the ID is approved, and how a payment came in.',
@@ -150,7 +156,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Admins: a refund that waits for you never grows, and the Admin who lowered the price cannot approve it.',
       'Take the tick off Tell the guest by email to save quietly. The history says Not emailed, and one press sends it later.',
       'Guests see everything they owe under Still to pay, and can pay a damage claim there by card. A paid claim closes by itself.'
-      ] },
+    ] },
   { release: 'p2026-12-25-holiday-greetings', date: '2026-12-25', summary: 'Holiday greetings for guests are ready, with a small code and points.',
     items: [
       'Guests who agreed to our emails can get one email on each holiday, with a code for 5% off the nights (at most $50) and 100 points.',
@@ -165,7 +171,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Finance, Operations and Admins: a deposit hold waits for a claim, damage found, words about damage or money owed. Read the words on the stay and press Not damage to charge with the reason. Only an Admin can release it anyway.',
       'Guest support: a guest whose card refused the hold can use another card on their stay page. You get an alert when a stay starts within a day and is not ready, and when a guest is there and nobody has answered.',
       'Operations and crew: a check-in, a check-out or a turnover that nobody recorded comes back as a reminder once a day.'
-      ] },
+    ] },
   { release: 'p2026-12-25-id-photos', date: '2026-12-25', summary: 'An ID photo nobody can read is asked for again at once.',
     items: [
       'The site looks at each ID photo as it arrives. One that is too dark, blurred or small is asked for again at once, and the guest reads why.',
@@ -187,26 +193,26 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Operations and Admins: photos of a property keep the order you picked them in.',
       'Finance: evidence for a charge takes several photos or PDFs at once.',
       'Guests and owners: the same for their ID, a problem, photos on arrival and their own listing. In the app this needs the next app update.'
-      ] },
+    ] },
   { release: 'p2026-12-25-seen', date: '2026-12-25', summary: 'A number goes away once the thing is opened.',
     items: [
       'Everyone: open an alert, or the page it is about, and it stops counting on your phone and on your computer.',
       'Guest support, Sales and Admins: a chat a colleague has opened no longer counts for you. It stays waiting until somebody answers, and counts again when the guest writes again.',
       'The Alerts page lists every unread alert first, however old. A To do counts until it is done, as before.'
-      ] },
+    ] },
   { release: 'p2026-12-25-statements', date: '2026-12-25', summary: 'Your pay statements are PDFs in My pay.',
     items: [
       'Everyone: My pay has a PDF for each approved pay statement, and shows your tips on it.',
       'Everyone: the email about pay sent lists each part of the pay and the total.',
       'Finance: when a guest pays a second tip on the same stay, you get a To do to refund it at the card processor.'
-      ] },
+    ] },
   { release: 'p2026-12-25k', date: '2026-12-25', summary: 'Businesses claim their page by themselves, with a link to the email on their website.',
     items: [
       'Sales, Operations, Guest support and Admins: every business page without an owner shows Claim this business, on the website and in the app.',
       'The business checks its details and signs the terms. Requests that were waiting are in its account at once.',
       'Local businesses, part Claims, shows each claim and the proof. Needs a check means: call the number on the website of the business, never one the person gives you. If the claim says that the website changed, take the number from another source.',
       'Only an Admin can undo a claim. The page is unclaimed again and what the wrong person entered is removed.'
-      ] },
+    ] },
   { release: 'p2026-12-25j', date: '2026-12-25', summary: 'A yes to a guest now has an end, and refunds count together for one stay.',
     items: [
       'Guest support and Operations: when you approve more nights or another time, the guest has 48 hours to accept. After that it closes and the guest is told.',

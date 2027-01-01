@@ -1,6 +1,6 @@
--- 0271_gaps_jan1: more nights approve themselves, an unread outside calendar stops instant booking, the late fee in true words,
--- times beside the dates, a notice of a new sign-in, and the offer seen before it is sent (platform REQ-150). See docs/changes/0271-gaps-jan1.md.
--- locks-ok: heal_tick_run holds one row for each job (a few dozen), so its delete takes milliseconds.
+-- 0272_gaps_jan1: more nights approve themselves, an unread outside calendar stops instant booking, the late fee in true words,
+-- times beside the dates, a notice of a new sign-in, and the offer seen before it is sent (platform REQ-150). See docs/changes/0272-gaps-jan1.md.
+-- locks-ok: the chats are a few hundred rows, marked once; heal_tick_run holds one row for each job (a few dozen), so its delete takes milliseconds.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -27,9 +27,9 @@ grant execute on function app.feed_tries(), app.calendar_unread(uuid) to service
 -- told once for each time it breaks: the To do carries the moment of the last good read, so a new break is a new one
 select pg_temp.patch_fn('app.feed_result(jsonb)'::regprocedure, $o$    if f.fails_in_row = 3 then
       perform app.alert_raise($o$, $n$    if f.active and f.fails_in_row >= app.feed_tries() and not exists (select from app.todo where ref = 'feed:' || f.id and done_at is null)
-       and app.todo_open('feed', 'Fix the ' || f.name || ' calendar feed', v_title, 'operations', '/admin/listings/' || f.listing_id, 'feed:' || f.id || ':' || coalesce(extract(epoch from f.last_ok_at)::bigint, 0), 1, current_date) is not null then
+       and app.todo_open('feed', 'Fix the ' || f.name || ' calendar feed', v_title, 'operations', '/staff/calendar?listing=' || f.listing_id, 'feed:' || f.id || ':' || coalesce(extract(epoch from f.last_ok_at)::bigint, 0), 1, current_date) is not null then
       perform app.alert_raise($n$);
-select pg_temp.patch_fn('app.feed_result(jsonb)'::regprocedure, $o$      perform app.todo_open('feed', 'Fix the ' || f.name || ' calendar feed', v_title, 'operations', '/admin/listings/' || f.listing_id, 'feed:' || f.id, 1, current_date);
+select pg_temp.patch_fn('app.feed_result(jsonb)'::regprocedure, $o$      perform app.todo_open('feed', 'Fix the ' || f.name || ' calendar feed', v_title, 'operations', '/staff/calendar?listing=' || f.listing_id, 'feed:' || f.id, 1, current_date);
 $o$, '');
 select pg_temp.patch_fn('app.feed_result(jsonb)'::regprocedure, $o$where ref = 'feed:' || f.id and done_at is null;$o$, $n$where (ref = 'feed:' || f.id or ref like 'feed:' || f.id || ':%') and done_at is null;$n$);
 select pg_temp.patch_fn('app.feed_result(jsonb)'::regprocedure, $o$': the feed failed three times. Nights booked there may not be blocked here.'$o$,
@@ -53,14 +53,14 @@ select pg_temp.patch_fn('app.account_stay(text, text)'::regprocedure, $o$'check_
 
 -- ---------------------------------------------------------------- more nights approve themselves
 update app.setting set value = '{"auto": true, "pay_hours": 24}' || value where key = 'stay_asks';
--- auto: the site said yes. pay_by: when accepted nights that are not paid come off again. paid_at: from then they count for the owner.
-alter table app.stay_ask add column auto boolean not null default false, add column pay_by timestamptz, add column paid_at timestamptz, add column late_at timestamptz;
+-- owner_at: the owner was told of them. auto: the site said yes. pay_by: when accepted nights that are not paid come off again. paid_at: from then they count for the owner.
+alter table app.stay_ask add column auto boolean not null default false, add column pay_by timestamptz, add column paid_at timestamptz, add column late_at timestamptz, add column owner_at timestamptz;
 
 /* May these added nights be approved with no person: every night is free, no other request or offer wants one, every outside calendar
    is read, nobody on the team said no before, and nothing is open on the stay. Anything else waits for a person, as before. */
 create function app.stay_ask_auto(k app.booking, p_out date) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce((app.setting('stay_asks') ->> 'auto')::boolean, false)
-    and k.check_out >= (now() at time zone 'America/Toronto')::date
+    and now() < (k.check_out + app.stay_time(k, false)::time) at time zone 'America/Toronto'
     and exists (select from app.listing l where l.id = k.listing_id and l.status = 'live')
     and app.date_conflicts(k.listing_id, k.check_out, p_out, k.id) = '[]'::jsonb
     and not app.calendar_unread(k.listing_id)
@@ -70,15 +70,27 @@ create function app.stay_ask_auto(k app.booking, p_out date) returns boolean lan
     and app.booking_balance_cents(k.id) = 0 $$;
 create function app.stay_ask_pay_hours() returns integer language sql stable security definer set search_path = app, pg_temp as $$
   select greatest(1, coalesce((app.setting('stay_asks') ->> 'pay_hours')::integer, 24)) $$;
-/* Added nights the site said yes to and nobody paid: the owner is not paid for them. */
-create function app.unpaid_nights_cents(p_booking uuid) returns integer language sql stable security definer set search_path = app, pg_temp as $$
+/* Added nights the site said yes to and nobody paid: the owner is not paid for them. p_all: with their taxes. */
+create function app.unpaid_nights_cents(p_booking uuid, p_all boolean default false) returns integer language sql stable security definer set search_path = app, pg_temp as $$
   select case when coalesce(k.total_cents, k.estimate_cents) > app.stay_paid_cents(k.id) then
-    coalesce((select sum((a.quote ->> 'nights_cents')::integer) from app.stay_ask a where a.booking_id = k.id and a.auto and a.status = 'accepted' and a.paid_at is null), 0) else 0 end::integer
+    coalesce((select sum(case when p_all then a.amount_cents else (a.quote ->> 'nights_cents')::integer end) from app.stay_ask a where a.booking_id = k.id and a.auto and a.status = 'accepted' and a.paid_at is null), 0) else 0 end::integer
   from app.booking k where k.id = p_booking $$;
-revoke all on function app.stay_ask_pay_hours(), app.unpaid_nights_cents(uuid) from public, anon, authenticated;
-grant execute on function app.stay_ask_pay_hours(), app.unpaid_nights_cents(uuid) to service_role;
+/* Money for this stay may be on its way: the guest said it is sent, or a bank email that may be theirs waits on Payments (the rule of d_etransfer_declined). */
+create function app.stay_money_waits(p_booking uuid) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select exists (select from app.etransfer_said e where e.booking_id = p_booking and e.status = 'waiting')
+    or exists (select from app.bank_receipt b cross join lateral app._bank_candidates(b) c where b.status = 'new' and c.item = 'stay:' || p_booking and (c.by_number or c.name_full or c.fits and cardinality(app._mail_numbers(b.memo)) = 0)) $$;
+/* When added nights are to be paid: within the set hours, or by the check-out time they had before (p_out), never less than two hours from now. */
+create function app.stay_ask_pay_by(k app.booking, p_out date) returns timestamptz language sql stable security definer set search_path = app, pg_temp as $$
+  select greatest(now() + interval '2 hours', least(now() + make_interval(hours => app.stay_ask_pay_hours()), (p_out + app.stay_time(k, false)::time) at time zone 'America/Toronto')) $$;
+revoke all on function app.stay_ask_pay_hours(), app.unpaid_nights_cents(uuid, boolean), app.stay_money_waits(uuid), app.stay_ask_pay_by(app.booking, date) from public, anon, authenticated;
+grant execute on function app.stay_ask_pay_hours(), app.unpaid_nights_cents(uuid, boolean), app.stay_money_waits(uuid), app.stay_ask_pay_by(app.booking, date) to service_role;
 revoke all on function app.stay_ask_auto(app.booking, date) from public, anon, authenticated;
 grant execute on function app.stay_ask_auto(app.booking, date) to service_role;
+
+-- a yes of the site ends with the check-out time: after it a person answers
+select pg_temp.patch_fn('app.stay_ask_ends(app.stay_ask)'::regprocedure, $o$then a.decided_at + make_interval(hours => coalesce((app.setting('stay_asks') ->> 'approve_hours')::integer, 48)) end$o$,
+  $n$then least(a.decided_at + make_interval(hours => coalesce((app.setting('stay_asks') ->> 'approve_hours')::integer, 48)),
+    case when a.auto then (select (k.check_out + app.stay_time(k, false)::time) at time zone 'America/Toronto' from app.booking k where k.id = a.booking_id) end) end$n$);
 
 select pg_temp.patch_fn('app.account_ask(text, text, jsonb)'::regprocedure, $o$q jsonb; a app.stay_ask; v_what text;
 begin$o$, $n$q jsonb; a app.stay_ask; v_what text; v_auto boolean := false; v_until timestamp;
@@ -112,14 +124,17 @@ select pg_temp.patch_fn('app.stay_ask_apply(uuid)'::regprocedure, $o$  update ap
 
 select pg_temp.patch_fn('app.stay_ask_apply(uuid)'::regprocedure, $o$    perform app.owner_notice_stay(k.id, 'extended');$o$, $n$    -- the site said yes: the owner hears it when the nights are paid (stay_asks_paid)
     if not a.auto then perform app.owner_notice_stay(k.id, 'extended'); end if;$n$);
-select pg_temp.patch_fn('app.stay_ask_take_back(app.stay_ask, text)'::regprocedure, $o$if a.kind = 'extend' and not v_quiet then$o$, $n$if a.kind = 'extend' and not v_quiet and not (a.auto and a.paid_at is null) then$n$);
+select pg_temp.patch_fn('app.stay_ask_take_back(app.stay_ask, text)'::regprocedure, $o$if a.kind = 'extend' and not v_quiet then$o$, $n$if a.kind = 'extend' and not v_quiet and not (a.auto and a.owner_at is null) then$n$);
+select pg_temp.patch_fn('app.stay_ask_take_back(app.stay_ask, text)'::regprocedure, $o$  update app.stay_ask set status = 'undone',$o$, $n$  -- back to a last day that is today: what the guest reads about this says so, a second check-out reminder would only repeat it
+  if a.kind = 'extend' and k.check_out <= (now() at time zone 'America/Toronto')::date then insert into app.booking_moment (booking_id, moment) values (k.id, 'check_out_due') on conflict do nothing; end if;
+  update app.stay_ask set status = 'undone', owner_at = null,$n$);
 
 -- accepting looks again: what was free when we said yes may not be now
 select pg_temp.patch_fn('app.account_ask_accept(text, text, uuid)'::regprocedure, $o$  o := app.stay_ask_apply(a.id);$o$, $n$  if a.auto then
     if not app.nights_free(k.listing_id, k.check_out, a.want_date, k.id) then raise exception 'Some of those nights were taken meanwhile. Ask again for other nights.'; end if;
     if app.calendar_unread(k.listing_id) then raise exception 'We cannot check another calendar of this place right now. Try again in an hour. Or press No thank you and ask again: then a person answers you.'; end if;
     if app.date_conflicts(k.listing_id, k.check_out, a.want_date, k.id) <> '[]'::jsonb then raise exception 'Someone else asked for some of those nights meanwhile. Press No thank you and ask again: then a person answers you.'; end if;
-    update app.stay_ask set pay_by = greatest(now() + interval '2 hours', least(now() + make_interval(hours => app.stay_ask_pay_hours()), (k.check_out + app.stay_time(k, false)::time) at time zone 'America/Toronto')) where id = a.id;
+    update app.stay_ask set pay_by = app.stay_ask_pay_by(k, k.check_out) where id = a.id;
   end if;
   o := app.stay_ask_apply(a.id);$n$);
 
@@ -132,9 +147,12 @@ select pg_temp.patch_fn('app.stay_asks_close()'::regprocedure, $o$  if n > 0 the
       select * into a from app.stay_ask where id = a.id for update;
       continue when a.status <> 'accepted' or a.paid_at is not null or k.status not in ('confirmed', 'checked_in');
       if app.booking_balance_cents(k.id) = 0 then perform app.stay_asks_paid(k.id); continue; end if;
-      if app.booking_balance_cents(k.id) < a.amount_cents or (a.before ->> 'check_out')::date < (now() at time zone 'America/Toronto')::date
+      if app.stay_money_waits(k.id) then
+        perform app.todo_open('balance', 'Extra nights not paid on ' || k.number || ': an e-Transfer may be on its way', app.money(app.booking_balance_cents(k.id)) || ' is open. Look for the e-Transfer first and record it. If it did not come, tell the guest on the stay, or take the nights off there.', 'finance', '/staff/requests/' || k.id || '#asks', 'staypay:' || a.id, 1, current_date);
+      elsif app.booking_balance_cents(k.id) <> a.amount_cents or (a.before ->> 'check_out')::date < (now() at time zone 'America/Toronto')::date
+        or k.status = 'checked_in' and now() > ((a.before ->> 'check_out')::date + app.stay_time(k, false)::time) at time zone 'America/Toronto'
         or exists (select from app.stay_ask x where x.booking_id = k.id and x.status = 'accepted' and x.accepted_at > a.accepted_at) or exists (select from app.price_change c where c.booking_id = k.id and c.at > a.accepted_at) then
-        -- part is paid, the guest is in those nights, or a later change stands on top: a person decides
+        -- part is paid, more is open, the guest is in the place past the check-out time, or a later change stands on top: a person decides
         perform app.todo_open('balance', 'Extra nights not paid on ' || k.number, app.money(app.booking_balance_cents(k.id)) || ' is open. Collect it, or change the check-out day on the stay. The owner is not paid for these nights until they are paid.', 'finance', '/staff/requests/' || k.id || '#asks', 'staypay:' || a.id, 1, current_date);
       else
         perform app.stay_ask_take_back(a, 'They were not paid in time, so they came off. Ask again at any time and our team answers.');
@@ -152,7 +170,7 @@ select pg_temp.patch_fn('app.stay_asks_close()'::regprocedure, $o$  if n > 0 the
 /* Called with every payment of a stay. Added nights that are paid now count for the owner. Money that came after the nights had come off
    puts them back when they are still free; when they are not, Finance gets a To do and the guest is told. */
 create function app.stay_asks_paid(p_booking uuid) returns void language plpgsql security definer set search_path = app, pg_temp as $$
-declare k app.booking; a app.stay_ask; v_back boolean;
+declare k app.booking; a app.stay_ask; v_back boolean; v_tell boolean;
 begin
   select * into k from app.booking where id = p_booking for update;
   select * into a from app.stay_ask x where x.booking_id = k.id and x.auto and x.status = 'undone' and x.late_at is null and x.decided_at > now() - interval '30 days' order by x.decided_at desc limit 1 for update;
@@ -179,11 +197,12 @@ begin
     end if;
   end if;
   if app.stay_paid_cents(k.id) >= coalesce(k.total_cents, k.estimate_cents) then
-    update app.stay_ask set paid_at = now() where booking_id = k.id and auto and status = 'accepted' and paid_at is null;
+    v_tell := exists (select from app.stay_ask where booking_id = k.id and auto and status = 'accepted' and paid_at is null and owner_at is null);
+    update app.stay_ask set paid_at = now(), owner_at = coalesce(owner_at, now()) where booking_id = k.id and auto and status = 'accepted' and paid_at is null;
     if found then
       update app.todo t set done_at = now() where t.done_at is null and t.ref in (select 'staypay:' || x.id from app.stay_ask x where x.booking_id = k.id);
-      perform app.owner_notice_stay(k.id, 'extended');
-      if exists (select from app.owner_statement s, jsonb_array_elements(s.lines) e where s.status = 'sent' and e ->> 'booking_id' = k.id::text) then
+      if v_tell then perform app.owner_notice_stay(k.id, 'extended'); end if;
+      if exists (select from app.owner_statement s, jsonb_array_elements(s.lines) e where s.status = 'sent' and e ->> 'booking_id' = k.id::text and (e ->> 'base_cents')::integer < (app.stay_split(k.id) ->> 'base_cents')::integer) then
         perform app.todo_open('statement', 'Extra nights on ' || k.number || ' were paid after the owner''s statement', 'The statement with this stay is already sent, without these nights. Put the difference in the owner''s next payout.', 'finance', '/staff/statements', 'priceowner:' || k.id || ':' || extract(epoch from now())::bigint, 2, current_date);
       end if;
     end if;
@@ -194,14 +213,26 @@ grant execute on function app.stay_asks_paid(uuid) to service_role;
 select pg_temp.patch_fn('app.booking_settle(uuid)'::regprocedure, $o$  perform app.live_bump(array['requests', 'calendar', 'money']);$o$, $n$  perform app.stay_asks_paid(k.id);
   select * into k from app.booking where id = k.id;
   perform app.live_bump(array['requests', 'calendar', 'money']);$n$);
-select pg_temp.patch_fn('app.stay_split(uuid)'::regprocedure, $o$then v_base := 0;
-  end if;$o$, $n$then v_base := 0;
-  else v_base := greatest(v_base - app.unpaid_nights_cents(k.id), 0);
-  end if;$n$);
+-- cancelled too: what was kept is shared over the stay without the nights nobody paid
+select pg_temp.patch_fn('app.stay_split(uuid)'::regprocedure, $o$  if k.status = 'cancelled' then$o$, $n$  v_base := greatest(v_base - app.unpaid_nights_cents(k.id), 0);
+  v_total := greatest(v_total - app.unpaid_nights_cents(k.id, true), 0);
+  if k.status = 'cancelled' then$n$);
+-- a payment taken back: nights that were paid with it are unpaid again, the newest first, with a new day to pay by
+select pg_temp.patch_fn('app.d_payment_fix(jsonb)'::regprocedure, $o$r jsonb := '{}'; j app.journal;$o$, $n$r jsonb := '{}'; j app.journal; a app.stay_ask; v_open integer; v_by timestamptz;$n$);
+select pg_temp.patch_fn('app.d_payment_fix(jsonb)'::regprocedure, $o$    update app.booking set paid_at = null where id = k.id;$o$, $n$    update app.booking set paid_at = null where id = k.id;
+    v_open := coalesce(k.total_cents, k.estimate_cents) - v_left;
+    for a in select x.* from app.stay_ask x where x.booking_id = k.id and x.auto and x.status = 'accepted' and x.paid_at is not null order by x.accepted_at desc for update loop
+      exit when v_open <= 0;
+      v_open := v_open - a.amount_cents;
+      update app.stay_ask set paid_at = null, pay_by = app.stay_ask_pay_by(k, (a.before ->> 'check_out')::date) where id = a.id returning pay_by into v_by;
+      -- a To do about them from before is answered: a new one may open
+      update app.todo set ref = ref || ':' || extract(epoch from now())::bigint where ref = 'staypay:' || a.id and done_at is not null;
+    end loop;$n$);
+select pg_temp.patch_fn('app.d_payment_fix(jsonb)'::regprocedure, $o$ || ' left to pay.' else '' end,$o$, $n$ || ' left to pay.' || case when v_by is not null and k.status in ('confirmed', 'checked_in') then ' Pay it by ' || to_char(v_by at time zone 'America/Toronto', 'Mon FMDD, FMHH12:MI am') || ', or your extra nights may come off again.' else '' end else '' end,$n$);
 
 -- the words of a yes by staff said that paying adds the change: accepting does
 select pg_temp.patch_fn('app.d_stay_ask(jsonb)'::regprocedure, $o$ || ' and pay there to add it. Nothing is charged until you do.'$o$, $n$ || '. It is then on your stay, and you pay it on the next page. Nothing is charged until you pay.'$n$);
-select pg_temp.patch_fn('app.account_stay_plan(text, text)'::regprocedure, $o$'ends_at', app.stay_ask_ends(a),$o$, $n$'ends_at', app.stay_ask_ends(a), 'auto', a.auto, 'pay_by', case when a.status = 'accepted' and a.paid_at is null then a.pay_by end, 'pay_hours', case when a.auto then app.stay_ask_pay_hours() end,$n$);
+select pg_temp.patch_fn('app.account_stay_plan(text, text)'::regprocedure, $o$'ends_at', app.stay_ask_ends(a),$o$, $n$'ends_at', app.stay_ask_ends(a), 'auto', a.auto, 'pay_by', case when a.status = 'accepted' and a.paid_at is null and k.status in ('confirmed', 'checked_in') then a.pay_by end, 'pay_hours', case when a.auto then app.stay_ask_pay_hours() end,$n$);
 select pg_temp.patch_fn('app.s_stay_asks(jsonb)'::regprocedure, $o$'ends_at', app.stay_ask_ends(a),$o$, $n$'ends_at', app.stay_ask_ends(a), 'auto', a.auto, 'pay_by', case when a.status = 'accepted' and a.paid_at is null then a.pay_by end,$n$);
 
 -- a stay that staff move: what was asked was about the other place
@@ -210,6 +241,9 @@ select pg_temp.patch_fn('app.d_stay_move(jsonb)'::regprocedure, $o$  perform app
   perform app.owner_notice_stay(k.id, 'moved_away', v_to.location_label);$n$);
 
 -- ---------------------------------------------------------------- the late check-out fee: proposed, and the hold named only when there is one
+-- after nights came off, the guest is late from the moment they came off
+select pg_temp.patch_fn('app.tick_operations()'::regprocedure, $o$(b.check_out + app.stay_time(b, false)::time) at time zone 'America/Toronto' as out_at$o$,
+  $n$greatest((b.check_out + app.stay_time(b, false)::time) at time zone 'America/Toronto', (select max(x.decided_at) from app.stay_ask x where x.booking_id = b.id and x.kind = 'extend' and x.status = 'undone')) as out_at$n$);
 select pg_temp.patch_fn('app.tick_operations()'::regprocedure, $o$declare k record;$o$, $n$declare v_charge uuid; v_one jsonb; k record;$n$);
 -- each stay by itself: one that cannot be handled is told to staff once a day and the others go on. Its emails go out only when its changes stand.
 select pg_temp.patch_fn('app.tick_operations()'::regprocedure, $o$    if now() > k.out_at + make_interval(mins => (app.setting('late_checkout_grace_minutes'))::integer) then
@@ -295,7 +329,7 @@ end $$;
 select pg_temp.patch_fn('app.account_delete(text)'::regprocedure, $o$  delete from app.push_device where customer_id = v;$o$, $n$  delete from app.push_device where customer_id = v;
   delete from app.customer_device where customer_id = v;
   -- their chats stay for the record of the team, with no name and no address, and no device opens them again
-  update app.chat_thread set visitor_key = case when booking_id is null then encode(sha256(gen_random_uuid()::text::bytea), 'hex') end, name = null, email = null, status = 'closed', closed_at = coalesce(closed_at, now()) where customer_id = v;$n$);
+  update app.chat_thread set visitor_key = case when booking_id is null then encode(sha256(gen_random_uuid()::text::bytea), 'hex') end, name = null, email = null, status = 'closed', closed_at = coalesce(closed_at, now()) where customer_id = v or customer_id is null and email = lower(btrim(v_email));$n$);
 
 create function app.customer_email_told() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 begin
@@ -337,9 +371,13 @@ grant execute on function app.account_device(text, text, text), app.account_end_
 -- ---------------------------------------------------------------- a chat belongs to the person who wrote it
 /* The chat of this device that this person may read: a signed-in guest their own, a visitor one that no account wrote in. A guest who signs in
    goes on with the chat they began before, when it names nobody or has their own address. */
+-- a chat from before this release that carries a name or an address was often written by a signed-in guest, and nothing says by whom: it is
+-- read only by the account with that address, never by whoever uses the device next
+alter table app.chat_thread add column sign_in_only boolean not null default false;
+update app.chat_thread set sign_in_only = true where visitor_key is not null and customer_id is null and (name is not null or email is not null);
 create function app.visitor_thread(p_key text, p_customer uuid, p_closed boolean) returns app.chat_thread language sql stable security definer set search_path = app, pg_temp as $$
   select t from app.chat_thread t where t.visitor_key = p_key and (t.status <> 'closed' or p_closed and t.closed_at > now() - interval '1 hour')
-    and (t.customer_id is not distinct from p_customer or t.customer_id is null and (t.name is null and t.email is null or t.email = (select lower(c.email) from app.customer c where c.id = p_customer)))
+    and (t.customer_id is not distinct from p_customer and not (p_customer is null and t.sign_in_only) or t.customer_id is null and (t.name is null and t.email is null or t.email = (select lower(c.email) from app.customer c where c.id = p_customer)))
   order by t.created_at desc limit 1 $$;
 revoke all on function app.visitor_thread(text, uuid, boolean) from public, anon, authenticated;
 grant execute on function app.visitor_thread(text, uuid, boolean) to service_role;
@@ -373,4 +411,4 @@ select pg_temp.patch_fn('app.heal_tick_report(jsonb,timestamptz)'::regprocedure,
 -- failures from before the longest pace (a week) belong to jobs that are gone: no alarm about them on the first run
 delete from app.heal_tick_run where not ok and at < now() - interval '8 days';
 
-update app.schema_marker set version = 271, applied_at = now();
+update app.schema_marker set version = 272, applied_at = now();

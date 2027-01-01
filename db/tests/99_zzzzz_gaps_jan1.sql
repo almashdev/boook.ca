@@ -137,6 +137,80 @@ select test.eq('it was no "no": the new place says yes by itself', (select j ->>
 select app.charge_open((select id from S where n = 17), 'late_check_out', 1, 5000, 'Left late the first time', null);
 select test.eq('a charge that waits keeps more nights with a person', (select j ->> 'approved' from (select pg_temp.more(17, 1) j) x), 'false');
 
+-- ---------------------------------------------------------------- money on its way, the last day, a cancelled stay, a payment taken back
+insert into app.listing (slug, category, title, location_label, city_id, price_cents, price_unit, property_type, max_guests, cleaning_fee_cents, owner_id)
+  select 'gj-' || n, 'property', 'Gap Jan ' || n, 'Downtown', 'toronto', 10000, 'night', 'condo', 2, 8000, (select owner_id from app.listing where slug = 'gj-10') from generate_series(20, 27) n;
+insert into S select n, pg_temp.stay(n, current_date + 4, 3) from generate_series(20, 27) n;
+update S set number = k.number, check_out = k.check_out, customer_id = k.customer_id, s = pg_temp.session(k.customer_id) from app.booking k where k.id = S.id and S.n >= 20;
+insert into N select n, pg_temp.at(n), pg_temp.base(n) from S where n >= 20;
+create function pg_temp.pay_todo(p_ask uuid) returns text language sql as $$ select count(*) || ':' || coalesce(min(role), '-') || ':' || coalesce(bool_and(url like '/staff/requests/%#asks')::text, '-') from app.todo where ref = 'staypay:' || p_ask and done_at is null $$;
+/* The guest is in the place and today is the last day. */
+create function pg_temp.last_day(p_n integer, p_out text) returns void language plpgsql as $$ declare d date := (now() at time zone 'America/Toronto')::date;
+begin update app.booking set check_in = d - 3, check_out = d, out_time_agreed = p_out, status = 'checked_in' where id = (select id from S where n = p_n); update S set check_out = d where n = p_n; end $$;
+create function pg_temp.out_by(p_n integer, p_out text) returns void language sql as $$ update app.booking set out_time_agreed = p_out where id = (select id from S where n = p_n) $$;
+
+-- the guest pressed "I sent it"
+create temp table V0 as select pg_temp.yes(20, 2) as id;
+select app.etransfer_said_put((select token from app.offer where booking_id = (select id from S where n = 20) and status = 'accepted'));
+select pg_temp.late((select id from V0)), pg_temp.late((select id from V0));
+select test.eq('an e-Transfer is said to be sent: the nights stay, it still waits, Finance decides', split_part(pg_temp.at(20), ':', 1) || ':' || (select string_agg(status, ',') from app.etransfer_said where booking_id = (select id from S where n = 20)) || ':' || pg_temp.pay_todo((select id from V0)), '2:waiting:1:finance:true');
+select pg_temp.pay(20, 23800);
+select test.eq('it arrives: the owner counts the nights and the To do is done', pg_temp.base(20) || ':' || pg_temp.pay_todo((select id from V0)), '50000:0:-:-');
+-- a bank email that names the stay
+create temp table V1 as select pg_temp.yes(21, 2) as id;
+insert into app.bank_receipt (ref, amount_cents, sender_name, memo, sent_at) select 'gj-receipt', 23800, 'Somebody Else', number, now() from S where n = 21;
+select pg_temp.late((select id from V1));
+select test.eq('a bank email that fits waits: the nights stay and Finance decides', split_part(pg_temp.at(21), ':', 1) || ':' || pg_temp.pay_todo((select id from V1)), '2:1:finance:true');
+delete from app.bank_receipt where ref = 'gj-receipt';
+
+-- past the check-out time
+select pg_temp.last_day(22, '23:59');
+create temp table V2 as select pg_temp.more(22, 2) as j;
+select test.eq('before the check-out time the site says yes', (select j ->> 'approved' from V2), 'true');
+select pg_temp.out_by(22, '00:00');
+select test.throws('after it that yes has ended', $$select app.account_ask_accept(s, number, (select (j ->> 'id')::uuid from V2)) from S where n = 22$$, 'has ended');
+select app.stay_asks_close();
+select test.eq('and the next ask waits for a person', (select (j ->> 'approved') || ':' || pg_temp.todos(j ->> 'id') from (select pg_temp.more(22, 2) j) x), 'false:1');
+select pg_temp.last_day(23, '23:59');
+create temp table V3 as select pg_temp.yes(23, 2) as id;
+select pg_temp.out_by(23, '00:00');
+select pg_temp.late((select id from V3)); select app.tick_operations();
+select test.eq('the guest is inside past the check-out time: the nights stay, Finance decides, and no late fee starts', split_part(pg_temp.at(23), ':', 1) || ':' || pg_temp.pay_todo((select id from V3)) || ':' || (select count(*) from app.stay_charge where booking_id = (select id from S where n = 23)), '2:1:finance:true:0');
+
+-- cancelled with nights nobody paid, by hand: $452.20 came in and all of it is kept. Without the two nights the stay was $452.20 with $300.00 of nights, so the owner's base is $300.00.
+-- With them it was 452.20 x 500.00 / 690.20 = $327.59.
+select pg_temp.yes(24, 2);
+select pg_temp.door('GjGuest', 'staff_do', 'stay_cancel', jsonb_build_object('id', (select id from S where n = 24), 'reason', 'The guest cannot come'));
+select test.eq('cancelled: the owner is not paid for nights nobody paid', (select status from app.booking where id = (select id from S where n = 24)) || ':' || pg_temp.base(24), 'cancelled:30000');
+select test.eq('and the guest is not asked to pay for them', (select p -> 'asks' -> 0 ->> 'pay_by' from (select app.account_stay_plan(s, number) p from S where n = 24) x), null::text);
+
+-- Finance takes the payment back
+create temp table V5 as select pg_temp.yes(25, 2) as id;
+select pg_temp.pay(25, 23800);
+update app.payment set provider = 'manual', method = 'etransfer' where booking_id = (select id from S where n = 25) and amount_cents = 23800;
+select test.eq('paid first', pg_temp.base(25) || ':' || pg_temp.owner_told(25, 'extended'), '50000:1');
+select pg_temp.door('GjFina', 'staff_do', 'payment_fix', jsonb_build_object('id', (select id from S where n = 25), 'payment_id', (select id from app.payment where booking_id = (select id from S where n = 25) and amount_cents = 23800), 'reason', 'Written on the wrong stay'));
+select test.eq('the payment is taken back: unpaid again, a new day to pay by, not counted for the owner', (select (paid_at is null) || ':' || (pay_by between now() + interval '23 hours' and now() + interval '24 hours') from app.stay_ask where id = (select id from V5)) || ':' || pg_temp.base(25), 'true:true:30000');
+select test.ok('the guest reads until when', (select body like '%$238.00 left to pay. Pay it by %' from app.notice where code = 'payment_corrected' and url like '%' || (select number from S where n = 25)));
+select pg_temp.late((select id from V5));
+select test.eq('not paid: they come off, and the owner, who was told of them, is told', (pg_temp.at(25) = (select was from N where n = 25)) || ':' || pg_temp.owner_told(25, 'shorter'), 'true:1');
+
+-- they come off on the last day itself
+select pg_temp.last_day(26, '23:59');
+insert into app.booking_moment (booking_id, moment) select id, 'check_out_due' from S where n = 26;
+create temp table V6 as select pg_temp.yes(26, 2) as id;
+select pg_temp.late((select id from V6));
+create temp table V6T as select app.tick_stays() -> 'mails' as j;
+select test.eq('came off on the last day: no second check-out reminder', split_part(pg_temp.at(26), ':', 1) || ':' || (select count(*) from jsonb_array_elements((select j from V6T)) m where m ->> 'mail' = 'check_out_due' and m ->> 'booking_id' = (select id::text from S where n = 26)), '0:0');
+select pg_temp.out_by(26, '00:00');
+create function pg_temp.late_told() returns bigint language sql as $$ select count(*) from app.booking_moment where booking_id = (select id from S where n = 26) and moment in ('late_check_out', 'late_check_out_fee') $$;
+select app.tick_operations();
+select test.eq('the guest is not late for the hours the nights were on the stay', pg_temp.late_told(), 0::bigint);
+update app.stay_ask set decided_at = now() - interval '30 hours' where id = (select id from V6);
+update app.booking set check_out = check_out - 1, check_in = check_in - 1 where id = (select id from S where n = 26);
+select app.tick_operations();
+select test.eq('and is late when the time has passed since', pg_temp.late_told(), 2::bigint);
+
 -- ---------------------------------------------------------------- an outside calendar that cannot be read
 insert into app.calendar_feed (listing_id, name, url) select id, 'Other site', 'https://calendar.example.test/' || slug || '.ics' from app.listing where slug in ('gj-7', 'gj-9');
 create function pg_temp.feed(n integer, p_ok boolean) returns jsonb language sql as $$
@@ -241,9 +315,14 @@ select pg_temp.says('b', a, 'Now signed in') from CH;
 select test.eq('and is theirs from then', (select pg_temp.reads('b', a) || ' ' || pg_temp.reads('b', null) from CH), '2:Gap Guest 0:-');
 select app.visitor_chat_send(pg_temp.ck('c'), 'gj-chat', '{"body":"Call me","name":"Somebody Else","email":"somebody@example.test"}');
 select test.eq('a chat that names somebody else is not handed to the one who signs in', (select pg_temp.reads('c', a) from CH), '0:-');
+-- chats from before the release, with a name on them
+insert into app.chat_thread (visitor_key, name, email, status, sign_in_only) select pg_temp.ck('d'), c.name, lower(c.email), 'waiting', true from CH join app.customer c on c.id = a;
+insert into app.chat_message (thread_id, author, body) select id, 'guest', 'From before' from app.chat_thread where visitor_key = pg_temp.ck('d');
+select test.eq('an older chat with a name is read by its own account only', (select pg_temp.reads('d', null) || ' ' || pg_temp.reads('d', b) || ' ' || pg_temp.reads('d', a) from CH), '0:- 0:- 1:Gap Guest');
 update app.booking set status = 'completed' where id = (select id from S where n = 3);
 select app.account_delete(s) from S where n = 3;
 select test.eq('a deleted account leaves no chat to read and no name', (select (select count(*) from app.chat_thread where customer_id = a and visitor_key = pg_temp.ck('a')) || ':' || (select count(*) from app.chat_thread where customer_id = a and (name is not null or email is not null)) from CH), '0:0');
+select test.eq('nor a chat that only carried their address', (select count(*) from app.chat_thread where visitor_key = pg_temp.ck('d')) || ':' || (select count(*) from app.chat_thread t join app.chat_message m on m.thread_id = t.id where m.body = 'From before' and t.name is null and t.email is null and t.status = 'closed'), '0:1');
 
 -- ---------------------------------------------------------------- a failed job stays visible
 select app.heal_tick_report('[{"name":"gj_weekly","ok":false,"error":"broken"}]', now() - interval '3 days');

@@ -14,7 +14,7 @@ function Pages({ urls, width, at, onAt, may, page }: { urls: string[]; width: nu
   // photos that are gone left the row: the last one gives way to the one before it
   useEffect(() => { const last = Math.max(0, urls.length - 1); if (width && now.current > last) { now.current = last; onAt(last); box.current?.scrollToOffset({ offset: last * width, animated: false }); } }, [urls.length, width, onAt]);
   if (!width) return null;
-  return <FlatList ref={box} data={urls} extraData={width} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(u, i) => `${i}-${u}`} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} initialScrollIndex={at || undefined}
+  return <FlatList keyboardShouldPersistTaps="handled" ref={box} data={urls} extraData={width} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(u, i) => `${i}-${u}`} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} initialScrollIndex={at || undefined}
     onMomentumScrollEnd={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / width), was = now.current, to = (n: number) => { now.current = n; onAt(n); box.current?.scrollToOffset({ offset: n * width, animated: false }); };
       if (i !== was) may(i, () => to(i), () => to(was)); }} renderItem={({ item, index }) => page(item, index)} />;
 }

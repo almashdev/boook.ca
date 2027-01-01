@@ -27,7 +27,7 @@ export function FlowsSaved({ s }: { s?: string }) {
           <P quiet>{`${plural(cards.length, 'place')}${cards.length > 1 ? '. Swipe sideways to see every place.' : '.'}`}</P>
           <Button kind="quiet" title="Share this list" onPress={() => { Share.share({ message: `Places on BOOOK: ${SITE}/saved?s=${cards.map((x) => x.slug).join(',')}` }).catch(() => {}); }} />
           {shared && fresh.length ? <Button title={fresh.length === 1 ? 'Save it' : `Save all ${fresh.length}`} onPress={async () => { for (const x of [...fresh].reverse()) await toggleSaved(x.slug); }} /> : null}
-          <ScrollView horizontal style={{ borderWidth: 1, borderColor: c.line }}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal style={{ borderWidth: 1, borderColor: c.line }}>
             <View>
               <View style={{ flexDirection: 'row' }}>
                 <View style={{ width: HEAD }} />
