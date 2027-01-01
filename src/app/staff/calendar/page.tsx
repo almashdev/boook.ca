@@ -7,7 +7,7 @@ import { blockAdd, blockRemove } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 import { day, dayRange } from '@/lib/dates';
 
-type Cal = { from: string; to: string; listings: Array<{ id: string; title: string; blocks: Array<{ id: string; from: string; to: string; reason: string }>; stays: Array<{ id: string; number: string; status: string; from: string; to: string; clash: boolean }> }> };
+type Cal = { from: string; to: string; listings: Array<{ id: string; title: string; late?: Array<{ name: string; error: string | null; last_ok: string | null }>; blocks: Array<{ id: string; from: string; to: string; reason: string }>; stays: Array<{ id: string; number: string; status: string; from: string; to: string; clash: boolean }> }> };
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (s: string, n: number) => iso(new Date(Date.parse(`${s}T00:00:00Z`) + n * 86_400_000));
 
@@ -51,6 +51,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-4 text-xs text-[var(--text-2)]" aria-label="Colours">{KEY.map(([look, name]) => <li key={name} className="flex items-center gap-1.5"><span className={`w-4 h-4 ${look}`} aria-hidden="true" />{name}</li>)}</ul>
     {cal.listings.length === 0 ? <Empty>The calendar shows real listings. Add the first one in Admin, Listings.</Empty> : cal.listings.map((l) => (
       <Card key={l.id} title={l.title}>
+        {l.late?.map((f) => <p key={f.name} role="alert" className="mb-3 text-sm"><strong>The {f.name} calendar does not update.</strong> {f.last_ok ? `Last read ${f.last_ok}.` : 'It was never read.'} {f.error ? `Reason: ${f.error}. ` : ''}Nights booked there may look free here.{staff.role === 'admin' && <> <Link href={`/admin/listings/${l.id}`} className="underline">Change the calendar</Link></>}</p>)}
         <div className="grid gap-px grid-cols-7 lg:grid-cols-[repeat(42,minmax(0,1fr))]" role="img" aria-label={`Nights for ${l.title}: ${l.stays.length} stays, ${l.blocks.length} blocks`}>
           {days.map((d, i) => {
             const stay = l.stays.find((s) => s.from <= d && d < s.to), block = l.blocks.find((b) => b.from <= d && d < b.to);
