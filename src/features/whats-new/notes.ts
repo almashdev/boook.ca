@@ -5,7 +5,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
   { release: 'p2027-01-01-alerts', date: '2027-01-01', summary: 'Every alert opens what it is about.',
     items: [
       'Press an alert, a To do or a phone notice and its own stay, message or page opens.',
-      'You hear about one matter once. An alert closes by itself when the matter is settled.',
+      'Dates and times read as people say them, such as January 2, 2:05 pm.',
       'Calendar: a property says when an outside calendar stopped updating, so you check before you book those nights.'
     ] },
   { release: 'p2027-01-01-emails', date: '2027-01-01', summary: 'Guests, owners and leads hear from us at the right moment.',
