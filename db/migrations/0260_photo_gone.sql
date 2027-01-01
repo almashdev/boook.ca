@@ -1,6 +1,6 @@
 -- 0260 REQ-129, REQ-140: a business photo that never comes is forgotten.
 -- The full simulation found two businesses whose website no longer has the photos we hold an address of: their cards said "photos
--- coming soon" in the places kept for businesses with photos. The photo reader (kit 0.119.4, src/server/site-photo.ts) now says what
+-- coming soon" in the places kept for businesses with photos. The photo reader (kit 0.120.0, src/server/site-photo.ts) now says what
 -- each website answered, counted once a day. Gone (404, 410) on three days, or no picture for any other reason on five days, all within two
 -- weeks: the address is left out of the business, so its card takes its place among the ones without a photo. A website that is down for a
 -- day or two loses nothing, and one good answer starts the count again. The address stays out for 90 days, also when the website is read again.
