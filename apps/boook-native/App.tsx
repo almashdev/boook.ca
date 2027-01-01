@@ -92,15 +92,22 @@ function SignInLinks({ ready }: { ready: boolean }) {
   return null;
 }
 
+/** Whether that line shows, and from when the page is. */
+function useOfflineLine() {
+  const [off, setOff] = useState(isOffline());
+  useEffect(() => onOffline(setOff), []);
+  const at = useSavedAt();
+  return { on: off || !!at, at };
+}
+
 /** Said once at the top while the phone has no connection, with the time of the page when it comes from this phone. The colour
  *  itself keeps clear of the side bar of an opened iPhone Duo, where the clock stands. */
 function OfflineBar() {
   const { c, dark } = useTheme(); const { top, left, right } = useSafeAreaInsets();
-  const [off, setOff] = useState(isOffline());
-  useEffect(() => onOffline(setOff), []);
-  const at = useSavedAt();
-  if (!off && !at) return null;
-  // the clock stands on this colour: a dark one by day, a pale one at night. At the side of an opened Duo it stands on the page
+  const { on, at } = useOfflineLine();
+  if (!on) return null;
+  // the clock stands on this colour: a dark one by day, a pale one at night. At the side of an opened Duo it stands on the page.
+  // This StatusBar is for Android and for screens outside the stack; Main says the same to the stack
   return <View style={{ backgroundColor: c.bg }}>{left || right ? null : <StatusBar style={dark ? 'dark' : 'light'} />}<View accessibilityLiveRegion="polite" style={{ backgroundColor: c.warn, marginLeft: left, marginRight: right, paddingTop: top, paddingHorizontal: space.l }}><Text style={{ color: c.onInk, textAlign: 'center', paddingVertical: space.s, fontSize: 14, fontWeight: '600' }}>{at ? savedLine(at, undefined, undefined, true) : 'No connection. Pull down to try again.'}</Text></View></View>;
 }
 
@@ -114,12 +121,14 @@ const FLOW_TITLES = Object.fromEntries(FLOW_SCREENS.map((f) => [f.name, f.title]
 const targetOf = (p: Params | undefined) => (p ?? { portal: 'guest', screen: 'stays' }) as unknown as AccountTarget;
 function Main() {
   const { c, dark } = useTheme();
+  const line = useOfflineLine(), { left, right } = useSafeAreaInsets();
   const base = dark ? DarkTheme : DefaultTheme; const [ready, setReady] = useState(false); const [tabs, setTabs] = useState(true);
   return (
     <NavigationContainer ref={navRef} onReady={() => setReady(true)} onStateChange={(s) => { setHere(navRef.getCurrentRoute()?.name ?? '/'); setTabs(s?.routes[s.index]?.name === 'Tabs'); }} linking={linking as never} documentTitle={{ enabled: false }} theme={{ ...base, colors: { ...base.colors, primary: c.text, background: c.bg, card: c.card, text: c.text, border: c.line } }}>
       <SignInLinks ready={ready} />
       <AppBar nav={nav} back={() => navRef.goBack()} canGoBack={() => navRef.isReady() && navRef.canGoBack()} here={() => /^staff:(.+)$/.exec(navRef.getCurrentRoute()?.name ?? '')?.[1] ?? '/staff'}>
-      <S.Navigator screenOptions={{ headerShown: false }}
+      {/* on an iPhone the screen on top of this stack decides the clock's colour, never a StatusBar: on the offline line it is turned around */}
+      <S.Navigator screenOptions={{ headerShown: false, statusBarStyle: line.on && !left && !right ? 'inverted' : 'auto' }}
         // the bar stands outside the guard, so a page that could not be drawn still has its way back
         screenLayout={({ children, route }) => <ScreenGuard>{route.name === 'Tabs' ? children : <Sides><BarFrame at={{ path: pathOf(route.name, route.params) }} title={FLOW_TITLES[route.name] ?? ''}><ScreenGuard>{children}</ScreenGuard></BarFrame></Sides>}</ScreenGuard>}>
         <S.Screen name="Tabs" component={Tabs} />
