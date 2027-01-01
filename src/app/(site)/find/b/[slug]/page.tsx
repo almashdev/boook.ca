@@ -66,7 +66,7 @@ export default async function BusinessPage({ params, searchParams }: Props) {
         {!many && photos(first)}
         {!many && first.title !== b.name && <h2 className="text-2xl font-bold text-[#0A0A0A] mb-3 [overflow-wrap:anywhere]">{first.title}</h2>}
         {!many && first.description && <p className="text-lg text-gray-700 leading-relaxed whitespace-pre-line mb-8 [overflow-wrap:anywhere]">{first.description}</p>}
-        {many && <section aria-label="What they offer" className="grid gap-8 mb-10">{b.items.map((i) => { const p = priceOfItem(i), own = itemFacts(b, i); return (
+        {many && <section aria-label="What they offer" className="grid grid-cols-[minmax(0,1fr)] gap-8 mb-10">{b.items.map((i) => { const p = priceOfItem(i), own = itemFacts(b, i); return (
           <article key={i.id} className="border border-gray-200 p-4 sm:p-6">{photos(i)}
             <h2 className="text-2xl font-bold text-[#0A0A0A] mb-1 [overflow-wrap:anywhere]">{itemName(b, i)}</h2>
             <p className="text-xl font-bold">{p.price}</p><p className="text-sm text-gray-600 mb-4">{p.note}</p>
