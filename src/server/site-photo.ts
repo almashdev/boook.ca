@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { photoCache } from '@almash/kit/supply/photo-cache';
+import { rpc } from '@/lib/db/repo';
 import { origin } from './env';
 
 async function resize(body: Uint8Array, width: number): Promise<Uint8Array | null> {
@@ -17,6 +18,8 @@ let cache: ReturnType<typeof photoCache> | null = null;
 const KEEP = '/data/copies';
 /** A business's website photo, read once and kept (400 MB at most). */
 export function sitePhoto(url: string, width: number): Promise<Uint8Array | null> {
-  cache ??= photoCache({ dir: join(existsSync(KEEP) ? KEEP : tmpdir(), 'site-photos'), userAgent: `BOOOK photo reader (+${origin()}/contact)`, referer: `${origin()}/`, resize });
+  cache ??= photoCache({ dir: join(existsSync(KEEP) ? KEEP : tmpdir(), 'site-photos'), userAgent: `BOOOK photo reader (+${origin()}/contact)`, referer: `${origin()}/`, resize,
+    // an address that stays bad is forgotten (0260)
+    onAnswer: (u, answer) => { void rpc('supply_photo_said', { p_url: u, p_answer: answer }).catch(() => {}); } });
   return cache(url, width);
 }
