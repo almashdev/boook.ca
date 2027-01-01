@@ -8,8 +8,8 @@
 //   - visitors that say they are a browser but do not act like one (no Sec-Fetch-Dest header, which every current browser sends
 //     with each page, and no cookie): together at most UNPROVEN_A_SECOND pages a second. An old browser meets the wait page once:
 //     it sets a cookie that names nobody and opens the page again by itself.
-// Search and AI crawlers that say who they are are never slowed here (owner: no crawler is restricted), nor is our own
-// phone app. The answer is a small 429 page, which costs almost nothing.
+// A crawler that says it is one is never slowed here (owner: no crawler is restricted), whatever its name: a list of names
+// turned Brave's crawler away until Jan 1. Nor is our own phone app. The answer is a small 429 page, which costs almost nothing.
 export const PER_ADDRESS = 300, UNPROVEN_A_SECOND = 4, UNPROVEN_BURST = 40, MAX_ADDRESSES = 20_000, RETRY_AFTER_S = 60;
 export interface Visit { address: string | null; crawler: boolean; browser: boolean; secFetch: boolean; cookie: boolean; now: number }
 export type Verdict = 'pass' | 'address' | 'unproven';

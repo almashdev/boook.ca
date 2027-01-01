@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { cspHeader, newNonce, createShield, shieldResponse, crossSiteWriteRefused, crossSiteRefusal, unusedFrameworkPath, AI_CRAWLER, DEFAULT_PORTAL_SEGMENTS, isSearchCrawler } from '@almash/kit/security';
+import { cspHeader, newNonce, createShield, shieldResponse, crossSiteWriteRefused, crossSiteRefusal, unusedFrameworkPath, AI_CRAWLER, DEFAULT_PORTAL_SEGMENTS, isCrawler, isSearchCrawler } from '@almash/kit/security';
 import { cookieName, open, seal, setCookieHeader, clearCookieHeader, type CheckReply } from '@almash/kit/sso';
 import { signRequest } from '@almash/kit/internal';
 import { rateAddress, clientIpFrom } from '@/lib/identity';
@@ -38,7 +38,7 @@ export async function proxy(req: NextRequest): Promise<Response> {
   // a scraper on the big page trees waits, everyone else goes on (lib/crowd-local)
   if (GRID_PAGE.test(pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
     const ua = req.headers.get('user-agent') ?? '';
-    const verdict = crowd({ address: rateAddress(clientIpFrom((n) => req.headers.get(n)), process.env.APP_ENV === 'production'), crawler: isSearchCrawler(ua) || AI_CRAWLER.test(ua) || /^BOOOK-App\/|\bBoookApp\//.test(ua),
+    const verdict = crowd({ address: rateAddress(clientIpFrom((n) => req.headers.get(n)), process.env.APP_ENV === 'production'), crawler: isCrawler(ua) || isSearchCrawler(ua) || AI_CRAWLER.test(ua) || /^BOOOK-App\/|\bBoookApp\//.test(ua),
       browser: ua.startsWith('Mozilla/'), secFetch: req.headers.has('sec-fetch-dest'), cookie: req.cookies.size > 0, now: Date.now() });
     if (verdict !== 'pass') return new Response(WAIT_PAGE, { status: 429, headers: { ...base, ...waitHeaders(verdict), 'x-boook-crowd': verdict } });
   }
