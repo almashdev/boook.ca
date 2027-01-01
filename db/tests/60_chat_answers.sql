@@ -11,3 +11,9 @@ select test.eq('another question waits for a person', app.visitor_chat_send(pg_t
 select test.eq('while it waits, no quick answer hides it', app.visitor_chat_send(pg_temp.k('c'), 'rk', '{"body":"And check-in?","auto":"Check-in is from 4:00 p.m."}') ->> 'status', 'waiting');
 select app.door(test.id('staff:ca_gs'), 'aal2', 'staff_do', 'chat_reply', jsonb_build_object('id', (select id from app.chat_thread where visitor_key = pg_temp.k('c')), 'body', 'Yes, last week.'));
 select test.eq('once a person joined, they answer', app.visitor_chat_send(pg_temp.k('c'), 'rk', '{"body":"Pets?","auto":"Ask us."}') ->> 'status', 'waiting');
+-- 0269: one question of two is answered
+create temp table r2 as select app.visitor_chat_send(pg_temp.k('d'), 'rk2', '{"body":"Are dogs fine, and can we get in before noon?","auto":"It depends on the place.","open":true}') as r;
+select test.eq('the visitor reads the answer we have', (select r -> 'messages' -> 1 ->> 'body' from r2), 'It depends on the place.');
+select test.eq('and the chat waits for the rest', (select r ->> 'status' from r2), 'waiting');
+select test.ok('the reply watch counts no answer yet', (select e.replied_at is null from app.reply_event e join app.chat_thread t on t.id::text = e.ref where t.visitor_key = pg_temp.k('d')));
+select test.eq('the next message has a quick answer, and the chat still waits', app.visitor_chat_send(pg_temp.k('d'), 'rk2', '{"body":"Is there parking?","auto":"Places with parking list it."}') ->> 'status', 'waiting');
