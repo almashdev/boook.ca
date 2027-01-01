@@ -8,7 +8,7 @@ import { datesInWords } from '../clock.ts';
 /** Messages the database wrote for people (raise exception in a migration). Anything else is not shown. */
 const SHOWN = new Set(['P0001', 'P0429', 'P0409']);
 /** Codes that Postgres raises too. Its own words start with a small letter ("cannot extract elements from an object"), ours never do. */
-const SHARED = new Set(['42501', '42883', '22023', 'P0002']);
+const SHARED = new Set(['42501', '42883', '22023', '23505', 'P0002']);
 const forPeople = (message: string, code: string): boolean =>
   SHOWN.has(code) || (SHARED.has(code) && /^[A-Z]/.test(message) && !/^Unknown (read|action|Guide me operation)\b/.test(message));
 export const GENERIC = 'Something went wrong on our side. Please try again in a moment.';
