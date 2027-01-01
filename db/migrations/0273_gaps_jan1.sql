@@ -1,5 +1,5 @@
--- 0272_gaps_jan1: more nights approve themselves, an unread outside calendar stops instant booking, the late fee in true words,
--- times beside the dates, a notice of a new sign-in, and the offer seen before it is sent (platform REQ-150). See docs/changes/0272-gaps-jan1.md.
+-- 0273_gaps_jan1: more nights approve themselves, an unread outside calendar stops instant booking, the late fee in true words,
+-- times beside the dates, a notice of a new sign-in, and the offer seen before it is sent (platform REQ-150). See docs/changes/0273-gaps-jan1.md.
 -- locks-ok: the chats are a few hundred rows, marked once; heal_tick_run holds one row for each job (a few dozen), so its delete takes milliseconds.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -411,4 +411,4 @@ select pg_temp.patch_fn('app.heal_tick_report(jsonb,timestamptz)'::regprocedure,
 -- failures from before the longest pace (a week) belong to jobs that are gone: no alarm about them on the first run
 delete from app.heal_tick_run where not ok and at < now() - interval '8 days';
 
-update app.schema_marker set version = 272, applied_at = now();
+update app.schema_marker set version = 273, applied_at = now();

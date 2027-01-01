@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { View } from 'react-native';
 import type { AdminProps } from './kit';
 import { Badge, Button, H2, Line, ListPage, N, Note, P, Say, Section, T, sure, useAct, useForm } from './kit';
@@ -17,7 +18,7 @@ export function Seo({ api }: AdminProps) {
         { key: 'h-facts', node: <Section title="City facts">{d.seo.facts.length === 0 ? <P quiet>Cities appear here once they have a real listing. The 444 Ontario municipalities come from the province&apos;s official list.</P> : <P quiet>Enter only figures from a source you can name. Nothing here is estimated by the site.</P>}</Section> },
         ...d.seo.facts.filter((f) => matches(q, f.name, f.slug)).map((f) => ({ key: `f${f.slug}`, node: <Facts api={api} f={f} reload={reload} /> })),
         { key: 'h-pages', node: <Section title={`Indexed place pages (${d.seo.pages.length})`}>{d.seo.pages.length === 0 ? <P quiet>None yet. A page appears when a type has 3 real, live properties in a place.</P> : d.seo.pages.filter((p) => matches(q, p.title, p.path)).map((p) => <Line key={p.path} k={p.path} v={p.title} />)}</Section> },
-        { key: 'indexnow', node: <Section title="IndexNow log">{d.seo.indexnow.length === 0 ? <P quiet>Nothing queued. A change to a real listing queues its pages.</P> : d.seo.indexnow.map((x, i) => <Line key={i} k={x.path} v={`Queued ${when(x.queued_at)}. ${x.sent_at ? `Sent ${when(x.sent_at)}` : 'Waiting'}. ${x.outcome ?? ''}`} />)}</Section> }
+        { key: 'indexnow', node: <Section title="IndexNow log">{d.seo.indexnow.length === 0 ? <P quiet>Nothing queued. A change to a real listing queues its pages.</P> : d.seo.indexnow.map((x, i) => <Line key={i} k={x.path} v={`Queued ${stop(when(x.queued_at))} ${stop(x.sent_at ? `Sent ${when(x.sent_at)}` : 'Waiting')} ${x.outcome ?? ''}`} />)}</Section> }
       ]} />
   );
 }
@@ -46,7 +47,7 @@ function Gsc({ api, g, reload }: { api: AdminProps['api']; g: Gsc; reload: () =>
       <Section title="Search Console">
         {connected ? (<>
           <P>{`Connected. ${g.link.property ?? 'Property not picked yet'}, as ${g.link.account_email ?? 'a Google account'}.`}</P>
-          <P>{`${g.link.clicks.toLocaleString('en-CA')} clicks, ${g.link.impressions.toLocaleString('en-CA')} shown, click rate ${pct1(g.link.ctr) || '0%'}, average position ${pos1(g.link.position) || 'none'}.${g.link.last_sync_at ? ` Last read ${when(g.link.last_sync_at)}, for ${g.link.window_start} to ${g.link.window_end}.` : ' Not read yet: the first read happens within an hour.'}${g.link.sitemap_at ? ` Sitemap sent ${when(g.link.sitemap_at)}.` : ''}`}</P>
+          <P>{`${g.link.clicks.toLocaleString('en-CA')} clicks, ${g.link.impressions.toLocaleString('en-CA')} shown, click rate ${pct1(g.link.ctr) || '0%'}, average position ${pos1(g.link.position) || 'none'}.${g.link.last_sync_at ? ` Last read ${when(g.link.last_sync_at)}, for ${g.link.window_start} to ${g.link.window_end}.` : ' Not read yet: the first read happens within an hour.'}${g.link.sitemap_at ? ` Sitemap sent ${stop(when(g.link.sitemap_at))}` : ''}`}</P>
           {g.link.last_error ? <Note kind="bad">{g.link.last_error}</Note> : null}
           <Button kind="quiet" title="Disconnect Google" busy={a.busy} onPress={async () => { if (await sure('Disconnect Google?', 'The site stops reading Search Console figures.', 'Disconnect')) a.run(() => api.gscDisconnect(), 'Disconnected.'); }} /><Say m={a.msg} />
         </>) : (<>

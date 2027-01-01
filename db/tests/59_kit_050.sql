@@ -57,7 +57,7 @@ reset role;
 select test.eq('only what fits goes, in order', (select v -> 'send' from fit where k = 'short'), '["00000000-0000-4000-8000-0000000003a2"]'::jsonb);
 select test.eq('the rest waits', (select v ->> 'waiting_cents' from fit where k = 'short'), '1320000');
 select test.eq('one To do, with the amount still missing', (select string_agg(title, '|') from app.todo where source = 'payout_wallet' and done_at is null),
-  'Add $13166.00 CAD to the Airwallex wallet: 2 approved payouts wait. Then they go by themselves.');
+  'Add $13,166.00 CAD to the Airwallex wallet: 2 approved payouts wait. Then they go by themselves.');
 update app.payout set request_id = 'tried_before' where id = '00000000-0000-4000-8000-0000000003a3';
 select test.eq('one that may already be at Airwallex always goes on', app.payout_awx_fit('{"available_cents":0,"ids":["00000000-0000-4000-8000-0000000003a3"]}') ->> 'waiting', '0');
 select test.ok('nothing waits: the wallet To do is over', not exists (select 1 from app.todo where source = 'payout_wallet' and done_at is null));

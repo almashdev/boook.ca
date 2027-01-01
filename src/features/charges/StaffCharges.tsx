@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Image from 'next/image';
 import { Badge, btn, btn2, Card, input, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
@@ -21,7 +22,7 @@ export async function StaffCharges({ staff, bookingId, status, role, back }: { s
       <ul className="divide-y divide-[var(--line)] text-sm mb-3">{d.charges.map((c) => <li key={c.id} className="py-3">
         <div className="flex flex-wrap justify-between gap-2"><span className="min-w-0 break-words"><strong>{c.number} {c.kind_label}</strong>: {c.reason} <Badge tone={c.status === 'proposed' ? 'gold' : c.status === 'captured' ? 'dark' : 'plain'}>{c.status === 'captured' ? 'charged' : words(c.status)}</Badge></span>
           <span>{c.amount_cents ? dollars(c.amount_cents, true) : 'amount to set'}{c.units > 1 ? ` (${c.units} ${UNIT[c.unit]})` : ''}</span></div>
-        <p className="text-xs text-[var(--text-2)] mt-1">{c.status === 'proposed' ? (c.answered_at ? `The guest answered ${when(c.answered_at)}: ${c.guest_agrees ? 'they agree' : 'they do not agree'}.` : `The guest can answer until ${when(c.answer_by)}.`) : `Decided ${when(c.decided_at)}${c.collected_cents ? `, ${dollars(c.collected_cents, true)} from the hold` : ''}${c.claim_id ? ', the rest as a claim' : ''}.`}</p>
+        <p className="text-xs text-[var(--text-2)] mt-1">{c.status === 'proposed' ? (c.answered_at ? `The guest answered ${when(c.answered_at)}: ${c.guest_agrees ? 'they agree' : 'they do not agree'}.` : `The guest can answer until ${stop(when(c.answer_by))}`) : `Decided ${when(c.decided_at)}${c.collected_cents ? `, ${dollars(c.collected_cents, true)} from the hold` : ''}${c.claim_id ? ', the rest as a claim' : ''}.`}</p>
         {c.guest_answer && <blockquote className="mt-1 border-l-4 border-[var(--line)] pl-3 whitespace-pre-line break-words">{c.guest_answer}</blockquote>}
         <details className="mt-2"><summary className="cursor-pointer underline">Evidence ({c.evidence.length}){c.missing.length > 0 ? `, missing: ${c.missing.map((m) => EVIDENCE[m] ?? m).join(', ')}` : ''}</summary>
           <ul className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-2">{c.evidence.filter(isPhoto).map((e) => <li key={e.id}><a href={`/api/evidence/${e.id}`} target="_blank" rel="noopener"><Image unoptimized width={200} height={200} src={`/api/evidence/${e.id}`} alt={e.label} loading="lazy" className="aspect-square w-full object-cover border border-[var(--line)]" /></a><span className="text-xs block break-words">{e.label}</span></li>)}</ul>

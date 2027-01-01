@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { torontoTomorrow } from '@/lib/toronto-day';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -114,7 +115,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           {p.kind === 'deposit_hold' && p.status === 'held' && !r.ops.hold_waits?.length && finance && <form action={depositRelease}><input type="hidden" name="payment_id" value={p.id} /><input type="hidden" name="back" value={back} /><button className={btn2}>Release the hold</button></form>}</span>
           {finance && canPutRight(p, r.status) && <details className="w-full"><summary className="underline cursor-pointer">Put it right</summary><form action={paymentFix} className="grid sm:grid-cols-3 gap-2 items-end mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="payment_id" value={p.id} /><input type="hidden" name="back" value={back} />
             <label>Stay it belongs to (empty: type it again after)<input name="to" maxLength={12} placeholder="BK-10001" className={input} /></label><label>Why<input name="reason" required minLength={5} maxLength={300} className={input} /></label><div><button className={btn2}>Take it off this stay</button></div></form></details>}</li>)}</ul>}
-      {r.etransfer_said && <p className="text-sm mb-3" data-testid="etransfer-said"><Badge tone="gold">e-Transfer on its way</Badge> The guest says {dollars(r.etransfer_said.amount_cents, true)} was sent {when(r.etransfer_said.at)}.</p>}
+      {r.etransfer_said && <p className="text-sm mb-3" data-testid="etransfer-said"><Badge tone="gold">e-Transfer on its way</Badge> The guest says {dollars(r.etransfer_said.amount_cents, true)} was sent {stop(when(r.etransfer_said.at))}</p>}
       {r.balance_cents > 0 && <div className="flex flex-wrap gap-x-6 gap-y-2 mb-4 text-sm">
         {mayDo(r.role, 'pay_link') && <details><summary className="underline cursor-pointer">Email the link to pay</summary><form action={payLink} className="grid gap-2 mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
           <label>A word to the guest (optional)<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Send the link</button></div></form></details>}
