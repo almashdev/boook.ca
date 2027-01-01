@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { clock } from '../../words';
 import { useRef, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
@@ -43,7 +44,7 @@ export function MonthlyCheckin({ ci, number, reload }: { ci: CheckinVisits; numb
       {n && n.slots.length > 0 ? <><Chips label="A time" value={at} options={n.slots.map((t) => [t, dayClock(t)] as [string, string])} onChange={setAt} />{msg ? note : null}
         <Button title={n.slot_at ? 'Change the time' : 'Book this time'} busy={busy} onPress={() => run(() => account.checkinPick(number, n.id, at), 'Saved.', reload)} /></> : null}
       {n && n.slots.length === 0 ? <P quiet>Times open five days before the visit is due. Reply to our email if you would like another day.</P> : null}
-      {ci.visits.some((v) => v.status === 'done') ? <P quiet>{`Done: ${ci.visits.filter((v) => v.status === 'done').map((v) => dayClock(v.done_at)).join(', ')}.`}</P> : null}
+      {ci.visits.some((v) => v.status === 'done') ? <P quiet>{`Done: ${stop(ci.visits.filter((v) => v.status === 'done').map((v) => dayClock(v.done_at)).join(', '))}`}</P> : null}
     </Section>
   );
 }
