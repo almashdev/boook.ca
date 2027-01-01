@@ -154,7 +154,7 @@ export const PAGE_B: Record<string, Page> = {
     reads: (c) => [{ key: 'v', name: 'checkin_visit', p: { id: c.id } }],
     build: (c, d) => {
       const v = d.v; const id = v.id; const open = v.status === 'due' || v.status === 'booked'; const short = Math.max(0, v.settings.photo_min - v.files.length);
-      return doc(`/staff/checkins/${id}`, v.listing, { lead: `${v.location}. Visit ${v.seq} of stay ${v.number} (${v.check_in} to ${v.check_out}), due ${v.due_on}.`, badges: [badge(v.status, v.status === 'booked' ? 'gold' : v.status === 'done' ? 'dark' : 'plain')] },
+      return doc(`/staff/checkins/${id}`, v.listing, { lead: `${v.location}. Check-in ${v.seq} of stay ${v.number} (${v.check_in} to ${v.check_out}), due ${v.due_on}.`, badges: [badge(v.status, v.status === 'booked' ? 'gold' : v.status === 'done' ? 'dark' : 'plain')] },
         card('When', text(v.slot_at ? `Booked for ${when(v.slot_at)}${v.picked_by === 'guest' ? ', picked by the guest' : ''}.` : 'No time yet. The guest was asked to pick one; you can set it after a call.'), v.address ? text(`Address: ${v.address}`) : null,
           c.role !== 'crew' ? link(`Open the stay ${v.number}`, `/staff/requests/${v.booking_id}`) : null,
           open && v.slots.length ? form([f('at', 'Set the time', 'select', { options: v.slots.map((s: string) => ({ value: s, label: when(s) })), value: v.slot_at ?? v.slots[0] })], A('checkin_book', 'Save the time', { id }, { tone: 'quiet' })) : null),

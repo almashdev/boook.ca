@@ -355,3 +355,5 @@ body:has(.ckbar) .bk-bar { display: none; }
 .knd h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 700; }
 /* Guide me (kit guide-me) in our own colours */
 :root { --gm-accent: #0A0A0A; --gm-on-accent: #fff; }
+.pn .gm-btn.is-on { color: var(--accent); } /* on the black bar */
+body:has(.portal) { background: var(--surface); } /* the strip under a short page is the page's own colour */
