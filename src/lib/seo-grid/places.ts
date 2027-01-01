@@ -22,16 +22,18 @@ export interface PlaceIndex {
 export const dir = () => path.join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
 const rad = Math.PI / 180;
 const km = (a: { lat: number | null; lng: number | null }, b: { lat: number | null; lng: number | null }) => { const h = Math.sin(((b.lat! - a.lat!) * rad) / 2) ** 2 + Math.cos(a.lat! * rad) * Math.cos(b.lat! * rad) * Math.sin(((b.lng! - a.lng!) * rad) / 2) ** 2; return 2 * 6371.0088 * Math.asin(Math.min(1, Math.sqrt(h))); };
-let cache: PlaceIndex | null = null;
-/** a town the source lists twice: the smaller entry and the one that stands for both */
-const twice = new Map<string, string>();
-export const sameTown = (slug: string): string | null => { const to = (placeIndex(), twice.get(slug)); return to && placeIndex().bySlug.has(to) ? to : null; };
+// held once for the whole process: the pages and the routes are two bundles, each with its own copy of this file (REQ-074)
+const held = globalThis as { [k: symbol]: { index: PlaceIndex; twice: Map<string, string> } | undefined };
+const KEY = Symbol.for('boook.places');
+export const sameTown = (slug: string): string | null => { const all = placeIndex(), to = held[KEY]!.twice.get(slug); return to && all.bySlug.has(to) ? to : null; };
 const OSM = 9_000_000_000;
 /** The credit line a page owes for the place data it shows. */
 export const creditFor = (p: Place): string => (p.geonameId >= OSM ? 'Place data: OpenStreetMap contributors (ODbL).' : 'Place data: GeoNames (CC BY 4.0).');
 
 export function placeIndex(): PlaceIndex {
-  if (cache) return cache;
+  if (held[KEY]) return held[KEY].index;
+  /** a town the source lists twice: the smaller entry and the one that stands for both */
+  const twice = new Map<string, string>();
   const set = loadWorldPlaces(dir());
   // REQ-028 (owner Dec 6: "there's no point in having more than 1 billion pages per business", then "do it strategically"): Canada, its
   // provinces, every city we serve (the GTA) and the largest Canadian cities by population, 2,600 places in all (owner Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"). 1.43M pages a place = 3.7B (Ajar stays above Boook).
@@ -92,7 +94,8 @@ export function placeIndex(): PlaceIndex {
     const big = by(Math.max(p.population ?? 0, 5000)); p.near = (big && km(p, big) <= 80 ? big : by(0))?.name;
     if (p.near) said.add(p.near);
   }
-  return (cache = index);
+  held[KEY] = { index, twice };
+  return index;
 }
 export const placeBySlug = (s: string): Place | null => placeIndex().bySlug.get(s) ?? null;
 /** The place an address of the grid is about: the last two parts of "/boats/pontoon/in/canada-ontario-barrie". */
