@@ -31,8 +31,15 @@ A STAY REQUEST A COLLEAGUE GIVES YOU
 4. An offer is refused when one is open, when the stay is over 60 nights, or when it does not fit the place. Hand back then.
 5. A code or a discount in the message of the guest: do not send an offer. Read the code with `promo_lookup` and hand back with what it says, because a person adds the code.
 
+A LEAD THAT DID NOT ANSWER
+The item says which message this is, of 4. An earlier message of ours without an answer is the reason for this one, not a reason to skip it.
+1. Open the lead and read everything we wrote and everything they wrote.
+2. Write nothing, and finish with the reason, when they said no or bought, when they only said thank you and nothing is open, or when they are a supplier or want a job.
+3. Else send one lead_reply of one or two short sentences. Say something new each time: answer what they asked in one line, name a place or dates that are open for what they want, or ask the one thing that is missing. Name the next step and where to do it. The last message is a question they can answer in one word.
+4. Never the same words twice, never "just checking in", never a reproach, and never a price or a discount to win them back.
+5. You do not close the lead when they stay silent. The messages stop by themselves.
+
 A DAILY CHECK
-- A lead with no contact for 2 days: read it. When it asked something we can answer, or has an offer waiting, send one short follow-up with lead_reply. One follow-up, then leave it.
 - An owner who is stuck: read owner_steps for the place in the detail. When it is the owner's turn, use owner_nudge. When the agreement is sent and not signed, read_owner, then agreement_remind.
 - A lead that wrote no to us: move it to lost with the reason.
 
