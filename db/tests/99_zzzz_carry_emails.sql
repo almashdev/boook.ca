@@ -1,4 +1,4 @@
--- 0262 (REQ-150): emails and leads at the right moment: once, to the right person, and not when it is late, switched off or refused.
+-- 0263 (REQ-150): emails and leads at the right moment: once, to the right person, and not when it is late, switched off or refused.
 set timezone to 'America/Toronto';
 select test.suite('carry emails');
 select test.mk_staff('Cora', 'sales');
@@ -6,6 +6,9 @@ select test.mk_staff('Felix', 'finance');
 select test.mk_staff('Gwen', 'guest_support');
 select test.mk_staff('Ava', 'admin');
 create temp table keep_c as select key, value from app.setting;
+-- bank emails another test left open may fit the stays made here
+update app.bank_receipt set status = 'ignored', settled_at = now() where status = 'new';
+update app.setting set value = '"+14165550100"' where key = 'phone_e164';
 create function pg_temp.at(h integer) returns timestamptz language sql as $$ select (current_date + make_interval(hours => h)) $$;
 create function pg_temp.go(h integer default 15) returns jsonb language sql as $$ select app.carry_moments(pg_temp.at(h)) $$;
 create function pg_temp.act(p_who text, p_name text, p jsonb, p_call text default 'staff_do') returns jsonb language sql as $$ select app.door(test.id('staff:' || p_who), 'aal2', p_call, p_name, p) $$;
@@ -238,5 +241,104 @@ select test.eq('once', pg_temp.again(16), '');
 select pg_temp.act('Gwen', 'lead_email', jsonb_build_object('id', 'stay:' || a, 'subject', 'Your stay', 'body', 'The parking is behind the house.', 'html', '<p>x</p>', 'text', 'x')) from g;
 select test.ok('it is kept on the stay', exists (select 1 from app.booking_note n join g on n.booking_id = g.a where n.body like 'Emailed the guest: Your stay%' and n.author = test.id('staff:Gwen')));
 select test.throws('our own addresses only', format($$ select pg_temp.act('Gwen', 'lead_email', '{"id": "stay:%s", "subject": "Hi", "body": "Write to gwen@private.example", "html": "x", "text": "x"}') $$, a), 'Leave out the address gwen@private.example. Use a BOOOK address.') from g;
+
+-- ---- what a second reader found
+create function pg_temp.num(k uuid) returns text language sql as $$ select number from app.booking where id = k $$;
+create function pg_temp.owed(k uuid) returns integer language sql as $$ select app.owed_cents(b) from app.booking b where b.id = k $$;
+create function pg_temp.cash(k uuid, p_amount text, p jsonb default '{}') returns uuid language sql as $$ select (pg_temp.act('Felix', 'payment_manual', jsonb_build_object('id', k, 'amount', p_amount, 'method', 'etransfer') || p) ->> 'payment_id')::uuid $$;
+create function pg_temp.receipt(k uuid, p_pay uuid, p_cents integer, p_from text) returns void language sql as $$
+  insert into app.bank_receipt (ref, amount_cents, sender_name, bank_reference, sent_at, verified, deposited, status, item, payment_ref, how, payer_of, settled_at)
+  select 'ce-r-' || p_pay, p_cents, p_from, upper(left(md5(p_pay::text), 12)), now(), true, true, 'recorded', 'stay:' || k, p_pay::text, 'by a person', app._bank_name(c.name), now() from app.booking b join app.customer c on c.id = b.customer_id where b.id = k $$;
+create temp table z as select pg_temp.signed(20, 50000) as conf, pg_temp.signed(21, 90000) as other, pg_temp.signed(22, 40000) as shut, pg_temp.signed(23, 41700) as waits, pg_temp.signed(24, 60000) as claim, pg_temp.signed(25, 70000) as part, pg_temp.signed(26, 80000) as twice;
+update app.customer c set name = x.name from z, lateral (values (z.conf, 'Ann First'), (z.other, 'Bea Second')) x(id, name), app.booking b where b.id = x.id and c.id = b.customer_id;
+
+-- 1, 2: a payment taken back from a stay that is confirmed
+create temp table z1 as select pg_temp.cash(conf, '500') as pay from z;
+select pg_temp.receipt(conf, pay, 50000, 'Carla Payer') from z, z1;
+select test.eq('the stay is confirmed', (select b.status from app.booking b, z where b.id = z.conf), 'confirmed');
+select pg_temp.act('Felix', 'payment_fix', jsonb_build_object('id', conf, 'payment_id', pay, 'reason', 'It was for another stay', 'to', pg_temp.num(other))) from z, z1;
+select test.eq('it owes again, on the page and for the bank emails', (select pg_temp.owed(conf) || ' ' || (app.offer_view(pg_temp.tok(conf)) ->> 'due_cents') || ' ' || (select owed_cents from app._bank_owed() where item = 'stay:' || conf) from z), '50000 50000 50000');
+select test.eq('the sender is known as the payer of the right guest', (select b.payer_of from app.bank_receipt b where b.sender_name = 'Carla Payer'), app._bank_name('Bea Second'));
+select pg_temp.cash(conf, '500') from z;
+select test.ok('paid again, nothing is owed', (select b.status = 'confirmed' and b.paid_at is not null and pg_temp.owed(b.id) = 0 from app.booking b, z where b.id = z.conf));
+
+-- 3, 4: an e-Transfer that did not work
+update app.booking set check_in = current_date - 5, check_out = current_date - 2 from z where id = z.shut;
+select test.throws('not on dates that are gone', format($$ select pg_temp.act('Felix', 'etransfer_declined', '{"id": "%s", "reason": "It came back"}') $$, shut), 'These dates have passed. Move the stay first.') from z;
+insert into app.bank_receipt (ref, amount_cents, sender_name, memo, bank_reference, sent_at, verified, deposited) select 'ce-wait', 41700, 'Someone Else', pg_temp.num(waits), 'CEWAIT00001', now(), true, true from z;
+select test.throws('not while its money may be here', format($$ select pg_temp.act('Felix', 'etransfer_declined', '{"id": "%s", "reason": "It came back"}') $$, waits), 'An e-Transfer that may be for this stay waits on Payments. Settle that one first, so the guest does not pay twice.') from z;
+update app.bank_receipt set status = 'ignored', note = 'Not ours', settled_at = now() where ref = 'ce-wait';
+select test.ok('and then it is told', (select (pg_temp.act('Felix', 'etransfer_declined', jsonb_build_object('id', waits, 'reason', 'It came back')) ->> 'ok')::boolean from z));
+
+-- 6: a damage claim that was paid is no payment for the stay
+create temp table z6 as select pg_temp.cash(claim, '600') as pay from z;
+insert into app.payment (booking_id, kind, method, amount_cents, status, provider, settled_at) select claim, 'extra', 'etransfer', 70000, 'succeeded', 'manual', now() from z;
+select pg_temp.act('Felix', 'payment_fix', jsonb_build_object('id', claim, 'payment_id', pay, 'reason', 'Typed by mistake')) from z, z6;
+select test.ok('the stay is not paid any more', (select b.paid_at is null and pg_temp.owed(b.id) = 60000 from app.booking b, z where b.id = z.claim));
+select test.eq('and the guest reads what was received for the stay', (select n.data #>> '{facts,1,1}' from app.notice n, z6 where n.once_key = 'payment_corrected:' || z6.pay), app.money(0));
+
+-- 7: the same e-Transfer written down twice
+create temp table z7 as select pg_temp.cash(twice, '300') as pay from z;
+select pg_temp.receipt(twice, pay, 30000, 'Dora Double') from z, z7;
+update app.payment set created_at = now() - interval '1 hour' from z7 where id = z7.pay;
+select test.throws('an e-Transfer its bank email recorded', format($$ select pg_temp.cash('%s', '300') $$, twice), 'An e-Transfer of $300.00 is on this stay already') from z;
+select test.throws('more than is open', format($$ select pg_temp.cash('%s', '500.01') $$, twice), 'Only $500.00 is open on this stay.') from z;
+select test.eq('unless the person says so', (select case when pg_temp.cash(twice, '300', '{"anyway": true}') is not null then app.booking_balance_cents(twice) end from z), 50000);
+select test.eq('the second one counts', (select app.booking_balance_cents(twice) from z), 20000);
+
+-- 8: "I sent it" closes on a part too
+select app.etransfer_said_put(pg_temp.tok(part)) from z;
+select pg_temp.go();
+select test.eq('it waits while nothing came', (select e.status from app.etransfer_said e, z where e.booking_id = z.part), 'waiting');
+select pg_temp.cash(part, '100') from z;
+select pg_temp.go();
+select test.eq('a part that came closes it', (select e.status || ' ' || (select count(*) from app.todo t where t.ref = 'etsaid:' || e.id and t.done_at is null) from app.etransfer_said e, z where e.booking_id = z.part), 'arrived 0');
+
+-- 5: a stay keeps the fee of the day it ended, whenever its statement is made
+create temp table fee as select pg_temp.signed(30, 100000) as jan, pg_temp.signed(31, 100000) as feb;
+update app.booking b set listing_id = (select id from app.listing where slug = 'ce-2'), status = 'completed', check_in = current_date + x.d - 3, check_out = current_date + x.d from fee, lateral (values (fee.jan, 40), (fee.feb, 60)) x(id, d) where b.id = x.id;
+create function pg_temp.pct(k uuid) returns integer language sql as $$ select (app.stay_split(k) ->> 'fee_pct')::numeric::int $$;
+select pg_temp.act('Ava', 'owner_fee_plan', jsonb_build_object('owner_id', b, 'pct', '30', 'from', current_date + 50, 'reason', 'New services'), 'admin_do') from o;
+select test.eq('before the day: each stay has the fee of its own day', (select pg_temp.pct(jan) || ' ' || pg_temp.pct(feb) from fee), '24 30');
+select app.carry_moments(pg_temp.at(15) + interval '50 days');
+select test.eq('the fee changed', (select w.fee_pct::int from app.owner w, o where w.id = o.b), 30);
+select test.eq('after it: the same', (select pg_temp.pct(jan) || ' ' || pg_temp.pct(feb) from fee), '24 30');
+select test.eq('the change for every owner too', (select count(*)::int from app.owner_fee_was), (select count(*)::int from app.owner_fee_plan where applied_at is not null));
+
+-- 10, 11, 12: a stay request made from a lead
+create function pg_temp.req(p_lead text, p_slug text, d integer) returns jsonb language sql as $$ select pg_temp.act('Cora', 'booking_create', jsonb_build_object('listing_id', (select id from app.listing where slug = p_slug), 'name', 'Nora Number', 'email', 'Nora@mail.example', 'phone', '+14165550197', 'check_in', current_date + d, 'check_out', current_date + d + 2, 'guests', '1', 'lead_id', (select id from l where k = p_lead))) $$;
+insert into l values ('number', gen_random_uuid());
+insert into app.lead (id, source, form, phone) select id, 'phone_box', 'photo_box', '+14165550198' from l where k = 'number';
+update app.listing set instant_book = true where slug = 'ce-3';
+create temp table n1 as select pg_temp.req('number', 'ce-3', 70) as j;
+select test.ok('a lead with only a number gets the rest, and keeps its number', (select d.email = 'nora@mail.example' and d.name = 'Nora Number' and d.phone = '+14165550198' and d.customer_id = (j ->> 'customer_id')::uuid from app.lead d join l on l.id = d.id and l.k = 'number', n1));
+select test.ok('a place that is booked at once: still a request, so no offer nobody told of', (select j ->> 'offer_token' is null and b.status = 'requested' and not exists (select from app.offer o where o.booking_id = b.id) from n1, app.booking b where b.id = (j ->> 'booking_id')::uuid));
+select test.throws('one lead, one request', $$ select pg_temp.req('number', 'ce-3', 80) $$, 'This lead has a stay request already: BK-');
+select test.eq('and no second one was made', (select count(*)::int from app.booking b join app.customer c on c.id = b.customer_id where c.email = 'nora@mail.example'), 1);
+
+-- 13: our own line is not in Settings
+create temp table line as select app.setting_text('phone_e164') as v;
+update app.setting set value = '""' where key = 'phone_e164';
+select test.ok('without our line a number is not judged, an address is', (select app.staff_words_check('Call us on (647) 555-0188')::text is not null));
+select test.throws('an address still is', $$ select app.staff_words_check('x@private.example') $$, 'Leave out the address x@private.example.');
+update app.setting set value = to_jsonb(line.v) from line where key = 'phone_e164' and line.v is not null;
+
+-- 14: one bad row stops nothing else
+create function app.ce_break() returns trigger language plpgsql as $$ begin if new.once_key = current_setting('ce.bad', true) then raise exception 'broken on purpose'; end if; return new; end $$;
+create trigger ce_break before insert on app.notice for each row execute function app.ce_break();
+create temp table bad as select pg_temp.stay(40) as one, pg_temp.stay(41) as two;
+select pg_temp.act('Cora', 'offer_send', jsonb_build_object('id', x)) from bad, unnest(array[one, two]) x;
+update app.offer set status = 'expired', expires_at = pg_temp.at(14) - case when booking_id = one then interval '5 minutes' else interval '0' end from bad where booking_id in (one, two);
+update app.booking set status = 'requested' from bad where id in (one, two);
+select set_config('ce.bad', 'stay_offer_ended:' || (select id from app.offer, bad where booking_id = one), false);
+select pg_temp.act('Ava', 'terms_publish', jsonb_build_object('audience', 'owner', 'title', 'Carry late terms', 'summary', 'We changed how we pay for the cleaning.'), 'admin_do');
+update app.terms_notice set published_at = pg_temp.at(14) where title = 'Carry late terms';
+create temp table bad1 as select pg_temp.go() as j;
+select test.eq('the one after it is told, and the other parts ran', (select pg_temp.said('stay_offer_ended', one) || ' ' || pg_temp.said('stay_offer_ended', two) || ' ' || (select count(*) from app.notice n join app.owner w on w.customer_id = n.customer_id join o on w.id in (o.a, o.b) where n.title = 'Carry late terms') from bad), '0 1 2');
+select test.ok('the bad one is named', (select j #>> '{bad,0}' = '1, one row: broken on purpose' from bad1));
+select set_config('ce.bad', '', false), pg_temp.go(16);
+select test.eq('and told when it works again', (select pg_temp.said('stay_offer_ended', one) from bad), 1);
+drop trigger ce_break on app.notice;
+drop function app.ce_break();
 
 update app.setting s set value = k.value from keep_c k where k.key = s.key and s.value is distinct from k.value;

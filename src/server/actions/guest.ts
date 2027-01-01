@@ -45,7 +45,7 @@ export async function payAgain(f: FormData) {
   try { url = (await startPayment(t)).url; } catch (e) { if (e instanceof Error && (e.message === 'not-open' || e.message === 'provider')) redirect(`/offer/${t}?error=${encodeURIComponent('The payment page could not open. Please try again in a moment.')}`); fail(`/offer/${t}`, e); }
   redirect(url);
 }
-/** "I sent the e-Transfer": Finance looks for it. It records no payment (0262). */
+/** "I sent the e-Transfer": Finance looks for it. It records no payment (0263). */
 export async function etransferSaid(f: FormData) {
   const t = token(s(f, 'token'));
   if (!t) redirect('/book');

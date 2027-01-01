@@ -178,11 +178,11 @@ A list with 8 rows or more has tools above it.
 > blurb: Payments, refunds and deposit holds.
 
 1. **Payments**, in the **Money** group, lists payments, refunds and deposit holds, newest first. A hold is not money received.
-2. On a stay, **Record payment** records money received another way (e-transfer, cash, card terminal).
+2. On a stay, **Record payment** records money received another way (e-transfer, cash, card terminal). It stops when the bank email already recorded that e-Transfer, or when it is more than is open. Is it right? Tick **Record it anyway**.
 3. An e-Transfer that waits for you is under **e-Transfers** on **Payments**, with the stay it is most likely for. Look at the bank account when it says that it is not proven. Choose what it pays and press **Record**, or open **Close it without recording** and write why. The guest gets the receipt by email.
 4. When an owner has switched it on, an e-Transfer with the stay's number or the guest's full name and the right amount is recorded by itself. You get a To do only for one that the site cannot place. Up to $1 too much counts as the right amount.
 5. The guest can press **I sent the e-Transfer** on their payment page. You get a To do to look for it, and the guest gets no reminder to pay for three days. It records no payment.
-6. Did the e-Transfer not work? Open the stay, open **The e-Transfer did not work**, write why and press **Tell the guest**. They read the reason and how to send it again.
+6. Did the e-Transfer not work? Open the stay, open **The e-Transfer did not work**, write why and press **Tell the guest**. They read the reason and how to send it again. Settle an e-Transfer that waits on **Payments** for this stay first.
 7. **Email the link to pay** on a stay sends the guest the page that shows what is open (Finance, Sales and Guest support).
 8. Did you record a payment on the wrong stay, or with a wrong amount? Open **Put it right** under that payment. Write the number of the right stay to move it, or leave it empty and record it again after. The guest hears that we put it right. No money moves. A card payment is refunded instead.
 9. An email that does not arrive becomes a To do: call the person and ask for the right address.

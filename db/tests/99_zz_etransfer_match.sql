@@ -1,4 +1,4 @@
--- 0261 (REQ-136): e-Transfers on this site's own tables. The matching rules themselves are tested in the kit (sql/tests/54_bank_receipts.sql).
+-- 0262 (REQ-136): e-Transfers on this site's own tables. The matching rules themselves are tested in the kit (sql/tests/54_bank_receipts.sql).
 set timezone to 'America/Toronto';
 select test.suite('e-transfer match');
 create temp table keep_et as select key, value from app.setting;

@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { ASK_PERSON, QUICK } from './chat-answers';
 import { useSite } from './SiteContext';
+import { ChatNudge } from '@almash/kit/chat/nudge';
+import '@almash/kit/chat/chat.css';
+import { chatLines } from './chat-lines';
 import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 
 // The site chat. Common questions get a quick answer from the settings and the place on the page (chat-answers.ts); a
@@ -23,6 +26,7 @@ export function ChatBox() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);   // the line that the visitor answered
   const list = useRef<HTMLOListElement>(null);
   const read = useCallback(async () => {
     const r = await fetch('/api/chat', { cache: 'no-store' }).catch(() => null);
@@ -49,7 +53,10 @@ export function ChatBox() {
   }
   return (
     <div className="web-only">
-      {!open && <button ref={opener} type="button" onClick={() => { setOpen(true); void read(); }} data-ak-float="br" data-ak-slot="1" className="bg-[#0A0A0A] text-white px-4 min-h-11 text-sm font-semibold shadow-lg border-b-2 border-[#C9A84C]" aria-haspopup="dialog" aria-label="Questions? Chat with us"><span className="hidden sm:inline">Questions? Chat with us</span><span className="sm:hidden">Chat</span></button>}
+      <div data-ak-float="br" data-ak-slot="1" hidden={open}>
+      {/* the chat speaks first: it stands above its button */}
+      <ChatNudge name="BOOOK" path={path} lines={chatLines(path)} off={open || st.messages.length > 0} onChat={(line) => { setSaid(line); setOpen(true); void read(); }} />
+      <button ref={opener} type="button" onClick={() => { setOpen(true); void read(); }} className="bg-[#0A0A0A] text-white px-4 min-h-11 text-sm font-semibold shadow-lg border-b-2 border-[#C9A84C]" aria-haspopup="dialog" aria-label="Questions? Chat with us"><span className="hidden sm:inline">Questions? Chat with us</span><span className="sm:hidden">Chat</span></button></div>
       {open && (
         <section ref={box} role="dialog" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }} data-ak-panel="" aria-label="Chat with BOOOK" className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-[9999] bg-white border border-[#0A0A0A] shadow-2xl flex flex-col max-h-[80dvh]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <header className="flex items-center justify-between bg-[#0A0A0A] text-white px-4 py-3">
@@ -58,6 +65,7 @@ export function ChatBox() {
           </header>
           {!st.on ? <p className="p-4 text-sm">Chat is closed right now. Please use the <a href="/contact" className="underline">contact form</a> and we reply by email.</p> : (<>
             <ol ref={list} className="flex-1 overflow-y-auto p-4 space-y-3 text-sm" aria-live="polite">
+              {first && said && <li><span className="inline-block max-w-[85%] px-3 py-2 bg-[#0A0A0A] text-white">{said}</span></li>}
               {first && <li className="text-gray-700">Ask about a place, dates, prices or anything else. Common questions get an answer at once; a person on our team answers the rest here.</li>}
               {st.messages.map((m) => <li key={m.id} className={m.author === 'guest' ? 'text-right' : ''}>
                 <span className={`inline-block max-w-[85%] px-3 py-2 whitespace-pre-line text-left ${m.author === 'guest' ? 'bg-[#F5F3F0]' : 'bg-[#0A0A0A] text-white'}`}>{m.body}</span>

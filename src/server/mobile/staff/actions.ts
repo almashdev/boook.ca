@@ -48,7 +48,7 @@ export const ACTIONS: Record<string, Spec> = {
   price_tell: S('price_tell', 'id:s', { roles: SALES, after: 'price' }),
   offer_withdraw: S('offer_withdraw', 'id:s,note:s', { roles: SALES }),
   sign_paper: S('sign_paper', 'id:s,name:s', { roles: SUPPORT, after: 'sign_paper' }),
-  payment_manual: S('payment_manual', 'id:s,amount:s,method:s,note:s,kind:s', { roles: FIN, money: true, after: 'payment_manual' }),
+  payment_manual: S('payment_manual', 'id:s,amount:s,method:s,note:s,kind:s,anyway:b', { roles: FIN, money: true, after: 'payment_manual' }),
   payment_fix: S('payment_fix', 'id:s,payment_id:s,reason:s,to:s', { roles: FIN, money: true, after: 'payment_fix' }),
   etransfer_declined: S('etransfer_declined', 'id:s,reason:s', { roles: FIN }),
   pay_link: S('pay_link', 'id:s,note:s', { roles: ['admin', 'guest_support', 'sales', 'finance'] }),

@@ -1,4 +1,4 @@
--- 0262 Emails and leads at the right moment (REQ-150): an offer that ended or was taken back, an approved ID, an e-Transfer that did not
+-- 0263 Emails and leads at the right moment (REQ-150): an offer that ended or was taken back, an approved ID, an e-Transfer that did not
 -- arrive, a payment put right and a link to pay, notice to hosts of a fee or terms change, an alert that repeats while nobody took a request
 -- or a lead, a lead that is hot or came back, a To do for an email that did not arrive, a text to somebody who left only a number, a check-in
 -- with leads that went quiet, and "stay again" behind the switch of Greetings. Test: db/tests/99_zzzz_carry_emails.sql
@@ -93,6 +93,8 @@ begin
     raise exception 'Leave out the address %. Use a BOOOK address.', r.x using errcode = 'P0001';
   end loop;
   -- a number counts when it is written as a phone number; a serial, order or tracking number is not
+  -- while our own line is not in Settings nobody can tell which number is ours
+  if coalesce(btrim(app.setting_text('phone_e164')), '') = '' then return; end if;
   for r in select right(regexp_replace(m[1], '\D', '', 'g'), 10) as x, m[1] as said from regexp_matches(coalesce(p_words, ''), '(?:^|[^0-9A-Za-z-])((?:\+?1[ .-]?)?(?:\([2-9]\d{2}\) ?|[2-9]\d{2}[ .-])[2-9]\d{2}[ .-]\d{4})(?![0-9A-Za-z-])', 'g') m loop
     continue when r.x = right(regexp_replace(coalesce(app.setting_text('phone_e164'), ''), '\D', '', 'g'), 10) or r.x = any (select right(regexp_replace(o, '\D', '', 'g'), 10) from unnest(p_own) o);
     raise exception 'Leave out the phone number %. Guests and owners reach us on our own line.', btrim(r.said) using errcode = 'P0001';
@@ -145,9 +147,18 @@ select pg_temp.patch_fn('app.d_id_review(jsonb)'::regprocedure, $o$  perform app
   perform app.live_bump(array['requests']);$n$);
 
 -- ---- a stay request made from a lead
+select pg_temp.patch_fn('app.d_booking_create(jsonb)'::regprocedure, $o$  r := app.capture(jsonb_build_object('form', 'stay_request', $o$, $n$  if nullif(p ->> 'lead_id', '') is not null then
+    -- one lead, one request: who presses second waits here and is refused
+    perform 1 from app.lead where id = (p ->> 'lead_id')::uuid for update;
+    if exists (select from app.lead where id = (p ->> 'lead_id')::uuid and booking_id is not null) then
+      raise exception 'This lead has a stay request already: %.', (select k.number from app.lead d join app.booking k on k.id = d.booking_id where d.id = (p ->> 'lead_id')::uuid); end if;
+  end if;
+  -- a request, also for a place that is booked at once: staff send the offer on the next page
+  r := app.capture(jsonb_build_object('form', 'stay_request', 'how', 'request', $n$);
 select pg_temp.patch_fn('app.d_booking_create(jsonb)'::regprocedure, $o$  return r;$o$, $n$  if nullif(p ->> 'lead_id', '') is not null then
     -- the lead stays the one record: the request hangs on it, and the row the form made is joined to it
-    update app.lead set booking_id = (r ->> 'booking_id')::uuid, value_cents = nullif(r ->> 'estimate_cents', '')::integer, status = case when status in ('new', 'contacted', 'qualified') then 'quoted' else status end,
+    update app.lead set name = coalesce(name, nullif(btrim(p ->> 'name'), '')), email = coalesce(email, nullif(lower(btrim(p ->> 'email')), '')), phone = coalesce(phone, nullif(p ->> 'phone', '')), customer_id = coalesce(customer_id, (r ->> 'customer_id')::uuid),
+      booking_id = (r ->> 'booking_id')::uuid, value_cents = nullif(r ->> 'estimate_cents', '')::integer, status = case when status in ('new', 'contacted', 'qualified') then 'quoted' else status end,
       owner_id = coalesce(owner_id, app.me()), last_contact_at = now(), updated_at = now() where id = (p ->> 'lead_id')::uuid and app.lead_seen(owner_id) and status not in ('spam', 'merged');
     if found then
       update app.lead set booking_id = null, status = 'merged', merged_into = (p ->> 'lead_id')::uuid where id = (r ->> 'lead_id')::uuid;
@@ -194,6 +205,10 @@ begin
   perform app.staff_words_check(v_reason, app.stay_own(k.id));
   v_due := app.booking_balance_cents(k.id);
   if v_due <= 0 then raise exception 'Nothing is open on this stay, so there is no e-Transfer to send again.'; end if;
+  if app.stay_shut(k) is not null then raise exception '% Move the stay first.', app.stay_shut(k); end if;
+  -- the money may be here: a guest told to send it again would pay twice
+  if exists (select from app.bank_receipt b cross join lateral app._bank_candidates(b) c where b.status = 'new' and c.item = 'stay:' || k.id) then
+    raise exception 'An e-Transfer that may be for this stay waits on Payments. Settle that one first, so the guest does not pay twice.'; end if;
   select token into v_token from app.offer where booking_id = k.id and status = 'accepted' order by accepted_at desc nulls last limit 1;
   if v_token is null then raise exception 'This stay has no page to pay on. Write to the guest from this page.'; end if;
   if not app.rate_check('etno:' || k.id, 1, '10 minutes') then raise exception 'The guest was just told. Wait ten minutes before you tell them again.'; end if;
@@ -215,6 +230,10 @@ select pg_temp.patch_fn('app.s_stay(jsonb)'::regprocedure, $o$    'role', curren
     'role', current_setting('app.staff_role', true))$n$);
 
 -- ---- a link to pay what is open
+-- a confirmed stay whose payment was taken back (only d_payment_fix makes a hand-typed one 'failed') owes again: the page, the link and the
+-- bank emails all read this. One that staff confirmed with no payment at all still asks the guest for nothing
+select pg_temp.patch_fn('app.owed_cents(app.booking)'::regprocedure, $o$app.stay_shut(k) is not null or k.status <> 'accepted' and k.paid_at is null then$o$, $n$app.stay_shut(k) is not null or k.status <> 'accepted' and k.paid_at is null
+    and not exists (select from app.payment y where y.booking_id = k.id and y.provider = 'manual' and y.kind in ('stay', 'extra') and y.status = 'failed') then$n$);
 create function app.d_pay_link(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare k app.booking; v_due integer; v_token text; v_note text := left(nullif(btrim(p ->> 'note'), ''), 500);
 begin
@@ -237,6 +256,15 @@ end $$;
 -- the receipt says how the money came in
 select pg_temp.patch_fn('app.d_payment_manual(jsonb)'::regprocedure, $o$'amount', app.money(v_amount));$o$, $n$'amount', app.money(v_amount), 'method', y.method);$n$);
 
+-- the same money is not written down twice, and not more than is open, unless the person says so
+select pg_temp.patch_fn('app.d_payment_manual(jsonb)'::regprocedure, $o$  insert into app.payment (booking_id, kind, method, amount_cents, status, provider, note, created_by, settled_at)$o$, $n$  if coalesce(p ->> 'anyway', '') not in ('true', 'on') then
+    if p ->> 'method' = 'etransfer' and exists (select from app.bank_receipt b join app.payment z on z.id::text = b.payment_ref where b.status = 'recorded' and z.booking_id = k.id and z.status = 'succeeded' and v_amount in (b.amount_cents, z.amount_cents)) then
+      raise exception 'An e-Transfer of % is on this stay already, from its bank email. If this is another one, tick "Record it anyway".', app.money(v_amount); end if;
+    if k.signed_at is not null and k.source <> 'owner' and coalesce(p ->> 'kind', '') <> 'extra' and v_amount > app.booking_balance_cents(k.id) then
+      raise exception 'Only % is open on this stay. If the guest paid more, tick "Record it anyway".', app.money(app.booking_balance_cents(k.id)); end if;
+  end if;
+  insert into app.payment (booking_id, kind, method, amount_cents, status, provider, note, created_by, settled_at)$n$);
+
 -- ---- a payment typed on the wrong stay, or with a wrong amount
 /* Takes a hand-typed payment back, and puts it on another stay when one is named. No money moves: only what the books and the stays say */
 create function app.d_payment_fix(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
@@ -252,8 +280,9 @@ begin
   if y.provider <> 'manual' or y.kind not in ('stay', 'extra') or y.status <> 'succeeded' or y.claim_id is not null then raise exception 'Only a payment that a person recorded on the stay is put right here. A card payment is refunded.'; end if;
   if k.status not in ('accepted', 'confirmed', 'checked_in', 'checked_out') then raise exception 'This stay is closed. Ask an Admin to put it right in Accounting.'; end if;
   if exists (select from app.payment where booking_id = k.id and kind = 'refund' and status = 'pending') or exists (select from app.refund_ask where booking_id = k.id and status = 'waiting') then raise exception 'A refund on this stay is still open. Finish that first.'; end if;
-  v_left := app.booking_paid_cents(k.id) - y.amount_cents;
-  if v_left < 0 then raise exception 'Part of this money was refunded, so it cannot be taken back.'; end if;
+  -- what is paid for the stay itself: a damage claim or an extra that was paid does not count for it
+  v_left := app.stay_paid_cents(k.id) - case y.kind when 'stay' then y.amount_cents else 0 end;
+  if v_left < 0 or app.booking_paid_cents(k.id) < y.amount_cents then raise exception 'Part of this money was refunded, so it cannot be taken back.'; end if;
   if v_other is not null then
     if v_other = k.id then raise exception 'That is the same stay.'; end if;
     select * into t from app.booking where id = v_other;
@@ -271,7 +300,7 @@ begin
   end if;
   if t.id is not null then
     insert into app.payment (booking_id, kind, method, amount_cents, status, provider, provider_ref, note, created_by, settled_at) values (t.id, 'stay', y.method, y.amount_cents, 'succeeded', 'manual', v_ref, left('Moved from ' || k.number || ': ' || v_reason, 500), app.me(), coalesce(y.settled_at, now())) returning * into n;
-    update app.bank_receipt set payment_ref = n.id::text, item = 'stay:' || t.id where payment_ref = y.id::text;
+    update app.bank_receipt set payment_ref = n.id::text, item = 'stay:' || t.id, payer_of = app._bank_name((select c.name from app.customer c where c.id = t.customer_id)) where payment_ref = y.id::text;
     r := app.booking_settle(t.id) || jsonb_build_object('payment_id', n.id, 'amount', app.money(n.amount_cents), 'method', n.method, 'moved', true);
   else
     -- the e-Transfer behind it stays closed: a person records it where it belongs
@@ -317,6 +346,29 @@ create function app.owner_fee_open(p_owner uuid) returns numeric language sql st
   select app.owner_fee_pct(p_owner, l.id) from app.listing l where l.owner_id = p_owner and l.status = 'live'
      and not exists (select from app.party_agreement a where a.owner_id = p_owner and a.status = 'signed' and (a.listing_id = l.id or a.listing_id is null)) order by l.created_at, l.id limit 1 $$;
 insert into app.owner_fee_known (owner_id, pct) select id, app.owner_fee_open(id) from app.owner;
+/* the fee before a planned change, for each owner it changed: a stay that ended before that day keeps it, whenever its statement is made */
+create table app.owner_fee_was (
+  plan_id  uuid not null references app.owner_fee_plan (id) on delete cascade,
+  owner_id uuid not null references app.owner (id) on delete cascade,
+  until    date not null,
+  pct      numeric not null,
+  primary key (plan_id, owner_id)
+);
+create index owner_fee_was_owner on app.owner_fee_was (owner_id, until);
+alter table app.owner_fee_was enable row level security;
+revoke all on app.owner_fee_was from public, anon, authenticated;
+grant select on app.owner_fee_was to service_role;
+/* the fee for a stay that ends on this day. A signed agreement comes first, then the plan that starts by then, then what it was */
+create function app.owner_fee_at(p_owner uuid, p_listing uuid, p_day date) returns numeric language sql stable security definer set search_path = app, pg_temp as $$
+  select case when exists (select from app.party_agreement a where a.owner_id = p_owner and a.status = 'signed' and a.fee_pct is not null and (a.listing_id = p_listing or a.listing_id is null)) then app.owner_fee_pct(p_owner, p_listing) else coalesce(
+    (select w.pct from app.owner_fee_was w where w.owner_id = p_owner and w.until > p_day order by w.until limit 1),
+    (select f.pct from app.owner_fee_plan f where f.applied_at is null and f.cancelled_at is null and f.starts_on <= p_day and (f.owner_id = p_owner or f.owner_id is null and (select o.fee_pct is null from app.owner o where o.id = p_owner)) order by f.owner_id nulls last limit 1),
+    app.owner_fee_pct(p_owner, p_listing)) end $$;
+/* the day that counts: check-out, or the day it was cancelled, as on the statement */
+create function app.stay_fee_day(k app.booking) returns date language sql stable security definer set search_path = app, pg_temp as $$
+  select case when k.status = 'cancelled' and k.cancelled_at is not null then (k.cancelled_at at time zone 'America/Toronto')::date else k.check_out end $$;
+select pg_temp.patch_fn('app.stay_split(uuid)'::regprocedure, 'app.owner_fee_pct(l.owner_id, l.id)', 'app.owner_fee_at(l.owner_id, l.id, app.stay_fee_day(k))');
+select pg_temp.patch_fn('app.ledger_charge_parts(uuid)'::regprocedure, 'app.owner_fee_pct(l.owner_id, l.id)', 'app.owner_fee_at(l.owner_id, l.id, app.stay_fee_day(k))');
 create function app.owner_fee_say(p_owner uuid, p_pct numeric, p_was numeric, p_from date, p_stays boolean, p_once text) returns void language plpgsql security definer set search_path = app, pg_temp as $$
 declare o app.owner; v_day text := to_char(p_from, 'FMMonth FMDD, YYYY'); v_new text := trim_scale(p_pct) || '%'; v_was text := trim_scale(p_was) || '%';
 begin
@@ -408,59 +460,83 @@ begin
 end $$;
 
 -- ---- every minute: what is about now
+-- one row that fails is written down and stops nothing else: each section, and each row in it, stands by itself
 create function app.carry_moments(p_now timestamptz default now()) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare r record; d app.lead; v_hour integer := extract(hour from p_now at time zone 'America/Toronto'); v_day date := (p_now at time zone 'America/Toronto')::date; v_awake boolean; v_n integer; v_wait integer; v_once text; v_offers integer := 0; v_alerts integer := 0; v_texts integer := 0; v_hosts integer := 0;
+declare r record; d app.lead; v_hour integer := extract(hour from p_now at time zone 'America/Toronto'); v_day date := (p_now at time zone 'America/Toronto')::date; v_awake boolean; v_n integer; v_wait integer; v_once text; v_offers integer := 0; v_alerts integer := 0; v_texts integer := 0; v_hosts integer := 0; v_bad jsonb := '[]';
   v_cfg jsonb := coalesce(app.setting('notice_texts'), '{}'::jsonb); v_cap integer := coalesce(app.setting_int('lead_text_daily'), 0); v_hot integer := coalesce(app.setting_int('hot_lead_score'), 0);
 begin
   perform pg_advisory_xact_lock(hashtextextended('app.carry_moments', 0));
   v_awake := v_hour between 8 and 20;
   -- 1. an offer ended with no answer: what to do now. Not when a newer offer is open or the guest asked again already
+  begin
   if v_awake then
     for r in select o.id, o.token, k.id as booking, k.number, k.customer_id, l.title, l.slug, (app.offer_view(o.token) ->> 'can_ask_again')::boolean as again from app.offer o join app.booking k on k.id = o.booking_id join app.listing l on l.id = k.listing_id
                where o.status = 'expired' and o.expires_at between p_now - interval '1 day' and p_now and k.signed_at is null and k.status in ('requested', 'needs_info')
                  and not exists (select from app.offer n where n.booking_id = k.id and (n.status in ('sent', 'accepted') or n.status = 'expired' and n.expires_at > o.expires_at)) and not exists (select from app.todo t where t.ref = 'offeragain:' || o.id)
                  and not exists (select from app.notice n where n.once_key = 'stay_offer_ended:' || o.id) order by o.expires_at limit 50 loop
+    begin
       perform app.notice_add(r.customer_id, null, 'stay_offer_ended', 'Your offer for ' || r.title || ' has ended', 'Nothing was charged. ' || case when r.again then 'Do you still want these dates? Open the offer and ask for a new one. It takes one press.' else 'These dates are not open any more. Pick other dates for the same place.' end,
         case when r.again then '/offer/' || r.token else '/book/' || r.slug end, false, jsonb_build_object('facts', jsonb_build_array(jsonb_build_array('Stay', r.number))), 'stay_offer_ended:' || r.id);
       v_offers := v_offers + 1;
+      exception when others then v_bad := v_bad || to_jsonb('1, one row: ' || sqlerrm); end;
     end loop;
   end if;
-  -- 2. an e-Transfer the guest told us about is in: the stay has nothing open
-  for r in update app.etransfer_said e set status = 'arrived', decided_at = p_now where e.status = 'waiting' and app.booking_balance_cents(e.booking_id) <= 0 returning e.id loop
-    update app.todo set done_at = p_now, closed_note = 'The stay is paid' where ref = 'etsaid:' || r.id and done_at is null;
+  exception when others then v_bad := v_bad || to_jsonb('1: ' || sqlerrm);
+  end;
+  -- 2. an e-Transfer the guest told us about is in: one was recorded after it, also for a part, or the stay has nothing open
+  begin
+  for r in update app.etransfer_said e set status = 'arrived', decided_at = p_now where e.status = 'waiting' and (app.booking_balance_cents(e.booking_id) <= 0
+             or exists (select from app.payment y where y.booking_id = e.booking_id and y.kind = 'stay' and y.method = 'etransfer' and y.status = 'succeeded' and y.created_at >= e.at)) returning e.id loop
+    begin
+    update app.todo set done_at = p_now, closed_note = 'The e-Transfer is recorded' where ref = 'etsaid:' || r.id and done_at is null;
+    exception when others then v_bad := v_bad || to_jsonb('2, one row: ' || sqlerrm); end;
   end loop;
+  exception when others then v_bad := v_bad || to_jsonb('2: ' || sqlerrm);
+  end;
   -- 3. a person who left only a phone number hears that we have it: one text a day for a number, no name and none of their words.
   --    Only while texts are on, the STOP list is known and the number is not on it
+  begin
   if v_hour between 9 and 20 and v_cap > 0 and coalesce((v_cfg ->> 'enabled')::boolean, true) and coalesce((v_cfg ->> 'per_day')::integer, 3) > 0 and app.text_stops_known() then
     for r in select l.id, l.phone from app.lead l where l.email is null and l.phone ~ '^\+[0-9]{8,15}$' and l.source = 'phone_box' and l.status = 'new' and l.last_contact_at is null and l.created_at between p_now - interval '30 minutes' and p_now
                and not exists (select from app.text_stop s where s.phone_key = app.text_stop_key(l.phone)) and not app.only_person_writes(null, l.phone)
                and not exists (select from app.notice_once z where z.code = 'lead_text' and z.key = l.phone || ':' || v_day) order by l.created_at limit 20 loop
+    begin
       exit when (select count(*) from app.notice_once z where z.code = 'lead_text' and z.key like '%:' || v_day) >= v_cap;
       continue when not app.notice_first('lead_text', r.phone || ':' || v_day, null, p_now);
       insert into app.text_outbox (to_e164, body) values (r.phone, 'We have your number, thank you. A person on our team calls or texts you back. See every place here: ' || app.site_origin() || '/book');
       perform app.lead_say(r.id, null, 'They got a text that we have their number.');
       v_texts := v_texts + 1;
+      exception when others then v_bad := v_bad || to_jsonb('3, one row: ' || sqlerrm); end;
     end loop;
   end if;
+  exception when others then v_bad := v_bad || to_jsonb('3: ' || sqlerrm);
+  end;
   -- 4. nobody took it: the alert comes again after 30 minutes, then after twice as long each time, four times at most, in the daytime. The one before is read, so each person sees one line
+  begin
   v_wait := coalesce(app.setting_int('untaken_alert_minutes'), 0);
   if v_wait > 0 and v_awake then
     for r in select 'request_waiting' as rule, 'waiting:' || k.id as ref, k.placed_at + make_interval(hours => app.setting_int('request_waiting_hours')) as since, 'Nobody took stay request ' || k.number as title, 'The guest still waits. Take it and answer.' as body, '/staff/requests/' || k.id as url
                  from app.booking k where k.status = 'requested' and k.assignee_staff_id is null and k.answered_at is null and k.source <> 'owner' and k.placed_at > p_now - interval '3 days' and not exists (select from app.offer o where o.booking_id = k.id)
              union all select 'lead_unassigned', 'lead:' || l.id, l.unassigned_alerted_at, 'Nobody took a new lead', 'A person waits for an answer. Open it and take it.', '/staff/leads/' || l.id
                  from app.lead l where l.status = 'new' and l.owner_id is null and l.last_contact_at is null and l.booking_id is null and l.source <> 'unfinished_form' and l.unassigned_alerted_at > p_now - interval '3 days' loop
+    begin
       v_n := least(floor(log(2, greatest(extract(epoch from p_now - r.since) / 60 / v_wait + 1, 1)::numeric))::integer, 4);
       continue when v_n < 1 or not app.notice_first('untaken_' || r.rule, r.ref || ':' || v_n, null, p_now);
       update app.alert set read_at = p_now where code = r.rule and ref like r.ref || '%' and read_at is null;
       v_alerts := v_alerts + app.alert_raise(r.rule, r.title, r.body, r.url, r.ref || ':again' || v_n);
+      exception when others then v_bad := v_bad || to_jsonb('4, one row: ' || sqlerrm); end;
     end loop;
   end if;
+  exception when others then v_bad := v_bad || to_jsonb('4: ' || sqlerrm);
+  end;
   -- 5. a lead that is hot and nobody answered, once; and one that is on the site again a day or more later, at most three times. One somebody holds tells that person
+  begin
   if v_hot > 0 then
     for r in select l.id, l.owner_id, 'hot' as what from app.lead l where l.status = 'new' and l.last_contact_at is null and l.booking_id is null and l.created_at between p_now - interval '2 days' and p_now - interval '1 minute' and not exists (select from app.notice_once z where z.code = 'lead_hot' and z.key = l.id::text)
              union all select l.id, l.owner_id, 'back' from app.lead l where l.status in ('new', 'contacted', 'qualified', 'quoted') and l.visitor is not null and l.created_at between p_now - interval '60 days' and p_now - interval '1 day'
                  and exists (select from app.visitor_signal v where v.visitor = l.visitor and v.at between p_now - interval '10 minutes' and p_now and v.kind in ('page_view', 'dates_picked', 'contact_click')) and not exists (select from app.notice_once z where z.code = 'lead_back' and z.key = l.id || ':' || v_day)
                  and (select count(*) from app.notice_once z where z.code = 'lead_back' and z.key like l.id || ':%') < 3 loop
+    begin
       select * into d from app.lead where id = r.id;
       continue when r.what = 'hot' and coalesce((app.lead_heat(d) ->> 'score')::integer, 0) < v_hot;
       v_once := case r.what when 'hot' then r.id::text else r.id || ':' || v_day end;
@@ -471,40 +547,61 @@ begin
         insert into app.alert (staff_id, code, tier, title, body, url, grp, ref) select s.id, a.rule, a.tier, case r.what when 'hot' then 'Your lead is hot' else 'Your lead is back on the site' end, 'A good moment to call.', '/staff/leads/' || r.id, a.grp, 'hot:' || v_once
           from app.staff s, app.alert_rule a where s.id = r.owner_id and s.active and not app.is_agent(s.id) and a.rule = 'lead_hot' and a.enabled on conflict do nothing;
       end if;
+      exception when others then v_bad := v_bad || to_jsonb('5, one row: ' || sqlerrm); end;
     end loop;
   end if;
+  exception when others then v_bad := v_bad || to_jsonb('5: ' || sqlerrm);
+  end;
   -- 6. a planned fee starts on its day. Who read about it knows
-  for r in select * from app.owner_fee_plan where applied_at is null and cancelled_at is null and starts_on <= v_day for update loop
+  begin
+  for r in select * from app.owner_fee_plan where applied_at is null and cancelled_at is null and starts_on <= v_day order by starts_on, owner_id for update loop
+    begin
+    insert into app.owner_fee_was (plan_id, owner_id, until, pct) select r.id, o.id, r.starts_on, app.owner_fee_pct(o.id, null) from app.owner o where o.id = r.owner_id or r.owner_id is null and o.fee_pct is null;
     if r.owner_id is null then update app.setting set value = to_jsonb(r.pct), updated_at = p_now, updated_by = r.made_by where key = 'owner_fee_pct';
     else update app.owner set fee_pct = r.pct, fee_reason = r.reason where id = r.owner_id; end if;
     update app.owner_fee_plan set applied_at = p_now where id = r.id;
     update app.owner_fee_known o set pct = app.owner_fee_open(o.owner_id), next_pct = null, next_at = null where exists (select from app.notice_once z where z.code = 'owner_fee_plan' and z.key = r.id || ':' || o.owner_id);
+    exception when others then v_bad := v_bad || to_jsonb('6, one row: ' || sqlerrm); end;
   end loop;
+  exception when others then v_bad := v_bad || to_jsonb('6: ' || sqlerrm);
+  end;
   -- 7. the owners of a planned fee, ten minutes after it was saved so a slip can be taken back
+  begin
   for r in select f.id, f.pct, f.starts_on, o.id as owner_id, n.pct as was from app.owner_fee_plan f join app.owner o on o.status = 'active' and (f.owner_id = o.id or f.owner_id is null and o.fee_pct is null) join app.owner_fee_known n on n.owner_id = o.id
              where f.applied_at is null and f.cancelled_at is null and f.created_at <= p_now - interval '10 minutes' and n.pct is not null and n.pct <> f.pct and not exists (select from app.notice_once z where z.code = 'owner_fee_plan' and z.key = f.id || ':' || o.id) order by o.id limit 100 loop
+    begin
     continue when not app.notice_first('owner_fee_plan', r.id || ':' || r.owner_id, null, p_now);
     perform app.owner_fee_say(r.owner_id, r.pct, r.was, r.starts_on, false, 'owner_fee_plan:' || r.id || ':' || r.owner_id);
     v_hosts := v_hosts + 1;
+    exception when others then v_bad := v_bad || to_jsonb('7, one row: ' || sqlerrm); end;
   end loop;
+  exception when others then v_bad := v_bad || to_jsonb('7: ' || sqlerrm);
+  end;
   -- 8. owners and partners of a terms notice
+  begin
   for r in select t.id, t.title, t.summary, t.url, t.starts_on, o.customer_id, null::uuid as partner_id, 'owner_terms_change' as code, o.id::text as who from app.terms_notice t join app.owner o on o.status = 'active' and o.created_at < t.published_at
              where t.mail_hosts and t.audience in ('all', 'owner') and t.published_at between p_now - interval '3 days' and p_now and not exists (select from app.notice n where n.once_key = 'owner_terms_change:' || t.id || ':' || o.id)
            union all select t.id, t.title, t.summary, t.url, t.starts_on, null, x.id, 'partner_terms_change', x.id::text from app.terms_notice t join app.partner x on x.status = 'active' and x.created_at < t.published_at
              where t.mail_hosts and t.audience in ('all', 'partner') and t.published_at between p_now - interval '3 days' and p_now and not exists (select from app.notice n where n.once_key = 'partner_terms_change:' || t.id || ':' || x.id) limit 100 loop
+    begin
     perform app.notice_add(r.customer_id, r.partner_id, r.code, r.title, r.summary || case when r.starts_on is not null then ' This starts on ' || to_char(r.starts_on, 'FMMonth FMDD, YYYY') || '.' else '' end, r.url, false, '{}', r.code || ':' || r.id || ':' || r.who);
     v_hosts := v_hosts + 1;
+    exception when others then v_bad := v_bad || to_jsonb('8, one row: ' || sqlerrm); end;
   end loop;
-  return jsonb_build_object('offers', v_offers, 'alerts', v_alerts, 'texts', v_texts, 'hosts', v_hosts);
+  exception when others then v_bad := v_bad || to_jsonb('8: ' || sqlerrm);
+  end;
+  return jsonb_build_object('offers', v_offers, 'alerts', v_alerts, 'texts', v_texts, 'hosts', v_hosts, 'bad', v_bad);
 end $$;
 
 -- ---- every quarter of an hour. What it returns is emailed by the site, with the link to unsubscribe
 create function app.carry_rounds(p_now timestamptz default now(), p_mail boolean default true) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare r record; v_hour integer := extract(hour from p_now at time zone 'America/Toronto'); v_day date := (p_now at time zone 'America/Toronto')::date; v_days integer := coalesce(app.setting_int('stay_again_days'), 0); v_mail jsonb := '[]'; v_lost integer := 0;
+declare r record; v_hour integer := extract(hour from p_now at time zone 'America/Toronto'); v_day date := (p_now at time zone 'America/Toronto')::date; v_days integer := coalesce(app.setting_int('stay_again_days'), 0); v_mail jsonb := '[]'; v_lost integer := 0; v_bad jsonb := '[]';
 begin
   perform pg_advisory_xact_lock(hashtextextended('app.carry_rounds', 0));
   -- 1. a fee that is not the one the owner knows, whatever changed it: told when it stood for ten minutes. A new owner, or one with a first open property, just knows it
+  begin
   for r in select o.id, o.status, n.owner_id, n.pct, n.next_pct, n.next_at, app.owner_fee_open(o.id) as now_pct from app.owner o left join app.owner_fee_known n on n.owner_id = o.id loop
+    begin
     if r.owner_id is null or r.pct is null or r.now_pct is null then
       insert into app.owner_fee_known (owner_id, pct) values (r.id, r.now_pct) on conflict (owner_id) do update set pct = excluded.pct, next_pct = null, next_at = null where owner_fee_known.pct is distinct from excluded.pct;
     elsif r.pct = r.now_pct then update app.owner_fee_known set next_pct = null, next_at = null where owner_id = r.id and next_at is not null;
@@ -513,25 +610,38 @@ begin
       if r.status = 'active' then perform app.owner_fee_say(r.id, r.now_pct, r.pct, v_day, false, 'owner_fee_now:' || r.id || ':' || extract(epoch from r.next_at)::bigint); end if;
       update app.owner_fee_known set pct = r.now_pct, next_pct = null, next_at = null where owner_id = r.id;
     end if;
+    exception when others then v_bad := v_bad || to_jsonb('1, one row: ' || sqlerrm); end;
   end loop;
+  exception when others then v_bad := v_bad || to_jsonb('1: ' || sqlerrm);
+  end;
   -- 2. an email that could not be sent
+  begin
   for r in select distinct lower(btrim(m.to_address)) as a from app.notification_outbox m where m.status = 'failed' and m.category <> 'marketing' and m.created_at between p_now - interval '2 days' and p_now and not exists (select from app.notice_once z where z.code = 'mail_failed' and z.key = lower(btrim(m.to_address)) || ':' || v_day) limit 50 loop
+    begin
     continue when not app.notice_first('mail_failed', r.a || ':' || v_day, null, p_now);
     if app.mail_lost(r.a, 'failed') then v_lost := v_lost + 1; end if;
+    exception when others then v_bad := v_bad || to_jsonb('2, one row: ' || sqlerrm); end;
   end loop;
+  exception when others then v_bad := v_bad || to_jsonb('2: ' || sqlerrm);
+  end;
   -- 3. a guest who stayed is asked to stay again, once for a stay and once in 60 days: only behind the switch of Greetings, to people who said yes, and never after a low review
+  begin
   if p_mail and v_days > 0 and v_hour between 10 and 18 and app.offer_mail_on() then
     for r in select k.id, c.email, l.title, l.slug, l.status as listing from app.booking k join app.customer c on c.id = k.customer_id join app.listing l on l.id = k.listing_id
                where k.status in ('checked_out', 'completed') and k.source <> 'owner' and k.check_out between v_day - v_days - 7 and v_day - v_days
                  and not exists (select from app.notice_once z where z.code = 'stay_again' and (z.key = k.id::text or z.email = c.email and z.at > p_now - interval '60 days'))
                  and not exists (select from app.booking n where n.customer_id = c.id and n.id <> k.id and (n.placed_at > k.placed_at and n.check_out > k.check_out or n.status in ('requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in')))
                  and not exists (select from app.review v where v.booking_id = k.id and v.rating <= 3) and app.greeting_may(c.email) and app.email_may_send(c.email, 'marketing') and c.email in (select g.email from app.greeting_people() g) order by k.check_out limit 30 loop
+    begin
       continue when not app.notice_first('stay_again', r.id::text, r.email, p_now);
       v_mail := v_mail || jsonb_build_object('to', r.email, 'id', r.id, 'title', r.title, 'path', case when r.listing = 'live' then '/book/' || r.slug else '/book' end, 'address', app.setting_text('supply_mail_address'));
+      exception when others then v_bad := v_bad || to_jsonb('3, one row: ' || sqlerrm); end;
     end loop;
   end if;
+  exception when others then v_bad := v_bad || to_jsonb('3: ' || sqlerrm);
+  end;
   delete from app.notice_once where at < p_now - interval '400 days';
-  return jsonb_build_object('again', v_mail, 'lost', v_lost);
+  return jsonb_build_object('again', v_mail, 'lost', v_lost, 'bad', v_bad);
 end $$;
 
 -- ---- who may call what
@@ -548,7 +658,7 @@ do $$
 declare f regprocedure;
 begin
   foreach f in array array['app.notice_first(text, text, text, timestamptz)', 'app.offer_mail_on()', 'app.stay_own(uuid)', 'app.staff_words_check(text, text[])', 'app.lead_not_real(uuid)', 'app.etransfer_said_put(text)', 'app.d_etransfer_declined(jsonb)', 'app.d_pay_link(jsonb)', 'app.d_payment_fix(jsonb)',
-    'app.mail_lost(text, text)', 'app.mail_event(text, text)', 'app.owner_fee_open(uuid)', 'app.owner_fee_say(uuid, numeric, numeric, date, boolean, text)', 'app.d_owner_fee_plan(jsonb)', 'app.d_owner_fee_plan_cancel(jsonb)', 'app.s_owner_fee_plans(jsonb)', 'app.lead_came_back(app.lead)', 'app.lead_followups()',
+    'app.mail_lost(text, text)', 'app.mail_event(text, text)', 'app.owner_fee_open(uuid)', 'app.owner_fee_at(uuid, uuid, date)', 'app.stay_fee_day(app.booking)', 'app.owner_fee_say(uuid, numeric, numeric, date, boolean, text)', 'app.d_owner_fee_plan(jsonb)', 'app.d_owner_fee_plan_cancel(jsonb)', 'app.s_owner_fee_plans(jsonb)', 'app.lead_came_back(app.lead)', 'app.lead_followups()',
     'app.s_lead_followups(jsonb)', 'app.d_lead_followup_send(jsonb)', 'app.carry_moments(timestamptz)', 'app.carry_rounds(timestamptz, boolean)']::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
@@ -557,4 +667,4 @@ end $$;
 -- notices published before today are not emailed now. Last, so the pages that read the table do not wait
 alter table app.terms_notice add column starts_on date, add column mail_hosts boolean not null default false;
 select pg_temp.patch_fn('app.s_terms_notices(jsonb)'::regprocedure, $o$'published_at', n.published_at,$o$, $n$'published_at', n.published_at, 'starts_on', n.starts_on,$n$);
-update app.schema_marker set version = 262, applied_at = now();
+update app.schema_marker set version = 263, applied_at = now();
