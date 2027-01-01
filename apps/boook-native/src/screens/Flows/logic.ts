@@ -53,6 +53,7 @@ export function applyMissing(f: { name: string; email: string }): string[] {
 export const HEARD = ['Google or another search', 'A friend or family', 'Instagram, TikTok or Facebook', 'A listing site', 'I stayed with BOOOK before', 'Something else'];
 export const CONTACT_ROLES: Array<[string, string]> = [['Property Owner', 'property_owner'], ['Vehicle Owner', 'vehicle_owner'], ['Investor', 'investor'], ['Guest', 'guest'], ['Traveler', 'guest']];
 export const OWNER_FIELDS: Array<[string, string]> = [['city', 'City of the property'], ['properties', 'How many properties'], ['listed', 'Listed anywhere now? (Airbnb, VRBO, none)']];
+export const PARTNER_FIELDS: Array<[string, string]> = [['business', 'Business name (if any)'], ['kind', 'What you do (agent, cleaner, concierge, host)'], ['audience', 'Who you would refer']];
 export const CATEGORY: Record<string, string> = { property: 'Property', vehicle: 'Vehicle', boat: 'Boat', club: 'Club & Lounge', event: 'Event', chauffeur: 'Chauffeur' };
 
 /** "2027-01-03" and "2027-01-06" as "Jan 3 to 6, 2027", and "16:00" as "4:00 p.m.", as the site writes them (src/lib/dates.ts). */

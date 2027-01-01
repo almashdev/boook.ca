@@ -38,9 +38,12 @@ function device() {
 const id = device(), duo = (...a) => sh('python3', [process.env.DUOCTL, '-d', id, ...a.map(String)]);
 const running = () => (spawnSync('xcrun', ['simctl', 'spawn', id, 'launchctl', 'list'], { encoding: 'utf8', timeout: 60_000 }).stdout ?? '').includes(BUNDLE);
 const launch = () => sim('launch', '--terminate-running-process', id, BUNDLE);
+/** Asks the demo stack. A test of some minutes holds this script, so the connection from before it may be gone: then once more. */
+const ask = async (path) => { for (let i = 0; ; i++) { try { return await (await fetch(`${demo}/${path}`)).json(); } catch (e) { if (i === 3) throw e; await sleep(1000); } } };
 /** Waits until the app asks the demo site nothing more, and names what went wrong since the last time. */
 async function quiet(name) {
-  const { signedIn, bad } = await (await fetch(`${demo}/__quiet`)).json();
+  let { signedIn, bad } = await ask('__quiet');
+  for (let i = 0; i < 20 && !signedIn; i++) { await sleep(2000); const next = await ask('__quiet'); signedIn = next.signedIn; bad = [...bad, ...next.bad]; } // a busy Mac starts the app late
   if (!signedIn) fault(`${name}: the app has not signed the demo person in`);
   for (const b of new Set(bad)) fault(`${name}: ${b}`);
 }
@@ -55,7 +58,7 @@ async function picture(name) {
   } catch (e) { fault(`no picture of ${name}: ${why(e)}`); }
   if (!running()) { fault(`the app was not running at ${name}`); launch(); await sleep(8000); }
 }
-const people = await (await fetch(`${demo}/__people`)).json();
+const people = await ask('__people');
 const unknown = only.filter((w) => !people[w]); if (unknown.length) { console.error(`no such role: ${unknown.join(', ')}. Roles: ${Object.keys(people).join(', ')}`); process.exit(2); }
 sim('boot', id); sh('xcrun', ['simctl', 'bootstatus', id, '-b'], { timeout: 900_000 });
 for (let i = 0; i < 40 && Number(sh('sysctl', ['-n', 'vm.loadavg']).match(/[\d.]+/)[0]) > 20; i++) await sleep(15_000); // a first start keeps a small Mac busy
@@ -66,7 +69,7 @@ sim('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'charged',
 
 /** Signs one made-up person in, then opens the first tab and each of the screens given. */
 async function tour(who, shape, screens = people[who]) {
-  await fetch(`${demo}/__person?who=${who}`);
+  await ask(`__person?who=${who}`);
   launch(); await sleep(6000); await picture(`${who}-${shape}-tab_first`);
   for (const { route, url } of screens) { sim('openurl', id, `${SCHEME}://${url.slice(1)}`); await sleep(900); await picture(`${who}-${shape}-${route.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home'}`); }
 }
@@ -76,6 +79,8 @@ const DARK = {
   sales: ['/staff/requests/new', '/staff/leads'], guest_support: ['/staff/issues/[id]', '/staff/issues'], operations: ['/staff/turnovers/[id]', '/staff/turnovers'], finance: ['/staff/expenses', '/staff/payouts'], crew: ['/staff/turnovers/[id]', '/staff/turnovers'], admin: ['/admin/settings', '/staff/requests']
 };
 const dark = (w) => [...people[w].filter((s) => s.route.startsWith('tab ')), ...(DARK[w] ?? []).flatMap((route) => { const s = people[w].find((x) => x.route === route); if (!s) fault(`dark: ${w} has no screen ${route}`); return s ? [s] : []; }), { route: '/about', url: '/about' }];
+/** Pages with two cards side by side on the open Duo, one under the other folded: the Duo is opened while they are up. */
+const PAIRS = { visitor: ['/book'], guest: ['/account/listings'], owner: ['/owner/statements'], admin: ['/admin/seo', '/admin/health'] };
 const who = Object.keys(people).filter((w) => !only.length || only.includes(w));
 const step = async (name, run) => { try { await run(); } catch (e) { fault(`${name}: ${why(e)}`); } };
 
@@ -90,8 +95,8 @@ function hands(test, name, more = {}) {
 }
 const HANDS = fileURLToPath(new URL('./hands/', import.meta.url));
 const to = async (w, route) => { const s = people[w].find((x) => x.route === route); if (!s) throw new Error(`${w} has no screen ${route}`); sim('openurl', id, `${SCHEME}://${s.url.slice(1)}`); await sleep(2500); await quiet(route); await sleep(800); };
-const as = async (w) => { await fetch(`${demo}/__person?who=${w}`); launch(); await sleep(7000); await quiet(`${w} signs in`); };
-const photos = async () => (await (await fetch(`${demo}/__photos`)).json()).photos;
+const as = async (w) => { await ask(`__person?who=${w}`); launch(); await sleep(7000); await quiet(`${w} signs in`); };
+const photos = async () => (await ask('__photos')).photos;
 async function look(shape, first) {
   const at = (n) => `${n}-${shape}`;
   await as('owner');
@@ -104,13 +109,16 @@ async function look(shape, first) {
   for (const [w, route, word] of [['owner', '/owner/statements', 'statement'], ['sales', '/staff/leads', 'lead'], ['visitor', '/book', 'place']]) await step(route, async () => { if (w !== 'owner') await as(w); await to(w, route); hands('testWords', at(`list${route.replace(/\W+/g, '_')}`), { WANT: word, NEVER }); });
   await step('long form', async () => { await to('visitor', '/list-your-property'); hands('testType', at('typing-form'), { LABEL: 'Tell us about the property' }); });
   await step('chat', async () => { await as('sales'); await to('sales', '/staff/inbox/[id]'); hands('testType', at('typing-chat'), { LABEL: 'Your reply (sign with your own name only)' }); });
+  await step('sheet', async () => { await as('operations'); await to('operations', '/staff/maintenance'); hands('testType', at('typing-sheet'), { LABEL: 'What was done', PRESS: 'Mark done' }); });
   await step('signature', async () => { await as('owner'); await to('owner', '/owner/agreements/[token]'); hands('testSign', at('signature')); });
   await step('no signal', async () => {
     await as('guest'); const pages = [['visitor', '/book/[slug]'], ['guest', '/account/stays/[number]']];
     for (const [w, r] of pages) await to(w, r);
-    await fetch(`${demo}/__signal?off=1`); launch(); await sleep(8000); // a fresh start: what shows comes from the phone, not from the open app
-    try { for (const [w, r] of pages) { sim('openurl', id, `${SCHEME}://${people[w].find((x) => x.route === r).url.slice(1)}`); await sleep(4000); hands('testWords', at(`no_signal${r.replace(/\W+/g, '_')}`), { WANT: 'Weak or no signal', NEVER }); } }
-    finally { await fetch(`${demo}/__signal`); }
+    await ask(`__signal?off=1`); launch(); await sleep(8000); // a fresh start: what shows comes from the phone, not from the open app
+    try { for (const [w, r] of pages) { sim('openurl', id, `${SCHEME}://${people[w].find((x) => x.route === r).url.slice(1)}`); await sleep(4000); hands('testWords', at(`no_signal${r.replace(/\W+/g, '_')}`), { WANT: 'Weak or no signal', NEVER }); }
+      // the line's colour keeps clear of the clock at the side of a wide open Duo, and of the top of a folded one
+      if (kind === 'duo') { duo('rotate', 'landscape'); await sleep(2000); await picture(at('no_signal-wide')); duo('rotate', 'portrait'); duo('close'); await sleep(2500); await picture(at('no_signal-folded')); duo('open', '--duration', 1); await sleep(2500); } }
+    finally { await ask(`__signal`); }
   });
 }
 if (process.argv.includes('--hands')) {
@@ -124,6 +132,7 @@ if (process.argv.includes('--hands')) {
     if (kind !== 'duo') { await step(w, () => tour(w, 'tall')); continue; }
     await step(`${w} folded`, async () => { duo('close'); await sleep(2000); await tour(w, 'folded'); });
     await step(`${w} opened with the last screen up`, async () => { duo('open', '--duration', 1); await sleep(2500); await picture(`${w}-opened-same_screen`); });
+    for (const route of PAIRS[w] ?? []) await step(`${w} opened on ${route}`, async () => { duo('close'); await sleep(2000); await to(w, route); duo('open', '--duration', 1); await sleep(2500); await picture(`${w}-opened-on${route.replace(/\W+/g, '_')}`); });
     await step(`${w} open`, async () => { duo('rotate', 'landscape'); await sleep(1500); await tour(w, 'open'); duo('rotate', 'portrait'); await sleep(2000); await picture(`${w}-turned-same_screen`); });
   }
   await step('dark', async () => { sim('ui', id, 'appearance', 'dark'); for (const w of who) await tour(w, 'dark', dark(w)); });
