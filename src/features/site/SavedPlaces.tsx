@@ -45,7 +45,7 @@ export function SavedPlaces({ shared }: { shared: Card[] | null }) {
         {shared && unsaved.length > 0 && <button type="button" onClick={async () => { for (const c of [...unsaved].reverse()) await toggleSaved(c.slug); }} className="min-h-11 px-4 bg-[#C9A84C] text-sm font-bold">Save {unsaved.length === 1 ? 'it' : `all ${unsaved.length}`}</button>}
         {shared && <Link href="/saved" className="underline text-sm py-3">My own list</Link>}
       </div>
-      <div className="overflow-x-auto border border-gray-200" tabIndex={0} role="region" aria-label="Compare the places">
+      <div className="relative overflow-x-auto border border-gray-200" tabIndex={0} role="region" aria-label="Compare the places">
         <table className="text-sm border-collapse" style={{ minWidth: `${7 + cards.length * 12}rem` }}>
           <thead><tr><th className="sticky left-0 z-10 bg-white w-28 min-w-28 p-3 text-left align-bottom border-r border-gray-200"><span className="sr-only">What</span></th>
             {cards.map((c) => <th key={c.slug} scope="col" className="w-60 min-w-44 p-3 text-left align-top font-normal border-l border-gray-100">
