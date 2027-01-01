@@ -112,7 +112,8 @@ export const REQUEST_WORDS: Record<string, [string, string]> = {
   cancelled: ['This request is cancelled', 'Nothing was charged. You are welcome back any time.'],
   completed: ['This stay is complete', 'Thank you for staying with us.']
 };
-export function requestWords(status: string, replyPromise: string | null): { title: string; line: string } {
+export function requestWords(status: string, replyPromise: string | null, past = false): { title: string; line: string } {
+  if (past) return { title: 'These dates have passed', line: status === 'accepted' ? 'You owe nothing for them. Reply to our email and we find you another place or other dates.' : 'Nothing was charged. Pick other dates, or reply to our email and we find a place for you.' };
   const [title, line] = REQUEST_WORDS[status] ?? REQUEST_WORDS.requested!;
   return { title, line: `${line} ${status === 'requested' && replyPromise ? `${replyPromise}.` : ''}`.trim() };
 }

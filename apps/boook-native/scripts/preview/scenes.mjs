@@ -15,7 +15,7 @@ const stay = `/account/stays/${w.hold.stay}`, place = `/book/${w.id.slug}`, prop
 /** name, who, address, what to press or type first */
 const SCENES = [
   ['book-filters', 'visitor', '/book', async (p) => p.tap(/^Filters and order/)],
-  ['book-calendar', 'visitor', '/book', async (p) => p.tap(/^Check-in: /)],
+  ['book-calendar', 'visitor', '/book', async (p) => { await p.tap('Filters and order'); await p.tap(/^First day/); }],
   ['game-offer', 'visitor', '/book', async (p) => p.wait('game-offer')], ['game-start', 'visitor', '/play?game=dice'], ['game-dice', 'visitor', '/play?game=dice', async (p) => p.tap('Play now')], ['game-cards', 'visitor', '/play?game=pack', async (p) => p.tap('Play now')],
   ['game-won', 'visitor', '/play?game=coin', async (p) => { await p.tap('Play now'); await p.tap('Heads'); await p.wait('game-won'); }],
   ['place-calendar', 'visitor', place, async (p) => p.tap('Next month')],

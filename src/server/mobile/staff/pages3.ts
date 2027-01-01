@@ -3,7 +3,7 @@ import { stop } from '@almash/kit/time';
 import { CLAIM_WORDS, claimActs, claimLine, type ClaimRow } from '@almash/kit/claim';
 import { PHOTO_OPS } from '../../../lib/photo-edit.ts';
 import { payoutAwxCheck, payoutAwxLine } from '../../../lib/payout-awx.ts';
-import { acts, badge, card, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block, type Item } from './doc.ts';
+import { acts, badge, card, f, form, kv, list, opts, statusTone, text, warnCard, when, words, wordsCap, type Block, type Item } from './doc.ts';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 import { ledgerCsv, ledgerTables as tables, VIEWS } from '@almash/kit/ledger';
 import { A, rowsOf, chips, dataChecks, doc, link, money, signed, type Page } from './pages.ts';
@@ -186,7 +186,7 @@ export const PAGE_C: Record<string, Page> = {
   },
   '/staff/payouts': {
     reads: () => [{ key: 'p', name: 'payouts' }],
-    build: (c, d) => doc('/staff/payouts', 'Payouts', { lead: 'Owner statements and partner commissions. The tick sends each one to its payout account when its hold ends.', search: true },
+    build: (c, d) => doc('/staff/payouts', 'Payouts', { lead: 'Owner statements and partner commissions. Each one is sent to its payout account when its hold ends.', search: true },
       list('No payouts yet.', (d.p as J[]).map((y) => ({ key: y.id, title: `${y.party?.name ?? 'Unknown'} ${money(y.amount_cents)}`, sub: [y.party?.kind, y.sent_at ? `Sent ${when(y.sent_at)}` : `Due ${when(y.eligible_at)}`, `Account: ${y.account ? 'Ready' : 'None'}`, y.manual ? 'by bank transfer' : '', y.error, y.hold_reason, payoutAwxLine(y)].filter(Boolean).join('. '),
         badges: [badge(y.status, y.status === 'failed' ? 'warn' : y.status === 'held' ? 'gold' : 'plain')], go: y.party?.url?.startsWith('/staff') ? y.party.url : undefined,
         acts: ['pending', 'held', 'failed'].includes(y.status) || y.stopped ? [...(y.tried || y.waiting || y.stopped ? [] : [A('payout_manual', 'Record as paid', { id: y.id }, { money: true, fields: [f('reference', 'Bank transfer reference', 'text', { required: true, min: 3 })] })]),
@@ -273,7 +273,7 @@ export const PAGE_C: Record<string, Page> = {
         s.status === 'draft' ? card('Check and send', text('Check each stay, the fee, the expenses and the total. Sending emails the owner, keeps it in their account and queues the payout for the amount.'), form([f('note', 'Note to the owner (optional)', 'long', { max: 1000 })], A('statement_send', 'Send to the owner', { id }, { money: true, confirm: 'Send this statement to the owner?' }))) : null,
         card(`Statement for ${monthName(s.period.slice(0, 7))}`, kv([['Owner', `${s.owner}${s.company ? `, ${s.company}` : ''}`], ['Email', s.email ?? ''], ['Built', when(s.built_at)], ...(s.sent_at ? [['Sent', `${when(s.sent_at)}${s.approved_by ? ` by ${s.approved_by}` : ''}`] as [string, string]] : []), ...(s.note ? [['Note', s.note] as [string, string]] : [])])),
         card('Stays', list('No stays on this statement.', s.lines.map((l: J) => ({ key: l.booking_id, title: `${l.listing}, ${l.number}`, sub: `${l.check_in} to ${l.check_out}, ${l.nights} nights${l.status === 'cancelled' ? ', cancelled' : ''}. Nights ${money(l.base_cents)}, fee ${l.fee_pct}% ${money(l.fee_cents)}${l.damage_cents ? `, damage ${money(l.damage_cents)}` : ''}`, meta: signed(l.owner_cents + l.damage_cents) })))),
-        s.expenses.length ? card('Expenses', list('', s.expenses.map((e: J) => ({ key: e.id, title: `${words(e.category)}: ${e.note}`, sub: `${e.listing}, ${e.spent_on}`, meta: `-${money(e.amount_cents)}` })))) : null,
+        s.expenses.length ? card('Expenses', list('', s.expenses.map((e: J) => ({ key: e.id, title: `${wordsCap(e.category)}: ${e.note}`, sub: `${e.listing}, ${e.spent_on}`, meta: `-${money(e.amount_cents)}` })))) : null,
         card('Total', kv([['Stay revenue', money(s.stays_cents)], ['Management fee', s.fee_cents ? `-${money(s.fee_cents)}` : money(0)], ...(s.damage_cents ? [['Damage charges passed on', money(s.damage_cents)] as [string, string]] : []), ['Expenses', s.expense_cents ? `-${money(s.expense_cents)}` : money(0)], ...(s.carried_cents ? [['Carried from earlier', signed(s.carried_cents)] as [string, string]] : []), ['For the owner', signed(s.net_cents)]]), s.payout ? text(`Payout ${words(s.payout.status)}, ${money(s.payout.amount_cents)}.`, true) : null),
         s.status !== 'void' ? card('Void', form([f('reason', 'Reason', 'text', { required: true, min: 5 })], A('statement_void', 'Void this statement', { id }, { tone: 'quiet', confirm: 'Void this statement?' })), text("A statement whose payout was sent cannot be voided; put the difference on next month's statement.", true)) : null);
     }

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { cleanPath, htmlToDoc, resolveHref, resolveImage } from './blocks.ts';
 
 const O = 'https://boook.ca';
@@ -80,4 +81,13 @@ test('sections that count their places are not steps, and keep the links to choo
   const d = doc(`<main><div class="grid">${kind('boats', 33)}${kind('stays', 5)}</div></main>`);
   assert.deepEqual(d.blocks.map((b) => b.type), ['heading', 'paragraph', 'list', 'heading', 'paragraph', 'list']);
   assert.ok(JSON.stringify(d.blocks).includes('/find/stays/bc'));
+});
+
+// a page the app opens from the site must be one the site hands out: "Answers before you book" stood in the app's menu and opened nothing (Jan 1, 2027)
+test('every page the app draws from the site may be read', () => {
+  const pages = JSON.parse(readFileSync(new URL('../../../apps/boook-native/parity.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+  const all = Object.entries({ ...pages, ...Object.values(pages).filter((v) => v && typeof v === 'object').reduce<Record<string, unknown>>((a, v) => ({ ...a, ...(v as object) }), {}) });
+  const drawn = all.filter(([, v]) => v === 'PageScreen').map(([k]) => k.replace(/\[[^\]]*\]/g, 'x'));
+  assert.ok(drawn.length > 30);
+  assert.deepEqual(drawn.filter((p) => !cleanPath(p)), []);
 });

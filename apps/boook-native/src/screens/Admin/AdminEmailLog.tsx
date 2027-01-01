@@ -8,7 +8,7 @@ import { space } from '../../theme';
 export function EmailLog({ api }: AdminProps) {
   const [only, setOnly] = useState('all');
   return (
-    <ListPage title="Email log" lead="Every email is queued here in BOOOK's own design, then sent by the minute job. Addresses and bodies are not shown." searchable load={api.email} emptyTitle="No email has been queued yet."
+    <ListPage title="Email log" lead="Every email is queued here in BOOOK's own design, then sent within a minute. Addresses and bodies are not shown." searchable load={api.email} emptyTitle="No email has been queued yet."
       controls={<Choice label="Show" value={only} options={[['all', 'All'], ['failed', 'Failed'], ['sent', 'Sent']]} onChange={setOnly} />}
       build={(rows, q) => rows.filter((o) => (only === 'all' || o.status === only) && matches(q, o.subject, o.category, o.status, o.provider)).map((o) => ({ key: o.id, node: (
         <Section title={o.subject}>
