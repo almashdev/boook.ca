@@ -47,7 +47,7 @@ export function Assistant() {
           </div>}
         </section>
       )}
-      <button type="button" data-testid="assistant-open" className={`fixed z-[38] bottom-[calc(var(--portal-bar,0px)+1rem)] right-4 min-h-11 min-w-11 max-lg:hidden! ${btn} shadow-lg`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Hide" : "Ask"}</button>
+      <button type="button" data-testid="assistant-open" className={`fixed! z-[38] bottom-[calc(var(--portal-bar,0px)+1rem)] right-4 min-h-11 min-w-11 max-lg:hidden! ${btn} shadow-lg`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Hide" : "Ask"}</button>
     </div>
   )
 }

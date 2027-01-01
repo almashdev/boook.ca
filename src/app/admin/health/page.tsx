@@ -26,7 +26,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
     <Head title="Site health" lead="What the site checks about itself. Trouble here also raises an alert for Admins." />
     <Flash sp={await searchParams} />
     <Card title="Now"><dl className="text-sm divide-y divide-[var(--line)]">{facts.map(([k, v, ok]) => <div key={k} className="py-2 flex flex-wrap justify-between gap-3"><dt className="text-[var(--text-2)]">{k}</dt><dd className="font-medium text-right">{v} <Badge tone={ok ? 'dark' : 'warn'}>{ok ? 'Good' : 'Look'}</Badge></dd></div>)}</dl></Card>
-    <Card title="Scheduled jobs">{h.jobs.length === 0 ? <Empty>No job has run yet. The server calls the tick every minute.</Empty> : (
+    <Card title="Scheduled jobs">{h.jobs.length === 0 ? <Empty>No job has run yet. Jobs start within a minute of the server.</Empty> : (
       <Table head={['Job', 'Last good run', 'Last did something', 'Last error']}>{h.jobs.map((j) => <tr key={j.name} className="border-b border-[var(--line)]"><td className="p-3 font-medium">{j.name}</td><td className="p-3 whitespace-nowrap">{when(j.last_ok_at) || 'Never'}</td><td className="p-3">{j.last_did_at ? `${when(j.last_did_at)}: ${j.last_did}` : 'Nothing yet'}</td><td className="p-3">{j.last_error ? `${j.last_error} (${when(j.last_error_at)})` : 'None'}</td></tr>)}</Table>)}</Card>
     <Card title="Owner steps">
       <ul className="divide-y divide-[var(--line)] text-sm">{h.owner_steps.map((s) => <li key={s.code} className="py-2 flex flex-wrap items-center justify-between gap-3">

@@ -1,4 +1,4 @@
-import { actWords } from '../../../../../src/lib/audit-words.ts';
+import { auditQuiet, auditWho, auditWords } from '@almash/kit/audit';
 import type { Control } from '../../../../../src/lib/settings-form.ts';
 // Pure screen logic for the Admin portal (no React Native import, so it runs under node --test): the site's own words
 // for dates and money, list search and filters, the forms' bodies, and each page's one-line summaries.
@@ -66,8 +66,10 @@ export const EMAIL_WORD = { now: 'At once', digest: 'Daily email', off: 'Off' } 
 export const emailRuleName = (r: { template: string; label: string | null }) => { const s = r.label ?? r.template.replace(/^staff_/, '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 // ---- Logs and email
+export const logged = (l: { action: string; subject: string | null }): boolean => !auditQuiet(l.action, l.subject);
 export function auditLine(l: { action: string; subject: string | null; target: string | null; via: string | null; actor: string; at: string }) {
-  return { title: `${l.actor}: ${actWords(l.action) ?? words(l.action)}`, detail: [words(l.subject), l.target ? l.target.slice(0, 8) : '', l.via ?? '', when(l.at)].filter(Boolean).join(', ') };
+  const w = auditWords(l.action, l.subject, { hub_line_set: 'Shared phone line set' });
+  return { title: `${auditWho(l.actor)}: ${w.what}`, detail: [w.on, l.target ? l.target.slice(0, 8) : '', l.via ?? '', when(l.at)].filter(Boolean).join(', ') };
 }
 
 // ---- Health
@@ -100,7 +102,7 @@ export const taxCodeOk = (c: string) => /^[a-z][a-z0-9_]{1,29}$/.test(c);
 export const payTermLine = (p: { name: string; role: string; salary_cents: number | null; hourly_cents: number | null; commission_bps: number | null; note: string | null }) =>
   `${p.name}, ${words(p.role)}: ${p.salary_cents ? `${dollars(p.salary_cents, true)} a month` : ''}${p.hourly_cents ? `${dollars(p.hourly_cents, true)} an hour` : ''}${!p.salary_cents && !p.hourly_cents ? 'no pay terms yet' : ''}${p.commission_bps !== null ? `, ${p.commission_bps / 100}% commission` : ''}${p.note ? ` (${p.note})` : ''}`;
 export const payLead = (t: { currency: string; rules: { sales_low_bps: number; sales_mid_bps: number; sales_high_bps: number; mid_nights: number; high_nights: number } }) =>
-  `Salaries are paid every pay period by the days in it; hourly people by the hours Finance enters on the pay run. Pay is in ${t.currency} unless a person has their own currency. Sales earn ${t.rules.sales_low_bps / 100}% of a stay's nights, ${t.rules.sales_mid_bps / 100}% from ${t.rules.mid_nights} nights in the month and ${t.rules.sales_high_bps / 100}% from ${t.rules.high_nights} (Settings, commission_rules). A rate here replaces the tiers for that person.`;
+  `Salaries are paid every pay period by the days in it; hourly people by the hours Finance enters on the pay run. Pay is in ${t.currency} unless a person has their own currency. Sales earn ${t.rules.sales_low_bps / 100}% of a stay's nights, ${t.rules.sales_mid_bps / 100}% from ${t.rules.mid_nights} nights in the month and ${t.rules.sales_high_bps / 100}% from ${t.rules.high_nights} (Settings, Sales commission). A rate here replaces the tiers for that person.`;
 
 // ---- SEO
 export const pct1 = (n: number | null) => (n === null ? '' : `${(n * 100).toFixed(1)}%`);

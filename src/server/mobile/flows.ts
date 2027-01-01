@@ -20,6 +20,8 @@ import { clientIp, env, isProduction, origin, rateIp } from '../env';
 import { drawGame } from '../game';
 import { unsubscribeValid } from '../mail';
 import { appGames } from '@/features/games/rules';
+import { datesPassed } from '@/features/site/stay-words';
+import { torontoToday } from '@/lib/toronto-day';
 import { nounOf, readBrowse, SORTS } from '@/lib/browse';
 import { browse } from '../browse';
 import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
@@ -177,7 +179,8 @@ export const HANDLERS: Record<string, Handler> = {
   'GET /requests/:id': async ({ id }) => {
     if (!offerTokenOk(id)) return fail('not_found', NOT_FOUND, 404);
     const [r, s] = await Promise.all([myRequest(id).catch(() => null), settings()]);
-    return r ? json({ ok: true, data: { ...r, reply_promise: s.reply_promise, contact_email: s.contact_email } }) : fail('not_found', NOT_FOUND, 404);
+    const past = r ? datesPassed(r as { status: string; check_in: string }, torontoToday()) : false;
+    return r ? json({ ok: true, data: { ...r, past, ...(past ? { offer_token: null } : {}), reply_promise: s.reply_promise, contact_email: s.contact_email } }) : fail('not_found', NOT_FOUND, 404);
   },
   'GET /offers/:id': async (c) => {
     if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);

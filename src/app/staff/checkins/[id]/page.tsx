@@ -21,7 +21,7 @@ export default async function CheckinPage({ params, searchParams }: { params: Pr
   const back = `/staff/checkins/${v.id}`;
   const open = v.status === 'due' || v.status === 'booked';
   return (<>
-    <Head title={v.listing} lead={`${v.location}. Visit ${v.seq} of stay ${v.number} (${dayRange(v.check_in, v.check_out)}), due ${day(v.due_on)}.`}><Badge tone={v.status === 'booked' ? 'gold' : v.status === 'done' ? 'dark' : 'plain'}>{v.status}</Badge></Head>
+    <Head title={v.listing} lead={`${v.location}. Check-in ${v.seq} of stay ${v.number} (${dayRange(v.check_in, v.check_out)}), due ${day(v.due_on)}.`}><Badge tone={v.status === 'booked' ? 'gold' : v.status === 'done' ? 'dark' : 'plain'}>{v.status}</Badge></Head>
     <Flash sp={await searchParams} />
     <Card title="When">
       <p className="text-sm">{v.slot_at ? `Booked for ${when(v.slot_at)}${v.picked_by === 'guest' ? ', picked by the guest.' : when(v.slot_at).endsWith('.') ? '' : '.'}` : 'No time yet. The guest was asked to pick one; you can set it after a call.'}</p>

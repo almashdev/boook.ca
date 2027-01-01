@@ -19,6 +19,8 @@ import { gatedPages, nearby, seoPage, type SeoPage } from '@/server/public';
 const fact = (p: SeoPage, label: string) => { const v = p.facts.find(([k]) => k === label)?.[1]; return v === undefined ? null : value(label, v); };
 // the database writes $3800 and amenity codes: here they read as on every other page
 const value = (k: string, v: string) => (/amenit/i.test(k) ? amenities(v.split(/,\s*/)).map((a) => a.label).join(', ') : v.replace(/\$(\d{4,})(?=\D|$)/g, (_m, n: string) => `$${Number(n).toLocaleString('en-CA')}`));
+/** "1 condo", "3 lofts" */
+const counted = (p: SeoPage) => `${p.count} ${(p.count === 1 ? p.type.label : p.type.plural).toLowerCase()}`;
 const heading = (p: SeoPage) => (p.length === 'monthly' ? `Monthly ${p.type.label.toLowerCase()} rentals in ${p.place.name}` : `${p.type.plural} for rent in ${p.place.name}`);
 
 function questions(p: SeoPage): Array<{ question: string; answer: string }> {
@@ -35,7 +37,7 @@ export async function placeMetadata(type: string, length: 'monthly' | null, plac
   const p = await seoPage(type, length, place).catch(() => null);
   if (!p) return { title: 'Rentals | BOOOK', robots: { index: false, follow: true } };
   const night = fact(p, 'From, per night'), month = fact(p, 'From, per month');
-  const d = `${p.count} ${p.type.plural.toLowerCase()} in ${p.place.name}, ${p.place.region}${p.length === 'monthly' ? ' for monthly stays' : ''}${p.length !== 'monthly' && night ? `, from ${night} per night` : ''}${month ? `, from ${month} per month` : ''}. See real prices and free nights, then send a stay request.`;
+  const d = `${counted(p)} in ${p.place.name}, ${p.place.region}${p.length === 'monthly' ? ' for monthly stays' : ''}${p.length !== 'monthly' && night ? `, from ${night} per night` : ''}${month ? `, from ${month} per month` : ''}. See real prices and free nights, then send a stay request.`;
   return meta({ title: heading(p), path: p.path, description: d.slice(0, 160) });
 }
 
@@ -61,7 +63,7 @@ export async function PlacePage({ type, length, place }: { type: string; length:
       <div className="container mx-auto px-6 max-w-6xl seo-body">
         <nav aria-label="Breadcrumb" className="text-sm text-gray-500 mb-6"><Link href="/" className="hover:text-[#0A0A0A]">Home</Link> / <Link href="/rentals" className="hover:text-[#0A0A0A]">Rentals</Link> / <span className="text-[#0A0A0A]">{h}</span></nav>
         <h1 className="text-4xl md:text-5xl font-bold text-[#0A0A0A] mb-4">{h}</h1>
-        <p className="text-lg text-gray-700 mb-8 max-w-3xl">BOOOK has {p.count} {p.type.plural.toLowerCase()} in {p.place.name}{p.place.kind === 'area' ? `, ${p.place.city}` : ''}, {p.place.region}{p.length === 'monthly' ? ' that take monthly stays' : ''}. Every figure on this page comes from these listings and their calendars.</p>
+        <p className="text-lg text-gray-700 mb-8 max-w-3xl">BOOOK has {counted(p)} in {p.place.name}{p.place.kind === 'area' ? `, ${p.place.city}` : ''}, {p.place.region}{p.length === 'monthly' ? (p.count === 1 ? ' that takes monthly stays' : ' that take monthly stays') : ''}. Every figure on this page comes from {p.count === 1 ? 'its listing and its calendar' : 'these listings and their calendars'}.</p>
         <KindBar />
         <div className="mb-10"><VizBoard sections={sections} /></div>
         <h2 className="text-2xl font-bold text-[#0A0A0A] mb-4">The places</h2>

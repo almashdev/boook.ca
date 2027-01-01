@@ -57,7 +57,7 @@ export function PortalNav({ home, role, groups, you, bar, search, tools }: { hom
     <header ref={root} className="pn">
       <div className="mx-auto max-w-7xl px-4 pn__row">
         <Link href={home} className="pn__brand" aria-label={`BOOOK, ${role}, first page`}>BOO<span className="text-[var(--accent)]">O</span>K<span className="pn__role">{role}</span></Link>
-        {search && <form action="/staff/search" role="search" className="pn__wide pn__find w-72"><input type="search" name="q" minLength={2} maxLength={80} enterKeyHint="search" aria-label="Find a stay, guest, place, owner or lead" placeholder="Find a stay, guest, place or lead" /></form>}
+        {search && <form action="/staff/search" role="search" className="pn__wide pn__find w-72"><input type="search" name="q" minLength={2} maxLength={80} enterKeyHint="search" aria-label="Find a stay, guest, place, owner or lead" placeholder="Stay, guest, place or lead" /></form>}
         {search && <Link href="/staff/search" className="pn__tool pn__tool--icon pn__narrow" aria-label="Search"><Search aria-hidden="true" /></Link>}
         {tools}
         <details className="pn__you pn__wide">

@@ -8,11 +8,11 @@ import { btn2, input } from './ui';
 // is correct with the reason) and email the person what to fix; the owner closes a warning for now in their account.
 export function AnswerForms({ issue, subjectId, back }: { issue: DataIssue; subjectId: string; back: string }) {
   return (<>
-    <form action={dataCheckAnswer}><input type="hidden" name="key" value={issue.key} /><input type="hidden" name="subject_id" value={subjectId} />
-      <input type="hidden" name="answer" value="later" /><input type="hidden" name="back" value={back} /><button className={btn2}>Remind me later</button></form>
     <form action={dataCheckAnswer} className="flex flex-wrap items-end gap-2"><input type="hidden" name="key" value={issue.key} /><input type="hidden" name="subject_id" value={subjectId} />
       <input type="hidden" name="answer" value="correct" /><input type="hidden" name="back" value={back} />
       <label className="text-sm">Why it is correct<input name="reason" required minLength={5} maxLength={300} className={`${input} w-64 max-w-full`} /></label><button className={btn2}>It is correct</button></form>
+    <form action={dataCheckAnswer}><input type="hidden" name="key" value={issue.key} /><input type="hidden" name="subject_id" value={subjectId} />
+      <input type="hidden" name="answer" value="later" /><input type="hidden" name="back" value={back} /><button className={btn2}>Remind me later</button></form>
   </>);
 }
 export function RemindForm({ subject, subjectId, back, label }: { subject: 'owner' | 'guest'; subjectId: string; back: string; label: string }) {

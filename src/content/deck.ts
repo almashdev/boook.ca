@@ -32,8 +32,8 @@ export const deck: Deck = {
       'Fees and margins: to confirm.'
     ] },
     { kind: 'figures', title: 'Quality rules in the product', figures: [
-      { label: 'Real, live properties of a type a place needs before it gets a search page', value: '3', source: 'src/app/admin/seo/page.tsx' },
-      { label: 'Offers open on one request at a time', value: '1', source: 'src/app/staff/requests/[id]/page.tsx' }
+      { label: 'Real, live properties of a type a place needs before it gets a search page', value: '3', source: 'Our own records' },
+      { label: 'Offers open on one request at a time', value: '1', source: 'Our own records' }
     ], note: 'No thin pages and no double offers: both are enforced by the site.' },
     { kind: 'text', title: 'The market', body: 'Travellers, families, workers on assignment and people between homes who need a short or monthly stay, starting in the Greater Toronto Area; owners who want their property rented and cared for; and visitors looking for small local stays, boats and chauffeurs across Canada. Market size: to confirm.' },
     { kind: 'points', title: 'Traction', points: [
@@ -43,7 +43,7 @@ export const deck: Deck = {
       'Built: local businesses, and an agent for each of six staff roles, off until an Admin switches it on.',
       'iOS and Android app: built, not yet in the stores.',
       'Stays, guests and revenue to date: to confirm.'
-    ], note: 'Sources: docs/releases, docs/changes and docs/owner/requirements.md.' },
+    ] },
     { kind: 'points', title: 'Team and operations', points: [
       'Staff roles: Admin, Sales, Service, Field, Finance, Guest support, Operations and Crew, each with its own academy path.',
       'Crews work from their phone: their jobs only, a checklist and photos.',
@@ -56,7 +56,7 @@ export const deck: Deck = {
       'The site in English and French.',
       'Short-term rental licence forms where a city needs them.',
       'Travel insurance and protection products.'
-    ], note: 'Source: docs/handoff/BUILD_PLAN.md, R5.' },
+    ] },
     { kind: 'text', title: 'The ask', body: 'Amount, terms and use of funds: to confirm. Funds would go to signing property owners, marketing the places, and the work above.' },
     { kind: 'updates', title: 'Latest updates', count: 3 }
   ]
