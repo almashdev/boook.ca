@@ -19,7 +19,7 @@ const KEEP = '/data/copies';
 /** A business's website photo, read once and kept (400 MB at most). */
 export function sitePhoto(url: string, width: number): Promise<Uint8Array | null> {
   cache ??= photoCache({ dir: join(existsSync(KEEP) ? KEEP : tmpdir(), 'site-photos'), userAgent: `BOOOK photo reader (+${origin()}/contact)`, referer: `${origin()}/`, resize,
-    // an address that stays bad is forgotten (0258)
+    // an address that stays bad is forgotten (0260)
     onAnswer: (u, answer) => { void rpc('supply_photo_said', { p_url: u, p_answer: answer }).catch(() => {}); } });
   return cache(url, width);
 }

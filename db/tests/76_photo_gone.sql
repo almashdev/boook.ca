@@ -1,4 +1,4 @@
--- 0258 REQ-129: a business photo that never comes is forgotten, one that works is not, and a bad minute costs nothing
+-- 0260 REQ-129: a business photo that never comes is forgotten, one that works is not, and a bad minute costs nothing
 select test.suite('photos that are gone');
 insert into app.supply_business (source, source_id, slug, name, kinds, region, town, town_slug, website, site_state, site_photos, site_photos_url)
   select 'overture', 'photo-' || s, 'photo-' || s, 'Loon Boats ' || s, '{boat}', 'NU', 'Photoville', 'photoville', 'https://' || s || '-photo.example.test/', 'ok',

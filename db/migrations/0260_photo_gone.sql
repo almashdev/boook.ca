@@ -1,12 +1,12 @@
--- 0258 REQ-129, REQ-140: a business photo that never comes is forgotten.
+-- 0260 REQ-129, REQ-140: a business photo that never comes is forgotten.
 -- The full simulation found two businesses whose website no longer has the photos we hold an address of: their cards said "photos
--- coming soon" in the places kept for businesses with photos. The photo reader (kit 0.119.2, src/server/site-photo.ts) now says what
+-- coming soon" in the places kept for businesses with photos. The photo reader (kit 0.119.4, src/server/site-photo.ts) now says what
 -- each website answered, counted once a day. Gone (404, 410) on three days, or no picture for any other reason on five days, all within two
 -- weeks: the address is left out of the business, so its card takes its place among the ones without a photo. A website that is down for a
 -- day or two loses nothing, and one good answer starts the count again. The address stays out for 90 days, also when the website is read again.
 -- Test: db/tests/76_photo_gone.sql
 create table app.supply_photo_bad (url text primary key check (length(url) <= 2000), points integer not null, first_at timestamptz not null default now(), last_at timestamptz not null default now(), gone_at timestamptz);
-comment on table app.supply_photo_bad is 'Photo addresses of business websites that did not answer with a picture (0258)';
+comment on table app.supply_photo_bad is 'Photo addresses of business websites that did not answer with a picture (0260)';
 alter table app.supply_photo_bad enable row level security;
 revoke all on app.supply_photo_bad from public, anon, authenticated;
 
@@ -38,4 +38,4 @@ end $$;
 revoke all on function app.supply_photo_said(text, text) from public, anon, authenticated;
 grant execute on function app.supply_photo_said(text, text) to service_role;
 
-update app.schema_marker set version = 258, applied_at = now();
+update app.schema_marker set version = 260, applied_at = now();
