@@ -25,7 +25,7 @@ export type BlockBody =
   | { type: 'table'; head: string[]; rows: string[][] }
   | { type: 'faq'; items: Array<{ q: string; a: Run[] }> }
   | { type: 'link-cards'; cards: Array<{ title: string; text?: string; href: string; image?: string }> }
-  | { type: 'features'; variant: 'plain' | 'card'; cols: number; items: Array<{ icon?: string; title: string; text?: string; href?: string }> }
+  | { type: 'features'; variant: 'plain' | 'card'; cols: number; /** small cards, two in a row on a phone */ tiles?: true; items: Array<{ icon?: string; title: string; text?: string; href?: string }> }
   | { type: 'steps'; items: Array<{ n: string; title: string; text?: string }> }
   | { type: 'stats'; title?: string; items: Stat[] }
   | { type: 'board'; board: Board }
@@ -187,7 +187,12 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
   const runs = (e: El, acc: Run[] = [], link?: string, fl: Partial<Run> = {}): Run[] => {
     // a grid, and a row of several links, stand on lines of their own
     const look = baseTokens(e), rows = look.includes('grid') || (look.includes('flex') && e.kids.filter((k) => typeof k !== 'string' && k.tag === 'a').length > 1);
+    let before: El | null = null;
     for (const k of e.kids) {
+      // two parts side by side with nothing between them: the site's style sheet parts them, so words never run together
+      const beside = typeof k === 'string' || SKIP.has(k.tag) || hidden(k) ? null : k;
+      if (before && beside && acc.length && /[\p{L}\p{N}.)]{2}$/u.test(plain(before)) && /^[$\p{L}\p{N}]{2}/u.test(plain(beside))) acc.push({ t: ' ' });
+      before = beside;
       if (typeof k === 'string') { const t = decode(k).replace(/\s+/g, ' '); if (t) acc.push({ t, ...(link ? { href: link } : {}), ...fl } as Run); continue; }
       if (SKIP.has(k.tag) || hidden(k)) continue;
       if (k.tag === 'br') { acc.push({ t: ' ' }); continue; }
@@ -327,6 +332,9 @@ export function htmlToDoc(html: string, path: string, origin: string): PageDoc {
       if (has(k, 'vz-glance')) { flush(); const h = find(k, 'h2'); const g = byClass(k, 'vz-gauge')[0]; const st = statsOf(k);
         if (g) { const gv = gaugeOf(g); if (gv) push({ type: 'board', board: { title: h ? plain(h) : '', icon: 'gauge', paras: [], gauge: gv } }); }
         if (st.length) push({ type: 'stats', ...(h ? { title: plain(h) } : {}), items: st }); return; }
+      // pick a kind: one card for each, a kind with nothing to offer has no link (kit by-category)
+      if (has(k, 'knd')) { flush(); const h = find(k, 'h2'), p = find(k, 'p'); if (h) push({ type: 'heading', level: 2, text: plain(h) }); if (p) para(p);
+        push({ type: 'features', variant: 'card', cols: 2, tiles: true, items: all(k, (x) => x.tag === 'li').map((li) => { const a = find(li, 'a'), to = a ? href(a.attrs.href) : null, text = all(li, (x) => x.tag === 'span').map(plain).filter(Boolean).join('\n'); return { title: plain(find(li, 'strong') ?? li), ...(text ? { text } : {}), ...(to ? { href: to } : {}) }; }) }); return; }
       if (has(k, 'vz-card')) { flush(); const b = boardOf(k); if (b.title) push({ type: 'board', board: b }); return; }
       if (t === 'a') {
         const link = href(k.attrs.href);
