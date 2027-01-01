@@ -1,4 +1,4 @@
-import { actWords } from '../../../../../src/lib/audit-words.ts';
+import { auditQuiet, auditWho, auditWords } from '@almash/kit/audit';
 import type { Control } from '../../../../../src/lib/settings-form.ts';
 // Pure screen logic for the Admin portal (no React Native import, so it runs under node --test): the site's own words
 // for dates and money, list search and filters, the forms' bodies, and each page's one-line summaries.
@@ -66,8 +66,10 @@ export const EMAIL_WORD = { now: 'At once', digest: 'Daily email', off: 'Off' } 
 export const emailRuleName = (r: { template: string; label: string | null }) => { const s = r.label ?? r.template.replace(/^staff_/, '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 
 // ---- Logs and email
+export const logged = (l: { action: string; subject: string | null }): boolean => !auditQuiet(l.action, l.subject);
 export function auditLine(l: { action: string; subject: string | null; target: string | null; via: string | null; actor: string; at: string }) {
-  return { title: `${l.actor}: ${actWords(l.action) ?? words(l.action)}`, detail: [words(l.subject), l.target ? l.target.slice(0, 8) : '', l.via ?? '', when(l.at)].filter(Boolean).join(', ') };
+  const w = auditWords(l.action, l.subject, { hub_line_set: 'Shared phone line set' });
+  return { title: `${auditWho(l.actor)}: ${w.what}`, detail: [w.on, l.target ? l.target.slice(0, 8) : '', l.via ?? '', when(l.at)].filter(Boolean).join(', ') };
 }
 
 // ---- Health
