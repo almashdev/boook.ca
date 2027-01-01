@@ -43,8 +43,10 @@ export async function capture(input: CaptureInput, who: { ip: string | null; vis
   if (input.form === 'supply_request' || input.form === 'supply_claim' || input.form === 'supply_join') return supplyForm({ ...fields, form: input.form, phone }, rateKey);
   const r = await rpc<Captured>('capture', { p: { ...fields, phone }, p_visitor: who.visitor, p_rate_key: rateKey });
 
+  // a test address or one of our own team on the live site: kept, marked as a test, and nobody is called about it
+  const test = isProduction() && !r.booking_id && (await rpc<boolean>('lead_not_real', { p_lead: r.lead_id }).catch(() => false));
   // emails: a failure to queue never loses the request (it is already stored)
-  try {
+  if (!test) try {
     if (r.booking_id && r.number && r.token && input.email) {
       await queueMail(input.email, 'stay_request_received', { name: input.name, number: r.number, listing: r.listing_title ?? '', checkIn: input.check_in!, checkOut: input.check_out!, guests: input.guests ?? 1,
         estimate: r.estimate_cents ? dollars(r.estimate_cents) : null, token: r.token });

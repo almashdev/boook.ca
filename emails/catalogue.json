@@ -116,5 +116,16 @@
   {"code": "document_reminder", "to": "signer", "category": "transactional", "when": "Staff remind a signer (once a day at most)"},
   {"code": "document_signed", "to": "signer", "category": "transactional", "when": "Everyone has signed and the signed PDF is ready"},
   {"code": "document_withdrawn", "to": "signer", "category": "transactional", "when": "Staff withdraw a document that somebody had signed: sent to the people who signed"},
-  {"code": "staff_document_signed", "to": "staff", "category": "staff", "when": "Everyone has signed and the signed PDF is ready: sent to the staff member who made it"}
+  {"code": "staff_document_signed", "to": "staff", "category": "staff", "when": "Everyone has signed and the signed PDF is ready: sent to the staff member who made it"},
+  {"code": "stay_offer_ended", "to": "guest", "category": "transactional", "when": "An offer ended with no answer: ask for a new one or pick other dates"},
+  {"code": "stay_offer_withdrawn", "to": "guest", "category": "transactional", "when": "Staff took an offer back"},
+  {"code": "guest_id_approved", "to": "guest", "category": "transactional", "when": "Staff approved the photo ID"},
+  {"code": "payment_etransfer_declined", "to": "guest", "category": "transactional", "when": "Finance could not take the e-Transfer: the reason and how to send it again (urgent: texted too)"},
+  {"code": "payment_corrected", "to": "guest", "category": "transactional", "when": "A payment written on the stay by mistake was taken off"},
+  {"code": "stay_payment_link", "to": "guest", "category": "transactional", "when": "Staff send the link to pay what is open"},
+  {"code": "owner_terms_fee", "to": "owner", "category": "transactional", "when": "The management fee changes, or a planned change is taken back"},
+  {"code": "owner_terms_change", "to": "owner", "category": "transactional", "when": "An Admin published a terms update for owners, with the day it starts"},
+  {"code": "partner_terms_change", "to": "partner", "category": "transactional", "when": "An Admin published a terms update for partners, with the day it starts"},
+  {"code": "stay_again", "to": "customer", "category": "marketing", "when": "A week after check-out, to a person who agreed to our emails, once a stay and once in 60 days; nothing while Greetings is off or our mailing address is empty"},
+  {"code": "lead_follow_up", "to": "customer", "category": "marketing", "when": "Sales or Guest support pick a lead who went quiet: asked once if they still need help; nothing while our mailing address is empty"}
 ]

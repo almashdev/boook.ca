@@ -59,6 +59,7 @@ update app.stay_issue set reply = 'The plumber comes at noon.', updated_at = now
 select app._agent_handbacks_tick(now() + interval '2 seconds');
 select test.eq('so does an answer to the problem', pg_temp.todo('problem:' || test.id('aa:issue')), 0::bigint);
 -- a promise is refused, an answer goes out
+update app.chat_message set created_at = now() - interval '45 minutes' where thread_id = test.id('aa:chat') and author = 'staff'; -- before the new question, so the clock cannot overtake it
 insert into app.chat_message (thread_id, author, body, created_at) values (test.id('aa:chat'), 'guest', 'And a washer?', now() - interval '30 minutes');
 update app.chat_thread set status = 'waiting', assignee = null where id = test.id('aa:chat');
 select pg_temp.start('sales', 'chat:' || test.id('aa:chat')) as i \gset

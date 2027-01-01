@@ -5,7 +5,10 @@ import { mayDo, priceRole } from '@/server/mobile/staff/actions';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
-import { bookingNote, bookingStatus, creditSet, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
+import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
+import '@almash/kit/ui/lead-email.css';
+import { canPutRight } from '@/lib/pay-fix';
+import { bookingNote, bookingStatus, creditSet, emailGuest, etransferDeclined, payLink, paymentFix, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
 import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { PersonOnly } from '@/features/portal/PersonOnly';
 import { phoneWords } from '@/lib/phone';
@@ -24,7 +27,7 @@ const amount = (c: number) => (c < 0 ? `-${dollars(-c, true)}` : dollars(c, true
 type Detail = { data_checks?: unknown; book_choice?: 'instant' | 'request' | null; book_choice_note?: string | null; id: string; number: string; status: string; check_in: string; check_out: string; guests: number; purpose: string | null; message: string | null; placed_at: string; answered_at: string | null; estimate_cents: number; staff_reply: string | null;
   listing: { id: string; slug: string; title: string; max_guests: number }; customer: { id: string; name: string | null; email: string | null; phone: string | null; kind: string }; lead_id: string | null;
   conflicts: Array<{ kind: string; label: string; from: string; to: string; status?: string; id: string }>;
-  source: string; total_cents: number | null; signed_at: string | null; paid_at: string | null; paid_cents: number; cancel_reason: string | null; secondary_contact: { name: string; phone: string | null } | null; role: string;
+  source: string; total_cents: number | null; signed_at: string | null; paid_at: string | null; paid_cents: number; cancel_reason: string | null; secondary_contact: { name: string; phone: string | null } | null; role: string; etransfer_said: { amount_cents: number; at: string } | null;
   quote: { lines: Line[]; total_cents: number; deposit_cents: number } | null; cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number; credit_cents: number }; checkin_open: boolean;
   ops: Ops; balance_cents: number; price_credit_cents: number; price_changes: PriceChanged[];
   offers: Array<{ id: string; status: string; total_cents: number; deposit_cents: number; sent_at: string; expires_at: string; token: string; lines: Line[]; by: string | null }>;
@@ -73,6 +76,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       </Card>
       <Card title="The guest">
         <dl className="text-sm divide-y divide-gray-100">{([['Name', r.customer.name ?? ''], ['Email', r.customer.email ?? ''], ['Phone', phoneWords(r.customer.phone)]] as Array<[string, string]>).filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
+        {r.source !== 'owner' && r.customer.email && mayDo(r.role, 'booking_status') && <div className="mt-3"><LeadEmailBox to={r.customer.email} send={emailGuest.bind(null, r.id)} subject={`Your stay ${r.number}`} /></div>}
         {r.lead_id && <p className="mt-3 text-sm"><Link href={`/staff/leads/${r.lead_id}`} className="underline">Open the lead</Link></p>}
         {r.source !== 'owner' && mayDo(r.role, 'person_only') && <PersonOnly id={r.id} back={back} on={!!r.ops.person_only} />}
       </Card>
@@ -94,7 +98,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       <ul className="divide-y divide-gray-100 text-sm">{r.offers.map((o) => <li key={o.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
         <span><Badge tone={o.status === 'accepted' ? 'dark' : o.status === 'sent' ? 'gold' : 'plain'}>{words(o.status)}</Badge> {dollars(o.total_cents, true)}, hold {dollars(o.deposit_cents, true)}, sent {when(o.sent_at)}{o.by ? ` by ${o.by}` : ' (instant book)'}{o.status === 'sent' ? `, open until ${when(o.expires_at)}` : ''}</span>
         {o.status === 'sent' && <span className="flex gap-2"><Link href={`/offer/${o.token}`} className="underline">Guest page</Link>
-          {mayDo(r.role, 'offer_withdraw') && <form action={offerWithdraw}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><button className="underline">Withdraw</button></form>}</span>}</li>)}</ul>
+          {mayDo(r.role, 'offer_withdraw') && <details><summary className="underline cursor-pointer">Withdraw</summary><form action={offerWithdraw} className="grid gap-2 mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+            <label className="text-sm">A word to the guest (optional)<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Withdraw and tell the guest</button></div></form></details>}</span>}</li>)}</ul>
       {mayDo(r.role, 'sign_paper') && r.status === 'offered' && <form action={signPaper} className="mt-3 flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">Signed on paper by<input name="name" required minLength={2} className={input} /></label><button className={btn2}>Record a paper signature</button></form>}</Card>}
     {r.source !== 'owner' && (!r.signed_at || current) && <PriceChange id={r.id} back={back} status={r.status} checkIn={r.check_in} checkOut={r.check_out} lines={current?.lines ?? []} changes={r.price_changes}
@@ -111,12 +116,20 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <span>{KIND[p.kind] ?? p.kind}, {words(p.method)}, {when(p.at)}{p.by ? `, ${p.by}` : ''}{p.note ? `: ${p.note}` : ''} <Badge tone={p.status === 'failed' || p.status === 'expired' ? 'warn' : p.status === 'held' ? 'gold' : 'plain'}>{words(p.status)}</Badge></span>
         <span className="flex items-center gap-3"><strong>{p.kind === 'refund' ? '-' : ''}{dollars(p.amount_cents, true)}</strong>
           {p.kind === 'deposit_hold' && p.status === 'held' && !!r.ops.hold_waits?.length && <Link href="#deposit" className="underline">What it waits for</Link>}
-          {p.kind === 'deposit_hold' && p.status === 'held' && !r.ops.hold_waits?.length && finance && <form action={depositRelease}><input type="hidden" name="payment_id" value={p.id} /><input type="hidden" name="back" value={back} /><button className={btn2}>Release the hold</button></form>}</span></li>)}</ul>}
+          {p.kind === 'deposit_hold' && p.status === 'held' && !r.ops.hold_waits?.length && finance && <form action={depositRelease}><input type="hidden" name="payment_id" value={p.id} /><input type="hidden" name="back" value={back} /><button className={btn2}>Release the hold</button></form>}</span>
+          {finance && canPutRight(p, r.status) && <details className="w-full"><summary className="underline cursor-pointer">Put it right</summary><form action={paymentFix} className="grid sm:grid-cols-3 gap-2 items-end mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="payment_id" value={p.id} /><input type="hidden" name="back" value={back} />
+            <label>Stay it belongs to (empty: type it again after)<input name="to" maxLength={12} placeholder="BK-10001" className={input} /></label><label>Why<input name="reason" required minLength={5} maxLength={300} className={input} /></label><div><button className={btn2}>Take it off this stay</button></div></form></details>}</li>)}</ul>}
+      {r.etransfer_said && <p className="text-sm mb-3" data-testid="etransfer-said"><Badge tone="gold">e-Transfer on its way</Badge> The guest says {dollars(r.etransfer_said.amount_cents, true)} was sent {when(r.etransfer_said.at)}.</p>}
+      {r.balance_cents > 0 && <div className="flex flex-wrap gap-x-6 gap-y-2 mb-4 text-sm">
+        {mayDo(r.role, 'pay_link') && <details><summary className="underline cursor-pointer">Email the link to pay</summary><form action={payLink} className="grid gap-2 mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+          <label>A word to the guest (optional)<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Send the link</button></div></form></details>}
+        {finance && <details><summary className="underline cursor-pointer">The e-Transfer did not work</summary><form action={etransferDeclined} className="grid gap-2 mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+          <label>What went wrong (the guest reads it)<input name="reason" required minLength={5} maxLength={300} className={input} /></label><div><button className={btn2}>Tell the guest</button></div></form></details>}</div>}
       {finance && <div className="grid md:grid-cols-2 gap-4">
         <form action={paymentManual} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><h3 className="font-semibold text-sm">Record money received another way</h3>
           <div className="grid grid-cols-2 gap-2"><label className="text-sm">Amount<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required className={input} /></label>
             <label className="text-sm">How<select name="method" className={input}><option value="etransfer">E-transfer</option><option value="cash">Cash</option><option value="card">Card terminal</option><option value="other">Other</option></select></label></div>
-          <label className="text-sm">Note<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Record payment</button></div></form>
+          <label className="text-sm">Note<input name="note" maxLength={500} className={input} /></label><label className="text-sm flex items-center gap-2"><input name="anyway" type="checkbox" className="h-5 w-5 shrink-0" />Record it anyway (a second one, or more than is open)</label><div><button className={btn2}>Record payment</button></div></form>
         <form action={refund} className="grid gap-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><h3 className="font-semibold text-sm">Refund</h3>
           <label className="text-sm">Amount (up to {dollars(r.paid_cents, true)}{r.status === 'cancelled' ? `; the guest gets back ${dollars(r.cancel.refund_cents, true)}` : ''})<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required defaultValue={r.price_credit_cents > 0 ? (r.price_credit_cents / 100).toFixed(2) : undefined} className={input} /></label>
           <label className="text-sm">Reason for the guest<input name="note" maxLength={500} defaultValue={r.price_credit_cents > 0 ? 'The price of your stay went down.' : undefined} className={input} /></label><div><button className={btn2}>Send refund</button></div>

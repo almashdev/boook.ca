@@ -39,6 +39,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
         {l.typed.length > 0 && <div className="mt-4 text-sm" data-testid="typed"><h3 className="font-semibold mb-1">What they did on the site</h3><ul className="grid gap-1">{l.typed.map((t) => <li key={t.at + t.form}>{t.form === 'photo_box' ? 'Left a number to see the photos' : `${LEAD_FORM_NAMES[t.form] ?? t.form}: ${t.sent ? 'typed and sent' : 'typed, not sent'}`}{t.about ? <> on <a href={t.about} className="underline">{t.about}</a></> : ''}, {when(t.at)}{t.asked_at ? `; we emailed them once to finish it, ${when(t.asked_at)}` : ''}</li>)}</ul></div>}
         {l.merged_into && <p className="mt-3 text-sm"><Link href={`/staff/leads/${l.merged_into}`} className="underline">Open the lead this one was joined to</Link></p>}
         {l.booking_id && <p className="mt-3 text-sm"><Link href={`/staff/requests/${l.booking_id}`} className="underline">Open stay request {l.booking_number}</Link></p>}
+        {!l.booking_id && works && open && <p className="mt-3 text-sm"><Link href={`/staff/requests/new?lead=${l.id}`} className="underline">Make a stay request from this lead</Link></p>}
         {works && <PersonOnly id={l.id} back={back} on={l.person_only} />}
         {l.phone && <form action={leadCall} className="mt-3"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} /><button className={btn} data-testid="call-shared-line">Call on the shared line</button></form>}
       </Card>

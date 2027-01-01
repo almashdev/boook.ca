@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { dollars } from '@/lib/money';
 import { rpc } from '@/lib/db/repo';
-import { offerAskAgain, payAgain, signAndPay } from '@/server/actions/guest';
+import { etransferSaid, offerAskAgain, payAgain, signAndPay } from '@/server/actions/guest';
 import { SignaturePad } from '@/features/site/SignaturePad';
 import { dayClock } from '@/lib/clock';
 import { dayRange } from '@/lib/dates';
@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 interface Offer { offer_token: string; status: string; expired: boolean; expires_at: string; quote: { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number }; total_cents: number; deposit_cents: number;
   message: string | null; number: string; booking_status: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; due_cents: number; paid: boolean; booking_token: string; agreement: string; agreement_reviewed: boolean;
   listing: { title: string; location: string; slug: string }; payments_enabled: boolean;
-  next_token: string | null; shut: string | null; can_ask_again: boolean; asked_again: boolean; credit_cents: number }
+  next_token: string | null; shut: string | null; can_ask_again: boolean; asked_again: boolean; credit_cents: number; etransfer_said_at: string | null }
 
 // The offer page: the price line by line, the stay agreement with the house rules, and one form to sign and pay.
 export default async function OfferPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string; paid?: string; pay?: string; changed?: string }> }) {
@@ -90,6 +90,8 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
             <p className="text-sm text-gray-700">{part ? 'Send the amount left with your stay number as the message. We email your receipt when it arrives.' : 'Card payments are paused for a short while. Your agreement is signed and the dates are held for you while the payment arrives.'}</p>
             {eTransfer.steps ? <ol className="list-decimal pl-5 text-sm grid gap-1">{eTransfer.steps.map((x) => <li key={x}>{x}</li>)}</ol>
               : <p className="text-sm">Write to <a className="underline" href={`mailto:${eTransfer.help}`}>{eTransfer.help}</a> with {o.number} and we will send you a way to pay. Nothing has been charged.</p>}
+            {eTransfer.steps && (o.etransfer_said_at ? <p className="text-sm font-medium" role="status">Thank you. We look for your e-Transfer and email your receipt when it is in.</p>
+              : <form action={etransferSaid}><input type="hidden" name="token" value={token} /><button className="px-6 py-3 min-h-11 bg-[#0A0A0A] text-white font-medium">I sent the e-Transfer</button></form>)}
           </section>)}
       </div>
     </div>

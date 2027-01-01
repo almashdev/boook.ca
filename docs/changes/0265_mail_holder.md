@@ -1,4 +1,4 @@
-# 0262_mail_holder: an emailed answer to a colleague stays with that colleague for an hour (platform REQ-142, REQ-145)
+# 0265_mail_holder: an emailed answer to a colleague stays with that colleague for an hour (platform REQ-142, REQ-145)
 
 Before: every email to a desk became a free lead. When somebody answered a colleague of ours by email, an agent could take it after a minute. A question by email about something they already have with us could get follow-ups, and a colleague with an older lead of the same person did not stop follow-ups on a newer one.
 
@@ -10,4 +10,4 @@ Now:
 
 The emails arrive when the mail worker of this domain is switched on.
 
-With it kit 0.120.6: the chat's own line waits where it would lie over a field or the button that sends a form, such as the search on the home page.
+With it kit 0.121.1: the chat's own line waits where it would lie over a field or the button that sends a form, and on a phone the "Cookie choices" button no longer lies over its Chat button.

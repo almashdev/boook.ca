@@ -71,9 +71,10 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 
 1. Early each month our Finance team checks and sends your statement for the month before: the stays that ended, the fee, damage guests paid for, expenses and the amount for you.
 2. Open **Statements** to read it. Press **Print or save as PDF** to keep a copy.
-3. Under **Year summary for your taxes**, take each year as **PDF** or **Spreadsheet (CSV)**: revenue, our fee, expenses and payouts by month and by property.
-4. Open **Payouts** and press **Save bank account** once. Type the name on the account and its institution, transit and account numbers. We keep the number encrypted and show only the last four digits.
-5. Our Finance team verifies the account with you, then approves each payout. A statement is paid to your account a few days after it is sent. Until the account is verified our Finance team pays you by bank transfer.
+3. We write to you when our management fee changes, with the day, the new fee and the fee before. A property with a signed agreement keeps its fee.
+4. Under **Year summary for your taxes**, take each year as **PDF** or **Spreadsheet (CSV)**: revenue, our fee, expenses and payouts by month and by property.
+5. Open **Payouts** and press **Save bank account** once. Type the name on the account and its institution, transit and account numbers. We keep the number encrypted and show only the last four digits.
+6. Our Finance team verifies the account with you, then approves each payout. A statement is paid to your account a few days after it is sent. Until the account is verified our Finance team pays you by bank transfer.
 
 > Watch out: When expenses in a month are more than your share, the difference carries to your next statement.
 

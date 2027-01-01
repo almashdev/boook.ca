@@ -134,6 +134,17 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
+| `stay_offer_ended` | guest | transactional | An offer ended with no answer: ask for a new one or pick other dates | yes |
+| `stay_offer_withdrawn` | guest | transactional | Staff took an offer back | yes |
+| `guest_id_approved` | guest | transactional | Staff approved the photo ID | yes |
+| `payment_etransfer_declined` | guest | transactional | Finance could not take the e-Transfer: the reason and how to send it again (urgent: texted too) | yes |
+| `payment_corrected` | guest | transactional | A payment written on the stay by mistake was taken off | yes |
+| `stay_payment_link` | guest | transactional | Staff send the link to pay what is open | yes |
+| `owner_terms_fee` | owner | transactional | The management fee changes, or a planned change is taken back | yes |
+| `owner_terms_change` | owner | transactional | An Admin published a terms update for owners, with the day it starts | yes |
+| `partner_terms_change` | partner | transactional | An Admin published a terms update for partners, with the day it starts | yes |
+| `stay_again` | customer | marketing | A week after check-out, to a person who agreed to our emails, once a stay and once in 60 days; nothing while Greetings is off or our mailing address is empty | yes |
+| `lead_follow_up` | customer | marketing | Sales or Guest support pick a lead who went quiet: asked once if they still need help; nothing while our mailing address is empty | yes |
 
 ## Gaps against the CarmaCars standard
 

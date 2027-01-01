@@ -1,4 +1,4 @@
--- 0262_mail_holder. See docs/changes/0262_mail_holder.md.
+-- 0265_mail_holder. See docs/changes/0265_mail_holder.md.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -38,4 +38,4 @@ revoke all on function app._mail_holder(text), app._mail_release(timestamptz), a
 
 grant execute on function app._mail_holder(text), app._mail_release(timestamptz), app._agent_follow_ok(app.lead), app._agent_follow_ok_lead(app.lead) to service_role;
 
-update app.schema_marker set version = 262, applied_at = now();
+update app.schema_marker set version = 265, applied_at = now();

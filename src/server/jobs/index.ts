@@ -12,6 +12,7 @@ import { releaseDeposits, renewDeposits, standardisePhotos } from '../stay-set';
 import { queueMail, sendOutbox } from '../mail';
 import { dollars } from '@/lib/money';
 import { guestOps, firstCrew, operationsMoments, purgeIds, watchStays } from '../operations';
+import { carryMoments, carryRounds } from '../carry';
 import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendTexts } from '../owners';
 import { sendPush } from '../push';
 import { runGlance } from '../glance';
@@ -24,6 +25,7 @@ import { sendGreetings } from '../greetings';
 import { signDocs } from '../sign-docs';
 import { runNotes } from '../notes';
 import { watchCardPage } from '../card-watch';
+import { matchEtransfers } from '../etransfers';
 import { sweepHolds } from '../deposit-hold';
 import { placeDeposits, retryDrops, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
 
@@ -103,6 +105,8 @@ export const JOBS: readonly Job[] = [
   { name: 'stay_watch', every: 1, run: () => watchStays() },
   { name: 'id-purge', every: 60, run: () => purgeIds() },
   { name: 'guest-ops', every: 5, run: () => guestOps() },
+  { name: 'carry-moments', every: 1, run: () => carryMoments() },   // before the notices, so what it writes goes out in the same minute (0263)
+  { name: 'carry-rounds', every: 15, run: () => carryRounds() },
   { name: 'notices', every: 1, run: () => sendNotices() },
   { name: 'texts', every: 1, run: () => sendTexts() },
   { name: 'texts-stale', every: 15, run: async () => ({ texts: await rpc<number>('texts_drop_stale'), emails: await rpc<number>('mail_drop_late') }) },
@@ -115,6 +119,7 @@ export const JOBS: readonly Job[] = [
   { name: 'owner-money', every: 60, run: () => ownerMoney() },
   { name: 'payouts', every: 5, run: () => sendPayouts() },
   { name: 'deposits', every: 5, run: async () => ({ ...(await sweepHolds()), ...(await retryDrops()), ...(await placeDeposits()) }) },
+  { name: 'etransfers', every: 5, run: () => matchEtransfers() },   // after the bank emails of /api/webhooks/mail (0262)
   { name: 'refunds', every: 5, run: () => sendOpenRefunds() },
   { name: 'deposit-release', every: 15, run: () => releaseDeposits() },
   { name: 'deposit-renew', every: 60, run: () => renewDeposits() },
