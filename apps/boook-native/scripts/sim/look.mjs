@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Opens every screen of every role in the real app on one Simulator and keeps a picture of each. Called by
 // .github/workflows/simulator-look.yml with the demo stack (demo.mjs) already up on this Mac:
-//   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3271 --out <folder> [--only guest,admin] [--hands]
+//   node look.mjs --kind duo|iphone|ipad --app <App.app> --demo http://127.0.0.1:3271 --out <folder> [--only guest,admin] [--hands|--film]
 // --hands takes the short look in its place: one real photo upload, typing in the lowest field of a long form and in a chat, a signature,
 // opened pages with a list, and pages opened again with no signal, light and dark (hands/Hands.swift is the finger).
+// --film makes one film per role in place of pictures (film-<role>.mp4): the finger scrolls each page of FILM below.
 // The iPhone Duo is walked folded and open, and folded and turned with a screen up; duoctl (DUOCTL) does that, Apple's simctl
 // cannot. Dark mode: the tabs of every role, a form, a list and a public page (DARK below). The run fails when the app stopped, threw an error, was refused an answer by the
 // demo site, did not sign the person in, a fold was refused or a picture is missing. The log names screens, never what is on them.
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -109,6 +110,11 @@ async function look(shape, first) {
   for (const [w, route, word] of [['owner', '/owner/statements', 'statement'], ['sales', '/staff/leads', 'lead'], ['visitor', '/book', 'place']]) await step(route, async () => { if (w !== 'owner') await as(w); await to(w, route); hands('testWords', at(`list${route.replace(/\W+/g, '_')}`), { WANT: word, NEVER }); });
   await step('long form', async () => { await to('visitor', '/list-your-property'); hands('testType', at('typing-form'), { LABEL: 'Tell us about the property' }); });
   await step('partner form', async () => { await to('visitor', '/partners'); hands('testType', at('typing-partner'), { LABEL: 'Who you would refer' }); });
+  // folded and opened twice while somebody types: the app stays open and keeps the words
+  if (kind === 'duo') await step('typed and folded', async () => {
+    for (let i = 1; i <= 2; i++) { duo('close'); await sleep(2500); if (i === 1) await picture(at('typed-folded')); duo('open', '--duration', 1); await sleep(2500); if (!running()) throw new Error(`the app closed when the phone was opened the ${i === 1 ? 'first' : 'second'} time`); }
+    hands('testKept', at('typed-opened'), { LABEL: 'Who you would refer' });
+  });
   await step('visitor chat', async () => { await to('visitor', '/book'); hands('testType', at('typing-visitor-chat'), { LABEL: 'Your message', PRESS: 'Chat' }); });
   await step('chat', async () => { await as('sales'); await to('sales', '/staff/inbox/[id]'); hands('testType', at('typing-chat'), { LABEL: 'Your reply (sign with your own name only)' }); });
   await step('visitor map', async () => { await to('sales', '/staff/visitors'); await sleep(15_000); await picture(at('visitors-map')); });
@@ -124,9 +130,52 @@ async function look(shape, first) {
     finally { await ask(`__signal`); }
   });
 }
-if (process.argv.includes('--hands')) {
+/** What each role's film shows after its tabs: the work of that person, in the order it is done. */
+const FILM = {
+  visitor: ['/', '/book', '/book/[slug]', '/cars/[slug]', '/boats', '/chauffeur', '/stays', '/compare', '/how-it-works', '/list-your-property', '/partners'],
+  guest: ['/my-request/[token]', '/offer/[token]', '/account/stays/[number]', '/account/stays/[number]/guide', '/account/rewards', '/account/listings', '/account/profile'],
+  owner: ['/owner/properties/[id]', '/owner/stays', '/owner/statements/[id]', '/owner/performance', '/owner/documents', '/owner/agreements/[token]'],
+  partner: ['/partners/portal/[id]/[key]'], investor: ['/investor', '/investor/documents', '/investor/updates'],
+  sales: ['/staff/now', '/staff/leads/[id]', '/staff/requests/[id]', '/staff/requests/new', '/staff/inbox/[id]', '/staff/visitors', '/staff/calendar', '/staff/owners/[id]', '/staff/tasks'],
+  guest_support: ['/staff/now', '/staff/requests/[id]', '/staff/inbox/[id]', '/staff/issues/[id]', '/staff/checkins/[id]', '/staff/deposits', '/staff/reviews', '/staff/tasks'],
+  operations: ['/staff/now', '/staff/turnovers/[id]', '/staff/checkins/[id]', '/staff/crew-plan', '/staff/maintenance', '/staff/supplies', '/staff/issues/[id]', '/staff/tasks'],
+  finance: ['/staff/now', '/staff/money', '/staff/statements/[id]', '/staff/payouts', '/staff/deposits', '/staff/expenses', '/staff/accounting', '/staff/payroll'],
+  crew: ['/staff/turnovers', '/staff/turnovers/[id]', '/staff/checkins/[id]', '/staff/crew-plan', '/staff/supplies', '/staff/pay'],
+  admin: ['/staff/now', '/admin', '/admin/kpis', '/admin/listings/[id]', '/staff/visitors', '/staff/calendar', '/staff/approvals', '/admin/staff', '/admin/agents', '/admin/health', '/admin/settings', '/staff/tasks']
+};
+/** One film: the finger says when it is ready for the next page, this script opens it. Both use files in the folder. */
+async function film(w) {
+  await as(w);
+  const urls = [...people[w].filter((s) => s.route.startsWith('tab ')), ...FILM[w].flatMap((route) => { const s = people[w].find((x) => x.route === route); if (!s) fault(`film: ${w} has no screen ${route}`); return s ? [s] : []; })].map((s) => s.url);
+  const mark = (n) => join(resolve(out), `next-${n}`), file = join(out, `film-${w}.mp4`);
+  for (let n = 0; n <= urls.length; n++) { rmSync(mark(n), { force: true }); rmSync(`${mark(n)}-open`, { force: true }); }
+  const finger = spawn('xcodebuild', ['test-without-building', '-project', 'Hands.xcodeproj', '-scheme', 'Hands', '-destination', `id=${id}`, '-derivedDataPath', 'build', '-only-testing:Hands/Hands/testFilm'], { cwd: HANDS, stdio: 'ignore', env: { ...process.env, TEST_RUNNER_OUT: resolve(out), TEST_RUNNER_PAGES: String(urls.length) } });
+  const done = new Promise((r) => finger.on('exit', r));
+  let camera, filmed;
+  try {
+    for (let n = 0; n <= urls.length; n++) {
+      for (let i = 0; i < (n ? 240 : 900) && !existsSync(mark(n)); i++) { if (finger.exitCode !== null) break; await sleep(250); }
+      if (!existsSync(mark(n))) throw new Error(`the finger stopped before page ${n + 1} of ${urls.length}`);
+      if (n === urls.length) break;
+      if (!n) { camera = spawn('xcrun', ['simctl', 'io', id, 'recordVideo', '--codec', 'h264', '--force', file], { stdio: 'ignore' }); filmed = new Promise((r) => camera.on('exit', r)); await sleep(3000); }
+      sim('openurl', id, `${SCHEME}://${urls[n].slice(1)}`); await quiet(`film ${w} ${n + 1}`);
+      if (!running()) throw new Error(`the app closed at page ${n + 1}`);
+      writeFileSync(`${mark(n)}-open`, '');
+    }
+  } finally {
+    camera?.kill('SIGINT'); await filmed; if (finger.exitCode === null) finger.kill(); await done;
+    for (let n = 0; n <= urls.length; n++) { rmSync(mark(n), { force: true }); rmSync(`${mark(n)}-open`, { force: true }); }
+  }
+  if (!existsSync(file) || statSync(file).size < 200_000) throw new Error('the film is empty');
+  pictures.push(`film-${w}`);
+}
+if (process.argv.includes('--hands') || process.argv.includes('--film')) {
   sh('xcodegen', ['-q'], { cwd: HANDS });
   sh('xcodebuild', ['build-for-testing', '-project', 'Hands.xcodeproj', '-scheme', 'Hands', '-destination', `id=${id}`, '-derivedDataPath', 'build', 'CODE_SIGN_IDENTITY=-'], { cwd: HANDS, timeout: 1_200_000, maxBuffer: 1e8 });
+}
+if (process.argv.includes('--film')) {
+  for (const w of who) await step(`film ${w}`, () => film(w));
+} else if (process.argv.includes('--hands')) {
   // a new iPhone Duo builds its photo library first: the first try can stand for minutes
   for (let i = 1; ; i++) { try { sh('xcrun', ['simctl', 'addmedia', id, fileURLToPath(new URL('./widget-photo.jpg', import.meta.url))], { timeout: 420_000 }); break; } catch (e) { if (i === 3) { fault(`the photo could not be added: ${why(e)}`); break; } await sleep(20_000); } }
   if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2500); duo('rotate', 'landscape'); await sleep(2000); } // upright, a finger does not move the page
