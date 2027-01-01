@@ -1,7 +1,9 @@
 import { claimWords, STEP_TITLE, stepLine, type ClaimState, type ClaimView } from '@almash/kit/claim';
+import { kindLine, type Kind } from '@almash/kit/by-category';
 import { factLines } from '@almash/kit/supply';
 import { CAR_AGREE, CREDIT, offerWord, placeText, priceText, REGIONS, statusWord, NEEDS, styleWord, UNITS, type PublicKind } from '../../features/supply/words.ts';
 import { EXAMPLE, exampleCredit, exampleNote, exampleOf } from '../../lib/examples.ts';
+import { pickedWords, PICK_STAYS, PLACES, type PickAsk } from '../../lib/pick.ts';
 import { addNights } from '../../lib/quote-nudge.ts';
 import type { MyBusiness, MyRequest, Mine } from '../../features/supply/account.tsx';
 import { interestWords, calendarWords, completeWords, detailValues, itemFacts, itemName, minWords, monthChoices, needWord, priceOfItem, timeChoices } from '../../features/supply/page-words.ts';
@@ -18,8 +20,9 @@ const days = (from: string, to: string) => (from === to ? from : `${from} to ${t
 const MINE = '/account/listings', W = claimWords('BOOOK');
 
 /** `near`: others of the same kind close by. `site`: the site's own address, for photos and the shared link. */
-export function businessDoc(b: BusinessPage, near: Card[], site: string): Doc {
-  const first = b.items[0]!, stay = first.kind === 'stay', many = b.items.length > 1, facts = many ? factLines(b.facts) : itemFacts(b, first), send = 'form:supply_request';
+/** `pick`: we picked this page for a kind, with the days and people already chosen (platform REQ-148). */
+export function businessDoc(b: BusinessPage, near: Card[], site: string, pick?: Picked): Doc {
+  const first = b.items[0]!, shown = b.items.find((i) => i.id === pick?.item) ?? first, stay = first.kind === 'stay', many = b.items.length > 1, facts = many ? factLines(b.facts) : itemFacts(b, first), send = 'form:supply_request';
   // one form for all its items: every kind's questions, needed only where each of them needs it (the database checks the one chosen)
   const asked = b.items.map((i) => NEEDS[i.kind as PublicKind]), needs = [...new Map(asked.flat().map((n) => [n.key, n])).values()].map((n) => ({ ...n, required: asked.every((list) => list.some((x) => x.key === n.key && x.required)) }));
   const photos = (i: PageItem, like = i.photos.length ? null : exampleOf(i.id, i.kind, i.style)): Block[] => [{ t: 'gallery', urls: like ? [site + like.src] : i.photos.filter((u) => u.startsWith('/') || i.photo_from).map((u) => (u.startsWith('/') ? site + u : u)), ...(i.photos.length && i.photo_from ? { credit: `Photos: ${i.photo_from.name}` } : {}), alt: like ? EXAMPLE : itemName(b, i), icon: i.kind === 'stay' ? 'building' : i.kind === 'chauffeur' ? 'car' : 'boat', empty: `No photos yet. ${b.name} has not added any.` }, ...(like ? [text(`${exampleNote(b.name)} ${exampleCredit(like)}.`, true)] : [])];
@@ -27,22 +30,33 @@ export function businessDoc(b: BusinessPage, near: Card[], site: string): Doc {
   const rules = (i: PageItem) => (i.details.rules ? text(`House rules: ${i.details.rules}`) : null);
   const by = <T>(of: (i: PageItem) => T): Record<string, T> => Object.fromEntries(b.items.map((i) => [many ? i.id : '', of(i)]));
   return { ...doc(`/find/b/${b.slug}`, b.name, `${styleWord(b.style)} in ${placeText(b.town, b.region)}`,
+    !!pick && warnCard(undefined, text(pickedWords(pick.label)), link('Change what you picked', `/pick/${pick.kind}`)),
     ...(many ? [] : photos(first)), { t: 'share', label: 'Share this page', title: b.name, url: `${site}/find/b/${b.slug}` },
     ...(many ? b.items.map((i) => card(itemName(b, i), ...photos(i), ...price(i), i.description ? text(i.description) : null, kv(itemFacts(b, i)), rules(i), { t: 'month', label: `Calendar of ${itemName(b, i)}`, taken: i.taken, note: calendarWords(i) }))
       : [...price(first), first.description ? text(first.description) : null]),
     (facts.length > 0 || b.offers.length > 0) && card('The details', kv(facts), b.offers.length ? kv([['What they have', b.offers.map(offerWord).join(', ')]]) : null, many ? null : rules(first)),
     b.about ? card('About', text(b.about)) : null,
     card('Request your dates', { ...form([
-      ...(many ? [f('listing', 'What would you like', 'select', { required: true, value: first.id, options: b.items.map((i) => ({ value: i.id, label: itemName(b, i) })) })] : []),
-      f('check_in', stay ? 'Check-in and check-out' : 'Your days', 'range', { required: true, to: 'check_out', days: !stay, by: 'listing', taken: by((i) => i.taken), notes: by((i) => calendarWords(i)) }), f('guests', 'People', 'number', { value: '2', min: 1, max: first.capacity && !many ? first.capacity : 500 }),
+      ...(many ? [f('listing', 'What would you like', 'select', { required: true, value: b.items.some((i) => i.id === pick?.item) ? pick!.item : first.id, options: b.items.map((i) => ({ value: i.id, label: itemName(b, i) })) })] : []),
+      f('check_in', stay ? 'Check-in and check-out' : 'Your days', 'range', { required: true, to: 'check_out', ...(pick ? { value: pick.from, until: pick.to } : {}), days: !stay, by: 'listing', taken: by((i) => i.taken), notes: by((i) => calendarWords(i)) }), f('guests', 'People', 'number', { value: pick?.guests ?? '2', min: 1, max: first.capacity && !many ? first.capacity : 500 }),
       ...needs.map((n) => f(`need_${n.key}`, n.label, n.type === 'choice' ? 'select' : n.type === 'number' ? 'number' : 'text', { required: n.required ?? false, ...(n.type === 'time' ? { hint: 'For example 3 pm' } : {}), ...(n.choices ? { options: opts(['', 'Pick one'], ...n.choices.map((c) => [c, c] as [string, string])) } : {}) })), f('name', 'Your name', 'text', { required: true, max: 120 }), f('email', 'Email', 'email', { required: true }), f('phone', 'Phone', 'phone', { required: true }), f('message', 'Anything else (optional)', 'long', { max: 2000 })],
-    A(send, 'Request these dates', many ? {} : { listing: first.id })), steps: { from: 'name', titles: ['Your dates', 'Your details'] } } as Block,
+    A(send, 'Request these dates', { ...(many ? {} : { listing: first.id }), ...(pick ? { pick: pick.kind } : {}) })), steps: { from: 'name', titles: ['Your dates', 'Your details'] } } as Block,
     text('Free to request. Nothing is charged now.', true)),
     near.length > 0 && card('Similar ones nearby', list('', near.map((c): Item => ({ key: c.id, title: c.title, sub: [c.title === c.business ? styleWord(c.style) : c.business, placeText(c.town, c.region), priceText(c.price_cents, c.price_unit) ?? 'Price on request'].join(', '), go: c.url ?? `/find/b/${c.slug}` })))),
     !b.claimed && card('Is this your business?', text('Claim this page to add photos, prices and your calendar. It is free and takes about 3 minutes.'),
       acts(A(`go:/claim/b.${b.slug}`, W.button))),
     !b.claimed && card('Remove my photos or this page', form([f('email', 'Your work email', 'email', { required: true }), f('role', 'I want to', 'select', { value: 'photos', options: opts(['photos', 'Remove my photos'], ['remove', 'Remove this page']) })], A('form:supply_claim', 'Send me the link', { listing: b.slug }))),
-    b.from_map && text(CREDIT, true)), ask: { title: priceOfItem(first).price, sub: many ? itemName(b, first) : 'Pick your dates', label: 'Request', form: send } };
+    b.from_map && text(CREDIT, true)), ask: { title: priceOfItem(shown).price, sub: many ? itemName(b, shown) : 'Pick your dates', label: 'Request', form: send } };
+}
+
+export interface Picked extends PickAsk { label: string; item: string }
+/** Book by kind: the kinds, then where, when and how many for one of them. */
+export const pickDoc = (kinds: readonly Kind[]): Doc => doc('/pick', 'Pick a kind. We pick the place.', 'The lowest price that fits your days, and you see it before you send anything.',
+  list('', kinds.map((k): Item => ({ key: k.code, title: k.label, sub: [k.open ? k.line : '', kindLine(k)].filter(Boolean).join('\n'), ...(k.open ? { go: k.code === 'car' ? k.href : `/pick/${k.code}` } : {}) }))));
+export function pickKindDoc(k: Kind): Doc {
+  const stay = PICK_STAYS.has(k.code);
+  return doc(`/pick/${k.code}`, k.label, 'Say where and when. We pick the lowest price that fits, and you see it before you send anything.', form([f('where', 'Where', 'select', { value: 'near', options: opts(...PLACES) }),
+    f('from', stay ? 'Check-in and check-out' : 'Your days', 'range', { required: true, to: 'to', days: !stay }), f('guests', 'People', 'number', { value: '2', min: 1, max: 99 })], A('pick', 'Show me the pick', { kind: k.code })), link('Pick another kind', '/pick'));
 }
 
 export const postDoc = (): Doc => doc('/post-a-listing', 'Post your listing for free', 'Rent out a stay, a boat, a jet ski, a car or your chauffeur service. You set the price and the calendar.',

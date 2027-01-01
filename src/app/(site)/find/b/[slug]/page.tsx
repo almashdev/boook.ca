@@ -21,14 +21,16 @@ import { day } from '@/lib/dates';
 import { EXAMPLE, exampleCredit, exampleNote, exampleOf } from '@/lib/examples';
 import { SITE } from '@/lib/site-seo';
 import { businessPage, nearBusiness, type PageItem } from '@/server/supply';
+import { pickedWords, readPick } from '@/lib/pick';
+import { pickKinds } from '@/server/pick';
 import { torontoToday } from '@/lib/toronto-day';
 
 // One local business (REQ-122): photos it gave us, its price with where we saw it, a calendar, the details and
 // a request form. Guests never get its website, phone, email or street: every request goes through us, and nothing suggests reaching the
 // business (REQ-140).
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const load = cache(async (slug: string) => { const b = await businessPage(slug); if (!b || !b.items.length) notFound(); return b; });
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Pick<Props, 'params'>): Promise<Metadata> {
   const b = await load((await params).slug), k = b.items[0]!.kind, place = placeText(b.town, b.region);
   return meta({ title: titleOf(`${b.name}, ${place}`, `${b.name}, ${b.town ?? b.region}`, `${b.name}: ${KINDS[k].plural}`, b.name), path: `/find/b/${b.slug}`,
     description: descriptionOf(`${b.name} in ${place}: ${styleWord(b.style).toLowerCase()}${b.offers.length ? ` with ${b.offers.slice(0, 4).map((o) => offerInText(o)).join(', ')}` : ''}. See what they offer and request your dates.`) });
@@ -41,7 +43,7 @@ function NoPhotos({ item: { id, kind, style }, name }: { item: PageItem; name: s
     <figcaption className="mt-2 text-sm text-gray-700 [overflow-wrap:anywhere]">{exampleNote(name)} <a href={like.page} rel="nofollow noopener" className="underline text-gray-600">{exampleCredit(like)}</a></figcaption></figure>);
 }
 const h2 = 'text-xl font-bold text-[#0A0A0A] mb-3';
-export default async function BusinessPage({ params }: Props) {
+export default async function BusinessPage({ params, searchParams }: Props) {
   const b = await load((await params).slug), first = b.items[0]!, words = KINDS[first.kind], place = placeText(b.town, b.region), region = b.region.toLowerCase(), many = b.items.length > 1;
   const near = await nearBusiness(b), path = `/find/b/${b.slug}`, shots = b.items.flatMap((i) => i.photos);
   const trail: Array<[string, string?]> = [['Home', '/'], ['Local businesses', '/find'], [words.plural, `/find/${words.path}`], [REGIONS[b.region] ?? b.region, `/find/${words.path}/${region}`], ...(b.town && b.town_slug ? [[b.town, `/find/${words.path}/${region}/${b.town_slug}`] as [string, string]] : []), [b.name]];
@@ -49,6 +51,7 @@ export default async function BusinessPage({ params }: Props) {
   const ask: AskItem[] = b.items.map((i) => ({ id: i.id, title: itemName(b, i), kind: i.kind as AskItem['kind'], stay: i.kind === 'stay', price: priceOfItem(i).price, taken: i.taken, known: i.calendar, note: calendarWords(i) }));
   const facts = many ? factLines(b.facts) : itemFacts(b, first), rules = (i: PageItem) => i.details.rules && <div className="mb-6"><h3 className="font-semibold text-[#0A0A0A] mb-1">House rules</h3><p className="text-gray-700 whitespace-pre-line [overflow-wrap:anywhere]">{i.details.rules}</p></div>;
   const photos = (i: PageItem) => (i.photos.length ? <Gallery images={i.photos} alt={itemName(b, i)} from={i.photo_from} /> : <NoPhotos item={i} name={b.name} />);
+  const q = await searchParams, want = readPick({ ...q, kind: q.pick }, torontoToday()), picked = want.kind ? (await pickKinds().catch(() => [])).find((k) => k.code === want.kind) : undefined, item = b.items.find((i) => i.id === q.item)?.id ?? first.id;
   return (<div className="min-h-dvh bg-white pt-24 pb-28 lg:pb-16"><div className="container mx-auto px-6">
     <LookWatch about={path} />
     <JsonLd nodes={[breadcrumbs(SITE, trail.map(([n, h]) => (h ? [n, h] : [n]) as [string, string]), path), node]} />
@@ -56,7 +59,8 @@ export default async function BusinessPage({ params }: Props) {
     <h1 className="text-3xl md:text-4xl font-bold text-[#0A0A0A] mb-2 [overflow-wrap:anywhere]">{b.name}</h1>
     <p className="text-lg text-gray-700 mb-4">{styleWord(b.style)} in {place}</p>
     <div className="flex flex-wrap gap-3 mb-6"><ShareLink title={b.name} path={path} /><ShareButton title={b.name} path={path} /></div>
-    <AskProvider items={ask} today={torontoToday()}>
+    {picked && <p data-testid="picked" className="mb-6 bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-4 text-[#0A0A0A]">{pickedWords(picked.label)} <Link href={`/pick?kind=${picked.code}`} className="underline">Change what you picked</Link></p>}
+    <AskProvider items={ask} today={torontoToday()} start={picked && { item, from: want.from, to: want.to }}>
     <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-10 mb-12">
       <div className="min-w-0">
         {!many && photos(first)}
@@ -77,7 +81,7 @@ export default async function BusinessPage({ params }: Props) {
       </div>
       <aside id="request" aria-label="Price and dates" className="min-w-0 lg:sticky lg:top-24 self-start scroll-mt-20">
         {!many && <div className="border border-gray-200 border-b-0 p-5"><p className="text-2xl font-bold text-[#0A0A0A]">{priceOfItem(first).price}</p><p className="text-sm text-gray-600">{priceOfItem(first).note}</p></div>}
-        <h2 className="text-xl font-bold text-[#0A0A0A] px-5 py-4 border-x border-gray-200">Request your dates</h2><DatesForm />
+        <h2 className="text-xl font-bold text-[#0A0A0A] px-5 py-4 border-x border-gray-200">Request your dates</h2><DatesForm guests={picked && want.guests} kind={picked?.code} />
       </aside>
     </div>
     </AskProvider>

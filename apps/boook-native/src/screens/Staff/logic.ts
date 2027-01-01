@@ -2,7 +2,7 @@ import type { Act, Block, Field, Item, Val } from '../../../../../src/server/mob
 
 // Screen logic with no React Native import, so node --test runs it.
 export type Values = Record<string, Val>;
-export const initialValues = (fields: Field[]): Values => Object.fromEntries(fields.map((f) => [f.name, f.value ?? (f.kind === 'switch' ? false : f.kind === 'checks' ? [] : f.kind === 'select' && f.required && f.options?.[0] ? '' : '')]));
+export const initialValues = (fields: Field[]): Values => Object.fromEntries(fields.flatMap((f) => [...(f.to && f.until ? [[f.to, f.until] as [string, Val]] : []), [f.name, f.value ?? (f.kind === 'switch' ? false : f.kind === 'checks' ? [] : f.kind === 'select' && f.required && f.options?.[0] ? '' : '')] as [string, Val]]));
 
 /** What a button's success says. */
 export const saidOf = (label: string): string => (/^Save\b/.test(label) ? 'Saved.' : 'Done.');
