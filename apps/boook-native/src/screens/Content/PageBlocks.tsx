@@ -108,7 +108,7 @@ function Bars({ chart, tone }: { chart: NonNullable<Board['chart']>; tone?: Tone
     <View style={{ gap: space.s }}>
       <Text style={{ fontSize: type.small, fontWeight: '600', color: k.quiet }}>{chart.caption}</Text>
       {chart.columns ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s, alignItems: 'flex-end' }}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s, alignItems: 'flex-end' }}>
           {chart.bars.map((b, i) => (
             <View key={i} style={{ width: 52, alignItems: 'center', gap: space.xs }} accessible accessibilityLabel={`${b.label}: ${b.value}`}>
               <Text style={{ fontSize: 11, color: k.quiet }}>{b.value}</Text>
@@ -252,7 +252,7 @@ function Tbl({ head, rows, tone }: { head: string[]; rows: string[][]; tone?: To
       ))}
     </View>
   );
-  return wide ? <ScrollView horizontal showsHorizontalScrollIndicator={false}>{body}</ScrollView> : body;
+  return wide ? <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false}>{body}</ScrollView> : body;
 }
 
 function Hero({ b }: { b: Extract<Block, { type: 'hero' }> }) {

@@ -69,7 +69,7 @@ export function Pills({ label, value, options, onChange }: { label: string; valu
   return (
     <View style={{ gap: space.xs }}>
       <Text style={{ color: c.text2, fontSize: type.small }}>{label}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>
         {options.map((o) => (
           <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: value === o.value }} onPress={() => onChange(o.value)} style={{ minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.l, borderRadius: radius.outer, borderWidth: 1, borderColor: value === o.value ? c.accent : c.line, backgroundColor: value === o.value ? c.surface : c.card }}>
             <Text style={{ color: c.text, fontSize: 15, fontWeight: value === o.value ? '700' : '500' }}>{o.label}</Text>
