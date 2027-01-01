@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Image from 'next/image';
 import Link from 'next/link';
 import { mayDo } from '@/server/mobile/staff/actions';
@@ -62,6 +63,6 @@ export default async function TurnoverPage({ params, searchParams }: { params: P
         <label className="text-sm">What needs fixing (a dripping tap, a broken blind, a light out)<input name="title" required minLength={3} maxLength={160} className={input} /></label>
         <label className="text-sm">How urgent<select name="priority" defaultValue="normal" className={input}><option value="urgent">Urgent: the next guests cannot use it</option><option value="normal">Normal</option><option value="low">Low</option></select></label>
         <div><button className={btn2}>Send to Operations</button></div></form></Card>}
-    {t.status === 'done' && <Card title="Done" warn={t.damage_found}><p className="text-sm">Finished {when(t.done_at)}.{t.damage_found ? ' Damage reported; Finance decides the charge.' : ' No damage reported.'}</p>{t.notes && <p className="text-sm mt-2 whitespace-pre-line">{t.notes}</p>}</Card>}
+    {t.status === 'done' && <Card title="Done" warn={t.damage_found}><p className="text-sm">Finished {stop(when(t.done_at))}{t.damage_found ? ' Damage reported; Finance decides the charge.' : ' No damage reported.'}</p>{t.notes && <p className="text-sm mt-2 whitespace-pre-line">{t.notes}</p>}</Card>}
   </>);
 }
