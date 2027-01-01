@@ -72,6 +72,28 @@ import XCTest
     XCTAssertLessThanOrEqual(field.frame.maxY, keys.frame.minY + 1, "the keyboard covers the field")
   }
 
+  /// what testType typed is still there after the phone was folded
+  func testKept() {
+    start()
+    let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == 49 OR elementType == 52)", env["LABEL"] ?? "")).firstMatch
+    let words = field.waitForExistence(timeout: 20) ? (field.value as? String) ?? "" : ""
+    shot()
+    XCTAssertTrue(words.hasSuffix("A quiet place near the lake"), "after folding the field says \"\(words)\"")
+  }
+
+  /// PAGES pages for a film, each opened by ../look.mjs when the last one was scrolled: next-<n> asks for it, next-<n>-open says it is there
+  func testFilm() {
+    start()
+    let out = env["OUT"] ?? "/tmp", pages = Int(env["PAGES"] ?? "") ?? 0
+    for n in 0...pages {
+      FileManager.default.createFile(atPath: "\(out)/next-\(n)", contents: nil)
+      if n == pages { return }
+      let end = Date().addingTimeInterval(90)
+      while !FileManager.default.fileExists(atPath: "\(out)/next-\(n)-open") && Date() < end { wait(0.2) }
+      wait(1.5); app.swipeUp(velocity: 700); wait(1); app.swipeUp(velocity: 700); wait(1); app.swipeDown(velocity: 1400); wait(0.5)
+    }
+  }
+
   /// a stroke down, one up and one sideways in the signature box: the page must neither scroll nor close under the finger
   func testSign() {
     start()
