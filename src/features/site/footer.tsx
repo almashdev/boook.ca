@@ -41,6 +41,7 @@ const GROUPS = [
   { title: "Help", links: [
     { href: "/how-it-works", label: "How it works" },
     { href: "/faq", label: "FAQ" },
+    { href: "/answers", label: "Answers before you book" },
     { href: "/guides", label: "Guides" },
     { href: "/guide", label: "Guest guide" },
     { href: "/cancellation-policy", label: "Cancellations" },

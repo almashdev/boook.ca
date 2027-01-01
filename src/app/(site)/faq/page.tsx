@@ -12,7 +12,7 @@ export default function Page() {
     <ContentPage path="/faq" title="Questions and answers" lead="Booking, paying, the deposit, ID, cancelling and checking in, in plain words." nodes={[faq(FAQ)]}>
       {FAQ.map((q) => (<section key={q.question} id={faqId(q.question)} className="scroll-mt-24"><h2>{q.question}</h2><p>{q.answer}</p></section>))}
       <h2>Still have a question?</h2>
-      <p>Read the <Link href="/guide">guest guide</Link> or <Link href="/contact">contact the team</Link>.</p>
+      <p>See our <Link href="/answers">answers about boats, stays and chauffeurs</Link>, read the <Link href="/guide">guest guide</Link> or <Link href="/contact">contact the team</Link>.</p>
     </ContentPage>
   );
 }
