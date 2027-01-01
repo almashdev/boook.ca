@@ -1,4 +1,4 @@
--- 0261 Emails and leads at the right moment (REQ-150): an offer that ended or was taken back, an approved ID, an e-Transfer that did not
+-- 0262 Emails and leads at the right moment (REQ-150): an offer that ended or was taken back, an approved ID, an e-Transfer that did not
 -- arrive, a payment put right and a link to pay, notice to hosts of a fee or terms change, an alert that repeats while nobody took a request
 -- or a lead, a lead that is hot or came back, a To do for an email that did not arrive, a text to somebody who left only a number, a check-in
 -- with leads that went quiet, and "stay again" behind the switch of Greetings. Test: db/tests/99_zzzz_carry_emails.sql
@@ -557,4 +557,4 @@ end $$;
 -- notices published before today are not emailed now. Last, so the pages that read the table do not wait
 alter table app.terms_notice add column starts_on date, add column mail_hosts boolean not null default false;
 select pg_temp.patch_fn('app.s_terms_notices(jsonb)'::regprocedure, $o$'published_at', n.published_at,$o$, $n$'published_at', n.published_at, 'starts_on', n.starts_on,$n$);
-update app.schema_marker set version = 261, applied_at = now();
+update app.schema_marker set version = 262, applied_at = now();

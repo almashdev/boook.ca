@@ -114,7 +114,7 @@ export async function priceChange(f: FormData) {
 }
 export async function priceTell(f: FormData) { return run(f, 'staff_do', 'price_tell', { id: s(f, 'id') }, priceSaved); }
 export async function offerWithdraw(f: FormData) { return run(f, 'staff_do', 'offer_withdraw', { id: s(f, 'id'), note: s(f, 'note') }); }
-/** A link to pay what is open; an e-Transfer that did not work; a payment typed on the wrong stay or with a wrong amount (0261). */
+/** A link to pay what is open; an e-Transfer that did not work; a payment typed on the wrong stay or with a wrong amount (0262). */
 export async function payLink(f: FormData) { return run(f, 'staff_do', 'pay_link', { id: s(f, 'id'), note: s(f, 'note') }); }
 export async function etransferDeclined(f: FormData) { return run(f, 'staff_do', 'etransfer_declined', { id: s(f, 'id'), reason: s(f, 'reason') }); }
 export async function paymentFix(f: FormData) { return run(f, 'staff_do', 'payment_fix', { id: s(f, 'id'), payment_id: s(f, 'payment_id'), reason: s(f, 'reason'), to: s(f, 'to') }, (r) => afterWrite('payment_fix', r, {})); }
@@ -351,7 +351,7 @@ export async function emailLead(id: string, v: { subject: string; body: string }
   return sendLeadEmail({ brand: investorDeps().brand, id, subject: v.subject, body: v.body, from: lead.staff.find((x) => x.id === staff.id)?.name ?? '', send: (p) => door(staff, 'staff_do', 'lead_email', p), refusal: (e) => (e instanceof DbRefusal ? e.message : null) });
 }
 
-/** Email the guest of a stay from its page: the same box, the note goes on the stay (0261). */
+/** Email the guest of a stay from its page: the same box, the note goes on the stay (0262). */
 export async function emailGuest(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
   const staff = await requireStaff(`/staff/requests/${id}`);
   const r = await door<{ me_name: string | null } | null>(staff, 'staff_read', 'stay', { id });

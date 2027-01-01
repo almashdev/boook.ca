@@ -1,4 +1,4 @@
--- 0260 e-Transfers are matched by code, then the site's AI, then a person (kit 0.116.0 sql/bank-receipts.sql.tmpl, REQ-136).
+-- 0261 e-Transfers are matched by code, then the site's AI, then a person (kit 0.116.0 sql/bank-receipts.sql.tmpl, REQ-136).
 -- Bank receipts (REQ-112, reference platform REQ-1354): every Interac e-Transfer notice the business receives, paired with what a
 -- customer owes. BK[ -]?[0-9]+ is the business's own order or booking number, as a regular expression in capitals with an
 -- optional space or dash, for instance AB[ -]?[0-9]+. Apply after alerts.sql.tmpl and payments.sql.tmpl, then write the hooks.
@@ -520,4 +520,4 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
     when 'staff_do:bank_receipt_switch' then perform app.bank_receipt_switch((p ->> 'on')::boolean, p_staff); return jsonb_build_object('ok', true);
     when 'staff_read:money' then$n$);
 
-update app.schema_marker set version = 260, applied_at = now();
+update app.schema_marker set version = 261, applied_at = now();

@@ -11,7 +11,7 @@ export default async function TermsPage({ searchParams }: { searchParams: Promis
   const staff = await requireAdmin('/admin/terms');
   const [rows, fees, sp] = await Promise.all([door<Row[]>(staff, 'admin_read', 'terms_notices'), door<{ notice_days: number; plans: Array<FeePlanRow & { owner_id: string | null }> }>(staff, 'admin_read', 'owner_fee_plans'), searchParams]);
   return (<>
-    <Head title="Terms updates" lead="Tell people the terms changed. Each person sees it once and confirms with one click. Owners and partners get an email too." />
+    <Head title="Terms updates" lead="Each person sees it once and confirms it. Owners and partners get an email too." />
     <Flash sp={sp} />
     <Card title="Publish an update">
       <form action={termsPublish} className="grid md:grid-cols-2 gap-3"><input type="hidden" name="back" value="/admin/terms" />

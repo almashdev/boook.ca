@@ -4,7 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { env, isProduction } from './env';
 import { queueMail, unsubscribeUrl } from './mail';
 
-// Emails at the right moment (0261, REQ-150). The database decides who and when, and remembers what was said; it writes the account notices
+// Emails at the right moment (0262, REQ-150). The database decides who and when, and remembers what was said; it writes the account notices
 // itself. Only an email with a link to unsubscribe is made here.
 export const carryMoments = () => rpc('carry_moments', {});
 

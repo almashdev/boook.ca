@@ -53,7 +53,10 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 4. Press **Send the offer**. The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.
 5. To change an open offer, use **Change the price or the dates**: change one line, add a charge or a discount, or pick other dates. The guest gets the next version of the offer, the other lines keep their price, and the old link opens the new offer.
 6. A guest who signed on paper: press **Record a paper signature**.
-7. An offer still open near its end gets one reminder email by itself. A person who picked dates and stopped becomes a To do for Sales.
+7. An offer still open near its end gets one reminder email by itself. When it ends with no answer, the guest gets one email with the button to ask for a new one. A person who picked dates and stopped becomes a To do for Sales.
+8. To take an offer back, open **Withdraw**, add a word to the guest if you like, and press **Withdraw and tell the guest**.
+9. To write to the guest yourself, press **Email** on the card about the guest. The email goes out in our look and stays in the notes. Use BOOOK addresses and our own phone line only: another address or number is refused.
+10. Nobody took a request? The alert comes again after 30 minutes, then after twice as long each time, four times at most, in the daytime. Take it and it stops.
 
 > Tip: A guest calling to book? Press **New request by phone**, take their details and press **Make the request**. You send the offer on the next page.
 
@@ -166,7 +169,7 @@ A list with 8 rows or more has tools above it.
 
 1. Open **Guest ID**. Each ID waits with its stay, guest and place. The site asks the guest once for a new photo when one is too dark, blurred or small; the next one comes to you as it is.
 2. Check the ID against the name on the stay.
-3. Press **The ID matches: approve**.
+3. Press **The ID matches: approve**. The guest hears by email that it is done.
 4. If it is not right, pick **What is wrong** and press **Ask for it again**. The guest gets the exact fix by email and on their stay page. When only the back is missing, they send only the back.
 5. The new photo opens the same To do again. A guest who sends nothing gets one reminder after a day.
 6. An ID you approved also counts for the next stays of the same guest for one year, so they are not asked again.
@@ -178,12 +181,17 @@ A list with 8 rows or more has tools above it.
 2. On a stay, **Record payment** records money received another way (e-transfer, cash, card terminal).
 3. An e-Transfer that waits for you is under **e-Transfers** on **Payments**, with the stay it is most likely for. Look at the bank account when it says that it is not proven. Choose what it pays and press **Record**, or open **Close it without recording** and write why. The guest gets the receipt by email.
 4. When an owner has switched it on, an e-Transfer with the stay's number or the guest's full name and the right amount is recorded by itself. You get a To do only for one that the site cannot place. Up to $1 too much counts as the right amount.
-5. **Send refund** refunds the guest, with a reason they read.
-6. **Release the hold** on the stay releases the damage deposit hold. See the next section for a hold that waits.
-7. A refund and a deposit hold go through the card company that took the payment. A refused refund becomes a To do for Finance.
-8. **Deposits**, in the **Stays** group, lists every hold still on a card (Admins, Finance, Operations and Guest support). **Waits for** says what keeps each hold. "Ready to release" means the guest has left, the turnover is done and nothing keeps it. Open the stay to release it (Finance).
-9. A guest still in after check-out time gets a notice after 30 minutes. After 2 hours a late check-out fee is proposed and Finance gets a To do. An agreed later time moves both. An Admin can change the times and the fee in settings.
-10. Under **Charges after the stay**, **Propose a charge**: pick the kind (smoking, damage, extra cleaning, keys not returned, overstay, unauthorised guests, party), the hours or extra guest nights when it is charged by them, and the reason the guest reads. Add what cannot be gathered by itself with **Add evidence** or **Add the note**. Finance then presses **Take the charge** or **Drop it**.
+5. The guest can press **I sent the e-Transfer** on their payment page. You get a To do to look for it, and the guest gets no reminder to pay for three days. It records no payment.
+6. Did the e-Transfer not work? Open the stay, open **The e-Transfer did not work**, write why and press **Tell the guest**. They read the reason and how to send it again.
+7. **Email the link to pay** on a stay sends the guest the page that shows what is open (Finance, Sales and Guest support).
+8. Did you record a payment on the wrong stay, or with a wrong amount? Open **Put it right** under that payment. Write the number of the right stay to move it, or leave it empty and record it again after. The guest hears that we put it right. No money moves. A card payment is refunded instead.
+9. An email that does not arrive becomes a To do: call the person and ask for the right address.
+10. **Send refund** refunds the guest, with a reason they read.
+11. **Release the hold** on the stay releases the damage deposit hold. See the next section for a hold that waits.
+12. A refund and a deposit hold go through the card company that took the payment. A refused refund becomes a To do for Finance.
+13. **Deposits**, in the **Stays** group, lists every hold still on a card (Admins, Finance, Operations and Guest support). **Waits for** says what keeps each hold. "Ready to release" means the guest has left, the turnover is done and nothing keeps it. Open the stay to release it (Finance).
+14. A guest still in after check-out time gets a notice after 30 minutes. After 2 hours a late check-out fee is proposed and Finance gets a To do. An agreed later time moves both. An Admin can change the times and the fee in settings.
+15. Under **Charges after the stay**, **Propose a charge**: pick the kind (smoking, damage, extra cleaning, keys not returned, overstay, unauthorised guests, party), the hours or extra guest nights when it is charged by them, and the reason the guest reads. Add what cannot be gathered by itself with **Add evidence** or **Add the note**. Finance then presses **Take the charge** or **Drop it**.
 
 > Watch out: Recording money, refunds and releasing a hold are Finance and Admin actions. The database refuses them for everyone else.
 
@@ -207,7 +215,11 @@ A list with 8 rows or more has tools above it.
 5. Write what was agreed under **Add a note (calls, what was agreed)** and press **Save note**. Set the status and the next step and press **Save**.
 6. A person who did not send a form gets one email in all to finish it, only when they may be emailed, and none after they unsubscribe.
 7. **Phone** shows who takes what on the shared line, the situations and quick answers.
-8. Press **Dashboard** on Leads (Sales, Finance and Admins) to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+8. A lead with a heat of 60 or more that nobody answered raises an alert, and so does a lead who is on the site again. Call at once. An Admin can change the number in Settings.
+9. Press **Make a stay request from this lead** on a lead to fill in the request with what we know. The lead and the request stay tied.
+10. **Went quiet** on Leads lists people we were in touch with who did not come back for two days. Take the tick off who should not get it and press **Ask if they still need help**. Each person is asked once.
+11. A person who leaves only a phone number gets one text that we have it, while texts are on. Call them soon.
+12. Press **Dashboard** on Leads (Sales, Finance and Admins) to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 ## Local businesses {#local}
 > blurb: Listings people post, business pages and their requests.

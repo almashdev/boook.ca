@@ -1,4 +1,4 @@
--- 0261 (REQ-150): emails and leads at the right moment: once, to the right person, and not when it is late, switched off or refused.
+-- 0262 (REQ-150): emails and leads at the right moment: once, to the right person, and not when it is late, switched off or refused.
 set timezone to 'America/Toronto';
 select test.suite('carry emails');
 select test.mk_staff('Cora', 'sales');

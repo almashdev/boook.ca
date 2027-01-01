@@ -4,7 +4,7 @@ import { torontoIn } from '@/lib/toronto-day';
 import { ownerFeePlan, ownerFeePlanCancel } from '@/server/actions/staff';
 
 export type FeePlanRow = { id: string; pct: number; starts_on: string; reason: string };
-/** A management fee that changes on a later day (0261): owners read it by email ten minutes after it is saved, and it starts by itself. No `owner`: the one fee of every owner. */
+/** A management fee that changes on a later day (0262): owners read it by email ten minutes after it is saved, and it starts by itself. No `owner`: the one fee of every owner. */
 export function FeePlans({ owner, plans, notice, back }: { owner?: string; plans: FeePlanRow[]; notice: number; back: string }) {
   if (plans.length > 0) return (<ul className="text-sm grid gap-2" data-testid="fee-plan">{plans.map((p) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-2"><span><strong>{p.pct}%</strong> from {day(p.starts_on)}: {p.reason}</span>
     <form action={ownerFeePlanCancel}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="back" value={back} /><button className={btn2}>Take it back</button></form></li>)}</ul>);
