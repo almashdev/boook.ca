@@ -51,7 +51,7 @@ import XCTest
 
   func testType() {
     start()
-    let label = env["LABEL"] ?? "", mine = NSPredicate(format: "label == %@", label)
+    let label = env["LABEL"] ?? "", mine = NSPredicate(format: "label == %@ OR label == %@", label, "\(label) \(label)") // a box whose hint is its name says it twice while it is empty
     let field = app.descendants(matching: .any).matching(NSCompoundPredicate(andPredicateWithSubpredicates: [mine, NSPredicate(format: "elementType == 49 OR elementType == 52")])).firstMatch
     if let press = env["PRESS"] {
       let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", press)).firstMatch
@@ -66,7 +66,8 @@ import XCTest
     app.typeText("A quiet place near the lake"); wait(1.5)
     shot()
     print("SEEN field \(Int(field.frame.minY)) to \(Int(field.frame.maxY)), keyboard from \(Int(keys.frame.minY))")
-    XCTAssertTrue(((field.value as? String) ?? "").contains("near the lake"), "the words did not arrive in the field")
+    let words = (field.value as? String) ?? ""
+    XCTAssertTrue(words.hasSuffix("A quiet place near the lake"), "the field says \"\(words)\", not what was typed")
     XCTAssertLessThanOrEqual(field.frame.maxY, keys.frame.minY + 1, "the keyboard covers the field")
   }
 
@@ -96,7 +97,7 @@ import XCTest
     choose.tap(); wait(5); shot("-library")
     let one = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
     XCTAssertTrue(one.waitForExistence(timeout: 30), "the photo library shows no photo")
-    one.tap(); wait(1.5)
+    wait(3); one.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); wait(1.5) // the library belongs to another app: its pictures may say they cannot be tapped
     for l in ["Add", "Done"] where app.buttons[l].firstMatch.isHittable { app.buttons[l].firstMatch.tap(); break }
     wait(8); shot()
   }
