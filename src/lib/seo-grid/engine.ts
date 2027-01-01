@@ -85,7 +85,7 @@ const ucBy = (b: Brand, s: string) => b.useCases.find((u) => u.slug === s) ?? nu
  * places, and says what Boook does there once, in its lead (almash REQ-112: the pages of one place repeated each other). */
 function placeBlock(ctx: Ctx, p: Place, whole = false): { sections: Section[]; sentence: string; faq: { question: string; answer: string } | null; facts: number } {
   const { brand } = ctx; const idx = placeIndex(); const sv = brand.serve(p); const near = idx.nearby(p, 8);
-  const kind = p.feature === 'neighbourhood' ? 'neighbourhood' : p.feature;
+  const kind = p.feature !== 'region' ? p.feature : p.country === 'US' ? 'state' : p.country !== 'CA' ? 'region' : /^(Yukon|Nunavut|Northwest Territories)$/.test(p.name) ? 'territory' : 'province';
   const where = p.feature === 'country' ? '' : ` in ${p.feature === 'region' ? p.countryName : (p.regionName || p.countryName)}`;
   const rows: string[] = [`${p.name} is a ${kind}${where}.`];
   if (p.population !== null) rows.push(`Population: ${p.population.toLocaleString('en-CA')} people (GeoNames).`);
@@ -105,7 +105,6 @@ const ask = (fam: Family | undefined, sel: Item[], it: Item): string => (/^(for|
 function build(ctx: Ctx): GridPage {
   const { brand, kind, fam, sel, group, uc, place, basePath } = ctx;
   const phrase = kind === 'family' ? fam!.phrase(sel) : `${sel[0]!.text} or ${sel[1]!.text}`;
-  const subject = kind === 'family' ? phrase : `${sel[0]!.name} vs ${sel[1]!.name}`;
   const h1Core = kind === 'family' ? cap(phrase) : `${sel[0]!.name} vs ${sel[1]!.name}`;
   const h1 = `${h1Core}${uc ? ` for ${uc.audience}` : ''}${place ? ` in ${placeLabel(place)}` : ''}`;
   // the choice said shorter and shorter; the occasion is never what a title leaves out
@@ -116,7 +115,7 @@ function build(ctx: Ctx): GridPage {
   const ucLead = uc ? `${uc.blurb} ` : '';
   const pb = place ? placeBlock(ctx, place) : null;
   const lead = clip([
-    `${cap(subject)}${place ? ` in ${placeLabel(place)}` : ''}${uc ? ` for ${uc.audience}` : ''}: ${sel.map((i) => i.blurb).filter(Boolean).slice(0, 2).join(' ')}`, ucLead + (pb ? pb.sentence : brand.about)
+    sel.map((i) => i.blurb).filter(Boolean).slice(0, 2).join(' ') || `${h1}.`, ucLead + (pb ? pb.sentence : brand.about)
   ].join(' '), 700);
   for (const it of sel) { if (!it.blurb) continue; sections.push({ h: cap(it.name), p: [it.blurb], ul: it.tips.length ? it.tips : undefined }); facts += 1 + it.tips.length + it.facts.length; faqs.push({ question: ask(fam, sel, it), answer: `${it.blurb}${it.tips[0] ? ` ${it.tips[0]}` : ''}` }); }
   if (uc) { sections.push({ h: `Planning this for ${uc.audience}`, p: [uc.blurb], ul: uc.tips }); facts += 1 + uc.tips.length; faqs.push({ question: `Is this a good fit for ${uc.audience}?`, answer: `${uc.blurb} ${uc.tips[0] ?? ''}`.trim() }); }
@@ -129,7 +128,7 @@ function build(ctx: Ctx): GridPage {
     const val = (i: Item, k: string) => i.facts.find(([x]) => x === k)?.[1] ?? 'Not stated';
     table = { caption: `${sel[0]!.name} and ${sel[1]!.name} side by side`, head: ['', sel[0]!.name, sel[1]!.name], rows: labels.map((k) => [k, val(sel[0]!, k), val(sel[1]!, k)]) }; facts += labels.length;
   } else {
-    const rows = sel.flatMap((i) => i.facts.map(([k, v]) => [`${i.name}: ${k}`, v])); if (rows.length) { table = { caption: `${cap(phrase)}: the facts`, head: ['Item', 'Detail'], rows }; }
+    const rows = sel.flatMap((i) => i.facts.map(([k, v]) => [sel.length > 1 ? `${i.name}: ${k}` : k, v])); if (rows.length) { table = { caption: `${cap(phrase)}: the facts`, head: ['Item', 'Detail'], rows }; }
   }
   // ---- links: up, down, across, the same page in neighbouring places, the use cases
   const links: GridPage['links'] = []; const root = kind === 'family' ? `/${fam!.slug}` : `/compare/${group!.slug}`; const tail = tailOf(place);

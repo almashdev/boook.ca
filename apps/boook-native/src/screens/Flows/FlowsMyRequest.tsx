@@ -10,8 +10,8 @@ export function FlowsMyRequest({ token }: { token: string }) {
   const s = useLoad(() => flows.request(token), [token]);
   return (
     <Loaded s={s}>{(r) => {
-      const { title, line } = requestWords(r.status, r.reply_promise);
-      const rows: Array<[string, string]> = [['Place', r.listing.title], ['Area', r.listing.location], ['Check-in', r.check_in], ['Check-out', r.check_out], ['Guests', String(r.guests)], ['Estimate', `${dollars(r.estimate_cents)} before taxes and fees`]];
+      const { title, line } = requestWords(r.status, r.reply_promise, r.past);
+      const rows: Array<[string, string]> = [['Place', r.listing.title], ['Area', r.listing.location], ['Check-in', r.check_in], ['Check-out', r.check_out], ['Guests', String(r.guests)], ['requested', 'needs_info', 'declined'].includes(r.status) ? ['Estimate', `${dollars(r.estimate_cents)} before taxes and fees`] : ['Total', dollars(r.estimate_cents)]];
       return (
         <Screen>
           <P quiet>{`Stay request ${r.number}`}</P>

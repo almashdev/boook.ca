@@ -12,7 +12,7 @@ export function Lens({ api }: AdminProps) {
       build={(d: LensOverview) => [
         { key: 'totals', node: (
           <Section title="Last 7 days">
-            <P>{`${d.totals.views} page views in ${d.totals.sessions} visits, read ${d.totals.avg_depth}% on average`}</P>
+            <P>{`${d.totals.views} page ${d.totals.views === 1 ? 'view' : 'views'} in ${d.totals.sessions} ${d.totals.sessions === 1 ? 'visit' : 'visits'}, read ${d.totals.avg_depth}% on average`}</P>
             <P>{`${d.totals.rage} rage clicks, ${d.totals.dead} dead clicks`}</P>
           </Section>) },
         ...d.pages.map((p) => ({ key: `${p.path}|${p.device}`, node: (
