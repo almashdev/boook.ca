@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { stop } from '@almash/kit/time';
 import { CLAIM_WORDS, claimActs, claimLine, type ClaimRow } from '@almash/kit/claim';
 import { PHOTO_OPS } from '../../../lib/photo-edit.ts';
 import { payoutAwxCheck, payoutAwxLine } from '../../../lib/payout-awx.ts';
@@ -109,7 +110,7 @@ export const PAGE_C: Record<string, Page> = {
   '/staff/owners/[id]': {
     reads: (c) => [{ key: 'o', name: 'owner', p: { id: c.id } }],
     build: (c, d) => { const o = d.o; const id = o.id; const last = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
-      return doc(`/staff/owners/${id}`, o.name, { lead: `${o.email}${o.phone ? `, ${o.phone}` : ''}${o.company ? `, ${o.company}` : ''}. Owner since ${when(o.created_at)}. Fee now ${o.fee_now}%.` },
+      return doc(`/staff/owners/${id}`, o.name, { lead: `${o.email}${o.phone ? `, ${o.phone}` : ''}${o.company ? `, ${o.company}` : ''}. Owner since ${stop(when(o.created_at))} Fee now ${o.fee_now}%.` },
         dataChecks(o.data_checks, 'owner', id),
         card('Properties', list('No properties yet. The owner adds them in their account, starting with the address.', o.listings.map((l: J) => ({ key: l.id, title: l.title, sub: `${l.price ? money(l.price) : 'not set'}. Owner limits ${l.min !== null ? money(l.min) : 'none'} to ${l.max !== null ? money(l.max) : 'none'}. ${l.blockers.length ? `Missing: ${l.blockers.join('; ')}` : ''}`.trim(), badges: [badge(l.status === 'live' ? 'live' : words(l.review))], go: `/staff/owners/listing/${l.id}` })))),
         card('Agreements', o.agreements.some((a: J) => a.status === 'sent') ? text("Waiting for the owner's signature. No property of theirs goes live until it is signed.") : null,
@@ -153,7 +154,7 @@ export const PAGE_C: Record<string, Page> = {
       return doc('/staff/owners/onboarding', 'Owner onboarding', { lead: `Every owner's property, step by step. A step that waits more than ${b.stall_days} days alerts the Admins and Sales.` }, link('Back to Owners', '/staff/owners'),
         ...b.stages.map((st: J): Block => { const rows = open.filter((r: J) => r.stage === st.code);
           return card(`${st.label} (${rows.length})`, text(`Who acts: ${st.actor === 'owner' ? 'the owner' : st.actor === 'ops' ? 'Operations' : st.actor === 'sales' ? 'Sales' : 'an Admin'}. Usually ${String(st.expected).toLowerCase()}.`, true),
-            list('Nobody at this step.', rows.map((r: J) => ({ key: r.subject_id, title: `${r.place}, ${r.owner}`, sub: `Next: ${r.next_action}. ${r.nudges > 0 ? `Nudged ${r.nudges}, last ${when(r.last_nudge_at)}. ` : ''}Call script: ${fill(st.call_script, r)}`, badges: [badge(`${r.days_in_stage} days`, r.stalled ? 'warn' : 'plain')], go: r.owner_page,
+            list('Nobody at this step.', rows.map((r: J) => ({ key: r.subject_id, title: `${r.place}, ${r.owner}`, sub: `Next: ${r.next_action}. ${r.nudges > 0 ? `Nudged ${r.nudges}, last ${stop(when(r.last_nudge_at))} ` : ''}Call script: ${fill(st.call_script, r)}`, badges: [badge(`${r.days_in_stage} days`, r.stalled ? 'warn' : 'plain')], go: r.owner_page,
               acts: [...(nudger && st.actor === 'owner' ? [A('owner_nudge', 'Send a nudge', { listing_id: r.subject_id }, { tone: 'quiet' })] : []), ...(c.role === 'admin' ? [A('owner_stage_override', 'Mark this step', { listing_id: r.subject_id, code: st.code }, { tone: 'quiet', fields: [f('status', 'Mark it', 'select', { options: opts(['done', 'Done'], ['not_needed', 'Not needed']), value: 'done' }), f('note', 'Why (kept with the step)', 'text', { required: true, min: 3, max: 300 })] })] : [])] }))));
         }), card(`Live (${b.rows.length - open.length})`, text('Properties with every step done.', true)));
     }

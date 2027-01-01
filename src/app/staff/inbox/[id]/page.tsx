@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/portal/ui';
@@ -18,7 +19,7 @@ export default async function ThreadPage({ params, searchParams }: { params: Pro
   if (!t) notFound();
   const back = `/staff/inbox/${t.id}`;
   return (<>
-    <Head title={t.name} lead={t.booking ? `Stay ${t.booking.number} at ${t.booking.listing}, ${dayRange(t.booking.check_in, t.booking.check_out)}.` : `Site chat${t.page ? ` from ${t.page}` : ''}, started ${when(t.created_at)}.${t.email ? ` Email: ${t.email}.` : ' No email left.'}`}><Badge>{t.status}</Badge></Head>
+    <Head title={t.name} lead={t.booking ? `Stay ${t.booking.number} at ${t.booking.listing}, ${dayRange(t.booking.check_in, t.booking.check_out)}.` : `Site chat${t.page ? ` from ${t.page}` : ''}, started ${stop(when(t.created_at))}${t.email ? ` Email: ${t.email}.` : ' No email left.'}`}><Badge>{t.status}</Badge></Head>
     <Flash sp={await searchParams} />
     {t.booking && <p className="text-sm mb-3"><Link href={`/staff/requests/${t.booking.id}`} className="underline">Open the stay</Link></p>}
     <Card><ol className="space-y-3 text-sm">{t.messages.map((m) => <li key={m.id} className={m.author === 'guest' ? '' : 'text-right'}>

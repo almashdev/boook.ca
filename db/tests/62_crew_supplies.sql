@@ -60,7 +60,7 @@ select pg_temp.cnt('CsCole', '2');
 select test.eq('crew count it down to the low level: one To do', pg_temp.open_todos(), 1);
 select pg_temp.cnt('CsCole', '1');
 select test.eq('lower still: the same one', pg_temp.open_todos(), 1);
-select test.ok('with the new count', exists (select from app.todo where kind = 'stock_low' and done_at is null and detail like '1 bottles left%'));
+select test.ok('with the new count', exists (select from app.todo where kind = 'stock_low' and done_at is null and detail like '1 bottle left%'));
 select test.ok('and in the summary for Operations', app.staff_day(test.id('staff:CsOpal'))::text like '%Hand soap, Store room: 1 bottles left%');
 select pg_temp.cnt('CsOpal', '9');
 select test.eq('filled up: it closes', pg_temp.open_todos(), 0);

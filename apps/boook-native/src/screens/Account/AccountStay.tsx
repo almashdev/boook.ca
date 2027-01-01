@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
 import { useFresh } from '../../nav/fresh';
@@ -60,7 +61,7 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
           {s.payments.length > 0 ? <><P>Receipts</P>{s.payments.map((p) => <KV key={p.at + p.kind} k={`${PAYMENT_KIND[p.kind] ?? p.kind}, ${dayClock(p.at)}${p.status !== 'succeeded' ? `, ${p.status}` : ''}`} v={`${p.kind === 'refund' ? '-' : ''}${money(p.amount_cents)}`} />)}<FileButton title="Download my receipt (PDF)" get={() => account.receipt(s.number)} /></> : null}
         </Section>) : null}
       {s.agreement ? (
-        <Section title="Your signed agreement"><P quiet>{`Signed by ${s.agreement.signer_name} on ${dayClock(s.agreement.signed_at)}.`}</P>
+        <Section title="Your signed agreement"><P quiet>{`Signed by ${s.agreement.signer_name} on ${stop(dayClock(s.agreement.signed_at))}`}</P>
           <Button kind="quiet" title={agreement ? 'Hide it' : 'Read it'} onPress={() => setAgreement((v) => !v)} />{agreement ? <P exact>{s.agreement.document}</P> : null}<FileButton title="Download it (PDF)" get={() => account.agreement(s.number)} /></Section>) : null}
       {sec.secondContact && !saved ? <SecondContact s={s} reload={load} /> : null}
       {sec.cancel && !saved ? <CancelStay s={s} reload={load} /> : null}

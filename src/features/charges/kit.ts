@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { dayClock } from '@/lib/clock';
@@ -52,7 +53,7 @@ export async function kitPdf(k: Kit): Promise<Uint8Array> {
   fact('Agreement signed', at(k.stay.signed_at)); fact('Paid', at(k.stay.paid_at)); fact('Checked in', at(k.stay.checked_in_at)); fact('Checked out', at(k.stay.checked_out_at)); fact('Guest', t(k.stay.guest));
   if (k.stay.house_rules) { h2('House rules the guest agreed to'); text(t(k.stay.house_rules)); }
   h2('What the guest says'); text(c.answered_at ? `${c.guest_agrees ? 'The guest agrees.' : 'The guest does not agree.'}${c.guest_answer ? ` ${c.guest_answer}` : ''} (${at(c.answered_at)})` : 'No answer was given.');
-  h2('The decision'); text(c.decided_at ? `${c.status === 'captured' ? 'Charged' : 'Dropped'} ${at(c.decided_at)}.${c.decision_note ? ` ${c.decision_note}` : ''}` : 'Not decided yet.');
+  h2('The decision'); text(c.decided_at ? `${c.status === 'captured' ? 'Charged' : 'Dropped'} ${stop(at(c.decided_at))}${c.decision_note ? ` ${c.decision_note}` : ''}` : 'Not decided yet.');
   if (c.missing.length) text(`Evidence still missing: ${c.missing.join(', ')}.`, { b: true });
   if (k.team && k.team_facts) {
     h2('Payment facts (team copy)');

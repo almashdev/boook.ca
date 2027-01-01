@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { stop } from '@almash/kit/time';
 import { STATE_WORD, stateLine, type DocRow, type DocView } from '@almash/kit/sign-docs';
 import { bestText, priceText, termLabel, totalText, type QuoteBoard } from '@almash/kit/supplier-quotes';
 import { timesInWords } from '../../../lib/clock.ts';
@@ -56,7 +57,7 @@ export const PAGE_E: Record<string, Page> = {
         c.role === 'crew' ? null : card('First choice', text(firstWords(d.first)), c.role === 'admin' ? form([f('staff_id', 'Who gets new turnovers first', 'select', { options: opts(['', 'Nobody'], ...d.crew.map((p): [string, string] => [p.id, p.name])), value: d.first?.ok ? d.first.id : '' })], A('crew_first', 'Save the first choice', {}, { tone: 'quiet' })) : null),
         busy.length === 0 ? text(`No turnover in the next ${n} days.`, true) : null,
         ...busy.map((y): Block => card(dayName(y.day, d.today), c.role === 'crew' ? null : text(y.load.map((l) => `${l.name}: ${l.jobs} ${l.jobs === 1 ? 'place' : 'places'}, ${hours(l.minutes)}${l.over ? `, over ${hours(d.cap)}` : ''}`).join('\n')),
-          list('', y.jobs.map((j) => ({ key: j.id, title: j.listing, sub: `${j.location}, after ${j.number}. Check-out ${when(j.out_at)}, ready by ${when(j.due_at)}. About ${hours(j.minutes)} (${basisWords(j)}).`, meta: j.assignee ?? 'Nobody yet', go: `/staff/turnovers/${j.id}`,
+          list('', y.jobs.map((j) => ({ key: j.id, title: j.listing, sub: `${j.location}, after ${j.number}. Check-out ${when(j.out_at)}, ready by ${stop(when(j.due_at))} About ${hours(j.minutes)} (${basisWords(j)}).`, meta: j.assignee ?? 'Nobody yet', go: `/staff/turnovers/${j.id}`,
             badges: [...(j.same_day ? [badge('Next guests the same day', 'gold')] : []), ...(j.late ? [badge('Late', 'warn')] : []), ...(j.tight ? [badge('Little time', 'warn')] : []), ...(j.status === 'started' ? [badge('Started', 'dark')] : [])],
             acts: d.may_assign ? [A('turnover_assign', 'Give', { id: j.id }, { tone: 'quiet', fields: [f('staff_id', 'Crew', 'select', { options: opts(['', 'Nobody yet'], ...d.crew.map((p): [string, string] => [p.id, p.name])), value: j.assignee_id ?? '' })] })] : undefined }))))));
     }
