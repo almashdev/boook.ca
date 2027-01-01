@@ -44,6 +44,7 @@ test('the place details only list what the place has', () => {
 test('the request page words and the offer states', () => {
   assert.deepEqual(requestWords('requested', 'We reply within 2 hours'), { title: 'We are checking the calendar', line: 'Nothing is charged at this step. We reply by email. We reply within 2 hours.' });
   assert.equal(requestWords('offered', 'x').line, 'Read the price, sign the stay agreement and pay on one page.');
+  assert.match(requestWords('accepted', null, true).line, /^You owe nothing/);
   assert.equal(requestWords('unknown', null).title, 'We are checking the calendar');
   assert.equal(offerTitle({ paid: true, signed: true }), 'Your stay is confirmed'); assert.equal(offerTitle({ paid: false, signed: true }), 'One step left: payment'); assert.equal(offerTitle({ paid: false, signed: false }), 'Your offer');
   assert.equal(offerAction({ signed: false, paid: false, expired: false, status: 'sent', etransfer: null }), 'sign');
