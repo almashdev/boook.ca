@@ -2,12 +2,13 @@
 // Pure TypeScript on the kit's client, so it runs under node --test.
 import { hrefOf, type BrowseState, type Choice, type Filter } from '@almash/kit/browse';
 import type { Play } from '../../../src/features/games/types.ts';
+import type { Poll } from '@almash/kit/chat/visitor-state';
 import { query, seg, type Answer } from '@almash/kit/native-app/api-core';
 
 type Client = { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: string, body?: unknown) => Promise<Answer<T>> };
 
 export type PriceUnit = 'night' | 'day' | 'evening' | 'person' | 'half-day' | 'hour';
-export interface SiteFacts { contact_email: string; phone: string | null; reply_promise: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>; categories: Array<{ id: string; label: string }>; brand: string; phone_box: { photos: boolean; free: number; skip: boolean };
+export interface SiteFacts { /** the site's chat is open */ chat?: boolean; contact_email: string; phone: string | null; reply_promise: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>; categories: Array<{ id: string; label: string }>; brand: string; phone_box: { photos: boolean; free: number; skip: boolean };
   /** Null while the prize games are off. */ game?: { kinds: string[]; after_seconds: number; code_days: number } | null }
 export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number; images: string[]; available: boolean; is_sample: boolean; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[]; min_nights?: number }
 /** A card of the list. With `url` it opens there: a car on CarmaCars.ca, or a local business's own page. */
@@ -49,6 +50,8 @@ export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknow
     saveOnAccount: (b: { add?: string[]; remove?: string[] }) => c.post<{ slugs: string[] }>('/saved', b),
     send: (form: FormId, body: Record<string, unknown>): Promise<Answer<Sent>> => (sendForm ?? c.post)(`/forms/${form}`, body) as Promise<Answer<Sent>>,
     play: (game: string) => c.post<Play>('/game', { game }),
+    /** the site's chat, one request of the kit's talk */
+    chat: (b: Record<string, unknown>) => c.post<Poll>('/chat', b),
     lead: (b: Record<string, unknown>) => c.post<Record<string, never>>('/leads', b),
     request: (token: string) => c.get<RequestView>(`/requests/${seg(token)}`),
     offer: (token: string, pay?: 'etransfer') => c.get<Offer>(`/offers/${seg(token)}${query({ pay })}`),

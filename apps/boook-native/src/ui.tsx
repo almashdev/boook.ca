@@ -300,7 +300,7 @@ export function PullActionsList<T>({ header, under: more, actions = [], onAction
   const top = useTopSpace();
   const [busy, refresh] = useRefresh(onRefresh);
   const box = useRef<FlatListInstance>(null); const { row, list } = useKeepRow((y) => box.current?.scrollToOffset({ offset: y, animated: false }));
-  const per = columns === undefined ? 1 : 2, side = (columns ?? 1) > 1, rows: T[][] = [];
+  const per = columns === undefined ? 1 : 2, side = (columns ?? 1) > 1 && data.length > 1 /* one card alone takes the whole width */, rows: T[][] = [];
   for (let i = 0; i < data.length; i += per) rows.push(data.slice(i, i + per));
   const { under, onY } = useBarScroll();
   // a tab starts with its large title and the search under it; an opened page says its own title first
@@ -328,9 +328,9 @@ export function Pair({ side, children }: { side: boolean; children: ReactNode })
 /** Cards in two columns on wide screens, one under the other on a phone. Every card stays the same card when that changes
  *  (a card that moved to another column would start again, empty): in two columns each stands at the height of those above it. */
 export function Columns({ children }: { children: ReactNode }) {
-  const { columns } = useWide(); const two = columns > 1;
+  const { columns } = useWide(); const cards = Children.toArray(children), two = columns > 1 && cards.length > 1; // one card alone takes the whole width
   const [tall, setTall] = useState<Record<string, number>>({}); const tell = useContext(CardPlace);
-  const cards = Children.toArray(children), keys = cards.map((x, i) => String((isValidElement(x) ? x.key : null) ?? i));
+  const keys = cards.map((x, i) => String((isValidElement(x) ? x.key : null) ?? i));
   const measured = two && keys.every((k) => tall[k] !== undefined), end = [0, 0];
   const tops = keys.map((k, i) => { const col = i % 2, top = end[col]!; end[col] = top + (tall[k] ?? 0) + space.m; return top; });
   return (

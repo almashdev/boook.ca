@@ -4,7 +4,7 @@ import type { MobileRoute } from '../contract.ts';
 // Guest flows (a stay request, an offer, a payment) work with the private link token and no sign-in, as on the site;
 // the owner agreement needs the owner's session.
 export const ROUTES: readonly MobileRoute[] = [
-  { method: 'GET', path: '/flows/site', auth: 'public', perMinute: 60, what: 'Contact address, phone line, reply promise, fee tiers, categories, prize games' },
+  { method: 'GET', path: '/flows/site', auth: 'public', perMinute: 60, what: 'Contact address, phone line, chat on or off, reply promise, fee tiers, categories, prize games' },
   { method: 'GET', path: '/book', auth: 'public', perMinute: 60, what: 'The one list of everything to book: a page of cards, the filters with their counts, the order' },
   { method: 'GET', path: '/book/:id', auth: 'public', perMinute: 120, what: 'One place: gallery, details, taken nights, reviews' },
   { method: 'GET', path: '/book/:id/quote', auth: 'public', perMinute: 60, what: 'The price for dates, line by line' },
@@ -14,6 +14,7 @@ export const ROUTES: readonly MobileRoute[] = [
   { method: 'POST', path: '/forms/:id', auth: 'public', perMinute: 6, what: 'Send the stay request, contact, owner application or prize claim form' },
   { method: 'POST', path: '/game', auth: 'public', perMinute: 10, what: 'One play of a prize game: the database draws the prize before the game starts' },
   { method: 'POST', path: '/leads', auth: 'public', perMinute: 60, what: 'A contact typed into a form that is not sent yet, the form sent, and the phone box on the photos' },
+  { method: 'POST', path: '/chat', auth: 'public', perMinute: 60, what: 'The site chat: open it, read new messages, write one, ask for a person, leave an email' },
   { method: 'GET', path: '/requests/:id', auth: 'public', perMinute: 60, what: 'The guest\'s own view of a request, by its private token' },
   { method: 'GET', path: '/offers/:id', auth: 'public', perMinute: 60, what: 'An offer by its private token: price lines, agreement, payment state' },
   { method: 'POST', path: '/offers/:id/sign', auth: 'public', perMinute: 6, what: 'Sign the stay agreement, then open the payment' },
