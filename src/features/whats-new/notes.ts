@@ -4,7 +4,7 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 export const STAFF_NOTES: ReleaseNote[] = [
   { release: 'p2027-01-01-more-nights', date: '2027-01-01', summary: 'More nights say yes by themselves, and an offer has a preview.',
     items: [
-      'A guest who asks for more nights gets a yes and the price at once when the nights are free and nothing is left to pay. You get an alert. The rest still waits for you. An Admin can turn it off in Settings, under Stays and guests.',
+      'A guest who asks for more nights gets a yes and the price at once when the nights are free and nothing is left to pay. You get an alert. Not paid within 24 hours, they come off by themselves. The rest still waits for you. An Admin can turn it off in Settings, under Stays and guests.',
       'Sales and Guest support: press Preview on an offer to read the exact email before you send it. In the app too.',
       'When an outside calendar fails three times in a row, new instant bookings of that place wait as requests until it reads again.',
       'Finance: a late check-out fee is one To do, not two. The guest reads that nothing is taken yet.',

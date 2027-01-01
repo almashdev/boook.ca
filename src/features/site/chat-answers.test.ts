@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { answerEach } from '@almash/kit/chat';
 import { ASK_PERSON, chatAnswer, chatFaqs, forPerson, QUICK, type ChatFacts } from './chat-answers.ts';
 
 const f: ChatFacts = { checkIn: '16:00', checkOut: '11:00', tiers: [{ days_before: 14, refund_pct: 100 }, { days_before: 7, refund_pct: 50 }, { days_before: 0, refund_pct: 0 }], feeTiers: [{ from: 1, to: 1, pct: 35 }, { from: 11, to: null, pct: 15 }] };
@@ -37,4 +38,13 @@ test('a place to do something else is not a search for a stay (live try of Dec 2
   assert.equal(chatAnswer('is there a place to charge an electric car near your stays?', f), null);
   assert.match(String(chatAnswer('is there a place to stay near downtown?', f)), /Book page/);
   assert.match(String(chatAnswer('do you have a place for four people in Toronto?', f)), /Book page/);
+});
+test('a message with two questions: the answer we have, and what is still open (live try of Jan 1)', async () => {
+  const one = (q: string) => chatAnswer(q, f);
+  const r = await answerEach('We are two families with a dog and a baby coming to Toronto in February. Which place would you suggest, and can we get in before noon?', one);
+  assert.equal(r.reply, null); assert.equal(r.open.length, 2);
+  const p = await answerEach('Can we bring a dog, and is the piano tuned?', one);
+  assert.match(p.reply!, /house rules/); assert.deepEqual(p.open, ['is the piano tuned?']);
+  const both = await answerEach('Is there parking, and can I cancel?', one);
+  assert.match(both.reply!, /parking filter[^]*full refund/); assert.deepEqual(both.open, []);
 });

@@ -54,7 +54,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
       <p className="font-semibold mb-4">{STATUS_WORDS[s.status] ?? s.status}</p>
       {sp.error && <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm">{sp.error}</p>}
       {sp.ok && <SaidOnce text="Saved." params={['ok']} />}
-      {sp.asked && <SaidOnce text={sp.asked === 'yes' ? 'The nights are free. Accept them below and pay to add them.' : 'Sent. Our team answers here and by email.'} params={['asked']} />}
+      {sp.asked && <SaidOnce text={sp.asked === 'yes' ? 'The nights are free. Accept them below, then pay on the next page.' : 'Sent. Our team answers here and by email.'} params={['asked']} />}
       <StepBar steps={staySteps(facts)} />
       {sp.paid && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Thank you. A payment can take a minute to show here. Please do not pay twice: we email you when it is in.</p>}
       <OwedList rows={owed} back={`/account/stays/${s.number}`} />

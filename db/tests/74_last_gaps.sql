@@ -35,7 +35,7 @@ select test.ok('a request has no end before we answer', (select app.account_stay
 select pg_temp.answer(id, 'approve') from R;
 select test.eq('a yes shows when it ends, 48 hours on, to the guest', (select (app.account_stay_plan(s, number) -> 'asks' -> 0 ->> 'ends_at')::timestamptz from A), (select decided_at + interval '48 hours' from app.stay_ask where id = (select id from R)));
 select test.eq('and to staff', (select pg_temp.door('LgGuest', 'staff_read', 'stay_asks', jsonb_build_object('id', id)) -> 'asks' -> 0 ->> 'ends_at' is not null from A), true);
-select test.ok('the message names the day and time', (select body like 'Accept it on your stay page by % and pay there%' from app.notice where once_key like 'stay_ask_answer:' || (select id from R) || ':approve'));
+select test.ok('the message names the day and time', (select body like 'Accept it on your stay page by %. It is then on your stay, and you pay it on the next page.%' from app.notice where once_key like 'stay_ask_answer:' || (select id from R) || ':approve'));
 select test.eq('nothing closes early', app.stay_asks_close(), 0);
 update app.stay_ask set decided_at = now() - interval '49 hours' where id = (select id from R);
 select test.throws('after its end it cannot be accepted', $$select app.account_ask_accept(s, number, (select id from R)) from A$$, 'has ended');

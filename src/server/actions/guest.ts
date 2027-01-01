@@ -161,7 +161,8 @@ export async function deleteAccount(f: FormData) {
   const g = await requireGuest('/account');
   if (s(f, 'confirm').toLowerCase() !== 'delete') redirect(`/account?error=${encodeURIComponent('Type the word delete to confirm.')}`);
   try { await rpc('account_delete', { p_session: g.session }); } catch (e) { fail('/account', e); }
-  (await cookies()).set({ name: GUEST_COOKIE, value: '', path: '/', maxAge: 0, httpOnly: true, secure: true, sameSite: 'lax' });
+  const jar = await cookies();
+  for (const name of [GUEST_COOKIE, CHAT_COOKIE]) jar.set({ name, value: '', path: '/', maxAge: 0, httpOnly: true, secure: true, sameSite: 'lax' });
   redirect('/account/sign-in?deleted=1');
 }
 

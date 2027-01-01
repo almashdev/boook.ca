@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { api, endChat, getToken, setToken } from '../session';
+import { api, getToken, setToken } from '../session';
 import { getStaffToken, setStaffToken, staffApi, type StaffMenu } from '../api-staff';
 import { investorToken, partnerKey, setInvestorToken, setPartnerKey } from '../screens/Account/store';
 import { turnOffAlerts } from '../push';
@@ -52,7 +52,7 @@ export function PersonProvider({ children, wait }: { children: ReactNode; wait: 
   }, []);
   const value = useMemo<Person | null>(() => known && ({
     ...known, mode, modes: modesFor(known), setMode, refresh,
-    signOut: async () => { setSide('account', null); await turnOffAlerts().catch(() => {}); await api.signOut(); await setToken(null); await endChat(); setKnown({ ...known, id: null, signedIn: false, owner: false, email: '', name: null }); setMode('guest'); },
+    signOut: async () => { setSide('account', null); await turnOffAlerts().catch(() => {}); await api.signOut(); await setToken(null); setKnown({ ...known, id: null, signedIn: false, owner: false, email: '', name: null }); setMode('guest'); },
     staffOut: async () => { setSide('staff', null); await staffApi.signOut(); await setStaffToken(null); setKnown({ ...known, staff: null }); setMode(known.owner ? 'owner' : 'guest'); },
     investorOut: async () => { await setInvestorToken(null); setKnown({ ...known, investor: false }); setMode('guest'); }
   }), [known, mode, setMode, refresh]);

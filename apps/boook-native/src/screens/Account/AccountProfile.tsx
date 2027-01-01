@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSavedReload } from '@almash/kit/native-app/saved-files';
-import { api, setToken } from '../../session';
+import { api, deviceId, setToken } from '../../session';
 import { Button, Field, P } from '../../ui';
 import { refreshAlerts } from '../../push';
 import { setSide } from '../../uploads';
@@ -28,7 +28,7 @@ export function AccountProfile() {
         <P quiet>We text about check-in, the way in and payment problems. Never marketing unless you choose it.</P>{n2}
         <Button title="Save phone" busy={a2.busy} disabled={copy} onPress={() => { const v = checkPhone(phone); return v.ok ? a2.run(() => account.fix('phone', phone.trim()), 'Saved.') : setM2({ kind: 'bad', text: v.error }); }} /></Section>
       <Section title="Your other devices"><P quiet>We email you when a new device signs in. Lost a phone, or used a shared computer? Sign out everywhere else. You stay signed in here.</P>{n5}
-        <Button kind="quiet" title="Sign out my other devices" busy={a5.busy} onPress={() => a5.run(() => account.endOthers(), 'Your other devices are signed out.', () => { void refreshAlerts().catch(() => undefined); })} /></Section>
+        <Button kind="quiet" title="Sign out my other devices" busy={a5.busy} onPress={() => a5.run(() => deviceId().then(account.endOthers), 'Your other devices are signed out.', () => { void refreshAlerts().catch(() => undefined); })} /></Section>
       <Section title="Also">
         <Button kind="quiet" title="How we keep you posted" onPress={() => go({ portal: 'guest', screen: 'notifications' })} />
         <Button kind="quiet" title="Your rewards" onPress={() => go({ portal: 'guest', screen: 'rewards' })} /></Section>

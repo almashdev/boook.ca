@@ -83,7 +83,7 @@ async function cardView(c: Ctx): Promise<Response> {
 
 export const HANDLERS: Record<string, Handler> = {
   'GET /flows/site': async () => {
-    const [s, chat] = await Promise.all([settings(), readChat(null).then((c) => c.on, () => false)]), kinds = appGames(s.game_kinds);
+    const [s, chat] = await Promise.all([settings(), readChat(null, null).then((c) => c.on, () => false)]), kinds = appGames(s.game_kinds);
     return json({ ok: true, data: { chat, contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name, phone_box: s.phone_box,
       game: s.game_enabled && kinds.length ? { kinds, after_seconds: s.game_trigger_seconds, code_days: s.game_code_days } : null } });
   },
@@ -163,15 +163,15 @@ export const HANDLERS: Record<string, Handler> = {
     const b = await body(c.req), token = typeof b.token === 'string' && /^[0-9a-f]{64}$/.test(b.token) ? b.token : null;
     const after = Number(b.after) || 0, page = pageField(b.page) ?? '', poll = (chat: Parameters<typeof phoneChat>[0]) => json({ ok: true, data: phoneChat(chat, after, QUICK) });
     if (b.action === 'hello') return json({ ok: true, data: { ok: true, greeting: 'Ask about a place, dates, prices or anything else. Common questions get an answer at once; a person on our team answers the rest here.', choices: [...QUICK] } });
-    if (b.action === 'open') return (await readChat(null)).on ? json({ ok: true, data: { ok: true, token: randomBytes(32).toString('hex'), status: 'ai', has_contact: Boolean(c.me), messages: [] } }) : fail('refused', 'Chat is closed right now. Please use the contact form.', 409);
+    if (b.action === 'open') return (await readChat(null, null)).on ? json({ ok: true, data: { ok: true, token: randomBytes(32).toString('hex'), status: 'ai', has_contact: Boolean(c.me), messages: [] } }) : fail('refused', 'Chat is closed right now. Please use the contact form.', 409);
     if (!token) return fail('bad_request', 'Close the chat and open it again.', 400);
     const key = chatKey(token);
     try {
-      if (b.action === 'poll') return poll(await readChat(key));
+      if (b.action === 'poll') return poll(await readChat(key, c.me?.id ?? null));
       if (b.action === 'typing') return json({ ok: true, data: { ok: true } });
-      if (b.action === 'contact') { await leaveEmail(key, c.req.headers, String(b.email ?? '').trim().slice(0, 200), page); return json({ ok: true, data: { ok: true } }); }
+      if (b.action === 'contact') { await leaveEmail(key, c.req.headers, String(b.email ?? '').trim().slice(0, 200), page, c.me?.id ?? null); return json({ ok: true, data: { ok: true } }); }
       const words = b.action === 'person' ? ASK_PERSON : b.action === 'send' && typeof b.text === 'string' ? b.text.slice(0, 2000) : null;
-      return words === null ? fail('bad_request', 'Type your message.', 400) : poll(await sayInChat(key, c.req.headers, { body: words, name: c.me?.name ?? '', email: c.me?.email ?? '', page }));
+      return words === null ? fail('bad_request', 'Type your message.', 400) : poll(await sayInChat(key, c.req.headers, { body: words, name: c.me?.name ?? '', email: c.me?.email ?? '', page, customer: c.me?.id ?? null }));
     } catch (e) { if (e instanceof DbRefusal) return fail('refused', e.message, 422); throw e; }
   },
   'GET /requests/:id': async ({ id }) => {

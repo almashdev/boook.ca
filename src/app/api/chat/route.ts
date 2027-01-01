@@ -13,8 +13,8 @@ const json = (b: unknown, status = 200) => Response.json(b, { status, headers: {
 
 export async function GET(): Promise<Response> {
   const raw = (await cookies()).get(COOKIE)?.value;
-  const [c, me] = await Promise.all([readChat(raw && /^[a-f0-9]{48}$/.test(raw) ? chatKey(raw) : null), currentGuest()]);
-  return json({ ...c, known: !!me });
+  const me = await currentGuest();
+  return json({ ...await readChat(raw && /^[a-f0-9]{48}$/.test(raw) ? chatKey(raw) : null, me?.id ?? null), known: !!me });
 }
 export async function POST(req: Request): Promise<Response> {
   const b = (await req.json().catch(() => null)) as { body?: unknown; name?: unknown; email?: unknown; page?: unknown } | null;
@@ -28,7 +28,7 @@ export async function POST(req: Request): Promise<Response> {
   const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
   try {
     const me = await currentGuest();
-    return json({ ...await sayInChat(chatKey(raw), await headers(), { body: str(b.body, 2000), ...chatPerson({ name: str(b.name, 120), email: str(b.email, 200) }, me), page: pageField(b.page) ?? '' }), known: !!me });
+    return json({ ...await sayInChat(chatKey(raw), await headers(), { body: str(b.body, 2000), ...chatPerson({ name: str(b.name, 120), email: str(b.email, 200) }, me), page: pageField(b.page) ?? '', customer: me?.id ?? null }), known: !!me });
   } catch (e) {
     if (e instanceof DbRefusal) return json({ error: e.message }, 422);
     throw e;

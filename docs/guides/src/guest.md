@@ -62,7 +62,7 @@ sort: 10
 > blurb: Ask from your stay page. Nothing is charged until you say yes.
 
 1. Open your stay and **Stay longer or change the time**.
-2. For more nights, pick your new check-out day and press **See the price** (the app shows it at once), then **Ask for these nights**. When they are free you can accept and pay at once. If our team has to look first, the answer comes here and by email.
+2. For more nights, pick your new check-out day and press **See the price** (the app shows it at once), then **Ask for these nights**. When they are free you can accept and pay at once. Pay within 24 hours, or they come off again and you owe nothing for them. If our team has to look first, the answer comes here and by email.
 3. For another time, use **Ask to check in earlier** or **Ask to check out later**. It depends on the guests before and after you.
 4. Our team answers on your stay page and by email. When it is a yes, press **Accept and pay** or **No thank you**. The page says until when you can accept. You can **Take it back** while you wait.
 

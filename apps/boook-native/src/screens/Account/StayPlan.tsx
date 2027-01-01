@@ -62,7 +62,7 @@ export function ChangeStay({ number, checkOut, v, reload }: { number: string; ch
   const p = v.plan; if (!p || (!p.can_ask && !p.asks.length)) return null;
   const open = (k: StayAsk['kind']) => p.asks.some((a) => a.kind === k && (a.status === 'asked' || a.status === 'approved'));
   const pick = async (d: string) => { setOut(d); setQ(null); setMsg(null); const r = await account.extendQuote(number, d); if (r.ok) setQ(r.data); else setMsg({ kind: 'bad', text: r.error }); };
-  const ask = async (b: { kind: StayAsk['kind']; check_out?: string; time?: string }) => { const r = await run(() => account.ask(number, { ...b, note: why.trim() }), 'Sent. Our team answers here and by email.', reload); if (r.ok && r.data.approved) setMsg({ kind: 'ok', text: 'The nights are free. Accept them above and pay to add them.' }); if (r.ok) { setQ(null); setOut(''); setEarly(''); setLate(''); setWhy(''); } };
+  const ask = async (b: { kind: StayAsk['kind']; check_out?: string; time?: string }) => { const r = await run(() => account.ask(number, { ...b, note: why.trim() }), 'Sent. Our team answers here and by email.', reload); if (r.ok && r.data.approved) setMsg({ kind: 'ok', text: 'The nights are free. Accept them above, then pay on the next screen.' }); if (r.ok) { setQ(null); setOut(''); setEarly(''); setLate(''); setWhy(''); } };
   const nights = nextNights(checkOut, p.max_out);
   return (
     <Section title="Stay longer or change the time">
@@ -72,10 +72,10 @@ export function ChangeStay({ number, checkOut, v, reload }: { number: string; ch
           {a.staff_note ? <P>{`BOOOK: ${a.staff_note}`}</P> : null}
           {a.status === 'approved' ? <>
             <Lines lines={a.lines} label="To pay" total={a.amount_cents} />
-            <P quiet>{`Yes, we can do this. Accept it${a.until ? ` by ${a.until}` : ''} and pay on the next screen. Nothing is charged until you pay.`}</P>
+            <P quiet>{`Yes, we can do this. Accept it${a.until ? ` by ${a.until}` : ''} and pay on the next screen. Nothing is charged until you pay.${a.unpaid ? ` ${a.unpaid}` : ''}`}</P>
             <Button kind="accent" title={`Accept and pay ${money(a.amount_cents)}`} busy={busy} onPress={async () => { const r = await run(() => account.askAccept(number, a.id), 'Added to your stay.', reload); if (r.ok && r.data.offer_token && r.data.amount_cents > 0) ext.offer(r.data.offer_token); }} />
             <Button kind="quiet" title="No thank you" busy={busy} onPress={() => run(() => account.askWithdraw(number, a.id), 'Taken back.', reload)} /></>
-            : <><P quiet>{SAID[a.status] ?? a.status}</P>{a.status === 'asked' ? <Button kind="quiet" title="Take it back" busy={busy} onPress={() => run(() => account.askWithdraw(number, a.id), 'Taken back.', reload)} /> : null}</>}
+            : <><P quiet>{a.unpaid ?? SAID[a.status] ?? a.status}</P>{a.status === 'asked' ? <Button kind="quiet" title="Take it back" busy={busy} onPress={() => run(() => account.askWithdraw(number, a.id), 'Taken back.', reload)} /> : null}</>}
         </Card>))}
       {p.can_ask && !open('extend') && nights.length > 0 ? <>
         <H2>Ask to stay longer</H2><P quiet>Pick your new check-out day to see the price.</P>
