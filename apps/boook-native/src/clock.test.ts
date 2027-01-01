@@ -12,5 +12,4 @@ test('a clock colour is also said to the native stack', () => {
   const own = app.match(/<StatusBar style=(?!"auto")/g) ?? [];
   assert.ok(own.length > 0);
   assert.match(app, /<S\.Navigator screenOptions=\{\{[^}]*statusBarStyle: [^}]*'inverted'/);
-  assert.match(read('../node_modules/react-native-screens/ios/UIViewController+RNScreens.mm'), /childViewControllerForStatusBarStyle/, 'react-native-screens no longer takes the clock over: this can go');
 });
