@@ -1,12 +1,12 @@
 import { pageField } from '@almash/kit/track';
 import 'server-only';
-import { randomInt } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { leadOp } from '@almash/kit/leads/server';
 import { addressKey } from '@almash/kit/security';
 import { eTransferSteps, readDropInToken } from '@almash/kit/payments';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { firstSteps, ownHost } from '@/features/site/booking-steps';
-import { cancelWords } from '@/features/site/chat-answers';
+import { ASK_PERSON, cancelWords, QUICK } from '@/features/site/chat-answers';
 import { amenities } from '@/lib/amenities';
 import { cleanSlugs, similarTo, toCard, type Card, type ListCard } from '@/lib/cards';
 import { dayClock } from '@/lib/clock';
@@ -26,12 +26,14 @@ import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings
 import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from '../stays';
 import { leadsDeps } from '../leads';
 import { visitorKey } from '../visitor';
+import { chatKey, leaveEmail, readChat, sayInChat } from '../site-chat';
 import { savedCards, saveForGuest } from '../saved';
 import { settleCard } from '../actions/pay';
 import { foldEmail } from '@/features/mobile/contract';
 import type { Ctx, Handler } from './kit';
 import { body, fail, json, parseBody, S } from './kit';
 import { attestOn, proofOk, REFUSED } from './attest';
+import { phoneChat } from './flows/chat';
 import { agreementTokenOk, bodyUpTo, dayOk, formOk, offerTokenOk, paymentIdOk, payStep, readSign, slugOk, tipBackOk, type PayStep } from './flows/rules';
 
 // Native API handlers for the flows slice, keyed 'METHOD /path' like the routes in src/features/mobile/routes/flows.ts.
@@ -81,8 +83,8 @@ async function cardView(c: Ctx): Promise<Response> {
 
 export const HANDLERS: Record<string, Handler> = {
   'GET /flows/site': async () => {
-    const s = await settings(), kinds = appGames(s.game_kinds);
-    return json({ ok: true, data: { contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name, phone_box: s.phone_box,
+    const [s, chat] = await Promise.all([settings(), readChat(null).then((c) => c.on, () => false)]), kinds = appGames(s.game_kinds);
+    return json({ ok: true, data: { chat, contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name, phone_box: s.phone_box,
       game: s.game_enabled && kinds.length ? { kinds, after_seconds: s.game_trigger_seconds, code_days: s.game_code_days } : null } });
   },
   // /book: the one list of the page, with the same filters in the address (src/lib/browse.ts)
@@ -155,6 +157,22 @@ export const HANDLERS: Record<string, Handler> = {
   'POST /leads': async (c) => {
     const r = await leadOp(leadsDeps(c.req.headers, { account: async () => c.me?.id ?? null }), await body(c.req));
     return r.status >= 400 ? fail(r.status === 429 ? 'rate' : 'bad_request', String(r.body.message ?? 'That could not be saved.'), r.status) : json({ ok: true, data: {} });
+  },
+  // the site's chat, in the words of the kit's talk (useVisitorChat). The secret of the conversation stays on the phone.
+  'POST /chat': async (c) => {
+    const b = await body(c.req), token = typeof b.token === 'string' && /^[0-9a-f]{64}$/.test(b.token) ? b.token : null;
+    const after = Number(b.after) || 0, page = pageField(b.page) ?? '', poll = (chat: Parameters<typeof phoneChat>[0]) => json({ ok: true, data: phoneChat(chat, after, QUICK) });
+    if (b.action === 'hello') return json({ ok: true, data: { ok: true, greeting: 'Ask about a place, dates, prices or anything else. Common questions get an answer at once; a person on our team answers the rest here.', choices: [...QUICK] } });
+    if (b.action === 'open') return (await readChat(null)).on ? json({ ok: true, data: { ok: true, token: randomBytes(32).toString('hex'), status: 'ai', has_contact: Boolean(c.me), messages: [] } }) : fail('refused', 'Chat is closed right now. Please use the contact form.', 409);
+    if (!token) return fail('bad_request', 'Close the chat and open it again.', 400);
+    const key = chatKey(token);
+    try {
+      if (b.action === 'poll') return poll(await readChat(key));
+      if (b.action === 'typing') return json({ ok: true, data: { ok: true } });
+      if (b.action === 'contact') { await leaveEmail(key, c.req.headers, String(b.email ?? '').trim().slice(0, 200), page); return json({ ok: true, data: { ok: true } }); }
+      const words = b.action === 'person' ? ASK_PERSON : b.action === 'send' && typeof b.text === 'string' ? b.text.slice(0, 2000) : null;
+      return words === null ? fail('bad_request', 'Type your message.', 400) : poll(await sayInChat(key, c.req.headers, { body: words, name: c.me?.name ?? '', email: c.me?.email ?? '', page }));
+    } catch (e) { if (e instanceof DbRefusal) return fail('refused', e.message, 422); throw e; }
   },
   'GET /requests/:id': async ({ id }) => {
     if (!offerTokenOk(id)) return fail('not_found', NOT_FOUND, 404);

@@ -1,7 +1,10 @@
+import { isoDay } from '@almash/kit/src/time/clock.ts';
 import type { AirwallexAdapter, Intent, PaymentsAdapter } from '@almash/kit/payments';
 
 // What the card processor is asked and what it answers, apart from the database and the server's keys, so it is tested
 // against a stub of Airwallex (card-money.test.ts): the damage deposit hold, a payment, a dispute and a failed refund.
+/** The last day to answer a dispute, as a day in Toronto: midnight in world time is still the evening before here. */
+export const dueDay = (at: string | null | undefined): string | null => (!at || !/^\d{4}-\d{2}-\d{2}/.test(at) ? null : at.length > 10 ? isoDay(at) || at.slice(0, 10) : at);
 export interface DepositDue { booking_id: string; number: string; amount_cents: number; provider: string; customer: string | null; payment_intent: string | null; try: number }
 /** `why: no_card`: there is no kept card to hold on (staff arrange the deposit). `declined`: the card said no (the guest is
  *  told). `retry`: the processor did not answer, so nothing is known yet and nothing is recorded. */
@@ -59,7 +62,7 @@ export async function airwallexNotice(a: Pick<AirwallexAdapter, 'api'>, other: {
   if (!id || !intent) return null;
   if (other.name.startsWith('payment_dispute.')) {
     const d = (await a.api.disputes({ payment_intent_id: intent, size: 100 })).items.find((x) => x.id === id);
-    return d ? { dispute: { event_id: `airwallex:dispute:${d.id}`, payment_intent: intent, due: d.due_at && /^\d{4}-\d{2}-\d{2}/.test(d.due_at) ? d.due_at.slice(0, 10) : null } } : null;
+    return d ? { dispute: { event_id: `airwallex:dispute:${d.id}`, payment_intent: intent, due: dueDay(d.due_at) } } : null;
   }
   if (other.name === 'refund.failed') {
     const r = (await a.api.refunds({ payment_intent_id: intent, page_size: 100 })).items.find((x) => x.id === id);

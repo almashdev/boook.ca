@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { airwallexAdapter } from '@almash/kit/src/payments/airwallex.ts';
 import { airwallexApi } from '@almash/kit/src/payments/airwallex-api.ts';
-import { airwallexNotice, holdDeposit, paymentEventOf, refundOnce, type DepositDue } from './card-money.ts';
+import { dueDay, airwallexNotice, holdDeposit, paymentEventOf, refundOnce, type DepositDue } from './card-money.ts';
 
 // Airwallex over HTTP, stubbed: the real client and adapter of the kit run against these answers.
 type Answer = { status?: number; body: unknown };
@@ -59,7 +60,7 @@ test('a payment names its processor and whether it is ours', async () => {
 test('a dispute notice is read again from Airwallex and gives its answer date; a failed refund gives its id', async () => {
   const s = stub({ '/payment_disputes': () => ({ body: { items: [{ id: 'dsp_1', payment_intent_id: 'int_stay', status: 'REQUIRES_RESPONSE', due_at: '2027-01-09T00:00:00Z' }], has_more: false } }),
     '/refunds': () => ({ body: { items: [{ id: 'rfd_1', status: 'FAILED', amount: 10 }, { id: 'rfd_2', status: 'SETTLED', amount: 10 }], has_more: false } }) });
-  assert.deepEqual(await airwallexNotice(s.adapter, { name: 'payment_dispute.requires_response', object: { id: 'dsp_1', payment_intent_id: 'int_stay' } }), { dispute: { event_id: 'airwallex:dispute:dsp_1', payment_intent: 'int_stay', due: '2027-01-09' } });
+  assert.deepEqual(await airwallexNotice(s.adapter, { name: 'payment_dispute.requires_response', object: { id: 'dsp_1', payment_intent_id: 'int_stay' } }), { dispute: { event_id: 'airwallex:dispute:dsp_1', payment_intent: 'int_stay', due: '2027-01-08' } });
   assert.deepEqual(await airwallexNotice(s.adapter, { name: 'refund.failed', object: { id: 'rfd_1', payment_intent_id: 'int_stay' } }), { refund_failed: 'rfd_1' });
   assert.equal(await airwallexNotice(s.adapter, { name: 'refund.failed', object: { id: 'rfd_2', payment_intent_id: 'int_stay' } }), null);
   assert.equal(await airwallexNotice(s.adapter, { name: 'payment_attempt.failed', object: { id: 'x', payment_intent_id: 'int_stay' } }), null);
@@ -84,3 +85,9 @@ test('a refund with no answer is not refused, and one that went through is found
   made[0]!.status = 'FAILED';
   assert.equal((await refundOnce(s.adapter, r) as { ok: boolean }).ok, false);
 });
+
+test('the last day of a dispute is the day in Toronto', () => {
+  assert.equal(dueDay('2026-12-31T00:00:00+0000'), '2026-12-30'); assert.equal(dueDay('2026-12-31T17:00:00Z'), '2026-12-31'); assert.equal(dueDay('2026-12-31'), '2026-12-31'); assert.equal(dueDay(null), null); assert.equal(dueDay('soon'), null);
+});
+// pages show the day of a moment (paid, signed, asked) by its first ten characters: right only while the database answers in Toronto time
+test('the database answers in Toronto time', () => { assert.match(readFileSync(new URL('./db/repo.ts', import.meta.url), 'utf8'), /connection: \{ TimeZone: 'America\/Toronto' \}/); });

@@ -125,7 +125,7 @@ if (process.argv.includes('--hands')) {
   sh('xcodegen', ['-q'], { cwd: HANDS });
   sh('xcodebuild', ['build-for-testing', '-project', 'Hands.xcodeproj', '-scheme', 'Hands', '-destination', `id=${id}`, '-derivedDataPath', 'build', 'CODE_SIGN_IDENTITY=-'], { cwd: HANDS, timeout: 1_200_000, maxBuffer: 1e8 });
   sim('addmedia', id, fileURLToPath(new URL('./widget-photo.jpg', import.meta.url)));
-  if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2500); }
+  if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2500); duo('rotate', 'landscape'); await sleep(2000); } // upright, a finger does not move the page
   await look('light', true); sim('ui', id, 'appearance', 'dark'); await sleep(1500); await look('dark', false);
 } else {
   for (const w of who) {

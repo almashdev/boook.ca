@@ -117,7 +117,7 @@ sort: 10
 4. If we find damage the deposit hold did not cover, you get a damage claim. Pay it under **Still to pay**, press **I accept the claim** to pay later, or say why you disagree and press **Send my answer**.
 5. If we find something after your stay (smoking, damage, extra cleaning, keys not returned, an overstay, extra guests, a party), you see it under **Charges after the stay** with the photos and the checklist. Pick **I agree** or **I do not agree**, say why, and press **Send my answer**. **Add to the charge** sends your own photos or documents, several at once. You have 3 days.
 6. **Download everything about this charge (PDF)** gives you the same evidence our team decides on.
-7. On any page of the site, press **Questions? Chat with us** to ask about a place before you book. Common questions get an answer at once; for anything else, or when you want a person, our team answers.
+7. On any page of the site, press **Questions? Chat with us** to ask about a place before you book. In the phone app, the chat button is in the bar at the top. Common questions get an answer at once; for anything else, or when you want a person, our team answers.
 
 ## Notifications {#notifications}
 > blurb: Choose how we keep you posted.

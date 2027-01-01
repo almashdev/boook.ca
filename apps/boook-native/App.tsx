@@ -100,7 +100,7 @@ function OfflineBar() {
   useEffect(() => onOffline(setOff), []);
   const at = useSavedAt();
   if (!off && !at) return null;
-  return <View accessibilityLiveRegion="polite" style={{ backgroundColor: c.warn, marginLeft: left, marginRight: right, paddingTop: top, paddingHorizontal: space.l }}><Text style={{ color: c.onInk, textAlign: 'center', paddingVertical: space.s, fontSize: 14, fontWeight: '600' }}>{at ? savedLine(at, undefined, undefined, true) : 'No connection. Pull down to try again.'}</Text></View>;
+  return <View style={{ backgroundColor: c.bg }}><View accessibilityLiveRegion="polite" style={{ backgroundColor: c.warn, marginLeft: left, marginRight: right, paddingTop: top, paddingHorizontal: space.l }}><Text style={{ color: c.onInk, textAlign: 'center', paddingVertical: space.s, fontSize: 14, fontWeight: '600' }}>{at ? savedLine(at, undefined, undefined, true) : 'No connection. Pull down to try again.'}</Text></View></View>;
 }
 
 /** Photos on their way, over every screen (src/uploads.ts knows whose they are). */
