@@ -101,7 +101,8 @@ select test.eq('an e-Transfer that is in closes by itself', (select e.status fro
 
 -- an email that did not arrive: only ours count
 select test.ok('an address we never wrote to changes nothing', not app.mail_event('stranger@mail.example', 'bounce') and not exists (select 1 from app.email_suppression where address = 'stranger@mail.example'));
-insert into app.notification_outbox (to_address, subject, html, body_text, category, status, sent_at) values ('ce1@mail.example', 'x', 'x', 'x', 'transactional', 'sent', now()), ('ce4@mail.example', 'x', 'x', 'x', 'transactional', 'failed', null);
+-- written before the round of 15:00 that looks for it, whatever the clock says when the test runs
+insert into app.notification_outbox (to_address, subject, html, body_text, category, status, sent_at, created_at) values ('ce1@mail.example', 'x', 'x', 'x', 'transactional', 'sent', now(), now()), ('ce4@mail.example', 'x', 'x', 'x', 'transactional', 'failed', null, pg_temp.at(14));
 select test.ok('ours counts', app.mail_event('CE1@mail.example', 'bounce') and app.mail_event('ce1@mail.example', 'bounce'));
 select test.ok('the address is off and one To do opens the stay', exists (select 1 from app.email_suppression where address = 'ce1@mail.example') and (select count(*) = 1 and bool_and(t.url = '/staff/requests/' || s.ended and t.title like '%BK-%' and t.title || t.detail not like '%@%') from app.todo t, s where t.ref = 'maillost:' || md5('ce1@mail.example') || ':bounce'));
 select app.carry_rounds(pg_temp.at(15)), app.carry_rounds(pg_temp.at(15) + interval '20 minutes');
