@@ -5,7 +5,8 @@ import { noticeFresh } from '@/lib/webhook-age';
 
 // Bounces and complaints from SES arrive through SNS. The signature is verified on the raw body, the notice must be fresh and come from
 // our own topic; anything else is refused. Anybody can make an Amazon topic, so without ours the route is off, and so are the invitations.
-// The topic is SES_TOPIC_ARN, or the one the server shares with every business (SES_SNS_TOPIC_ARN).
+// Every business on the server hears about every email: the database counts only an address this site wrote to, stops writing to it and
+// opens a To do to call the person (0263). The topic is SES_TOPIC_ARN, or the one the server shares with every business (SES_SNS_TOPIC_ARN).
 export async function POST(req: Request): Promise<Response> {
   const topicArn = env('SES_TOPIC_ARN') ?? env('SES_SNS_TOPIC_ARN');
   if (!topicArn) return new Response('not configured', { status: 503 });
@@ -21,7 +22,7 @@ export async function POST(req: Request): Promise<Response> {
     await rpc('mail_events_seen');
     return new Response('ok');
   }
-  for (const e of sesEvents(m.Message ?? '')) await rpc('email_suppress', { p_address: e.email, p_reason: e.kind });
+  for (const e of sesEvents(m.Message ?? '')) await rpc('mail_event', { p_address: e.email, p_kind: e.kind });
   await rpc('mail_events_seen');
   return new Response('ok');
 }

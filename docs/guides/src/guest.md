@@ -77,7 +77,7 @@ sort: 10
 
 1. Open **Your stays**. **Still to pay** shows each open amount, what it is for and its day. With two or more, the total is on top. The same list is on the stay it belongs to.
 2. Press **Pay** on a row. You always pay the amount that is open now, even if an older email said something else.
-3. When card payments are paused, the row says how to pay by Interac e-Transfer. Use your stay number as the message.
+3. When card payments are paused, the row says how to pay by Interac e-Transfer. Use your stay number as the message. Then press **I sent the e-Transfer** on the payment page, and we look for it. Your receipt says how the money came in.
 4. If the price goes down after you paid, your stay says how much comes back to you. A person on our team checks it and sends it, and we email you then.
 
 ## Your damage deposit {#deposit}

@@ -31,6 +31,7 @@
     "node_modules/@almash/kit/src/live-map",
     "node_modules/@almash/kit/src/claim",
     "node_modules/@almash/kit/src/list",
+    "node_modules/@almash/kit/src/payments",
     "node_modules/@almash/kit/src/sort",
     "node_modules/@almash/kit/src/greetings",
     "node_modules/@almash/kit/src/sign-docs",

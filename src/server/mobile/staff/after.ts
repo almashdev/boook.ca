@@ -1,10 +1,13 @@
 import 'server-only';
+import { dollars } from '@/lib/money';
 import { queueMail } from '../../mail';
+import { etransferReceipts } from '../../etransfers';
 import { captureCharge } from '../../operations';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../../files';
 import { decidedMail, linkMail } from '../../supply';
-import { priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../../stays';
+import { sendFollowUps } from '../../carry';
+import { payHow, priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../../stays';
 
 // What the site does after a write comes back from the door (mail, refund, capture): the same calls, with the same
 // arguments, as src/server/actions/staff.ts. Returns a screen to open next, when the site would redirect there.
@@ -13,6 +16,11 @@ const mail = (r: R) => r as unknown as MailRow;
 const MAIL = { needs_info: 'stay_request_needs_info', confirmed: 'stay_request_confirmed', declined: 'stay_request_declined', cancelled: 'stay_request_cancelled' } as const;
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
+/** A request staff made on the phone: the guest gets the same answer as from the form. */
+export async function requestMade(r: R, p: R): Promise<void> {
+  await queueMail(str(p.email).trim().toLowerCase(), 'stay_request_received', { name: str(p.name), number: String(r.number), listing: str(r.listing_title), checkIn: str(p.check_in), checkOut: str(p.check_out), guests: Number(p.guests) || 1,
+    estimate: Number(r.estimate_cents) > 0 ? dollars(Number(r.estimate_cents)) : null, token: String(r.token) }, `asked:${String(r.booking_id)}`).catch(() => console.error('the answer to a phone request could not be queued'));
+}
 export async function after(key: string, r: R, p: R): Promise<string | void> {
   switch (key) {
     case 'booking_status': {
@@ -24,9 +32,17 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
     case 'price': return priceSaved(r);
     case 'sign_paper': if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`); return;
     case 'payment_manual':
-      await stayMail('payment_receipt', mail(r), `pay:${String(r.payment_id)}`, { amount: String(r.amount) });
+      await stayMail('payment_receipt', mail(r), `pay:${String(r.payment_id)}`, { amount: String(r.amount), how: payHow(r.method) });
       if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`);
       return;
+    case 'payment_fix':
+      if (!r.moved) return;
+      await stayMail('payment_receipt', mail(r), `pay:${String(r.payment_id)}`, { amount: String(r.amount), how: payHow(r.method) });
+      if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`);
+      return;
+    case 'booking_create': await requestMade(r, p); return `/staff/requests/${String(r.booking_id)}`;
+    case 'lead_followup_send': return sendFollowUps(r);
+    case 'etransfer': await etransferReceipts(); return;
     case 'refund':
       if (r.waiting) { await staffNote(r.notify as Array<{ email: string }>, `A refund of ${String(r.amount)} on ${String(r.number)} waits for you`, 'It is above the Finance limit, so an Admin other than the person who asked approves or declines it.', '/staff/approvals', `refundask:${String(r.ask_id)}`); return; }
       await sendRefund(r as unknown as Parameters<typeof sendRefund>[0], str(p.note) || null); return;

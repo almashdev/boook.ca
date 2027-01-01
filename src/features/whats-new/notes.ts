@@ -2,6 +2,21 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-emails', date: '2027-01-01', summary: 'Guests, owners and leads hear from us at the right moment.',
+    items: [
+      'A guest hears when an offer ends or is taken back, when the ID is approved, and how a payment came in.',
+      'Sales and Guest support: email a guest from the stay, send the link to pay, make a stay request from a lead, and ask people under Went quiet if they still need help.',
+      'An alert comes again while nobody took a request or a lead. A hot lead, and one who is back on the site, raise an alert.',
+      'Finance: tell a guest that an e-Transfer did not work, and put a payment right that was recorded on the wrong stay.',
+      'Admins: plan a management fee for a later day. Owners get an email, and the fee starts by itself.',
+      'An email that does not arrive becomes a To do to call the person.'
+    ] },
+  { release: 'p2027-01-01-etransfers', date: '2027-01-01', summary: 'e-Transfers find their stay.',
+    items: [
+      'Finance and Admins: Payments has a list of e-Transfers that wait, each with the stay it is most likely for. Record it with one press. The guest gets the receipt.',
+      'You get a To do only for an e-Transfer that the site cannot place.',
+      'Owners: the switch to record proven ones by itself is on the same page. It is off.'
+    ] },
   { release: 'p2027-01-01-pick-a-kind', date: '2027-01-01', summary: 'Guests can pick a kind, and the site picks the place.',
     items: [
       'A guest picks a kind, such as a cottage or a car with a driver, a place and days. The site picks the lowest price that fits and opens it with the days filled in.',

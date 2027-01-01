@@ -41,11 +41,12 @@ export const PAGE_B: Record<string, Page> = {
     }
   },
   '/staff/leads': {
-    reads: (c) => [{ key: 'l', name: 'leads', p: LEAD_FILTERS.includes(c.q.status ?? '') ? { status: c.q.status } : {} }, ...(LEADERS.includes(c.role) ? [{ key: 'b', name: 'lead_box', p: {} }] : [])],
+    reads: (c) => [{ key: 'l', name: 'leads', p: LEAD_FILTERS.includes(c.q.status ?? '') ? { status: c.q.status } : {} }, ...(LEADERS.includes(c.role) ? [{ key: 'b', name: 'lead_box', p: {} }, { key: 'q', name: 'lead_followups', p: {}, soft: null }] : [])],
     build: (c, d) => { const t = gateTotals(d.b ?? []); return doc('/staff/leads', 'Leads', { lead: 'Every form, also one started and not sent, phone numbers left on the photos, prize claims and missed calls. The hottest come first with the reason. Phone numbers are masked in lists.', search: true },
       LEADERS.includes(c.role) ? acts({ do: 'lead_take', label: 'Take the next free lead' }) : null,
       t.shown > 0 ? text(`Phone box on the photos, last 30 days: asked ${t.shown}, gave a number ${t.given}, skipped ${t.skipped}, closed ${t.closed}.`, true) : null,
       chips([{ label: 'All', go: '/staff/leads', on: !c.q.status }, ...LEAD_FILTERS.map((s) => ({ label: s, go: `/staff/leads?status=${s}`, on: c.q.status === s }))]),
+      d.q?.people?.length && !c.q.status ? card('Went quiet', text(d.q.ready ? 'We were in touch and they did not come back. One email asks if they still need help.' : 'The email needs our mailing address in Settings first.', true), list('', (d.q.people as J[]).map((r) => ({ key: r.id, title: r.name ?? 'No name yet', sub: `Last contact ${when(r.last_contact_at)}`, go: `/staff/leads/${r.id}`, acts: d.q.ready ? [A('lead_followup_send', 'Ask if they need help', { ids: r.id }, { tone: 'quiet' })] : undefined })))) : null,
       list('No leads here yet. They arrive from the site forms, the phone box on the photos, the prize wheel and missed calls.', (d.l as J[]).map((r) => ({ key: r.id, title: r.name ?? 'No name yet', sub: `${[leadFrom(r), r.owner ? '' : nextLine(r) ?? '', [words(r.role_hint), r.market].filter(Boolean).join(', '), [r.has_email ? 'Email' : '', r.phone_masked ?? ''].filter(Boolean).join(', ')].filter(Boolean).join('. ')}. Arrived ${when(r.created_at)}${r.heat?.why?.length ? `. Heat ${r.heat.score}: ${r.heat.why.slice(0, 3).join(', ')}` : ''}`,
         badges: [badge(r.status, statusTone(r.status)), ...(r.owner ? [] : [badge('Free to take', 'warn')]), ...(r.held_by ? [badge(`Open with ${r.held_by}`)] : [])], meta: r.owner ? heldLine(r) : undefined, go: `/staff/leads/${r.id}` })))); }
   },
@@ -57,7 +58,7 @@ export const PAGE_B: Record<string, Page> = {
         !hold.held ? warnCard(undefined, text(`${hold.held_by ?? 'A colleague'} has this lead open now. Check with them before you call or write.`)) : null,
         l.heat?.why?.length ? text(`Heat ${l.heat.score}: ${l.heat.why.join(', ')}.`) : null,
         card('The person', kv([['Email', l.email], ['Phone', l.phone], ['They are', words(l.role_hint)], ['City or market', l.market], [l.source === 'unfinished_form' ? 'They were on' : 'Sent from', l.path], ['Message', l.message], ...leadDetail(l.detail, words, when)]),
-          l.booking_id ? link(`Open stay request ${l.booking_number}`, `/staff/requests/${l.booking_id}`) : null, l.phone ? acts({ do: 'lead_call', label: 'Call on the shared line', p: { id } }) : null, ...(works && !l.email ? [form([f('email', 'Their email address', 'email', { required: true, max: 254 })], A('lead_email_add', 'Save email address', { id }, { tone: 'quiet' }))] : []), ...(works ? personOnly(id, l.person_only) : [])),
+          l.booking_id ? link(`Open stay request ${l.booking_number}`, `/staff/requests/${l.booking_id}`) : works ? link('Make a stay request from this lead', `/staff/requests/new?lead=${id}`) : null, l.phone ? acts({ do: 'lead_call', label: 'Call on the shared line', p: { id } }) : null, ...(works && !l.email ? [form([f('email', 'Their email address', 'email', { required: true, max: 254 })], A('lead_email_add', 'Save email address', { id }, { tone: 'quiet' }))] : []), ...(works ? personOnly(id, l.person_only) : [])),
         l.typed?.length ? card('What they did on the site', list('', l.typed.map((t: J, i: number) => ({ key: String(i), title: t.form === 'photo_box' ? 'Left a number to see the photos' : `${LEAD_FORM_NAMES[t.form] ?? t.form}: ${t.sent ? 'typed and sent' : 'typed, not sent'}`, sub: `${t.about ? `On ${t.about}, ` : ''}${when(t.at)}${t.asked_at ? `; we emailed them once to finish it, ${when(t.asked_at)}` : ''}` })))) : null,
         l.merged_into ? link('Open the lead this one was joined to', `/staff/leads/${l.merged_into}`) : null,
         card('Who has it', text([heldLine(l), next, l.status === 'lost' && l.lost_why ? `Lost: ${lostWord(l.lost_why).toLowerCase()}` : ''].filter(Boolean).join('. ')), !works ? null : !l.owner_id ? acts(A('lead_take', 'Take this lead', { id })) : l.owner_id === l.me ? acts(A('lead_give_back', 'Give it back', { id }, { tone: 'quiet' })) : null),
@@ -242,11 +243,15 @@ export const PAGE_B: Record<string, Page> = {
           badges: [...(r.damage_found ? [badge('damage found', 'warn')] : []), ready ? badge('Ready to release', 'gold') : badge(r.past_check_out ? 'Waiting' : 'Stay not over')], go: `/staff/requests/${r.booking_id}` }; })))
   },
   '/staff/money': {
-    reads: () => [{ key: 'm', name: 'money' }],
+    reads: () => [{ key: 'm', name: 'money' }, { key: 'e', name: 'bank_receipts' }],
     build: (_c, d) => {
       const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Deposit hold' };
       return doc('/staff/money', 'Money', { lead: 'Payments, refunds and deposit holds, newest first. A hold is not money received.', search: true },
         { t: 'stats', items: [{ k: 'Received this month', v: money(d.m.month.received_cents) }, { k: 'Refunded this month', v: money(d.m.month.refunded_cents) }, { k: 'On hold now (not revenue)', v: money(d.m.held_cents) }] },
+        d.e.waiting.length ? card('e-Transfers that wait for you', list('', (d.e.waiting as J[]).map((r) => ({ key: r.id, title: `${money(r.amount_cents)}${r.sender ? ` from ${r.sender}` : ''}`,
+          sub: [when(r.at), r.memo ? `Message: ${r.memo}` : 'No message', r.why, r.verified ? '' : 'Check the bank account first.'].filter(Boolean).join('. '), badges: r.verified ? [] : [badge('not proven', 'warn')],
+          acts: [A('bank_receipt_record', `Record ${money(r.amount_cents)}`, { id: r.id }, { money: true, fields: [f('item', 'For', 'select', { required: true, value: r.item ?? undefined, options: opts(...(d.e.open as J[]).map((o): [string, string] => [o.item, [o.number, o.name, `${money(o.owed_cents)} owed`].filter(Boolean).join(', ')])) })] }),
+            A('bank_receipt_close', 'Close without recording', { id: r.id }, { tone: 'quiet', money: true, fields: [f('note', 'Why', 'text', { required: true, min: 3, max: 500 })] })] })))) : null,
         list('No payments yet.', (d.m.payments as J[]).map((p) => ({ key: p.id, title: `${p.kind === 'refund' ? '-' : ''}${money(p.amount_cents)} ${KIND[p.kind] ?? p.kind}`, sub: `${p.number}, ${words(p.method)}${p.provider === 'manual' ? ', recorded by hand' : p.provider === 'fake' ? ', test' : ''}, ${when(p.at)}`,
           badges: [badge(words(p.status), p.status === 'failed' || p.status === 'expired' ? 'warn' : p.status === 'held' ? 'gold' : 'plain')], go: `/staff/requests/${p.booking_id}` }))));
     }

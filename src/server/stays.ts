@@ -18,8 +18,11 @@ export interface MailRow { to: string | null; name: string | null; number: strin
 const money = (cents: number) => `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toFixed(2)}`;
 type StayCode = Extract<Code, 'stay_offer_sent' | 'stay_agreement_signed' | 'stay_confirmed' | 'payment_receipt' | 'payment_failed' | 'check_in_details' | 'check_in_soon' | 'check_out_due' | 'stay_cancelled_by_us' | 'stay_cancelled_paid' | 'refund_issued' | 'deposit_declined' | 'deposit_released' | 'deposit_charge' | 'late_check_out_notice' | 'late_check_out_fee' | 'payment_reminder' | 'balance_overdue' | 'stay_offer_reminder' | 'guest_id_needed' | 'guest_id_refused' | 'stay_moved' | 'stay_price_changed'>;
 
+/** How a payment came in, in the words of a receipt. */
+export const payHow = (method: unknown): string => (method === 'etransfer' ? 'Interac e-Transfer' : method === 'cash' ? 'Cash' : method === 'card' ? 'Card, at our terminal' : 'Another way, recorded by our team');
+
 /** One stay email, once per moment (`once`). A failure to queue never undoes what the database already did. */
-export async function stayMail(code: StayCode, m: MailRow, once: string, extra: { address?: string | null; accessCode?: string | null; accessNotes?: string | null; amount?: string | null; reason?: string | null } = {}): Promise<void> {
+export async function stayMail(code: StayCode, m: MailRow, once: string, extra: { address?: string | null; accessCode?: string | null; accessNotes?: string | null; amount?: string | null; reason?: string | null; /** how the money came in, on a receipt */ how?: string } = {}): Promise<void> {
   if (!m.to || m.to.endsWith('@deleted.invalid')) return;
   // reminders follow the guest's notification choices; every other stay email is locked on (booking, money, legal)
   const optional = code === 'check_in_soon' || code === 'check_out_due' || code === 'stay_offer_reminder';
@@ -27,7 +30,7 @@ export async function stayMail(code: StayCode, m: MailRow, once: string, extra: 
   const url = code === 'stay_offer_sent' || code === 'stay_offer_reminder' || code === 'stay_agreement_signed' || code === 'payment_failed' || code === 'balance_overdue' || (code === 'stay_price_changed' && m.offer_token) ? `/offer/${m.offer_token ?? ''}` : `/account/stays/${m.number}${code === 'deposit_declined' ? '#deposit' : code === 'guest_id_refused' || code === 'guest_id_needed' ? '#guest-id' : ''}`;
   await queueMail(m.to, code, { name: m.name, number: m.number, listing: m.listing, checkIn: m.check_in, checkOut: m.check_out, guests: m.guests, total: m.total, url,
     amount: extra.amount ?? m.amount ?? null, lines: m.lines?.map((l) => [l.label, money(l.amount_cents)] as [string, string]), expires: m.expires_at ?? null, message: m.message ?? null, deposit: m.deposit ?? null, credit: m.credit ?? null,
-    address: extra.address ?? null, accessCode: extra.accessCode ?? null, accessNotes: extra.accessNotes ?? null, time: code === 'check_out_due' || code === 'late_check_out_notice' ? m.check_out_time : m.check_in_time, reason: extra.reason ?? m.reason ?? null }, once)
+    address: extra.address ?? null, accessCode: extra.accessCode ?? null, accessNotes: extra.accessNotes ?? null, time: code === 'check_out_due' || code === 'late_check_out_notice' ? m.check_out_time : m.check_in_time, reason: extra.reason ?? m.reason ?? null, how: extra.how ?? null }, once)
     .catch(() => console.error(`stay mail ${code} could not be queued`));
   // the same moment in the guest's account (Updates), and texted through the shared line when it is urgent
   const words = NOTICE[code];
@@ -145,7 +148,7 @@ export async function paymentEvent(e: { event_id: string; type: 'paid' | 'failed
   if (r.seen || !r.matched) return r;
   const m = r as MailRow;
   if (r.mail === 'payment_receipt') {
-    await stayMail('payment_receipt', m, `pay:${e.event_id}`, { amount: r.amount });
+    await stayMail('payment_receipt', m, `pay:${e.event_id}`, { amount: r.amount, how: 'Card, on our site' });
     if (r.confirmed) await stayMail('stay_confirmed', m, `confirmed:${m.booking_id}`, { amount: r.amount });
   } else if (r.mail === 'payment_failed') await stayMail('payment_failed', { ...m, offer_token: m.offer_token ?? (await rpc<{ offer_token: string | null } | null>('my_request', { p_token: m.token }))?.offer_token ?? '' }, `payfail:${e.event_id}`);
   else if (r.mail === 'staff_dispute_opened') await staffNote(r.notify, `Card dispute on ${r.number}`, 'A guest disputed a charge with their bank. Answer it in the payment provider before the deadline.', r.url ?? '/staff/money', `dispute:${e.event_id}`);
