@@ -33,16 +33,18 @@ const SENT: Record<string, string> = {
   supply_join: 'Check your email. The link there opens your listing form. It works once, for 30 minutes.'
 };
 
-export function FlowsListing({ path }: { path: string }) {
+/** `picked`: what the address of a pick by kind carries (the kind, the days, the people). */
+export function FlowsListing({ path, picked }: { path: string; picked?: Record<string, string> }) {
   const nav = useNavigation(), shown = useIsFocused();
   const open = useCallback((href: string) => goto(nav as unknown as Parameters<typeof goto>[0], href), [nav]);
   const [doc, setDoc] = useState<Doc | null>(null), [err, setErr] = useState<{ text: string; code: string } | null>(null), [notice, setNotice] = useState<string | null>(null);
   // the answer to a form stands under that form, where the person looks
   const [at, setAt] = useState<string | null>(null);
+  const more = picked ? query(picked).replace('?', '&') : '';
   const load = useCallback(async () => {
-    const r = await client.get<Doc>(`/listings/screen${query({ path })}`);
+    const r = await client.get<Doc>(`/listings/screen${query({ path })}${more}`);
     if (r.ok) { setDoc(r.data); setErr(null); } else setErr({ text: r.error, code: r.code });
-  }, [path]);
+  }, [path, more]);
   // back from another screen (a new listing, the sign-in) the page reads again
   useEffect(() => { if (shown) Promise.resolve().then(load); }, [shown, load]);
   useEffect(() => onArrived(() => { if (shown) load(); }), [shown, load]);
@@ -61,6 +63,11 @@ export function FlowsListing({ path }: { path: string }) {
         if (key) { open(`/claim/d.${key}`); return null; }   // the answer everybody gets, and a way to send a document
         if (r.ok) { setNotice(SENT[id] ?? 'Sent.'); setAt(a.do); }
         return r.ok ? null : r.error;
+      }
+      if (what === 'pick') {
+        const r = await client.post<{ go: string }>('/listings/pick', p);
+        if (!r.ok) return r.error;
+        open(r.data.go); return null;
       }
       if (what === 'claim_photos') {
         const r = await client.post('/listings/claim', { token: p.token, photos_off: true });

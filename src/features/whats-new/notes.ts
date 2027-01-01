@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-pick-a-kind', date: '2027-01-01', summary: 'Guests can pick a kind, and the site picks the place.',
+    items: [
+      'A guest picks a kind, such as a cottage or a car with a driver, a place and days. The site picks the lowest price that fits and opens it with the days filled in.',
+      'Local businesses, Latest requests shows Our pick for the kind. If that one cannot do it, offer the same kind at a similar price.',
+      'Sales gets a To do when a kind has nothing to book near Toronto.'
+    ] },
   { release: 'p2027-01-01-app-chat', date: '2027-01-01', summary: 'Visitors can chat with us in the phone app too.',
     items: [
       'A chat from the app shows in your Inbox like one from the website. You answer it the same way, and the person reads the answer in the app.',

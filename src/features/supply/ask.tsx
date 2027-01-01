@@ -14,8 +14,9 @@ interface Ask { items: AskItem[]; one: AskItem; from: string; to: string; today:
 const Context = createContext<Ask | null>(null)
 export function useAsk(): Ask { const a = useContext(Context); if (!a) throw new Error("useAsk outside AskProvider"); return a }
 
-export function AskProvider({ items, today, children }: { items: AskItem[]; today: string; children: React.ReactNode }) {
-  const [s, set] = useState({ item: items[0]!.id, from: "", to: "" })
+/** `start`: the days and the item of a pick by kind, already chosen. */
+export function AskProvider({ items, today, start, children }: { items: AskItem[]; today: string; start?: { item: string; from: string; to: string }; children: React.ReactNode }) {
+  const [s, set] = useState({ item: start?.item || items[0]!.id, from: start?.from ?? "", to: start?.to ?? "" })
   const one = items.find((i) => i.id === s.item) ?? items[0]!
   // a day rental includes its last day; a stay ends on the morning of check-out
   const end = one.stay ? s.to : s.from && addNights(s.to || s.from, 1)

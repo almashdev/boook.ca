@@ -42,12 +42,12 @@ export async function feedPage(cursor: string | null): Promise<{ v: 1; items: un
 }
 
 // ---------------------------------------------------------------- the public forms (through capture.ts: bot check, phone, rate key)
-export interface SupplyForm { form: 'supply_request' | 'supply_claim' | 'supply_join'; name?: string; email?: string; phone?: string | null; message?: string; listing?: string; check_in?: string; check_out?: string; guests?: number; role?: string; detail?: Record<string, unknown> }
+export interface SupplyForm { form: 'supply_request' | 'supply_claim' | 'supply_join'; name?: string; email?: string; phone?: string | null; message?: string; listing?: string; check_in?: string; check_out?: string; guests?: number; pick?: string; role?: string; detail?: Record<string, unknown> }
 export async function supplyForm(f: SupplyForm, rateKey: string | null): Promise<Record<string, unknown>> {
   if (f.form === 'supply_request') {
     const id = /^[0-9a-f-]{36}$/.test(f.listing ?? '') ? f.listing! : '00000000-0000-0000-0000-000000000000';
     const r = await rpc<{ number: string; item: string; business: string; claimed: boolean; ask_id: string }>('supply_request_new',
-      { p: { item_id: id, from: f.check_in, to: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, details: f.detail ?? {} }, p_rate_key: rateKey });
+      { p: { item_id: id, from: f.check_in, to: f.check_out, guests: f.guests, name: f.name, email: f.email, phone: f.phone, message: f.message, details: f.detail ?? {}, pick: f.pick ?? null }, p_rate_key: rateKey });
     // stored already: an email that cannot queue never loses the request
     let sent = false;
     try { sent = await askMail(r.ask_id); } catch { console.error('a request email could not be queued'); }

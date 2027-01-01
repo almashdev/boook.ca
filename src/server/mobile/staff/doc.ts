@@ -9,7 +9,7 @@ export type Val = string | number | boolean | string[];
 export type FieldKind = 'text' | 'long' | 'number' | 'date' | 'datetime' | 'email' | 'phone' | 'url' | 'select' | 'switch' | 'checks' | 'range';
 export type Field = { name: string; label: string; kind: FieldKind; options?: Opt[]; value?: Val; required?: boolean; min?: number; max?: number; hint?: string;
   /** A month calendar that fills this field with the first day and `to` with the last. `days`: the last day is part of it, and one day is enough. `taken` by the value of the field `by` (or ''), `notes` the same way. */
-  to?: string; days?: boolean; by?: string; taken?: Record<string, Array<[string, string]>>; notes?: Record<string, string> };
+  to?: string; /** the last day it starts with */ until?: string; days?: boolean; by?: string; taken?: Record<string, Array<[string, string]>>; notes?: Record<string, string> };
 /** A button. `do` names a write in actions.ts; `p` is what it sends; `fields` open a sheet to fill first; `confirm` asks first. */
 export type Act = { do: string; label: string; p?: Record<string, Val>; fields?: Field[]; confirm?: string; tone?: 'primary' | 'quiet'; money?: boolean };
 export type Badge = { t: string; tone?: Tone };

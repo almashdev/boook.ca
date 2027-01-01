@@ -1,5 +1,7 @@
 import { HeroSection } from '@/features/site/HeroSection';
 import { KindBar } from '@/features/site/KindBar';
+import { KindTiles } from '@almash/kit/by-category/KindTiles';
+import { kindTiles } from '@/server/pick';
 import { GuestExperience } from '@/features/site/home/guest-experience';
 import { CTABanner } from '@/features/site/home/cta-banner';
 import { LocalNear } from '@/features/supply/LocalNear';
@@ -9,13 +11,15 @@ export const metadata = meta({ title: 'BOOOK: Cars, Boats, Jet Skis, Stays and C
   description: 'One list to book a car, a boat, a jet ski, a small stay or a chauffeur: our own stays in Toronto and the GTA, and local businesses across Canada.' });
 
 // The search, the five things to book, real local businesses near Toronto, how booking works, and the owners' side.
-export default function HomePage() {
+export default async function HomePage() {
+  const kinds = await kindTiles().catch(() => []);
   return (
     <>
       <HeroSection />
       <section className="px-6 pt-8 md:pt-16 pb-6 bg-white">
         <div className="container mx-auto">
-          <h2 className="text-2xl md:text-4xl font-bold text-[#0A0A0A] mb-4 md:mb-6">What would you like to book?</h2>
+          <KindTiles kinds={kinds} title="Pick a kind. We pick the place." lead="Tell us the days. We pick the lowest price that fits, and you see it before you send anything." />
+          <p className="mt-8 mb-3 text-gray-700">Or look through everything yourself:</p>
           <KindBar />
           <LocalNear kinds={['boat', 'jet_ski', 'stay', 'chauffeur']} size={3} />
         </div>
