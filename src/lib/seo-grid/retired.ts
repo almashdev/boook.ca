@@ -7,8 +7,11 @@ import { dir, placeIndex, sameTown } from './places.ts';
 // REQ-028 + REQ-029 (kit removed-pages, platform REQ-101): the grid serves Canada, its provinces and the 2,600 places in placeIndex().
 // Every other world place (a smaller Canadian town or neighbourhood, a foreign town) answers one permanent redirect to its nearest
 // served place; a foreign place with no served parent goes to Canada.
-let retired: ((slug: string) => string | null) | null = null;
-export const retiredSlug = (slug: string): string | null => sameTown(slug) ?? (retired ??= retiredPlaces(loadWorldPlaces(dir()).all(), (p) => placeIndex().bySlug.has(p.slug), 'canada'))(slug);
+// Worked out once for the whole process: the pages and the routes are two bundles, each with its own copy of this file (REQ-074).
+const held = globalThis as { [k: symbol]: ((slug: string) => string | null) | undefined };
+const KEY = Symbol.for('boook.retired');
+const retired = () => (held[KEY] ??= retiredPlaces(loadWorldPlaces(dir()).all(), (p) => placeIndex().bySlug.has(p.slug), 'canada'));
+export const retiredSlug = (slug: string): string | null => sameTown(slug) ?? retired()(slug);
 
 // What Boook stopped doing on Dec 25 2026 (lib/offer.ts): tickets, management, large homes, event comparisons.
 const HOME: Record<string, string> = { villa: 'house', mansion: 'house', estate: 'house', estates: 'house', penthouse: 'condo' };
