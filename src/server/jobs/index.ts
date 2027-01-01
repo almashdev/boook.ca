@@ -1,8 +1,9 @@
 import 'server-only';
+import { INDEXNOW_ENDPOINT, indexNowBody, indexNowKey } from '@almash/kit/seo';
 import type { Job } from '@almash/kit/platform';
 import { adminDigest, type DigestLine } from '@almash/kit/email';
 import { rpc } from '@/lib/db/repo';
-import { env, origin } from '../env';
+import { origin } from '../env';
 import { gscSync } from '@/integrations/search';
 import { gatedPages, sitemapPages } from '../public';
 import { runDriveImport } from '../drive-import';
@@ -63,33 +64,30 @@ async function replyWatch(): Promise<{ todos: number; told: number }> {
 
 // The jobs of the minute tick (POST /api/tick, called every minute by the server's scheduler).
 async function indexNow(): Promise<number> {
-  const key = env('INDEXNOW_KEY');
-  if (!key) return 0;                                   // nothing is marked sent until a key exists
+  if (!origin().startsWith('https://')) return 0;       // a test copy tells nobody
   const due = await rpc<Array<{ id: number; path: string }>>('indexnow_due', { p_limit: 100 });
   if (!due.length) return 0;
-  const host = new URL(origin()).host;
-  const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(10_000),
-    body: JSON.stringify({ host, key, keyLocation: `${origin()}/indexnow.txt`, urlList: [...new Set(due.map((d) => origin() + d.path))] }) });
+  const r = await fetch(INDEXNOW_ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(10_000),
+    body: JSON.stringify(indexNowBody(origin(), indexNowKey(origin()), [...new Set(due.map((d) => d.path))])) });
   if (r.status === 429 || r.status >= 500) throw new Error(`IndexNow answered ${r.status}`);    // stays queued; the next tick tries again
   await rpc('indexnow_mark', { p: { ids: due.map((d) => d.id), outcome: String(r.status) } });
+  if (!r.ok) throw new Error(`IndexNow refused our pages: ${r.status}`);   // written down, and the failed job says so
   return due.length;
 }
 
 /** The SEO grid is too large for the IndexNow queue: once a day a window of its core addresses is sent (src/lib/seo-grid). */
 async function indexNowGrid(): Promise<void> {
-  const key = env('INDEXNOW_KEY');
-  if (!key) return;
+  if (!origin().startsWith('https://')) return;
   const { indexNowWindow } = await import('@/lib/seo-grid/engine');
   const { BOOOK } = await import('@/lib/seo-grid/defs');
-  const host = new URL(origin()).host;
-  const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(20_000),
-    body: JSON.stringify({ host, key, keyLocation: `${origin()}/indexnow.txt`, urlList: indexNowWindow(BOOOK, Math.floor(Date.now() / 86_400_000)).map((p) => origin() + p) }) });
+  const r = await fetch(INDEXNOW_ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(20_000),
+    body: JSON.stringify(indexNowBody(origin(), indexNowKey(origin()), indexNowWindow(BOOOK, Math.floor(Date.now() / 86_400_000)))) });
   if (!r.ok) throw new Error(`IndexNow answered ${r.status}`);
 }
 
 /** Search Console, once a day (the database holds the gate): the pages inspected are this site's own sitemap paths. */
 async function syncSearchConsole(): Promise<void> {
-  const fixed = ['/', '/book', '/cars-for-rent', '/owners', '/list-your-property', '/owners/guide', '/partners', '/partners/guide', '/rewards', '/about', '/faq', '/guide', '/contact', '/careers', '/terms', '/privacy'];
+  const fixed = ['/', '/book', '/cars-for-rent', '/owners', '/list-your-property', '/owners/guide', '/partners', '/partners/guide', '/rewards', '/about', '/faq', '/answers', '/guide', '/contact', '/careers', '/terms', '/privacy'];
   await gscSync({ begin: async () => { const [pages, gated] = await Promise.all([sitemapPages().catch(() => []), gatedPages().catch(() => [])]);
       return rpc<{ due: boolean }>('gsc_sync_begin', { p_pages: [...fixed, ...(gated.length ? ['/rentals'] : []), ...pages.map((p) => p.path)].map((path) => ({ path })) }); },
     finish: (p) => rpc('gsc_sync_finish', { p }) });

@@ -15,7 +15,7 @@ const STAFF: BarPlan = { lead: ['portals'], main: ['create', 'search', 'alerts']
 /** Signing, paying, signing in and the prize game: nothing beside the way back leads away. */
 const QUIET: BarPlan = { main: [], more: [...MENU, 'call', 'help'] };
 
-const PUBLIC = ['about', 'boats', 'cancellation-policy', 'car-models', 'careers', 'cars', 'cars-for-rent', 'chauffeur', 'compare', 'faq', 'find', 'for', 'guide', 'guides', 'host', 'how-it-works', 'in', 'link-expired', 'notes', 'privacy', 'q',
+const PUBLIC = ['about', 'answers', 'boats', 'cancellation-policy', 'car-models', 'careers', 'cars', 'cars-for-rent', 'chauffeur', 'compare', 'faq', 'find', 'for', 'guide', 'guides', 'host', 'how-it-works', 'in', 'link-expired', 'notes', 'privacy', 'q',
   'rentals', 'rewards', 'saved', 'services', 'stays', 'terms', 'account/house'];
 const same = (paths: string[], plan: BarPlan): BarMap => Object.fromEntries(paths.map((p) => [p, plan]));
 export const BAR: BarMap = {

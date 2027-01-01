@@ -34,6 +34,8 @@
   "/admin/staff": "AdminStaff",
   "/admin/taxes": "AdminTaxes",
   "/admin/terms": "AdminTerms",
+  "/answers": "PageScreen",
+  "/answers/[slug]": "PageScreen",
   "/boats": "PageScreen",
   "/boats/[...slug]": "PageScreen",
   "/book": "FlowsBookList",
