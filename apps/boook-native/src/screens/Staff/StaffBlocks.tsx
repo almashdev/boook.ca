@@ -180,7 +180,7 @@ function Pictures({ ids, alt, base, picture }: { ids: string[]; alt: string; bas
   const { c } = useTheme();
   const [src, setSrc] = useState<Record<string, Picture>>({});
   useEffect(() => { let live = true; Promise.all(ids.map(async (id) => [id, await picture(id, base)] as const)).then((e) => { if (live) setSrc(Object.fromEntries(e)); }); return () => { live = false; }; }, [ids, base, picture]);
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{ids.map((id, i) => src[id] ? <Image key={id} source={src[id]} accessibilityLabel={`${alt} ${i + 1}`} alt={`${alt} ${i + 1}`} style={{ width: 160, height: 160, backgroundColor: c.line }} /> : <View key={id} style={{ width: 160, height: 160, backgroundColor: c.line }} />)}</ScrollView>;
+  return <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{ids.map((id, i) => src[id] ? <Image key={id} source={src[id]} accessibilityLabel={`${alt} ${i + 1}`} alt={`${alt} ${i + 1}`} style={{ width: 160, height: 160, backgroundColor: c.line }} /> : <View key={id} style={{ width: 160, height: 160, backgroundColor: c.line }} />)}</ScrollView>;
 }
 
 /** Makes the file on the phone and opens the share sheet. */
@@ -201,7 +201,7 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
       : <View key={k} style={{ gap: 2 }}><Text style={{ color: c.text2, fontSize: 14 }}>{k}</Text><Text style={{ color: c.text, fontSize: 16 }}>{v}</Text></View>))}</View>;
     case 'stats': return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>{b.items.map((s) => <View key={s.k} style={{ flexGrow: 1, flexBasis: 130 }}><Pressy onPress={s.go ? () => run.open(s.go!) : undefined} label={`${s.k}: ${s.v}`}><Card><Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 28, fontWeight: '700', color: c.text }}>{s.v}</Text><Text style={{ color: c.text2 }}>{s.k}</Text></Card></Pressy></View>)}</View>;
     case 'list': return b.items.length === 0 ? (b.empty ? <P quiet>{b.empty}</P> : null) : <View style={{ gap: space.m }}>{b.items.map((it) => <ItemRow key={it.key} it={it} run={run} />)}</View>;
-    case 'chips': return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{b.items.map((x) => <Pressy key={x.label} role="tab" label={x.label} onPress={() => run.open(x.go)}><View style={{ minHeight: HIT, minWidth: HIT, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1, borderColor: x.on ? c.ink : c.line, backgroundColor: x.on ? c.ink : c.card }}><Text style={{ color: x.on ? c.bg : c.text }}>{x.label.charAt(0).toUpperCase() + x.label.slice(1)}</Text></View></Pressy>)}</ScrollView>;
+    case 'chips': return <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{b.items.map((x) => <Pressy key={x.label} role="tab" label={x.label} onPress={() => run.open(x.go)}><View style={{ minHeight: HIT, minWidth: HIT, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1, borderColor: x.on ? c.ink : c.line, backgroundColor: x.on ? c.ink : c.card }}><Text style={{ color: x.on ? c.bg : c.text }}>{x.label.charAt(0).toUpperCase() + x.label.slice(1)}</Text></View></Pressy>)}</ScrollView>;
     case 'form': return <View style={{ gap: space.s }}>{b.title ? <H2>{b.title}</H2> : null}<FormBody key={JSON.stringify([b.act.p, b.fields.map((x) => x.value)])} fields={b.fields} act={b.act} run={run} steps={b.steps} /></View>;
     case 'acts': return <View style={{ gap: space.s }}>{b.items.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View>;
     case 'files': return <Pictures ids={b.ids} alt={b.alt} base={b.base} picture={run.picture} />;
@@ -217,7 +217,7 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
       <View style={{ gap: space.s }}>
         {b.rows.map((r) => (
           <View key={r.key} accessibilityLabel={r.title} style={{ gap: 4 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator>
               <View style={{ flexDirection: 'row', gap: 1 }}>{b.days.map((d, i) => { const k = r.cells[i] ?? ''; const bg = k === 'confirmed' ? '#0A0A0A' : k === 'stay' ? '#C9A84C' : k === 'block' ? '#8A8A8A' : c.surface; return <View key={d} accessibilityLabel={`${nice(d)}: ${CELL[k]}`} style={{ width: 34, height: 40, backgroundColor: bg, borderWidth: k === 'clash' ? 2 : k === 'confirmed' ? 1 : 0, borderColor: k === 'clash' ? '#C62828' : c.text, justifyContent: 'flex-end', alignItems: 'center' }}><Text style={{ fontSize: 10, textAlign: 'center', color: k === 'confirmed' || k === 'block' ? '#fff' : k === 'stay' ? '#0A0A0A' : c.text }}>{i === 0 || d.endsWith('-01') ? nice(d).split(' ')[0] : ''}{i === 0 || d.endsWith('-01') ? '\n' : ''}{d.slice(8)}</Text></View>; })}</View>
             </ScrollView>
           </View>))}

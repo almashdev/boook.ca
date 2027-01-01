@@ -15,3 +15,9 @@ test('an amount has a point on its keyboard, and a time or a date is no digits-o
     if (/\b(time|date)\b/i.test(label)) assert.ok(pad !== 'number-pad' && pad !== 'decimal-pad', `${f}: ${label}`);
   }
 });
+
+test('a tap works the first time while the keyboard is up', () => {
+  const src = new URL('.', import.meta.url).pathname;
+  for (const f of readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => x.endsWith('.tsx')))
+    for (const tag of readFileSync(join(src, f), 'utf8').match(/<(ScrollView|FlatList|SectionList)[ <][^\n]*/g) ?? []) assert.match(tag, /keyboardShouldPersistTaps="handled"/, f);
+});
