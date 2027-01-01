@@ -58,6 +58,7 @@ select test.throws('a fee above the table needs a reason', format($$select pg_te
 create temp table ag as select pg_temp.door('Sally', 'staff_do', 'agreement_send', jsonb_build_object('owner_id', pg_temp.oid(), 'listing_id', pg_temp.lid())) as j;
 select test.eq('one owner, one property: the fee is the first tier', (select fee_pct from app.party_agreement where id = (select (j ->> 'id')::uuid from ag)), 35.00);
 select test.ok('the agreement names the owner, the address and the limits', (select document like '%Olga Owner%' and document like '%12 Owner Lane Unit 4%' and document like '%$150.00%' and document !~ '\{\{' from app.party_agreement where id = (select (j ->> 'id')::uuid from ag)));
+select test.eq('a first agreement is no update (0271)', (select title from app.notice where once_key = 'agreement:' || (select j ->> 'id' from ag)), 'Your management agreement is ready to sign');
 select test.eq('the agreement notice waits for the email job', (select emailed from app.notice where once_key = 'agreement:' || (select j ->> 'id' from ag)), false);
 select test.throws('signing needs the box ticked', $$select app.owner_agreement_sign(pg_temp.s(), (select j ->> 'token' from ag), 'Olga Owner', false, (select document_sha256 from app.party_agreement where id = (select (j ->> 'id')::uuid from ag)), 'ip')$$, 'Tick that');
 select test.throws('a stale page cannot sign', $$select app.owner_agreement_sign(pg_temp.s(), (select j ->> 'token' from ag), 'Olga Owner', true, 'abc', 'ip')$$, 'changed while it was open');

@@ -14,6 +14,7 @@ select test.throws('another person cannot open it', format($$select app.door(%L,
 select test.ok('an Admin reads every report, not only their own', jsonb_array_length(app.door(test.id('staff:Ada2'), 'aal2', 'staff_read', 'bug_reports', '{}') -> 'reports') > 1);
 select test.throws('only an Admin triages', format($$select app.door(%L, 'aal2', 'admin_do', 'bug_report_set', '{"id":"%s","status":"fixed"}')$$, test.id('staff:Rhea'), (select j ->> 'id' from br)), 'administrators');
 select app.door(test.id('staff:Ada2'), 'aal2', 'admin_do', 'bug_report_set', jsonb_build_object('id', (select j ->> 'id' from br), 'status', 'fixed', 'fixed_in', 'p2026-12-19'));
+select test.eq('the To do says it once (0271)', (select count(*) from app.todo where ref = 'bug:' || (select j ->> 'id' from br) and detail is not null), 0::bigint);
 select test.eq('a fixed report closes its To do', (select count(*) from app.todo where ref = 'bug:' || (select j ->> 'id' from br) and done_at is not null), 1::bigint);
 -- the door cases of the old image still work, on the kit table
 create temp table br2 as select app.door(test.id('staff:Rhea'), 'aal2', 'staff_do', 'bug_report', '{"page":"/staff/leads","body":"The list did not load"}') as j;
