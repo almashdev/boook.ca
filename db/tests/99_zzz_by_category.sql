@@ -1,4 +1,4 @@
--- Book by kind (0258, platform REQ-148): the lowest price that fits is picked, the next one is like it, an empty kind is told.
+-- Book by kind (0257, platform REQ-148): the lowest price that fits is picked, the next one is like it, an empty kind is told.
 select test.suite('by category');
 select test.mk_staff('Kim', 'sales');
 -- the listings of the other tests step aside, and come back at the end

@@ -202,6 +202,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/answers"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/boats"
             },
             {
@@ -723,6 +728,11 @@
               "scheme": "https",
               "host": "boook.ca",
               "pathPrefix": "/admin/listings/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/answers/"
             },
             {
               "scheme": "https",
@@ -1052,6 +1062,11 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/answers"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/boats"
             },
             {
@@ -1573,6 +1588,11 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "pathPrefix": "/admin/listings/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/answers/"
             },
             {
               "scheme": "https",

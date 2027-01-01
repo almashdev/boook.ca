@@ -123,6 +123,16 @@
     ]
   },
   {
+    "id": "2027-01-01-answers",
+    "title": "Answers before you book (2027-01-01)",
+    "date": "2027-01-01",
+    "summary": "Built 2027-01-01 (migration 0256, almash REQ-151, REQ-152).",
+    "points": [
+      "/answers and ten pages, one for each question people ask ChatGPT, Gemini and Google. Bing is told of every changed page.",
+      "Change record: docs/changes/0256-answers.md."
+    ]
+  },
+  {
     "id": "2026-12-26-text-stop",
     "title": "A text STOP also stops marketing email (2026-12-26)",
     "date": "2026-12-26",

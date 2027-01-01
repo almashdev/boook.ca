@@ -19,5 +19,8 @@
   "/claim/[token]": "FlowsListing",
   "/account/listings": "FlowsListing",
   "/account/listings/new": "FlowsListing",
-  "/account/listings/[id]": "FlowsListing"
+  "/account/listings/[id]": "FlowsListing",
+  "/claim": "none: the app opens it from the page of the business",
+  "/claim/setup": "none: the steps of the browser that opened the link; the app has its own",
+  "/sign/[token]": "none: the private link of an email opens in the browser"
 }

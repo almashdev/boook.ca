@@ -1,5 +1,5 @@
 // Book by kind (platform REQ-148): what the address of a pick may ask, for the page, the app and the tests. Pure. The kinds and the
-// pick itself are in the database (app.kinds, app.kind_pick, 0258).
+// pick itself are in the database (app.kinds, app.kind_pick, 0257).
 import { REGIONS } from '../features/supply/words.ts';
 import { isDay } from './cards.ts';
 

@@ -1,6 +1,8 @@
+import { indexNowKey } from '@almash/kit/seo';
+import { origin } from '@/server/env';
+
 export const dynamic = 'force-dynamic';
-// The IndexNow key file (keyLocation in every submission). 404 until a key is configured.
+// The IndexNow key file (keyLocation in every submission). The key comes from the site's address: no setting to forget (almash REQ-151).
 export function GET(): Response {
-  const key = process.env.INDEXNOW_KEY;
-  return key ? new Response(key, { headers: { 'content-type': 'text/plain; charset=utf-8' } }) : new Response('Not found', { status: 404 });
+  return new Response(indexNowKey(origin()), { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }

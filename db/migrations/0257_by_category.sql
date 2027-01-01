@@ -1,4 +1,4 @@
--- 0258 book by category (platform REQ-148): a guest picks a kind ("Cottage or cabin"), a place and days, and we pick the listing with
+-- 0257 book by category (platform REQ-148): a guest picks a kind ("Cottage or cabin"), a place and days, and we pick the listing with
 -- the lowest price that fits. The same list for the site, the app and staff. Test: db/tests/99_zzz_by_category.sql.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -94,4 +94,4 @@ do $$ declare f regprocedure; begin
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 258, applied_at = now();
+update app.schema_marker set version = 257, applied_at = now();
