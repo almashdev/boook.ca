@@ -353,3 +353,5 @@ body:has(.ckbar) .bk-bar { display: none; }
 /* the kinds (kit by-category): Boook's heading size, square corners and gold */
 .knd { --knd-accent: #C9A84C; --knd-radius: 0; }
 .knd h2 { font-size: 1.5rem; line-height: 2rem; font-weight: 700; }
+/* Guide me (kit guide-me) in our own colours */
+:root { --gm-accent: #0A0A0A; --gm-on-accent: #fff; }
