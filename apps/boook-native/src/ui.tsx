@@ -1,6 +1,7 @@
 // The app's shared parts. Colours, motion, type and most components are the kit's (@almash/kit/native-app); the ones
 // below are BOOOK's own because the kit cannot be set for them yet: the brand's square corners (as on the site), sheets that
 // scroll and stay above the keyboard, lists with reachable search and actions, wide layouts, and the error boundary.
+import { typingFor } from '@almash/kit/native-app/typing';
 import { Children, createContext, isValidElement, useCallback, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type FlatListInstance, type FlatListProps, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ScrollViewProps, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
 import { fit } from '@almash/kit/select/match';
@@ -132,7 +133,7 @@ export function Field({ label, error, style, ...p }: TextInputProps & { label: s
   return (
     <View style={{ gap: space.xs }}>
       <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{label}</Text>
-      <TextInput placeholderTextColor={c.text2} accessibilityLabel={label} {...p} style={[s.input, { color: c.text, borderColor: error ? c.bad : c.line, backgroundColor: c.card }, p.multiline ? { minHeight: 96, textAlignVertical: 'top' } : null, style]} />
+      <TextInput placeholderTextColor={c.text2} accessibilityLabel={label} {...typingFor(label)} {...p} style={[s.input, { color: c.text, borderColor: error ? c.bad : c.line, backgroundColor: c.card }, p.multiline ? { minHeight: 96, textAlignVertical: 'top' } : null, style]} />
       {Speak ? <Speak value={p.value ?? ''} onText={p.onChangeText!} max={p.maxLength} /> : null}
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: c.bad, fontSize: type.small }}>{error}</Text> : null}
     </View>

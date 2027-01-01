@@ -127,7 +127,8 @@ async function look(shape, first) {
 if (process.argv.includes('--hands')) {
   sh('xcodegen', ['-q'], { cwd: HANDS });
   sh('xcodebuild', ['build-for-testing', '-project', 'Hands.xcodeproj', '-scheme', 'Hands', '-destination', `id=${id}`, '-derivedDataPath', 'build', 'CODE_SIGN_IDENTITY=-'], { cwd: HANDS, timeout: 1_200_000, maxBuffer: 1e8 });
-  sim('addmedia', id, fileURLToPath(new URL('./widget-photo.jpg', import.meta.url)));
+  // a new iPhone Duo builds its photo library first: the first try can stand for minutes
+  for (let i = 1; ; i++) { try { sh('xcrun', ['simctl', 'addmedia', id, fileURLToPath(new URL('./widget-photo.jpg', import.meta.url))], { timeout: 420_000 }); break; } catch (e) { if (i === 3) { fault(`the photo could not be added: ${why(e)}`); break; } await sleep(20_000); } }
   if (kind === 'duo') { duo('open', '--duration', 1); await sleep(2500); duo('rotate', 'landscape'); await sleep(2000); } // upright, a finger does not move the page
   await look('light', true); sim('ui', id, 'appearance', 'dark'); await sleep(1500); await look('dark', false);
 } else {
