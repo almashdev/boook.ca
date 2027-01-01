@@ -1,0 +1,6 @@
+{
+  "ignore": {
+    "/rentals/*": "the page path a search page is stored under, not a link"
+  },
+  "datesAfter": "0271"
+}

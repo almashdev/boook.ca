@@ -151,6 +151,8 @@ select app.feed_result(jsonb_build_object('id', (select j ->> 'id' from f), 'ok'
 select test.eq('two failures: no alert yet', (select count(*) from app.alert where code = 'feed_failing'), 0::bigint);
 create temp table ff as select app.feed_result(jsonb_build_object('id', (select j ->> 'id' from f), 'ok', false, 'error', 'HTTP 500')) as j;
 select test.ok('the third failure alerts and names who to email', (select count(*) from app.alert where code = 'feed_failing') >= 1 and (select jsonb_array_length(j -> 'notify') >= 1 from ff));
+select test.eq('it opens a page that Operations and Guest support may see (0271)', (select string_agg(distinct split_part(url, '=', 1), ',') from app.alert where code = 'feed_failing'), '/staff/calendar?listing');
+select test.eq('and the calendar names the one that fails', (select x ->> 'name' || ': ' || (x ->> 'error') from jsonb_path_query(app.s_calendar(jsonb_build_object('listing', pg_temp.lid('r2-town-loft'))), '$.listings[*].late[*]') x), (select name || ': HTTP 500' from app.calendar_feed where id = (select (j ->> 'id')::uuid from f)));
 -- a feed booking over a confirmed stay is a double booking
 update app.booking set status = 'confirmed', cancelled_at = null where id = (select (j ->> 'booking_id')::uuid from r3);
 select app.feed_result(jsonb_build_object('id', (select j ->> 'id' from f), 'ok', true, 'events', jsonb_build_array(jsonb_build_object('uid', 'abc-2', 'from', current_date + 11, 'to', current_date + 13, 'summary', 'Reserved'))));

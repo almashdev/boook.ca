@@ -24,3 +24,7 @@ do $$ begin perform app.door((select id from app.staff where email = 'sam.sales@
 create temp table m as select a.document as body from app.party_agreement a join app.owner o on o.id = a.owner_id join app.customer c on c.id = o.customer_id where c.email = 'olive.at@example.test';
 select test.ok('no limit is never written as $0.00', (select body not like '%$0.00%' and body like '%never set below the lowest price the owner sets in the owner account or above the highest price the owner sets there%' from m), (select left(body, 900) from m));
 select test.ok('all properties reads as a sentence', (select body like '%(the owner) for every property the owner lists with BOOOK%' from m));
+
+-- 0271: a second agreement in place of one not signed yet says so, two equal notices read as a fault
+do $$ begin perform app.door((select id from app.staff where email = 'sam.sales@example.test'), 'aal2', 'staff_do', 'agreement_send', jsonb_build_object('owner_id', (select o.id from app.owner o join app.customer c on c.id = o.customer_id where c.email = 'olive.at@example.test'))); end $$;
+select test.eq('the second one is an update', (select string_agg(n.title, ' | ' order by a.status desc) from app.party_agreement a join app.owner o on o.id = a.owner_id join app.customer c on c.id = o.customer_id join app.notice n on n.once_key = 'agreement:' || a.id where c.email = 'olive.at@example.test'), 'Your management agreement is ready to sign | Your updated management agreement is ready to sign');
