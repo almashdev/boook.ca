@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-alerts', date: '2027-01-01', summary: 'Every alert opens what it is about.',
+    items: [
+      'Press an alert, a To do or a phone notice and its own stay, message or page opens.',
+      'Dates and times read as people say them, such as January 2, 2:05 pm.',
+      'Calendar: a property says when an outside calendar stopped updating, so you check before you book those nights.'
+    ] },
   { release: 'p2027-01-01-emails', date: '2027-01-01', summary: 'Guests, owners and leads hear from us at the right moment.',
     items: [
       'A guest hears when an offer ends or is taken back, when the ID is approved, and how a payment came in.',
