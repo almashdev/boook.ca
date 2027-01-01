@@ -56,3 +56,12 @@ test('no setting is left without its own words: every key a migration stores is 
   assert.ok(stored.length > 60, String(stored.length));
   assert.deepEqual([...new Set(stored)].filter((k) => !(k in SETTINGS) && !/^delete from app\.setting where key = '/m.test(`${sql.match(new RegExp(`delete from app\\.setting where key = '${k}'`))?.[0] ?? ''}`)), []);
 });
+test('12,50 is twelve and a half, and $1,250 is 1250', () => {
+  const r = row('fee_cents', 1000), read = (t: string) => readSetting(r, () => t);
+  assert.deepEqual(read('12,50'), { value: 1250 }); assert.deepEqual(read('$1,250'), { value: 125000 }); assert.deepEqual(read('1,250.50'), { value: 125050 });
+});
+test('no amount is read by taking its commas out, and a deduction can be typed in the app', () => {
+  const src = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.test.ts'));
+  for (const f of src) assert.doesNotMatch(readFileSync(`src/${f}`, 'utf8'), /Number\([^;]*replace\(\/\[\$?,[^;]*''\)/, f);
+  assert.match(readFileSync('src/server/mobile/staff/pages3.ts', 'utf8'), /minus for a deduction\)', 'number', \{ min: -/);
+});
