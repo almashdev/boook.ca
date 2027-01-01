@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { rewriteReasonText } from '@almash/kit/seo';
 import { gscConfig } from '@/integrations/search';
 import { gscDisconnect } from '@/server/actions/staff';
@@ -30,7 +31,7 @@ export function SearchConsole({ gsc, saved }: { gsc: Gsc; saved?: string }) {
           <>
             <p className="text-sm"><Badge tone="dark">Connected</Badge> {gsc.link.property ?? 'Property not picked yet'}, as {gsc.link.account_email ?? 'a Google account'}.</p>
             <p className="text-sm mt-2">{gsc.link.clicks.toLocaleString('en-CA')} clicks, {gsc.link.impressions.toLocaleString('en-CA')} shown, click rate {pct(gsc.link.ctr) || '0%'}, average position {pos(gsc.link.position) || 'none'}.
-              {gsc.link.last_sync_at ? ` Last read ${when(gsc.link.last_sync_at)}, for ${gsc.link.window_start} to ${gsc.link.window_end}.` : ' Not read yet: the first read happens within an hour.'}{gsc.link.sitemap_at ? ` Sitemap sent ${when(gsc.link.sitemap_at)}.` : ''}</p>
+              {gsc.link.last_sync_at ? ` Last read ${when(gsc.link.last_sync_at)}, for ${gsc.link.window_start} to ${gsc.link.window_end}.` : ' Not read yet: the first read happens within an hour.'}{gsc.link.sitemap_at ? ` Sitemap sent ${stop(when(gsc.link.sitemap_at))}` : ''}</p>
             {gsc.link.last_error && <p className="text-sm font-medium mt-2">{gsc.link.last_error}</p>}
             <form action={gscDisconnect} className="mt-3"><input type="hidden" name="back" value="/admin/seo" /><button className={btn2}>Disconnect Google</button></form>
           </>
