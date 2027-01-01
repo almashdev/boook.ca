@@ -17,4 +17,4 @@ export function readPick(q: Record<string, string | string[] | undefined>, today
 /** The page of the picked listing, with the days and people already in its form. */
 export const pickedHref = (slug: string, item: string, a: PickAsk): string => `/find/b/${slug}?${new URLSearchParams({ pick: a.kind, item, from: a.from, ...(a.to ? { to: a.to } : {}), guests: a.guests })}`;
 /** Over the page of a pick. */
-export const pickedWords = (label: string): string => `Our pick for "${label}": the lowest price for your days. If it has to change, you get one like it, at a similar price.`;
+export const pickedWords = (label: string): string => `Our pick for "${label}": the lowest price for your days. If it has to change, we look for one like it, at a similar price.`;

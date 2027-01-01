@@ -67,7 +67,7 @@ test('a pick by kind: the kinds, its form, and the page it opens with the days f
   const list = JSON.stringify(pickDoc([k, none]));
   assert.ok(list.includes('"go":"/pick/boat"') && list.includes('From $99 an hour') && !list.includes('/pick/jet_ski') && list.includes('Nothing available right now'));
   assert.deepEqual(acts(pickKindDoc(k).blocks).map((a) => [a.do, a.p?.kind]), [['pick', 'boat']]);
-  assert.equal(acts(pickKindDoc(none).blocks).length, 0);
+  assert.equal(acts(pickKindDoc(none).blocks).length, 1, 'none near Toronto: another place can still have one');
   const d = businessDoc(page as never, [], 'https://boook.example.test', { kind: 'boat', where: 'near', from: '2027-02-01', to: '2027-02-02', guests: '5', label: k.label, item: 'i1' }), s = JSON.stringify(d);
   assert.ok(s.includes('"value":"2027-02-01"') && s.includes('"until":"2027-02-02"') && s.includes('Our pick for') && acts(d.blocks).some((a) => a.do === 'form:supply_request' && a.p?.pick === 'boat'));
   assert.equal(screenFor('/pick'), 'FlowsPick'); assert.equal(screenFor('/pick/boat'), 'FlowsPickKind');

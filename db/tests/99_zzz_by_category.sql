@@ -20,6 +20,14 @@ select test.eq('the lowest price of the kind, never a motel, one without a price
 select test.eq('a province has its own', pg_temp.pick('{"kind":"cottage","where":"ON"}'), (select slug from app.supply_business where source_id = 'knd-far'));
 select test.eq('an hour is not a day: 50 an hour is more than 150 a day', pg_temp.pick('{"kind":"boat"}'), (select slug from app.supply_business where source_id = 'knd-day'));
 select test.eq('a canoe is no motor boat', pg_temp.pick('{"kind":"paddle"}'), (select slug from app.supply_business where source_id = 'knd-canoe'));
+-- a business with both: the title says which one a listing is
+update app.supply_business set offers = '{pontoon,canoe}' where source_id = 'knd-canoe';
+update app.supply_item set title = 'Boat for a day' where id = (select canoe from k);
+select test.ok('canoes and pontoons under one name: neither is guessed', pg_temp.pick('{"kind":"paddle"}') is null and pg_temp.pick('{"kind":"boat"}') = (select slug from app.supply_business where source_id = 'knd-day'));
+update app.supply_item set title = 'Two person canoe' where id = (select canoe from k);
+select test.eq('the title says canoe', pg_temp.pick('{"kind":"paddle"}'), (select slug from app.supply_business where source_id = 'knd-canoe'));
+update app.supply_business set facts = '{"homes":["cabin"]}' where source_id = 'knd-motel';
+select test.eq('a motel that also has cabins: its room is no cabin', pg_temp.pick('{"kind":"cottage"}'), (select slug from app.supply_business where source_id = 'knd-low'));
 update app.supply_item set capacity = 1 where id = (select low from k);
 select test.eq('too small for the people: the next one', pg_temp.pick('{"kind":"cottage"}'), (select slug from app.supply_business where source_id = 'knd-next'));
 update app.supply_item set capacity = null where id = (select low from k);
@@ -53,6 +61,8 @@ select test.eq('twice the price is not similar: a person helps', (pg_temp.req((s
 select app.pick_watch();
 select test.ok('a To do for each empty kind, none for a full one', (select count(*) from app.todo where ref like 'kind-empty:jet_ski:%' and done_at is null) = 1 and not exists (select 1 from app.todo where ref like 'kind-empty:cottage:%'));
 select test.eq('not twice', app.pick_watch(), 0);
+update app.todo set ref = replace(ref, to_char(now() at time zone 'America/Toronto', 'YYYY-MM'), '2026-01') where ref like 'kind-empty:%' and done_at is null;
+select test.eq('an open one of last month is enough', app.pick_watch(), 0);
 select pg_temp.place('ski', 'boat_rental', 'jet_ski', 8000, 'hour');
 select app.pick_watch();
 select test.ok('it closes when there is one', not exists (select 1 from app.todo where ref like 'kind-empty:jet_ski:%' and done_at is null));

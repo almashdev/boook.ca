@@ -12,15 +12,16 @@ create function app.pick_kinds() returns table (code text, label text, line text
   values ('hotel', 'Hotel or motel', 'A private room', 'stay', 1), ('cottage', 'Cottage or cabin', 'A place of your own', 'stay', 2), ('condo', 'Condo or apartment', 'A home in town', 'stay', 3),
     ('bnb', 'Bed and breakfast', 'A room with a host', 'stay', 4), ('boat', 'Motor boat or sailboat', 'For a day on the water', 'boat', 5), ('paddle', 'Canoe, kayak or paddleboard', 'You paddle', 'boat', 6),
     ('jet_ski', 'Jet ski', 'By the hour or the day', 'jet_ski', 7), ('driver', 'Car with a driver', 'You sit in the back', 'chauffeur', 8) $$;
--- Whether a listing is of that kind. What nobody stated is never guessed.
+-- Whether a listing is of that kind. What nobody stated is never guessed: a business with canoes and pontoons, or a motel with cabins, has
+-- to say in the title which one the listing is.
 create function app.pick_fits(p_code text, i app.supply_item, b app.supply_business) returns boolean language sql immutable set search_path = app, pg_temp as $$
   select i.kind = (select k.kind from app.pick_kinds() k where k.code = p_code) and case p_code
     when 'hotel' then b.style in ('hotel', 'motel', 'inn')
-    when 'cottage' then b.style in ('cottage', 'cabin') or coalesce(b.facts -> 'homes', '[]') ?| array['cottage', 'cabin', 'chalet']
-    when 'condo' then coalesce(b.facts -> 'homes' ? 'condo', false)
+    when 'cottage' then b.style in ('cottage', 'cabin') or (coalesce(b.facts -> 'homes', '[]') ?| array['cottage', 'cabin', 'chalet'] and (coalesce(b.style, '') not in ('hotel', 'motel', 'inn') and not b.facts -> 'homes' ? 'condo' or i.title ~* '\m(cottage|cabin|chalet)'))
+    when 'condo' then coalesce(b.facts -> 'homes' ? 'condo', false) and (coalesce(b.style, '') not in ('hotel', 'motel', 'inn') and not b.facts -> 'homes' ?| array['cottage', 'cabin', 'chalet'] or i.title ~* '\m(condo|apartment)')
     when 'bnb' then b.style = 'bed_and_breakfast'
-    when 'boat' then b.offers && array['pontoon', 'speedboat', 'fishing_boat', 'sailboat', 'yacht', 'houseboat']
-    when 'paddle' then b.offers && array['canoe', 'kayak', 'paddleboard']
+    when 'boat' then b.offers && array['pontoon', 'speedboat', 'fishing_boat', 'sailboat', 'yacht', 'houseboat'] and (not b.offers && array['canoe', 'kayak', 'paddleboard'] or i.title ~* '\m(pontoon|speed ?boat|motor ?boat|fishing boat|sail ?boat|yacht|house ?boat)')
+    when 'paddle' then b.offers && array['canoe', 'kayak', 'paddleboard'] and (not b.offers && array['pontoon', 'speedboat', 'fishing_boat', 'sailboat', 'yacht', 'houseboat'] or i.title ~* '\m(canoe|kayak|paddle ?board|sup)')
     else true end $$;
 -- One scale for "the lowest price": four hours count as a day, a week is seven.
 create function app.pick_day_cents(p_cents integer, p_unit text) returns integer language sql immutable set search_path = app, pg_temp as $$
@@ -32,9 +33,10 @@ create function app.pick_items(p_code text, p jsonb default '{}') returns table 
 language sql stable security definer set search_path = app, pg_temp as $$
   with q as (select coalesce(nullif(p ->> 'where', ''), 'near') w, nullif(p ->> 'from', '')::date f, coalesce(nullif(p ->> 'to', ''), nullif(p ->> 'from', ''))::date t, nullif(p ->> 'guests', '')::integer g)
   select i.id, b.slug, i.price_cents, i.price_unit, app.pick_day_cents(i.price_cents, i.price_unit),
-      row_number() over (order by app.pick_day_cents(i.price_cents, i.price_unit), h.id is null, b.customer_id is null, app.km_between(43.7, -79.4, b.lat::double precision, b.lng::double precision), i.id)
-    from q cross join app.supply_item i join app.supply_business b on b.id = i.business_id left join app.supply_with_photo() h(id) on h.id = i.id
-    where app.setting_bool('supply_on') and i.status = 'live' and i.url is null and b.status = 'listed' and i.price_cents is not null and app.pick_fits(p_code, i, b)
+      row_number() over (order by app.pick_day_cents(i.price_cents, i.price_unit), i.photos = '{}' and b.site_photos = '{}', b.customer_id is null, app.km_between(43.7, -79.4, b.lat::double precision, b.lng::double precision), i.id)
+    from q cross join app.supply_item i join app.supply_business b on b.id = i.business_id
+    where (select app.setting_bool('supply_on')) and i.status = 'live' and i.url is null and b.status = 'listed' and i.price_cents is not null
+      and i.kind = (select k.kind from app.pick_kinds() k where k.code = p_code) and app.pick_fits(p_code, i, b)
       and case when q.w = 'near' then app.km_between(43.7, -79.4, b.lat::double precision, b.lng::double precision) <= 150 else b.region = q.w end
       and (q.g is null or coalesce(i.capacity, (b.facts ->> 'max_people')::integer, q.g) >= q.g)
       and (q.f is null or (app.supply_in_season(b.facts || i.details, q.f, greatest(q.f, q.t - (i.kind = 'stay')::integer))
@@ -71,14 +73,15 @@ select pg_temp.patch_fn('app.supply_chase(boolean)'::regprocedure, 'where i.kind
 select pg_temp.patch_fn('app.s_supply(jsonb)'::regprocedure, 'select r.id, r.number, r.kind, r.from_date', 'select r.id, r.number, r.kind, (select k.label from app.pick_kinds() k where k.code = r.pick) pick, r.from_date');
 
 -- ---------------------------------------------------------------- a kind always has something to book, or Sales hears
--- One To do for a kind with nothing to book, at most one a month; it closes by itself.
+-- One To do for a kind with nothing to book, never a second while one is open, at most one a month; it closes by itself.
 create function app.pick_watch() returns integer language plpgsql security definer set search_path = app, pg_temp as $$
 declare x jsonb; n integer := 0;
 begin
+  if not app.setting_bool('supply_on') then return 0; end if;
   for x in select e from jsonb_array_elements(app.kinds()) e loop
     if (x ->> 'open')::boolean then
       update app.todo set done_at = now(), closed_note = 'There is something to book again' where ref like 'kind-empty:' || (x ->> 'code') || ':%' and done_at is null;
-    elsif app.todo_open('supply', 'Nothing to book under "' || (x ->> 'label') || '"', 'No listing of this kind with a price is live within two hours of Toronto. The site says so until there is one. Find one and add its price.', 'sales', '/staff/supply',
+    elsif not exists (select from app.todo where ref like 'kind-empty:' || (x ->> 'code') || ':%' and done_at is null) and app.todo_open('supply', 'Nothing to book under "' || (x ->> 'label') || '"', 'No listing of this kind with a price is live within two hours of Toronto. The site says so until there is one. Find one and add its price.', 'sales', '/staff/supply',
         'kind-empty:' || (x ->> 'code') || ':' || to_char(now() at time zone 'America/Toronto', 'YYYY-MM'), 2, null) is not null then n := n + 1;
     end if;
   end loop;

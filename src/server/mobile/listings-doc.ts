@@ -22,7 +22,7 @@ const MINE = '/account/listings', W = claimWords('BOOOK');
 /** `near`: others of the same kind close by. `site`: the site's own address, for photos and the shared link. */
 /** `pick`: we picked this page for a kind, with the days and people already chosen (platform REQ-148). */
 export function businessDoc(b: BusinessPage, near: Card[], site: string, pick?: Picked): Doc {
-  const first = b.items[0]!, stay = first.kind === 'stay', many = b.items.length > 1, facts = many ? factLines(b.facts) : itemFacts(b, first), send = 'form:supply_request';
+  const first = b.items[0]!, shown = b.items.find((i) => i.id === pick?.item) ?? first, stay = first.kind === 'stay', many = b.items.length > 1, facts = many ? factLines(b.facts) : itemFacts(b, first), send = 'form:supply_request';
   // one form for all its items: every kind's questions, needed only where each of them needs it (the database checks the one chosen)
   const asked = b.items.map((i) => NEEDS[i.kind as PublicKind]), needs = [...new Map(asked.flat().map((n) => [n.key, n])).values()].map((n) => ({ ...n, required: asked.every((list) => list.some((x) => x.key === n.key && x.required)) }));
   const photos = (i: PageItem, like = i.photos.length ? null : exampleOf(i.id, i.kind, i.style)): Block[] => [{ t: 'gallery', urls: like ? [site + like.src] : i.photos.filter((u) => u.startsWith('/') || i.photo_from).map((u) => (u.startsWith('/') ? site + u : u)), ...(i.photos.length && i.photo_from ? { credit: `Photos: ${i.photo_from.name}` } : {}), alt: like ? EXAMPLE : itemName(b, i), icon: i.kind === 'stay' ? 'building' : i.kind === 'chauffeur' ? 'car' : 'boat', empty: `No photos yet. ${b.name} has not added any.` }, ...(like ? [text(`${exampleNote(b.name)} ${exampleCredit(like)}.`, true)] : [])];
@@ -46,7 +46,7 @@ export function businessDoc(b: BusinessPage, near: Card[], site: string, pick?: 
     !b.claimed && card('Is this your business?', text('Claim this page to add photos, prices and your calendar. It is free and takes about 3 minutes.'),
       acts(A(`go:/claim/b.${b.slug}`, W.button))),
     !b.claimed && card('Remove my photos or this page', form([f('email', 'Your work email', 'email', { required: true }), f('role', 'I want to', 'select', { value: 'photos', options: opts(['photos', 'Remove my photos'], ['remove', 'Remove this page']) })], A('form:supply_claim', 'Send me the link', { listing: b.slug }))),
-    b.from_map && text(CREDIT, true)), ask: { title: priceOfItem(first).price, sub: many ? itemName(b, first) : 'Pick your dates', label: 'Request', form: send } };
+    b.from_map && text(CREDIT, true)), ask: { title: priceOfItem(shown).price, sub: many ? itemName(b, shown) : 'Pick your dates', label: 'Request', form: send } };
 }
 
 export interface Picked extends PickAsk { label: string; item: string }
@@ -55,8 +55,8 @@ export const pickDoc = (kinds: readonly Kind[]): Doc => doc('/pick', 'Pick a kin
   list('', kinds.map((k): Item => ({ key: k.code, title: k.label, sub: [k.open ? k.line : '', kindLine(k)].filter(Boolean).join('\n'), ...(k.open ? { go: k.code === 'car' ? k.href : `/pick/${k.code}` } : {}) }))));
 export function pickKindDoc(k: Kind): Doc {
   const stay = PICK_STAYS.has(k.code);
-  return doc(`/pick/${k.code}`, k.label, 'Say where and when. We pick the lowest price that fits, and you see it before you send anything.', k.open ? form([f('where', 'Where', 'select', { value: 'near', options: opts(...PLACES) }),
-    f('from', stay ? 'Check-in and check-out' : 'Your days', 'range', { required: true, to: 'to', days: !stay }), f('guests', 'People', 'number', { value: '2', min: 1, max: 99 })], A('pick', 'Show me the pick', { kind: k.code })) : text(kindLine(k)), link('Pick another kind', '/pick'));
+  return doc(`/pick/${k.code}`, k.label, 'Say where and when. We pick the lowest price that fits, and you see it before you send anything.', form([f('where', 'Where', 'select', { value: 'near', options: opts(...PLACES) }),
+    f('from', stay ? 'Check-in and check-out' : 'Your days', 'range', { required: true, to: 'to', days: !stay }), f('guests', 'People', 'number', { value: '2', min: 1, max: 99 })], A('pick', 'Show me the pick', { kind: k.code })), link('Pick another kind', '/pick'));
 }
 
 export const postDoc = (): Doc => doc('/post-a-listing', 'Post your listing for free', 'Rent out a stay, a boat, a jet ski, a car or your chauffeur service. You set the price and the calendar.',
