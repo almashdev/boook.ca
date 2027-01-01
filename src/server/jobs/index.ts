@@ -69,9 +69,8 @@ async function indexNow(): Promise<number> {
   if (!due.length) return 0;
   const r = await fetch(INDEXNOW_ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(10_000),
     body: JSON.stringify(indexNowBody(origin(), indexNowKey(origin()), [...new Set(due.map((d) => d.path))])) });
-  if (r.status === 429 || r.status >= 500) throw new Error(`IndexNow answered ${r.status}`);    // stays queued; the next tick tries again
+  if (!r.ok) throw new Error(`IndexNow answered ${r.status}`);    // busy, down or refused: stays queued for the next tick, and the failed job says so
   await rpc('indexnow_mark', { p: { ids: due.map((d) => d.id), outcome: String(r.status) } });
-  if (!r.ok) throw new Error(`IndexNow refused our pages: ${r.status}`);   // written down, and the failed job says so
   return due.length;
 }
 
