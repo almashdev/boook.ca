@@ -16,7 +16,7 @@ import { UploadTray } from '@almash/kit/native-app/upload-parts';
 import { ScreenGuard, setHere } from '@almash/kit/native-app/problem';
 import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
 import { Button, H1, P, Screen, Sides, Skeleton, success, useTheme, useWide } from './src/ui';
-import { api, goNext, onSignIn, setToken, takeNext, unlock } from './src/session';
+import { api, deviceId, goNext, onSignIn, platform, setToken, takeNext, unlock } from './src/session';
 import { uploads } from './src/uploads';
 import { isOffline, onOffline } from './src/net';
 import { refreshAlerts, showWhileOpen } from './src/push';
@@ -72,7 +72,7 @@ function SignInLinks({ ready }: { ready: boolean }) {
       if (!guest && !investor && !partner) return;
       used.current.add(url);
       if (partner) { await setPartnerKey({ id: partner[1]!, key: partner[2]! }); return latest.current.refresh(); }
-      const r = guest ? await api.link(url) : await account.investorLink(url);
+      const r = guest ? await api.link(url, { device: await deviceId(), platform }) : await account.investorLink(url);
       if (!r.ok) { Alert.alert('Sign-in link', r.error); return; }
       await (guest ? setToken(r.data.token) : setInvestorToken(r.data.token));
       if (guest) { const next = Linking.parse(url).queryParams?.next; goNext(typeof next === 'string' ? next : null); }

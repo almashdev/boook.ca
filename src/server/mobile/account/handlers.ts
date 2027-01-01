@@ -117,6 +117,7 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
       const fix = str(b, 'fix', 30);
       return /^[a-z_]{2,30}$/.test(fix) ? { ...S(c), p: { fix, value: str(b, 'value', 300) } } : no('bad_request', 'What would you like to change?', 400);
     }),
+    'POST /account/devices/end': async (c) => ok(await d.rpc('account_end_others', S(c))),
     'POST /account/delete': async (c) => {
       if (str(await json(c.req), 'confirm', 20).toLowerCase() !== 'delete') return no('bad_request', 'Type the word delete to confirm.', 400);
       await d.rpc('account_delete', S(c)); return ok({});
@@ -157,7 +158,7 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
     'POST /stays/:id/ask': async (c) => {
       const n = stay(c); if (!n) return BAD_STAY();
       const b = await json(c.req);
-      await d.rpc('account_ask', { ...S(c), p_number: n, p: { kind: str(b, 'kind', 20), check_out: str(b, 'check_out', 10), time: str(b, 'time', 5), note: str(b, 'note', 500) } }); return ok({});
+      return ok(await d.rpc('account_ask', { ...S(c), p_number: n, p: { kind: str(b, 'kind', 20), check_out: str(b, 'check_out', 10), time: str(b, 'time', 5), note: str(b, 'note', 500) } }));
     },
     'POST /stays/:id/ask-withdraw': async (c) => {
       const n = stay(c), id = str(await json(c.req), 'id', 40); if (!n) return BAD_STAY(); if (!UUID.test(id)) return BAD_ID();

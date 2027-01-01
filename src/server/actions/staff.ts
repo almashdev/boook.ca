@@ -15,7 +15,7 @@ import { etransferReceipts } from '../etransfers';
 import { captureCharge } from '../operations';
 import { sendFollowUps } from '../carry';
 import { after as afterWrite, requestMade } from '../mobile/staff/after';
-import { payHow, priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
+import { offerMail, payHow, priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
 import { checkinFinish, turnoverFinish } from '../finish';
@@ -29,7 +29,7 @@ export async function bookingStatus(f: FormData) {
     const code = MAIL[r.status as keyof typeof MAIL];
     if (code && typeof r.customer_email === 'string') {
       await queueMail(r.customer_email, code, { name: r.customer_name as string | null, number: String(r.number), listing: String(r.listing_title), checkIn: String(r.check_in), checkOut: String(r.check_out),
-        guests: Number(r.guests), token: String(r.token), reply: (r.reply as string | null) ?? null }).catch(() => console.error('status mail could not be queued'));
+        guests: Number(r.guests), token: String(r.token), reply: (r.reply as string | null) ?? null, inTime: r.check_in_time as string | undefined, outTime: r.check_out_time as string | undefined }).catch(() => console.error('status mail could not be queued'));
     }
   });
 }
@@ -104,6 +104,14 @@ export async function ownerStep(f: FormData) { return run(f, 'admin_do', 'owner_
 
 // ---------------------------------------------------------------- R2: offers, money, check-in and check-out
 const mail = (r: Record<string, unknown>) => r as unknown as MailRow;
+/** The offer email as the guest would get it. Nothing is saved or sent (app.d_offer_preview takes its own work back). */
+export async function offerPreview(f: FormData): Promise<{ subject: string; html: string } | { error: string }> {
+  const id = s(f, 'id'), staff = await requireStaff(`/staff/requests/${id}`);
+  try {
+    const m = await offerMail(await door<MailRow>(staff, 'staff_do', 'offer_preview', { id, discount: s(f, 'discount'), discount_label: s(f, 'discount_label'), code: s(f, 'code'), message: s(f, 'message'), hours: s(f, 'hours') }));
+    return { subject: m.subject, html: m.html };
+  } catch (e) { if (e instanceof DbRefusal) return { error: e.message }; throw e; }
+}
 export async function offerSend(f: FormData) {
   return run(f, 'staff_do', 'offer_send', { id: s(f, 'id'), discount: s(f, 'discount'), discount_label: s(f, 'discount_label'), code: s(f, 'code'), message: s(f, 'message'), hours: s(f, 'hours') },
     async (r) => { await stayMail('stay_offer_sent', mail(r), `offer:${String(r.offer_id)}`); });

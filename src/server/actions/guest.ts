@@ -7,7 +7,7 @@ import { normalisePhone } from '@almash/kit/track';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { foldEmail } from '@/features/mobile/contract';
 import { clientIp, env, isProduction, rateIp } from '../env';
-import { GUEST_COOKIE, requireGuest } from '../guest';
+import { CHAT_COOKIE, GUEST_COOKIE, requireGuest } from '../guest';
 import { queueMail } from '../mail';
 import { payOwed } from '../owed';
 import { fakeHold, guestHold } from '../deposit-hold';
@@ -107,6 +107,7 @@ export async function signOut() {
   const session = jar.get(GUEST_COOKIE)?.value;
   if (session) await rpc('account_end', { p_session: session }).catch(() => undefined);
   jar.set({ name: GUEST_COOKIE, value: '', path: '/', maxAge: 0, httpOnly: true, secure: true, sameSite: 'lax' });
+  jar.set({ name: CHAT_COOKIE, value: '', path: '/', maxAge: 0, httpOnly: true, secure: true, sameSite: 'lax' });   // the next person at this screen never reads this chat
   redirect('/account/sign-in');
 }
 export async function secondContact(f: FormData) {
@@ -125,8 +126,9 @@ export async function checkinPick(f: FormData) {
 /** More nights, an earlier check-in or a later check-out: asked here, answered by staff, added by the guest's own yes. */
 export async function stayAsk(f: FormData) {
   const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
-  try { await rpc('account_ask', { p_session: g.session, p_number: number, p: { kind: s(f, 'kind'), check_out: s(f, 'check_out'), time: s(f, 'time'), note: s(f, 'note') } }); } catch (e) { fail(back, e); }
-  redirect(`${back}?asked=1#change`);
+  let yes = false;
+  try { yes = (await rpc<{ approved?: boolean }>('account_ask', { p_session: g.session, p_number: number, p: { kind: s(f, 'kind'), check_out: s(f, 'check_out'), time: s(f, 'time'), note: s(f, 'note') } })).approved === true; } catch (e) { fail(back, e); }
+  redirect(`${back}?asked=${yes ? 'yes' : '1'}#change`);
 }
 export async function stayAskWithdraw(f: FormData) {
   const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;

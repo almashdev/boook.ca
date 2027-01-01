@@ -8,7 +8,8 @@ import { dollars } from '@/lib/money';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
 import { canPutRight } from '@/lib/pay-fix';
-import { bookingNote, bookingStatus, creditSet, emailGuest, etransferDeclined, payLink, paymentFix, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerSend, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
+import { bookingNote, bookingStatus, creditSet, emailGuest, etransferDeclined, payLink, paymentFix, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
+import { OfferForm } from '@/features/portal/OfferForm';
 import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { PersonOnly } from '@/features/portal/PersonOnly';
 import { phoneWords } from '@/lib/phone';
@@ -86,13 +87,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       {r.quote && <dl className="text-sm divide-y divide-gray-100 mb-3 max-w-xl">{r.quote.lines.map((l) => <div key={l.code + l.label} className="py-1.5 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{amount(l.amount_cents)}</dd></div>)}
         <div className="py-1.5 flex justify-between gap-4"><dt className="font-bold">Total today</dt><dd className="font-bold">{dollars(r.quote.total_cents, true)}</dd></div>
         <div className="py-1.5 flex justify-between gap-4"><dt>Damage deposit hold</dt><dd>{dollars(r.quote.deposit_cents, true)}</dd></div></dl>}
-      <form action={offerSend} className="grid md:grid-cols-4 gap-3 max-w-3xl items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
-        <label className="text-sm">Discount (dollars)<input name="discount" type="number" inputMode="decimal" min="0" step="0.01" className={input} /></label>
-        <label className="text-sm">Discount reason<input name="discount_label" maxLength={60} className={input} /></label>
-        <label className="text-sm">Prize or rewards code<input name="code" placeholder="BOOOK-XXXXXX, RW-XXXXXX or a holiday code" className={input} /></label>
-        <label className="text-sm">Open for (hours)<input name="hours" type="number" inputMode="numeric" min="1" max="720" placeholder="48" className={input} /></label>
-        <label className="text-sm md:col-span-4">Message to the guest (optional)<textarea name="message" data-guide="offer-message" rows={2} maxLength={4000} className={input} /></label>
-        <div className="md:col-span-4"><button className={btn} data-guide="offer-send">Send the offer</button></div></form>
+      <OfferForm id={r.id} back={back} />
       <p className="text-xs text-gray-600 mt-2">The guest gets one link to read the price, sign the agreement and pay. To change one line of an open offer, use Change the price or the dates below: the other lines keep their price.</p></Card>}
     {r.offers.length > 0 && <Card title="Offers">
       <ul className="divide-y divide-gray-100 text-sm">{r.offers.map((o) => <li key={o.id} className="py-2 flex flex-wrap items-center justify-between gap-2">

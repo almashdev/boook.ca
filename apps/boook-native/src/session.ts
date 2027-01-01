@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Platform } from 'react-native';
 import { createApi } from './api';
@@ -11,6 +12,17 @@ const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.W
 let cached: string | null | undefined;
 export async function getToken(): Promise<string | null> { if (cached === undefined) cached = await SecureStore.getItemAsync(KEY, opts); return cached; }
 export async function setToken(t: string | null): Promise<void> { const was = await getToken(); cached = t; if (was && was !== t) await forget(was); if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
+
+/** This phone, known again at the next sign-in, so a sign-in on a new one can be told. Random, made once. */
+export async function deviceId(): Promise<string> {
+  const had = await SecureStore.getItemAsync('boook.device').catch(() => null); if (had) return had;
+  const id = Crypto.randomUUID().replace(/-/g, ''); await SecureStore.setItemAsync('boook.device', id).catch(() => undefined); return id;
+}
+/** The secret of this phone's chat (nav/chat.tsx). Sign out ends it, so the next person on this phone never reads it. */
+export const CHAT_KEY = 'boook.chat';
+let ended: string | null = null;
+export const chatEnded = (token: unknown): boolean => ended !== null && token === ended;
+export async function endChat(): Promise<void> { ended = await SecureStore.getItemAsync(CHAT_KEY).catch(() => null); await SecureStore.deleteItemAsync(CHAT_KEY).catch(() => undefined); }
 
 /** Told when a sign-in happens outside the sign-in screen (the claim link of a business): App.tsx reads who is signed in again. */
 let told: (() => void) | null = null;

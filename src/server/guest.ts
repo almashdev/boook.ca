@@ -7,6 +7,11 @@ import { rpc } from '@/lib/db/repo';
 // Guest accounts: this site's own sign-in by an emailed link (no password). The cookie holds a random session token;
 // the database keeps only its hash and answers who it is on every request.
 export const GUEST_COOKIE = '__Host-boook_guest';
+/** This browser, known again at the next sign-in, so a sign-in on a new one can be told (0269). Random, and nothing else reads it. */
+export const DEVICE_COOKIE = '__Host-boook_device';
+export const deviceCookie = (value: string) => `${DEVICE_COOKIE}=${value}; Path=/; Max-Age=${400 * 86_400}; HttpOnly; Secure; SameSite=Lax`;
+/** The visitor's chat (api/chat). Sign out removes it. */
+export const CHAT_COOKIE = 'bk_chat';
 export interface Guest { id: string; name: string | null; email: string; phone: string | null; kind: string; session: string }
 export const guestCookie = (value: string, maxAge = 30 * 86_400) => `${GUEST_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
 

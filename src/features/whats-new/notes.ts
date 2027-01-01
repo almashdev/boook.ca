@@ -2,6 +2,16 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-more-nights', date: '2027-01-01', summary: 'More nights say yes by themselves, and an offer has a preview.',
+    items: [
+      'A guest who asks for more nights gets a yes and the price at once when the nights are free and nothing is left to pay. You get an alert. The rest still waits for you. An Admin can turn it off in Settings, under Stays and guests.',
+      'Sales and Guest support: press Preview on an offer to read the exact email before you send it. In the app too.',
+      'When an outside calendar fails three times in a row, new instant bookings of that place wait as requests until it reads again.',
+      'Finance: a late check-out fee is one To do, not two. The guest reads that nothing is taken yet.',
+      'Offers, receipts and stay emails say the check-in and check-out times beside the dates.',
+      'A signed-in guest shows in the chat under their own name.',
+      'Guests and owners get an email when a new device signs in, and can sign out their other devices.'
+    ] },
   { release: 'p2027-01-01-emails', date: '2027-01-01', summary: 'Guests, owners and leads hear from us at the right moment.',
     items: [
       'A guest hears when an offer ends or is taken back, when the ID is approved, and how a payment came in.',

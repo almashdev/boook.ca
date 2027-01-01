@@ -1,4 +1,5 @@
 // Screen logic of the flows slice: pure functions with the site's own words (no React Native import, so node --test runs them).
+import { stayTimes } from '../../words.ts';
 import type { Card, Listing, PriceUnit, Review, Rewards } from '../../api-flows.ts';
 
 export const dollars = (cents: number, exact = false): string => { const d = exact || cents % 100 !== 0 ? 2 : 0; return `$${(cents / 100).toLocaleString('en-CA', { maximumFractionDigits: d, minimumFractionDigits: d })}`; };
@@ -118,8 +119,8 @@ export function requestWords(status: string, replyPromise: string | null): { tit
 }
 
 export function offerTitle(o: { paid: boolean; signed: boolean; due_cents?: number; shut?: string | null }): string { return o.signed && o.shut ? 'These dates are not open' : o.paid && o.signed ? (o.due_cents ? 'One payment is left' : 'Your stay is confirmed') : o.signed ? 'One step left: payment' : 'Your offer'; }
-export const offerLead = (o: { listing: { title: string; location: string }; check_in: string; check_out: string; quote: { nights: number }; guests: number }): string =>
-  `${o.listing.title}, ${o.listing.location}. ${calendarDay(o.check_in)} to ${calendarDay(o.check_out)}, ${plural(o.quote.nights, 'night')}, ${plural(o.guests, 'guest')}.`;
+export const offerLead = (o: { listing: { title: string; location: string }; check_in: string; check_out: string; quote: { nights: number }; guests: number; in_time?: string; out_time?: string }): string =>
+  `${o.listing.title}, ${o.listing.location}. ${calendarDay(o.check_in)} to ${calendarDay(o.check_out)}, ${plural(o.quote.nights, 'night')}, ${plural(o.guests, 'guest')}.${stayTimes(o.in_time, o.out_time)}`;
 /** An offer nobody can sign any more: it ended, was taken back or was replaced. */
 export const offerEnded = (o: { signed: boolean; expired: boolean; status: string }): boolean => !o.signed && (o.expired || o.status !== 'sent');
 /** Which of the three states the offer's action area is in. */

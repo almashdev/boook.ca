@@ -50,7 +50,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 1. Open **Requests** and open the request. A request that clashes with a block or another stay says so.
 2. If the dates clash, agree on other dates with the guest and save them under **Change the dates**, remove the block on the calendar, or decline. A clashing stay cannot be confirmed.
 3. Set any discount and its reason, a prize code if the guest has one, how long the offer stays open and a message to the guest. A discount of more than 30% of the nights needs an Admin, and one larger than the nights is refused: check the amount you typed.
-4. Press **Send the offer**. The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.
+4. Press **Preview** to read the exact email first. Nothing is sent or saved. Then press **Send the offer**. The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.
 5. To change an open offer, use **Change the price or the dates**: change one line, add a charge or a discount, or pick other dates. The guest gets the next version of the offer, the other lines keep their price, and the old link opens the new offer.
 6. A guest who signed on paper: press **Record a paper signature**.
 7. An offer still open near its end gets one reminder email by itself. When it ends with no answer, the guest gets one email with the button to ask for a new one. A person who picked dates and stopped becomes a To do for Sales.
@@ -81,7 +81,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 > blurb: More nights, an earlier check-in or a later check-out.
 
 1. A guest with a confirmed or current stay asks from their stay page. Guest support and Operations get an alert.
-2. Open the stay. Under **Changes the guest asked for** you see what they want, the price and their note. If the nights were taken since they asked, it says so.
+2. More nights say yes by themselves when every night is free, every outside calendar reads, nobody said no to more nights on this stay, and nothing is left to pay. The guest gets the price and the pay button at once, and you get an alert. Everything else waits for you: open the stay. Under **Changes the guest asked for** you see what they want, the price and their note. If the nights were taken since they asked, it says so.
 3. More nights are priced by the site, with no second cleaning fee; you may take something off. For a time change, type a price or leave it empty for free.
 4. Press **Approve**, or write why and press **Decline**. The guest accepts and pays on their own page. Nothing is charged by itself. Your yes stays open for 48 hours; then it closes, the guest is told, and they can ask again.
 5. Accepted but not paid? Press **Not paid: take the change back** and the stay goes back to its old dates. When the guest leaves before those nights start, they come off by themselves.
@@ -190,7 +190,7 @@ A list with 8 rows or more has tools above it.
 11. **Release the hold** on the stay releases the damage deposit hold. See the next section for a hold that waits.
 12. A refund and a deposit hold go through the card company that took the payment. A refused refund becomes a To do for Finance.
 13. **Deposits**, in the **Stays** group, lists every hold still on a card (Admins, Finance, Operations and Guest support). **Waits for** says what keeps each hold. "Ready to release" means the guest has left, the turnover is done and nothing keeps it. Open the stay to release it (Finance).
-14. A guest still in after check-out time gets a notice after 30 minutes. After 2 hours a late check-out fee is proposed and Finance gets a To do. An agreed later time moves both. An Admin can change the times and the fee in settings.
+14. A guest still in after check-out time gets a notice after 30 minutes. After 2 hours a late check-out fee is proposed and Finance gets a To do. The guest's email says that nothing is taken yet, and names the deposit hold only when there is one. An agreed later time moves both. An Admin can change the times and the fee in settings.
 15. Under **Charges after the stay**, **Propose a charge**: pick the kind (smoking, damage, extra cleaning, keys not returned, overstay, unauthorised guests, party), the hours or extra guest nights when it is charged by them, and the reason the guest reads. Add what cannot be gathered by itself with **Add evidence** or **Add the note**. Finance then presses **Take the charge** or **Drop it**.
 
 > Watch out: Recording money, refunds and releasing a hold are Finance and Admin actions. The database refuses them for everyone else.

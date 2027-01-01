@@ -16,6 +16,7 @@ import { alertSeen } from '../alert-seen';
 import { door } from '../session';
 import { learn } from '@/features/learn/server';
 import { body, fail, json, type Handler } from './kit';
+import { offerMail, type MailRow } from '../stays';
 import { ACTIONS, pressable, readParams, roleOk } from './staff/actions';
 import { allowed, matchPage, openable, menuFor, TABS } from './staff/access';
 import { after } from './staff/after';
@@ -181,6 +182,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (key === 'todo_snooze') params.until = new Date(Date.now() + 86_400_000).toISOString();
     // a visit or a turnover finished while its photos were on their way: the app's queue may send it more than once (0192)
     const res = await once(s.id, 'finish', key === 'checkin_complete' || key === 'turnover_done' ? uploadKey(req.headers) : null, async () => (await door<Record<string, unknown> | null>(s, spec.call, spec.name, params)) ?? {});
+    if (key === 'offer_preview') { const m = await offerMail(res as unknown as MailRow); return json({ ok: true, data: { look: { title: m.subject, text: m.text } } }); }
     let go = spec.after ? await after(spec.after, res, r.p) : undefined;
     if (key === 'booking_create') go = `/staff/requests/${String(res.booking_id)}`;
     if (key === 'statement_build') go = `/staff/statements/${String(res.id)}`;

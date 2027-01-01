@@ -7,13 +7,14 @@ import { layout, plain, type Block, type Ctx } from './theme.ts';
 // Every email BOOOK sends, by code (emails/catalogue.json lists when each goes out). Data in, subject + html + text out.
 export type Category = 'transactional' | 'marketing' | 'staff';
 export interface Mail { subject: string; html: string; text: string; category: Category }
-export interface StayData { name?: string | null; number: string; listing: string; checkIn: string; checkOut: string; guests: number; estimate?: string | null; token: string; reply?: string | null }
+export interface StayData { name?: string | null; number: string; listing: string; checkIn: string; checkOut: string; guests: number; estimate?: string | null; token: string; reply?: string | null; inTime?: string | null; outTime?: string | null }
 export interface EnquiryData { name?: string | null; about?: string | null }
 export interface PrizeData { name?: string | null; prize: string; code: string; expires: string }
 export interface StaffData { number?: string | null; listing?: string | null; checkIn?: string | null; checkOut?: string | null; guests?: number | null; source?: string | null; url: string; clashes?: string[] }
 
 export interface StayMail { name?: string | null; number: string; listing: string; checkIn: string; checkOut: string; guests: number; total?: string | null; url: string; amount?: string | null;
-  lines?: Array<[string, string]>; expires?: string | null; message?: string | null; deposit?: string | null; address?: string | null; accessCode?: string | null; accessNotes?: string | null; time?: string | null; reason?: string | null; credit?: string | null; how?: string | null }
+  lines?: Array<[string, string]>; expires?: string | null; message?: string | null; deposit?: string | null; address?: string | null; accessCode?: string | null; accessNotes?: string | null; time?: string | null; reason?: string | null; credit?: string | null; how?: string | null;
+  /** the check-in and check-out times, beside their days */ inTime?: string | null; outTime?: string | null; /** a deposit hold stands on the card now */ held?: boolean; answerBy?: string | null }
 export interface LinkData { name?: string | null; url: string }
 /** A notice kept in the person's account and emailed: the title and body are written where the moment happens. */
 export interface NoticeData { name?: string | null; title: string; body: string; url?: string | null; facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }
@@ -36,15 +37,18 @@ export interface ClaimMailData { name?: string | null; business: string; place?:
 export interface SupplyInvite { name: string; page: string; url: string; photosUrl?: string | null; seenUrl: string | null; address: string }
 
 const hi = (name?: string | null) => (name?.trim() ? `Hi ${name.trim().split(/\s+/)[0]},` : 'Hello,');
-const stayFacts = (d: StayData): Array<[string, string]> => [['Request', d.number], ['Place', d.listing], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)], ['Guests', String(d.guests)],
+/** The days with their times, so that a day is never counted wrong: "Jan 3, 2027, from 4:00 p.m.". */
+const inOut = (d: { checkIn: string; checkOut: string; inTime?: string | null; outTime?: string | null }): Array<[string, string]> => [['Check-in', `${day(d.checkIn)}${d.inTime ? `, from ${clock12(d.inTime)}` : ''}`], ['Check-out', `${day(d.checkOut)}${d.outTime ? `, by ${clock12(d.outTime)}` : ''}`]];
+const stayFacts = (d: StayData): Array<[string, string]> => [['Request', d.number], ['Place', d.listing], ...inOut(d), ['Guests', String(d.guests)],
   ...(d.estimate ? [['Estimate', `${d.estimate} before taxes and fees`] as [string, string]] : [])];
 const WHY_GUEST = 'You are getting this email because you sent a stay request on boook.ca.';
 const WHY_FORM = 'You are getting this email because you sent a form on boook.ca.';
 const WHY_STAFF = 'You are getting this email because your role at BOOOK answers requests.';
 const WHY_ADMIN = 'You are getting this email because you are a BOOOK Admin.';
 
+const WHY_ACCOUNT = 'You are getting this email because it is about the safety of your BOOOK account.';
 const WHY_STAY = 'You are getting this email because you have a stay with BOOOK.';
-const stayRows = (d: StayMail): Array<[string, string]> => [['Stay', d.number], ['Place', d.listing], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)], ['Guests', String(d.guests)]];
+const stayRows = (d: StayMail): Array<[string, string]> => [['Stay', d.number], ['Place', d.listing], ...inOut(d), ['Guests', String(d.guests)]];
 const at = (d: StayMail) => (d.time ? clock12(d.time) : null);
 const go = (d: { url: string }, c: Ctx, label: string) => ({ label, href: `${c.origin}${d.url}` });
 
@@ -143,8 +147,9 @@ export const TEMPLATES = {
     heading: 'Check-out time has passed', lines: [hi(d.name), `Check-out at ${d.listing} was at ${at(d) ?? 'the time in your agreement'}. Our cleaning team is on the way to get the place ready for the next guests. Please leave as soon as you can, or reply to this email if something is wrong.`,
       ...(d.amount ? [`A late check-out fee of ${d.amount} applies if you stay longer, as set out in your agreement.`] : [])], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   late_check_out_fee: ((d, c) => ({ subject: `Late check-out fee: ${d.number}`, category: 'transactional', block: {
-    heading: 'A late check-out fee was added', lines: [hi(d.name), `You were still at ${d.listing} well after check-out, so a late check-out fee of ${d.amount} was added to your stay. It is taken from your damage deposit hold. Reply to this email if you think this is a mistake.`],
-    facts: [...stayRows(d), ['Fee', d.amount ?? '']], button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+    heading: 'A late check-out fee is proposed', lines: [hi(d.name), `You were still at ${d.listing} well after check-out, so we propose a late check-out fee of ${d.amount}. Nothing is taken yet. Read it on your stay page and answer there${d.answerBy ? ` until ${when(d.answerBy)}` : ''}.`,
+      d.held ? 'If the fee stands, it comes out of the damage deposit hold on your card.' : 'If the fee stands, we send you a request to pay it. There is no deposit hold on your card.'],
+    facts: [...stayRows(d), ['Fee', d.amount ?? '']], button: go(d, c, 'Read it and answer'), why: WHY_STAY } })) as Builder<StayMail>,
   guest_id_needed: ((d, c) => ({ subject: `Send your photo ID before check-in: ${d.number}`, category: 'transactional', block: {
     heading: 'One step before check-in', lines: [hi(d.name), `Before we send the address and how to get in to ${d.listing}, we check the photo ID of the guest who booked. It takes a minute: open your stay and add a photo of your driver's licence, passport or other government ID.`, 'We delete ID photos after your stay.'],
     facts: stayRows(d), button: go(d, c, 'Add my ID'), why: WHY_STAY } })) as Builder<StayMail>,
@@ -219,6 +224,9 @@ export const TEMPLATES = {
   partner_payout_failed: partnerNotice,
   stay_checked_in: notice('Open my stay', WHY_STAY, '/account'),
   stay_checked_out: notice('Open my stay', WHY_STAY, '/account'),
+  security_new_sign_in: notice('Check my devices', WHY_ACCOUNT, '/account/profile'),
+  security_email_changed: notice('Open my profile', WHY_ACCOUNT, '/account/profile'),
+  security_payout_changed: notice('See my payout account', WHY_ACCOUNT, '/owner/payouts'),
   stay_ask_answer: notice('Open my stay', WHY_STAY, '/account'),
   stay_issue_received: notice('See my report', WHY_STAY, '/account'),
   stay_issue_update: notice('See the answer', WHY_STAY, '/account'),
@@ -340,7 +348,7 @@ export const TEMPLATES = {
 };
 export type Code = keyof typeof TEMPLATES;
 /** Notices written by the database (app.notice) and emailed by the minute tick, one template shape for all. */
-export const NOTICE_CODES = ['supply_listing_decided', 'owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_property_live', 'owner_property_step', 'owner_property_nudge',
+export const NOTICE_CODES = ['security_new_sign_in', 'security_email_changed', 'security_payout_changed', 'supply_listing_decided', 'owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_property_live', 'owner_property_step', 'owner_property_nudge',
   'checkin_visit_due', 'checkin_visit_followup', 'checkin_visit_booked', 'owner_stay_new', 'owner_stay_changed',
   'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided', 'owner_fix_details', 'guest_fix_details',
   'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',

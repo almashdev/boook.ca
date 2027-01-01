@@ -22,7 +22,7 @@ export type Block =
   | { t: 'list'; empty: string; items: Item[] }
   | { t: 'chips'; items: Array<{ label: string; go: string; on?: boolean }> }
   /** `steps`: the form is asked in two short steps, the second from the field `from` on. An app build from before shows it as one. */
-  | { t: 'form'; title?: string; fields: Field[]; act: Act; steps?: { from: string; titles: [string, string] } }
+  | { t: 'form'; title?: string; fields: Field[]; act: Act; /** shows what `act` would send, and sends nothing; an app build from before leaves it out */ look?: Act; steps?: { from: string; titles: [string, string] } }
   | { t: 'acts'; items: Act[] }
   | { t: 'files'; ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' | 'supply' }
   | { t: 'chat'; items: Array<{ key: string; mine: boolean; who: string; body: string; at: string }> }
@@ -66,7 +66,7 @@ export const warnCard = (title: string | undefined, ...body: Array<Block | null 
 export const text = (s: string, quiet = false): Block => ({ t: 'text', text: s, ...(quiet ? { quiet } : {}) });
 export const kv = (rows: Array<[string, string | number | null | undefined]>): Block => ({ t: 'kv', rows: rows.filter(([, v]) => v !== null && v !== undefined && String(v) !== '').map(([k, v]) => [k, String(v)] as [string, string]) });
 export const list = (empty: string, items: Item[]): Block => ({ t: 'list', empty, items });
-export const form = (fields: Field[], act: Act, title?: string): Block => ({ t: 'form', ...(title ? { title } : {}), fields, act });
+export const form = (fields: Field[], act: Act, title?: string, look?: Act): Block => ({ t: 'form', ...(title ? { title } : {}), fields, act, ...(look ? { look } : {}) });
 export const acts = (...items: Array<Act | null | false | undefined>): Block => ({ t: 'acts', items: items.filter(Boolean) as Act[] });
 export const f = (name: string, label: string, kind: FieldKind = 'text', o: Partial<Field> = {}): Field => ({ name, label, kind, ...o });
 export const opts = (...pairs: Array<string | readonly [string, string]>): Opt[] => pairs.map((x) => (typeof x === 'string' ? { value: x, label: words(x).charAt(0).toUpperCase() + words(x).slice(1) } : { value: x[0], label: x[1] }));

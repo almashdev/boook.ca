@@ -12,7 +12,7 @@ export interface Rewards { on: boolean; balance: number; points_12m: number; tie
   codes: Array<{ code: string; value_cents: number; kind: string; status: string; expires_at: string }>; history: Array<{ kind: string; points: number; label: string; at: string }> }
 export interface Evidence { id: string; kind: string; label: string; key: string | null; content_type: string | null; source: string }
 export interface StayCharge { id: string; number: string; kind_label: string; help: string; amount_cents: number | null; reason: string; status: string; created_at: string; answer_by: string | null; answered_at: string | null; decided_at: string | null; collected_cents: number; evidence: Evidence[] }
-export interface StayFull { number: string; status: string; check_in: string; check_out: string; guests: number; token: string; total_cents: number; paid_cents: number; signed_at: string | null; staff_reply: string | null;
+export interface StayFull { number: string; status: string; check_in: string; check_out: string; in_time?: string; out_time?: string; guests: number; token: string; total_cents: number; paid_cents: number; signed_at: string | null; staff_reply: string | null;
   secondary_contact: { name: string; phone: string | null } | null; listing: { title: string; location: string; slug: string; house_rules: string | null; check_in_time: string; check_out_time: string };
   offer: { token: string; status: string; quote: { lines: Array<{ code: string; label: string; amount_cents: number }> }; total_cents: number; deposit_cents: number } | null;
   agreement: { signed_at: string; signer_name: string; document: string } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>;
@@ -92,6 +92,7 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
   return {
     // guest account
     fix: (fix: 'name' | 'phone', value: string) => g.post<Ok>('/account/fix', { fix, value }),
+    endOthers: () => g.post<{ ended: number }>('/account/devices/end', {}),
     deleteAccount: (confirm: string) => g.post<Ok>('/account/delete', { confirm }),
     exportAccount: () => g.get<Record<string, unknown>>('/account/export'),
     rewards: () => g.get<Rewards>('/account/rewards'),
@@ -104,7 +105,7 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
     stay: (n: string) => g.get<StayFull>(stay(n)),
     stayMore: (n: string) => g.get<StayMoreView>(`${stay(n)}/more`),
     extendQuote: (n: string, check_out: string) => g.post<ExtendQuote>(`${stay(n)}/extend-quote`, { check_out }),
-    ask: (n: string, b: { kind: StayAsk['kind']; check_out?: string; time?: string; note?: string }) => g.post<Ok>(`${stay(n)}/ask`, b),
+    ask: (n: string, b: { kind: StayAsk['kind']; check_out?: string; time?: string; note?: string }) => g.post<{ approved?: boolean; amount_cents?: number }>(`${stay(n)}/ask`, b),
     askWithdraw: (n: string, id: string) => g.post<Ok>(`${stay(n)}/ask-withdraw`, { id }),
     askAccept: (n: string, id: string) => g.post<{ offer_token: string; amount_cents: number }>(`${stay(n)}/ask-accept`, { id }),
     houseGuide: (n: string) => g.get<GuestGuide>(`${stay(n)}/house-guide`),

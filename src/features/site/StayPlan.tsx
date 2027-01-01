@@ -82,11 +82,11 @@ export function ChangeStay({ number, plan, checkIn, checkOut, quote, quoteError,
         <label className="text-sm grow max-w-60">New check-out day<input name="extend" type="date" required min={checkOut} max={plan.max_out} defaultValue={want ?? ''} className={field} /></label><button className={btn}>See the price</button></form>
       {quoteError && <p role="alert" className="mt-3 border-l-4 border-red-600 p-2 text-sm">{quoteError}</p>}
       {quote && <form action={stayAsk} className="mt-3 border border-gray-200 p-3 text-sm" data-testid="extend-quote"><input type="hidden" name="number" value={number} /><input type="hidden" name="kind" value="extend" /><input type="hidden" name="check_out" value={quote.check_out} />
-        <p className="font-semibold">{quote.nights} more night{quote.nights === 1 ? '' : 's'}, to {day(quote.check_out)}</p>
+        <p className="font-semibold">{quote.nights} more night{quote.nights === 1 ? '' : 's'}, to {day(quote.check_out)}, check-out by {clock12(plan.out_time)}</p>
         <dl className="divide-y divide-gray-100 my-2">{quote.lines.map((l) => <div key={l.code + l.label} className="py-1.5 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}
           <div className="py-1.5 flex justify-between gap-4 font-bold"><dt>Total for the added nights</dt><dd>{dollars(quote.total_cents, true)}</dd></div></dl>
         <label className="block mb-3">Anything we should know (optional)<input name="note" maxLength={500} className={field} /></label>
-        <button className={gold}>Ask for these nights</button><p className="text-gray-600 mt-2">These nights are free right now. Our team confirms first, then you accept and pay. Nothing is charged now.</p></form>}
+        <button className={gold}>Ask for these nights</button><p className="text-gray-600 mt-2">These nights are free right now. Most of the time you can accept and pay at once; if our team has to look first, we tell you here and by email. Nothing is charged now.</p></form>}
     </div>}
 
     {plan.can_ask && <div className="grid sm:grid-cols-2 gap-5">

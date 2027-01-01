@@ -42,6 +42,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
   const run: Run = useMemo(() => ({
     open,
     refresh: load, picture: staffApi.fileSource,
+    look: async (a: Act, v: Values) => { const b = bodyFor(a, v), r = await staffApi.act(b.do, b.p); if (r.ok) return r.data.look ?? 'Update BOOOK to see a preview.'; if (r.code === 'auth') onAuth(); return r.error; },
     act: async (a: Act, v: Values) => {
       const b = bodyFor(a, v), what = a.do === 'checkin_complete' ? 'checkin' : a.do === 'turnover_done' ? 'turnover' : null, group = own('staff', `${what}:${String(b.p.id)}`), here = uploads.group(group).length;
       // photos still on their way: the finish waits for them behind the person, who goes on to the next one

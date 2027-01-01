@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Done, FormVoice, Button, Card, Field, Note, P, success, useTheme } from '../../ui';
 import { space, type } from '../../theme';
+import { stayTimes } from '../../words';
 import type { Quote, Sent } from '../../api-flows';
 import { captureSent, captureTyped } from './leads';
 import { flows, useGo } from './flowsApi';
@@ -85,6 +86,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
         <Card>
           {priced.lines.map((l) => <Fact key={l.code + l.label} k={l.label} v={signed(l.amount_cents)} />)}
           <Fact k="Total" v={dollars(priced.total_cents, true)} strong />
+          {stayTimes(priced.check_in_time, priced.check_out_time) ? <P quiet>{stayTimes(priced.check_in_time, priced.check_out_time).trim()}</P> : null}
           {priced.nudge ? <View style={{ gap: space.s, marginVertical: space.s }} accessibilityRole="summary" testID="estimate-upsell"><P>{priced.nudge.text}</P><Button title={priced.nudge.button} kind="quiet" onPress={() => set('check_out', addNightsTo(f.check_in, nights + priced.nudge!.addNights))} /></View> : null}
           {priced.deposit_cents > 0 ? <P quiet>{`Plus a damage deposit hold of ${dollars(priced.deposit_cents, true)} before check-in. It is a hold, not a charge.`}</P> : null}
           {priced.instant_book ? (
