@@ -1,7 +1,7 @@
 // The app's shared parts. Colours, motion, type and most components are the kit's (@almash/kit/native-app); the ones
 // below are BOOOK's own because the kit cannot be set for them yet: the brand's square corners (as on the site), sheets that
 // scroll and stay above the keyboard, lists with reachable search and actions, wide layouts, and the error boundary.
-import { typingFor } from '@almash/kit/native-app/typing';
+import { pointTyped, typingFor } from '@almash/kit/native-app/typing';
 import { Children, createContext, isValidElement, useCallback, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type FlatListInstance, type FlatListProps, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ScrollViewProps, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
 import { fit } from '@almash/kit/select/match';
@@ -128,7 +128,8 @@ export function Button({ title, label = title, onPress, kind = 'primary', busy =
   );
 }
 
-export function Field({ label, error, style, ...p }: TextInputProps & { label: string; error?: string }) {
+export function Field({ label, error, style, ...given }: TextInputProps & { label: string; error?: string }) {
+  const p = given.keyboardType === 'decimal-pad' && given.onChangeText ? { ...given, onChangeText: (t: string) => given.onChangeText!(pointTyped(t, given.value)) } : given;
   const { c } = useTheme(), Speak = p.multiline && p.onChangeText && p.editable !== false ? voice.parts?.Speak : undefined;
   return (
     <View style={{ gap: space.xs }}>

@@ -1,4 +1,5 @@
 import 'server-only';
+import { amountText } from '@almash/kit/native-app/typing';
 import { readFeed, type Facts } from '@almash/kit/supply';
 import { rpc } from '@/lib/db/repo';
 import { CAR_AGREE, CAR_STATES, type Kind, type PublicKind } from '@/features/supply/words';
@@ -165,7 +166,7 @@ export async function sendCars(): Promise<void> {
     if (sent) await decidedMail(sent);
   }
 }
-export const priceOf = (dollarsText: string): number | null => { const n = Number(dollarsText.replace(/[$,\s]/g, '')); return dollarsText.trim() && Number.isFinite(n) ? Math.round(n * 100) : null; };
+export const priceOf = (dollarsText: string): number | null => { const n = Number(amountText(dollarsText)); return dollarsText.trim() && Number.isFinite(n) ? Math.round(n * 100) : null; };
 
 /** The fields of the details form (app.supply_details turns them into facts). */
 const DETAILS = ['checkin', 'checkout', 'min', 'season_from', 'season_to', 'rules'];
