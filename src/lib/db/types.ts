@@ -283,6 +283,16 @@ export interface Functions {
   _agent_figure_error: { p_item: unknown; p_body: unknown };
   _agent_figures: { v: unknown; p_facts: unknown };
   _agent_finished: { p_item: unknown; p_customer: unknown };
+  _agent_follow_about: { p_lead: unknown };
+  _agent_follow_due: { p_now: unknown };
+  _agent_follow_last: { p_email: unknown; p_from: unknown };
+  _agent_follow_ok: { l: unknown };
+  _agent_follow_ref: { p_lead: unknown; p_sent: unknown; p_last: unknown };
+  _agent_follow_sent: { p_lead: unknown };
+  _agent_follow_site: { p_email: unknown; p_from: unknown };
+  _agent_follow_ups: { p_now?: unknown };
+  _agent_follow_watch: { p_now: unknown };
+  _agent_follow_work: { p_role: unknown; p_now?: unknown };
   _agent_gives: { s: unknown; p_whole: unknown };
   _agent_handback: { p_item: unknown };
   _agent_handback_again: { p_item: unknown; p_src: unknown };
