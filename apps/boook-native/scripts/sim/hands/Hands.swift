@@ -35,6 +35,7 @@ import XCTest
       still = now == last ? still + 1 : 0; last = now
       if still == 4 { break } // the page does not move under the finger
     }
+    if e.exists && e.isHittable { return true } // it stands low in a sheet that does not move
     print("SEEN screen \(Int(app.frame.width)) by \(Int(app.frame.height)), there \(e.exists), at \(Int(last.minY)) to \(Int(last.maxY))")
     shot("-stopped")
     return false
