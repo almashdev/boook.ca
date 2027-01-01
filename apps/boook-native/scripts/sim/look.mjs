@@ -132,7 +132,7 @@ async function look(shape, first) {
 }
 /** What each role's film shows after its tabs: the work of that person, in the order it is done. */
 const FILM = {
-  visitor: ['/', '/book', '/book/[slug]', '/cars/[slug]', '/boats', '/chauffeur', '/stays', '/compare', '/how-it-works', '/list-your-property', '/partners'],
+  visitor: ['/', '/book', '/book/[slug]', '/boats', '/chauffeur', '/stays', '/compare', '/how-it-works', '/list-your-property', '/partners'],
   guest: ['/my-request/[token]', '/offer/[token]', '/account/stays/[number]', '/account/stays/[number]/guide', '/account/rewards', '/account/listings', '/account/profile'],
   owner: ['/owner/properties/[id]', '/owner/stays', '/owner/statements/[id]', '/owner/performance', '/owner/documents', '/owner/agreements/[token]'],
   partner: ['/partners/portal/[id]/[key]'], investor: ['/investor', '/investor/documents', '/investor/updates'],

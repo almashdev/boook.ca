@@ -72,6 +72,12 @@ test('business cards drawn with spans keep the name, the kind and the price on t
   const plainLinks = doc('<main><ul><li><a href="/a" class="block">Toronto condos</a></li><li><a href="/b" class="block">Ottawa condos</a></li></ul></main>');
   assert.equal(plainLinks.blocks[0]!.type, 'list');
 });
+test('the kinds to pick are cards, and words side by side never run together', () => {
+  const d = doc('<main><section class="knd"><h2>Pick a kind.</h2><p class="knd-lead">Tell us the days.</p><ul><li><a href="/pick/boat"><strong>Boat</strong><span>With a captain or not</span><span class="knd-price">From $99 an hour</span></a></li><li><div><strong>Jet ski</strong><span class="knd-price">Nothing available right now</span></div></li></ul></section></main>');
+  assert.deepEqual(d.blocks.at(-1), { type: 'features', variant: 'card', cols: 2, tiles: true, items: [{ title: 'Boat', text: 'With a captain or not\nFrom $99 an hour', href: '/pick/boat' }, { title: 'Jet ski', text: 'Nothing available right now' }] });
+  const t = doc('<main><p><b>Car</b><span>From $81 a day</span></p><p><span>BOO</span><span>O</span><span>K</span></p></main>');
+  assert.deepEqual(t.blocks.map((b) => (b as { runs: Array<{ t: string }> }).runs.map((r) => r.t).join('')), ['Car From $81 a day', 'BOOOK']);
+});
 test('the words on an example picture stand under the name, never as the name', () => {
   const d = doc('<main><ul><li><a href="/find/b/dock" class="block"><span class="relative block"><img src="/e.jpg" alt=""><span data-note="true">Example picture</span></span><span class="grid"><span>Dock Boats</span><span>Boat rental</span></span></a></li></ul></main>');
   assert.deepEqual(d.blocks, [{ type: 'link-cards', cards: [{ title: 'Dock Boats', text: 'Boat rental\nExample picture', href: '/find/b/dock', image: 'https://boook.ca/e.jpg' }] }]);
