@@ -2,6 +2,6 @@
 
 Before: the site told at once when Google met an error or a slow page, but said nothing when Google simply stopped coming.
 
-Now (0269): when Google read under a fifth of the best of the three weeks before, and that week had 700 pages or more, Self-healing opens one alert with both numbers. It has no automatic fix. It closes when the numbers are back, or after four weeks.
+Now (0270): when Google read under a fifth of the best of the three weeks before, and that week had 700 pages or more, Self-healing opens one alert with both numbers. It has no automatic fix. It closes when the numbers are back, or after four weeks.
 
 Test: `db/tests/49_crawl_watch.sql`, its last part.

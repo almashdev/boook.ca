@@ -1,4 +1,4 @@
--- 0269_crawler_gone: an alert when Google reads far fewer pages than before (platform REQ-155, kit 0.121.12 crawl-watch). See docs/changes/0269_crawler_gone.md.
+-- 0270_crawler_gone: an alert when Google reads far fewer pages than before (platform REQ-155, kit 0.121.12 crawl-watch). See docs/changes/0270_crawler_gone.md.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -21,4 +21,4 @@ $o$, $n$      from w, pth where w.slow >= 5 or (w.hits >= 20 and w.ms_sum > 3000
      where g.best >= 700 and g.now7 * 5 < g.best
 $n$);
 
-update app.schema_marker set version = 269, applied_at = now();
+update app.schema_marker set version = 270, applied_at = now();
