@@ -8,11 +8,11 @@ import { space } from '../../theme';
 
 export function AcademySetup({ api }: AdminProps) {
   return (
-    <ListPage title="Academy setup" lead="The lessons and quizzes come from the repository (docs/academy). An edit here is kept when new content arrives; the section then shows Edited here." searchable load={api.academy}
+    <ListPage title="Academy setup" lead="The lessons and quizzes come with each release. An edit here is kept when new content arrives; the section then shows Edited here." searchable load={api.academy}
       header={(d, reload) => (<View style={{ gap: space.m }}>
         <AcademySettings api={api} d={d} reload={reload} />
         <Section title="Progress">{d.progress.length === 0 ? <P quiet>No staff yet.</P> : d.progress.map((p) => <Line key={p.staff_id} k={`${p.name}, ${p.role}`} v={`Passed ${p.passed} of ${p.total}, ${p.attempts} attempts, last try ${p.last_at ? p.last_at.slice(0, 10) : 'none'}`} />)}</Section>
-        <Section title="Paths">{d.paths.length === 0 ? <P quiet>No path yet. Paths come from docs/academy/paths.json.</P> : d.paths.map((p) => <Line key={p.code} k={p.title} v={`for ${p.roles.join(', ')}: ${p.sections.length ? p.sections.join(', ') : 'no sections yet'}`} />)}</Section>
+        <Section title="Paths">{d.paths.length === 0 ? <P quiet>No path yet. Paths come with each release.</P> : d.paths.map((p) => <Line key={p.code} k={p.title} v={`for ${p.roles.join(', ')}: ${p.sections.length ? p.sections.join(', ') : 'no sections yet'}`} />)}</Section>
       </View>)}
       build={(d, q, reload) => d.sections.filter((s) => matches(q, s.title, s.slug, s.blurb)).map((s) => ({ key: s.slug, node: <AcademySection api={api} s={s} reload={reload} /> }))} />
   );

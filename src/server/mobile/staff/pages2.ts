@@ -154,7 +154,7 @@ export const PAGE_B: Record<string, Page> = {
     reads: (c) => [{ key: 'v', name: 'checkin_visit', p: { id: c.id } }],
     build: (c, d) => {
       const v = d.v; const id = v.id; const open = v.status === 'due' || v.status === 'booked'; const short = Math.max(0, v.settings.photo_min - v.files.length);
-      return doc(`/staff/checkins/${id}`, v.listing, { lead: `${v.location}. Visit ${v.seq} of stay ${v.number} (${v.check_in} to ${v.check_out}), due ${v.due_on}.`, badges: [badge(v.status, v.status === 'booked' ? 'gold' : v.status === 'done' ? 'dark' : 'plain')] },
+      return doc(`/staff/checkins/${id}`, v.listing, { lead: `${v.location}. Check-in ${v.seq} of stay ${v.number} (${v.check_in} to ${v.check_out}), due ${v.due_on}.`, badges: [badge(v.status, v.status === 'booked' ? 'gold' : v.status === 'done' ? 'dark' : 'plain')] },
         card('When', text(v.slot_at ? `Booked for ${when(v.slot_at)}${v.picked_by === 'guest' ? ', picked by the guest' : ''}.` : 'No time yet. The guest was asked to pick one; you can set it after a call.'), v.address ? text(`Address: ${v.address}`) : null,
           c.role !== 'crew' ? link(`Open the stay ${v.number}`, `/staff/requests/${v.booking_id}`) : null,
           open && v.slots.length ? form([f('at', 'Set the time', 'select', { options: v.slots.map((s: string) => ({ value: s, label: when(s) })), value: v.slot_at ?? v.slots[0] })], A('checkin_book', 'Save the time', { id }, { tone: 'quiet' })) : null),
@@ -202,7 +202,7 @@ export const PAGE_B: Record<string, Page> = {
   '/staff/visitors': {
     reads: () => [{ key: 'v', name: 'visitors' }],
     build: (_c, d) => doc('/staff/visitors', 'Visitors', { lead: "The last 24 hours, from the site's own beacon. A visitor is a daily anonymous key: no cookies, no names.", search: true },
-      list('No visits recorded in the last 24 hours.', (d.v as J[]).map((v) => ({ key: v.visitor + v.first_at, title: `${v.visitor}: ${v.last_path}`, sub: `${v.views} pages, ${v.forms} forms. Came from ${v.referrer ?? 'Direct'}${v.place ? `. ${v.place}` : ''}. First seen ${when(v.first_at)}, last seen ${when(v.last_at)}` }))))
+      list('No visits recorded in the last 24 hours.', (d.v as J[]).map((v) => ({ key: v.visitor + v.first_at, title: v.last_path, sub: `Visitor ${v.visitor}, ${v.views} ${v.views === 1 ? 'page' : 'pages'}, ${v.forms} ${v.forms === 1 ? 'form' : 'forms'}. Came from ${v.referrer ?? 'Direct'}${v.place ? `. ${v.place}` : ''}. First seen ${when(v.first_at)}, last seen ${when(v.last_at)}` }))))
   },
   '/staff/phone': {
     reads: () => [{ key: 's', name: 'scripts' }],

@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { dollars } from '@/lib/money';
 import { day } from '@/lib/dates';
+import { torontoToday } from '@/lib/toronto-day';
+import { datesPassed, estimateWords, PASSED } from '@/features/site/stay-words';
 import { myRequest, settings } from '@/server/public';
 
 export const metadata = { title: 'My stay request | BOOOK', robots: { index: false, follow: false } };
@@ -24,7 +26,8 @@ export default async function MyRequestPage({ params }: { params: Promise<{ toke
   const r = (await myRequest((await params).token).catch(() => null)) as Req | null;
   if (!r) notFound();
   const s = await settings();
-  const [title, line] = WORDS[r.status] ?? WORDS.requested!;
+  const past = datesPassed(r, torontoToday());
+  const [title, line] = past ? [PASSED.title, r.status === 'accepted' ? PASSED.signed : PASSED.open] : WORDS[r.status] ?? WORDS.requested!;
   return (
     <div className="min-h-dvh bg-white pt-28 pb-16">
       <div className="container mx-auto px-6 max-w-2xl">
@@ -32,11 +35,11 @@ export default async function MyRequestPage({ params }: { params: Promise<{ toke
         <h1 className="text-3xl md:text-4xl font-bold text-[#0A0A0A] mb-3">{title}</h1>
         <p className="text-lg text-gray-700 mb-8">{line} {r.status === 'requested' && s.reply_promise ? `${s.reply_promise}.` : ''}</p>
         {r.staff_reply && <div className="mb-8 bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-4"><h2 className="font-semibold mb-1">Message from our team</h2><p className="whitespace-pre-line text-gray-700">{r.staff_reply}</p></div>}
-        {r.offer_token && ['offered', 'accepted'].includes(r.status) && <p className="mb-8"><Link href={`/offer/${r.offer_token}`} className="inline-block px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">{r.status === 'offered' ? 'See the offer, sign and pay' : 'Pay to confirm'}</Link></p>}
+        {r.offer_token && !past && ['offered', 'accepted'].includes(r.status) && <p className="mb-8"><Link href={`/offer/${r.offer_token}`} className="inline-block px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">{r.status === 'offered' ? 'See the offer, sign and pay' : 'Pay to confirm'}</Link></p>}
         {['confirmed', 'checked_in'].includes(r.status) && <p className="mb-8"><Link href="/account/sign-in" className="inline-block px-6 py-3 bg-[#0A0A0A] text-white font-medium">Sign in to see your stay</Link></p>}
         <h2 className="text-xl font-bold text-[#0A0A0A] mb-3">Your request</h2>
         <dl className="border-t border-gray-200 mb-8">
-          {([['Place', r.listing.title], ['Area', r.listing.location], ['Check-in', day(r.check_in)], ['Check-out', day(r.check_out)], ['Guests', String(r.guests)], ['Estimate', `${dollars(r.estimate_cents)} before taxes and fees`]] as Array<[string, string]>)
+          {([['Place', r.listing.title], ['Area', r.listing.location], ['Check-in', day(r.check_in)], ['Check-out', day(r.check_out)], ['Guests', String(r.guests)], estimateWords(r.status, dollars(r.estimate_cents))] as Array<[string, string]>)
             .map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-gray-200 py-3"><dt className="text-gray-500">{k}</dt><dd className="font-medium text-right">{v}</dd></div>)}
         </dl>
         <p className="flex flex-wrap gap-3"><Link href={`/book/${r.listing.slug}`} className="px-6 py-3 bg-[#0A0A0A] text-white font-medium">See the place</Link><a href={`mailto:${s.contact_email}?subject=${encodeURIComponent(`Stay request ${r.number}`)}`} className="px-6 py-3 border border-[#0A0A0A] font-medium">Email us about it</a></p>
