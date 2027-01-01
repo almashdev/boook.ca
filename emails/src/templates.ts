@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { clock12, day } from '../../src/lib/dates.ts';
 import { dayClock as when } from '../../src/lib/clock.ts';
 import { markTogether } from '@almash/kit/email';
@@ -97,10 +98,10 @@ export const TEMPLATES = {
     heading: 'Your prize is saved', lines: [hi(d.name), `You won ${d.prize}. Add the code to your stay request message, or tell us on the phone, and we apply it to your offer.`],
     facts: [['Code', d.code], ['Valid until', day(d.expires)]], button: { label: 'Pick a place', href: `${c.origin}/book` }, why: 'You are getting this email because you claimed a prize on boook.ca.' } })) as Builder<PrizeData>,
   stay_offer_sent: ((d, c) => ({ subject: `Your offer for ${d.listing}: ${d.total}`, category: 'transactional', block: {
-    heading: 'Your offer is ready', lines: [hi(d.name), `Here is the price for your stay at ${d.listing}. To confirm it, read the stay agreement, sign it and pay on one page.${d.expires ? ` The offer is open until ${when(d.expires)}.` : ''}`],
+    heading: 'Your offer is ready', lines: [hi(d.name), `Here is the price for your stay at ${d.listing}. To confirm it, read the stay agreement, sign it and pay on one page.${d.expires ? ` The offer is open until ${stop(when(d.expires))}` : ''}`],
     quote: d.message, facts: [...stayRows(d), ...(d.lines ?? []), ['Total', d.total ?? ''], ...(d.deposit ? [['Damage deposit (a hold, not a charge)', d.deposit] as [string, string]] : [])], button: go(d, c, 'See the offer, sign and pay'), why: WHY_GUEST } })) as Builder<StayMail>,
   stay_offer_reminder: ((d, c) => ({ subject: `Your offer for ${d.listing} ends soon`, category: 'transactional', block: {
-    heading: 'Your offer ends soon', lines: [hi(d.name), `Your offer for ${d.listing} is open until ${d.expires ? when(d.expires) : 'its end time'}. Sign and pay before then to keep your dates and your price. Reply to this email with any question.`],
+    heading: 'Your offer ends soon', lines: [hi(d.name), `Your offer for ${d.listing} is open until ${d.expires ? stop(when(d.expires)) : 'its end time.'} Sign and pay before then to keep your dates and your price. Reply to this email with any question.`],
     facts: [...stayRows(d), ['Total', d.total ?? '']], button: go(d, c, 'See the offer, sign and pay'), why: WHY_GUEST } })) as Builder<StayMail>,
   stay_agreement_signed: ((d, c) => ({ subject: `You signed the agreement for ${d.number}`, category: 'transactional', block: {
     heading: 'Your agreement is signed', lines: [hi(d.name), `Thank you. Your copy of the stay agreement and the house rules for ${d.listing} is kept in your account. Payment confirms the stay.`],

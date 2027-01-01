@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { stop } from '@almash/kit/time';
 import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS } from '@almash/kit/leads';
 import { LEAD_FORM_NAMES, leadDetail, leadFrom } from '../../../features/leads/words.ts';
 import { torontoToday } from '../../../lib/toronto-day.ts';
@@ -79,7 +80,7 @@ export const PAGE_B: Record<string, Page> = {
     reads: (c) => [{ key: 't', name: 'thread', p: { id: c.id } }],
     build: (_c, d) => {
       const t = d.t; const id = t.id;
-      return doc(`/staff/inbox/${id}`, t.name, { lead: t.booking ? `Stay ${t.booking.number} at ${t.booking.listing}, ${t.booking.check_in} to ${t.booking.check_out}.` : `Site chat${t.page ? ` from ${t.page}` : ''}, started ${when(t.created_at)}.${t.email ? ` Email: ${t.email}.` : ' No email left.'}`, badges: [badge(t.status)], refresh_s: 10 },
+      return doc(`/staff/inbox/${id}`, t.name, { lead: t.booking ? `Stay ${t.booking.number} at ${t.booking.listing}, ${t.booking.check_in} to ${t.booking.check_out}.` : `Site chat${t.page ? ` from ${t.page}` : ''}, started ${stop(when(t.created_at))}${t.email ? ` Email: ${t.email}.` : ' No email left.'}`, badges: [badge(t.status)], refresh_s: 10 },
         t.booking ? link('Open the stay', `/staff/requests/${t.booking.id}`) : null,
         card(undefined, { t: 'chat', items: t.messages.map((m: J) => ({ key: String(m.id), mine: m.author !== 'guest', who: m.author === 'staff' ? m.by ?? 'Staff' : m.author === 'system' ? 'Automatic answer' : t.name, body: m.body, at: when(m.at) })) }),
         card('Reply', text(answerGoes(t), true), form([f('body', 'Your reply (sign with your own name only)', 'long', { required: true, max: 2000 })], A('chat_reply', 'Send', { id })),
@@ -109,7 +110,7 @@ export const PAGE_B: Record<string, Page> = {
   '/staff/turnovers': {
     reads: () => [{ key: 't', name: 'turnovers' }],
     build: (_c, d) => {
-      const row = (r: J) => ({ key: r.id, title: r.listing, sub: `${r.location}, after ${r.number}. Ready by ${when(r.due_at)}. Checklist ${r.ticked} of ${r.items}, ${r.photos} photos. ${r.assignee ?? 'Nobody yet'}${r.mine ? ' (you)' : ''}`, badges: [badge(r.damage_found ? 'done, damage found' : words(r.status), r.status === 'started' ? 'gold' : r.status === 'done' ? (r.damage_found ? 'warn' : 'dark') : 'plain')], go: `/staff/turnovers/${r.id}` });
+      const row = (r: J) => ({ key: r.id, title: r.listing, sub: `${r.location}, after ${r.number}. Ready by ${stop(when(r.due_at))} Checklist ${r.ticked} of ${r.items}, ${r.photos} photos. ${r.assignee ?? 'Nobody yet'}${r.mine ? ' (you)' : ''}`, badges: [badge(r.damage_found ? 'done, damage found' : words(r.status), r.status === 'started' ? 'gold' : r.status === 'done' ? (r.damage_found ? 'warn' : 'dark') : 'plain')], go: `/staff/turnovers/${r.id}` });
       const open = (d.t as J[]).filter((r) => r.status !== 'done'); const done = (d.t as J[]).filter((r) => r.status === 'done');
       return doc('/staff/turnovers', 'Turnovers', { lead: 'Clean, check and photograph the place after every stay, before the next guests arrive.', search: true, refresh_s: 60 },
         card(`To do (${open.length})`, list('No turnover is waiting.', open.map(row))), card(`Done in the last 7 days (${done.length})`, list('Nothing done this week yet.', done.map(row))));
@@ -119,7 +120,7 @@ export const PAGE_B: Record<string, Page> = {
     reads: (c) => [{ key: 't', name: 'turnover', p: { id: c.id } }],
     build: (_c, d) => {
       const t = d.t; const id = t.id; const ticked = t.checklist.filter((x: J) => x.done).length; const checkouts = t.photos.filter((p: J) => p.kind === 'checkout_photo').length;
-      return doc(`/staff/turnovers/${id}`, t.listing, { lead: `${t.location}. Ready by ${when(t.due_at)}. Guests of ${t.number} leave on ${t.check_out} by ${clock12(t.check_out_time)}.`, badges: [badge(words(t.status), t.status === 'started' ? 'gold' : t.status === 'done' ? 'dark' : 'plain')] },
+      return doc(`/staff/turnovers/${id}`, t.listing, { lead: `${t.location}. Ready by ${stop(when(t.due_at))} Guests of ${t.number} leave on ${t.check_out} by ${clock12(t.check_out_time)}.`, badges: [badge(words(t.status), t.status === 'started' ? 'gold' : t.status === 'done' ? 'dark' : 'plain')] },
         card('Getting in', kv([['Address', t.address], ['Access code', t.access_code], ['How to get in', t.access_notes], ['Crew', t.assignee ?? 'Nobody yet']]), t.role !== 'crew' ? link(`Open the stay ${t.number}`, `/staff/requests/${t.booking_id}`) : null),
         t.crew && t.status !== 'done' ? card('Give the job', form([f('staff_id', 'Crew', 'select', { options: [{ value: '', label: 'Nobody' }, ...t.crew.map((x: J) => ({ value: x.id, label: x.name }))], value: t.assignee_staff_id ?? '' })], A('turnover_assign', 'Save', { id }, { tone: 'quiet' })), text('The crew member gets an email with the place and the time.', true)) : null,
         t.status === 'open' ? card('Start', acts(A('turnover_start', 'Start the turnover', { id })), text('Start once the guests have left. It checks the stay out if nobody has yet.', true)) : null,
@@ -132,7 +133,7 @@ export const PAGE_B: Record<string, Page> = {
           t.status === 'started' && checkouts < t.min_photos ? text(`${t.min_photos - checkouts} more photo${t.min_photos - checkouts === 1 ? '' : 's'} needed.`, true) : null) : null,
         t.status === 'started' ? card('Finish', form([f('damage', 'I found damage or something missing', 'switch'), f('notes', 'What and where (needed with damage; add a damage photo above)', 'long', { max: 2000 })], A('turnover_done', 'The place is ready', { id, _short: Math.max(0, t.min_photos - checkouts), ...(ticked < t.checklist.length ? { _open: true } : {}) }))) : null,
         t.status !== 'open' ? card('Report a repair', form([f('title', 'What needs fixing (a dripping tap, a broken blind, a light out)', 'text', { required: true, min: 3, max: 160 }), f('priority', 'How urgent', 'select', { options: opts(['urgent', 'Urgent: the next guests cannot use it'], ['normal', 'Normal'], ['low', 'Low']), value: 'normal' })], A('maint_add', 'Send to Operations', { turnover_id: id }, { tone: 'quiet' }))) : null,
-        t.status === 'done' ? { ...card('Done', text(`Finished ${when(t.done_at)}.${t.damage_found ? ' Damage reported; Finance decides the charge.' : ' No damage reported.'}`), t.notes ? text(t.notes) : null), warn: !!t.damage_found } as Block : null);
+        t.status === 'done' ? { ...card('Done', text(`Finished ${stop(when(t.done_at))}${t.damage_found ? ' Damage reported; Finance decides the charge.' : ' No damage reported.'}`), t.notes ? text(t.notes) : null), warn: !!t.damage_found } as Block : null);
     }
   },
   '/staff/checkins': {
@@ -162,7 +163,7 @@ export const PAGE_B: Record<string, Page> = {
         open ? card('Checklist', form([...v.settings.checklist.map((item: string, i: number) => f(`ok_${i}`, item, 'select', { required: true, options: opts(['yes', 'Yes'], ['no', 'No']) })), f('damage_found', 'I found damage', 'switch'), f('notes', 'What you found and where (a No or damage opens a repair for Operations)', 'long', { max: 2000 })],
           { do: 'checkin_complete', label: 'The visit is done', p: { id, _items: v.settings.checklist.join('\n'), _short: short }, ...(short > 0 ? { confirm: `Add ${short} more photo${short === 1 ? '' : 's'} first.` } : {}) }), short > 0 ? text(`Add ${short} more photo${short === 1 ? '' : 's'} first.`, true) : null) : null,
         open ? card('Not needed this month', form([f('reason', 'Why (kept with the stay)', 'text', { required: true, min: 3, max: 200 })], A('checkin_skip', 'Skip this visit', { id }, { tone: 'quiet' }))) : null,
-        v.status === 'done' ? { ...card('Done', text(`Finished ${when(v.done_at)}.${v.damage_found ? ' Damage reported.' : ''}`), v.checklist ? list('', Object.entries(v.checklist).map(([k, ok]) => ({ key: k, title: `${ok ? 'Yes' : 'No'}: ${k}` }))) : null, v.notes ? text(v.notes) : null), warn: !!v.damage_found } as Block : null,
+        v.status === 'done' ? { ...card('Done', text(`Finished ${stop(when(v.done_at))}${v.damage_found ? ' Damage reported.' : ''}`), v.checklist ? list('', Object.entries(v.checklist).map(([k, ok]) => ({ key: k, title: `${ok ? 'Yes' : 'No'}: ${k}` }))) : null, v.notes ? text(v.notes) : null), warn: !!v.damage_found } as Block : null,
         v.status === 'skipped' || v.status === 'cancelled' ? card(v.status === 'skipped' ? 'Skipped' : 'Cancelled', text(v.closed_reason ?? '')) : null);
     }
   },
@@ -173,7 +174,7 @@ export const PAGE_B: Record<string, Page> = {
   '/staff/unanswered': {
     reads: () => [{ key: 'u', name: 'unanswered' }],
     build: (_c, d) => doc('/staff/unanswered', 'Unanswered', { lead: 'Everyone who is waiting on us, longest wait first: stay requests with no answer and new leads nobody has contacted.', search: true },
-      list('Nobody is waiting. Good work.', (d.u as J[]).map((u) => ({ key: u.kind + u.id, title: u.label, sub: `Waiting since ${when(u.since)}. ${u.owner ?? 'Nobody yet'}`, badges: [badge(u.kind === 'request' ? 'Stay request' : 'Lead', u.kind === 'request' ? 'gold' : 'plain')], go: u.url }))))
+      list('Nobody is waiting. Good work.', (d.u as J[]).map((u) => ({ key: u.kind + u.id, title: u.label, sub: `Waiting since ${stop(when(u.since))} ${u.owner ?? 'Nobody yet'}`, badges: [badge(u.kind === 'request' ? 'Stay request' : 'Lead', u.kind === 'request' ? 'gold' : 'plain')], go: u.url }))))
   },
   '/staff/tasks': {
     reads: () => [{ key: 't', name: 'tasks' }],
@@ -240,7 +241,7 @@ export const PAGE_B: Record<string, Page> = {
     reads: () => [{ key: 'd', name: 'deposits' }],
     build: (_c, d) => doc('/staff/deposits', 'Deposits', { lead: "Holds still on a guest's card. A hold is not money received. Open a stay to read what its hold waits for, or to release it.", search: true },
       list('No deposit holds are open.', (d.d as J[]).map((r) => { const ready = r.past_check_out && r.turnover === 'done' && r.blockers.length === 0;
-        return { key: r.payment_id, title: `${r.number}, ${r.listing}`, sub: `Check-out ${r.check_out}. Hold ${money(r.amount_cents)} since ${when(r.held_at)}. Crew: ${r.turnover === 'none' ? 'No turnover' : r.turnover}. Waits for: ${r.blockers.length ? (r.blockers as J[]).map((b) => b.label).join(', ') : 'nothing'}`,
+        return { key: r.payment_id, title: `${r.number}, ${r.listing}`, sub: `Check-out ${r.check_out}. Hold ${money(r.amount_cents)} since ${stop(when(r.held_at))} Crew: ${r.turnover === 'none' ? 'No turnover' : r.turnover}. Waits for: ${r.blockers.length ? (r.blockers as J[]).map((b) => b.label).join(', ') : 'nothing'}`,
           badges: [...(r.damage_found ? [badge('damage found', 'warn')] : []), ready ? badge('Ready to release', 'gold') : badge(r.past_check_out ? 'Waiting' : 'Stay not over')], go: `/staff/requests/${r.booking_id}` }; })))
   },
   '/staff/money': {
