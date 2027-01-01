@@ -249,15 +249,20 @@ create function pg_temp.cash(k uuid, p_amount text, p jsonb default '{}') return
 create function pg_temp.receipt(k uuid, p_pay uuid, p_cents integer, p_from text) returns void language sql as $$
   insert into app.bank_receipt (ref, amount_cents, sender_name, bank_reference, sent_at, verified, deposited, status, item, payment_ref, how, payer_of, settled_at)
   select 'ce-r-' || p_pay, p_cents, p_from, upper(left(md5(p_pay::text), 12)), now(), true, true, 'recorded', 'stay:' || k, p_pay::text, 'by a person', app._bank_name(c.name), now() from app.booking b join app.customer c on c.id = b.customer_id where b.id = k $$;
-create temp table z as select pg_temp.signed(20, 50000) as conf, pg_temp.signed(21, 90000) as other, pg_temp.signed(22, 40000) as shut, pg_temp.signed(23, 41700) as waits, pg_temp.signed(24, 60000) as claim, pg_temp.signed(25, 70000) as part, pg_temp.signed(26, 80000) as twice;
+create temp table z as select pg_temp.signed(20, 50000) as conf, pg_temp.signed(21, 90000) as other, pg_temp.signed(22, 40000) as shut, pg_temp.signed(23, 41700) as waits, pg_temp.signed(24, 60000) as claim, pg_temp.signed(25, 70000) as part, pg_temp.signed(26, 80000) as twice, pg_temp.signed(27, 50000) as nopay, pg_temp.signed(28, 50000) as extra;
 update app.customer c set name = x.name from z, lateral (values (z.conf, 'Ann First'), (z.other, 'Bea Second')) x(id, name), app.booking b where b.id = x.id and c.id = b.customer_id;
 
 -- 1, 2: a payment taken back from a stay that is confirmed
 create temp table z1 as select pg_temp.cash(conf, '500') as pay from z;
 select pg_temp.receipt(conf, pay, 50000, 'Carla Payer') from z, z1;
 select test.eq('the stay is confirmed', (select b.status from app.booking b, z where b.id = z.conf), 'confirmed');
+update app.booking set signed_at = now() - interval '9 days' from z where id = z.conf;
+update app.offer set accepted_at = now() - interval '9 days' from z where booking_id = z.conf;
 select pg_temp.act('Felix', 'payment_fix', jsonb_build_object('id', conf, 'payment_id', pay, 'reason', 'It was for another stay', 'to', pg_temp.num(other))) from z, z1;
 select test.eq('it owes again, on the page and for the bank emails', (select pg_temp.owed(conf) || ' ' || (app.offer_view(pg_temp.tok(conf)) ->> 'due_cents') || ' ' || (select owed_cents from app._bank_owed() where item = 'stay:' || conf) from z), '50000 50000 50000');
+update app.setting set value = value || '{"on": true}' where key = 'balance_reminders';
+create temp table rem as select app.balance_reminders()::text as j;
+select test.ok('no "overdue" email minutes later: it is open from today', (select j not like '%' || pg_temp.num(conf) || '%' from rem, z));
 select test.eq('the sender is known as the payer of the right guest', (select b.payer_of from app.bank_receipt b where b.sender_name = 'Carla Payer'), app._bank_name('Bea Second'));
 select pg_temp.cash(conf, '500') from z;
 select test.ok('paid again, nothing is owed', (select b.status = 'confirmed' and b.paid_at is not null and pg_temp.owed(b.id) = 0 from app.booking b, z where b.id = z.conf));
@@ -268,7 +273,21 @@ select test.throws('not on dates that are gone', format($$ select pg_temp.act('F
 insert into app.bank_receipt (ref, amount_cents, sender_name, memo, bank_reference, sent_at, verified, deposited) select 'ce-wait', 41700, 'Someone Else', pg_temp.num(waits), 'CEWAIT00001', now(), true, true from z;
 select test.throws('not while its money may be here', format($$ select pg_temp.act('Felix', 'etransfer_declined', '{"id": "%s", "reason": "It came back"}') $$, waits), 'An e-Transfer that may be for this stay waits on Payments. Settle that one first, so the guest does not pay twice.') from z;
 update app.bank_receipt set status = 'ignored', note = 'Not ours', settled_at = now() where ref = 'ce-wait';
-select test.ok('and then it is told', (select (pg_temp.act('Felix', 'etransfer_declined', jsonb_build_object('id', waits, 'reason', 'It came back')) ->> 'ok')::boolean from z));
+insert into app.bank_receipt (ref, amount_cents, sender_name, memo, bank_reference, sent_at, verified, deposited) select 'ce-else', 41700, 'Someone Else', pg_temp.num(other), 'CEELSE00001', now(), true, true from z;
+select test.ok('and then it is told, also while the same amount waits for another stay', (select (pg_temp.act('Felix', 'etransfer_declined', jsonb_build_object('id', waits, 'reason', 'It came back')) ->> 'ok')::boolean from z));
+
+update app.bank_receipt set status = 'ignored', note = 'Not ours', settled_at = now() where ref = 'ce-else';
+insert into app.bank_receipt (ref, amount_cents, sender_name, bank_reference, sent_at, verified, deposited) select 'ce-bare', 40000, 'Someone Else', 'CEBARE00001', now(), true, true;
+update app.booking set check_in = current_date + 90, check_out = current_date + 93 from z where id = z.shut;
+select test.throws('the amount alone counts when no number is named', format($$ select pg_temp.act('Felix', 'etransfer_declined', '{"id": "%s", "reason": "It came back"}') $$, shut), 'An e-Transfer that may be for this stay waits on Payments.') from z;
+update app.bank_receipt set status = 'ignored', note = 'Not ours', settled_at = now() where ref = 'ce-bare';
+
+-- an extra that is taken back says nothing about the stay
+update app.booking b set status = 'confirmed', paid_at = case when b.id = z.extra then now() end from z where b.id in (z.nopay, z.extra);
+create temp table zx as select x.id, pg_temp.cash(x.id, '50', '{"kind": "extra"}') as pay from z, unnest(array[z.nopay, z.extra]) x(id);
+select pg_temp.act('Felix', 'payment_fix', jsonb_build_object('id', id, 'payment_id', pay, 'reason', 'Typed by mistake')) from zx;
+select test.eq('a stay confirmed with no payment still asks for nothing', (select pg_temp.owed(nopay) from z), 0);
+select test.ok('a stay that was settled stays settled', (select b.paid_at is not null from app.booking b, z where b.id = z.extra));
 
 -- 6: a damage claim that was paid is no payment for the stay
 create temp table z6 as select pg_temp.cash(claim, '600') as pay from z;

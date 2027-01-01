@@ -206,8 +206,8 @@ begin
   v_due := app.booking_balance_cents(k.id);
   if v_due <= 0 then raise exception 'Nothing is open on this stay, so there is no e-Transfer to send again.'; end if;
   if app.stay_shut(k) is not null then raise exception '% Move the stay first.', app.stay_shut(k); end if;
-  -- the money may be here: a guest told to send it again would pay twice
-  if exists (select from app.bank_receipt b cross join lateral app._bank_candidates(b) c where b.status = 'new' and c.item = 'stay:' || k.id) then
+  -- the money may be here: a guest told to send it again would pay twice. The stay's number, the guest's name, or the amount when no number is named
+  if exists (select from app.bank_receipt b cross join lateral app._bank_candidates(b) c where b.status = 'new' and c.item = 'stay:' || k.id and (c.by_number or c.name_full or c.fits and cardinality(app._mail_numbers(b.memo)) = 0)) then
     raise exception 'An e-Transfer that may be for this stay waits on Payments. Settle that one first, so the guest does not pay twice.'; end if;
   select token into v_token from app.offer where booking_id = k.id and status = 'accepted' order by accepted_at desc nulls last limit 1;
   if v_token is null then raise exception 'This stay has no page to pay on. Write to the guest from this page.'; end if;
@@ -233,7 +233,7 @@ select pg_temp.patch_fn('app.s_stay(jsonb)'::regprocedure, $o$    'role', curren
 -- a confirmed stay whose payment was taken back (only d_payment_fix makes a hand-typed one 'failed') owes again: the page, the link and the
 -- bank emails all read this. One that staff confirmed with no payment at all still asks the guest for nothing
 select pg_temp.patch_fn('app.owed_cents(app.booking)'::regprocedure, $o$app.stay_shut(k) is not null or k.status <> 'accepted' and k.paid_at is null then$o$, $n$app.stay_shut(k) is not null or k.status <> 'accepted' and k.paid_at is null
-    and not exists (select from app.payment y where y.booking_id = k.id and y.provider = 'manual' and y.kind in ('stay', 'extra') and y.status = 'failed') then$n$);
+    and not exists (select from app.payment y where y.booking_id = k.id and y.provider = 'manual' and y.kind = 'stay' and y.status = 'failed') then$n$);
 create function app.d_pay_link(p jsonb) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare k app.booking; v_due integer; v_token text; v_note text := left(nullif(btrim(p ->> 'note'), ''), 500);
 begin
@@ -291,7 +291,11 @@ begin
   end if;
   v_ref := y.provider_ref;
   update app.payment set status = 'failed', provider_ref = null, note = left('Taken back: ' || v_reason || coalesce('. ' || note, ''), 500) where id = y.id;
-  if v_left < coalesce(k.total_cents, k.estimate_cents) then update app.booking set paid_at = null where id = k.id; end if;
+  if y.kind = 'stay' and v_left < coalesce(k.total_cents, k.estimate_cents) then
+    update app.booking set paid_at = null where id = k.id;
+    -- the balance is open from now: the reminders count from today, as after a new price
+    update app.offer set accepted_at = now() where id = (select o.id from app.offer o where o.booking_id = k.id and o.status = 'accepted' order by o.accepted_at desc nulls last limit 1);
+  end if;
   -- the books: what was posted is turned round today, in the open month
   select * into j from app.journal where source_key in ('pay:' || y.id, 'charge:' || y.id);
   if j.id is not null then
