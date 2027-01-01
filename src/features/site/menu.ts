@@ -4,7 +4,7 @@ import { FIVE, bookHref } from '../../lib/offer.ts';
 
 export const MENU: MenuItem[] = [
   { label: 'Book', href: '/book', hint: 'Cars, boats, jet skis, stays and chauffeurs', children: [
-    ...FIVE.map((k) => ({ label: k.label, href: bookHref(k.type) })), { label: 'Local businesses', href: '/find' },
+    ...FIVE.map((k) => ({ label: k.label, href: bookHref(k.type) })), { label: 'Local businesses', href: '/find' }, { label: 'Pick a kind, we pick the place', href: '/pick' },
   ] },
   { label: 'How it works', href: '/how-it-works' },
   { label: 'For owners', href: '/owners', hint: 'Earn from what you own', children: [

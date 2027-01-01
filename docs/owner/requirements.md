@@ -505,3 +505,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Correction, Dec 26 2026, 17:06Z (owner): "the process for book in a jar still strongly suggests them to contact the business directly and not book through us, which is not the right way to do this. And it makes it seem like we're asking them about the item that's available for rent. Instead, it should just be a request, a simple request for the item on the dates and their information with steps, just like Karma Cars. And then, after that, in the back end, we do everything. You don't have to give customers an information overload. That's just annoying. And it defeats our business model."
 - Rule: a plain request (dates, your details, send). No page, screen or email says the business is asked or contacted, or explains what happens behind it. One short line after sending.
 - Done when: every guest page, app screen and email reads that way on the live site, and the steps run dates, details, done.
+
+### A guest books by kind, and we pick the place (platform REQ-148)
+- Status: in progress (built; open: the release and the live check)
+- Proof: db/migrations/0258_by_category.sql, src/app/(site)/pick/page.tsx, src/server/pick.ts, docs/changes/0258-by-category.md
+- Test: db/tests/99_zzz_by_category.sql, src/lib/pick.test.ts, src/server/mobile/listings-doc.test.ts
+- Asked: Dec 31 2026, 12:10 pm Toronto
+- Owner: "we need a feature across all Almash builds [...] to have a book or purchase by category. So, for example, for Zillions, it would be t-shirt, and you can just pick the cheapest t-shirt. We'll pick it for you. [...] Kind of like how Enterprise does it. These are all things that need to be built out like ASAP." And at 12:47 pm: "I want a permanent fix so that these things never happen again."
+- Rule: a guest picks a kind, a place and days and sees the price before sending anything. We pick the lowest price that fits. If the pick has to change, the next one is the same kind at a similar price. It stays a plain request, and nothing explains what happens behind it. A kind with nothing to book says so, and Sales is told.
+- Done when: live shows schema 0258 or newer, and a pick walked on the site and in the app opens a listing of that kind with the days and its price.

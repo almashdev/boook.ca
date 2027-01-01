@@ -407,6 +407,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/pick"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/post-a-listing"
             },
             {
@@ -1248,6 +1253,11 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "path": "/partners/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/pick"
             },
             {
               "scheme": "https",

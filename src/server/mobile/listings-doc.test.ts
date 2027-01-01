@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { businessDoc, claimDoc, claimKeyDoc, claimStartDoc, claimStepsDoc, editDoc, mineDoc, newDoc, postDoc } from './listings-doc.ts';
+import { businessDoc, claimDoc, claimKeyDoc, claimStartDoc, claimStepsDoc, editDoc, mineDoc, newDoc, pickDoc, pickKindDoc, postDoc } from './listings-doc.ts';
 import { matchRoute } from '../../features/mobile/contract.ts';
 import { screenFor } from '../../../apps/boook-native/src/nav/flows-paths.ts';
 import type { Act, Block, Doc } from './staff/doc.ts';
@@ -61,4 +61,14 @@ test('a claim in the app: ask, a document, details, terms', () => {
 test('a booked day cannot be opened by hand', () => { assert.equal(acts(editDoc(item).blocks).filter((a) => a.do === 'days_free').length, 1); });
 test('each path opens its own screen in the app', () => {
   for (const [p, s] of [['/find/b/dock', 'FlowsBusiness'], ['/claim/ab', 'FlowsClaim'], ['/claim/b.dock-boats', 'FlowsClaim'], ['/account/listings', 'FlowsListings'], ['/account/listings/new', 'FlowsListingNew'], ['/account/listings/1', 'FlowsListingEdit'], ['/post-a-listing', 'FlowsPost'], ['/find/boats/on', null]] as const) assert.equal(screenFor(p), s);
+});
+test('a pick by kind: the kinds, its form, and the page it opens with the days filled in (REQ-148)', () => {
+  const k = { code: 'boat', label: 'Motor boat or sailboat', open: true, from_cents: 9900, per: 'an hour', line: 'For a day on the water', href: '/pick?kind=boat' }, none = { ...k, code: 'jet_ski', label: 'Jet ski', open: false, from_cents: null };
+  const list = JSON.stringify(pickDoc([k, none]));
+  assert.ok(list.includes('"go":"/pick/boat"') && list.includes('From $99 an hour') && !list.includes('/pick/jet_ski') && list.includes('Nothing available right now'));
+  assert.deepEqual(acts(pickKindDoc(k).blocks).map((a) => [a.do, a.p?.kind]), [['pick', 'boat']]);
+  assert.equal(acts(pickKindDoc(none).blocks).length, 0);
+  const d = businessDoc(page as never, [], 'https://boook.example.test', { kind: 'boat', where: 'near', from: '2027-02-01', to: '2027-02-02', guests: '5', label: k.label, item: 'i1' }), s = JSON.stringify(d);
+  assert.ok(s.includes('"value":"2027-02-01"') && s.includes('"until":"2027-02-02"') && s.includes('Our pick for') && acts(d.blocks).some((a) => a.do === 'form:supply_request' && a.p?.pick === 'boat'));
+  assert.equal(screenFor('/pick'), 'FlowsPick'); assert.equal(screenFor('/pick/boat'), 'FlowsPickKind');
 });

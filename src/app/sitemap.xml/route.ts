@@ -10,7 +10,7 @@ import { NOTES_PATH } from '@/features/notes/config';
 export const dynamic = 'force-dynamic';
 // Every page a person can open (almash REQ-134): the fixed pages, each real listing, each place page and each local business.
 // Sample listings and private pages are never listed. lastmod only where the page has its own date.
-const FIXED = ['/', '/book', '/cars-for-rent', '/owners', '/list-your-property', '/owners/guide', '/partners', '/partners/guide', '/find', '/rentals', '/post-a-listing', '/rewards', '/about', '/faq', '/how-it-works', '/cancellation-policy', '/guides', '/guides/boat-and-jet-ski-licence-ontario', '/guides/toronto-short-term-rental-rules', '/guide', '/contact', '/careers', '/terms', '/privacy'];
+const FIXED = ['/', '/book', '/pick', '/cars-for-rent', '/owners', '/list-your-property', '/owners/guide', '/partners', '/partners/guide', '/find', '/rentals', '/post-a-listing', '/rewards', '/about', '/faq', '/how-it-works', '/cancellation-policy', '/guides', '/guides/boat-and-jet-ski-licence-ontario', '/guides/toronto-short-term-rental-rules', '/guide', '/contact', '/careers', '/terms', '/privacy'];
 export const GET = (): Promise<Response> => guarded(async () => {
   const [listed, notes, supply, all] = await Promise.all([sitemapPages().catch(() => []), publishedNotes(), supplyPages().catch(() => []), catalogue().catch(() => [])]);
   // a club table, an event or a villa keeps its page; it is no longer offered to search engines (lib/offer.ts)
