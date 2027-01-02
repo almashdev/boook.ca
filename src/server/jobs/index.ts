@@ -27,6 +27,7 @@ import { runNotes } from '../notes';
 import { watchCardPage } from '../card-watch';
 import { matchEtransfers } from '../etransfers';
 import { sweepHolds } from '../deposit-hold';
+import { sendMoneyMails } from '../invoices';
 import { placeDeposits, retryDrops, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
 
 /** The books: every new money event posted once; on the 1st, last month's statement for Finance. */
@@ -107,6 +108,9 @@ export const JOBS: readonly Job[] = [
   { name: 'guest-ops', every: 5, run: () => guestOps() },
   { name: 'carry-moments', every: 1, run: () => carryMoments() },   // before the notices, so what it writes goes out in the same minute (0263)
   { name: 'carry-rounds', every: 15, run: () => carryRounds() },
+  { name: 'pay-parts', every: 15, run: async () => ({ parts: await rpc<number>('pay_plan_rounds'), invoices: await rpc<number>('invoice_rounds') }) },   // late parts and invoices (0279, 0280): a To do; the reminders only while their settings are on
+  { name: 'money-mail', every: 1, run: () => sendMoneyMails() },
+  { name: 'expense-repeat', every: 60, run: () => rpc('expense_repeat_due') },
   { name: 'notices', every: 1, run: () => sendNotices() },
   { name: 'texts', every: 1, run: () => sendTexts() },
   { name: 'texts-stale', every: 15, run: async () => ({ texts: await rpc<number>('texts_drop_stale'), emails: await rpc<number>('mail_drop_late') }) },

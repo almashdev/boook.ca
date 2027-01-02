@@ -78,6 +78,8 @@ const WHY_REWARDS = 'You are getting this email because you are a member of BOOO
 const notice = (label: string, why: string, fallback = '/owner') => ((d, c) => ({ subject: d.title, category: 'transactional', block: {
   heading: d.title, lines: [hi(d.name), d.body], quote: d.note ?? d.reason ?? null, facts: d.facts, button: { label, href: `${c.origin}${d.url ?? fallback}` }, why } })) as Builder<NoticeData>;
 // a partner's page opens with their own private link, which only their welcome email holds
+const WHY_BILL = 'You are getting this email because you have an invoice or a gift card order with BOOOK.';
+const WHY_GIFT = 'You are getting this email because a BOOOK gift card was bought for you or by you.';
 const partnerNotice = ((d, c) => { const m = notice('See the programme', WHY_PARTNER, '/partners')(d, c); return { ...m, block: { ...m.block, lines: [...m.block.lines, 'See it on your partner page: open it with the button in your welcome email. Lost it? Reply to this email and we send it again.'] } }; }) as Builder<NoticeData>;
 const mine = (d: StayData, c: Ctx) => ({ label: 'See my request', href: `${c.origin}/my-request/${d.token}` });
 
@@ -183,6 +185,14 @@ export const TEMPLATES = {
   payment_etransfer_declined: notice('See how to pay', WHY_STAY, '/account'),
   payment_corrected: notice('See my stay', WHY_STAY, '/account'),
   stay_payment_link: notice('Pay now', WHY_STAY, '/account'),
+  stay_payment_plan: notice('See what is next', WHY_STAY, '/account'),
+  stay_payment_due: notice('Pay this part', WHY_STAY, '/account'),
+  stay_payment_late: notice('Pay this part', WHY_STAY, '/account'),
+  invoice_sent: notice('See the invoice and pay', WHY_BILL, '/'),
+  invoice_receipt: notice('See the invoice', WHY_BILL, '/'),
+  invoice_overdue: notice('See the invoice and pay', WHY_BILL, '/'),
+  invoice_refund: notice('See the invoice', WHY_BILL, '/'),
+  gift_card: notice('Find a stay', WHY_GIFT, '/book'),
   owner_terms_fee: notice('Open my owner account', WHY_OWNER),
   owner_terms_change: notice('Read the terms', WHY_OWNER, '/terms'),
   partner_terms_change: notice('Read the terms', WHY_PARTNER, '/terms'),
@@ -355,7 +365,7 @@ export const NOTICE_CODES = ['security_new_sign_in', 'security_email_changed', '
   'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',
   'stay_checked_in', 'stay_checked_out', 'stay_ask_answer', 'stay_issue_received', 'stay_issue_update', 'damage_claim', 'damage_claim_settled', 'review_request', 'review_replied', 'chat_reply',
   'owner_issue_reported', 'owner_maintenance', 'owner_review', 'rewards_earned', 'rewards_tier_up', 'rewards_code', 'rewards_expiring',
-  'stay_charge_proposed', 'stay_charge_decided', 'tip_invite', 'tip_receipt', 'birthday_credit', 'text_failed', 'push_stopped', 'stay_offer_ended', 'stay_offer_withdrawn', 'guest_id_approved', 'payment_etransfer_declined', 'payment_corrected', 'stay_payment_link', 'owner_terms_fee', 'owner_terms_change', 'partner_terms_change'] as const satisfies readonly Code[];
+  'stay_charge_proposed', 'stay_charge_decided', 'tip_invite', 'tip_receipt', 'birthday_credit', 'text_failed', 'push_stopped', 'stay_offer_ended', 'stay_offer_withdrawn', 'guest_id_approved', 'payment_etransfer_declined', 'payment_corrected', 'stay_payment_link', 'stay_payment_plan', 'stay_payment_due', 'stay_payment_late', 'invoice_sent', 'invoice_receipt', 'invoice_overdue', 'invoice_refund', 'gift_card', 'owner_terms_fee', 'owner_terms_change', 'partner_terms_change'] as const satisfies readonly Code[];
 /** Emails that go on their own beside the kinds the kit already keeps apart (sign-in, money, papers, late, safety,
  *  summaries, marketing): how to get in, and an alert with its own stop link. */
 export const GO_ALONE: readonly Code[] = ['check_in_details', 'dates_open'];

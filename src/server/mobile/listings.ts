@@ -7,6 +7,8 @@ import type { MyBusiness, MyRequest } from '@/features/supply/account';
 import { fileStore, UploadProblem } from '../files';
 import { answerAsk, businessPage, nearBusiness, saveItem, uuid } from '../supply';
 import { origin } from '../env';
+import { giftTerms, invoicePage } from '../invoices';
+import { giftDoc, invoiceDoc } from './invoice-doc';
 import { kindTiles, pickFor, pickKinds } from '../pick';
 import { readPick } from '@/lib/pick';
 import { torontoToday } from '@/lib/toronto-day';
@@ -42,6 +44,9 @@ export const HANDLERS: Record<string, Handler> = {
     const path = (url.searchParams.get('path') ?? '').split('?')[0]!.replace(/\/+$/, ''), done = (d: unknown) => json({ ok: true, data: d });
     if (path === '/post-a-listing') return done(postDoc());
     if (path === '/pick') return done(pickDoc(await kindTiles()));
+    if (path === '/gift-cards') { const t = await giftTerms(); return t.on ? done(giftDoc(t)) : GONE(); }
+    const bill = /^\/invoice\/([a-f0-9]{32,80})$/.exec(path)?.[1];
+    if (bill) { const v = await invoicePage(bill); return v ? done(invoiceDoc(bill, v)) : GONE(); }
     const kind = /^\/pick\/([a-z_]{2,20})$/.exec(path)?.[1];
     if (kind) { const k = (await pickKinds()).find((x) => x.code === kind); return k ? done(pickKindDoc(k)) : GONE(); }
     let m = /^\/find\/b\/([a-z0-9-]+)$/.exec(path);

@@ -85,7 +85,7 @@ function Photos({ kind, id, label, run }: { kind: Exclude<UploadKind, 'claim'>; 
   return (
     <View style={{ gap: space.s }}>
       {kind === 'turnover' ? <FieldInput f={{ name: 'damage', label: 'The next photos show damage', kind: 'switch' }} v={damage} set={(x) => setDamage(x === true)} /> : null}
-      <MultiPhoto box={box} group={group} sender={kind} args={{ id, ...(damage ? { kind: 'damage_photo' } : {}) }} label={label} max={visit ? 60 : 20} maxMb={MB} alone={!visit} />
+      <MultiPhoto box={box} group={group} sender={kind} args={{ id, ...(damage ? { kind: 'damage_photo' } : {}) }} label={label} max={visit ? 60 : kind === 'expense' ? 1 : 20} maxMb={MB} alone={!visit} />
     </View>
   );
 }

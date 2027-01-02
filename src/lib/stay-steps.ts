@@ -3,7 +3,7 @@ import { clock12, day } from './dates.ts';
 // Where a stay is, in nine steps, and the one thing to do next. The same answer on the site and in the phone app; the
 // database has already decided what is open, this only puts it in order.
 export interface StayFacts {
-  status: string; check_in: string; check_out: string; paid: boolean; signed: boolean; balance_cents: number; offer: boolean;
+  status: string; check_in: string; check_out: string; paid: boolean; signed: boolean; balance_cents: number; /** due by today: less than the balance where the stay is paid in parts */ due_cents?: number; offer: boolean;
   id_required: boolean; id_status: string | null; opens: string; details_open: boolean; can_arrive: boolean; can_leave: boolean; can_review: boolean; reviewed: boolean; in_time: string; out_time: string;
   /** the check-out day is here (or passed), Toronto time */
   last_day: boolean;
@@ -19,8 +19,8 @@ export interface StayFacts {
 /** The facts from what the database answers for a stay (account_stay, _ops, _more, _plan), for the site and the app. */
 export function stayFacts(s: { status: string; check_in: string; check_out: string; paid_at?: string | null; signed_at?: string | null; checkin: unknown; offer: { token: string } | null; listing: { check_in_time: string; check_out_time: string } },
   ops: { id_required: boolean; id_status: string | null; hold?: { state: 'done' | 'soon' | 'later' | 'needed' } | null } | null, more: { self_check: boolean; can_arrive: boolean; can_leave: boolean; can_review: boolean; review: unknown } | null,
-  plan: { balance_cents: number; offer_token: string | null; reviewed: boolean; in_time: string; out_time: string; ended_token?: string | null; asked_again?: boolean; shut?: string | null; asks: Array<{ status: string }> } | null, opens: string, today: string): StayFacts {
-  return { status: s.status, check_in: s.check_in, check_out: s.check_out, paid: !!s.paid_at, signed: !!s.signed_at, balance_cents: plan?.balance_cents ?? 0, offer: !!(plan?.offer_token ?? s.offer?.token), id_required: ops?.id_required ?? false, id_status: ops?.id_status ?? null,
+  plan: { balance_cents: number; due_cents?: number; offer_token: string | null; reviewed: boolean; in_time: string; out_time: string; ended_token?: string | null; asked_again?: boolean; shut?: string | null; asks: Array<{ status: string }> } | null, opens: string, today: string): StayFacts {
+  return { status: s.status, check_in: s.check_in, check_out: s.check_out, paid: !!s.paid_at, signed: !!s.signed_at, balance_cents: plan?.balance_cents ?? 0, due_cents: plan?.due_cents, offer: !!(plan?.offer_token ?? s.offer?.token), id_required: ops?.id_required ?? false, id_status: ops?.id_status ?? null,
     opens, last_day: s.check_out <= today, details_open: !!s.checkin, can_arrive: !!(more?.self_check && more.can_arrive), can_leave: !!(more?.self_check && more.can_leave), can_review: !!more?.can_review, reviewed: plan?.reviewed ?? !!more?.review,
     in_time: plan?.in_time ?? s.listing.check_in_time, out_time: plan?.out_time ?? s.listing.check_out_time, deposit: ops?.hold?.state ?? null, answer: !!plan?.asks.some((a) => a.status === 'approved'), ended: !!plan?.ended_token && !plan.asked_again, shut: s.status === 'accepted' ? plan?.shut ?? null : null };
 }
@@ -50,7 +50,8 @@ export function staySteps(f: StayFacts): StayStep[] {
 export function stayNext(f: StayFacts): StayNext {
   const say = (title: string, body: string, go: Go | null = null, button: string | null = null): StayNext => ({ title, body, go, button });
   if (f.answer) return say('We said yes to your change', 'Accept it below to add it to your stay.', 'change', 'See the change');
-  if (f.balance_cents > 0 && f.offer && f.status !== 'accepted') return say('One payment is left', 'The amount is under Still to pay on this page. Your stay is as shown below.', 'offer', `Pay ${money(f.balance_cents)}`);
+  const due = f.due_cents ?? f.balance_cents;
+  if (due > 0 && f.offer && f.status !== 'accepted') return say(due < f.balance_cents ? 'A part of your stay is due' : 'One payment is left', 'The amount is under Still to pay on this page. Your stay is as shown below.', 'offer', `Pay ${money(due)}`);
   if (f.shut) return say(f.shut, 'You owe nothing for these dates. Write to us below and we find you another place or other dates.', 'browse', 'Browse places');
   if (f.ended && f.status !== 'needs_info') return say('Your offer has ended', 'Nothing was charged. Ask for a new one and we send it by email.', 'offer', 'Ask for a new offer');
   if (f.deposit === 'needed' && !(f.status === 'confirmed' && f.id_required && f.id_status !== 'approved' && f.id_status !== 'submitted')) return say('Your damage deposit needs a card', 'It is a hold on your card, not a charge. It takes a minute.', 'deposit', 'Place the hold');
@@ -74,7 +75,7 @@ export interface ListItem { label: string; done: boolean; go: Go | 'phone' | 'co
 export function arrivalList(f: StayFacts, x: { has_phone: boolean; has_second_contact: boolean }): ListItem[] {
   if (f.status !== 'confirmed') return [];
   return [
-    { label: 'Pay for the stay', done: f.paid && f.balance_cents === 0, go: 'offer', need: true },
+    { label: 'Pay for the stay', done: f.paid && (f.due_cents ?? f.balance_cents) === 0, go: 'offer', need: true },
     ...(f.id_required ? [{ label: f.id_status === 'submitted' ? 'Send your photo ID (we are checking it)' : 'Send your photo ID', done: f.id_status === 'submitted' || f.id_status === 'approved', go: 'id' as const, need: true }] : []),
     ...(f.deposit ? [{ label: f.deposit === 'needed' ? 'Place the damage deposit hold' : f.deposit === 'done' ? 'Damage deposit hold' : 'Damage deposit hold (placed by itself before you arrive)', done: f.deposit === 'done', go: f.deposit === 'needed' ? 'deposit' as const : null, need: f.deposit === 'needed' }] : []),
     { label: 'Add your mobile number, so we can reach you on the day', done: x.has_phone, go: 'phone', need: false },

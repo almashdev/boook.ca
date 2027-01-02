@@ -1,3 +1,4 @@
+import type { PlanPart } from '../../../src/lib/pay-plan.ts';
 import { createClient, seg, type Answer } from '@almash/kit/native-app/api-core';
 
 // Typed calls for the account slice: the guest account, one stay, the owner portal, the investor portal and the partner
@@ -31,7 +32,7 @@ export interface ExtendQuote { nights: number; lines: Array<{ code: string; labe
 export interface OwedRow { key: string; title: string; note?: string; cents: number; dueOn?: string | null; overdue?: boolean; how?: string | null }
 export interface StayMoreView { owed?: OwedRow[]; more: StayMore | null; checkin: CheckinVisits | null; steps: Array<{ key: string; label: string; state: 'done' | 'now' | 'later' }>; next: { title: string; body: string; go: string | null; button: string | null } | null;
   ready: Array<{ label: string; done: boolean; need: boolean }>;
-  plan: { balance_cents: number; credit_cents?: number; offer_token: string | null; ended_token?: string | null; guide: boolean; can_ask: boolean; can_ask_early: boolean; max_out: string; asks: StayAsk[]; early: Array<[string, string]>; late: Array<[string, string]> } | null }
+  plan: { /** paid in parts */ plan?: PlanPart[] | null; balance_cents: number; credit_cents?: number; offer_token: string | null; ended_token?: string | null; guide: boolean; can_ask: boolean; can_ask_early: boolean; max_out: string; asks: StayAsk[]; early: Array<[string, string]>; late: Array<[string, string]> } | null }
 export interface HouseGuideFields { wifi_name: string | null; wifi_password: string | null; parking: string | null; heating: string | null; garbage: string | null; appliances: string | null; shutoffs: string | null; nearby: string | null }
 export interface GuestGuide { listing: string; guide: HouseGuideFields | null }
 export interface CheckinVisits { settings: { enabled: boolean; interval_days: number }; visits: Array<{ id: string; seq: number; status: string; due_on: string; slot_at: string | null; done_at: string | null }>;

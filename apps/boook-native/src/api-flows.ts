@@ -1,6 +1,7 @@
 // The flows slice of the BOOOK API (server: src/server/mobile/flows.ts, routes: src/features/mobile/routes/flows.ts).
 // Pure TypeScript on the kit's client, so it runs under node --test.
 import { hrefOf, type BrowseState, type Choice, type Filter } from '@almash/kit/browse';
+import type { PlanPart } from '../../../src/lib/pay-plan.ts';
 import type { Play } from '../../../src/features/games/types.ts';
 import type { Poll } from '@almash/kit/chat/visitor-state';
 import { query, seg, type Answer } from '@almash/kit/native-app/api-core';
@@ -8,7 +9,7 @@ import { query, seg, type Answer } from '@almash/kit/native-app/api-core';
 type Client = { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: string, body?: unknown) => Promise<Answer<T>> };
 
 export type PriceUnit = 'night' | 'day' | 'evening' | 'person' | 'half-day' | 'hour';
-export interface SiteFacts { /** the site's chat is open */ chat?: boolean; contact_email: string; phone: string | null; reply_promise: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>; categories: Array<{ id: string; label: string }>; brand: string; phone_box: { photos: boolean; free: number; skip: boolean };
+export interface SiteFacts { /** gift cards are for sale */ gift_cards?: boolean; /** the site's chat is open */ chat?: boolean; contact_email: string; phone: string | null; reply_promise: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>; categories: Array<{ id: string; label: string }>; brand: string; phone_box: { photos: boolean; free: number; skip: boolean };
   /** Null while the prize games are off. */ game?: { kinds: string[]; after_seconds: number; code_days: number } | null }
 export interface Card { slug: string; category: string; title: string; location: string; market: string; description: string; price_cents: number; price_unit: PriceUnit; max_guests: number; images: string[]; available: boolean; is_sample: boolean; bedrooms: number | null; beds: number | null; baths: number | null; amenities: string[]; min_nights?: number }
 /** A card of the list. With `url` it opens there: a car on CarmaCars.ca, or a local business's own page. */
@@ -27,7 +28,8 @@ export type RequestView = { number: string; status: string; check_in: string; ch
   listing: { title: string; slug: string; location: string }; /** the first day has gone by and nothing was paid */ past?: boolean; reply_promise: string | null; contact_email: string };
 export interface Offer { offer_token: string; status: string; expired: boolean; expires_at: string; expires_label: string; quote: { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number }; total_cents: number; deposit_cents: number;
   message: string | null; number: string; check_in: string; check_out: string; in_time?: string; out_time?: string; guests: number; guest_name: string | null; signed: boolean; due_cents: number; paid: boolean; agreement: string; listing: { title: string; location: string; slug: string };
-  etransfer: { steps: string[] | null; help: string } | null; ics_url: string; next_token?: string | null; shut?: string | null; can_ask_again?: boolean; asked_again?: boolean; credit_cents?: number }
+  etransfer: { steps: string[] | null; help: string } | null; ics_url: string; next_token?: string | null; shut?: string | null; can_ask_again?: boolean; asked_again?: boolean; credit_cents?: number;
+  /** paid in parts (0279), and what is asked now */ plan?: PlanPart[] | null; pay_now_cents?: number; pay_due_cents?: number; etransfer_said_at?: string | null; gift_cards?: boolean }
 export type PayStep = { kind: 'paid' } | { kind: 'etransfer' } | { kind: 'card'; payment_id: string } | { kind: 'test'; payment_id: string };
 export interface CardPay { amount_cents: number; currency: string; kind: 'stay' | 'tip' | 'hold' | 'claim'; done: boolean; sheet: { env: 'prod' | 'demo'; intent: string; secret: string; currency: string; customer: string | null; save: boolean; mode: 'auto' | 'manual' | 'preauth' } | null; offer: string | null; back: string | null }
 export interface Rewards { on: boolean; ladder: Array<{ name: string; min_points: number; perks: string[]; occasion_pct: number }>; ways: Array<{ label: string; points: number }>;
@@ -36,7 +38,7 @@ export interface Role { id: string; title: string; summary: string; type: string
 export interface OwnerAgreement { owner_name?: string | null; token: string; title: string; status: string; document: string; sha256: string; fee_pct: number; listing: string | null; signer_name: string | null; signed_at: string | null; reviewed: boolean; drawn_png: string | null }
 export type Stroke = Array<[number, number]>;
 export type Signing = { name: string; agree: boolean; strokes: Stroke[] };
-export type FormId = 'stay_request' | 'contact' | 'game_claim' | 'owner_application' | 'partner_application' | 'supply_request' | 'supply_claim' | 'supply_join';
+export type FormId = 'stay_request' | 'contact' | 'game_claim' | 'owner_application' | 'partner_application' | 'supply_request' | 'supply_claim' | 'supply_join' | 'gift_order';
 
 /** `sendForm` posts a public form with the app's attestation over the exact body (screens/Flows/flowsApi.ts); without it the plain client posts. */
 export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknown) => Promise<Answer<unknown>>) {
@@ -57,6 +59,9 @@ export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknow
     offer: (token: string, pay?: 'etransfer') => c.get<Offer>(`/offers/${seg(token)}${query({ pay })}`),
     sign: (token: string, s: Signing) => c.post<{ signed: true; pay: PayStep }>(`/offers/${seg(token)}/sign`, s),
     pay: (token: string) => c.post<{ pay: PayStep }>(`/offers/${seg(token)}/pay`, {}),
+    etransferSaid: (token: string) => c.post<Record<string, never>>(`/offers/${seg(token)}/etransfer-said`, {}),
+    useGift: (token: string, code: string) => c.post<{ said: string }>(`/offers/${seg(token)}/gift`, { code }),
+    invoiceSaid: (token: string) => c.post<Record<string, never>>(`/invoices/${seg(token)}/said`, {}),
     askAgain: (token: string) => c.post<{ open: boolean }>(`/offers/${seg(token)}/ask-again`, {}),
     cardPay: (id: string, where: { offer?: string | null; back?: string | null; claim?: string | null; hold?: string | null }) => c.get<CardPay>(`/pay/card/${seg(id)}${query({ offer: where.offer, back: where.back, claim: where.claim, hold: where.hold })}`),
     settle: (id: string) => c.post<Record<string, never>>(`/pay/card/${seg(id)}`, {}),

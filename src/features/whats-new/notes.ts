@@ -2,6 +2,15 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-money', date: '2027-01-02', summary: 'A long stay paid in parts, invoices to anyone, gift cards and receipts.',
+    items: [
+      'Finance, Sales and Guest support: on a stay of 28 nights or more, open Let the guest pay in parts. The first part confirms the stay.',
+      'Finance: Invoices, in the Money group, sends an invoice to any person or company and keeps what came in.',
+      'Finance: a gift card sold on the site waits on Invoices. It works when you record its money. Gift cards are off until an Admin turns them on.',
+      'Operations and Finance: add a photo or a PDF of the receipt to an expense, on the site and in the app (photos).',
+      'Finance: a monthly expense gives you a To do on its day. Press Record it or Skip this month.',
+      'Admins: reminders for parts and for late invoices are off. Payments and Invoices say who would get one; turn them on in Settings.'
+    ] },
   { release: 'p2027-01-02-inbox', date: '2027-01-02', summary: 'One inbox: the chats, emails and requests of a person in one conversation.',
     items: [
       'Sales, Guest support, Operations and Admins: open Inbox. Who waits for an answer comes first, and the number is in the menu.',

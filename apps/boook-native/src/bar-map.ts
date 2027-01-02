@@ -15,7 +15,7 @@ const STAFF: BarPlan = { lead: ['portals'], main: ['create', 'search', 'alerts']
 /** Signing, paying, signing in and the prize game: nothing beside the way back leads away. */
 const QUIET: BarPlan = { main: [], more: [...MENU, 'chat', 'call', 'help'] };
 
-const PUBLIC = ['about', 'answers', 'boats', 'cancellation-policy', 'car-models', 'careers', 'cars', 'cars-for-rent', 'chauffeur', 'compare', 'faq', 'find', 'for', 'guide', 'guides', 'host', 'how-it-works', 'in', 'link-expired', 'notes', 'pick', 'privacy', 'q',
+const PUBLIC = ['about', 'answers', 'boats', 'cancellation-policy', 'car-models', 'careers', 'cars', 'cars-for-rent', 'chauffeur', 'compare', 'faq', 'find', 'for', 'guide', 'gift-cards', 'guides', 'host', 'how-it-works', 'in', 'link-expired', 'notes', 'pick', 'privacy', 'q',
   'rentals', 'rewards', 'saved', 'services', 'stays', 'terms', 'account/house'];
 const same = (paths: string[], plan: BarPlan): BarMap => Object.fromEntries(paths.map((p) => [p, plan]));
 export const BAR: BarMap = {
@@ -30,7 +30,7 @@ export const BAR: BarMap = {
   // on its own tab a button that leads there would do nothing
   Account: { lead: ['portals'], main: ['alerts', 'chat', 'call'], more: ['help'] },
   Menu: { lead: ['portals'], main: ['search', 'alerts'], more: ['help', 'problem'] },
-  ...same(['/account/sign-in', '/offer/[token]', '/owner/agreements/[token]', '/owner/properties/[id]/sign', '/pay/*', '/play', '/unsubscribe', '/api/unsubscribe', '/claim/*', '/break-glass'], QUIET)
+  ...same(['/account/sign-in', '/offer/[token]', '/invoice/[token]', '/owner/agreements/[token]', '/owner/properties/[id]/sign', '/pay/*', '/play', '/unsubscribe', '/api/unsubscribe', '/claim/*', '/break-glass'], QUIET)
 };
 
 /** The place in the bar of a list's own button. */

@@ -195,6 +195,19 @@ A list with 8 rows or more has tools above it.
 
 > Watch out: Recording money, refunds and releasing a hold are Finance and Admin actions. The database refuses them for everyone else.
 
+**A long stay in parts** (Finance, Sales and Guest support). On a stay with an offer, from 28 nights, open **Let the guest pay in parts** and type how many. Before the guest signs, the parts are in the agreement. After, the guest gets an email. **Another day** moves one part and **One amount again** takes the parts off. A late part becomes a To do. **Payments** lists the parts that are late or due soon. The guest gets a reminder only while an Admin has it on in Settings.
+
+## Invoices and gift cards (Finance) {#invoices}
+> blurb: Bill any person or company, and look after the gift cards.
+
+1. Open **Invoices**, in the **Money** group. Under **Write an invoice** pick a partner or type the name and the email. Write what it is for, the amount and the tax, and press **Save as a draft**.
+2. Press **Send it**. They get an email with a page that shows how to pay by e-Transfer. **The page they see** opens it. A sent invoice keeps its amounts: to change one, press **Void it** and write a new one.
+3. When the money is in the bank, open **Record money received** and press **Record payment**. A part is fine. They get a receipt by email. An invoice has no card payment.
+4. Did money go back? Send it from the bank first, then open **Write down money you sent back**. This sends nothing. Was a payment typed by mistake? Tick that box: the invoice is open again.
+5. A gift card sold on the site is here as an order. It starts to work when you record its money, and then the code goes out by email. You see its last 4 letters and what is left on it. **Send the code again** emails it to the same person.
+6. A stay paid with a gift card shows **Gift card**. A refund of that payment goes back on the card. To give cash back for an unused card, use step 4 on its order.
+7. A late invoice becomes a To do. The page says how many people would get a reminder, and if reminders are on.
+
 ## A deposit hold that waits {#hold-waits}
 > blurb: Damage words, a claim, damage found or money owed.
 
@@ -290,7 +303,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 
 1. On the statement day the site drafts last month's statements and gives Finance a To do. Open **Statements**, open each draft and check every stay, the fee, the expenses and the total.
 2. Press **Send to the owner**. The owner is emailed, the statement is kept in their account and its payout is queued.
-3. **Expenses**: add repairs and supplies with **Add the expense**. Charged to the owner, they come off the next statement and the owner is told.
+3. **Expenses**: add repairs and supplies with **Add the expense**. Charged to the owner, they come off the next statement and the owner is told. Add a photo or a PDF of the receipt with it, or later in the list. For a cost that comes back, open **Add a monthly expense**: on its day Finance gets a To do, and you press **Record it** or **Skip this month**. Nothing is recorded by itself.
 4. **Payouts**: the site sends each payout to the person's payout account when its hold ends. For a person with no payout account, pay by bank transfer, type the reference and press **Record as paid**.
 5. The Finance limit is for everything refunded on one stay. A refund that passes it waits on **Approvals** for an Admin other than you.
 

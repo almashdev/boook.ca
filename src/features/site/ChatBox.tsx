@@ -14,7 +14,7 @@ import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 // Leave an email and the answer comes by email too when you have left the page.
 type Msg = { id: number; author: 'guest' | 'staff' | 'system'; body: string; at: string; by: string | null };
 type State = { on: boolean; status?: string | null; messages: Msg[]; email?: string | null; name?: string | null; /** signed in: we know who writes */ known?: boolean };
-const HIDE = ['/staff', '/admin', '/account', '/owner', '/offer', '/pay', '/app'];
+const HIDE = ['/staff', '/admin', '/account', '/owner', '/offer', '/invoice', '/pay', '/app'];
 
 export function ChatBox() {
   const path = usePathname() ?? '/';

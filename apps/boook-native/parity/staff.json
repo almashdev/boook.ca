@@ -29,6 +29,7 @@
   "/staff/leads/[id]": "StaffScreen",
   "/staff/maintenance": "StaffScreen",
   "/staff/money": "StaffScreen",
+  "/staff/invoices": "StaffScreen",
   "/staff/now": "StaffScreen",
   "/staff/owners": "StaffScreen",
   "/staff/owners/[id]": "StaffScreen",
