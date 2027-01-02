@@ -4,6 +4,7 @@ import { JsonLd } from '@/features/seo/JsonLd';
 import { meta } from '@/features/seo/meta';
 import { SITE } from '@/lib/site-seo';
 import { CENTRAL, openRoles } from '@/server/careers';
+import { KindBar } from '@/features/site/KindBar';
 
 export const metadata = meta({ title: 'Careers at BOOOK', path: '/careers',
   description: 'Open roles at BOOOK in guest support, operations and sales. Read what each role does and apply through the central Almash application in a few minutes.' });
@@ -29,6 +30,7 @@ export default async function CareersPage() {
           <p className="mb-10 bg-[#F5F3F0] border-l-4 border-[#C9A84C] p-4">Roles for BOOOK and the shared customer service, operations and sales roles are posted on the central careers page. Applications are read by a person.</p>
         )}
         <p className="flex flex-wrap gap-3"><a href={CENTRAL} className="px-6 py-3 bg-[#0A0A0A] text-white font-medium">See every open role at Almash</a><Link href="/contact" className="px-6 py-3 border border-[#0A0A0A] font-medium">Contact BOOOK</Link></p>
+        <KindBar className="mt-10" />
       </div>
     </div>
   );
