@@ -456,6 +456,8 @@ do $$ declare f text; begin
   end loop;
 end $$;
 
+-- the offer page offers the field for a code once there is a card that can pay
+select pg_temp.patch_fn('app.offer_view(text)'::regprocedure, $o$'plan', app.pay_plan_json(k.id),$o$, $n$'plan', app.pay_plan_json(k.id), 'gift_cards', exists (select from app.gift_card g where g.status = 'active' and g.balance_cents > 0),$n$);
 -- ---------------------------------------------------------------- the reports, the books and the bank emails
 select pg_temp.patch_fn('app.s_money(jsonb)'::regprocedure, $o$from app.payment where status = 'succeeded' and settled_at >=$o$, $n$from app.cash_moved where status = 'succeeded' and settled_at >=$n$);
 select pg_temp.patch_fn('app.api_money_days(date,date)'::regprocedure, $o$from app.payment y where y.status$o$, $n$from app.cash_moved y where y.status$n$);

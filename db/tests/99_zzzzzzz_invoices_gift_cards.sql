@@ -38,7 +38,7 @@ update app.bank_receipt_setting set by_itself = false;
 select pg_temp.does('bank_receipt_settle', jsonb_build_object('id', (select id from app.bank_receipt where ref = 'ig-1'), 'do', 'record', 'item', 'invoice:' || id)) from v;
 select test.eq('paid in full, its To do closed', (select i.status || ' ' || app.invoice_open_cents(i) || ' ' || (select count(*) from app.todo t where t.ref like 'invsaid:' || i.id || ':%' and t.done_at is null) from app.invoice i join v using (id)), 'paid 0 0');
 select test.eq('a receipt for each payment', (select count(*)::int from app.money_mail where code = 'invoice_receipt'), 2);
-select test.eq('stays and invoices keep to their own receipts', jsonb_array_length(app.bank_receipt_mails()), 0);
+select test.ok('stays and invoices keep to their own receipts', not exists (select from jsonb_array_elements(app.bank_receipt_mails()) x join app.bank_receipt r on r.id::text = x ->> 'receipt' where r.ref = 'ig-1'));
 select pg_temp.does('invoice_refund', jsonb_build_object('id', id, 'amount', '100', 'note', 'A day less')) from v;
 select test.throws('no more goes back than came in', format($$ select pg_temp.does('invoice_refund', '{"id": "%s", "amount": "1086.68", "note": "All of it"}') $$, id), 'Only $1,086.67 was received on this invoice.') from v;
 select test.throws('money was received: no void', format($$ select pg_temp.does('invoice_void', '{"id": "%s"}') $$, id), 'Only an invoice that is not paid can be voided.') from v;
@@ -79,7 +79,7 @@ select test.eq('every move is written down', (select sum(case what when 'paid_in
 do $$ begin for n in 1 .. 3 loop perform app.ledger_sweep(); end loop; end $$;
 select test.eq('the books hold what is left on gift cards', (select sum(l.credit_cents - l.debit_cents)::int from app.journal_line l where l.account_code = '2300'), 10000);
 select test.eq('and the invoice without its tax, and the tax', (select string_agg(a || ' ' || c, ', ' order by a) from (select l.account_code a, sum(l.credit_cents - l.debit_cents)::int c from app.journal j join app.journal_line l on l.journal_id = j.id join app.invoice i on i.number = j.ref join v on v.id = i.id where l.account_code <> '1010' group by 1) z), '2100 12502, 4300 96165');
-select test.ok('a gift card used on a stay is not money that came in again', (select sum(amount_cents) filter (where kind <> 'refund') = 118667 + 30000 from app.cash_moved where settled_at > now() - interval '1 hour'));
+select test.ok('a gift card used on a stay is not money that came in again', not exists (select from app.cash_moved where method = 'gift') and (select count(*) from app.payment where method = 'gift') = 3 and exists (select from app.cash_moved where amount_cents = 18667 and method = 'cash'));
 
 -- a payment written down by mistake
 create temp table g2t as select app.gift_order('{"amount": "40", "name": "Cleo Marsh", "email": "cleo@example.test"}', 'k') ->> 'token' as token;

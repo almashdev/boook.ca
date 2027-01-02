@@ -1,0 +1,16 @@
+import { day } from './dates.ts';
+import { dollars } from './money.ts';
+
+// A long stay paid in parts (0279): the schedule in the same words on the offer page, the stay, the staff pages and in the app.
+export interface PlanPart { n: number; due_on: string; cents: number; open_cents: number; late: boolean }
+/** One line a part: when, and the amount with where it stands. */
+export const planLines = (plan: readonly PlanPart[] | null | undefined): Array<[string, string]> => (plan ?? []).map((p) => [
+  p.n === 1 ? 'When you sign' : `By ${day(p.due_on)}`,
+  `${dollars(p.cents, true)}${p.open_cents === 0 ? ', paid' : p.open_cents < p.cents ? `, ${dollars(p.open_cents, true)} left` : ''}${p.late ? ', late' : ''}`]);
+/** What the pay card says: the heading and one line, for the amount that is next. */
+export function payWords(o: { total_cents: number; due_cents: number; pay_now_cents: number; pay_due_cents: number; paid: boolean; plan: readonly PlanPart[] | null }): { title: string; body: string } {
+  const have = o.total_cents - o.due_cents;
+  if (!o.plan) return have > 0 ? { title: 'Pay the balance', body: `We have ${dollars(have, true)} of ${dollars(o.total_cents, true)}. This is the rest.` } : { title: 'Pay to confirm', body: 'Your agreement is signed. Pay the total to confirm the stay.' };
+  if (!o.paid) return { title: 'Pay the first part to confirm', body: `Your agreement is signed. This part confirms the stay; the rest of ${dollars(o.total_cents, true)} has its own days below.` };
+  return o.pay_due_cents > 0 ? { title: 'This part is due', body: `We have ${dollars(have, true)} of ${dollars(o.total_cents, true)}.` } : { title: 'Pay the next part early', body: `Nothing is due today. You can pay the next part now if you like. We have ${dollars(have, true)} of ${dollars(o.total_cents, true)}.` };
+}
