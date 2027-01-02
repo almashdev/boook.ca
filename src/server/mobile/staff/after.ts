@@ -6,6 +6,7 @@ import { captureCharge } from '../../operations';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../../files';
 import { decidedMail, linkMail } from '../../supply';
+import { callLinkMail } from '../../calls';
 import { sendFollowUps } from '../../carry';
 import { moneyMailsNow, planSaved } from '../../invoices';
 import { payHow, priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../../stays';
@@ -44,6 +45,7 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
       if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`);
       return;
     case 'booking_create': await requestMade(r, p); return `/staff/requests/${String(r.booking_id)}`;
+    case 'lead_meeting': return callLinkMail(r);
     case 'lead_followup_send': return sendFollowUps(r);
     case 'etransfer': await etransferReceipts(); await moneyMailsNow(); return;
     case 'refund':

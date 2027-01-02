@@ -20,7 +20,7 @@ const PUBLIC = ['about', 'answers', 'boats', 'cancellation-policy', 'car-models'
 const same = (paths: string[], plan: BarPlan): BarMap => Object.fromEntries(paths.map((p) => [p, plan]));
 export const BAR: BarMap = {
   ...same(['Home', 'Places', '/', '/book', '/book/[slug]', ...PUBLIC.map((p) => `/${p}/*`)], LOOK),
-  ...same(['guest:stays', 'guest:updates', '/account', '/account/listings/*', '/account/notifications', '/account/profile', '/account/rewards', '/account/stays/*', '/account/updates', '/contact', '/my-request/[token]'], GUEST),
+  ...same(['guest:stays', 'guest:updates', '/account', '/account/listings/*', '/account/notifications', '/account/profile', '/account/rewards', '/account/stays/*', '/account/updates', '/contact', '/my-request/[token]', '/call/[token]'], GUEST),
   ...same(['owner:home', 'owner:stays', 'owner:statements', 'owner:payouts', '/owner', '/owner/documents', '/owner/not-yet', '/owner/payouts', '/owner/performance', '/owner/profile', '/owner/properties/*', '/owner/statements/*', '/owner/stays', '/owner/updates', '/owners/*', '/list-your-property',
     '/post-a-listing'], OWNER),
   ...same(['partner:page', '/partners/*'], PARTNER),

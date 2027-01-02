@@ -66,10 +66,12 @@ export interface PropertyView { property: Property; steps: { stage?: string; [k:
 export interface PropertyForm { title: string; description: string; bedrooms: string; beds: string; baths: string; max_guests: string; amenities: string; house_rules: string; price: string; owner_min: string; owner_max: string }
 
 // ---- partner and investor
+/** An owner the partner handed in, with how far it is. */
+export type HandedIn = import('../../../src/features/site/hand-in-words.ts').HandedIn;
 export interface PartnerPortalData { id: string; name: string; code: string; status: string; guest_pct: number; owner_bounty_cents: number;
   agreement: { status: string; document: string; sha256: string; signed_at: string | null; signer_name: string | null } | null;
   referred: { leads: number; stays: number; owners: number }; commissions: Array<{ kind: string; amount_cents: number; status: string; at: string; paid: string | null }>;
-  payouts_ready: boolean; updates: Array<{ title: string; body: string; at: string }> }
+  hand_in?: boolean; handed?: HandedIn[]; payouts_ready: boolean; updates: Array<{ title: string; body: string; at: string }> }
 export interface InvestorItem { id: string; title: string; kind: string; version: number; file_kind: 'pdf' | 'link'; updated_at: string; updated_on: string; link_url: string | null; size_bytes?: number | null }
 export interface InvestorPortal { me: { id: string; name: string; email: string; unread: number; notices: Array<{ item: string; version: number; title: string; at: string; read: boolean }> };
   library: { kinds: Array<{ key: string; label: string; items: InvestorItem[] }> }; feed: Array<{ id: string; title: string; date: string | null; points: string[] }> }
@@ -161,6 +163,7 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
     // partner (the id and key are the credential)
     partner: (id: string, key: string) => anon.post<PartnerPortalData>('/partner/portal', { id, key }),
     partnerSign: (id: string, key: string, name: string, agree: boolean, sha256: string) => anon.post<Ok>('/partner/sign', { id, key, name, agree, sha256 }),
+    partnerLead: (id: string, key: string, b: { name: string; email: string; phone: string; city: string; about: string; agreed: boolean }) => anon.post<Ok>('/partner/lead', { id, key, ...b }),
     partnerSetup: (id: string, key: string) => anon.post<{ url: string }>('/partner/payout-setup', { id, key }),
     partnerCheck: (id: string, key: string) => anon.post<Ok>('/partner/payout-check', { id, key }),
     // investor

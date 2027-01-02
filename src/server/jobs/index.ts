@@ -17,6 +17,7 @@ import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendT
 import { sendPush } from '../push';
 import { runGlance } from '../glance';
 import { followLeads } from '../leads';
+import { sendCallMails } from '../calls';
 import { sendDatesOpen } from '../saved';
 import { watchFleet } from '../fleet';
 import { claimsDue } from '../claim';
@@ -98,6 +99,7 @@ async function syncSearchConsole(): Promise<void> {
 export const JOBS: readonly Job[] = [
   { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
   { name: 'greetings', every: 1, run: () => sendGreetings() },   // the holiday greeting of the day (0207); before the outbox, so a late one is stopped first
+  { name: 'call-mails', every: 1, run: () => sendCallMails() },   // booked calls (0283); before the outbox, so a confirmation goes out in the same minute
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'stays', every: 1, run: () => stayMoments() },
   { name: 'dates-open', every: 1, run: () => sendDatesOpen() },

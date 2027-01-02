@@ -3,6 +3,7 @@ import { clock12, day } from '../../src/lib/dates.ts';
 import { dayClock as when } from '../../src/lib/clock.ts';
 import { markTogether } from '@almash/kit/email';
 import { signMailWords, type SignMailCode } from '@almash/kit/sign-docs';
+import { callTime, callWhen } from '../../src/lib/call-times.ts';
 import { layout, plain, type Block, type Ctx } from './theme.ts';
 
 // Every email BOOOK sends, by code (emails/catalogue.json lists when each goes out). Data in, subject + html + text out.
@@ -10,6 +11,10 @@ export type Category = 'transactional' | 'marketing' | 'staff';
 export interface Mail { subject: string; html: string; text: string; category: Category }
 export interface StayData { name?: string | null; number: string; listing: string; checkIn: string; checkOut: string; guests: number; estimate?: string | null; token: string; reply?: string | null; inTime?: string | null; outTime?: string | null }
 export interface EnquiryData { name?: string | null; about?: string | null }
+/** An owner or partner application; `callUrl`: pick a time for a call, while booked calls are on (0283). */
+export interface ApplyData { name?: string | null; callUrl?: string | null }
+/** A call booked from our weekly hours (0283). `phone`: the end of the number we call. */
+export interface CallMail { name?: string | null; at: string; minutes: number; phone?: string | null; byUs?: boolean; note?: string | null; url: string }
 export interface PrizeData { name?: string | null; prize: string; code: string; expires: string }
 export interface StaffData { number?: string | null; listing?: string | null; checkIn?: string | null; checkOut?: string | null; guests?: number | null; source?: string | null; url: string; clashes?: string[] }
 
@@ -45,6 +50,8 @@ const stayFacts = (d: StayData): Array<[string, string]> => [['Request', d.numbe
 const WHY_GUEST = 'You are getting this email because you sent a stay request on boook.ca.';
 const WHY_FORM = 'You are getting this email because you sent a form on boook.ca.';
 const WHY_STAFF = 'You are getting this email because your role at BOOOK answers requests.';
+const WHY_CALL = 'You are getting this email because you asked BOOOK about your property or our partner programme, and we talk about it by phone.';
+const callRows = (d: CallMail): Array<[string, string]> => [['When', `${callWhen(d.at)}, Toronto time`], ['How long', `About ${d.minutes} minutes`], ...(d.phone ? [['We call', `The number that ends in ${d.phone}`] as [string, string]] : [])];
 const WHY_ADMIN = 'You are getting this email because you are a BOOOK Admin.';
 
 const WHY_ACCOUNT = 'You are getting this email because it is about the safety of your BOOOK account.';
@@ -171,10 +178,20 @@ export const TEMPLATES = {
     quote: d.message, facts: [...stayRows(d), ...(d.lines ?? []), ['New total', d.total ?? ''], ...(d.amount ? [['Left to pay', d.amount] as [string, string]] : [])], button: go(d, c, d.amount ? 'Pay what is left' : 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   owner_application_received: ((d, c) => ({ subject: 'We have your property owner application', category: 'transactional', block: {
     heading: 'Thanks for applying to list with BOOOK', lines: [hi(d.name), `A person on our owner team reads every application and calls you to talk about your property, the fee and the next steps.${c.replyPromise ? ` ${c.replyPromise}.` : ''}`, 'Nothing is signed or charged at this step.'],
-    button: { label: 'How management works', href: `${c.origin}/list-your-property` }, why: 'You are getting this email because you applied to list a property on boook.ca.' } })) as Builder<EnquiryData>,
+    button: d.callUrl ? go({ url: d.callUrl }, c, 'Pick a time for a call') : { label: 'How management works', href: `${c.origin}/list-your-property` }, why: 'You are getting this email because you applied to list a property on boook.ca.' } })) as Builder<ApplyData>,
   partner_application_received: ((d, c) => ({ subject: 'We have your referral partner application', category: 'transactional', block: {
     heading: 'Thanks for applying to be a partner', lines: [hi(d.name), 'We read every application and reply by email. When you are approved you get your own link and a partner page that shows what you have earned.'],
-    button: { label: 'How the programme works', href: `${c.origin}/partners` }, why: 'You are getting this email because you applied to the BOOOK referral programme on boook.ca.' } })) as Builder<EnquiryData>,
+    button: d.callUrl ? go({ url: d.callUrl }, c, 'Pick a time for a call') : { label: 'How the programme works', href: `${c.origin}/partners` }, why: 'You are getting this email because you applied to the BOOOK referral programme on boook.ca.' } })) as Builder<ApplyData>,
+  call_link: ((d, c) => ({ subject: 'Pick a time for your call with BOOOK', category: 'transactional', block: {
+    heading: 'When should we call you?', lines: [hi(d.name), 'Pick the day and the time that suit you, and a person on our team calls you then. You can move or cancel the call with the same link.'],
+    button: go(d, c, 'Pick a time'), why: WHY_CALL } })) as Builder<LinkData>,
+  call_booked: ((d, c) => ({ subject: `Your call with BOOOK: ${callWhen(d.at)}`, category: 'transactional', block: {
+    heading: 'Your call is booked', lines: [hi(d.name), 'A person on our team calls you at this time. Keep your phone near you.'], facts: callRows(d), button: go(d, c, 'Move or cancel the call'), why: WHY_CALL } })) as Builder<CallMail>,
+  call_reminder: ((d, c) => ({ subject: `Reminder: we call you at ${callTime(d.at)}`, category: 'transactional', block: {
+    heading: 'We call you soon', lines: [hi(d.name), 'This is a reminder of the call you booked with us.', 'Does the time not suit you any more? Move it with the button.'], facts: callRows(d), button: go(d, c, 'Move or cancel the call'), why: WHY_CALL } })) as Builder<CallMail>,
+  call_cancelled: ((d, c) => ({ subject: 'Your call with BOOOK is cancelled', category: 'transactional', block: {
+    heading: 'Your call is cancelled', lines: [hi(d.name), d.byUs ? 'We are sorry: we cannot call you at the time you booked. Pick another time with the button, or reply to this email.' : 'You cancelled the call, so we do not call you. You can pick another time whenever it suits you.'],
+    quote: d.note, facts: [['It was', `${callWhen(d.at)}, Toronto time`]], button: go(d, c, 'Pick another time'), why: WHY_CALL } })) as Builder<CallMail>,
   owner_welcome: ((d, c) => ({ subject: 'Welcome to BOOOK, your owner account is ready', category: 'transactional', block: {
     heading: 'Your owner account is ready', lines: [hi(d.name), 'Welcome to BOOOK. In your owner account you add your property with its address and photos, sign the management agreement, set up your payouts, and see every stay and statement.',
       'The button signs you in. It works once, for 7 days. After that, sign in any time with your email address and we send you a new link.'],

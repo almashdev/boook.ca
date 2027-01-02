@@ -757,6 +757,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "pathPrefix": "/call/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "pathPrefix": "/car-models/"
             },
             {
@@ -1628,6 +1633,11 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "pathPrefix": "/book/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/call/"
             },
             {
               "scheme": "https",

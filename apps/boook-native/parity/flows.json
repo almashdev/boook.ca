@@ -7,6 +7,7 @@
   "/contact": "FlowsContact",
   "/list-your-property": "FlowsList",
   "/my-request/[token]": "FlowsMyRequest",
+  "/call/[token]": "FlowsCall",
   "/offer/[token]": "FlowsOffer",
   "/invoice/[token]": "FlowsListing",
   "/gift-cards": "FlowsListing",

@@ -4,6 +4,7 @@ import { FlowsBookList } from '../screens/Flows/FlowsBookList';
 import { FlowsBookDetail } from '../screens/Flows/FlowsBookDetail';
 import { FlowsSaved } from '../screens/Flows/FlowsSaved';
 import { FlowsMyRequest } from '../screens/Flows/FlowsMyRequest';
+import { FlowsCall } from '../screens/Flows/FlowsCall';
 import { FlowsOffer } from '../screens/Flows/FlowsOffer';
 import { FlowsPayCard } from '../screens/Flows/FlowsPayCard';
 import { FlowsPayTest } from '../screens/Flows/FlowsPayTest';
@@ -31,6 +32,7 @@ export const FLOW_SCREENS: Array<{ name: string; title: string; component: Compo
   { name: 'FlowsPlace', title: '', component: withParams<{ slug: string }>(FlowsBookDetail as ComponentType<{ slug: string }>) },
   { name: 'FlowsSaved', title: 'Saved places', component: withParams<{ s?: string }>(FlowsSaved) },
   { name: 'FlowsRequest', title: 'My stay request', component: withParams<{ token: string }>(FlowsMyRequest) },
+  { name: 'FlowsCall', title: 'Your call', component: withParams<{ token: string }>(FlowsCall) },
   { name: 'FlowsOffer', title: 'Your BOOOK offer', component: withParams<{ token: string; paid?: string; pay?: string }>(FlowsOffer) },
   { name: 'FlowsPayCard', title: 'Pay by card', component: withParams<{ id: string; offer?: string; back?: string; claim?: string; hold?: string }>(FlowsPayCard) },
   { name: 'FlowsPayTest', title: 'Test payment', component: withParams<{ id: string; offer?: string; back?: string; claim?: string; hold?: string }>(FlowsPayTest) },

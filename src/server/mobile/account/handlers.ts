@@ -1,6 +1,7 @@
 import type { Ctx, Handler } from '../kit.ts';
 import { photoOp, unusedFiles, type PhotoOp } from '../../../lib/photo-edit.ts';
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
+import { normalisePhone } from '@almash/kit/track';
 import type { OwedRow } from '@almash/kit/payments/owed';
 import { arrivalList, askTimes, askWords, stayFacts, stayNext, staySteps } from '../../../lib/stay-steps.ts';
 import { dayClock } from '../../../lib/clock.ts';
@@ -379,6 +380,12 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
     'POST /partner/sign': async (c) => {
       const b = await json(c.req), k = partnerKey(b); if (!k) return BAD_ID();
       await d.rpc('partner_sign', { p_id: k.id, p_key: k.key, p_name: str(b, 'name', 120), p_agree: b.agree === true, p_sha: str(b, 'sha256', 64), p_ip_key: await d.ipKey(c.req) }); return ok({});
+    },
+    'POST /partner/lead': async (c) => {
+      const b = await json(c.req), k = partnerKey(b); if (!k) return BAD_ID();
+      const typed = str(b, 'phone', 40), phone = typed ? normalisePhone(typed) : '';
+      if (phone === null) return no('bad_request', 'That phone number does not look right. Please check it.', 400);
+      await d.rpc('partner_lead_add', { p_id: k.id, p_key: k.key, p: { name: str(b, 'name', 120), email: str(b, 'email', 254), phone, city: str(b, 'city', 120), about: str(b, 'about', 1000), agreed: b.agreed === true }, p_rate_key: await d.ipKey(c.req) }); return ok({});
     },
     'POST /partner/payout-setup': async (c) => {
       const k = partnerKey(await json(c.req)); if (!k) return BAD_ID();

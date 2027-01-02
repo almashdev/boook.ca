@@ -11,6 +11,7 @@ import { THEME } from './src/theme.ts';
 const catalogue = JSON.parse(readFileSync(new URL('./catalogue.json', import.meta.url), 'utf8')) as Array<{ code: string; category: string }>;
 const ctx = { origin: 'https://boook.ca', contactEmail: 'hello@boook.ca', replyPromise: 'We reply as soon as we can, every day', unsubscribeUrl: null };
 const stay = { name: 'Gina <b>Guest</b>', number: 'BK-10001', listing: 'Test Loft & Co', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, estimate: '$600', token: 't'.repeat(40), reply: 'Line one\nLine <two>' };
+const callMail = { name: 'Olga', at: '2027-01-04T15:30:00Z', minutes: 20, phone: '0142', url: '/call/abc' };
 const mail = { name: 'Gina <b>Guest</b>', number: 'BK-10001', listing: 'Test Loft & Co', checkIn: '2026-12-01', checkOut: '2026-12-04', guests: 2, total: '$804.40', amount: '$804.40', url: '/offer/abc', lines: [['3 nights at $200.00', '$600.00']] as Array<[string, string]>,
   expires: '2026-11-20T15:00:00Z', message: 'Line one\nLine <two>', deposit: '$300.00', address: '1 Example Road', accessCode: '1234#', accessNotes: 'Lockbox', time: '16:00', reason: 'Line <two>' };
 const SAMPLE = {
@@ -23,7 +24,8 @@ const SAMPLE = {
   staff_enquiry_new: { source: 'contact form', url: '/staff/leads/x' },
   staff_daily: { name: 'Ada <b>Guest</b>', day: '2026-12-01', parts: [{ title: 'Arriving today', url: '/staff/now', count: 6, items: [['BK-1001, Loft <two>', '/staff/requests/x']] }] },
   admin_digest: { name: 'Ada <b>Guest</b>', items: [{ line: 'Line <two>', more: 2 }], count: 3, url: '/admin' },
-  stay_moved: mail, stay_price_changed: mail, owner_application_received: { name: 'Olga' }, partner_application_received: { name: 'Paula' }, owner_welcome: { name: 'Olga', url: '/account-link/abc?next=/owner' },
+  stay_moved: mail, stay_price_changed: mail, owner_application_received: { name: 'Olga' }, partner_application_received: { name: 'Paula', callUrl: '/call/abc' },
+  call_link: { name: 'Olga', url: '/call/abc' }, call_booked: callMail, call_reminder: callMail, call_cancelled: { ...callMail, byUs: true, note: 'We are closed that day.' }, owner_welcome: { name: 'Olga', url: '/account-link/abc?next=/owner' },
   partner_welcome: { name: 'Paula <b>Guest</b>', portal: '/partners/portal/x/y', link: '/r/paula1234' },
   notice_digest: { name: 'Gina <b>Guest</b>', weekly: true, items: [['Line <two>', 'https://boook.ca/account']] },
   chat_reply_visitor: { name: 'Pat <b>Guest</b>', body: 'Line <two>', page: '/book' }, lead_reply: { name: 'Pat <b>Guest</b>', body: 'Line <two>' }, chat_transcript: { name: 'Pat', lines: [['Pat', 'Do you allow dogs?'], ['Gwen', 'Line <two>']] },

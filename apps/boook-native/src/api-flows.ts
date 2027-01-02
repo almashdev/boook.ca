@@ -2,6 +2,7 @@
 // Pure TypeScript on the kit's client, so it runs under node --test.
 import { hrefOf, type BrowseState, type Choice, type Filter } from '@almash/kit/browse';
 import type { PlanPart } from '../../../src/lib/pay-plan.ts';
+import type { CallView } from '../../../src/lib/call-times.ts';
 import type { Play } from '../../../src/features/games/types.ts';
 import type { Poll } from '@almash/kit/chat/visitor-state';
 import { query, seg, type Answer } from '@almash/kit/native-app/api-core';
@@ -23,9 +24,10 @@ export interface Listing extends Card {
   house_rules: string | null; check_in_time: string | null; check_out_time: string | null; monthly_price_cents: number | null; taken?: Array<[string, string]>; instant_book?: boolean;
   reviews: { count: number; average: number | null; items: Review[] } | null; place_links: Array<{ path: string; title: string }>; /** who the visitor rents from, and the first steps of a booking: label and words */ host: Array<[string, string]>; steps: Array<[string, string]>; reply_promise: string | null; contact_email: string; phone: string | null; add_ons: boolean }
 export interface Quote { nudge?: { text: string; button: string; addNights: number } | null; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; deposit_cents: number; instant_book: boolean; free: boolean; check_in_time?: string; check_out_time?: string; /** when nights are taken: the next free dates of the same length */ open?: DateRange[] }
-export interface Sent { ok: true; number: string | null; token: string | null; is_sample: boolean; offer_token: string | null; by_email?: boolean; estimate_cents: number | null; /** a prize claim's code */ code?: string | null }
+export interface Sent { ok: true; number: string | null; token: string | null; is_sample: boolean; offer_token: string | null; by_email?: boolean; /** an owner or a partner may pick a time for a call */ call_token?: string | null; estimate_cents: number | null; /** a prize claim's code */ code?: string | null }
 export type RequestView = { number: string; status: string; check_in: string; check_out: string; guests: number; estimate_cents: number; staff_reply: string | null; offer_token: string | null;
   listing: { title: string; slug: string; location: string }; /** the first day has gone by and nothing was paid */ past?: boolean; reply_promise: string | null; contact_email: string };
+export type CallBooking = CallView & { ics_url: string };
 export interface Offer { offer_token: string; status: string; expired: boolean; expires_at: string; expires_label: string; quote: { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number }; total_cents: number; deposit_cents: number;
   message: string | null; number: string; check_in: string; check_out: string; in_time?: string; out_time?: string; guests: number; guest_name: string | null; signed: boolean; due_cents: number; paid: boolean; agreement: string; listing: { title: string; location: string; slug: string };
   etransfer: { steps: string[] | null; help: string } | null; ics_url: string; next_token?: string | null; shut?: string | null; can_ask_again?: boolean; asked_again?: boolean; credit_cents?: number;
@@ -56,6 +58,9 @@ export function createFlowsApi(c: Client, sendForm?: (path: string, body: unknow
     chat: (b: Record<string, unknown>) => c.post<Poll>('/chat', b),
     lead: (b: Record<string, unknown>) => c.post<Record<string, never>>('/leads', b),
     request: (token: string) => c.get<RequestView>(`/requests/${seg(token)}`),
+    call: (token: string) => c.get<CallBooking>(`/calls/${seg(token)}`),
+    bookCall: (token: string, slot: string, phone: string) => c.post<CallBooking>(`/calls/${seg(token)}/book`, { slot, phone }),
+    cancelCall: (token: string) => c.post<CallBooking>(`/calls/${seg(token)}/cancel`, {}),
     offer: (token: string, pay?: 'etransfer') => c.get<Offer>(`/offers/${seg(token)}${query({ pay })}`),
     sign: (token: string, s: Signing) => c.post<{ signed: true; pay: PayStep }>(`/offers/${seg(token)}/sign`, s),
     pay: (token: string) => c.post<{ pay: PayStep }>(`/offers/${seg(token)}/pay`, {}),

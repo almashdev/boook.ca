@@ -24,6 +24,7 @@ import { readSetting, type SettingAnswer, type SettingRow } from '@/lib/settings
 import { addLeadEmail, sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '../investor';
 import { mailPassedOn } from '../inbox';
+import { callLinkMail } from '../calls';
 
 const MAIL = { needs_info: 'stay_request_needs_info', confirmed: 'stay_request_confirmed', declined: 'stay_request_declined', cancelled: 'stay_request_cancelled' } as const;
 export async function bookingStatus(f: FormData) {
@@ -59,7 +60,7 @@ export async function leadCall(f: FormData) {
 export async function leadAssign(f: FormData) { return run(f, 'staff_do', 'lead_assign', { id: s(f, 'id'), staff_id: s(f, 'staff_id') }); }
 export async function leadNote(f: FormData) { return run(f, 'staff_do', 'lead_note', { id: s(f, 'id'), text: s(f, 'text') }); }
 export async function leadTake(f: FormData) { return run(f, 'staff_do', 'lead_take', { id: s(f, 'id') }); }
-/** The next free lead: takes it and opens it. */
+/** The next available lead: takes it and opens it. */
 export async function leadNext() {
   const staff = await requireStaff('/staff/leads');
   let to = '/staff/leads';
@@ -67,6 +68,8 @@ export async function leadNext() {
   catch (e) { if (!(e instanceof DbRefusal)) throw e; to += `?error=${encodeURIComponent(e.message)}`; }
   redirect(to);
 }
+/** A booked call with an owner or a partner: email the link to pick a time, or cancel the call (0283). */
+export async function leadMeeting(f: FormData) { return run(f, 'staff_do', 'lead_meeting', { id: s(f, 'id'), act: s(f, 'act'), note: s(f, 'note') }, callLinkMail); }
 export async function leadGiveBack(f: FormData) { return run(f, 'staff_do', 'lead_give_back', { id: s(f, 'id') }); }
 export async function leadOutcome(f: FormData) { return run(f, 'staff_do', 'lead_outcome', { id: s(f, 'id'), how: s(f, 'how'), result: s(f, 'result'), lost_why: s(f, 'lost_why'), again: s(f, 'again'), note: s(f, 'note') }); }
 export async function leadStatus(f: FormData) { return run(f, 'staff_do', 'lead_status', { id: s(f, 'id'), status: s(f, 'status'), next_step: s(f, 'next_step') }); }

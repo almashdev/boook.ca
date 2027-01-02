@@ -16,6 +16,7 @@ import { OfferForm } from '@/features/portal/OfferForm';
 import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { PersonOnly } from '@/features/portal/PersonOnly';
 import { phoneWords } from '@/lib/phone';
+import { CALL_FIRST } from '@/features/leads/words';
 import { untilCheckIn } from '@/lib/clock';
 import { door, requireStaff } from '@/server/session';
 import { PriceChange, type PriceChanged } from '@/features/portal/PriceChange';
@@ -29,7 +30,7 @@ type Line = { code: string; label: string; amount_cents: number };
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Deposit hold' };
 const amount = (c: number) => (c < 0 ? `-${dollars(-c, true)}` : dollars(c, true));
 type Detail = { data_checks?: unknown; book_choice?: 'instant' | 'request' | null; book_choice_note?: string | null; id: string; number: string; status: string; check_in: string; check_out: string; guests: number; purpose: string | null; message: string | null; placed_at: string; answered_at: string | null; estimate_cents: number; staff_reply: string | null;
-  listing: { id: string; slug: string; title: string; max_guests: number }; customer: { id: string; name: string | null; email: string | null; phone: string | null; kind: string }; lead_id: string | null;
+  listing: { id: string; slug: string; title: string; max_guests: number }; customer: { id: string; name: string | null; email: string | null; phone: string | null; kind: string }; lead_id: string | null; call_first?: boolean;
   conflicts: Array<{ kind: string; label: string; from: string; to: string; status?: string; id: string }>;
   source: string; total_cents: number | null; signed_at: string | null; paid_at: string | null; paid_cents: number; cancel_reason: string | null; secondary_contact: { name: string; phone: string | null } | null; role: string; etransfer_said: { amount_cents: number; at: string } | null;
   quote: { lines: Line[]; total_cents: number; deposit_cents: number } | null; cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number; credit_cents: number }; checkin_open: boolean;
@@ -80,7 +81,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       </Card>
       <Card title="The guest">
         <dl className="text-sm divide-y divide-gray-100">{([['Name', r.customer.name ?? ''], ['Email', r.customer.email ?? ''], ['Phone', phoneWords(r.customer.phone)]] as Array<[string, string]>).filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
-        {r.source !== 'owner' && r.customer.email && mayDo(r.role, 'booking_status') && <div className="mt-3"><LeadEmailBox to={r.customer.email} send={emailGuest.bind(null, r.id)} subject={`Your stay ${r.number}`} /></div>}
+        {r.source !== 'owner' && r.customer.email && !r.call_first && mayDo(r.role, 'booking_status') && <div className="mt-3"><LeadEmailBox to={r.customer.email} send={emailGuest.bind(null, r.id)} subject={`Your stay ${r.number}`} /></div>}
         {r.lead_id && <p className="mt-3 text-sm"><Link href={`/staff/leads/${r.lead_id}`} className="underline">Open the lead</Link></p>}
         {r.source !== 'owner' && mayDo(r.role, 'person_only') && <PersonOnly id={r.id} back={back} on={!!r.ops.person_only} />}
       </Card>
@@ -90,6 +91,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       {r.quote && <dl className="text-sm divide-y divide-gray-100 mb-3 max-w-xl">{r.quote.lines.map((l) => <div key={l.code + l.label} className="py-1.5 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{amount(l.amount_cents)}</dd></div>)}
         <div className="py-1.5 flex justify-between gap-4"><dt className="font-bold">Total today</dt><dd className="font-bold">{dollars(r.quote.total_cents, true)}</dd></div>
         <div className="py-1.5 flex justify-between gap-4"><dt>Damage deposit hold</dt><dd>{dollars(r.quote.deposit_cents, true)}</dd></div></dl>}
+      {r.call_first && <p className="mb-3 text-sm border-l-4 border-[var(--accent)] pl-3" data-testid="call-first">{CALL_FIRST} {r.lead_id && <Link href={`/staff/leads/${r.lead_id}`} className="underline">Open the lead</Link>}</p>}
       <OfferForm id={r.id} back={back} />
       <p className="text-xs text-gray-600 mt-2">The guest gets one link to read the price, sign the agreement and pay. To change one line of an open offer, use Change the price or the dates below: the other lines keep their price.</p></Card>}
     {r.offers.length > 0 && <Card title="Offers">

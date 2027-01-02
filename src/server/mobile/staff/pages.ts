@@ -2,6 +2,7 @@
 import { stop } from '@almash/kit/time';
 import { datesInWords, untilCheckIn } from '../../../lib/clock.ts';
 import { acts, badge, card, dollars, f, form, inWords, kv, list, opts, statusTone, text, warnCard, when, words, type Act, type Block, type Doc, type Item, type Role } from './doc.ts';
+import { CALL_FIRST } from '../../../features/leads/words.ts';
 import { torontoTomorrow } from '../../../lib/toronto-day.ts';
 import { askWords } from '../../../lib/stay-steps.ts';
 import { changeable } from '../../../lib/price-lines.ts';
@@ -171,6 +172,7 @@ export const PAGE: Record<string, Page> = {
         card('The guest', kv([['Name', r.customer.name], ['Email', r.customer.email], ['Phone', r.customer.phone]]), r.lead_id ? link('Open the lead', `/staff/leads/${r.lead_id}`) : null, r.source === 'owner' ? null : history(c.role, r.customer.id), ...(r.source === 'owner' ? [] : personOnly(id, !!ops.person_only))),
         ...askCards(d.as, asksMay(c.role)), asksMay(c.role) ? link('House guide for this place', `/staff/house/${r.listing.id}`) : null,
         ['requested', 'needs_info', 'offered'].includes(r.status) ? card(r.status === 'offered' ? 'Send a new offer (replaces the open one)' : 'Send the offer',
+          r.call_first ? text(CALL_FIRST) : null, r.call_first && r.lead_id ? link('Open the lead', `/staff/leads/${r.lead_id}`) : null,
           r.quote ? kv([...r.quote.lines.map((l: J): [string, string] => [l.label, signed(l.amount_cents)]), ['Total today', money(r.quote.total_cents)], ['Damage deposit hold', money(r.quote.deposit_cents)]]) : null,
           form([f('discount', 'Discount (dollars)', 'number', { min: 0 }), f('discount_label', 'Discount reason', 'text', { max: 60 }), f('code', 'Prize or rewards code', 'text', { hint: 'BOOOK-XXXXXX, RW-XXXXXX or a holiday code' }), f('hours', 'Open for (hours)', 'number', { min: 1, max: 720, hint: '48' }), f('message', 'Message to the guest (optional)', 'long', { max: 4000 })], A('offer_send', 'Send the offer', { id }), undefined, A('offer_preview', 'Preview', { id }, { tone: 'quiet' })),
           text('The guest gets one link to read the price, sign the agreement and pay. To change one line of an open offer, use Change the price or the dates below: the other lines keep their price.', true)) : null,

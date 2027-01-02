@@ -26,6 +26,7 @@ export const ACTIONS: Record<string, Spec> = {
   block_remove: S('block_remove', 'id:s', { roles: STAYS }),
   lead_assign: S('lead_assign', 'id:s,staff_id:s', { roles: SALES }),
   lead_take: S('lead_take', 'id:s', { roles: ['admin', 'sales', 'guest_support'] }),
+  lead_meeting: S('lead_meeting', 'id:s,act:s,note:s', { roles: SALES, after: 'lead_meeting' }),
   lead_give_back: S('lead_give_back', 'id:s', { roles: ['admin', 'sales', 'guest_support'] }),
   lead_outcome: S('lead_outcome', 'id:s,how:s,result:s,again:s,lost_why:s,note:s', { roles: ['admin', 'sales', 'guest_support'] }),
   lead_email_add: S('lead_email_add', 'id:s,email:s', { roles: ['admin', 'sales', 'guest_support'] }),
