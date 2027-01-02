@@ -10,6 +10,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Admins: when an agent needs a decision, write it under Decide, and let the agent answer. It tells the guest in its own words.',
       'After a phone call, the agent does the next steps you agreed, unless you write to the person within two hours.'
     ] },
+  { release: 'p2027-01-02-chased', date: '2027-01-02', summary: 'Who did not sign is reminded by itself, and check-in details wait for an address.',
+    items: [
+      'Sales, Guest support and Operations: a person who did not sign a document or a management agreement gets a reminder after 3 and 6 days. Then a To do says who to call.',
+      'Admins: check-in details wait until the property has an address. A To do asks you for it, and the details go out once you save it.'
+    ] },
   { release: 'p2027-01-02-my-tips', date: '2027-01-02', summary: 'Your tips show on My pay at once, and the next lead is the hottest.',
     items: [
       'When a guest leaves a tip, your share is on My pay right away, with its stay and if it is paid. Before, it showed only after a pay run.',

@@ -148,6 +148,18 @@
     ]
   },
   {
+    "id": "2027-01-02-chased",
+    "title": "Who did not sign is reminded by itself (2027-01-02)",
+    "date": "2027-01-02",
+    "summary": "Almash REQ-150. Migrations 0300 to 0302.",
+    "points": [
+      "A person who was asked to sign a document or a management agreement and did not is reminded after 3 and 6 days. Then a To do says who to call.",
+      "Check-in details wait until the property has an address, and a To do asks for it.",
+      "Urgent texts end with a whole sentence and the whole link, and the site chat does not give the same ready answer twice.",
+      "Partners who agreed to our emails get the holiday greeting. A greeting and another marketing email to one person have at least two days between them."
+    ]
+  },
+  {
     "id": "2027-01-01-answers",
     "title": "Answers before you book (2027-01-01)",
     "date": "2027-01-01",

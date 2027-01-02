@@ -1,4 +1,4 @@
--- 0300: five agents with a name (REQ-162). The kit's own tests cover its parts; here: no work of an old agent is lost, each kind of it belongs to
+-- 0303: five agents with a name (REQ-162). The kit's own tests cover its parts; here: no work of an old agent is lost, each kind of it belongs to
 -- one agent or desk, Growth has its own work, and BOOOK's own functions (who wants to work with us, whose number it is, our prices) answer right.
 select test.suite('five agents');
 select test.eq('five agents, two desks', (select string_agg(concat_ws(':', r.role, r.team, r.name, r.gone_to, r.staff_role), ' ' order by r.role) from app.agent_role r),
@@ -47,7 +47,7 @@ set session_replication_role = origin;
 -- what waits now, as kind and the role it goes to
 create temp table held as select distinct case when w.kind = 'daily' then 'daily ' || r.role when w.source = 'todo' then 'To do of ' || r.role when w.kind = 'visit' then 'visit: ' || w.title else w.kind end as kind, r.role
   from app.agent_role r, lateral app._agent_work(r.role) w where w.kind <> 'call';
--- the list (who did it before 0300, and who does it since): docs/changes/2027-01-02-0300_five_agents.md has it in words
+-- the list (who did it before 0303, and who does it since): docs/changes/2027-01-02-0303_five_agents.md has it in words
 create temp table work_list (kind text, was text, now text);
 insert into work_list values
   ('chat', 'sales', 'sales'), ('lead', 'sales', 'sales'), ('owner_step', 'sales', 'sales'), ('To do of sales', 'sales', 'sales'),
@@ -78,3 +78,24 @@ select test.eq('every price and time has a value', (select string_agg(token, ' '
 -- ---- and each desk is in one agent's turn only
 select test.eq('Gordon works three desks, the others their own', (select string_agg(r.role || '=' || array_to_string(app._agent_team(r.role), '+'), ' ' order by r.role) from app.agent_role r where r.gone_to is null),
   'finance=finance growth=growth guest_support=guest_support operations=operations+admin+crew sales=sales');
+-- ---- the Admin desk reads every desk, and answers only a chat that nobody has, or what an Admin asks
+create function pg_temp.admin_reply(p_source text, p_chat text) returns text language plpgsql as $$
+declare v uuid;
+begin
+  insert into app.agent_item (role, source, source_ref, title, status, claimed_at) values ('admin', p_source, 'five:' || gen_random_uuid(), 'five: a round', 'running', now()) returning id into v;
+  perform set_config('app.agent_item', v::text, true);
+  perform app._agent_rule('chat_reply', jsonb_build_object('id', pg_temp.f(p_chat), 'body', 'Yes, there is a space behind the house.'));
+  return 'may';
+exception when raise_exception then return sqlerrm;
+end $$;
+create temp table was_on as select role, enabled from app.agent_role;
+update app.agent_role set enabled = true where role in ('sales', 'operations', 'guest_support');
+select test.eq('a chat of Sales, Operations or Guest support is not the Admin desk''s', (select string_agg(distinct pg_temp.admin_reply('routine', k), ' | ') from unnest(array['chat', 'chat_later']) k), 'Another agent or a person has this chat and answers it. Leave it to them.');
+select test.eq('what an Admin asks for is', pg_temp.admin_reply('staff', 'chat'), 'may');
+update app.agent_role set enabled = false where role = 'sales';
+select test.eq('and a chat that no agent and no person has', pg_temp.admin_reply('routine', 'chat'), 'may');
+update app.chat_thread set status = 'open' where id = pg_temp.f('chat');
+insert into app.chat_message (thread_id, author, staff_id, body) values (pg_temp.f('chat'), 'staff', pg_temp.f('boss'), 'I look at it.');
+select test.ok('not once a person has it', pg_temp.admin_reply('routine', 'chat') <> 'may');
+update app.agent_role r set enabled = w.enabled from was_on w where w.role = r.role;
+delete from app.agent_item where title = 'five: a round';
