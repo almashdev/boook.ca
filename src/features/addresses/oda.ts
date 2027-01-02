@@ -48,7 +48,7 @@ export function headerIndex(header: string[]): Record<string, number> {
   return idx;
 }
 
-/** One ODA row to a row of app.ca_address, or null when it has no street (a point with no civic address is no use to a form). */
+/** The file calls downtown Toronto "Former Toronto": the word goes. One ODA row to a row of app.ca_address, or null when it has no street (a point with no civic address is no use to a form). */
 export function odaRow(f: string[], idx: Record<string, number>, fallbackProvince: string): AddressRow | null {
   const g = (k: string) => (idx[k] === undefined ? undefined : f[idx[k]!]);
   const street = clip(g('street') || [g('str_name'), g('str_type'), g('str_dir')].filter((x) => x && x.trim()).join(' '), 120);
@@ -62,7 +62,7 @@ export function odaRow(f: string[], idx: Record<string, number>, fallbackProvinc
     num: clip(g('street_no'), 20),
     street: titleCase(street),
     unit: clip(g('unit'), 20),
-    city: (() => { const c = clip(g('city') || g('csdname'), 80); return c ? titleCase(c) : null; })(),
+    city: (() => { const c = clip((g('city') || g('csdname'))?.replace(/^\s*former\s+/i, ''), 80); return c ? titleCase(c) : null; })(),
     postal: pm ? `${pm[1]} ${pm[2]}` : null,
     lat: lat !== null && lat >= 40 && lat <= 84 ? lat : null,
     lng: lng !== null && lng >= -142 && lng <= -52 ? lng : null
