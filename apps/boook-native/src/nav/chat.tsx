@@ -7,13 +7,13 @@ import { ChatTalk } from '@almash/kit/native-app/ChatTalk';
 import { CHAT_WORDS as W } from '@almash/kit/chat/visitor-state';
 import { useVisitorChat } from '@almash/kit/chat/use-visitor-chat';
 import { API_BASE } from '../kept-net';
+import { CHAT_KEY as KEY, chatEnded } from '../session';
 import { flows } from '../screens/Flows/flowsApi';
 import { space, type } from '../theme';
 import { Pressy, useTheme } from '../ui';
 
 // The site's chat in the app: a button in the bar at the top, and the kit's talk in a panel. The same server answers (the quick
 // answers, the website's AI, then a person from the staff Inbox). The secret of the conversation stays in this phone's keychain.
-const KEY = 'boook.chat';
 const keep = { get: () => SecureStore.getItemAsync(KEY), set: (t: string | null) => (t ? SecureStore.setItemAsync(KEY, t) : SecureStore.deleteItemAsync(KEY)) };
 
 /** `on`: the chat is open for visitors. `button` gives the bar's button for the page in front; `panel` is the talk, over every screen. */
@@ -21,7 +21,8 @@ export function useSiteChat(on: boolean) {
   const { c, reduce } = useTheme(), { top, left, right } = useSafeAreaInsets();
   const [open, setOpen] = useState(false), [active, setActive] = useState(AppState.currentState === 'active'), page = useRef('/');
   useEffect(() => { const s = AppState.addEventListener('change', (a) => setActive(a === 'active')); return () => s.remove(); }, []);
-  const post = async (b: Record<string, unknown>) => { const r = await flows.chat({ ...b, page: page.current }); return r.ok ? r.data : r.code === 'offline' ? null : { ok: false }; };
+  const post = async (b: Record<string, unknown>) => { if (chatEnded(b.token)) return { ok: false, error: 'not_found' };   // signed out: the talk starts empty
+    const r = await flows.chat({ ...b, page: page.current }); return r.ok ? r.data : r.code === 'offline' ? null : { ok: false }; };
   const chat = useVisitorChat({ post, keep, vid: () => '', page: () => page.current, open, active: active && on, emailOnly: true });
   const button = (path: string | null): BarItem | null => (on ? { label: W.open, icon: 'chat', sf: 'message', badge: chat.unread || undefined, onPress: () => { page.current = path ?? '/'; setOpen(true); } } : null);
   const close = () => setOpen(false);

@@ -5,7 +5,7 @@ export type PriceUnit = 'night' | 'day' | 'evening' | 'person' | 'half-day' | 'h
 /** `exact`: always two decimals (offers, receipts). Otherwise whole dollars show without cents. */
 export const dollars = (cents: number, exact = false): string => { const d = exact || cents % 100 !== 0 ? 2 : 0; return `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toLocaleString('en-CA', { maximumFractionDigits: d, minimumFractionDigits: d })}`; };
 
-/** Nights between two ISO dates (check-out day is free). 0 when either is missing or out is not after in. */
+/** Nights between two ISO dates (check-out day is available). 0 when either is missing or out is not after in. */
 export function nightsBetween(checkIn: string | null | undefined, checkOut: string | null | undefined): number {
   if (!checkIn || !checkOut) return 0;
   const a = Date.parse(`${checkIn}T00:00:00Z`), b = Date.parse(`${checkOut}T00:00:00Z`);

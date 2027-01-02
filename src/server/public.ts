@@ -36,6 +36,8 @@ const shared = <T>(key: string, load: () => Promise<T>): Promise<T> => cached(ke
 const FALLBACK: Settings = { brand_name: 'BOOOK', contact_email: 'hello@boook.ca', phone_e164: null, reply_promise: null, check_in_time: '16:00', check_out_time: '11:00', cancellation_tiers: [], owner_cleaning_fee_to: 'boook', deposit_rule: null, cancellation_rule: null,
   fee_tiers: [], calculator: { property: {} }, categories: [], samples_visible: false, phone_box: { photos: false, free: 4, skip: true }, game_enabled: false, game_code_days: 7, game_trigger_seconds: 15, game_kinds: [], etransfer_email: '', lens_keep_days: 30, lead_keep_days: 180 };
 export const settings = (): Promise<Settings> => shared('settings', async () => ({ ...FALLBACK, ...(await rpc<Partial<Settings>>('public_settings')) })).catch(() => FALLBACK);
+/** Gift cards are for sale: then the site links to their page (0280). */
+export const giftsOnSale = (): Promise<boolean> => shared('gifts', async () => (await rpc<{ on: boolean }>('gift_terms')).on).catch(() => false);
 // Only real listings (owner, Dec 24): the samples that filled the early site are on no page, whatever the old setting says. Their rows and
 // any request made about one are kept.
 export const catalogue = (): Promise<Listing[]> => shared('catalogue', async () => (await rpc<Listing[]>('catalogue')).filter((l) => !l.is_sample));

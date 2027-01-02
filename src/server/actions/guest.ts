@@ -7,10 +7,11 @@ import { normalisePhone } from '@almash/kit/track';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { foldEmail } from '@/features/mobile/contract';
 import { clientIp, env, isProduction, rateIp } from '../env';
-import { GUEST_COOKIE, requireGuest } from '../guest';
+import { CHAT_COOKIE, GUEST_COOKIE, requireGuest } from '../guest';
 import { queueMail } from '../mail';
 import { payOwed } from '../owed';
 import { fakeHold, guestHold } from '../deposit-hold';
+import { invoiceSaidPut, spendGift } from '../invoices';
 import { paymentEvent, payProvider, staffNote, startPayment, stayMail, type MailRow } from '../stays';
 
 // What a guest does: sign the agreement and pay on one page, sign in by emailed link, and look after their stays.
@@ -51,6 +52,22 @@ export async function etransferSaid(f: FormData) {
   if (!t) redirect('/book');
   try { await rpc('etransfer_said_put', { p_token: t }); } catch (e) { fail(`/offer/${t}?pay=etransfer`, e); }
   redirect(`/offer/${t}?pay=etransfer`);
+}
+/** The same for an invoice or a gift card order (0280). */
+export async function invoiceSaid(f: FormData) {
+  const t = token(s(f, 'token'));
+  if (!t) redirect('/');
+  try { await invoiceSaidPut(t); } catch (e) { fail(`/invoice/${t}`, e); }
+  redirect(`/invoice/${t}`);
+}
+/** A gift card pays what is open on a signed stay (0280). */
+export async function giftUse(f: FormData) {
+  const t = token(s(f, 'token'));
+  if (!t) redirect('/book');
+  const back = `/offer/${t}`;
+  let to = back;
+  try { const r = await spendGift(t, s(f, 'code'), (await rateKeyNow()) ?? null); to = 'error' in r ? `${back}?error=${encodeURIComponent(r.error)}#gift` : `${back}?gift=1`; } catch (e) { fail(back, e); }
+  redirect(to);
 }
 /** Pay one row of Still to pay: the database says the amount now, and an earlier link of the same row is replaced. */
 export async function owedPay(f: FormData) {
@@ -107,6 +124,7 @@ export async function signOut() {
   const session = jar.get(GUEST_COOKIE)?.value;
   if (session) await rpc('account_end', { p_session: session }).catch(() => undefined);
   jar.set({ name: GUEST_COOKIE, value: '', path: '/', maxAge: 0, httpOnly: true, secure: true, sameSite: 'lax' });
+  jar.set({ name: CHAT_COOKIE, value: '', path: '/', maxAge: 0, httpOnly: true, secure: true, sameSite: 'lax' });   // the next person at this screen never reads this chat
   redirect('/account/sign-in');
 }
 export async function secondContact(f: FormData) {
@@ -125,8 +143,9 @@ export async function checkinPick(f: FormData) {
 /** More nights, an earlier check-in or a later check-out: asked here, answered by staff, added by the guest's own yes. */
 export async function stayAsk(f: FormData) {
   const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
-  try { await rpc('account_ask', { p_session: g.session, p_number: number, p: { kind: s(f, 'kind'), check_out: s(f, 'check_out'), time: s(f, 'time'), note: s(f, 'note') } }); } catch (e) { fail(back, e); }
-  redirect(`${back}?asked=1#change`);
+  let yes = false;
+  try { yes = (await rpc<{ approved?: boolean }>('account_ask', { p_session: g.session, p_number: number, p: { kind: s(f, 'kind'), check_out: s(f, 'check_out'), time: s(f, 'time'), note: s(f, 'note') } })).approved === true; } catch (e) { fail(back, e); }
+  redirect(`${back}?asked=${yes ? 'yes' : '1'}#change`);
 }
 export async function stayAskWithdraw(f: FormData) {
   const g = await requireGuest(), number = s(f, 'number'), back = `/account/stays/${number}`;
@@ -159,7 +178,8 @@ export async function deleteAccount(f: FormData) {
   const g = await requireGuest('/account');
   if (s(f, 'confirm').toLowerCase() !== 'delete') redirect(`/account?error=${encodeURIComponent('Type the word delete to confirm.')}`);
   try { await rpc('account_delete', { p_session: g.session }); } catch (e) { fail('/account', e); }
-  (await cookies()).set({ name: GUEST_COOKIE, value: '', path: '/', maxAge: 0, httpOnly: true, secure: true, sameSite: 'lax' });
+  const jar = await cookies();
+  for (const name of [GUEST_COOKIE, CHAT_COOKIE]) jar.set({ name, value: '', path: '/', maxAge: 0, httpOnly: true, secure: true, sameSite: 'lax' });
   redirect('/account/sign-in?deleted=1');
 }
 

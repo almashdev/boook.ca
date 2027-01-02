@@ -97,6 +97,9 @@ export function staySections(status: string, o: { more: boolean; ops: boolean; c
 }
 export function stayLine(s: { check_in: string; check_out: string; guests: number; total_cents: number }) { return `${dayRange(s.check_in, s.check_out)}, ${plural(s.guests, 'guest')}, ${money(s.total_cents)}`; }
 
+/** The files an owner sends for a check, the words of the site (src/lib/owner-files.ts). */
+export { OWNER_FILE_KINDS, OWNER_FILE_STATUS } from '../../../../../src/lib/owner-files.ts';
+
 /** Pull-down actions (owner: lists do more than refresh). Each list names its own. */
 export const PULL = {
   stays: [{ id: 'new', label: 'Find a place' }, { id: 'filter', label: 'Open stays' }],

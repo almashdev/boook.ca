@@ -8,7 +8,7 @@ const SRC = new URL('../', import.meta.url);
 const read = (p: string): string => readFileSync(new URL(p, SRC), 'utf8');
 const SHELLS: Record<string, string> = { GridView: 'features/seo/GridPage.tsx', HubView: 'features/seo/GridPage.tsx', PlacePage: 'features/seo/PlacePage.tsx', ContentPage: 'features/site/pages/ContentPage.tsx', FindShell: 'features/supply/ui.tsx' };
 /** Private pages, one-time links, moved addresses and /pick, which is itself the list of kinds. */
-const WITHOUT = /^(account|owner|claim|offer|sign|my-request|pay|manage|tickets|q|unsubscribe|saved|link-expired|pick|partners\/portal)(\/|$)/;
+const WITHOUT = /^(account|owner|claim|offer|sign|my-request|pay|manage|tickets|q|unsubscribe|saved|link-expired|account-email|call|invoice|pick|partners\/portal)(\/|$)/;
 
 test('each shell draws the bar', () => {
   for (const [name, file] of Object.entries(SHELLS)) assert.match(read(file), /<KindBar[ /]/, name);

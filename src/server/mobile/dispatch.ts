@@ -30,6 +30,7 @@ export function makeDispatch(d: DispatchDeps) {
     const session = bearerToken(req.headers.get('authorization'));
     const me = session && m.route.auth !== 'staff' ? await d.me(session).catch(() => null) : null;
     if (m.route.auth === 'guest' && !me) return fail('auth', 'Sign in again to continue.', 401);
+    if (me?.view && req.method !== 'GET') return fail('refused', 'You are only looking. Nothing was changed.', 403);   // an Admin's look (0290)
     if (m.route.auth === 'staff' && !(await d.staff(req).catch(() => null))) return fail('auth', 'Sign in again to continue.', 401);
     // one limit per operation (not per request), per person when signed in, else per address
     const who = (me?.id as string | undefined) ?? (await d.who(req));

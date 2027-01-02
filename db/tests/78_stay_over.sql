@@ -2,6 +2,7 @@
 set timezone to 'America/Toronto';
 select test.suite('stay over');
 create temp table keep as select key, value from app.setting;
+update app.setting set value = value || '{"auto": false}' where key = 'stay_asks'; -- the path where a person answers
 update app.setting set value = 'false' where key = 'guest_id_required';
 select test.mk_staff('Mona', 'finance');
 select test.mk_staff('Gina', 'guest_support');

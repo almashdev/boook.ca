@@ -43,8 +43,8 @@ export function goTarget(act: Act, values: Values): string | null {
   const s = q.toString();
   return `${act.do.slice(3)}${s ? `?${s}` : ''}`;
 }
-export type UploadKind = 'turnover' | 'checkin' | 'listing' | 'supply' | 'claim';
-export const isUpload = (act: Act): UploadKind | null => (act.do === 'upload:supply' ? 'supply' : act.do === 'upload:claim' ? 'claim' : act.do === 'upload:turnover' ? 'turnover' : act.do === 'upload:checkin' ? 'checkin' : act.do === 'upload:listing' ? 'listing' : null);
+export type UploadKind = 'turnover' | 'checkin' | 'listing' | 'supply' | 'claim' | 'expense';
+export const isUpload = (act: Act): UploadKind | null => (act.do === 'upload:supply' ? 'supply' : act.do === 'upload:claim' ? 'claim' : act.do === 'upload:expense' ? 'expense' : act.do === 'upload:turnover' ? 'turnover' : act.do === 'upload:checkin' ? 'checkin' : act.do === 'upload:listing' ? 'listing' : null);
 export const matches = (i: Item, q: string): boolean => { const t = q.trim().toLowerCase(); return !t || [i.title, i.sub, i.meta, ...(i.badges ?? []).map((b) => b.t)].some((x) => (x ?? '').toLowerCase().includes(t)); };
 /** The code and state in the link the site opens after sign-in, if it is for this sign-in. */
 export function callback(url: string, state: string): { code: string } | null {
@@ -54,5 +54,5 @@ export function callback(url: string, state: string): { code: string } | null {
   const code = p.get('code') ?? '';
   return p.get('state') === state && /^[a-f0-9]{64}$/.test(code) ? { code } : null;
 }
-export const CELL: Record<string, string> = { '': 'free', stay: 'open request', confirmed: 'confirmed stay', block: 'block', clash: 'clash' };
+export const CELL: Record<string, string> = { '': 'available', stay: 'open request', confirmed: 'confirmed stay', block: 'block', clash: 'clash' };
 export const isStepUp = (r: { ok: false; error: string } & { step_up?: boolean }): boolean => r.step_up === true;

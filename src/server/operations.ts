@@ -14,7 +14,7 @@ export async function operationsMoments(): Promise<{ mails: number }> {
   const r = await rpc<{ mails: OpsMail[] }>('tick_operations');
   for (const m of r.mails) {
     if (m.mail === 'late_check_out_notice') await stayMail('late_check_out_notice', m, `late:${m.booking_id}`, { amount: m.fee ?? null });
-    else if (m.mail === 'late_check_out_fee') await stayMail('late_check_out_fee', m, `latefee:${m.booking_id}`, { amount: m.amount ?? null });
+    else if (m.mail === 'late_check_out_fee') await stayMail('late_check_out_fee', m, `latefee:${m.booking_id}`);
     else if (m.mail === 'guest_id_refused') await stayMail('guest_id_refused', m, `idagain:${m.booking_id}`);   // a day later, the same exact fix once more
     else await stayMail('guest_id_needed', m, `idneeded:${m.booking_id}`);
   }

@@ -17,16 +17,20 @@ import { ownerMoney, sendDigests, sendNotices, sendPayouts, sendStaffMail, sendT
 import { sendPush } from '../push';
 import { runGlance } from '../glance';
 import { followLeads } from '../leads';
+import { sendCallMails } from '../calls';
 import { sendDatesOpen } from '../saved';
 import { watchFleet } from '../fleet';
 import { claimsDue } from '../claim';
 import { chase, interest, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { sendGreetings } from '../greetings';
+import { sendCampaigns } from '../campaigns';
+import { sendInvites } from '../invites';
 import { signDocs } from '../sign-docs';
 import { runNotes } from '../notes';
 import { watchCardPage } from '../card-watch';
 import { matchEtransfers } from '../etransfers';
 import { sweepHolds } from '../deposit-hold';
+import { sendMoneyMails } from '../invoices';
 import { placeDeposits, retryDrops, sendOpenRefunds, stayMoments, syncFeeds } from '../stays';
 
 /** The books: every new money event posted once; on the 1st, last month's statement for Finance. */
@@ -53,6 +57,15 @@ async function sendStaffDay(): Promise<number> {
   let failed = 0;
   for (const d of due) await queueMail(d.email, 'staff_daily', { name: d.name, day: d.day, parts: d.parts }, `day:${d.staff_id}:${d.day}`).catch(() => { failed++; });
   if (failed) throw new Error(`${failed} daily summaries could not be queued`);
+  return due.length;
+}
+
+/** The end of the day and the week, by role (0286). */
+async function sendStaffRounds(): Promise<number> {
+  const due = await rpc<Array<{ kind: 'evening' | 'weekly'; staff_id: string; email: string; name: string; day: string; parts: Array<{ title: string; url: string; count: number; items: Array<[string, string]> }> }>>('staff_rounds_due');
+  let failed = 0;
+  for (const d of due) await queueMail(d.email, d.kind === 'evening' ? 'staff_evening' : 'staff_weekly', { name: d.name, day: d.day, parts: d.parts }, `${d.kind}:${d.staff_id}:${d.day}`).catch(() => { failed++; });
+  if (failed) throw new Error(`${failed} summaries could not be queued`);
   return due.length;
 }
 
@@ -97,6 +110,9 @@ async function syncSearchConsole(): Promise<void> {
 export const JOBS: readonly Job[] = [
   { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
   { name: 'greetings', every: 1, run: () => sendGreetings() },   // the holiday greeting of the day (0207); before the outbox, so a late one is stopped first
+  { name: 'call-mails', every: 1, run: () => sendCallMails() },   // booked calls (0283); before the outbox, so a confirmation goes out in the same minute
+  { name: 'campaigns', every: 1, run: () => sendCampaigns() },   // what an Admin approved, and new places once a week (0285)
+  { name: 'invites', every: 1, run: () => sendInvites() },   // calendar invites, their changes and cancellations (0286)
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'stays', every: 1, run: () => stayMoments() },
   { name: 'dates-open', every: 1, run: () => sendDatesOpen() },
@@ -107,6 +123,9 @@ export const JOBS: readonly Job[] = [
   { name: 'guest-ops', every: 5, run: () => guestOps() },
   { name: 'carry-moments', every: 1, run: () => carryMoments() },   // before the notices, so what it writes goes out in the same minute (0263)
   { name: 'carry-rounds', every: 15, run: () => carryRounds() },
+  { name: 'pay-parts', every: 15, run: async () => ({ parts: await rpc<number>('pay_plan_rounds'), invoices: await rpc<number>('invoice_rounds') }) },   // late parts and invoices (0279, 0280): a To do; the reminders only while their settings are on
+  { name: 'money-mail', every: 1, run: () => sendMoneyMails() },
+  { name: 'expense-repeat', every: 60, run: () => rpc('expense_repeat_due') },
   { name: 'notices', every: 1, run: () => sendNotices() },
   { name: 'texts', every: 1, run: () => sendTexts() },
   { name: 'texts-stale', every: 15, run: async () => ({ texts: await rpc<number>('texts_drop_stale'), emails: await rpc<number>('mail_drop_late') }) },
@@ -137,10 +156,12 @@ export const JOBS: readonly Job[] = [
   { name: 'owner-stages', every: 15, run: () => rpc('owner_stages_tick') },
   { name: 'housekeeping', every: 15, run: () => rpc('tick_housekeeping') },
   // CarmaCars release 50 port (0057): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
+  { name: 'slow_pages', every: 60, run: () => rpc('slow_pages_tick') },
   { name: 'crash_sweep', every: 60, run: () => rpc('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
   // 0148: the staff day, dates picked with nothing sent (a To do only, never an email), and the nightly look at stay data
   { name: 'staff-day', every: 15, run: () => sendStaffDay() },
+  { name: 'staff-rounds', every: 15, run: () => sendStaffRounds() },
   { name: 'abandoned-requests', every: 10, run: () => rpc('abandoned_requests') },
   // 0171: forms typed and not sent, the one email to finish them, claims without contact and reminders
   { name: 'leads', every: 5, run: () => followLeads() },

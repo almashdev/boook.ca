@@ -16,7 +16,8 @@ export async function POST(req: Request): Promise<Response> {
   const did = new Map<string, string | null>();
   const jobs = JOBS.map((j) => ({ ...j, run: async (now: Date) => { const r = await j.run(now); did.set(j.name, didOf(r)); return r; } }));
   const ran = await tickWithHeal(only ? jobs.filter((j) => j.name === only).map((j) => ({ ...j, every: 1 })) : jobs, {
-    report: (r) => rpc<string[]>('heal_tick_report', { p: r.map((x) => ({ name: x.name, ok: x.ok, error: x.error ?? null })) }),
+    // the names of all jobs go first, so a failed job that left the plan is forgotten; a run of one job by hand says nothing about the others
+    report: (r) => rpc<string[]>('heal_tick_report', { p: [...(only ? [] : [{ plan: JOBS.map((j) => j.name) }]), ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error ?? null }))] }),
     heal: () => rpc('job_heal')
   }, new Date(), -300, 'boook');
   // each job's result is kept (Admin, Site health); three failures in a row raise an alert

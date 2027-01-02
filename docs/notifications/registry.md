@@ -62,13 +62,17 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_note` | staff | staff | Calendar feed failing, payment failed, card dispute, guest asked to cancel | yes |
 | `deposit_charge` | guest | transactional | Finance takes a charge after the stay from the damage deposit hold | yes |
 | `late_check_out_notice` | guest | transactional | The check-out time and the grace minutes have passed and the stay is not checked out | yes |
-| `late_check_out_fee` | guest | transactional | The late check-out fee is added to the stay | yes |
+| `late_check_out_fee` | guest | transactional | A late check-out fee is proposed: the amount, the day to answer by, and the deposit hold only when one stands | yes |
 | `guest_id_needed` | guest | transactional | Check-in is near and the guest has not sent their photo ID | yes |
 | `guest_id_refused` | guest | transactional | Staff cannot accept the guest's photo ID, and once more a day later when no new one came | yes |
 | `stay_price_changed` | guest | transactional | Staff change the price or the dates of a signed stay, unless they save it without an email | yes |
 | `stay_moved` | guest | transactional | Staff move a stay to another place (an owner took theirs offline, or a problem at the place) | yes |
 | `owner_application_received` | customer | transactional | Someone applies on the list your property page | yes |
 | `partner_application_received` | customer | transactional | Someone applies on the referral partners page | yes |
+| `call_link` | customer | transactional | Staff send an owner or a partner the link to pick a time for a call (only while booked calls are on) | yes (src/server/calls.ts) |
+| `call_booked` | customer | transactional | An owner or a partner picks or moves the time of a call | yes (tick job call-mails) |
+| `call_reminder` | customer | transactional | A few hours before a booked call | yes (tick job call-mails) |
+| `call_cancelled` | customer | transactional | A booked call is cancelled by the person or by staff | yes (tick job call-mails) |
 | `owner_welcome` | owner | transactional | Sales approve an owner: the owner account is made, with a first sign-in link | yes |
 | `owner_agreement_ready` | owner | transactional | Staff send the management agreement to sign | yes |
 | `owner_property_step` | owner | transactional | It is the owner's turn at a step of the property's onboarding | yes |
@@ -79,6 +83,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `owner_agreement_signed` | owner | transactional | The owner signs the management agreement | yes |
 | `owner_property_submitted` | owner | transactional | The owner sends a property for review | yes |
 | `owner_property_changes` | owner | transactional | Operations ask for changes before a property goes live | yes |
+| `owner_document_returned` | owner | transactional | Operations or an Admin send back an ownership, insurance or licence file with what is missing | yes |
 | `owner_property_live` | owner | transactional | Operations publish the property | yes |
 | `owner_stay_new` | owner | transactional | A stay at the owner's property is confirmed (texted too when it starts within the short notice days) | yes |
 | `owner_stay_changed` | owner | transactional | A stay at the owner's property is cancelled or moved away | yes |
@@ -130,11 +135,17 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `guest_fix_details` | guest | transactional | Staff send the guest the details to fix before their stay (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `finish_request` | customer | marketing | A form typed and not sent for an hour: one email in all to a person, with one-click unsubscribe; never to someone who unsubscribed | yes |
 | `holiday_greeting` | customer | marketing | The day of a holiday, once a person: the greeting with a small code and points, with one-click unsubscribe; nothing without our mailing address, to a person who switched off "Rewards and news", or who owes money or has an open problem | yes (db/migrations/0200_holiday_greetings.sql, tick job greetings) |
-| `dates_open` | customer | transactional | Nights a visitor asked to be told about are free again: one email, one-click stop; a signed-in guest also gets the update in the account ("Rewards and news" choice) | yes (db/migrations/0142_saved_places_dates_open.sql, tick job dates-open) |
+| `dates_open` | customer | transactional | Nights a visitor asked to be told about are available again: one email, one-click stop; a signed-in guest also gets the update in the account ("Rewards and news" choice) | yes (db/migrations/0142_saved_places_dates_open.sql, tick job dates-open) |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
 | `stay_offer_ended` | guest | transactional | An offer ended with no answer: ask for a new one or pick other dates | yes |
+| `security_new_sign_in` | guest | transactional | A device we have not seen before signs in to the account (never for the first device) | yes |
+| `account_email_old` | guest | transactional | A guest asks for another sign-in email: a link to the address they have now | yes |
+| `account_email_new` | guest | transactional | The same ask: a link to the new address; both are pressed before anything changes | yes |
+| `account_merged` | guest | transactional | An Admin joined two records of one guest; goes to both addresses | yes |
+| `security_email_changed` | guest | transactional | The sign-in email of an account changed; goes to the new address and the one before it | yes |
+| `security_payout_changed` | owner | transactional | The bank account for an owner's payouts was saved | yes |
 | `stay_offer_withdrawn` | guest | transactional | Staff took an offer back | yes |
 | `guest_id_approved` | guest | transactional | Staff approved the photo ID | yes |
 | `payment_etransfer_declined` | guest | transactional | Finance could not take the e-Transfer: the reason and how to send it again (urgent: texted too) | yes |
@@ -144,7 +155,21 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `owner_terms_change` | owner | transactional | An Admin published a terms update for owners, with the day it starts | yes |
 | `partner_terms_change` | partner | transactional | An Admin published a terms update for partners, with the day it starts | yes |
 | `stay_again` | customer | marketing | A week after check-out, to a person who agreed to our emails, once a stay and once in 60 days; nothing while Greetings is off or our mailing address is empty | yes |
+| `staff_evening` | staff | staff | At the end of the day from the set hour (staff_digest_evening, 18:00 Toronto time), by role: what was done, what is left and what comes tomorrow; off until an Admin turns it on, and each person may switch theirs off | yes |
+| `staff_weekly` | staff | staff | Once a week (staff_digest_weekly, Monday 08:00), by role: the last 7 days and the next 7; off until an Admin turns it on, and each person may switch theirs off | yes |
+| `staff_calendar_invite` | staff | staff | A check-in visit is booked (Operations) or a staff meeting is made, changed or cancelled: the calendar file is attached; off until an Admin turns invites on | yes |
+| `calendar_invite` | guest | transactional | A stay is confirmed or a check-in visit is booked, and again when it changes or is cancelled: the calendar file is attached; off until an Admin turns invites on | yes |
+| `campaign_email` | customer | marketing | A campaign, newsletter or win-back email that an Admin approved after the preview and the count: only people who said yes, a daily limit, days between two; off until an Admin turns campaigns on | yes |
+| `new_places` | customer | marketing | Once a week, when a new place is live and complete: to past guests and subscribers who said yes; off until an Admin turns it on | yes |
 | `lead_follow_up` | customer | marketing | Sales or Guest support pick a lead who went quiet: asked once if they still need help; nothing while our mailing address is empty | yes |
+| `stay_payment_plan` | guest | transactional | Staff split the price of a signed stay into parts, or change the parts or their days | yes (db/migrations/0279_pay_in_parts.sql) |
+| `stay_payment_due` | guest | transactional | A part of a long stay is due in a few days; only while the setting Reminders for a stay paid in parts is on | yes (db/migrations/0279_pay_in_parts.sql) |
+| `stay_payment_late` | guest | transactional | A part of a long stay was not paid on its day, once; only while the same setting is on | yes (db/migrations/0279_pay_in_parts.sql) |
+| `invoice_sent` | customer | transactional | Finance sends an invoice to a person or company, or somebody orders a gift card: what it is for and how to pay | yes (db/migrations/0280_invoices_gift_cards.sql) |
+| `invoice_receipt` | customer | transactional | Finance records money on an invoice or a gift card order | yes (db/migrations/0280_invoices_gift_cards.sql) |
+| `invoice_overdue` | customer | transactional | An invoice is not paid after its due day, once; only while the setting Reminders for late invoices is on | yes (db/migrations/0280_invoices_gift_cards.sql) |
+| `invoice_refund` | customer | transactional | Finance writes down money that went back on an invoice or a gift card | yes (db/migrations/0280_invoices_gift_cards.sql) |
+| `gift_card` | customer | transactional | A gift card is paid: its code, to the person it is for or to the buyer, on the day the buyer picked | yes (db/migrations/0280_invoices_gift_cards.sql) |
 
 ## Gaps against the CarmaCars standard
 

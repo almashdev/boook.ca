@@ -9,7 +9,7 @@ insert into app.listing (slug, category, title, location_label, city_id, price_c
   values ('at-1', 'property', 'Agreement Times', 'Downtown', 'toronto', 10000, 'night', 'condo', 2);
 create temp table k as select (app.capture(jsonb_build_object('form', 'stay_request', 'listing', 'at-1', 'check_in', current_date + 5, 'check_out', current_date + 8, 'guests', 1, 'name', 'Time Guest', 'email', 'times@example.test'), 'visitor-at-00001', 'rk-at-1') ->> 'booking_id')::uuid as id;
 update app.booking set in_time_agreed = '13:00' where id = (select id from k);
-create temp table t as select app.agreement_text(b, 60000, 50000) as body from app.booking b where id = (select id from k);
+create temp table t as select app.agreement_text(b, 60000, 50000, app.setting('agreement_version') #>> '{}') as body from app.booking b where id = (select id from k);
 select test.ok('the agreement has the time agreed with this guest', (select body like '%1:00 p.m.%' from t), (select left(body, 300) from t));
 select test.ok('one guest is one guest', (select body like '%up to 1 guest.%' from t));
 select test.ok('no 24 hour time and no double full stop', (select body !~ '\m\d{1,2}:\d{2}\M(?! [ap]\.m\.)' and body !~ 'm\.\.' from t));

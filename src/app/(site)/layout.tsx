@@ -12,12 +12,12 @@ import { PrizeGame } from '@/features/site/PrizeGame';
 import { ChatBox } from '@/features/site/ChatBox';
 import { JsonLd } from '@/features/seo/JsonLd';
 import { SITE, SUMMARY } from '@/lib/site-seo';
-import { settings } from '@/server/public';
+import { giftsOnSale, settings } from '@/server/public';
 
 export default async function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const s = await settings();
+  const [s, gifts] = await Promise.all([settings(), giftsOnSale()]);
   return (
-    <SiteProvider value={{ contactEmail: s.contact_email, phone: s.phone_e164, replyPromise: s.reply_promise, feeTiers: s.fee_tiers, calculator: s.calculator, cleaningFeeTo: s.owner_cleaning_fee_to }}>
+    <SiteProvider value={{ contactEmail: s.contact_email, phone: s.phone_e164, replyPromise: s.reply_promise, feeTiers: s.fee_tiers, calculator: s.calculator, cleaningFeeTo: s.owner_cleaning_fee_to, gifts }}>
       <JsonLd nodes={[organization(SITE, { description: SUMMARY, email: s.contact_email, phone: s.phone_e164 ?? undefined }), website(SITE)]} />
       <Leads box={s.phone_box} />
       <Navbar />

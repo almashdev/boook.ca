@@ -198,7 +198,7 @@
       "explain": "Only new quotes use the rules."
     },
     {
-      "prompt": "Three people wait for dates on a listing. You free those nights. Who tells them?",
+      "prompt": "Three people wait for dates on a listing. You open those nights. Who tells them?",
       "options": [
         "You call each one",
         "Nobody",

@@ -6,6 +6,8 @@ import { StuckHelp } from '@/features/help/StuckHelp';
 import { AccountNotices } from '@/features/account/AccountNotices';
 import { Tray } from '@/features/uploads/parts';
 import { currentGuest } from '@/server/guest';
+import { currentLook } from '@/server/session';
+import { LookBar } from '@/features/look/LookBar';
 import { currentOwner } from '@/server/owners';
 
 // The owner's pages: the sign-in and owner gate runs here, above the owner skeleton's Suspense boundary, so a visitor
@@ -19,6 +21,8 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
     if (!g) redirect(`/account/sign-in?next=${encodeURIComponent(path)}`);
     if (!(await currentOwner())) redirect('/owner/not-yet');
   }
+  const look = g?.view ? await currentLook() : null;
+  if (look) return <><AccountNotices back={path} /><RowAsked />{children}<LookBar what={look.what} until={look.until} /></>;
   // REQ-029: what to fix on the owner's record is in the To do list on the owner's home, once
   return <><AccountNotices back={path} /><RowAsked />{children}<StuckHelp /><Tray queue="account" user={g?.id ?? null} /></>;
 }
