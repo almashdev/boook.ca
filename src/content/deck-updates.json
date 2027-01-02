@@ -151,10 +151,22 @@
     "id": "2027-01-02-guest-signature",
     "title": "Guests see the signature they drew (2027-01-02)",
     "date": "2027-01-02",
-    "summary": "Built 2027-01-02 (migrations 0299 and 0300, REQ-186).",
+    "summary": "Built 2027-01-02 (migrations 0303 and 0304, REQ-186).",
     "points": [
       "Guests: the signed agreement on the stay page shows the signature they drew under the text, and the PDF they download has it too. The phone app shows it with its next build; the PDF in the app has...",
-      "Change record: docs/changes/0299-guest-signature.md."
+      "Change record: docs/changes/0303-guest-signature.md."
+    ]
+  },
+  {
+    "id": "2027-01-02-chased",
+    "title": "Who did not sign is reminded by itself (2027-01-02)",
+    "date": "2027-01-02",
+    "summary": "Almash REQ-150. Migrations 0300 to 0302.",
+    "points": [
+      "A person who was asked to sign a document or a management agreement and did not is reminded after 3 and 6 days. Then a To do says who to call.",
+      "Check-in details wait until the property has an address, and a To do asks for it.",
+      "Urgent texts end with a whole sentence and the whole link, and the site chat does not give the same ready answer twice.",
+      "Partners who agreed to our emails get the holiday greeting. A greeting and another marketing email to one person have at least two days between them."
     ]
   },
   {

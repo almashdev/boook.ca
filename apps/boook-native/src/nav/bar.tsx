@@ -28,10 +28,10 @@ export function AppBar({ nav, back, canGoBack, here, children }: { nav: Nav; bac
       alerts: to(p.mode === 'guest' && !p.signedIn ? null : ALERTS[p.mode], { label: staff ? 'Alerts' : 'Updates' }, `${p.mode}:updates`),
       search: staff ? to(crew ? null : '/staff/search', { label: 'Search stays, guests and places' }) : to('/book', { label: 'Find a place' }, 'Places'),
       help: to(HELP[p.mode], { label: staff ? 'Guide' : p.mode === 'guest' ? 'Questions and answers' : 'Guide' }),
-      account: tab === null ? { label: staff ? 'Menu' : 'Account', onPress: () => nav.navigate('Tabs', { screen: staff ? 'Menu' : 'Account' }) } : null,
+      account: tab === null ? { label: staff ? 'Menu' : 'Account', onPress: () => (nav.popTo ?? nav.navigate)('Tabs', { screen: staff ? 'Menu' : 'Account' }) } : null,
       problem: staff && path !== '/staff/bug' ? { label: 'Report a problem', sf: 'ladybug', icon: 'notes', onPress: () => goto(nav, `/staff/bug?page=${encodeURIComponent(path ?? here())}`) } : null,
       portals: others.length ? { label: 'Switch to', items: others.map((m) => ({ label: MODE_WORDS[m], onPress: () => p.setMode(m) })) } : null
     };
   };
-  return <BarProvider bar={{ map: BAR, buttons, phone: staff ? null : phone, back, canGoBack, home: () => nav.navigate('Tabs') }}>{children}{chat.panel}</BarProvider>;
+  return <BarProvider bar={{ map: BAR, buttons, phone: staff ? null : phone, back, canGoBack, home: () => (nav.popTo ?? nav.navigate)('Tabs') }}>{children}{chat.panel}</BarProvider>;
 }

@@ -50,5 +50,5 @@ export function AdminPage({ page, arg }: { page: PageKey; arg?: string }) {
 /** The emergency sign-in (/break-glass). The token goes to the Keychain like any staff session. */
 export function BreakGlassPage() {
   const nav = useNavigation() as unknown as Nav; const p = usePerson();
-  return <BreakGlass api={adminApi} setToken={setAdminToken} onSignedIn={() => { p.refresh('staff').then(() => nav.navigate('Tabs')); }} toStaffSignIn={() => goto(nav, '/staff')} />;
+  return <BreakGlass api={adminApi} setToken={setAdminToken} onSignedIn={() => { p.refresh('staff').then(() => (nav.popTo ?? nav.navigate)('Tabs')); }} toStaffSignIn={() => goto(nav, '/staff')} />;
 }

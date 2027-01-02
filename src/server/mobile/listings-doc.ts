@@ -34,8 +34,8 @@ export function businessDoc(b: BusinessPage, near: Card[], site: string, pick?: 
     ...(many ? [] : photos(first)), { t: 'share', label: 'Share this page', title: b.name, url: `${site}/find/b/${b.slug}` },
     ...(many ? b.items.map((i) => card(itemName(b, i), ...photos(i), ...price(i), i.description ? text(i.description) : null, kv(itemFacts(b, i)), rules(i), { t: 'month', label: `Calendar of ${itemName(b, i)}`, taken: i.taken, note: calendarWords(i) }))
       : [...price(first), first.description ? text(first.description) : null]),
-    (facts.length > 0 || b.offers.length > 0) && card('The details', kv(facts), b.offers.length ? kv([['What they have', b.offers.map(offerWord).join(', ')]]) : null, many ? null : rules(first)),
-    b.about ? card('About', text(b.about)) : null,
+    card('The details', facts.length || b.offers.length || (!many && first.details.rules) ? kv(facts) : text(`${b.name} has not added any details yet.`, true), b.offers.length ? kv([['What they have', b.offers.map(offerWord).join(', ')]]) : null, many ? null : rules(first)),
+    card('About', text(b.about ?? `${b.name} has not written about itself yet.`)),
     card('Request your dates', { ...form([
       ...(many ? [f('listing', 'What would you like', 'select', { required: true, value: b.items.some((i) => i.id === pick?.item) ? pick!.item : first.id, options: b.items.map((i) => ({ value: i.id, label: itemName(b, i) })) })] : []),
       f('check_in', stay ? 'Check-in and check-out' : 'Your days', 'range', { required: true, to: 'check_out', ...(pick ? { value: pick.from, until: pick.to } : {}), days: !stay, by: 'listing', taken: by((i) => i.taken), notes: by((i) => calendarWords(i)) }), f('guests', 'People', 'number', { value: pick?.guests ?? '2', min: 1, max: first.capacity && !many ? first.capacity : 500 }),

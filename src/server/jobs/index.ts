@@ -124,6 +124,7 @@ export const JOBS: readonly Job[] = [
   { name: 'carry-moments', every: 1, run: () => carryMoments() },   // before the notices, so what it writes goes out in the same minute (0263)
   { name: 'carry-rounds', every: 15, run: () => carryRounds() },
   { name: 'pay-parts', every: 15, run: async () => ({ parts: await rpc<number>('pay_plan_rounds'), invoices: await rpc<number>('invoice_rounds') }) },   // late parts and invoices (0279, 0280): a To do; the reminders only while their settings are on
+  { name: 'sign-chase', every: 15, run: () => rpc<number>('sign_rounds') },   // who was asked to sign and did not (0301)
   { name: 'money-mail', every: 1, run: () => sendMoneyMails() },
   { name: 'expense-repeat', every: 60, run: () => rpc('expense_repeat_due') },
   { name: 'notices', every: 1, run: () => sendNotices() },

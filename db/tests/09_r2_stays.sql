@@ -176,6 +176,23 @@ select test.eq('seven days later the request is closed', (select status from app
 select test.eq('and its lead stays for Sales', (select status from app.lead where booking_id = (select (j ->> 'booking_id')::uuid from ib)), 'contacted');
 -- reminders: each moment once
 update app.booking set check_in = current_date + 1, check_out = current_date + 3, status = 'confirmed', signed_at = now(), paid_at = now() where id = (select (j ->> 'booking_id')::uuid from pb);
+-- 0300: no address on the property: the details wait, one To do asks for it, and both end when it is saved
+create temp table ad as select id, exact_address from app.listing where id = pg_temp.lid('r2-loft');
+update app.listing set exact_address = ' ' where id = pg_temp.lid('r2-loft');
+begin;
+create temp table tk0 as select app.tick_stays() as j; select app.tick_stays();
+select (j -> 'mails' @> '[{"mail":"check_in_details"}]')::text || ' ' || (select count(*) from app.todo where kind = 'address_missing' and done_at is null and ref = 'address:' || (select j ->> 'booking_id' from pb)) as no_address from tk0 \gset
+update app.todo set done_at = now() where ref = 'address:' || (select j ->> 'booking_id' from pb); select app.tick_stays();
+select count(*) as asked_again from app.todo where kind = 'address_missing' and done_at is null \gset
+update app.booking set status = 'checked_in', checked_in_at = now() where id = (select (j ->> 'booking_id')::uuid from pb);
+update app.listing set exact_address = (select exact_address from ad) where id = pg_temp.lid('r2-loft');
+select (app.tick_stays() -> 'mails' @> '[{"mail":"check_in_details"}]')::text as then_out \gset
+select count(*) as left_open from app.todo where kind = 'address_missing' and done_at is null \gset
+rollback;
+update app.listing set exact_address = (select exact_address from ad) where id = pg_temp.lid('r2-loft');
+select test.eq('no address: no check-in details and one To do', :'no_address', 'false 1');
+select test.eq('ticked off without an address, it is asked again', :'asked_again', '1');
+select test.eq('once it is saved they go out, also to a guest who is there already, and the To do closes', :'then_out' || ' ' || :'left_open', 'true 0');
 create temp table tk as select app.tick_stays() as j;
 select test.ok('the day before: check-in details and the reminder go out', (select j -> 'mails' @> '[{"mail":"check_in_details"}]' and j -> 'mails' @> '[{"mail":"check_in_soon"}]' from tk));
 select test.eq('each moment is sent once', (select jsonb_array_length(app.tick_stays() -> 'mails')), 0);
@@ -188,7 +205,7 @@ select test.throws('a sign-in link works once', format($$select app.account_link
 select test.eq('the session knows the guest', app.account_me((select j ->> 'session' from ss)) ->> 'email', 'greta@example.test');
 select test.eq('a guest sees only their own stays', jsonb_array_length(app.account_stays((select j ->> 'session' from ss))), 1);
 select test.eq('another guest''s stay is not readable', app.account_stay((select j ->> 'session' from ss), (select number from app.booking where id = (select (j ->> 'booking_id')::uuid from pb))), null::jsonb);
-select test.eq('a guest gets the signature they drew on their own stay (0299)', app.account_stay((select j ->> 'session' from ss), (select number from app.booking where id = pg_temp.bid())) -> 'agreement' ->> 'drawn_png', (select drawn_png from app.signature where booking_id = pg_temp.bid() and drawn_png is not null));
+select test.eq('a guest gets the signature they drew on their own stay (0303)', app.account_stay((select j ->> 'session' from ss), (select number from app.booking where id = pg_temp.bid())) -> 'agreement' ->> 'drawn_png', (select drawn_png from app.signature where booking_id = pg_temp.bid() and drawn_png is not null));
 select test.ok('the tokens are stored as hashes only', not exists (select from app.customer_session where token_hash = (select j ->> 'session' from ss)) and not exists (select from app.customer_login where token_hash = (select j ->> 'token' from lk)));
 create temp table lk2 as select app.account_link_start('paula@example.test') as j;
 create temp table s2 as select app.account_link_use((select j ->> 'token' from lk2)) as j;

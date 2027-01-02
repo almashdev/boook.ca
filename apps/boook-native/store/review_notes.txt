@@ -1,22 +1,24 @@
-BOOOK looks after short and monthly stays in Ontario, Canada. Guests find a place, ask for dates, get an offer, sign and pay. Property owners add a property, see their calendar and their monthly statement. The stay is a real-world service, so in-app purchase does not apply (guideline 3.1.3(e)); the card is typed in our payment provider's own sheet.
+BOOOK is for booking small stays, boats, jet skis, chauffeurs and cars in Canada. For stays that BOOOK looks after, guests send dates, get an offer, sign and pay; property owners see their calendar and monthly statement. For local businesses a guest sends a request, free, and nothing is paid in the app. Cars are rented by our partner on its own website, which opens in the phone's browser. Stays and rides are real-world services, so in-app purchase does not apply (guideline 3.1.3(e)); a card is typed in our payment provider's own sheet.
 
 Sign in
 There is no password. A guest or an owner types an email address and gets a link that opens the app; it works once, for 30 minutes. For the review, a guest account and an owner account with test data are made before each submission, and the inbox to read the links is in the store's sign-in fields, never in this file.
 
 What to try as a guest
-1. Search: pick a city and dates, open a place, see the price with each tax, send a request.
-2. Stays: open the stay that is set up for you. It shows the address and the way in, because it is signed and paid and close to check-in. Report a problem with a photo, write to the team, add the stay to your calendar.
-3. Account: turn phone alerts on and send a test alert, choose alerts and quiet hours, turn on Face ID or fingerprint unlock, export your data, delete the account.
+No stay that BOOOK looks after is listed yet, so the offer, signing and payment steps cannot be walked in the live app. We can show them on a video on request.
+1. Book tab: choose Chauffeurs and open Canadian Limos. See its photos, its starting price and its calendar, and fill the request form to see what it asks. This is a real business: please stop there and do not press "Request these dates". A request is free and nothing is paid in the app.
+2. Chat: the speech bubble at the top. Before your first words go to an AI helper the app asks: press "Allow and send", or "Not now" to send nothing. "Talk to a person" goes to our team.
+3. Stays and Updates tabs: sign in with the guest account to see them.
+4. Account: turn phone alerts on and send a test alert, choose alerts and quiet hours, turn on Face ID or fingerprint unlock, export your data, delete the account.
 
 Prize game (Account, Prize game)
 A free game that gives a discount code for a stay. No money or purchase is involved, every play wins, and our server picks the prize before the game starts. The conditions are on the same screen: BOOOK runs it, and Apple is not a sponsor.
 
 What to try as an owner
-Properties, a property's photos (turn, crop, brighten, undo), price limits, statements, payouts.
+Sign in with the owner account: open its property, change the price limits, add a photo and edit it (turn, crop, brighten, undo). Statements and payouts fill after a paid stay.
 
 Staff
 "Staff" in the Account tab is for people who work for BOOOK. They sign in on our website with two-step sign-in and come back to the app, so a reviewer cannot open it. Everything a guest or an owner can do works without it. We can show the staff screens on a call or a video on request.
 
-Permissions: the camera and the photo library are asked for only when a person adds a photo; alerts only when a person turns them on; the microphone only when a signed-in person presses Speak or Fill by voice (the recording becomes text and is not kept); no location or contacts.
+Permissions: the camera and the photo library are asked for only when a person adds a photo; alerts only when a person turns them on; the microphone only when a signed-in person presses Speak or Fill by voice (the recording goes through our server to a speech service, becomes text and is not kept); no location or contacts.
 Reviews by guests of a stay show on a place's page. Only a guest who finished a stay can write one, and our team can hide one that breaks the rules.
 Export compliance: the app uses only standard HTTPS (usesNonExemptEncryption is false).

@@ -23,6 +23,7 @@ test('an ODA row without the full street: built from its parts; no city: the cen
 });
 
 test('no street: not kept; a point outside Canada is not kept', () => {
+  assert.equal(odaRow(csvLine('43,-79,x,1,,5,MAIN ST,,,,,FORMER TORONTO,,,,,,,,Toronto,35,'), H, 'ON')?.city, 'Toronto');
   assert.equal(odaRow(csvLine('43,-79,x,1,,5,,,,,,,,,,,,,,,35,'), H, 'ON'), null);
   assert.equal(odaRow(csvLine('10,10,x,1,,5,MAIN ST,,,,,X,,,,,,,,,35,'), H, 'ON')?.lat, null);
 });

@@ -2,6 +2,7 @@
 // place's own facts; no model and nothing guessed: a fact we do not have goes to a person. Pure, so it is unit tested.
 import { dollars, unitLabel } from '../../lib/money.ts';
 import { clock12 } from '../../lib/dates.ts';
+import { saidAlready, type Turn } from '@almash/kit/chat';
 
 export interface ChatFacts {
   checkIn: string; checkOut: string; tiers: Array<{ days_before: number; refund_pct: number }>; feeTiers: Array<{ from: number; to: number | null; pct: number }>;
@@ -64,3 +65,8 @@ export function chatAnswer(text: string, f: ChatFacts): string | null {
   const said = hits.map(([, say]) => say(f));
   return said.includes(null) ? null : said.join('\n\n');
 }
+
+/** The conversation as the kit reads it: what the website wrote by itself is stored as `system`. */
+export const turnsOf = (messages: ReadonlyArray<{ author: 'guest' | 'staff' | 'system'; body: string }>): Turn[] => messages.map((m) => ({ sender: m.author === 'guest' ? 'visitor' : m.author === 'staff' ? 'staff' : 'ai', body: m.body }));
+/** An answer we have just given is no answer: null, and the next step takes the question. */
+export const notAgain = (history: Turn[], answer: string): string | null => (saidAlready(history, answer) ? null : answer);
