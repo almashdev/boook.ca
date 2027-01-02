@@ -265,7 +265,7 @@ async function main() {
   check('a list that is not clean changes nothing', (await signedRaw('POST', '/internal/v1/comms/stops', { numbers: ['416-555-0164'] })).status === 400 && sql(`select count(*) from app.text_stop`) === '1');
   await new Promise((r) => setTimeout(r, 31_000));   // the settings copy is kept 30 seconds
   const contactNow = await (await get('/contact')).text();
-  check('the buttons appear with the shared line once the hub provides it', contactNow.includes('href="tel:+14165550142"') && contactNow.includes('href="sms:+14165550142"') && contactNow.includes('https://wa.me/14165550142'));
+  check('Call and Text appear once the hub provides the line, WhatsApp stays hidden until an Admin turns it on (0297)', contactNow.includes('href="tel:+14165550142"') && contactNow.includes('href="sms:+14165550142"') && !contactNow.includes('https://wa.me/'));
   const scripts = await signedRaw('GET', '/internal/v1/call-scripts'); const sj = await scripts.json() as { data?: { brand: string; situations: Array<{ steps: string[] }>; faq: Array<{ a: string }> } };
   check('the hub call pop-up reads the Boook tab scripts with tokens filled', scripts.status === 200 && sj.data?.brand === 'boook' && sj.data.situations.length === 6 && !JSON.stringify(sj.data).includes('{{'), JSON.stringify(sj).slice(0, 160));
   // break-glass: refused while the hub is up
