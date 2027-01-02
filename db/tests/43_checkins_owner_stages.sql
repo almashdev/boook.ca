@@ -23,6 +23,8 @@ select test.throws('every checklist line is answered', format($$select pg_temp.d
 select test.eq('the visit is done with its photos', pg_temp.door('R4Ops', 'staff_do', 'checkin', jsonb_build_object('op', 'complete', 'id', :'v1', 'checklist',
   (select jsonb_object_agg(i, i <> 'No leaks, taps and drains are fine') from unnest((select checklist from app.checkin_setting)) i), 'notes', 'The kitchen tap drips')) ->> 'status', 'done');
 select test.eq('a problem opens a To do for Operations', (select count(*)::int from app.todo where ref = 'checkin_problem:' || :'v1'), 1);
+select test.ok('the list still shows the visit', jsonb_array_length(pg_temp.door('R4Ops', 'staff_read', 'checkin_queue', '{}') -> 'visits') > 0);
+select test.ok('the check-in list keeps notes, photos and checklists on the visit page', not exists (select 1 from jsonb_array_elements(pg_temp.door('R4Ops', 'staff_read', 'checkin_queue', '{}') -> 'visits') v where v ?| array['notes', 'photos', 'checklist', 'done_by']));
 update app.booking set status = 'cancelled' where id = test.id('book:r4');
 select app.checkins_tick();
 select test.eq('a cancelled stay cancels its open visits', (select count(*)::int from app.checkin_visit where booking_id = test.id('book:r4') and status in ('due', 'booked')), 0);
