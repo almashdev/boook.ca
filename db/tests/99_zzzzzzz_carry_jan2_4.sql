@@ -108,5 +108,61 @@ select test.eq('a cover that a person chose stays', pg_temp.cover() || ':' || (p
 select pg_temp.door('CfOps', 'staff_do', 'photo_change', jsonb_build_object('listing_id', pg_temp.lid(4), 'photo_id', (select id from P where k = 'a'), 'action', 'best'));
 select test.eq('and the pick can be asked for again', pg_temp.cover(), 'b');
 
+-- ---------------------------------------------------------------- owner terms
+create temp table W (n text primary key, id uuid, s text, customer uuid);
+create function pg_temp.owner(p_n text) returns uuid language plpgsql as $$
+declare c uuid; o uuid;
+begin
+  insert into app.customer (email, name) values ('cf-owner-' || p_n || '@example.test', 'Owner ' || p_n) returning id into c;
+  insert into app.owner (customer_id, status) values (c, 'active') returning id into o;
+  insert into W values (p_n, o, pg_temp.session(c), c);
+  return o;
+end $$;
+select pg_temp.owner('flat'), pg_temp.owner('tier'), pg_temp.owner('other');
+create function pg_temp.own(p_n text) returns uuid language sql as $$ select id from W where n = p_n $$;
+update app.listing set owner_id = pg_temp.own('flat') where slug in ('cf-5', 'cf-6');
+update app.listing set owner_id = pg_temp.own('tier') where slug in ('cf-7', 'cf-8');
+create function pg_temp.m(k integer) returns date language sql as $$ select (date_trunc('month', current_date) + make_interval(months => k))::date $$;
+update app.listing_live set from_day = pg_temp.m(-3) where listing_id in (select id from app.listing where slug in ('cf-5', 'cf-7', 'cf-8'));
+create function pg_temp.send(p_n text, p jsonb) returns uuid language sql as $$ select (pg_temp.door('CfSales', 'staff_do', 'agreement_send', jsonb_build_object('owner_id', pg_temp.own(p_n)) || p) ->> 'id')::uuid $$;
+create function pg_temp.sign(p_n text, p_id uuid) returns void language sql as $$
+  select app.owner_agreement_sign((select s from W where n = p_n), a.token, 'Owner ' || p_n, true, a.document_sha256, 'ip', 'data:image/png;base64,' || rpad('iVBORw0KGgo', 400, 'A')) from app.party_agreement a where a.id = p_id $$;
+-- the terms before: 20%
+select pg_temp.sign('flat', pg_temp.send('flat', '{"fee_pct": "20"}'));
+select test.eq('an agreement with no plan is the percent, as before', app.owner_fee_at(pg_temp.own('flat'), pg_temp.lid(5), current_date), 20::numeric);
+select test.throws('terms of their own need a reason', $$select pg_temp.send('flat', '{"plan": "flat", "monthly": "300"}')$$, 'Write why');
+select test.throws('a month that has passed cannot get new terms', format($$select pg_temp.send('flat', '{"plan": "flat", "monthly": "300", "reason": "A long lease", "starts": "%s"}')$$, pg_temp.m(-1)), 'this month or later');
+select test.throws('steps start at one place', $$select pg_temp.send('tier', '{"plan": "tiers", "tiers": "2: 30, 3: 20", "reason": "Many places"}')$$, 'starts at 1');
+create temp table F as select pg_temp.send('flat', jsonb_build_object('plan', 'flat', 'monthly', '300', 'fee_pct', '5', 'reason', 'A long lease', 'starts', pg_temp.m(0))) as id;
+select test.ok('the owner reads the amount and the first day in the text they sign', (select document like '%The owner pays BOOOK $300.00 each month for each place that is live with BOOOK in that month%BOOOK also keeps 5\% of the nightly revenue%This starts on%' and document not like '%keeps 20\%%' from app.party_agreement where id = (select id from F)));
+select pg_temp.sign('flat', (select id from F));
+select test.eq('months before keep 20%, this month has 5%', app.owner_fee_at(pg_temp.own('flat'), pg_temp.lid(5), pg_temp.m(0) - 1) || ':' || app.owner_fee_at(pg_temp.own('flat'), pg_temp.lid(5), pg_temp.m(0)), '20.00:5.00');
+select test.eq('and no flat amount for a month before', app.owner_monthly(pg_temp.own('flat'), pg_temp.m(-1)), '[]'::jsonb);
+-- by hand for this month: a 2 night stay of $200.00 at 5% is $10.00, two live places at $300.00 is $600.00. 200 - 10 - 600 = -$410.00
+create temp table FS as select pg_temp.past(5, greatest(pg_temp.m(0) - 1, current_date - 2), 2, 'checked_out') as id;
+update app.booking set check_out = pg_temp.m(0), check_in = pg_temp.m(0) - 2 where id = (select id from FS);
+create temp table ST as select app.statement_build(pg_temp.own('flat'), pg_temp.m(0)) as id;
+select test.eq('the statement counts both', (select stays_cents || ':' || fee_cents || ':' || net_cents || ':' || jsonb_array_length(monthly) from app.owner_statement where id = (select id from ST)), '20000:61000:-41000:2');
+select pg_temp.door('CfFina', 'staff_do', 'statement_send', jsonb_build_object('id', (select id from ST)));
+select test.eq('the owner sees each flat amount', (select jsonb_array_length(app.owner_statement((select s from W where n = 'flat'), (select id from ST)) -> 'monthly')), 2);
+select test.eq('the year counts it under its place', (select sum((x ->> 'fee_cents')::integer) from jsonb_array_elements(app.owner_year((select s from W where n = 'flat'), extract(year from current_date)::integer) -> 'properties') x), 61000::bigint);
+select test.throws('a sent statement never changes', $$update app.owner_statement set monthly = '[]' where id = (select id from ST)$$, 'cannot be changed');
+select app.ledger_extra_post('monthly:' || id, 50, id::text) from ST;
+select test.eq('the books take it from what the owner is owed', (select string_agg(account_code || ' ' || debit_cents || '/' || credit_cents, ', ' order by account_code) from app.journal_line l join app.journal j on j.id = l.journal_id where j.source_key = 'monthly:' || (select id from ST)), '2000 60000/0, 4200 0/60000');
+select pg_temp.door('CfFina', 'staff_do', 'statement_void', jsonb_build_object('id', (select id from ST), 'reason', 'A test of a void'));
+select test.eq('a void puts it back', (select string_agg(k, ',') from app.ledger_extra_due(1000) where i = (select id::text from ST)), 'monthly_void:' || (select id from ST));
+create temp table ST2 as select app.statement_build(pg_temp.own('flat'), pg_temp.m(0)) as id;
+select test.eq('made again, it counts the same', (select net_cents from app.owner_statement where id = (select id from ST2)), -41000);
+-- back to a percent next month: this month stays flat
+select pg_temp.sign('flat', pg_temp.send('flat', jsonb_build_object('fee_pct', '20', 'starts', pg_temp.m(1))));
+select test.eq('ending the terms leaves this month as it was', app.owner_fee_at(pg_temp.own('flat'), pg_temp.lid(5), pg_temp.m(0)) || ':' || jsonb_array_length(app.owner_monthly(pg_temp.own('flat'), pg_temp.m(0))) || ':' || app.owner_fee_at(pg_temp.own('flat'), pg_temp.lid(5), pg_temp.m(1)) || ':' || jsonb_array_length(app.owner_monthly(pg_temp.own('flat'), pg_temp.m(1))), '5.00:2:20.00:0');
+-- by how many places were live in the month
+select pg_temp.sign('tier', pg_temp.send('tier', '{"plan": "tiers", "tiers": "1: 30, 2: 25, 5: 20", "reason": "Many places"}'));
+select test.eq('two live places: the second step', app.owner_fee_at(pg_temp.own('tier'), pg_temp.lid(7), pg_temp.m(0)), 25::numeric);
+select test.ok('the steps are in the words they sign', (select document like '%30\% with 1 place, 25\% with 2 to 4 places, 20\% with 5 or more places.%' from app.party_agreement where owner_id = pg_temp.own('tier')));
+update app.listing set status = 'hidden' where slug = 'cf-8';
+select test.eq('a place taken off this month still counts for it, and not for the next', app.owner_fee_at(pg_temp.own('tier'), pg_temp.lid(7), pg_temp.m(0)) || ':' || app.owner_fee_at(pg_temp.own('tier'), pg_temp.lid(7), pg_temp.m(1)), '25:30');
+select test.eq('staff and the owner read the terms in words', (pg_temp.door('CfSales', 'staff_read', 'owner', jsonb_build_object('id', pg_temp.own('tier'))) #>> '{agreements,0,fee_words}') like '30% from 1 place, 25% from 2 places, 20% from 5 places, from %', true);
+
 -- NEXT
 update app.setting s set value = k.value from keep k where k.key = s.key and s.value is distinct from k.value;
