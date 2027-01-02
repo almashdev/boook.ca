@@ -5,7 +5,7 @@ import { env } from './env';
 // The shared Almash phone line. One number serves every business, so it is never typed in this site: it is read from
 // the hub's settings (GET <LINE_FEED_URL or https://almash.ca>/api/line, answering { phone_e164 }) every ten minutes,
 // and the hub may also push it (POST /internal/v1/settings/line, signed). The value is kept in the database, so the
-// buttons keep working while the hub is away. Until the hub provides a number the Call, Text and WhatsApp buttons
+// buttons keep working while the hub is away. Until the hub provides a number the Call and Text buttons
 // are not shown.
 export async function syncLine(): Promise<{ changed: boolean; reached: boolean }> {
   const host = (env('LINE_FEED_URL') ?? 'https://almash.ca').replace(/\/$/, '');
@@ -22,5 +22,3 @@ export async function syncLine(): Promise<{ changed: boolean; reached: boolean }
   return { changed: r.changed, reached: true };
 }
 
-/** Deep links for the public buttons. `from` is always the shared line; there are no per-person numbers. */
-export const lineLinks = (e164: string) => ({ call: `tel:${e164}`, text: `sms:${e164}`, whatsapp: `https://wa.me/${e164.replace(/\D/g, '')}` });
