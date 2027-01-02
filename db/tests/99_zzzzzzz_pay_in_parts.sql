@@ -97,7 +97,7 @@ select test.ok('and once only', (select app.statement_build(ow.id, (m + interval
 
 -- extra nights on a stay paid in parts are in the last part
 select pg_temp.does('Fern', 'payment_manual', jsonb_build_object('id', e, 'amount', '3000', 'method', 'cash')) from s2;
-create temp table ss as select repeat('ab', 32) as s;
+create temp table ss as select md5(random()::text) || md5(random()::text) as s;
 insert into app.customer_session (token_hash, customer_id, expires_at) select app.token_hash(s), k.customer_id, now() + interval '1 day' from ss, s2 join app.booking k on k.id = s2.e;
 create function pg_temp.more(k uuid, p_cents integer) returns uuid language sql as $$
   insert into app.stay_ask (booking_id, kind, want_date, quote, amount_cents, status, auto, decided_at) select b.id, 'extend', b.check_out + 2, jsonb_build_object('lines', '[]'::jsonb, 'nights', 2, 'nights_cents', p_cents, 'total_cents', p_cents), p_cents, 'approved', true, now() from app.booking b where b.id = k returning id $$;
