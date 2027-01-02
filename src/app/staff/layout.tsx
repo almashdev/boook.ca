@@ -17,5 +17,5 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
   const [gate, sorts, waits] = await Promise.all([gateAllows(path, LEARN) ? null : learn.gate(staff.id).catch(() => null), sortsOf(staff.id), inboxWaits(staff)]);
   if (gate?.blocked) redirect(LEARN.academy);
-  return <Shell role={staff.role} sorts={sorts} waits={waits}><StaffTerms staff={staff} back={path} />{children}<Tray queue="staff" user={staff.id} /></Shell>;
+  return <Shell role={staff.role} look={staff.look} sorts={sorts} waits={waits}><StaffTerms staff={staff} back={path} />{children}{!staff.look && <Tray queue="staff" user={staff.id} />}</Shell>;
 }

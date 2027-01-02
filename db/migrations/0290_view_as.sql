@@ -87,6 +87,7 @@ select pg_temp.patch_fn('app.owner_bank(text)'::regprocedure, $o$'last4', b.acco
 select pg_temp.patch_fn('app.owner_agreement(text, text)'::regprocedure, $o$'drawn_png', a.drawn_png)$o$, $n$'drawn_png', app.unless_viewing(a.drawn_png))$n$);
 select pg_temp.patch_fn('app.owner_notices(text)'::regprocedure, $o$'body', n.body, 'url', n.url,$o$,
   $n$'body', case when app.viewing() then regexp_replace(n.body, 'ending in \S+', 'ending in (hidden)', 'g') else n.body end, 'url', case when app.viewing() and n.url !~ '^/(account|owner)' then null else n.url end,$n$);
+select pg_temp.patch_fn('app.partner_portal(uuid, text, text)'::regprocedure, $o$jsonb_build_object('id', x.id, 'name', x.name,$o$, $n$jsonb_build_object('view', app.viewing(), 'id', x.id, 'name', x.name,$n$);
 select pg_temp.patch_fn('app.partner_portal(uuid, text, text)'::regprocedure, $o$'title', n.title, 'body', n.body,$o$, $n$'title', n.title, 'body', case when app.viewing() then regexp_replace(n.body, 'ending in \S+', 'ending in (hidden)', 'g') else n.body end,$n$);
 -- the tokens of offers, of payments and of the stay itself work for anybody who has them
 select pg_temp.patch_fn('app.account_stay(text, text)'::regprocedure, $o$'token', k.token,$o$, $n$'token', app.unless_viewing(k.token),$n$);

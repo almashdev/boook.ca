@@ -18,7 +18,7 @@ import { StayExtras, StayTalk, type StayMore, type StayOps } from '@/features/si
 import { SaidOnce } from '@almash/kit/ui/said';
 
 export const metadata = { title: 'Your stay', robots: { index: false, follow: false } };
-interface Stay { number: string; status: string; check_in: string; check_out: string; guests: number; token: string; total_cents: number; paid_cents: number; signed_at: string | null; paid_at: string | null; staff_reply: string | null;
+interface Stay { number: string; status: string; check_in: string; check_out: string; guests: number; token: string | null; total_cents: number; paid_cents: number; signed_at: string | null; paid_at: string | null; staff_reply: string | null;
   secondary_contact: { name: string; phone: string | null } | null; listing: { title: string; location: string; slug: string; house_rules: string | null; check_in_time: string; check_out_time: string };
   offer: { token: string; status: string; quote: { lines: Array<{ code: string; label: string; amount_cents: number }> }; total_cents: number; deposit_cents: number } | null;
   agreement: { signed_at: string; signer_name: string; document: string } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>;
@@ -70,7 +70,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
               {([['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', clock12(s.checkin.check_in_time)], ['Check-out by', clock12(s.checkin.check_out_time)]] as Array<[string, string | null]>)
                 .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium text-right whitespace-pre-line">{v}</dd></div>)}
             </dl>) : <p className="text-sm text-gray-700">The address and how to get in appear here and arrive by email {late ? 'once the steps above are done.' : <>from {at(s.checkin_opens_at)}</>}<br />Check-in from {clock12(facts.in_time)}, check-out by {clock12(facts.out_time)}</p>}
-          <p className="text-sm mt-3 flex flex-wrap gap-x-5 gap-y-2">{plan?.guide && <Link href={`/account/stays/${s.number}/guide`} className="underline font-semibold">Open the house guide (wifi, heating, garbage day)</Link>}<a href={`/api/booking-ics/${s.token}`} className="underline">Add the stay to my calendar</a></p>
+          <p className="text-sm mt-3 flex flex-wrap gap-x-5 gap-y-2">{plan?.guide && <Link href={`/account/stays/${s.number}/guide`} className="underline font-semibold">Open the house guide (wifi, heating, garbage day)</Link>}{s.token && <a href={`/api/booking-ics/${s.token}`} className="underline">Add the stay to my calendar</a>}</p>
         </section>)}
       {plan && <ArrivalList items={arrivalList(facts, plan)} token={token} />}
 
