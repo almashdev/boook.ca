@@ -77,6 +77,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 1. Open the stay. The box above **Arrival** says **Good to go** or **Not yet**: the agreement, the payment, the photo ID, the deposit, the place and the way in.
 2. Each missing line says who it waits for, with a link when you can do it yourself.
 3. Press **Guest has checked in**. The button is there from the day before the check-in. When something is still missing, write first why the guest goes in anyway. It is kept in the activity.
+4. A check-in or check-out recorded late, or on the wrong stay: under **Check-in and check-out times** press **Change the check-in time** and give the day and time it happened, or press **Take back the check-in**. Both need a reason. Nobody gets a message, and no late fee follows from a time that is put right. A check-out stays when the place is already cleaned or the owner has the statement: change its time instead.
 
 ## When a guest asks to change the stay {#stay-asks}
 > blurb: More nights, an earlier check-in or a later check-out.
@@ -118,6 +119,7 @@ A list with 8 rows or more has tools above it.
 3. Each place has its own nights below, with colours for an open request, a stay, a block and a clash. **Earlier** and **Later** move the dates.
 4. To hold nights (an owner stay, a deep clean, a guest on hold), press **Block nights** under the place, fill in the first night, the day it is free again and the reason, and press **Block nights** again.
 5. Press **Remove block** to free the nights again. People who asked to be told when those dates open get an email by themselves.
+6. When an Admin keeps nights for cleaning between stays, a request that touches them says **These nights are kept for cleaning**. Change the dates with the guest, or ask an Admin to let this stay use them.
 
 ## The house guide of a place {#house-guide}
 > blurb: Wifi, parking, heating and more, for the guest who is staying.
@@ -285,8 +287,8 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 
 1. **Owners** lists the applications from the list your property page, the properties sent for review and every owner.
 2. Sales: call the applicant, then press **Make the owner account**. The owner gets a welcome email that signs them in.
-3. Open the owner and use **Send the management agreement** for one property or all of them. A fee above the table needs a reason.
-4. Operations: open a property under properties to review, check the details, the photos and **Same address as another listing**, then press **Publish it** or write what to change and press **Ask for changes**. Under a photo, **Edit** turns, crops or brightens it, and **Undo edit** goes back to the original.
+3. Open the owner and use **Send the management agreement** for one property or all of them. A fee above the table needs a reason. **Own terms** has two more ways: steps by number of live places (write 1: 30, 3: 25, 6: 20), or a flat amount a month for each live place. They need a reason, start with a month and count after the owner signs.
+4. Operations: open a property under properties to review, check the details, the photos and **Same address as another listing**, then press **Publish it** or write what to change and press **Ask for changes**. Under a photo, **Edit** turns, crops or brightens it, and **Undo edit** goes back to the original. Until a person picks one, the site picks the cover by shape, size, sharpness and light. It does not know what is on a photo and does not change a background. **Make cover** keeps your choice, and **Pick the cover for me** hands it back.
 5. To move a guest to another place (the owner took theirs offline, or a problem at the place), open the stay and use **Move the stay**. The guest and both owners are told.
 
 > Watch out: An owner never sees a guest's contact details, the taxes or the cleaning fee. Do not send them by email either.
@@ -294,6 +296,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 6. **Owner onboarding** (the board linked at the top of Owners) shows every owner's property by step: the details, photos, agreement sent, agreement signed, sent for review, checked and live. Each row says the next action, whose it is and how many days it has waited.
 7. Sales: when it is the owner's turn, open **Call script** and call, or press **Send a nudge** (once a day). The owner gets a reminder by itself after 2, 5 and 10 days, with the reason for the step. After the last one Sales get a To do to call. A step that waits more than three days alerts the Admins and Sales, and a step on our side also gives Sales a To do. These To dos close by themselves when the step is done.
 8. An Admin can use **Mark this step** (done or not needed) with a short note, for example an agreement signed on paper.
+9. Operations: **Files from the owner** holds proof of ownership, insurance and licences. Open the file, type the day it ends and press **Approve**, or write what is missing and press **Send back**; the owner gets it by email. A To do opens before an approved file ends, until a newer one is approved.
 
 ## Monthly check-ins on long stays {#checkins}
 > blurb: A short visit about once a month on stays of 28 nights or more.
@@ -306,7 +309,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 ## Statements, payouts and expenses (Finance) {#statements}
 > blurb: Monthly owner statements and money out.
 
-1. On the statement day the site drafts last month's statements and gives Finance a To do. Open **Statements**, open each draft and check every stay, the fee, the expenses and the total.
+1. On the statement day the site drafts last month's statements and gives Finance a To do. Open **Statements**, open each draft and check every stay, the fee, the expenses and the total. A flat monthly fee has its own lines and is part of the management fee.
 2. Press **Send to the owner**. The owner is emailed, the statement is kept in their account and its payout is queued.
 3. **Expenses**: add repairs and supplies with **Add the expense**. Charged to the owner, they come off the next statement and the owner is told. Add a photo or a PDF of the receipt with it, or later in the list. For a cost that comes back, open **Add a monthly expense**: on its day Finance gets a To do, and you press **Record it** or **Skip this month**. Nothing is recorded by itself.
 4. **Payouts**: the site sends each payout to the person's payout account when its hold ends. For a person with no payout account, pay by bank transfer, type the reference and press **Record as paid**.

@@ -6,12 +6,13 @@ import { Badge, btn, btn2, Card, Flash, Head, input, words } from '@/features/po
 import { PhotoEdit } from '@/features/portal/PhotoEdit';
 import { dollars } from '@/lib/money';
 import { driveImport, listingReview, staffPhotoChange } from '@/server/actions/staff';
+import { COVER_AUTO, COVER_BEST } from '@/lib/photo-edit';
 import { amenities } from '@/lib/amenities';
 import { door, requireStaff } from '@/server/session';
 
 type Review = { id: string; title: string; status: string; review: string; review_note: string | null; submitted_at: string | null; address: string; city: string; property_type: string; description: string | null; bedrooms: number | null;
   beds: number | null; baths: number | null; max_guests: number; amenities: string[] | null; house_rules: string | null; price_cents: number; owner_min_cents: number | null; owner_max_cents: number | null; slug: string;
-  owner_id: string | null; owner: string | null; blockers: string[]; photos: Array<{ id: string; cover: boolean; edit: string | null }>; similar: Array<{ id: string; title: string; status: string }> };
+  owner_id: string | null; owner: string | null; blockers: string[]; cover_auto: boolean; photos: Array<{ id: string; cover: boolean; edit: string | null }>; similar: Array<{ id: string; title: string; status: string }> };
 
 // The listing review: Operations check an owner's property, then publish it or send it back with what to change.
 export default async function ListingReview({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string }> }) {
@@ -33,6 +34,8 @@ export default async function ListingReview({ params, searchParams }: { params: 
       {l.house_rules && <p className="text-sm mt-3 whitespace-pre-wrap"><strong>House rules:</strong> {l.house_rules}</p>}
     </Card>
     <Card title={`Photos (${l.photos.length})`}>
+      {ops && l.photos.length > 1 && (l.cover_auto ? <p className="text-sm text-[var(--text-2)] mb-3" data-testid="cover-auto">{COVER_AUTO}</p>
+        : <form action={staffPhotoChange} className="mb-3"><input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="photo_id" value={l.photos[0]!.id} /><input type="hidden" name="back" value={back} /><button name="action" value="best" className={btn2}>{COVER_BEST}</button></form>)}
       <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">{l.photos.map((p, i) => <li key={p.id} className="border border-[var(--line)] p-1 has-[details[open]]:col-span-2">
         <Image unoptimized width={320} height={240} src={`/api/photos/${p.id}${p.edit ? `?v=${p.edit}` : ''}`} alt={`${l.title}, photo ${i + 1}`} className="aspect-[4/3] w-full object-cover" />
         {ops && <form action={staffPhotoChange} className="flex flex-wrap items-center gap-1 mt-1 text-xs [&>button]:min-h-11 [&>button]:px-1"><input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="photo_id" value={p.id} /><input type="hidden" name="back" value={back} />

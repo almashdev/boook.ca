@@ -95,6 +95,8 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
       </Section>
       <Section title="Photos">
         <P quiet>{`Real photos of this property only, at least ${p.min_photos}. The cover photo is the first guests see: a bright main room or the outside works best. JPG or PNG, up to 12 MB each.`}</P>
+        {p.photos.length > 1 ? (p.cover_auto ? <P quiet>We picked the cover by shape, size, sharpness and light. Make another photo the cover and your choice stays.</P>
+          : <Button kind="quiet" title="Pick the cover for me" onPress={() => photos.run(() => account.photoChange(id, p.photos[0]!.id, 'best'), 'Saved.', refresh)} />) : null}
         {p.photos.map((ph, i) => (
           <View key={ph.id} style={{ gap: space.s }}>
             <PropertyPhoto id={ph.id} edit={ph.edit} alt={`${p.title}, photo ${i + 1}${ph.cover ? ', the cover' : ''}`} />

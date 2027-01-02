@@ -92,3 +92,19 @@ export function askTimes(p: { in_time: string; out_time: string }): { early: Arr
   const say = (t: string): [string, string] => [t, clock12(t)];
   return { early: TIMES(8, 23).filter((t) => t < p.in_time).map(say), late: TIMES(6, 22).filter((t) => t > p.out_time).map(say) };
 }
+
+/** What staff read above the form that puts a check-in or check-out right. */
+export const STEP_NOTE = 'Recorded too late, or on the wrong stay? Put it right here. Nobody gets a message, and the reason stays on the stay.';
+export type StepTimesFacts = { in_at: string | null; out_at: string | null; /** why the last step cannot be taken back; null: it can */ stop: string | null };
+export type StepRow = { step: 'check_in' | 'check_out'; name: string; word: string; at: string | null; day: string; time: string; undo: boolean; stop: string | null };
+/** The steps of a stay staff can put right now, each with the day and time its form starts with (Toronto). */
+export function stepRows(status: string, s: StepTimesFacts, checkIn: string, checkOut: string, now = new Date()): StepRow[] {
+  const at = (iso: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso)).split(' ') as [string, string];
+  const today = at(now.toISOString())[0];
+  const row = (step: StepRow['step'], iso: string | null, due: string): StepRow => {
+    const last = status === (step === 'check_in' ? 'checked_in' : 'checked_out') || (step === 'check_out' && status === 'completed');
+    return { step, name: step === 'check_in' ? 'Check-in' : 'Check-out', word: step === 'check_in' ? 'check-in' : 'check-out', at: iso, day: iso ? at(iso)[0] : due > today ? today : due, time: iso ? at(iso)[1] : '', undo: last && !s.stop, stop: last ? s.stop : null };
+  };
+  if (!['confirmed', 'checked_in', 'checked_out', 'completed'].includes(status) || (status === 'confirmed' && checkIn > today)) return [];
+  return [row('check_in', s.in_at, checkIn), ...(status === 'confirmed' ? [] : [row('check_out', s.out_at, checkOut)])];
+}

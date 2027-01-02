@@ -189,6 +189,9 @@ export async function depositRelease(f: FormData) {
 export async function depositClear(f: FormData) { return run(f, 'staff_do', 'deposit_clear', { id: s(f, 'id'), source: s(f, 'source'), reason: s(f, 'reason') }); }
 export async function checkIn(f: FormData) { return run(f, 'staff_do', 'check_in', { id: s(f, 'id'), reason: s(f, 'reason') }); }
 export async function checkOut(f: FormData) { return run(f, 'staff_do', 'check_out', { id: s(f, 'id') }); }
+/** A check-in or check-out put right: the time it happened, or taken back. Nobody is written to. */
+export async function stepFix(f: FormData) { return run(f, 'staff_do', 'step_fix', { id: s(f, 'id'), step: s(f, 'step'), op: s(f, 'op'), day: s(f, 'day'), time: s(f, 'time'), reason: s(f, 'reason') }); }
+export async function bufferOverride(f: FormData) { return run(f, 'staff_do', 'buffer_override', { id: s(f, 'id'), reason: s(f, 'reason') }); }
 export async function bookingCreate(f: FormData) {
   const { normalisePhone } = await import('@almash/kit/track');
   const raw = s(f, 'phone'), phone = raw ? normalisePhone(raw) : '';
@@ -255,7 +258,9 @@ export async function ownerApprove(f: FormData) {
 export async function ownerUpdate(f: FormData) { return run(f, 'admin_do', 'owner_update', { id: s(f, 'id'), fee_pct: s(f, 'fee_pct'), fee_reason: s(f, 'fee_reason'), status: s(f, 'status'), company: s(f, 'company'), notes: s(f, 'notes') }); }
 /** One tap: remind the owner to sign the agreement waiting for them. */
 export async function agreementRemind(f: FormData) { return run(f, 'staff_do', 'agreement_remind', { owner_id: s(f, 'owner_id') }); }
-export async function agreementSend(f: FormData) { return run(f, 'staff_do', 'agreement_send', { owner_id: s(f, 'owner_id'), listing_id: s(f, 'listing_id'), fee_pct: s(f, 'fee_pct'), reason: s(f, 'reason') }); }
+export async function agreementSend(f: FormData) { return run(f, 'staff_do', 'agreement_send', { owner_id: s(f, 'owner_id'), listing_id: s(f, 'listing_id'), fee_pct: s(f, 'fee_pct'), reason: s(f, 'reason'), plan: s(f, 'plan'), tiers: s(f, 'tiers'), monthly: s(f, 'monthly'), starts: s(f, 'starts') }); }
+/** An owner's file: approved with the day it ends, or sent back with what is missing. */
+export async function ownerDocumentReview(f: FormData) { return run(f, 'staff_do', 'owner_document_review', { id: s(f, 'id'), decision: s(f, 'decision'), reason: s(f, 'reason'), expires_on: s(f, 'expires_on') }); }
 export async function listingReview(f: FormData) { return run(f, 'staff_do', 'listing_review', { id: s(f, 'id'), decision: s(f, 'decision'), note: s(f, 'note') }); }
 export async function listingOwner(f: FormData) { return run(f, 'admin_do', 'listing_owner', { listing_id: s(f, 'listing_id'), owner_id: s(f, 'owner_id') }); }
 export async function staffPhotoChange(f: FormData) {

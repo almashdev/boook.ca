@@ -11,7 +11,7 @@ import { PersonHistory } from '@/features/staff/PersonHistory';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
 import { canPutRight } from '@/lib/pay-fix';
-import { bookingNote, bookingStatus, creditSet, emailGuest, etransferDeclined, payLink, payPlanMove, payPlanRemove, payPlanSet, paymentFix, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
+import { bookingNote, bookingStatus, creditSet, emailGuest, etransferDeclined, payLink, payPlanMove, payPlanRemove, payPlanSet, paymentFix, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove, bufferOverride } from '@/server/actions/staff';
 import { OfferForm } from '@/features/portal/OfferForm';
 import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { PersonOnly } from '@/features/portal/PersonOnly';
@@ -23,6 +23,7 @@ import { PriceChange, type PriceChanged } from '@/features/portal/PriceChange';
 import { GoodToGo, type ReadyLine } from '@almash/kit/ready';
 import { HoldWaits, type Blocker } from '@/features/portal/HoldWaits';
 import { StayAsks, type StaffAsks } from '@/features/portal/StayAsks';
+import { StepTimes, type Steps } from '@/features/staff/StepTimes';
 import { StaffCharges } from '@/features/charges/StaffCharges';
 import { day, dayRange } from '@/lib/dates';
 
@@ -41,7 +42,7 @@ type Detail = { data_checks?: unknown; book_choice?: 'instant' | 'request' | nul
 type Ops = { ready: ReadyLine[] | null; hold_waits: Blocker[] | null; id_fixes: Array<{ code: string; label: string; say: string }> | null; rewards: { tier: string; balance: number; perks: string[]; occasion: { pct: number; tier: string; why: string } | null; codes: string[] } | null; sales: { id: string; name: string } | null; helped: string[]; person_only: boolean | null; sales_people: Array<{ id: string; name: string }>; turnover: { id: string; status: string; due_at: string; damage_found: boolean; notes: string | null; assignee: string | null; photos: Array<{ id: string; kind: string }> } | null;
   charges: Array<{ id: string; kind: string; amount_cents: number | null; reason: string; status: string; at: string; mine: boolean; by: string | null; decided_by: string | null; note: string | null }>;
   hold_cents: number | null; capture_limit_cents: number; guest_id: { status: string; from: string | null; reason: string | null; submitted_at: string; reviewed_at: string | null; by: string | null; files: string[] } | null; claims: Array<{ id: string; amount_cents: number; reason: string; status: string; outside_ref: string | null; reply: string | null; paid_cents: number | null; paid_ref: string | null; mine: boolean; by: string | null; at: string; sent_at: string | null }>;
-  issues: Array<{ id: string; label: string; urgent: boolean; status: string; at: string }>; id_required: boolean };
+  issues: Array<{ id: string; label: string; urgent: boolean; status: string; at: string }>; id_required: boolean; steps: Steps | null; buffer: { reason: string; at: string; by: string | null } | null };
 const NEXT: Record<string, Array<[string, string]>> = { requested: [['confirmed', 'Confirm the dates'], ['needs_info', 'Ask the guest a question'], ['declined', 'Decline'], ['cancelled', 'Cancel']],
   needs_info: [['confirmed', 'Confirm the dates'], ['requested', 'Back to new'], ['declined', 'Decline'], ['cancelled', 'Cancel']], offered: [['needs_info', 'Ask the guest a question'], ['declined', 'Decline']], checked_out: [['completed', 'Close the stay']] };
 
@@ -58,6 +59,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const current = r.offers.find((o) => o.status === (r.signed_at ? 'accepted' : 'sent'));
   const held = r.payments.find((p) => p.kind === 'deposit_hold' && p.status === 'held');
   const finance = r.role === 'finance' || r.role === 'admin';
+  const onlyKept = r.conflicts.every((c) => c.kind === 'buffer');
   // an open problem comes first; a solved one is history, near the end
   const troubled = r.ops.issues.some((i) => i.status !== 'resolved');
   // density-allow: one stay, and each card shows only at its own stage of it
@@ -70,8 +72,14 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     <StaffDataChecks issues={r.data_checks} who={r.customer.name ?? 'the guest'} subject="guest" subjectId={r.customer.id} back={back} />
     <StayAsks v={asks} back={back} may={['admin', 'guest_support', 'operations'].includes(r.role)} listingId={r.listing.id} />
     {troubled && problems}
-    {r.conflicts.length > 0 && <Card title="These dates clash" warn>
-      <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {dayRange(c.from, c.to)}</li>)}</ul>
+    {r.ops.buffer && <p className="text-sm mb-3" data-testid="buffer-let">{stop(`${r.ops.buffer.by ?? 'An Admin'} let this stay use nights kept for cleaning, ${when(r.ops.buffer.at)}: ${r.ops.buffer.reason}`)}</p>}
+    {r.conflicts.length > 0 && onlyKept && <Card title="These nights are kept for cleaning" warn>
+      <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>Beside <strong>{c.label}</strong>: {dayRange(c.from, c.to)}</li>)}</ul>
+      <p className="text-sm mt-2">Change the dates with the guest, or ask an Admin to let this stay use them. No other guest has these nights.</p>
+      {mayDo(r.role, 'buffer_override') && <form action={bufferOverride} className="mt-3 grid gap-2 max-w-xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+        <label className="text-sm">Why it can be done (kept on the stay)<input name="reason" required minLength={5} maxLength={300} placeholder="The crew can clean it the same day" className={input} /></label><div><button className={btn2}>Let this stay use them</button></div></form>}</Card>}
+    {r.conflicts.length > 0 && !onlyKept && <Card title="These dates clash" warn>
+      <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : c.kind === 'buffer' ? 'Kept for cleaning beside' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {dayRange(c.from, c.to)}</li>)}</ul>
       <p className="text-sm mt-2">Change the dates below with the guest, remove the block on the <Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">calendar</Link>, or decline. A clashing stay cannot be confirmed.</p></Card>}
     <div className="grid lg:grid-cols-2 gap-4">
       <Card title="The request">
@@ -150,6 +158,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       <form action={r.status === 'confirmed' ? checkIn : checkOut}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         {r.status === 'confirmed' && r.ops.ready?.some((l) => !l.done && !l.optional) && <label className="text-sm block mb-3 max-w-xl">Not everything is ready. Why does the guest go in anyway?<input name="reason" required minLength={5} maxLength={300} className={input} /></label>}
         <button className={btn}>{r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out'}</button></form></Card>}
+    {mayDo(r.role, 'step_fix') && r.source !== 'owner' && r.ops.steps && <StepTimes id={r.id} back={back} status={r.status} steps={r.ops.steps} checkIn={r.check_in} checkOut={r.check_out} />}
     {mayDo(r.role, 'stay_cancel') && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) && <Card title="Cancel">
       <form action={stayCancel} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         {r.paid_cents > 0 && <p className="text-sm">{untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds {r.cancel.refund_pct}%{r.cancel.credit_cents > 0 ? `, and ${dollars(r.cancel.credit_cents, true)} goes back because the price went down` : ''}: {dollars(r.cancel.refund_cents, true)} of {dollars(r.cancel.paid_cents, true)}. Finance sends the refund after you cancel.</p>}

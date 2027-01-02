@@ -17,7 +17,7 @@ type Free = Array<{ id: string; slug: string; title: string; category: string; f
 const WD = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const LOOK = { open: 'bg-[var(--accent)] text-[var(--accent-foreground)]', stay: 'bg-[var(--black)] text-[var(--white)]', block: 'bg-[var(--grey-300)] text-[var(--black)]', none: 'bg-[var(--grey-100)] text-[var(--grey-600)]', clash: 'outline outline-3 -outline-offset-3 outline-red-600' };
 const KEY: Array<[string, string]> = [[LOOK.open, 'Open request'], [LOOK.stay, 'Stay'], [LOOK.block, 'Blocked'], [`bg-[var(--white)] ${LOOK.clash}`, 'Clash']];
-const WHY: Record<string, string> = { stay: 'A stay', block: 'Blocked on the calendar', feed: 'Booked on a listing site' };
+const WHY: Record<string, string> = { stay: 'A stay', block: 'Blocked on the calendar', feed: 'Booked on a listing site', cleaning: 'Kept for cleaning beside another stay' };
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ from?: string; listing?: string; error?: string; ok?: string; in?: string; out?: string }> }) {
   const sp = await searchParams;

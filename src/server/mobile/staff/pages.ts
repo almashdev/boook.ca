@@ -4,7 +4,7 @@ import { datesInWords, untilCheckIn } from '../../../lib/clock.ts';
 import { acts, badge, card, dollars, f, form, inWords, kv, list, opts, statusTone, text, warnCard, when, words, type Act, type Block, type Doc, type Item, type Role } from './doc.ts';
 import { CALL_FIRST } from '../../../features/leads/words.ts';
 import { torontoTomorrow } from '../../../lib/toronto-day.ts';
-import { askWords } from '../../../lib/stay-steps.ts';
+import { askWords, STEP_NOTE, stepRows } from '../../../lib/stay-steps.ts';
 import { changeable } from '../../../lib/price-lines.ts';
 import { canPutRight } from '../../../lib/pay-fix.ts';
 import { nightsBetween } from '../../../lib/money.ts';
@@ -158,6 +158,7 @@ export const PAGE: Record<string, Page> = {
       const movable = ['offered', 'accepted', 'confirmed'].includes(r.status) && r.source !== 'owner' && ['admin', 'operations', 'guest_support'].includes(r.role);
       const places = movable ? ((d.l ?? []) as J[]).filter((l) => l.category === 'property' && l.status === 'live' && !l.is_sample && l.id !== r.listing.id) : [];
       const ops = r.ops;
+      const onlyKept = r.conflicts.length > 0 && r.conflicts.every((x: J) => x.kind === 'buffer');
       // an open problem comes first; a solved one is history, near the end
       const troubled = ops.issues.some((i: J) => i.status !== 'resolved');
       const problems = ops.issues.length ? (troubled ? warnCard : card)('Problems the guest reported', list('', ops.issues.map((i: J) => ({ key: i.id, title: i.label, sub: when(i.at), badges: [...(i.urgent ? [badge('urgent', 'warn')] : []), badge(i.status)], go: `/staff/issues/${i.id}` })))) : null;
@@ -165,7 +166,10 @@ export const PAGE: Record<string, Page> = {
         r.book_choice_note ? text(r.book_choice_note) : null,
         dataChecks(r.data_checks, 'guest', r.customer.id),
         troubled ? problems : null,
-        r.conflicts.length ? warnCard('These dates clash', list('', r.conflicts.map((x: J) => ({ key: x.id, title: `${x.kind === 'block' ? 'Calendar block' : 'Stay'} ${x.label}${x.status ? ` (${words(x.status)})` : ''}`, sub: `${x.from} to ${x.to}` }))),
+        ops.buffer ? text(stop(`${ops.buffer.by ?? 'An Admin'} let this stay use nights kept for cleaning, ${when(ops.buffer.at)}: ${ops.buffer.reason}`)) : null,
+        onlyKept ? warnCard('These nights are kept for cleaning', list('', r.conflicts.map((x: J) => ({ key: x.id, title: `Beside ${x.label}`, sub: `${x.from} to ${x.to}` }))), text('Change the dates with the guest, or ask an Admin to let this stay use them. No other guest has these nights.'),
+          c.role === 'admin' ? form([f('reason', 'Why it can be done (kept on the stay)', 'text', { required: true, min: 5, max: 300 })], A('buffer_override', 'Let this stay use them', { id }, { tone: 'quiet' })) : null)
+        : r.conflicts.length ? warnCard('These dates clash', list('', r.conflicts.map((x: J) => ({ key: x.id, title: `${x.kind === 'block' ? 'Calendar block' : x.kind === 'buffer' ? 'Kept for cleaning beside' : 'Stay'} ${x.label}${x.status ? ` (${words(x.status)})` : ''}`, sub: `${x.from} to ${x.to}` }))),
           text('Change the dates below with the guest, remove the block on the calendar, or decline. A clashing stay cannot be confirmed.'), link('Open the calendar for this place', `/staff/calendar?listing=${r.listing.id}`)) : null,
         card('The request', kv([['Place', r.listing.title], ['Check-in', r.check_in], ['Check-out', r.check_out], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents, true)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'],
           ['Second contact', r.secondary_contact ? `${r.secondary_contact.name}${r.secondary_contact.phone ? `, ${r.secondary_contact.phone}` : ''}` : ''], ['Purpose', r.purpose], ['Message', r.message]]), link('Open the calendar for this place', `/staff/calendar?listing=${r.listing.id}`)),
@@ -199,6 +203,7 @@ export const PAGE: Record<string, Page> = {
         ...goodToGo(ops.ready),
         (r.status === 'confirmed' && r.check_in <= torontoTomorrow()) || r.status === 'checked_in' ? card(r.status === 'confirmed' ? 'Arrival' : 'Departure', acts(A(r.status === 'confirmed' ? 'check_in' : 'check_out', r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out', { id },
           r.status === 'confirmed' && (ops.ready as J[] | null)?.some((l) => !l.done && !l.optional) ? { fields: [f('reason', 'Not everything is ready. Why does the guest go in anyway?', 'text', { required: true, min: 5, max: 300 })] } : {}))) : null,
+        r.source === 'owner' ? null : stepTimes(ops.steps, r),
         ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) ? card('Cancel', r.paid_cents > 0 ? text(`${untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds ${r.cancel.refund_pct}%${r.cancel.credit_cents > 0 ? `, and ${money(r.cancel.credit_cents)} goes back because the price went down` : ''}: ${money(r.cancel.refund_cents)} of ${money(r.cancel.paid_cents)}. Finance sends the refund after you cancel.`) : null,
           form([f('reason', 'Reason (the guest reads it)', 'text', { required: true, max: 500 }), f('by_us', 'We are cancelling (refund everything)', 'switch')], A('stay_cancel', 'Cancel the stay', { id }, { tone: 'quiet', confirm: 'Cancel this stay?' }))) : null,
         movable ? card('Move to another place', text('Same dates and price; the guest and both owners are told. Use it when a place goes offline or has a problem.'),
@@ -243,6 +248,14 @@ function holdWaits(rows: J[] | null | undefined, hold: J | undefined, id: string
     list('', rows.map((b, i) => ({ key: b.source ?? String(i), title: b.label, sub: [b.text, b.at && b.kind !== 'turnover' ? when(b.at) : ''].filter(Boolean).join('. '),
       acts: b.source && may ? [A('deposit_clear', 'Not damage to charge', { id, source: b.source }, { tone: 'quiet', fields: [f('reason', 'Why it is not damage to charge', 'text', { required: true, min: 5, max: 500 })] })] : undefined }))),
     role === 'admin' ? acts(A('deposit_release', 'Release the hold anyway', { payment_id: hold.id }, { money: true, tone: 'quiet', fields: [f('reason', 'Why it goes back (kept in the activity)', 'text', { required: true, min: 10, max: 300 })] })) : null), warn } as Block;
+}
+/** The recorded check-in and check-out with the two ways to put them right, the words of features/staff/StepTimes. */
+function stepTimes(s: J, r: J): Block | null {
+  const rows = s ? stepRows(r.status, s, r.check_in, r.check_out) : [];
+  return rows.length ? card('Check-in and check-out times', text(STEP_NOTE, true), list('', rows.map((x) => ({ key: x.step, title: `${x.name}: ${x.at ? when(x.at) : 'not recorded'}`, acts: [
+    A('step_fix', x.at ? `Change the ${x.word} time` : `Record the ${x.word} time`, { id: r.id, step: x.step, op: 'set' }, { tone: 'quiet', fields: [f('day', 'Day it happened', 'date', { required: true, value: x.day }), f('time', 'Time it happened', 'text', { required: true, max: 10, value: x.time, hint: '5:30 p.m.' }), f('reason', 'Why (kept on the stay)', 'text', { required: true, min: 5, max: 300 })] }),
+    ...(x.undo ? [A('step_fix', `Take back the ${x.word}`, { id: r.id, step: x.step, op: 'undo' }, { tone: 'quiet', fields: [f('reason', 'Why (kept on the stay)', 'text', { required: true, min: 5, max: 300 })] })] : [])] }))),
+    ...rows.filter((x) => x.stop).map((x) => text(x.stop!, true))) : null;
 }
 /** Good to go, or Not yet with what is missing (kit ready), before a check-in. */
 function goodToGo(lines: J[] | null | undefined): Block[] {

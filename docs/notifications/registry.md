@@ -83,6 +83,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `owner_agreement_signed` | owner | transactional | The owner signs the management agreement | yes |
 | `owner_property_submitted` | owner | transactional | The owner sends a property for review | yes |
 | `owner_property_changes` | owner | transactional | Operations ask for changes before a property goes live | yes |
+| `owner_document_returned` | owner | transactional | Operations or an Admin send back an ownership, insurance or licence file with what is missing | yes |
 | `owner_property_live` | owner | transactional | Operations publish the property | yes |
 | `owner_stay_new` | owner | transactional | A stay at the owner's property is confirmed (texted too when it starts within the short notice days) | yes |
 | `owner_stay_changed` | owner | transactional | A stay at the owner's property is cancelled or moved away | yes |

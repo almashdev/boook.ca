@@ -267,3 +267,25 @@ test('campaigns and meetings: the count and the approval for an Admin, writing f
   const meet = (x: object) => acts(REGISTRY['/staff/meetings']!.build({ role: 'crew', q: {} } as never, { d: { ...m, ...x } } as never)).map((a) => a.do);
   assert.deepEqual(meet({}), []); assert.deepEqual(meet({ may_add: true }), ['meeting_save']);
 });
+test('a stay: kept nights are let through by an Admin only, and a recorded step is put right with a reason', () => {
+  const build = (role: Role, kind: string) => { const r = stay('checked_in', role); return pressable(REGISTRY['/staff/requests/[id]']!.build({ role, id: 'x', q: {}, me: 'me' }, { r: { ...r, conflicts: [{ id: 'c', kind, label: 'BK-2', from: '2026-02-04', to: '2026-02-05' }],
+    ops: { ...r.ops, buffer: null, steps: { in_at: '2026-02-01T22:30:00Z', out_at: null, stop: null } } }, ch: null, l: [] }), role); };
+  const has = (d: Doc, name: string) => acts(d).filter((a) => a.do === name);
+  assert.equal(has(build('admin', 'buffer'), 'buffer_override').length, 1);
+  assert.equal(has(build('guest_support', 'buffer'), 'buffer_override').length, 0);
+  assert.equal(has(build('admin', 'stay'), 'buffer_override').length, 0, 'a real clash has no such button');
+  const fix = has(build('operations', 'stay'), 'step_fix');
+  assert.deepEqual(fix.map((a) => `${a.p!.step}:${a.p!.op}`), ['check_in:set', 'check_in:undo', 'check_out:set']);
+  assert.ok(fix.every((a) => a.fields!.some((x) => x.name === 'reason' && x.required)));
+  assert.equal(has(build('sales', 'stay'), 'step_fix').length, 0);
+});
+test('an owner: own terms in the agreement form, and the files open only for who checks them', () => {
+  const file = { id: 'd1', kind: 'insurance', label: 'Insurance', listing: 'Loft', status: 'waiting', reason: null, expires_on: '2027-12-31', pdf: true, at: '2027-01-02T12:00:00Z', reviewed_at: null, by: null };
+  const o = { id: 'o', customer_id: 'c', name: 'Olga Test', email: 'o@example.test', created_at: '2026-01-01T12:00:00Z', fee_words: '$500 a month for each place', fee_usual: 20, listings: [], agreements: [], stays: [], notices: [], files: [file] };
+  const build = (role: Role) => pressable(REGISTRY['/staff/owners/[id]']!.build({ role, id: 'o', q: {}, me: 'me' }, { o }), role);
+  const words = (d: Doc) => JSON.stringify(d);
+  assert.match(words(build('sales')), /"plan".*"tiers".*"monthly".*"starts"/);
+  assert.match(build('sales').lead!, /\$500 a month/);
+  assert.ok(acts(build('operations')).filter((a) => a.do === 'owner_document_review').length === 2 && words(build('operations')).includes('"ids":["d1"]'));
+  for (const role of ['sales', 'finance', 'guest_support'] as Role[]) { const d = build(role); assert.ok(words(d).includes('Insurance, Loft') && !words(d).includes('"ids":["d1"]') && !acts(d).some((a) => a.do === 'owner_document_review'), role); }
+});

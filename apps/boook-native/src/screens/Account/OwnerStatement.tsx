@@ -21,6 +21,7 @@ export function OwnerStatement({ id }: { id: string }) {
               <Section key={l2.number}><P>{`${l2.number}${l2.status === 'cancelled' ? ' (cancelled)' : ''}: ${l2.listing}`}</P><P quiet>{`${dayRange(l2.check_in, l2.check_out)}, ${l2.nights} nights`}</P>
                 <KV k="Stay revenue" v={money(l2.base_cents)} /><KV k={`Fee (${l2.fee_pct}%)`} v={`-${money(l2.fee_cents)}`} /><KV k="Damage paid" v={money(l2.damage_cents)} /><KV k="Your share" v={money(l2.owner_cents + l2.damage_cents)} /></Section>))}
           </Section>
+          {s.monthly?.length ? <Section title="Flat amount for the month">{s.monthly.map((m) => <KV key={m.listing_id} k={m.listing} v={`-${money(m.amount_cents)}`} />)}<P quiet>It is part of the management fee below.</P></Section> : null}
           <Section title="Expenses charged to you">{s.expenses.length === 0 ? <P quiet>None.</P> : s.expenses.map((e, i) => <KV key={i} k={`${day(e.spent_on)}, ${e.listing}: ${e.note}`} v={`-${money(e.amount_cents)}`} />)}</Section>
           <Section>
             <KV k="Stay revenue for you" v={money(s.stays_cents)} /><KV k="Management fee" v={money(-s.fee_cents)} /><KV k="Damage paid by guests" v={money(s.damage_cents)} /><KV k="Expenses" v={money(-s.expense_cents)} />

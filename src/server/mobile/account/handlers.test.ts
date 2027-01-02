@@ -20,6 +20,7 @@ function setup(answers: Record<string, unknown> = {}) {
     chargeKit: async (s, c) => (c === 'BKC-1000' ? { name: 'kit.pdf', b64: 'AAA' } : null),
     evidence: async (s, id) => (id === LISTING ? { content_type: 'image/png', b64: 'AAA' } : null),
     photo: async (s, id) => (id === LISTING ? { content_type: 'image/png', b64: 'AAA' } : null),
+    ownerFile: async (_s, id) => (id === LISTING ? { content_type: 'application/pdf', b64: 'AAA' } : null),
     photoEdit: async () => null,
     paper: { stay: async (_s, kind) => ({ name: `${kind}.pdf`, b64: 'AAA' }), statement: async () => ({ name: 's.pdf', b64: 'AAA' }), year: async (_y, csv) => ({ name: csv ? 'y.csv' : 'y.pdf', content_type: csv ? 'text/csv' : 'application/pdf', b64: 'AAA' }) },
     hold: async (_s, n, how) => (n === 'BK-9999' ? { refused: true } : how === 'same' ? { done: true } : { url: `/pay/card/h?back=${n}&hold=1` }),
@@ -237,6 +238,24 @@ test('new property and its cities', async () => {
   const t = setup({ city_options: [{ id: 'toronto', name: 'Toronto' }], owner_property_add: { id: LISTING } });
   assert.equal((await t.call('GET /owner/cities')).json.data[0].id, 'toronto');
   assert.equal((await t.call('POST /owner/properties', { body: { address: '1 King St W, Unit 5', city_id: 'toronto', property_type: 'condo' } })).json.data.id, LISTING);
+});
+test('owner files: the list, one file or a PDF for a check, opened and taken back only by its id; address suggestions', async () => {
+  const t = setup({ owner_files: { files: [], places: [] }, owner_file_add: { id: LISTING }, address_search: [{ label: '1 Example St, Toronto, ON', city_id: 'toronto' }] });
+  assert.deepEqual((await t.call('GET /owner/files')).json.data.files, []);
+  const f = new FormData(); f.append('file', png('1.png')); f.append('kind', 'insurance'); f.append('expires_on', '2027-12-31');
+  assert.equal((await t.call('POST /owner/files', { form: f })).json.data.id, LISTING);
+  const add = t.calls.find((c) => c.fn === 'owner_file_add')!.args.p as Record<string, unknown>;
+  assert.equal(add.key, 'owner-files/cust-1/1.png'); assert.equal(add.kind, 'insurance'); assert.equal(add.expires_on, '2027-12-31');
+  const none = new FormData(); none.append('kind', 'insurance');
+  assert.equal((await t.call('POST /owner/files', { form: none })).status, 400);
+  assert.equal((await t.call('GET /owner/files/:id', { id: LISTING })).json.data.content_type, 'application/pdf');
+  assert.equal((await t.call('GET /owner/files/:id', { id: 'x' })).status, 404);
+  await t.call('POST /owner/files/:id/remove', { id: LISTING });
+  assert.deepEqual(t.calls.at(-1)!.args.p, { id: LISTING });
+  const refused = setup({ owner_file_add: new Error('Choose what the file is.') });
+  await refused.call('POST /owner/files', { form: f }).catch(() => undefined);
+  assert.deepEqual(refused.removed, ['owner-files/cust-1/1.png']);
+  assert.equal((await t.call('GET /owner/addresses')).json.data[0].city_id, 'toronto');
 });
 test('property: read with steps and referrals when live, save with amenities as a list, submit', async () => {
   const t = setup({ owner_property: { status: 'live', title: 'X' }, owner_stages: { stage: 'live' }, owner_referrals: { scans: 3 } });

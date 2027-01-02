@@ -27,6 +27,8 @@ export interface Deps {
   chargeKit(session: string, charge: string): Promise<{ name: string; b64: string } | null>;
   evidence(session: string, id: string): Promise<{ content_type: string; b64: string } | null>;
   photo(session: string, id: string): Promise<{ content_type: string; b64: string } | null>;
+  /** A file an owner sent for a check, only theirs. */
+  ownerFile(session: string, id: string): Promise<{ content_type: string; b64: string } | null>;
   /** The guest's receipt or signed agreement, one statement or a year of an owner: PDFs (or a CSV) made on the server. */
   paper: {
     stay(stay: unknown, kind: 'receipt' | 'agreement', who: { name: string | null; email: string }, balance: number): Promise<{ name: string; b64: string } | null>;
@@ -312,6 +314,12 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
       if (raw && !phone) return no('bad_request', 'That phone number does not look right. Please check it.', 400);
       await d.rpc('owner_profile_save', { ...S(c), p: { name: str(b, 'name', 120), phone, company: str(b, 'company', 160) } }); return ok({});
     },
+    'GET /owner/files': read('owner_files', (c) => S(c)),
+    'POST /owner/files': withFiles((c, f) => ({ prefix: `owner-files/${c.me!.id}`, list: files(f, 'file', 1), allowPdf: true, none: 'Choose a photo or a PDF.',
+      record: (saved) => d.rpc('owner_file_add', { ...S(c), p: { kind: field(f, 'kind', 20), listing_id: field(f, 'listing_id', 40), expires_on: field(f, 'expires_on', 10), ...saved[0] } }) })),
+    'GET /owner/files/:id': async (c) => { const id = listing(c), x = id ? await d.ownerFile(c.session!, id) : null; return x ? ok(x) : BAD_ID(); },
+    'POST /owner/files/:id/remove': owned('owner_file_remove', (_c, _b, id) => ({ id })),
+    'GET /owner/addresses': async (c) => ok(await d.rpc('address_search', { p_q: (c.url.searchParams.get('q') ?? '').slice(0, 120) })),
     'GET /owner/cities': async () => ok(await d.rpc('city_options')),
     'POST /owner/properties': async (c) => {
       const b = await json(c.req);
@@ -339,7 +347,7 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
     'POST /owner/properties/:id/photo-change': async (c) => {
       const id = listing(c); if (!id) return BAD_ID();
       const b = await json(c.req), action = str(b, 'action', 10);
-      if (!['cover', 'up', 'down', 'remove', 'undo'].includes(action)) return no('bad_request', 'What would you like to do with the photo?', 400);
+      if (!['cover', 'best', 'up', 'down', 'remove', 'undo'].includes(action)) return no('bad_request', 'What would you like to do with the photo?', 400);
       const r = await d.rpc<{ removed_key?: string | null; removed_edit?: string | null; removed_std?: string | null }>('owner_photo_change', { ...S(c), p: { listing_id: id, photo_id: str(b, 'photo_id', 40), action } });
       const gone = unusedFiles(r);
       if (gone.length) await d.removeFiles(gone);

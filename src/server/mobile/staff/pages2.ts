@@ -19,7 +19,7 @@ const addDays = (s: string, n: number) => iso(new Date(Date.parse(`${s}T00:00:00
 const LEADERS = ['admin', 'sales', 'guest_support'];
 const SORTS_MAIL = ['admin', 'guest_support'];
 const LEAD_FILTERS = ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
-const WHY: Record<string, string> = { stay: 'A stay', block: 'Blocked on the calendar', feed: 'Booked on a listing site' };
+const WHY: Record<string, string> = { stay: 'A stay', block: 'Blocked on the calendar', feed: 'Booked on a listing site', cleaning: 'Kept for cleaning beside another stay' };
 const imgFor = (ids: string[], alt: string, base: 'files' | 'photos' | 'evidence' = 'files'): Block | null => (ids.length ? { t: 'files', ids, alt, base } : null);
 
 // The inbox (0277): the same conversations as the website's, by the same door. Who waits comes first; an answer goes out the way it came in.
