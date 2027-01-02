@@ -9,6 +9,7 @@ import { decidedMail, linkMail } from '../../supply';
 import { callLinkMail } from '../../calls';
 import { sendFollowUps } from '../../carry';
 import { moneyMailsNow, planSaved } from '../../invoices';
+import { takeDeposit } from '../../stay-set';
 import { payHow, priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../../stays';
 
 // What the site does after a write comes back from the door (mail, refund, capture): the same calls, with the same
@@ -60,6 +61,7 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
       else if (typeof r.to === 'string') await queueMail(r.to, 'stay_request_cancelled', { name: r.name as string | null, number: String(r.number), listing: String(r.listing), checkIn: String(r.check_in), checkOut: String(r.check_out), guests: Number(r.guests), token: String(r.token), reply: String(r.reason ?? '') }, `cancel:${String(r.booking_id)}`);
       return;
     }
+    case 'invoice_deposit_take': await takeDeposit(r); await moneyMailsNow(); return;
     case 'deposit_release': await releaseHold(r as unknown as Parameters<typeof releaseHold>[0]); return;
     case 'charge_decide': if (!r.waived && Number(r.capture_cents) > 0) await captureCharge(r as unknown as Parameters<typeof captureCharge>[0]); return;
     case 'id_review': if (!r.approved) await stayMail('guest_id_refused', r as unknown as MailRow, `idrefused:${String(r.booking_id)}:${Date.now()}`, { reason: (r.reason as string | null) ?? null }); return;

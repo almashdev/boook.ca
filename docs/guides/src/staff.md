@@ -210,11 +210,14 @@ A long stay in parts (Finance, Sales and Guest support). On a stay with an offer
 5. A gift card sold on the site is here as an order. It starts to work when you record its money, and then the code goes out by email. You see its last 4 letters and what is left on it. **Send the code again** emails it to the same person.
 6. A stay paid with a gift card shows **Gift card**. A refund of that payment goes back on the card. To give cash back for an unused card, use step 4 on its order.
 7. A late invoice becomes a To do. The page says how many people would get a reminder, and if reminders are on.
+8. Is a deposit held for a stay? Under **Write an invoice** pick the stay and tick **Use the held deposit**. Leave the name and the email empty: it goes to the guest. When you send it, the site takes the lower of what is held and what the invoice asks. The guest pays only the rest.
+9. Then press **Take it from the deposit**. Only now the card is charged, and what is left over is held again. A large amount is taken by an Admin. Until you press it, voiding the invoice leaves the deposit as it was. After it, the invoice is paid: to give money back, use step 4.
+10. While an invoice uses a deposit, nobody can release it. For damage at an owner's property, propose a charge on the stay instead, so the owner gets their part.
 
 ## A deposit hold that waits {#hold-waits}
 > blurb: Damage words, a claim, damage found or money owed.
 
-1. A hold does not go back, by itself or by hand, while one of these is open: a charge or claim, damage found at the turnover, a message or note about damage since check-in, or money owed on the stay.
+1. A hold does not go back, by itself or by hand, while one of these is open: a charge or claim, damage found at the turnover, a message or note about damage since check-in, or money owed on the stay. An invoice that uses the deposit keeps it too.
 2. Open the stay. The box about the deposit hold shows each one with the words that were written.
 3. Read it. If it is not damage to charge, write why and press **Not damage to charge** (Finance, Operations and Admins). If it is damage, propose a charge.
 4. When nothing is left, the hold goes back by itself a day after the turnover is done, or Finance presses **Release the hold**.

@@ -11,7 +11,7 @@ export const sendGreetings = () => greetGuests({
   deps: (address) => ({
     open: () => rpc('greeting_open'), next: (n) => rpc<GreetingRow[]>('greeting_next', { p_limit: n }),
     queue: async (r, w) => {
-      const link = unsubscribeUrl(r.email), m = await renderMail('holiday_greeting', { ...w, address }, link);
+      const link = unsubscribeUrl(r.email), m = await renderMail('holiday_greeting', { ...w, address, partner: !!r.partner }, link);
       return rpc<boolean>('greeting_queue', { p_run: r.run_id, p_email: r.email, p_subject: m.subject, p_html: m.html, p_text: m.text, p_unsubscribe: link });
     }
   })

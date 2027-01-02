@@ -134,7 +134,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `owner_fix_details` | owner | transactional | Staff send the owner the details to fix on their account (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `guest_fix_details` | guest | transactional | Staff send the guest the details to fix before their stay (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `finish_request` | customer | marketing | A form typed and not sent for an hour: one email in all to a person, with one-click unsubscribe; never to someone who unsubscribed | yes |
-| `holiday_greeting` | customer | marketing | The day of a holiday, once a person: the greeting with a small code and points, with one-click unsubscribe; nothing without our mailing address, to a person who switched off "Rewards and news", or who owes money or has an open problem | yes (db/migrations/0200_holiday_greetings.sql, tick job greetings) |
+| `holiday_greeting` | customer | marketing | The day of a holiday, once a person: the greeting with a small code and points, with one-click unsubscribe; nothing without our mailing address, to a person who switched off "Rewards and news", or who owes money or has an open problem; owners, partners and businesses with a page get the words alone | yes (db/migrations/0200_holiday_greetings.sql, tick job greetings) |
 | `dates_open` | customer | transactional | Nights a visitor asked to be told about are available again: one email, one-click stop; a signed-in guest also gets the update in the account ("Rewards and news" choice) | yes (db/migrations/0142_saved_places_dates_open.sql, tick job dates-open) |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
@@ -165,8 +165,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `stay_payment_plan` | guest | transactional | Staff split the price of a signed stay into parts, or change the parts or their days | yes (db/migrations/0279_pay_in_parts.sql) |
 | `stay_payment_due` | guest | transactional | A part of a long stay is due in a few days; only while the setting Reminders for a stay paid in parts is on | yes (db/migrations/0279_pay_in_parts.sql) |
 | `stay_payment_late` | guest | transactional | A part of a long stay was not paid on its day, once; only while the same setting is on | yes (db/migrations/0279_pay_in_parts.sql) |
-| `invoice_sent` | customer | transactional | Finance sends an invoice to a person or company, or somebody orders a gift card: what it is for and how to pay | yes (db/migrations/0280_invoices_gift_cards.sql) |
-| `invoice_receipt` | customer | transactional | Finance records money on an invoice or a gift card order | yes (db/migrations/0280_invoices_gift_cards.sql) |
+| `invoice_sent` | customer | transactional | Finance sends an invoice to a person or company, or somebody orders a gift card: what it is for and how to pay, and what comes from a held deposit | yes (db/migrations/0280_invoices_gift_cards.sql) |
+| `invoice_receipt` | customer | transactional | Finance records money on an invoice or a gift card order, or takes it from a held deposit | yes (db/migrations/0280_invoices_gift_cards.sql) |
 | `invoice_overdue` | customer | transactional | An invoice is not paid after its due day, once; only while the setting Reminders for late invoices is on | yes (db/migrations/0280_invoices_gift_cards.sql) |
 | `invoice_refund` | customer | transactional | Finance writes down money that went back on an invoice or a gift card | yes (db/migrations/0280_invoices_gift_cards.sql) |
 | `gift_card` | customer | transactional | A gift card is paid: its code, to the person it is for or to the buyer, on the day the buyer picked | yes (db/migrations/0280_invoices_gift_cards.sql) |

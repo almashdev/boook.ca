@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-deposit-invoice', date: '2027-01-02', summary: 'An invoice can use the deposit held for a stay.',
+    items: [
+      'Finance and Admins: on Invoices, pick the stay and tick Use the held deposit. Send it, then press Take it from the deposit. What is left over stays held.',
+      'While an invoice uses a deposit, it is not given back or charged. Voiding the invoice leaves the deposit as it was.',
+      'Admins: partners and property owners get the words of a holiday, without a code. Nobody gets two marketing emails within two days.'
+    ] },
   { release: 'p2027-01-02-guest-signature', date: '2027-01-02', summary: 'Guests see the signature they drew.',
     items: [
       'A guest who asks for the signed agreement finds it on the stay page under Your signed agreement, with the signature they drew under the text. The PDF they download has it too.',

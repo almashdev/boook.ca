@@ -21,5 +21,7 @@ test('a greeting names points and a code only when they are there, with our addr
   assert.equal(plain.category, 'marketing');
   assert.doesNotMatch(plain.text, /points|code|% off/i);
   for (const w of ['100 points', 'EIDGIFT30', '5% off, up to $50']) assert.ok(gift.text.includes(w));
-  for (const m of [plain, gift]) assert.ok(m.text.includes('100 Example Street') && m.html.includes(ctx.unsubscribeUrl));
+  const partner = render('holiday_greeting', { subject: 'Happy New Year', hello: 'Hi Ann,', message: 'Thank you for working with us.', points: null, code: null, address: '100 Example Street', partner: true }, ctx);
+  assert.match(partner.text, /because we work together/); assert.doesNotMatch(partner.text, /agreed to|Visit boook|points|% off/i);
+  for (const m of [plain, gift, partner]) assert.ok(m.text.includes('100 Example Street') && m.html.includes(ctx.unsubscribeUrl));
 });

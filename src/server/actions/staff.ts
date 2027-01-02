@@ -16,6 +16,7 @@ import { captureCharge } from '../operations';
 import { sendFollowUps } from '../carry';
 import { after as afterWrite, requestMade } from '../mobile/staff/after';
 import { moneyMailsNow, planSaved } from '../invoices';
+import { takeDeposit } from '../stay-set';
 import { offerMail, payHow, priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
@@ -135,13 +136,16 @@ export async function payPlanMove(f: FormData) { return run(f, 'staff_do', 'pay_
 export async function payPlanRemove(f: FormData) { return run(f, 'staff_do', 'pay_plan_remove', { id: s(f, 'id') }, planSaved); }
 /** Invoices to anyone, and the gift cards sold on the site (0280). */
 export async function invoiceSave(f: FormData) {
-  const p: Record<string, unknown> = Object.fromEntries(['id', 'partner_id', 'to_name', 'company', 'email', 'tax_pct', 'due_on', 'note'].map((k) => [k, s(f, k)]));
+  const p: Record<string, unknown> = Object.fromEntries(['id', 'partner_id', 'to_name', 'company', 'email', 'tax_pct', 'due_on', 'note', 'booking_id'].map((k) => [k, s(f, k)]));
+  p.use_deposit = f.get('use_deposit') === 'on';
   for (const i of [1, 2, 3, 4, 5]) { p[`item${i}`] = s(f, `item${i}`); p[`amount${i}`] = s(f, `amount${i}`); }
   return run(f, 'staff_do', 'invoice_save', p, async (r) => `/staff/invoices?on=${String(r.id)}`);
 }
 export async function invoiceSend(f: FormData) { return run(f, 'staff_do', 'invoice_send', { id: s(f, 'id') }, moneyMailsNow); }
 export async function invoicePay(f: FormData) { return run(f, 'staff_do', 'invoice_pay', { id: s(f, 'id'), amount: s(f, 'amount'), method: s(f, 'method'), note: s(f, 'note') }, moneyMailsNow); }
 export async function invoiceRefund(f: FormData) { return run(f, 'staff_do', 'invoice_refund', { id: s(f, 'id'), amount: s(f, 'amount'), method: s(f, 'method'), note: s(f, 'note'), mistake: f.get('mistake') === 'on' }, moneyMailsNow); }
+/** The held deposit an invoice uses is taken from the card (0305). */
+export async function invoiceDepositTake(f: FormData) { return run(f, 'staff_do', 'invoice_deposit_take', { id: s(f, 'id') }, async (r) => { await takeDeposit(r); await moneyMailsNow(); }); }
 export async function invoiceVoid(f: FormData) { return run(f, 'staff_do', 'invoice_void', { id: s(f, 'id') }); }
 export async function giftResend(f: FormData) { return run(f, 'staff_do', 'gift_resend', { id: s(f, 'id') }, moneyMailsNow); }
 export async function etransferDeclined(f: FormData) { return run(f, 'staff_do', 'etransfer_declined', { id: s(f, 'id'), reason: s(f, 'reason') }); }

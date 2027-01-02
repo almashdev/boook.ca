@@ -23,7 +23,7 @@ export const metadata = { title: 'Your stay', robots: { index: false, follow: fa
 interface Stay { number: string; status: string; check_in: string; check_out: string; guests: number; token: string | null; total_cents: number; paid_cents: number; signed_at: string | null; paid_at: string | null; staff_reply: string | null;
   secondary_contact: { name: string; phone: string | null } | null; listing: { title: string; location: string; slug: string; house_rules: string | null; check_in_time: string; check_out_time: string };
   offer: { token: string; status: string; quote: { lines: Array<{ code: string; label: string; amount_cents: number }> }; total_cents: number; deposit_cents: number } | null;
-  agreement: { signed_at: string; signer_name: string; document: string; drawn_png: string | null } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>;
+  agreement: { signed_at: string; signer_name: string; document: string; drawn_png: string | null } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>; deposit_invoices: Array<{ number: string; token: string | null; cents: number; taken: boolean }>;
   cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number; credit_cents?: number }; cancel_asked: boolean;
   checkin: { address: string | null; access_code: string | null; access_notes: string | null; check_in_time: string; check_out_time: string } | null; checkin_opens_at: string }
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Damage deposit hold', tip: 'Tip for the team' };
@@ -101,6 +101,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
           {planLines(plan?.plan).map(([k, v]) => <div key={k} className="py-2 flex flex-wrap justify-between gap-x-4"><dt>{k}</dt><dd className="font-medium">{v}</dd></div>)}
           {credit > 0 && <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Coming back to you</dt><dd className="font-bold">{dollars(credit, true)}</dd></div>}</dl>
         {s.payments.length > 0 && <><h3 className="font-semibold mt-4 mb-1">Payments</h3><ul className="text-sm divide-y divide-gray-100">{s.payments.map((p) => <li key={p.at + p.kind} className="py-2 flex justify-between gap-4"><span>{KIND[p.kind] ?? p.kind}, {at(p.at)}{p.status !== 'succeeded' ? `, ${p.status}` : ''}</span><span className="font-medium">{p.kind === 'refund' ? '-' : ''}{dollars(p.amount_cents, true)}</span></li>)}</ul></>}
+        {s.deposit_invoices.map((x) => <p key={x.number} className="mt-3 text-sm" data-testid="deposit-invoice">{x.taken ? `We took ${dollars(x.cents, true)} of your deposit for ` : `We use ${dollars(x.cents, true)} of your deposit for `}{x.token ? <Link href={`/invoice/${x.token}`} className="underline">invoice {x.number}</Link> : `invoice ${x.number}`}.</p>)}
         {s.payments.some((p) => p.status === 'succeeded' && p.kind !== 'deposit_hold') && <p className="mt-3 text-sm"><a href={`/account/stays/${s.number}/receipt`} className="underline">Download my receipt (PDF)</a></p>}
       </Fold>}
 

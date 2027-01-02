@@ -41,11 +41,12 @@ select test.eq('somebody whose email did not leave is reminded too', (select tol
 -- holiday greetings
 insert into app.partner (name, email, code, key_hash) values ('Pat Yes', 'yes78@example.test', 'yes78', repeat('8', 64)), ('Pat No', 'no78@example.test', 'no78', repeat('9', 64));
 insert into app.customer (name, email) values ('Gus Recent', 'recent78@example.test');
-insert into app.contact_consent (email, brand_id, channel, status, basis) select e || '78@example.test', 'boook', 'email', 'granted', 'express' from unnest(array['yes', 'recent']) e;
-select test.eq('a partner is greeted after a yes to our emails, and only then', (select string_agg(email, ',') from app.greeting_people() where email in ('yes78@example.test', 'no78@example.test') and app.greeting_may(email)), 'yes78@example.test');
+insert into app.contact_consent (email, brand_id, channel, status, basis) select 'recent78@example.test', 'boook', 'email', 'granted', 'express' union all select 'no78@example.test', 'boook', 'email', 'withdrawn', 'express';
+select test.eq('a partner is greeted as somebody we work with (0305), and never after a no to our emails', (select string_agg(email, ',') from app.greeting_partners() where email in ('yes78@example.test', 'no78@example.test') and app.greeting_partner_may(email)), 'yes78@example.test');
+select test.eq('and is not on the list of guests, who get a code', (select count(*) from app.greeting_people() where email like '%78@example.test' and email <> 'recent78@example.test' and email <> 'owner78@example.test'), 0::bigint);
 insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url, status, created_at) values ('recent78@example.test', 'x', 'x', 'x', 'marketing', 'campaign_email', 'https://boook.ca/u', 'sent', '2031-06-30 15:00-04');
 select app.greeting_open('2031-07-01 15:00-04');
-select test.eq('who got another marketing email yesterday gets no greeting', (select string_agg(r ->> 'email', ',') from jsonb_array_elements(app.greeting_next(200, '2031-07-01 15:01-04')) r where r ->> 'email' like '%78@example.test'), 'yes78@example.test');
+select test.eq('who got another marketing email yesterday gets no greeting', (select string_agg(r ->> 'email', ',' order by r ->> 'email') from jsonb_array_elements(app.greeting_next(200, '2031-07-01 15:01-04')) r where r ->> 'email' like '%78@example.test'), 'owner78@example.test,yes78@example.test');
 
 -- the hub ended somebody while their first sign-in was under way
 select gen_random_uuid() as late \gset

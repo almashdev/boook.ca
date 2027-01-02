@@ -12,8 +12,10 @@ test('invoices: a draft can be changed and sent, a sent one paid, a working gift
   const build = (v: object) => acts(REGISTRY['/staff/invoices']!.build(c('finance'), { i: { rows: [inv(v)], open_cents: 0, gift_cents: 0, gift_on: false, reminders_on: false, would_remind: 0, partners: [] } })).map((a) => a.do);
   assert.deepEqual(build({}), ['invoice_save', 'invoice_send', 'invoice_save', 'invoice_void']);
   assert.deepEqual(build({ status: 'sent', open_cents: 22600 }), ['invoice_save', 'invoice_send', 'invoice_pay', 'invoice_void']);
+  for (const deposit of ['held', 'asked']) assert.deepEqual(build({ status: 'sent', deposit, deposit_cents: 22600, stay: 'BK-10001', booking_id: 'b' }), ['invoice_save', 'invoice_send', 'invoice_deposit_take', 'invoice_void']);
+  assert.deepEqual(build({ status: 'paid', deposit: 'taken', deposit_cents: 22600, stay: 'BK-10001', paid_cents: 22600 }), ['invoice_save', 'invoice_refund']);
   assert.deepEqual(build({ status: 'paid', paid_cents: 22600, gift: { last4: 'ABCD', status: 'active', balance_cents: 100, amount_cents: 22600 } }), ['invoice_save', 'invoice_refund', 'gift_resend']);
-  for (const k of ['invoice_save', 'invoice_send', 'invoice_pay', 'invoice_refund', 'invoice_void', 'gift_resend']) { assert.ok(roleOk(ACTIONS[k]!, 'finance'), k); assert.equal(roleOk(ACTIONS[k]!, 'sales'), false, k); }
+  for (const k of ['invoice_save', 'invoice_send', 'invoice_pay', 'invoice_refund', 'invoice_void', 'invoice_deposit_take', 'gift_resend']) { assert.ok(roleOk(ACTIONS[k]!, 'finance'), k); assert.equal(roleOk(ACTIONS[k]!, 'sales'), false, k); }
 });
 test('expenses: a receipt is added once by Operations and replaced by Finance; a monthly expense is recorded only on its day', () => {
   const e = { id: 'e1', listing: 'Loft', owner: null, spent_on: '2027-01-02', amount_cents: 1000, category: 'repair', note: 'Lamp', charge_owner: false, status: 'open', by: null, paid_with: 'company', reimburse_status: null, receipt: 'image/jpeg', mine: false };
