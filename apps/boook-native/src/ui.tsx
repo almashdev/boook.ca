@@ -208,11 +208,12 @@ export function Card({ children, onPress }: { children: ReactNode; onPress?: () 
 }
 
 /** A row in a list: title, optional detail and trailing words. A row that opens something shows an arrow. */
-export function Row({ title, detail, trailing, icon, below, onPress }: { title: string; detail?: string; trailing?: string; icon?: IconName; below?: ReactNode; onPress?: () => void }) {
+export function Row({ title, detail, trailing, icon, image, below, onPress }: { title: string; detail?: string; trailing?: string; icon?: IconName; image?: string; below?: ReactNode; onPress?: () => void }) {
   const { c } = useTheme();
   const body = (
     <View style={[s.row, { borderColor: c.line }]}>
       {icon ? <Icon name={icon} color={c.accentInk} /> : null}
+      <Thumb uri={image} alt={title} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{nice(title)}</Text>
         {detail ? <Text style={{ color: c.text2, fontSize: type.small, lineHeight: 18 }}>{nice(detail)}</Text> : null}
@@ -227,6 +228,10 @@ export function Row({ title, detail, trailing, icon, below, onPress }: { title: 
 
 /** A photo that stands on another website is asked for as BOOOK, so that website can tell who shows it. */
 export const photoSource = (uri: string) => ({ uri, headers: { Referer: 'https://boook.ca/' } });
+/** The small square photo of a list row; nothing when the row has none. */
+export function Thumb({ uri, alt }: { uri?: string; alt: string }) {
+  return uri ? <View style={{ width: 56 }}><Photo uri={uri} alt={alt} ratio={1} /></View> : null;
+}
 /** A remote photo: the sand colour while it loads, and words when it could not (`onGone` hears it too). `alt` is required. */
 export function Photo({ uri, alt, ratio = 4 / 3, onGone }: { uri: string | null; alt: string; ratio?: number; onGone?: () => void }) {
   const { c } = useTheme();

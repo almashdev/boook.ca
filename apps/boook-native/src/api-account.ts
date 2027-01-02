@@ -43,10 +43,10 @@ export interface Notice { id: number; title: string; body: string; url: string |
 export interface File64 { name?: string; content_type?: string; b64: string }
 
 // ---- owner
-export interface OwnerStayRow { number: string; listing_id: string; listing: string; check_in: string; check_out: string; nights: number; guests: number; guest: string; own: boolean; status: string;
+export interface OwnerStayRow { number: string; listing_id: string; listing: string; check_in: string; check_out: string; nights: number; guests: number; guest: string; own: boolean; status: string; image?: string;
   split: { base_cents: number; fee_pct: number; fee_cents: number; owner_cents: number; damage_cents: number } }
 export interface OwnerHome { id: string; name: string | null; email: string; phone: string | null; company: string | null; status: string; fee_pct: number; /** none on a page kept from before */ fee_words?: string;
-  properties: Array<{ id: string; title: string; status: string; review: string; review_note: string | null; slug: string; location: string; cover: string | null; blockers: string[] }>;
+  properties: Array<{ id: string; title: string; status: string; review: string; review_note: string | null; slug: string; location: string; cover: string | null; blockers: string[]; image?: string }>;
   /** null, like `todo`, on a page kept on the phone */ upcoming: OwnerStayRow[] | null; month_cents: number; coming_cents: number; paid_year_cents: number; to_sign: Array<{ token: string; title: string; listing: string | null; sent_at: string }>; unread: number; payouts_ready: boolean; todo: OwnerTodo[] | null }
 export interface OwnerTodo { key: string; title: string; body: string; button: string; url: string; first: boolean }
 export interface PerfRates { available: number; booked: number; revenue_cents: number; occupancy: number | null; nightly_cents: number | null; per_available_cents: number | null }

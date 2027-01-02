@@ -9,7 +9,7 @@ import type { LensOverview } from './screens/Admin/AdminLens';
 export type Client = { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: string, body?: unknown) => Promise<Answer<T>> };
 export type Msg = { message?: string };
 
-export interface ListingRow { id: string; slug: string; title: string; category: string; status: string; is_sample: boolean; city: string | null; price_cents: number; price_unit: string; available: boolean; updated_at: string }
+export interface ListingRow { id: string; slug: string; title: string; category: string; status: string; is_sample: boolean; city: string | null; price_cents: number; price_unit: string; available: boolean; updated_at: string; image?: string }
 export type Listing = Record<string, unknown> & { id: string; title: string };
 export interface ListingPage { listing: Listing | null; cities: Array<{ id: string; name: string }>; areas: Array<{ id: string; name: string }>; types: Array<{ id: string; label: string }>;
   feeds: { ical_token: string; feeds: Array<{ id: string; name: string; url: string; last_ok_at: string | null; last_error: string | null; fails_in_row: number; events: number }> } | null; owners: { owners: Array<{ id: string; name: string }> } | null }

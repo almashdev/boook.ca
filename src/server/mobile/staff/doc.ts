@@ -13,7 +13,7 @@ export type Field = { name: string; label: string; kind: FieldKind; options?: Op
 /** A button. `do` names a write in actions.ts; `p` is what it sends; `fields` open a sheet to fill first; `confirm` asks first. */
 export type Act = { do: string; label: string; p?: Record<string, Val>; fields?: Field[]; confirm?: string; tone?: 'primary' | 'quiet'; money?: boolean };
 export type Badge = { t: string; tone?: Tone };
-export type Item = { key: string; title: string; sub?: string; meta?: string; badges?: Badge[]; go?: string; acts?: Act[] };
+export type Item = { key: string; title: string; sub?: string; meta?: string; badges?: Badge[]; go?: string; acts?: Act[]; /** a public photo, a whole address */ image?: string };
 export type Block =
   | { t: 'card'; title?: string; warn?: boolean; body: Block[] }
   | { t: 'text'; text: string; quiet?: boolean }

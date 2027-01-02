@@ -6,7 +6,7 @@ import type { StayRow } from '../../api';
 import type { OwedRow } from '../../api-account';
 import { account } from './store';
 import { Owed } from './StayPlan';
-import { Badge, Button, Card, H1, P, useTheme } from '../../ui';
+import { Badge, Button, Card, H1, P, Thumb, useTheme } from '../../ui';
 import { space } from '../../theme';
 import { DataChecks, TermsSheet, type DataCheck, type Terms } from './AccountNotices';
 import { Section, useNav, PullList } from './common';
@@ -36,6 +36,7 @@ export function AccountHome() {
           {err ? <Card><P>{err}</P><Button title="Try again" kind="quiet" onPress={load} /></Card> : null}<DataChecks checks={checks} done={load} /><Owed rows={owed} />{only ? <Badge>Open stays only</Badge> : null}</View>}
         render={(r) => (
           <Section>
+            <Thumb uri={r.image ?? undefined} alt={r.listing} />
             <Text numberOfLines={2} style={{ fontSize: 17, fontWeight: '700', color: c.text }}>{r.listing}</Text>
             <P quiet>{stayLine(r)}</P><P>{STAY_WORDS[r.status] ?? r.status}</P>
             {r.offer_token && r.status === 'offered'

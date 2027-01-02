@@ -22,6 +22,8 @@ import { makeDispatch } from './mobile/dispatch';
 import { requireMobileAdmin } from './mobile/admin';
 import { json, fail, body, S, type Handler, type Me } from './mobile/kit';
 import { phoneSeen } from './mobile/device';
+import { placeThumbs } from './public';
+import { pictured } from './mobile/thumbs';
 import { ownerTodo, type OwnerTodoIn } from '@/lib/owner-todo';
 const HANDLERS: Record<string, Handler> = {
   ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST, ...LISTINGS, ...GLANCE, ...VOICE,
@@ -48,12 +50,20 @@ const HANDLERS: Record<string, Handler> = {
   },
   'GET /places': async () => json({ ok: true, data: await rpc('catalogue') }),
   'GET /places/:id': async ({ id }) => { const l = await rpc<Record<string, unknown> | null>('listing_page', { p_slug: id }); return l ? json({ ok: true, data: l }) : fail('not_found', 'This place is not available.', 404); },
-  'GET /stays': async (c) => json({ ok: true, data: await rpc('account_stays', S(c)) }),
+  'GET /stays': async (c) => {
+    const [stays, t] = await Promise.all([rpc<Array<{ slug: string }>>('account_stays', S(c)), placeThumbs(origin())]);
+    return json({ ok: true, data: stays.map((s) => pictured(s, t.slug[s.slug])) });
+  },
   'GET /stays/:id': async (c) => {
     const [stay, ops] = await Promise.all([rpc<Record<string, unknown> | null>('account_stay', { ...S(c), p_number: c.id }), rpc('account_stay_ops', { ...S(c), p_number: c.id }).catch(() => null)]);
     return stay ? json({ ok: true, data: { ...stay, ops } }) : fail('not_found', 'This stay is not yours or no longer exists.', 404);
   },
-  'GET /owner': async (c) => { const o = await rpc<Record<string, unknown> | null>('owner_home', S(c)).catch(() => null); return o ? json({ ok: true, data: { ...o, todo: ownerTodo(o as unknown as OwnerTodoIn) } }) : fail('not_found', 'This account has no properties with BOOOK.', 404); },
+  'GET /owner': async (c) => {
+    const o = await rpc<{ properties: Array<{ slug: string }>; upcoming?: Array<{ listing: string }> } | null>('owner_home', S(c)).catch(() => null);
+    if (!o) return fail('not_found', 'This account has no properties with BOOOK.', 404);
+    const t = await placeThumbs(origin());
+    return json({ ok: true, data: { ...o, properties: o.properties.map((x) => pictured(x, t.slug[x.slug])), upcoming: o.upcoming?.map((x) => pictured(x, t.title[x.listing])), todo: ownerTodo(o as unknown as OwnerTodoIn) } });
+  },
   'GET /updates': async (c) => json({ ok: true, data: await rpc('account_notices', S(c)) }),
   'GET /notifications': async (c) => json({ ok: true, data: await rpc('account_notify_prefs', S(c)) }),
   'POST /notifications': async (c) => { await rpc('account_notify_save', { ...S(c), p: readNotify(await body(c.req)) }); return json({ ok: true, data: {} }); },

@@ -95,7 +95,7 @@ export function claimDoc(token: string, b: Claim | null, v: ClaimView | null = n
 }
 
 const ANSWER: Record<string, string> = { yes: 'You said yes', no: 'You said no', late: 'No answer in time', taken: 'Someone else took it' };
-export function mineDoc(m: { businesses: MyBusiness[]; requests: MyRequest[] }): Doc {
+export function mineDoc(m: { businesses: MyBusiness[]; requests: MyRequest[] }, site: string): Doc {
   const open = m.requests.filter((r) => r.open), line = (r: MyRequest) => `${r.number}: ${days(r.from, r.to)}${r.guests ? `, ${r.guests} ${r.guests === 1 ? 'person' : 'people'}` : ''}`;
   const ask = (r: MyRequest): Item => ({ key: r.ask_id, title: r.item, sub: [line(r), r.message].filter(Boolean).join('\n'), badges: [badge('to answer', 'gold')],
     acts: [A('answer', 'Yes, we can do it', { ask: r.ask_id, yes: true }, { confirm: 'Our team sends them the price and how to pay, then confirms with you.', fields: [f('note', 'A note to them (optional)', 'long', { max: 1000 })] }),
@@ -107,7 +107,9 @@ export function mineDoc(m: { businesses: MyBusiness[]; requests: MyRequest[] }):
     m.businesses.some((b) => b.interest?.length) ? card('Interest in your listings', list('', m.businesses.flatMap((b) => b.interest ?? []).map((x): Item => ({ key: x.id, title: x.item, sub: interestWords(x) })))) : null,
     link('Add a listing', `${MINE}/new`),
     ...m.businesses.map((b) => card(b.name, text(placeText(b.town, b.region), true),
-      list('No listing here yet.', b.items.map((i): Item => ({ key: i.id, title: i.title, sub: [statusWord(i.status, i.kind, i.partner), priceText(i.price_cents, i.price_unit) ?? 'No price yet'].filter(Boolean).join(', ') + (i.complete ? `\n${completeWords(i.complete, i.kind)}.` : ''), go: `${MINE}/${i.id}` }))),
+      list('No listing here yet.', b.items.map((i): Item => ({ key: i.id, title: i.title, sub: [statusWord(i.status, i.kind, i.partner), priceText(i.price_cents, i.price_unit) ?? 'No price yet'].filter(Boolean).join(', ') + (i.complete ? `\n${completeWords(i.complete, i.kind)}.` : ''), go: `${MINE}/${i.id}`,
+        // public only once the listing is live (the same rule as /api/supply-photo): the app asks with no sign-in
+        ...(b.status === 'listed' && i.status === 'live' && i.kind !== 'car' && i.photos[0] ? { image: `${site}/api/supply-photo/${i.photos[0].id}` } : {}) }))),
       b.status === 'listed' && b.items.some((i) => i.status === 'live' && i.kind !== 'car') ? link('See your page', `/find/b/${b.slug}`) : null,
       acts(A('business_save', 'Change name, website and description', { id: b.id }, { tone: 'quiet', fields: [f('name', 'Name', 'text', { required: true, max: 160, value: b.name }), f('website', 'Website (optional)', 'url', { value: b.website ?? '' }), f('about', 'About you or the business', 'long', { max: 4000, value: b.about ?? '' })] })))));
 }
