@@ -25,7 +25,7 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
   switch (key) {
     case 'booking_status': {
       const code = MAIL[r.status as keyof typeof MAIL];
-      if (code && typeof r.customer_email === 'string') await queueMail(r.customer_email, code, { name: r.customer_name as string | null, number: String(r.number), listing: String(r.listing_title), checkIn: String(r.check_in), checkOut: String(r.check_out), guests: Number(r.guests), token: String(r.token), reply: (r.reply as string | null) ?? null }).catch(() => console.error('status mail could not be queued'));
+      if (code && typeof r.customer_email === 'string') await queueMail(r.customer_email, code, { name: r.customer_name as string | null, number: String(r.number), listing: String(r.listing_title), checkIn: String(r.check_in), checkOut: String(r.check_out), guests: Number(r.guests), token: String(r.token), reply: (r.reply as string | null) ?? null, inTime: r.check_in_time as string | undefined, outTime: r.check_out_time as string | undefined }).catch(() => console.error('status mail could not be queued'));
       return;
     }
     case 'offer_send': return void (await stayMail('stay_offer_sent', mail(r), `offer:${String(r.offer_id)}`));

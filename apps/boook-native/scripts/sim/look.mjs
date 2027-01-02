@@ -116,7 +116,7 @@ async function look(shape, first) {
     hands('testKept', at('typed-opened'), { LABEL: 'Who you would refer' });
   });
   await step('visitor chat', async () => { await to('visitor', '/book'); hands('testType', at('typing-visitor-chat'), { LABEL: 'Your message', PRESS: 'Chat' }); });
-  await step('chat', async () => { await as('sales'); await to('sales', '/staff/inbox/[id]'); hands('testType', at('typing-chat'), { LABEL: 'Your reply (sign with your own name only)' }); });
+  await step('chat', async () => { await as('sales'); await to('sales', '/staff/inbox/[id]'); hands('testType', at('typing-chat'), { LABEL: 'Answer in the chat' }); });
   await step('visitor map', async () => { await to('sales', '/staff/visitors'); await sleep(15_000); await picture(at('visitors-map')); });
   await step('sheet', async () => { await as('operations'); await to('operations', '/staff/maintenance'); hands('testType', at('typing-sheet'), { LABEL: 'What was done', PRESS: 'Mark done' }); });
   await step('signature', async () => { await as('owner'); await to('owner', '/owner/agreements/[token]'); hands('testSign', at('signature')); });

@@ -137,6 +137,7 @@ export const JOBS: readonly Job[] = [
   { name: 'owner-stages', every: 15, run: () => rpc('owner_stages_tick') },
   { name: 'housekeeping', every: 15, run: () => rpc('tick_housekeeping') },
   // CarmaCars release 50 port (0057): crash To dos with no report for 24 hours close; the Admins' daily email from 07:00
+  { name: 'slow_pages', every: 60, run: () => rpc('slow_pages_tick') },
   { name: 'crash_sweep', every: 60, run: () => rpc('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
   // 0148: the staff day, dates picked with nothing sent (a To do only, never an email), and the nightly look at stay data

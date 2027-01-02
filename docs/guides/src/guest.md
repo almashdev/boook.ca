@@ -50,7 +50,7 @@ sort: 10
 ## Your stays {#account}
 > blurb: Sign in with a link by email. No password.
 
-1. Open Your stays, type the email address you used and press **Email me a sign-in link**. The link works once, for 30 minutes.
+1. Open Your stays, type the email address you used and press **Email me a sign-in link**. The link works once, for 30 minutes. When a new device signs in we email you. To sign out everywhere else, open your profile and press **Sign out my other devices**.
 2. Open a stay. The top shows the step you are on and the one next thing to do. Below are the check-in details, the price and payments and your signed agreement.
 3. Press **Add the stay to my calendar** to keep the dates.
 4. **Download my receipt (PDF)** is under **Price and payments**. **Download it (PDF)** under **Your signed agreement** saves your copy.
@@ -62,7 +62,7 @@ sort: 10
 > blurb: Ask from your stay page. Nothing is charged until you say yes.
 
 1. Open your stay and **Stay longer or change the time**.
-2. For more nights, pick your new check-out day and press **See the price** (the app shows it at once), then **Ask for these nights**.
+2. For more nights, pick your new check-out day and press **See the price** (the app shows it at once), then **Ask for these nights**. When they are free you can accept and pay at once. Pay within 24 hours, or they come off again and you owe nothing for them. If our team has to look first, the answer comes here and by email.
 3. For another time, use **Ask to check in earlier** or **Ask to check out later**. It depends on the guests before and after you.
 4. Our team answers on your stay page and by email. When it is a yes, press **Accept and pay** or **No thank you**. The page says until when you can accept. You can **Take it back** while you wait.
 
