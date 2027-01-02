@@ -134,9 +134,9 @@ select pg_temp.mail('<ib7>', 'lost@ib-real.ca', 'Ibis for two in May?', '{"why":
 select pg_temp.mail('<ib9>', 'bank@ib-bank.ca', 'Ibis sent you 500 dollars', '{"why": "bank", "subject": "Ibis transfer"}'), pg_temp.mail('<ib10>', 'codes@ib-codes.ca', 'Ibis offers this week', '{"why": "pitch"}');
 create function pg_temp.aside(p_who text) returns text language sql as $$ select coalesce(string_agg((r ->> 'from') || ' ' || (r ->> 'why'), ', ' order by r ->> 'from', r ->> 'why'), '') from jsonb_array_elements(pg_temp.d(p_who, 'staff_read', 'mail_aside', '{"before": ""}') -> 'rows') r where r ->> 'from' like '%@ib-%' $$;
 create function pg_temp.aside_tab(p_who text) returns text language sql as $$ select coalesce(string_agg(r ->> 'words', ', ' order by r ->> 'words'), '') from jsonb_array_elements(pg_temp.d(p_who, 'staff_read', 'inbox', '{"what": "list", "tab": "aside"}') -> 'rows') r where r ->> 'words' like 'Ibis%' $$;
-select test.eq('an Admin reads what was set aside, with its reason', pg_temp.aside('Admin') || '/' || pg_temp.aside_tab('Admin'), 'bank@ib-bank.ca bank, codes@ib-codes.ca code, codes@ib-codes.ca pitch, lost@ib-real.ca pitch/Ibis for two in May?, Ibis offers this week, Ibis sent you 500 dollars');
+select test.eq('an Admin reads what was set aside, with its reason', pg_temp.aside('Admin') || '/' || pg_temp.aside_tab('Admin'), 'bank@ib-bank.ca bank, codes@ib-codes.ca code, codes@ib-codes.ca pitch, lost@ib-real.ca pitch/Ibis code 123456, Ibis for two in May?, Ibis offers this week, Ibis sent you 500 dollars');
 select test.eq('Guest support reads it without the sign-in codes and the bank', pg_temp.aside('Guest') || '/' || pg_temp.aside_tab('Guest'), 'codes@ib-codes.ca pitch, lost@ib-real.ca pitch/Ibis for two in May?, Ibis offers this week');
-select test.eq('not by opening or searching them either', pg_temp.say('Guest', 'staff_read', 'inbox', jsonb_build_object('what', 'thread', 'c', (select conv from app.inbound_mail where message_id = '<ib9>'))) || pg_temp.find('Guest', '500 dollars') || pg_temp.lines('Guest', (select conv from app.inbound_mail where message_id = '<ib8>')), 'That conversation was not found.Ibis offers this week');
+select test.eq('not by opening or searching them either', pg_temp.say('Guest', 'staff_read', 'inbox', jsonb_build_object('what', 'thread', 'c', (select conv from app.inbound_mail where message_id = '<ib9>'))) || pg_temp.find('Guest', '500 dollars') || pg_temp.say('Guest', 'staff_read', 'inbox', jsonb_build_object('what', 'thread', 'c', (select conv from app.inbound_mail where message_id = '<ib8>'))) || pg_temp.lines('Guest', (select conv from app.inbound_mail where message_id = '<ib10>')), 'That conversation was not found.That conversation was not found.Ibis offers this week');
 select test.eq('Sales and Operations do not', pg_temp.say('Sales', 'staff_read', 'mail_aside', '{}') || pg_temp.say('Ops', 'staff_do', 'mail_customer', jsonb_build_object('id', (select id from app.inbound_mail where message_id = '<ib7>'))) || pg_temp.find('Sales', 'ibis code') || (select count(*) from jsonb_array_elements(pg_temp.d('Ops', 'staff_read', 'inbox', '{"what": "list", "tab": "aside"}') -> 'rows') r where r ->> 'c' like 'mail%'), 'Your role does not allow this.Your role does not allow this.0');
 select test.ok('This is a customer: a lead, and the conversation waits', (pg_temp.d('Guest', 'staff_do', 'mail_customer', jsonb_build_object('id', (select id from app.inbound_mail where message_id = '<ib7>'))) ->> 'lead')::uuid is not null and pg_temp.find('Sales', 'ibis for two') = 'lost|waits');
 
@@ -156,3 +156,21 @@ update app.setting s set value = k.value from keep k where k.key = s.key and k.v
 select test.eq('a page offers to open a conversation only where there is one, and only to who reads it',
   concat_ws(' ', pg_temp.d('Admin', 'staff_read', 'inbox', jsonb_build_object('what', 'has', 'c', k.c)), pg_temp.d('Fina', 'staff_read', 'inbox', jsonb_build_object('what', 'has', 'c', k.c)),
     pg_temp.d('Admin', 'staff_read', 'inbox', jsonb_build_object('what', 'has', 'c', 'customer:' || gen_random_uuid()))), 'true false false') from (select c from k limit 1) k;
+
+-- a large inbox keeps its rows (app.inbox_row) for everybody: each role reads there what it reads in a small one, whoever's look filled it
+create function pg_temp.looks() returns text language sql as $$ select string_agg(w || t || (r ->> 'counts') || (select coalesce(string_agg(concat_ws(' ', x ->> 'c', x ->> 'waits', x ->> 'guess'), ',' order by o), '') from jsonb_array_elements(r -> 'rows') with ordinality y(x, o)), E'\n' order by w, t)
+  from unnest(array['Admin', 'Sales', 'Guest', 'Ops']) w, unnest(array['waiting', 'all', 'aside', 'link']) t, lateral (select pg_temp.d(w, 'staff_read', 'inbox', jsonb_build_object('what', 'list', 'tab', t)) as r) z $$;
+create temp table small as select pg_temp.looks() as a;
+create or replace function app._inbox_big() returns integer language sql immutable set search_path = pg_catalog as $$ select 0 $$;
+select app.inbox_minute();
+select test.eq('a large inbox shows every role the same', pg_temp.looks(), (select a from small));
+select test.ok('and it was the large one', app._inbox_ready() and exists (select 1 from app.inbox_row));
+-- a code, a question and a chat in the same minute, first looked at by Guest support
+select pg_temp.mail('<ib21>', 'codes@ib-codes.ca', 'Ibis code 999', '{"why": "code"}'), pg_temp.mail('<ib22>', 'new@ib-new.ca', 'Ibis asks late');
+insert into app.chat_message (thread_id, author, body) values (test.id('ib:t2'), 'guest', 'Ibis chat goes on'); update app.chat_thread set status = 'waiting', last_at = now() where id = test.id('ib:t2');
+select test.eq('what just came in shows at once, the code not to Guest support', pg_temp.find('Guest', 'ibis asks late') || '/' || pg_temp.find('Guest', 'chat goes on') || '/' || pg_temp.find('Guest', 'ibis code') || '/' || pg_temp.aside_tab('Guest'), 'new|waits/Typed Tess|waits|Olive Ibis//Ibis offers this week');
+select test.ok('and to an Admin', pg_temp.aside_tab('Admin') like 'Ibis code 999%');
+create or replace function app._inbox_big() returns integer language sql immutable set search_path = pg_catalog as $$ select 2000 $$;
+update app.inbox_sync set full_at = now() - interval '2 hours' where one;
+select app.inbox_minute();
+select test.eq('a small one keeps nothing', (select count(*) from app.inbox_row), 0::bigint);

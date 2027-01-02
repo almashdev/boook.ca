@@ -121,7 +121,11 @@ export interface Tables {
   house_guide: { listing_id: string; wifi_name: string | null; wifi_password: string | null; parking: string | null; heating: string | null; garbage: string | null; appliances: string | null; shutoffs: string | null; nearby: string | null; updated_at: string; updated_by: string };
   hub_door_allow: { call: string; name: string; area: string; label: string; path: string | null };
   inbound_mail: { id: string; message_id: string; from_address: string; from_name: string | null; to_address: string; subject: string; body: string; received_at: string; proven: boolean; known: boolean; status: string; person: string | null; item: string | null; how: string | null; filed_by: string | null; filed_at: string | null; created_at: string; lead_id: string | null; why: string | null; answers: string | null; automated: boolean; words: string | null; conv: string | null };
+  inbox_links: { staff: string; n: number; at: string };
+  inbox_row: { key: string | null; lead: string | null; link: string | null; apart: boolean | null; assigned_to: string | null; done_at: string | null; conv: string | null; channel: string | null; name: string | null; email: string | null; phone: string | null; in_at: string | null; out_at: string | null; last_at: string | null; words: string | null; ours_last: boolean | null; seen_at: string | null; aside: boolean | null; sees: string | null; guess: string | null };
+  inbox_sig: { conv: string; sig: number };
   inbox_state: { conv: string; link_to: string | null; linked_by: string | null; linked_at: string | null; apart: boolean; assigned_to: string | null; done_at: string | null; read_at: string | null };
+  inbox_sync: { one: boolean; full_at: string | null; ticked_at: string | null };
   inbox_wait: { key: string; lead: string; in_at: string | null; out_at: string | null };
   indexnow_queue: { id: number; path: string; queued_at: string; sent_at: string | null; outcome: string | null };
   investor: { id: string; name: string; email: string; status: string; note: string | null; created_by: string | null; created_at: string; updated_at: string; last_seen_at: string | null };
@@ -400,18 +404,23 @@ export interface Functions {
   _inbox_after: { p_staff: unknown; p_conv: unknown; p_skip?: unknown };
   _inbox_agent: { p_staff: unknown };
   _inbox_all: { p_convs?: unknown };
+  _inbox_big: {  };
   _inbox_can: { p_staff: unknown; p_what: unknown; p_person: unknown; p_lead: unknown };
   _inbox_card: { p_person: unknown };
   _inbox_chat_do: { p_staff: unknown; p_chat: unknown; p_do: unknown; p_body: unknown };
   _inbox_chat_lines: { p_convs: unknown };
   _inbox_chat_read: { p_staff: unknown; p_chat: unknown };
+  _inbox_chat_sent: { p_convs: unknown };
   _inbox_chats: { p_convs?: unknown };
   _inbox_chats_near: { p_convs: unknown };
+  _inbox_chats_since: { p_since: unknown };
   _inbox_contacts: { p_id: unknown; p_to: unknown };
   _inbox_digits: { p: unknown };
   _inbox_event_of: { p_channel: unknown; p_ref: unknown; p_conv: unknown };
   _inbox_events: { p_person: unknown; p_before: unknown };
+  _inbox_fill: { p_rows: unknown };
   _inbox_find: { p_text: unknown };
+  _inbox_fresh: {  };
   _inbox_guesses: { p_rows: unknown };
   _inbox_has: { p_staff: unknown; p_conv: unknown };
   _inbox_ids: { p_convs: unknown; p_kind: unknown };
@@ -420,7 +429,8 @@ export interface Functions {
   _inbox_lead_answered: { p_staff: unknown; p_lead: unknown };
   _inbox_lead_do: { p_staff: unknown; p_lead: unknown; p_do: unknown };
   _inbox_lines: { p_convs: unknown };
-  _inbox_list: { p_staff: unknown; p_tab: unknown; p_q: unknown; p_from: unknown; p_rows: unknown };
+  _inbox_list: { p_staff: unknown; p_tab: unknown; p_q: unknown; p_from: unknown; p_rows: unknown; p_link?: unknown };
+  _inbox_look: { p_staff: unknown; p_tab: unknown; p_q: unknown; p_from: unknown };
   _inbox_mails: { p_convs?: unknown };
   _inbox_may: { p_staff: unknown; p_do: unknown; p_key: unknown; p_rows: unknown };
   _inbox_may_any: { p_staff: unknown; p_do: unknown; p_key: unknown; p_rows: unknown };
@@ -431,11 +441,15 @@ export interface Functions {
   _inbox_own_near: { p_convs: unknown };
   _inbox_people: {  };
   _inbox_raw: { p_convs?: unknown };
+  _inbox_ready: {  };
+  _inbox_refresh: { p_convs: unknown };
   _inbox_role: { p_staff: unknown };
   _inbox_row: { t: unknown };
   _inbox_sees: { p_staff: unknown; p_person: unknown; p_lead: unknown };
   _inbox_sees_aside: { p_staff: unknown };
   _inbox_sent_conv: { p_id: unknown };
+  _inbox_sent_ids: { p_convs: unknown };
+  _inbox_sigs: { p_convs?: unknown };
   _inbox_text: { p_staff: unknown; p_conv: unknown; p_body: unknown };
   _inbox_thread: { p_conv: unknown };
   _inbox_threads: { p_staff: unknown; p_rows: unknown };
@@ -448,7 +462,6 @@ export interface Functions {
   _lead_email_done: { p_staff: unknown; p_id: unknown; p_subject: unknown; p_body: unknown };
   _lead_email_to: { p_staff: unknown; p_id: unknown };
   _mail_desk: { p_message: unknown; p: unknown };
-  _mail_hidden: { p_why: unknown };
   _mail_hold: { p_lead: unknown; p_email: unknown };
   _mail_holder: { p_email: unknown };
   _mail_items: { p_number: unknown; p_item: unknown };
@@ -1714,4 +1727,4 @@ export interface Functions {
 }
 export type DbFn = keyof Functions;
 /** Arguments that are a Postgres array (text[], uuid[]), not JSON. */
-export const ARRAY_ARGS: ReadonlySet<string> = new Set(['_bank_payer.p_names', '_bank_someone_else.p_names', '_bank_typed.p_names', '_inbox_all.p_convs', '_inbox_chat_lines.p_convs', '_inbox_chats.p_convs', '_inbox_chats_near.p_convs', '_inbox_guesses.p_rows', '_inbox_ids.p_convs', '_inbox_lines.p_convs', '_inbox_list.p_rows', '_inbox_mails.p_convs', '_inbox_may.p_rows', '_inbox_may_any.p_rows', '_inbox_near.p_convs', '_inbox_opened.p_convs', '_inbox_own.p_convs', '_inbox_own_lines.p_convs', '_inbox_own_near.p_convs', '_inbox_raw.p_convs', '_inbox_threads.p_rows', '_inbox_to.p_rows', '_inbox_todo_words.p_rows', '_inbox_wait_fill.p_keys', '_inbox_wait_fill.p_rows', '_inbox_wait_of.p_convs', '_inbox_ways.p_rows', 'admin_digest_sent.p_ids', 'alert_seen.p_ids', 'files_purged.p_ids', 'inbox_forget.p_leads', 'live_bump.p_topics', 'need_role.p_roles', 'notices_again.p_ids', 'notify_prefs.p_kinds', 'sign_doc_tell.p_signers', 'sign_doc_untold.p_signers', 'sign_files_gone.p_ids', 'sign_notices_sent.p_ids', 'staff_emails.p_roles', 'staff_words_check.p_own', 'step_reminders.p_days', 'supply_import_done.p_regions', 'supply_photos_ok.p', 'supply_sites_due.p_regions', 'supply_twin.p_kinds', 'supply_twin.p_sources', 'terms_ack_put.p_kinds', 'terms_pending.p_kinds', 'todo_tell.p_to']);
+export const ARRAY_ARGS: ReadonlySet<string> = new Set(['_bank_payer.p_names', '_bank_someone_else.p_names', '_bank_typed.p_names', '_inbox_all.p_convs', '_inbox_chat_lines.p_convs', '_inbox_chat_sent.p_convs', '_inbox_chats.p_convs', '_inbox_chats_near.p_convs', '_inbox_fill.p_rows', '_inbox_guesses.p_rows', '_inbox_ids.p_convs', '_inbox_lines.p_convs', '_inbox_list.p_rows', '_inbox_mails.p_convs', '_inbox_may.p_rows', '_inbox_may_any.p_rows', '_inbox_near.p_convs', '_inbox_opened.p_convs', '_inbox_own.p_convs', '_inbox_own_lines.p_convs', '_inbox_own_near.p_convs', '_inbox_raw.p_convs', '_inbox_refresh.p_convs', '_inbox_sent_ids.p_convs', '_inbox_sigs.p_convs', '_inbox_threads.p_rows', '_inbox_to.p_rows', '_inbox_todo_words.p_rows', '_inbox_wait_fill.p_keys', '_inbox_wait_fill.p_rows', '_inbox_wait_of.p_convs', '_inbox_ways.p_rows', 'admin_digest_sent.p_ids', 'alert_seen.p_ids', 'files_purged.p_ids', 'inbox_forget.p_leads', 'live_bump.p_topics', 'need_role.p_roles', 'notices_again.p_ids', 'notify_prefs.p_kinds', 'sign_doc_tell.p_signers', 'sign_doc_untold.p_signers', 'sign_files_gone.p_ids', 'sign_notices_sent.p_ids', 'staff_emails.p_roles', 'staff_words_check.p_own', 'step_reminders.p_days', 'supply_import_done.p_regions', 'supply_photos_ok.p', 'supply_sites_due.p_regions', 'supply_twin.p_kinds', 'supply_twin.p_sources', 'terms_ack_put.p_kinds', 'terms_pending.p_kinds', 'todo_tell.p_to']);
