@@ -14,6 +14,8 @@ export function LookBar({ what, until, inPortal }: { what: string; until: string
       e.preventDefault(); e.stopImmediatePropagation(); setSaid(true);
     };
     window.addEventListener('submit', stop, true);   // on the window, before the page's own listeners
+    // a full load on purpose: the router would keep the other person's pages it already holds
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     const over = setTimeout(() => location.assign('/staff/accounts'), Math.max(1000, Math.min(Date.parse(until) - Date.now() + 1000, 2 ** 31 - 1)));
     return () => { window.removeEventListener('submit', stop, true); clearTimeout(over); };
   }, [until]);

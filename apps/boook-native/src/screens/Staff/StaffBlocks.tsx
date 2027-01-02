@@ -210,8 +210,8 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
   switch (b.t) {
     case 'card': return <Card><View style={{ gap: space.m }}>{b.title ? <H2>{b.title}</H2> : null}{b.warn ? <Badge kind="warn">needs a look</Badge> : null}{b.body.map((x, i) => <BlockView key={i} b={x} run={run} />)}</View></Card>;
     case 'text': return <P quiet={b.quiet}>{b.text}</P>;
-    case 'kv': return <View style={{ gap: space.s }}>{b.rows.map(([k, v]) => (k.length + v.length < 42
-      ? <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}><Text style={{ color: c.text2, fontSize: 14 }}>{k}</Text><Text style={{ color: c.text, fontSize: 15, fontWeight: '600', flexShrink: 1, textAlign: 'right' }}>{v}</Text></View>
+    case 'kv': return <View style={{ gap: space.s }}>{b.rows.map(([k, v]) => (k.length + v.length < 42 || v.length < 14 // a long label wraps beside its amount
+      ? <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}><Text style={{ color: c.text2, fontSize: 14, flexShrink: 1 }}>{k}</Text><Text style={{ color: c.text, fontSize: 15, fontWeight: '600', flexShrink: v.length < 14 ? 0 : 1, textAlign: 'right' }}>{v}</Text></View>
       : <View key={k} style={{ gap: 2 }}><Text style={{ color: c.text2, fontSize: 14 }}>{k}</Text><Text style={{ color: c.text, fontSize: 16 }}>{v}</Text></View>))}</View>;
     case 'stats': return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>{b.items.map((s) => <View key={s.k} style={{ flexGrow: 1, flexBasis: 130 }}><Pressy onPress={s.go ? () => run.open(s.go!) : undefined} label={`${s.k}: ${s.v}`}><Card><Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 28, fontWeight: '700', color: c.text }}>{s.v}</Text><Text style={{ color: c.text2 }}>{s.k}</Text></Card></Pressy></View>)}</View>;
     case 'list': return b.items.length === 0 ? (b.empty ? <P quiet>{b.empty}</P> : null) : <View style={{ gap: space.m }}>{b.items.map((it) => <ItemRow key={it.key} it={it} run={run} />)}</View>;

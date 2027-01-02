@@ -32,7 +32,7 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
   const staff = await requireStaff(BACK);
   const [sp, d] = await Promise.all([searchParams, door<Data>(staff, 'staff_read', 'invoices')]);
   return (<>
-    <Head title="Invoices" lead="Bill any person or company, partners too. They get a page that shows how to pay. Gift cards sold on the site are here too." />
+    <Head title="Invoices" lead="Bill any person or company. Gift cards sold on the site are here too." />
     <Flash sp={sp} />
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">{([['Open on invoices', d.open_cents], ['On gift cards, not used yet', d.gift_cents]] as Array<[string, number]>).map(([k, c]) => (
       <div key={k} className="bg-[var(--bg)] border border-[var(--line)] p-4"><p className="text-sm text-[var(--text-2)]">{k}</p><p className="text-2xl font-bold">{dollars(c, true)}</p></div>))}</div>

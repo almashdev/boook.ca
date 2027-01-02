@@ -59,6 +59,15 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
       // paid in parts: what is asked now is the part that is next, and the stay is fine while no part is due
       const m = { ...o, plan: o.plan ?? null, pay_now_cents: o.pay_now_cents ?? (o.signed ? o.due_cents : o.total_cents), pay_due_cents: o.pay_due_cents ?? o.due_cents };
       const { now, done } = offerMoney(m), say = payWords(m), action = offerAction(o);
+      const transfer = action === 'etransfer' && o.etransfer ? (
+            <Card>
+              <H2>Pay by Interac e-Transfer</H2>
+              <P>{m.plan ? say.body : o.due_cents < o.total_cents ? 'Send the amount left with your stay number as the message. We email your receipt when it arrives.' : 'Card payments are paused for a short while. Your agreement is signed and the dates are held for you while the payment arrives.'}</P>
+              {o.etransfer.steps ? o.etransfer.steps.map((x, i) => <P key={x}>{`${i + 1}. ${x}`}</P>)
+                : <P>{`Write to ${o.etransfer.help} with ${o.number} and we will send you a way to pay. Nothing has been charged.`}</P>}
+              {error ? <Callout kind="bad" text={error} /> : null}
+              {!o.etransfer.steps ? null : o.etransfer_said_at ? <Callout text={SAID} /> : <Button busy={busy} title="I sent the e-Transfer" onPress={etransferSaid} />}
+            </Card>) : null;
       return (
         <Screen>
           <P quiet>{`Stay ${o.number}`}</P>
@@ -87,6 +96,8 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
               {error ? <Callout kind="bad" text={error} /> : null}
               <Button busy={busy} title={`Pay ${dollars(now, true)}`} onPress={payAgain} />
             </Card>) : null}
+          {/* signed: paying is the one step left, so it stands above the agreement, as the card button does */}
+          {o.signed ? transfer : null}
           <Section title="The price">
             {o.message ? <Callout text={o.message} /> : null}
             <Card>
@@ -109,15 +120,7 @@ export function FlowsOffer({ token, paid, pay }: { token: string; paid?: string;
               <Button busy={busy} title={`Sign and pay ${dollars(m.pay_now_cents, true)}`} onPress={() => signAndPay(typed)} />
               <P quiet>You pay on our payment provider&apos;s secure sheet. We never see your card number.</P>
             </Card>) : null}
-          {action === 'etransfer' && o.etransfer ? (
-            <Card>
-              <H2>Pay by Interac e-Transfer</H2>
-              <P>{m.plan ? say.body : o.due_cents < o.total_cents ? 'Send the amount left with your stay number as the message. We email your receipt when it arrives.' : 'Card payments are paused for a short while. Your agreement is signed and the dates are held for you while the payment arrives.'}</P>
-              {o.etransfer.steps ? o.etransfer.steps.map((x, i) => <P key={x}>{`${i + 1}. ${x}`}</P>)
-                : <P>{`Write to ${o.etransfer.help} with ${o.number} and we will send you a way to pay. Nothing has been charged.`}</P>}
-              {error ? <Callout kind="bad" text={error} /> : null}
-              {!o.etransfer.steps ? null : o.etransfer_said_at ? <Callout text={SAID} /> : <Button busy={busy} title="I sent the e-Transfer" onPress={etransferSaid} />}
-            </Card>) : null}
+          {o.signed ? null : transfer}
           {giftSaid?.ok ? <Callout text={giftSaid.text} /> : null}
           {o.gift_cards && o.signed && o.due_cents > 0 && !o.shut ? (
             <Card>

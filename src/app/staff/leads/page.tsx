@@ -43,7 +43,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   }
   if (calls) {
     const d = await door<{ on: boolean; open: number; calls: Array<{ id: string; lead_id: string; name: string | null; form: string; slot_at: string; minutes: number; owner: string | null }> }>(staff, 'staff_read', 'lead_meetings');
-    return (<><Head title="Leads" lead="Calls that owners and partners booked from our weekly hours. Call them at that time, then save what came of it on the lead." />{chips}
+    return (<><Head title="Leads" lead="Booked calls. Call at that time, then save what came of it on the lead." />{chips}
       <p className="mb-4 text-sm">{bookedCalls(d)}</p>
       {d.calls.length === 0 ? <Empty>No call is booked.</Empty> : <Table head={['When', 'Who', 'From', 'Owner']} list={{ sort: false, filters: [] }}>{d.calls.map((c) => <tr key={c.id} className="border-b border-gray-100"><td className="p-3 whitespace-nowrap">{callWhen(c.slot_at)}</td><td className="p-3 font-medium"><Link href={`/staff/leads/${c.lead_id}`} className="underline">{c.name ?? 'No name yet'}</Link></td><td className="p-3">{LEAD_FORM_NAMES[c.form] ?? c.form}</td><td className="p-3">{c.owner ?? 'Nobody yet'}</td></tr>)}</Table>}</>);
   }

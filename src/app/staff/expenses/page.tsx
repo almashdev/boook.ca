@@ -9,6 +9,7 @@ type Ex = { rows: Array<{ id: string; listing: string; owner: string | null; spe
   owed: Array<{ id: string; listing: string; by: string | null; spent_on: string; amount_cents: number; note: string; mine: boolean }>; listings: Array<{ id: string; title: string; owned: boolean }> };
 const KINDS = [['repair', 'Repair'], ['supplies', 'Supplies'], ['cleaning', 'Cleaning'], ['utilities', 'Utilities'], ['furnishing', 'Furnishing'], ['other', 'Other']] as const;
 const FILES = 'image/*,application/pdf';
+const kind = (v: string) => KINDS.find(([k]) => k === v)?.[1] ?? v;
 // Repairs and supplies for a property. Charged to the owner, it lands on their next statement with a notice.
 export default async function Expenses({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/expenses');
@@ -45,7 +46,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
       <p className="text-sm text-[var(--text-2)] mb-3">A cost that comes back every month. On its day Finance gets a To do. Nothing is recorded until you press Record it.</p>
       {d.repeats.length > 0 && <Rows id="expenses-monthly" className="grid gap-3 mb-4" data-testid="expenses-monthly">{d.repeats.map((e) => (
         <li key={e.id} className="grid gap-2 border-b border-[var(--line)] pb-3 text-sm">
-          <p><strong>{dollars(e.amount_cents, true)}</strong>, {e.listing}, {e.category}: {e.note}{e.charge_owner ? ', charged to the owner' : ''}. {e.due ? <Badge tone="gold">Due {day(e.next_on)}</Badge> : `Next on ${day(e.next_on)}`}</p>
+          <p><strong>{dollars(e.amount_cents, true)}</strong>, {e.listing}, {kind(e.category)}: {e.note}{e.charge_owner ? ', charged to the owner' : ''}. {e.due ? <Badge tone="gold">Due {day(e.next_on)}</Badge> : `Next on ${day(e.next_on)}`}</p>
           {finance && <div className="flex flex-wrap gap-2 items-end">{e.due && <>
             <form action={expenseRepeatDo} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={e.id} /><input type="hidden" name="do" value="record" /><input type="hidden" name="back" value="/staff/expenses" />
               <label className="text-sm">Amount on the bill ($)<input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required defaultValue={(e.amount_cents / 100).toFixed(2)} className={input} /></label><button className={btn}>Record it</button></form>
@@ -63,10 +64,10 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
     </Card>}
     <Card>{d.rows.length === 0 ? <Empty>No expenses yet.</Empty> : (
       <Table head={['Date', 'Property', 'Kind', 'What', 'Amount', 'Whose money', 'Charged to', 'State', 'Receipt', '']}>{d.rows.map((e) => (
-        <tr key={e.id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{day(e.spent_on)}</td><td className="p-3">{e.listing}</td><td className="p-3">{e.category}</td><td className="p-3">{e.note}</td><td className="p-3">{dollars(e.amount_cents, true)}</td>
+        <tr key={e.id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{day(e.spent_on)}</td><td className="p-3">{e.listing}</td><td className="p-3">{kind(e.category)}</td><td className="p-3">{e.note}</td><td className="p-3">{dollars(e.amount_cents, true)}</td>
           <td className="p-3">{e.paid_with === 'own' ? `Own money, ${e.reimburse_status === 'paid' ? 'paid back' : e.reimburse_status === 'declined' ? `declined${e.reimburse_note ? `: ${e.reimburse_note}` : ''}` : 'owed'}` : 'Company'}</td>
           <td className="p-3">{e.charge_owner ? e.owner ?? 'Owner' : 'BOOOK'}</td><td className="p-3"><Badge>{e.status.replace('_', ' ')}</Badge></td>
-          <td className="p-3">{e.receipt && <a href={`/api/files/${e.id}`} target="_blank" rel="noopener" className="underline">Open</a>}{e.status !== 'void' && (finance || !e.receipt) && <details><summary className="underline cursor-pointer">{e.receipt ? 'Replace' : 'Add'}</summary>
+          <td className="p-3">{e.receipt && <a href={`/api/files/${e.id}`} target="_blank" rel="noopener" className="underline">Open</a>}{e.status !== 'void' && (finance || !e.receipt) && <details><summary className="underline cursor-pointer whitespace-nowrap">{e.receipt ? 'Replace' : 'Add'}</summary>
             <form action="/api/staff/expense-receipt" method="post" encType="multipart/form-data" className="grid gap-2 mt-2"><input type="hidden" name="id" value={e.id} /><label className="text-sm">Photo or PDF<input name="receipt" type="file" accept={FILES} required className={input} /></label><div><button className={btn2}>Save the receipt</button></div></form></details>}</td>
           <td className="p-3">{e.status === 'open' && (staff.role === 'finance' || staff.role === 'admin') && <form action={expenseVoid}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="back" value="/staff/expenses" /><button className={btn2}>Void</button></form>}</td></tr>))}</Table>)}</Card>
   </>);

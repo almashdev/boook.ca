@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { stop } from '@almash/kit/time';
-import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS } from '@almash/kit/leads';
+import { AGAIN, gateTotals, heldLine, HOWS, nextLine, RESULTS } from '@almash/kit/leads';
+import { LOST, lostWord } from '@/lib/lost-words';
 import { bookedCalls, CALL_FIRST, LEAD_FORM_NAMES, leadDetail, leadFrom, OPENS, phoneSteps } from '../../../features/leads/words.ts';
 import { callTime, callWhen } from '../../../lib/call-times.ts';
 import { partsNote } from '../../../lib/pay-plan.ts';
@@ -103,10 +104,10 @@ export const PAGE_B: Record<string, Page> = {
       LEADERS.includes(c.role) ? acts({ do: 'lead_take', label: 'Take the next available lead' }) : null,
       t.shown > 0 ? text(`Phone box on the photos, last 30 days: asked ${t.shown}, gave a number ${t.given}, skipped ${t.skipped}, closed ${t.closed}.`, true) : null,
       filters,
-      d.q?.phone && !c.q.status ? text(phoneSteps(d.q.phone), true) : null,
+      d.q?.phone?.people && !c.q.status ? text(phoneSteps(d.q.phone), true) : null,
       d.q?.people?.length && !c.q.status ? card('Went quiet', text(d.q.ready ? 'We were in touch and they did not come back. One email asks if they still need help.' : 'The email needs our mailing address in Settings first.', true), list('', (d.q.people as J[]).map((r) => ({ key: r.id, title: r.name ?? 'No name yet', sub: `Last contact ${when(r.last_contact_at)}`, go: `/staff/leads/${r.id}`, acts: d.q.ready ? [A('lead_followup_send', 'Ask if they need help', { ids: r.id }, { tone: 'quiet' })] : undefined })))) : null,
       list('No leads here yet. They arrive from the site forms, the phone box on the photos, the prize wheel and missed calls.', (d.l as J[]).map((r) => ({ key: r.id, title: r.name ?? 'No name yet', sub: `${[leadFrom(r), r.owner ? '' : nextLine(r) ?? '', [words(r.role_hint), r.market].filter(Boolean).join(', '), [r.has_email ? 'Email' : '', r.phone_masked ?? ''].filter(Boolean).join(', ')].filter(Boolean).join('. ')}. Arrived ${when(r.created_at)}${r.heat?.why?.length ? `. Heat ${r.heat.score}: ${r.heat.why.slice(0, 3).join(', ')}` : ''}`,
-        badges: [badge(r.status, statusTone(r.status)), ...(r.owner ? [] : [r.opens_at ? badge(`Opens to you at ${callTime(r.opens_at)}`) : badge('Available', 'warn')]), ...(r.held_by ? [badge(`Open with ${r.held_by}`)] : [])], meta: r.owner ? heldLine(r) : undefined, go: `/staff/leads/${r.id}` })))); }
+        badges: [badge(r.status, statusTone(r.status)), ...(r.owner || ['won', 'lost', 'spam'].includes(r.status) ? [] : [r.opens_at ? badge(`Opens to you at ${callTime(r.opens_at)}`) : badge('Available', 'warn')]), ...(r.held_by ? [badge(`Open with ${r.held_by}`)] : [])], meta: r.owner ? heldLine(r) : undefined, go: `/staff/leads/${r.id}` })))); }
   },
   '/staff/leads/[id]': {
     reads: (c) => [{ key: 'l', name: 'lead', p: { id: c.id } }, { key: 'h', name: 'lead_hold', p: { id: c.id }, write: true, soft: { held: true } }],
@@ -121,7 +122,7 @@ export const PAGE_B: Record<string, Page> = {
           l.booking_id ? link(`Open stay request ${l.booking_number}`, `/staff/requests/${l.booking_id}`) : works ? link('Make a stay request from this lead', `/staff/requests/new?lead=${id}`) : null, l.phone ? acts({ do: 'lead_call', label: 'Call on the shared line', p: { id } }) : null, ...(works && !l.email ? [form([f('email', 'Their email address', 'email', { required: true, max: 254 })], A('lead_email_add', 'Save email address', { id }, { tone: 'quiet' }))] : []), ...(works ? personOnly(id, l.person_only) : [])),
         l.typed?.length ? card('What they did on the site', list('', l.typed.map((t: J, i: number) => ({ key: String(i), title: t.form === 'photo_box' ? 'Left a number to see the photos' : `${LEAD_FORM_NAMES[t.form] ?? t.form}: ${t.sent ? 'typed and sent' : 'typed, not sent'}`, sub: `${t.about ? `On ${t.about}, ` : ''}${when(t.at)}${t.asked_at ? `; we emailed them once to finish it, ${when(t.asked_at)}` : ''}` })))) : null,
         l.merged_into ? link('Open the lead this one was joined to', `/staff/leads/${l.merged_into}`) : null,
-        card('Who has it', text([l.owner_id ? heldLine(l) : 'Available', next, l.status === 'lost' && l.lost_why ? `Lost: ${lostWord(l.lost_why).toLowerCase()}` : ''].filter(Boolean).join('. ')), !works || l.opens_at ? null : !l.owner_id ? acts(A('lead_take', 'Take this lead', { id })) : l.owner_id === l.me ? acts(A('lead_give_back', 'Give it back', { id }, { tone: 'quiet' })) : null),
+        card('Who has it', text([l.owner_id ? heldLine(l) : l.opens_at ? 'Not open to you yet' : 'Available', next, l.status === 'lost' && l.lost_why ? `Lost: ${lostWord(l.lost_why).toLowerCase()}` : ''].filter(Boolean).join('. ')), !works || l.opens_at ? null : !l.owner_id ? acts(A('lead_take', 'Take this lead', { id })) : l.owner_id === l.me ? acts(A('lead_give_back', 'Give it back', { id }, { tone: 'quiet' })) : null),
         works && booked ? card('A call is booked', text(`${callWhen(l.meeting.slot_at)}, about ${l.meeting.minutes} minutes`), form([f('note', 'A word to them (optional)', 'text', { max: 300 })], A('lead_meeting', 'Cancel the call', { id, act: 'cancel' }, { tone: 'quiet' })))
           : works && l.calls_on && l.email && !l.call_first && !l.opens_at ? acts(A('lead_meeting', 'Email a link to pick a time for a call', { id, act: 'link' }, { tone: 'quiet' })) : null,
         works && !l.opens_at ? card('What happened', form([f('how', 'How you contacted them', 'select', { required: true, options: opts(...HOWS) }), f('result', 'What came of it', 'select', { required: true, options: opts(...RESULTS) }), f('again', 'Try again', 'select', { options: opts(...AGAIN), value: '' }), f('lost_why', 'If lost, why', 'select', { options: opts(['', 'Not lost'], ...LOST), value: '' }), f('note', 'Note (optional)', 'text', { max: 1500 })], A('lead_outcome', 'Save what happened', { id }))) : null,

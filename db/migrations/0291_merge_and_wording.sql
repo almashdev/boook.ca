@@ -258,11 +258,11 @@ create function app.agreement_text(k app.booking, p_total integer, p_deposit int
  STABLE SECURITY DEFINER
  SET search_path TO 'app', 'pg_temp'
 AS $function$
-  select replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(t.body,
+  select replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(t.body,
     '{{guest_name}}', coalesce(c.name, 'the guest')), '{{listing_title}}', l.title), '{{check_in}}', to_char(k.check_in, 'FMDay, FMMonth FMDD, YYYY')), '{{check_out}}', to_char(k.check_out, 'FMDay, FMMonth FMDD, YYYY')),
     '{{check_in_time}}', app.clock_words(app.stay_time(k, true))), '{{check_out_time}}', app.clock_words(app.stay_time(k, false))), '.m..', '.m.'),
     '{{guests}}', k.guests::text), '{{total}}', app.money(p_total)), '{{deposit}}', app.money(p_deposit)), '{{cancellation_terms}}', app.cancellation_words()),
-    '{{house_rules}}', coalesce(nullif(trim(l.house_rules), ''), 'No extra rules for this place.')), ' 1 guests', ' 1 guest') || app.pay_plan_words(k.id)
+    '{{house_rules}}', coalesce(nullif(trim(l.house_rules), ''), 'No extra rules for this place.')), ' 1 guests', ' 1 guest'), 'It is paid in full to confirm the stay.', case when app.pay_plan_words(k.id) = '' then 'It is paid in full to confirm the stay.' else 'It is paid in the parts listed at the end.' end) || app.pay_plan_words(k.id)
   from app.agreement_template t, app.customer c, app.listing l
   where t.version = coalesce(p_version, app.setting_text('agreement_version')) and c.id = k.customer_id and l.id = k.listing_id $function$;
 select pg_temp.patch_fn('app.offer_view(text)'::regprocedure, 'app.agreement_text(k, o.total_cents, o.deposit_cents)', 'app.agreement_text(k, o.total_cents, o.deposit_cents, o.agreement_version)');

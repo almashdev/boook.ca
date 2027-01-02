@@ -57,6 +57,18 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const places = movable ? (await door<Array<{ id: string; title: string; category: string; status: string; is_sample: boolean; city: string | null }>>(staff, 'staff_read', 'listings')).filter((l) => l.category === 'property' && l.status === 'live' && !l.is_sample && l.id !== r.listing.id) : [];
   const asks = await door<StaffAsks | null>(staff, 'staff_read', 'stay_asks', { id }).catch(() => null);
   const current = r.offers.find((o) => o.status === (r.signed_at ? 'accepted' : 'sent'));
+  // before the signature there is no money card: the parts are set under the offer, so the agreement the guest signs has them
+  const moneyCard = !!r.signature || r.payments.length > 0 || ['accepted', 'confirmed', 'checked_in', 'checked_out'].includes(r.status);
+  const parts = <>
+    {r.plan && <div className="mb-4 text-sm max-w-xl" data-testid="pay-plan"><h3 className="font-semibold">Paid in parts</h3>
+      <ul className="divide-y divide-gray-100">{r.plan.map((x, i) => { const [k, v] = planLines([x])[0]!; return <li key={x.n} className="py-2 flex flex-wrap items-center justify-between gap-2"><span>{i + 1}. {k}</span><strong>{v}</strong>
+        {mayDo(r.role, 'pay_plan_move') && x.n > 1 && x.open_cents > 0 && <details className="w-full"><summary className="underline cursor-pointer">Another day</summary><form action={payPlanMove} className="flex flex-wrap gap-2 items-end mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="n" value={x.n} /><input type="hidden" name="back" value={back} />
+          <label>Due on<input name="due_on" type="date" required defaultValue={x.due_on} max={r.check_out} className={input} /></label><button className={btn2}>Save the day</button></form></details>}</li>; })}</ul></div>}
+    {(r.balance_cents > 0 || (r.status === 'offered' && !r.signed_at)) && mayDo(r.role, 'pay_plan_set') && nightsBetween(r.check_in, r.check_out) >= r.plan_min_nights && ['offered', 'accepted', 'confirmed', 'checked_in'].includes(r.status) && <div className="flex flex-wrap gap-x-6 gap-y-2 mb-4 text-sm">
+      <details><summary className="underline cursor-pointer">{r.plan ? 'Split it again' : 'Let the guest pay in parts'}</summary><form action={payPlanSet} className="grid gap-2 mt-2 max-w-md"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+        <label>How many equal parts<input name="parts" type="number" inputMode="numeric" min={2} max={12} required defaultValue={r.plan?.length ?? 3} className={input} /></label><p className="text-xs text-gray-600">The first part confirms the stay. The next ones are due one a month. {r.signed_at ? 'The guest gets an email with the days.' : 'The parts are in the agreement the guest signs.'}</p><div><button className={btn2}>Save the parts</button></div></form></details>
+      {r.plan && <form action={payPlanRemove}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><button className="underline">One amount again</button></form>}</div>}
+  </>;
   const held = r.payments.find((p) => p.kind === 'deposit_hold' && p.status === 'held');
   const finance = r.role === 'finance' || r.role === 'admin';
   const onlyKept = r.conflicts.every((c) => c.kind === 'buffer');
@@ -109,10 +121,11 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           {mayDo(r.role, 'offer_withdraw') && <details><summary className="underline cursor-pointer">Withdraw</summary><form action={offerWithdraw} className="grid gap-2 mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
             <label className="text-sm">A word to the guest (optional)<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Withdraw and tell the guest</button></div></form></details>}</span>}</li>)}</ul>
       {mayDo(r.role, 'sign_paper') && r.status === 'offered' && <form action={signPaper} className="mt-3 flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
-        <label className="text-sm">Signed on paper by<input name="name" required minLength={2} className={input} /></label><button className={btn2}>Record a paper signature</button></form>}</Card>}
+        <label className="text-sm">Signed on paper by<input name="name" required minLength={2} className={input} /></label><button className={btn2}>Record a paper signature</button></form>}
+      {!moneyCard && <div className="mt-4">{parts}</div>}</Card>}
     {r.source !== 'owner' && (!r.signed_at || current) && <PriceChange id={r.id} back={back} status={r.status} checkIn={r.check_in} checkOut={r.check_out} lines={current?.lines ?? []} changes={r.price_changes}
       may={priceRole(r.role, !!r.signed_at) && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out'].includes(r.status) && (r.status !== 'offered' || !!current)} />}
-    {(r.signature || r.payments.length > 0 || ['accepted', 'confirmed', 'checked_in', 'checked_out'].includes(r.status)) && <Card title="Agreement and money">
+    {moneyCard && <Card title="Agreement and money">
       <dl className="text-sm divide-y divide-gray-100 max-w-xl mb-3">
         <div className="py-1.5 flex justify-between gap-4"><dt className="text-gray-600">Agreement</dt><dd className="font-medium text-right">{r.signature ? `Signed by ${r.signature.signer_name}, ${when(r.signature.signed_at)}${r.signature.method === 'paper' ? ', on paper' : ''} (version ${r.signature.version})` : 'Not signed'}</dd></div>
         <div className="py-1.5 flex justify-between gap-4"><dt className="text-gray-600">Total</dt><dd className="font-medium">{dollars(r.total_cents ?? r.estimate_cents, true)}</dd></div>
@@ -128,14 +141,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           {finance && canPutRight(p, r.status) && <details className="w-full"><summary className="underline cursor-pointer">Put it right</summary><form action={paymentFix} className="grid sm:grid-cols-3 gap-2 items-end mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="payment_id" value={p.id} /><input type="hidden" name="back" value={back} />
             <label>Stay it belongs to (empty: type it again after)<input name="to" maxLength={12} placeholder="BK-10001" className={input} /></label><label>Why<input name="reason" required minLength={5} maxLength={300} className={input} /></label><div><button className={btn2}>Take it off this stay</button></div></form></details>}</li>)}</ul>}
       {r.etransfer_said && <p className="text-sm mb-3" data-testid="etransfer-said"><Badge tone="gold">e-Transfer on its way</Badge> The guest says {dollars(r.etransfer_said.amount_cents, true)} was sent {stop(when(r.etransfer_said.at))}</p>}
-      {r.plan && <div className="mb-4 text-sm max-w-xl" data-testid="pay-plan"><h3 className="font-semibold">Paid in parts</h3>
-        <ul className="divide-y divide-gray-100">{r.plan.map((x, i) => { const [k, v] = planLines([x])[0]!; return <li key={x.n} className="py-2 flex flex-wrap items-center justify-between gap-2"><span>{i + 1}. {k}</span><strong>{v}</strong>
-          {mayDo(r.role, 'pay_plan_move') && x.n > 1 && x.open_cents > 0 && <details className="w-full"><summary className="underline cursor-pointer">Another day</summary><form action={payPlanMove} className="flex flex-wrap gap-2 items-end mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="n" value={x.n} /><input type="hidden" name="back" value={back} />
-            <label>Due on<input name="due_on" type="date" required defaultValue={x.due_on} max={r.check_out} className={input} /></label><button className={btn2}>Save the day</button></form></details>}</li>; })}</ul></div>}
-      {r.balance_cents > 0 && mayDo(r.role, 'pay_plan_set') && nightsBetween(r.check_in, r.check_out) >= r.plan_min_nights && ['offered', 'accepted', 'confirmed', 'checked_in'].includes(r.status) && <div className="flex flex-wrap gap-x-6 gap-y-2 mb-4 text-sm">
-        <details><summary className="underline cursor-pointer">{r.plan ? 'Split it again' : 'Let the guest pay in parts'}</summary><form action={payPlanSet} className="grid gap-2 mt-2 max-w-md"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
-          <label>How many equal parts<input name="parts" type="number" inputMode="numeric" min={2} max={12} required defaultValue={r.plan?.length ?? 3} className={input} /></label><p className="text-xs text-gray-600">The first part confirms the stay. The next ones are due one a month. {r.signed_at ? 'The guest gets an email with the days.' : 'The parts are in the agreement the guest signs.'}</p><div><button className={btn2}>Save the parts</button></div></form></details>
-        {r.plan && <form action={payPlanRemove}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><button className="underline">One amount again</button></form>}</div>}
+      {parts}
       {r.balance_cents > 0 && <div className="flex flex-wrap gap-x-6 gap-y-2 mb-4 text-sm">
         {mayDo(r.role, 'pay_link') && <details><summary className="underline cursor-pointer">Email the link to pay</summary><form action={payLink} className="grid gap-2 mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
           <label>A word to the guest (optional)<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Send the link</button></div></form></details>}

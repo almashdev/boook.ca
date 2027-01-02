@@ -28,7 +28,7 @@ select test.eq('every cent is in a part', (select string_agg(x.cents::text, ' ' 
 select test.ok('the others are a month apart from check-in', (select bool_and(x.due_on = (current_date + 10 + make_interval(months => x.n - 1))::date) from s, app.pay_plan(a) x where x.n > 1));
 select test.ok('the offer asks for the first part', (select (app.offer_view(pg_temp.tok(a)) ->> 'pay_now_cents')::int = 300000 and jsonb_array_length(app.offer_view(pg_temp.tok(a)) -> 'plan') = 3 from s));
 select pg_temp.sign(a) from s;
-select test.ok('the signed agreement has the schedule', (select document like '%Paying in parts%$3,000.00 when you sign this agreement%$3,000.01 by %' from app.signature, s where booking_id = a));
+select test.ok('the signed agreement has the schedule', (select document like '%Paying in parts%$3,000.00 when you sign this agreement%$3,000.01 by %' and document not like '%paid in full to confirm%' from app.signature, s where booking_id = a));
 select test.eq('the next payment is the first part', app.pay_now_cents(a), 300000) from s;
 update app.setting set value = 'true' where key = 'payments_enabled';
 select test.eq('a card form asks for that part', (app.payment_start(pg_temp.tok(a)) ->> 'amount_cents')::int, 300000) from s;

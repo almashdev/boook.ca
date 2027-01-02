@@ -68,7 +68,7 @@ language sql stable security definer set search_path = app, pg_temp as $$
 create function app.pay_plan_words(p_booking uuid) returns text
 language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce(E'\n\nPaying in parts\n' || string_agg(app.money(x.cents) || case when x.n = 1 then ' when you sign this agreement' else ' by ' || to_char(x.due_on, 'FMMonth FMDD, YYYY') end, E'\n' order by x.n)
-    || E'\nThe first part confirms the stay. If the price of the stay changes, the last part changes with it.', '') from app.pay_plan(p_booking) x $$;
+    || E'\nThe first part confirms the stay. If the price of the stay changes, the last part changes with it. These parts take the place of any words above that ask for the whole price at once.', '') from app.pay_plan(p_booking) x $$;
 
 /** Staff split the price: equal parts, the first when the guest signs, then one a month from check-in (or evenly over a shorter stay). */
 create function app.d_pay_plan_set(p jsonb) returns jsonb
