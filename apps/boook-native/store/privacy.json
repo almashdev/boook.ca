@@ -1,0 +1,193 @@
+{
+  "about": "The answers for App Store Connect (App Privacy) and Google Play (Data safety). app.json, ios.privacyManifests says the same to iPhones. Change both together.",
+  "tracking": false,
+  "advertising_id": false,
+  "sold_or_shared_for_ads": false,
+  "encrypted_in_transit": true,
+  "deletion": {
+    "in_app": "Account, Your profile, Delete my account",
+    "web": "https://boook.ca/account",
+    "kept_after": "Records that tax and accounting law requires"
+  },
+  "shared_with_processors": [
+    "Payment provider (card details)",
+    "Email and text delivery",
+    "Google Firebase (alert delivery)",
+    "Cloudflare (speech to text)",
+    "AI provider (first answers in the chat)"
+  ],
+  "not_collected": [
+    "Precise or coarse location",
+    "Contacts",
+    "Health",
+    "Browsing history",
+    "Search history"
+  ],
+  "collected": [
+    {
+      "id": "AudioData",
+      "type": "Audio data (voice)",
+      "why": "Only when a signed-in person presses Speak or Fill by voice: the clip becomes text and is not kept",
+      "linked_to_the_person": false,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality"
+      ]
+    },
+    {
+      "id": "Name",
+      "type": "Name",
+      "why": "Requests, account and agreements; a form left unsent is followed up once",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality",
+        "Developer's own advertising or marketing"
+      ]
+    },
+    {
+      "id": "EmailAddress",
+      "type": "Email address",
+      "why": "Sign-in, requests and receipts; a form left unsent is followed up once; offers only after a yes",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality",
+        "Developer's own advertising or marketing"
+      ]
+    },
+    {
+      "id": "PhoneNumber",
+      "type": "Phone number",
+      "why": "Requests and stays; the number given to see more photos or left in an unsent form may be called or texted about it",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality",
+        "Developer's own advertising or marketing"
+      ]
+    },
+    {
+      "id": "PhysicalAddress",
+      "type": "Physical address",
+      "why": "Owners: the address of the property",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality"
+      ]
+    },
+    {
+      "id": "PaymentInfo",
+      "type": "Payment info",
+      "why": "The card is typed in the payment provider's sheet; BOOOK keeps the brand and last four digits",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality"
+      ]
+    },
+    {
+      "id": "OtherFinancialInfo",
+      "type": "Other financial info (bank account)",
+      "why": "Owners: to pay them; kept encrypted",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality"
+      ]
+    },
+    {
+      "id": "PurchaseHistory",
+      "type": "Purchase history",
+      "why": "Stays, payments and receipts",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality"
+      ]
+    },
+    {
+      "id": "PhotosorVideos",
+      "type": "Photos",
+      "why": "Photo ID, listing, problem and crew photos the person picks",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality"
+      ]
+    },
+    {
+      "id": "CustomerSupport",
+      "type": "Customer support",
+      "why": "Chat, messages and problem reports",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality"
+      ]
+    },
+    {
+      "id": "OtherUserContent",
+      "type": "Other user content",
+      "why": "Reviews, listings, claim documents and the drawn signature",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality"
+      ]
+    },
+    {
+      "id": "UserID",
+      "type": "User ID",
+      "why": "The account",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality"
+      ]
+    },
+    {
+      "id": "DeviceID",
+      "type": "Device ID",
+      "why": "The alert token, and a random mark of this phone that ties an unsent form or a long read to a person",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality",
+        "Developer's own advertising or marketing"
+      ]
+    },
+    {
+      "id": "ProductInteraction",
+      "type": "Product interaction",
+      "why": "A listing read for a long while by someone already known, and counts of the photo number box",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "Analytics",
+        "Developer's own advertising or marketing"
+      ]
+    },
+    {
+      "id": "CrashData",
+      "type": "Crash data",
+      "why": "The screen and the error words, with ids taken out",
+      "linked_to_the_person": false,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality"
+      ]
+    },
+    {
+      "id": "OtherDataTypes",
+      "type": "Other data (date of birth)",
+      "why": "Only if a member adds it for birthday points",
+      "linked_to_the_person": true,
+      "used_for_tracking": false,
+      "purposes": [
+        "App functionality"
+      ]
+    }
+  ]
+}

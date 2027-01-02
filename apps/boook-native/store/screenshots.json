@@ -1,13 +1,13 @@
 {
-  "devices": { "iphone-6.9": [1290, 2796], "ipad-13": [2064, 2752], "android-phone": [1080, 2400] },
-  "how": "Made by `npm run preview:shots -- --hold <smoke hold file>` (scripts/preview/README.md) from the app with local test data. Take them again on a phone from the first test build, with a real place and its real photos, before the listing goes public.",
+  "devices": {"iphone-6.9": [1290, 2796], "ipad-13": [2064, 2752], "iphone-duo-outer": [1398, 2034], "iphone-duo-inner": [2007, 2853], "android-phone": [1080, 2400], "android-tablet": [1600, 2560]},
+  "how": "Made by `npm run preview:shots -- --hold <smoke hold file>` (scripts/preview/README.md): the app's own screens, drawn in a browser with made up test data and public domain photos. Take them again on a phone from the first test build, with a real place and its real photos, before the listing goes public.",
   "shots": [
-    { "screen": "Places", "who": "visitor", "path": "/book", "caption": "Find a place by city, dates and guests." },
-    { "screen": "Place", "who": "visitor", "path": "/book/{slug}", "caption": "The details, the rules and the nights already taken." },
-    { "screen": "Offer", "who": "visitor", "path": "/offer/{offer}", "caption": "The full price, line by line, with each tax." },
-    { "screen": "Stay", "who": "guest", "path": "/account/stays/{stay}", "caption": "Your stay in one place: check-in, photo ID and help." },
-    { "screen": "Owner home", "who": "owner", "path": "/owner", "caption": "Owners: your properties, stays and next steps." },
-    { "screen": "Owner statement", "who": "owner", "path": "/owner/statements/{statement}", "caption": "Owners: a clear statement each month." },
-    { "screen": "Alerts", "who": "guest", "path": "/account/notifications", "caption": "Choose which alerts you get, and when." }
+    {"screen": "Places", "who": "visitor", "path": "/book?type=stay", "to": "4 stays", "caption": "Stays in Toronto, with the price by the night."},
+    {"screen": "Place", "who": "visitor", "path": "/book/{slug}", "caption": "Photos, price and details, then pick your dates."},
+    {"screen": "Offer", "who": "visitor", "path": "/offer/{offer}", "to": "The price", "caption": "The full price, line by line, with each tax."},
+    {"screen": "Stay", "who": "guest", "path": "/account/stays/{stay}", "caption": "Your stay in one place: check-in and help."},
+    {"screen": "Account", "who": "guest", "path": "/tab/Account", "caption": "Alerts, app lock and your account in one tab."},
+    {"screen": "Owner home", "who": "owner", "path": "/tab/owner:home", "caption": "Owners: your money, stays and next steps."},
+    {"screen": "Owner statement", "who": "owner", "path": "/owner/statements/{statement}", "caption": "Owners: a clear statement each month."}
   ]
 }

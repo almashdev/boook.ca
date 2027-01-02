@@ -128,7 +128,7 @@ text links open the app). Run it again after you add `APP_ANDROID_CERT_SHA256` i
 4. Try on both phones: sign in and allow alerts when the phone asks; Your stays, **App lock** on, close the app for 5
    minutes, Face ID or fingerprint opens it; a photo with the camera; a link from a Boook email opens the app;
    airplane mode shows the offline screen with **Try again**; Your stays shows **Delete my account**.
-5. Fill the listings from apps/boook/store and docs/apps/store-listing.md (texts, privacy answers, content rating,
+5. Fill the listings from apps/boook-native/store and docs/apps/store-listing.md (texts, privacy answers, content rating,
    screenshots, review notes and the reviewer's sign-in), then **Submit for review** in App Store Connect and **Send for
    review** (Production) in Play Console.
 
