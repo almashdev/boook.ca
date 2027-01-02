@@ -320,9 +320,9 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 **Inbox** is for Sales, Guest support, Operations and Admins. It has one conversation for each person: their chats, their emails, and the requests and forms they sent. Who waits for an answer is under **Waiting**, with how long. The number beside **Inbox** in the menu says how many people wait.
 
 1. Press a name. You read what they wrote and what we answered, the newest last, with their stays above it.
-2. Press **Take it** when you work on it, so that a colleague does not answer too.
-3. Write your answer and press **Send**. It goes out the way they wrote: in the chat, or by email with your name. With more than one way, pick **Chat** or **Email** first. A visitor who left the chat also gets your answer by email.
-4. Nothing to answer, such as "thank you"? Press **No answer needed**. When they write again, they wait again.
+2. Press **Take it** when you work on it, so that a colleague does not answer too. A lead in it is then yours on **Leads** too. **Give back** frees both.
+3. Write your answer and press **Send**. It goes out the way they wrote: in the chat, or by email with your name. With more than one way, pick **Chat** or **Email** first. A visitor who left the chat also gets your answer by email. Read the note above the box: it says when they left no email, or when their address does not work. Did the email copy of an answer not go out? It says so under that answer.
+4. Nothing to answer, such as "thank you"? Press **No answer needed**. Nobody is reminded of it, and its lead leaves **Unanswered**. When they write again, they wait again. A stay they asked for still needs its yes or no on its own page.
 5. An offer that you send is an answer too. A chat closes by itself after a day without a message, and a visitor who left an email gets a copy.
 
 Whose conversation is it? Anybody can type an address, so a request that does not prove who wrote it is only a suggestion: "Is this" and the name of a guest. Read the words, then press **Yes, link** or **Not them**. Was it wrong? Open **Linked conversations** and press **Not theirs**. Does a guest write from another address? Press **Link to a customer** and type their name, email, phone or stay number. Linking sends nothing.
@@ -331,7 +331,7 @@ The chat answers common questions (price, check-in time, deposit, pets, parking)
 
 **The page of a stay and of an owner** shows **Conversation and history**: the messages with the stays, updates and visits of that person. Press **Open in the inbox** to answer.
 
-Advertising, receipts, sign-in codes and bank emails need no answer, so they are set aside. Guest support and Admins find them on **Leads** under **Set aside**, with the reason. Is one from a customer? Press **This is a customer**: it becomes a lead and gets our usual answer.
+Advertising, receipts, sign-in codes and bank emails need no answer, so they are set aside. Guest support and Admins find them on **Leads** under **Set aside**, with the reason. Only an Admin sees the sign-in codes and the bank emails. Is one from a customer? Press **This is a customer**: it becomes a lead and gets our usual answer.
 
 > Good to know: Sales does not see the lead of a colleague. Operations answers in the chat, and leaves emails to Sales and Guest support. Calls and texts are on the shared line in the Almash hub, not here.
 

@@ -47,6 +47,34 @@ select test.eq('No answer needed: no To do, no reminder and no agent', (select c
 insert into app.chat_message (thread_id, author, body) values (test.id('ib:t2'), 'guest', 'Ibis asks again'); update app.chat_thread set status = 'waiting' where id = test.id('ib:t2');
 select test.ok('a new message waits again', (pg_temp.th('Guest', 'chat:' || test.id('ib:t2')) ->> 'waits')::boolean);
 
+-- where the answer goes, and when its email did not leave
+create function pg_temp.warn(p_who text, p_c text) returns text language sql as $$ select coalesce(string_agg(l ->> 'body', ' / '), 'nothing') from jsonb_array_elements(pg_temp.th(p_who, p_c) -> 'lines') l where (l ->> 'note')::boolean $$;
+create function pg_temp.states(p_c text) returns text language sql as $$ select coalesce(string_agg(coalesce(l ->> 'state', 'fine'), ', ' order by o), '') from jsonb_array_elements(pg_temp.th('Guest', p_c) -> 'lines') with ordinality x(l, o) where (l ->> 'sent')::boolean and l ->> 'note' <> 'true' $$;
+select test.eq('no email left: said before the answer', pg_temp.warn('Ops', 'chat:' || test.id('ib:t3')), 'They left no email. They read your answer only in the chat on the site.');
+select test.eq('it stands last, above the box', pg_temp.th('Ops', 'chat:' || test.id('ib:t3')) #>> '{lines,-1,note}', 'true');
+select test.eq('an address that works: nothing to say', pg_temp.warn('Ops', 'chat:' || test.id('ib:t4')), 'nothing');
+insert into app.email_suppression (address, reason) values ('lou@ib-typed.ca', 'bounce');
+select test.eq('an address that bounced: said too', pg_temp.warn('Ops', 'chat:' || test.id('ib:t4')), 'Email to their address bounced or was stopped. They read your answer only on the site: call or text them if you have a number.');
+delete from app.email_suppression where address = 'lou@ib-typed.ca';
+update app.notification_outbox set dedupe_key = (select (j #>> '{mail,once}') || ':lou@ib-typed.ca' from a1) where message_id = '0100019a-ibis-chat-000000';
+select test.eq('the email copy left: fine', pg_temp.states('chat:' || test.id('ib:t4')), 'fine');
+update app.notification_outbox set status = 'failed' where message_id = '0100019a-ibis-chat-000000';
+select test.eq('it did not arrive: under the answer', pg_temp.states('chat:' || test.id('ib:t4')), 'The email copy did not arrive');
+update app.notification_outbox set status = 'sent', dedupe_key = null where message_id = '0100019a-ibis-chat-000000';
+select test.eq('it was never queued: the sender is told', pg_temp.states('chat:' || test.id('ib:t4')), 'The email copy did not go out. They read it only in the chat');
+update app.notification_outbox set dedupe_key = (select (j #>> '{mail,once}') || ':lou@ib-typed.ca' from a1) where message_id = '0100019a-ibis-chat-000000';
+
+-- a chat closes by itself after a day, with a copy by email: an answered one, one that needs no answer and one that ended in thanks; not one that waits
+insert into app.chat_thread (id, visitor_key, name, email, status) select test.id('ib:e' || n), md5('ibe' || n) || md5('ibe' || n), 'End ' || n, 'end' || n || '@ib-typed.ca', 'waiting' from generate_series(1, 4) n;
+insert into app.chat_message (thread_id, author, body) select test.id('ib:e' || n), 'guest', 'Ibis end?' from generate_series(1, 4) n;
+select pg_temp.d('Ops', 'staff_do', 'inbox', jsonb_build_object('do', 'reply', 'c', 'chat:' || test.id('ib:e' || n), 'channel', 'chat', 'id', test.id('ib:e' || n), 'body', 'Ibis end.')) from unnest(array[1, 3]) n;
+select pg_temp.d('Ops', 'staff_do', 'inbox', jsonb_build_object('do', 'done', 'c', 'chat:' || test.id('ib:e2')));
+insert into app.chat_message (thread_id, author, body) values (test.id('ib:e3'), 'guest', 'Thanks so much!'); update app.chat_thread set status = 'waiting' where id = test.id('ib:e3');
+update app.chat_thread set last_at = now() - interval '25 hours' where id = any (select test.id('ib:e' || n) from generate_series(1, 4) n);
+create temp table ended as select app.tick_guest_ops() -> 'transcripts' as j;
+select test.eq('a day later', (select string_agg(n || ' ' || t.status || case when exists (select 1 from ended, jsonb_array_elements(j) x where x ->> 'email' = t.email) then ' with a copy' else '' end, ', ' order by n) from generate_series(1, 4) n join app.chat_thread t on t.id = test.id('ib:e' || n)),
+  '1 closed with a copy, 2 closed with a copy, 3 closed with a copy, 4 waiting');
+
 -- requests and forms
 insert into app.lead (id, name, email, phone, message, source, customer_id, owner_id, booking_id, created_at) values
   (test.id('ib:l1'), 'Somebody', 'olive@ib-guest.ca', null, 'Ibis form one', 'stay_request', test.id('ib:c'), null, test.id('ib:b'), now() - interval '3 hours'),
@@ -73,6 +101,25 @@ select test.ok('comes back to the same conversation', pg_temp.lines('Admin', (se
 update app.setting set value = '"+14165550100"' where key = 'phone_e164';
 select test.eq('from the inbox: their own number may stand in it, another one not', pg_temp.send('Guest', 'inbox:' || (select c from k), 'Shall we call 416-555-0199?') || (pg_temp.send('Guest', 'inbox:' || (select c from k), 'Or call you on 416-555-0141?')::jsonb ->> 'ok'), 'Leave out the phone number 416-555-0199. Guests and owners reach us on our own line.true');
 
+select pg_temp.mail('<ib19>', 'olive@ib-guest.ca', 'Ibis waits by email', '{"proven": true}');
+select test.eq('Operations may answer the chat of a guest, not their email: No answer needed for both is refused', pg_temp.ways('Ops', (select c from k)) || ' ' || pg_temp.say('Ops', 'staff_do', 'inbox', jsonb_build_object('do', 'done', 'c', (select c from k))), 'chat You can read this conversation, not answer it.');
+
+-- take, give back and No answer needed on a lead
+insert into app.lead (id, name, email, message, source, form, created_at) values (test.id('ib:l9'), 'Nia Nothing', 'nia@ib-nia.ca', 'Ibis, nothing to ask.', 'contact_form', 'contact', now() - interval '3 hours');
+select app.lead_todo(test.id('ib:l9'), 'Contact a new lead: Nia');
+create function pg_temp.l9() returns text language sql as $$ select concat_ws('|', l.status, (select s.name from app.staff s where s.id = l.owner_id), 'todo ' || (select count(*) from app.todo where ref = 'lead:' || l.id and done_at is null), 'unanswered ' || (select count(*) from jsonb_array_elements(pg_temp.d('Guest', 'staff_read', 'unanswered')) u where u ->> 'id' = l.id::text), 'agent ' || (select count(*) from app._agent_waits() w where w.conv = 'lead:' || l.id)) from app.lead l where l.id = test.id('ib:l9') $$;
+create function pg_temp.l9_do(p_who text, p_do text) returns text language sql as $$ select pg_temp.say(p_who, 'staff_do', 'inbox', jsonb_build_object('do', p_do, 'c', 'lead:' || test.id('ib:l9'))) $$;
+select test.eq('a new lead is on Unanswered, with the agent and with its To do', pg_temp.l9(), 'new|todo 1|unanswered 1|agent 1');
+select pg_temp.l9_do('Guest', 'take');
+select test.eq('Take it takes the lead, and a colleague is refused as on Leads', split_part(pg_temp.l9(), '|', 2) || ' ' || pg_temp.l9_do('Admin', 'take'), (select name from app.staff where id = test.id('staff:IbGuest')) || ' Somebody took this lead just before you.');
+select pg_temp.l9_do('Guest', 'release');
+select test.eq('Give back frees it', pg_temp.l9(), 'new|todo 1|unanswered 1|agent 1');
+select test.eq('Operations reads it and cannot say that it needs no answer', pg_temp.l9_do('Ops', 'done') || (pg_temp.th('Guest', 'lead:' || test.id('ib:l9')) ->> 'waits'), 'You can read this conversation, not answer it.true');
+select pg_temp.l9_do('Guest', 'done');
+select test.eq('No answer needed: nowhere any more, and nobody was in touch', pg_temp.l9() || (select last_contact_at is null from app.lead where id = test.id('ib:l9')) || (pg_temp.th('Guest', 'lead:' || test.id('ib:l9')) ->> 'waits') || (select count(*) from app.lead_followups() f where f::text like '%' || test.id('ib:l9') || '%'), 'contacted|todo 0|unanswered 0|agent 0truefalse0');
+select pg_temp.l9_do('Guest', 'undone');
+select test.eq('taken back: it waits again', pg_temp.l9(), 'new|todo 0|unanswered 1|agent 1');
+
 -- an email: one that proves who wrote is theirs, another one is suggested
 select pg_temp.mail('<ib1>', 'rita@ib-guest.ca', 'Ibis mail one');
 select test.eq('an email that proves nothing: suggested', pg_temp.find('Admin', 'ibis mail one'), 'rita|waits|Rita Ibis');
@@ -84,7 +131,12 @@ select test.ok('an address is never part of a key', not exists (select 1 from ap
 
 -- set aside
 select pg_temp.mail('<ib7>', 'lost@ib-real.ca', 'Ibis for two in May?', '{"why": "pitch"}'), pg_temp.mail('<ib8>', 'codes@ib-codes.ca', 'Ibis code 123456', '{"why": "code"}');
-select test.eq('Admin and Guest support read what was set aside, with its reason', (select string_agg((r ->> 'from') || ' ' || (r ->> 'why'), ', ' order by r ->> 'from') from jsonb_array_elements(pg_temp.d('Guest', 'staff_read', 'mail_aside', '{"before": ""}') -> 'rows') r where r ->> 'from' like '%@ib-%'), 'codes@ib-codes.ca code, lost@ib-real.ca pitch');
+select pg_temp.mail('<ib9>', 'bank@ib-bank.ca', 'Ibis sent you 500 dollars', '{"why": "bank", "subject": "Ibis transfer"}'), pg_temp.mail('<ib10>', 'codes@ib-codes.ca', 'Ibis offers this week', '{"why": "pitch"}');
+create function pg_temp.aside(p_who text) returns text language sql as $$ select coalesce(string_agg((r ->> 'from') || ' ' || (r ->> 'why'), ', ' order by r ->> 'from', r ->> 'why'), '') from jsonb_array_elements(pg_temp.d(p_who, 'staff_read', 'mail_aside', '{"before": ""}') -> 'rows') r where r ->> 'from' like '%@ib-%' $$;
+create function pg_temp.aside_tab(p_who text) returns text language sql as $$ select coalesce(string_agg(r ->> 'words', ', ' order by r ->> 'words'), '') from jsonb_array_elements(pg_temp.d(p_who, 'staff_read', 'inbox', '{"what": "list", "tab": "aside"}') -> 'rows') r where r ->> 'words' like 'Ibis%' $$;
+select test.eq('an Admin reads what was set aside, with its reason', pg_temp.aside('Admin') || '/' || pg_temp.aside_tab('Admin'), 'bank@ib-bank.ca bank, codes@ib-codes.ca code, codes@ib-codes.ca pitch, lost@ib-real.ca pitch/Ibis for two in May?, Ibis offers this week, Ibis sent you 500 dollars');
+select test.eq('Guest support reads it without the sign-in codes and the bank', pg_temp.aside('Guest') || '/' || pg_temp.aside_tab('Guest'), 'codes@ib-codes.ca pitch, lost@ib-real.ca pitch/Ibis for two in May?, Ibis offers this week');
+select test.eq('not by opening or searching them either', pg_temp.say('Guest', 'staff_read', 'inbox', jsonb_build_object('what', 'thread', 'c', (select conv from app.inbound_mail where message_id = '<ib9>'))) || pg_temp.find('Guest', '500 dollars') || pg_temp.lines('Guest', (select conv from app.inbound_mail where message_id = '<ib8>')), 'That conversation was not found.Ibis offers this week');
 select test.eq('Sales and Operations do not', pg_temp.say('Sales', 'staff_read', 'mail_aside', '{}') || pg_temp.say('Ops', 'staff_do', 'mail_customer', jsonb_build_object('id', (select id from app.inbound_mail where message_id = '<ib7>'))) || pg_temp.find('Sales', 'ibis code') || (select count(*) from jsonb_array_elements(pg_temp.d('Ops', 'staff_read', 'inbox', '{"what": "list", "tab": "aside"}') -> 'rows') r where r ->> 'c' like 'mail%'), 'Your role does not allow this.Your role does not allow this.0');
 select test.ok('This is a customer: a lead, and the conversation waits', (pg_temp.d('Guest', 'staff_do', 'mail_customer', jsonb_build_object('id', (select id from app.inbound_mail where message_id = '<ib7>'))) ->> 'lead')::uuid is not null and pg_temp.find('Sales', 'ibis for two') = 'lost|waits');
 

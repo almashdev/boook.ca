@@ -8,7 +8,8 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Read what somebody wrote in the chat, by email and in a request in one place, and answer there. It goes out the way they wrote.',
       'When a request may be from a guest we know, press Yes, link or Not them.',
       'The page of a stay and of an owner shows the whole conversation with the stays, updates and visits.',
-      'Guest support and Admins: Leads has Set aside, with the emails nobody has to answer and why. Press This is a customer when one is.',
+      'Guest support and Admins: Leads has Set aside, with the emails nobody has to answer and why. Press This is a customer when one is. Only an Admin sees sign-in codes and bank emails.',
+      'Above the answer box it says when somebody left no email or their address does not work, so you know they read the answer only in the chat.',
       'Admins: a To do names the staff pages that opened slowly the day before.'
     ] },
   { release: 'p2027-01-01-more-nights', date: '2027-01-01', summary: 'More nights say yes by themselves, and an offer has a preview.',

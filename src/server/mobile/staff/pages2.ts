@@ -36,7 +36,9 @@ function inboxList(l: InboxList, q: Record<string, string>): Doc {
     from > 0 ? link('Newer', page(Math.max(0, from - 50))) : null, l.more ? link('Older', page(from + 50)) : null,
     card('Find a conversation', form([f('q', 'Name, email, phone or words', 'text', { required: true, min: 2, max: 80, value: word })], { do: 'go:/staff/inbox', label: 'Search', tone: 'quiet' })));
 }
-function thread(t: InboxThread, q: Record<string, string>, found: Array<{ key: string; label: string; detail?: string }> | null): Doc {
+/** can_take, can_done: who may answer it (0275) */
+type Thread = InboxThread & { can_take?: boolean; can_done?: boolean };
+function thread(t: Thread, q: Record<string, string>, found: Array<{ key: string; label: string; detail?: string }> | null): Doc {
   const way = t.ways.find((w) => w.channel === q.by) ?? wayFirst(t), newest = newestShown(t.lines), sure = { tone: 'quiet' as const };
   const move = (what: string, label: string, p: Record<string, string> = {}, o: Partial<Act> = sure) => A('inbox', label, { do: what, c: t.c, ...p }, o);
   const open = t.can_link && !t.person, hits = (found ?? []).filter((x) => x.key !== t.c).slice(0, 8), linked = t.parts.filter((p) => p.link), more = [t.email, t.phone].filter(Boolean).join(', ');
@@ -47,7 +49,7 @@ function thread(t: InboxThread, q: Record<string, string>, found: Array<{ key: s
     way ? form([...(way.channel === 'email' ? [f('subject', 'Subject', 'text', { required: true, max: 200, value: answerSubject(t.lines, 'Your message to BOOOK') })] : []),
       f('body', way.channel === 'email' ? `Email to ${way.to ?? 'them'}` : 'Answer in the chat', 'long', { required: true, max: way.channel === 'email' ? 8000 : 2000 })], A('inbox', 'Send', way.channel === 'email' ? { action: 'email', id: way.id, to: way.to ?? '' } : { do: 'reply', c: t.c, channel: way.channel, id: way.id }))
       : text('They left no way to write back. Call them, or link the conversation when you know who they are.', true),
-    acts(t.waits && newest ? move('done', 'No answer needed', { at: newest }) : null, t.mine ? move('release', 'Give back') : move('take', t.with ? `Take from ${t.with}` : 'Take it')),
+    acts(t.waits && t.can_done && newest ? move('done', 'No answer needed', { at: newest }) : null, !t.can_take ? null : t.mine ? move('release', 'Give back') : move('take', t.with ? `Take from ${t.with}` : 'Take it')),
     t.card ? card('Who this is', link('History', talk(t.c, '&history=')), list('', (t.card.records ?? []).map((r, n) => ({ key: String(n), title: r.label, badges: r.status ? [badge(r.status)] : [], go: r.url ?? undefined })))) : t.lead ? link('Open the lead', `/staff/leads/${t.lead}`) : null,
     open ? card('Link to a customer', form([f('find', 'Name, email, phone or stay number', 'text', { required: true, min: 2, max: 80, value: q.find ?? '' })], { do: 'go:/staff/inbox', label: 'Find', tone: 'quiet', p: { c: t.c } }),
       found ? list('Nobody by that name.', hits.map((x) => ({ key: x.key, title: x.label, sub: x.detail, acts: [move('link', 'Link', { to: x.key }, { tone: 'quiet', confirm: `Link this conversation to ${x.label}?` })] }))) : null) : null,

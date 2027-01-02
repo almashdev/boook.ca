@@ -11,7 +11,8 @@ import { door, type Staff } from './session';
 export const INBOX_SUBJECT = 'Your message to BOOOK';
 type Left = { mail?: { email: string; name: string | null; once: string } };
 
-/** One change in the inbox. An answer in the chat also goes by email when the visitor left the page: the database says to whom, and once. */
+/** One change in the inbox. An answer in the chat also goes by email when the visitor left the page: the database says to whom, and once.
+ *  A copy that could not be queued is said under the answer (chat_message.mail_key), on the site and in the app: the answer itself stands. */
 export async function inboxDo(staff: Staff, p: Record<string, unknown>): Promise<Record<string, unknown>> {
   const { mail, ...said } = await door<Left & Record<string, unknown>>(staff, 'staff_do', 'inbox', p);
   if (mail) await queueMail(mail.email, 'chat_reply_visitor', { name: mail.name, body: String(p.body ?? ''), page: '/' }, mail.once).catch(() => console.error('the email of a chat answer could not be queued'));

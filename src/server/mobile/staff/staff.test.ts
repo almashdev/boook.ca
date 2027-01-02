@@ -238,7 +238,7 @@ test('documents to sign: follow, remind and withdraw in the app; a draft and a s
 
 test('a conversation in the app: the answer goes out the way they wrote, a guess is a question, an email set aside has its reason', () => {
   const line = { conv: 'mail:1', at: '2026-01-01T12:00:00Z', channel: 'email', sent: false, subject: 'Dates', body: 'Is it free?' };
-  const t = { c: 'mail:1', name: 'Rita', channels: ['email'], waits: true, since: line.at, with: null, person: null, card: null, email: 'rita@example.test', phone: null, lead: null, mine: false, can_link: true, guess: { key: 'customer:1', label: 'Rita Roe' }, parts: [], lines: [line], more: false,
+  const t = { c: 'mail:1', name: 'Rita', channels: ['email'], waits: true, since: line.at, with: null, person: null, card: null, email: 'rita@example.test', phone: null, lead: null, mine: false, can_link: true, can_take: true, can_done: true, guess: { key: 'customer:1', label: 'Rita Roe' }, parts: [], lines: [line], more: false,
     ways: [{ channel: 'email', id: 'inbox:mail:1', to: 'rita@example.test' }] };
   const c = { role: 'guest_support' as Role, id: null, q: {}, me: 'm' }, page = REGISTRY['/staff/inbox']!;
   const d = page.build(c, { t }), a = acts(d);
