@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { answerEach } from '@almash/kit/chat';
-import { ASK_PERSON, chatAnswer, chatFaqs, forPerson, QUICK, type ChatFacts } from './chat-answers.ts';
+import { ASK_PERSON, chatAnswer, chatFaqs, forPerson, notAgain, QUICK, turnsOf, type ChatFacts } from './chat-answers.ts';
 
 const f: ChatFacts = { checkIn: '16:00', checkOut: '11:00', tiers: [{ days_before: 14, refund_pct: 100 }, { days_before: 7, refund_pct: 50 }, { days_before: 0, refund_pct: 0 }], feeTiers: [{ from: 1, to: 1, pct: 35 }, { from: 11, to: null, pct: 15 }] };
 const place = { title: 'Harbour Loft', price_cents: 20000, price_unit: 'night', max_guests: 4, category: 'property', is_sample: false, check_in_time: '15:00', check_out_time: null, amenities: ['wifi', 'parking'], house_rules: 'No smoking. Small dogs are welcome.', cleaning_fee_cents: 9000 };
@@ -47,4 +47,10 @@ test('a message with two questions: the answer we have, and what is still open (
   assert.match(p.reply!, /house rules/); assert.deepEqual(p.open, ['is the piano tuned?']);
   const both = await answerEach('Is there parking, and can I cancel?', one);
   assert.match(both.reply!, /parking filter[^]*full refund/); assert.deepEqual(both.open, []);
+});
+test('REQ-150: a question asked again does not get the same answer', () => {
+  const a = chatAnswer('Can I cancel?', f)!, said = turnsOf([{ author: 'guest', body: 'Can I cancel?' }, { author: 'system', body: a }]);
+  assert.equal(notAgain(said, a), null);
+  assert.equal(notAgain(turnsOf([{ author: 'guest', body: 'hi' }]), a), a);
+  assert.equal(notAgain([...said, ...turnsOf([{ author: 'system', body: 'Check-in is from 4:00 p.m.' }])], a), a);
 });

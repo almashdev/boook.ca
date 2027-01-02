@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-chased', date: '2027-01-02', summary: 'Who did not sign is reminded by itself, and check-in details wait for an address.',
+    items: [
+      'Sales, Guest support and Operations: a person who did not sign a document or a management agreement gets a reminder after 3 and 6 days. Then a To do says who to call.',
+      'Admins: check-in details wait until the property has an address. A To do asks you for it, and the details go out once you save it.'
+    ] },
   { release: 'p2027-01-02-new-today', date: '2027-01-02', summary: 'A new Today screen, and lists that are easier to press.',
     items: [
       'Admins, Sales, Guest support, Operations and Finance: Today opens with what waits for you, your main buttons and one tile for each queue. A red tile waits for a person.',
