@@ -61,7 +61,8 @@ async function main() {
 
   // ---------------------------------------------------------------- fake hub and the server
   const hub = await FakeHub.create();
-  const hubSrv = await hub.listen({ staff: { id: adminId, email: 'ada.admin@example.test', name: 'Ada Admin', role: 'admin', aal: 'aal2' }, redirects: { boook: `${BASE}/sso/callback` } });
+  const hubSrv = await hub.listen({ staff: { id: adminId, email: 'ada.admin@example.test', name: 'Ada Admin', role: 'admin', aal: 'aal2' }, redirects: { boook: `${BASE}/sso/callback` },
+    customer: { id: 'c-smoke', email: 'gina@example.test' }, customerRedirects: { boook: `${BASE}/account/almash/callback` } });
   hubClose = hubSrv.close;
   feed = createServer((req, res) => {
     const u = new URL(req.url ?? '/', `http://localhost:${FEED_PORT}`);
@@ -344,6 +345,21 @@ async function main() {
   const linkRes = await get(`/account-link/${linkTok}`);
   const guestCookie = (linkRes.headers.getSetCookie().find((c) => c.startsWith('__Host-boook_guest=')) ?? '').split(';')[0]!;
   check('the emailed link signs the guest in once', linkRes.status === 303 && !!guestCookie && (await get(`/account-link/${linkTok}`)).headers.getSetCookie().length === 0);
+  // the Almash login (REQ-114), signed out before: to the hub and back with a code, once, into the account of the proven address
+  const signInHtml = await (await get('/account/sign-in?next=/account&almash=no_account')).text();
+  check('the sign-in page offers the Almash login and says why it was refused', signInHtml.includes('data-testid="almash-sign-in"') && signInHtml.includes('There is no account here for that email address yet.'));
+  const viaHub = async () => { const s = await get('/account/almash/start?next=/account'); const back = new URL((await fetch(s.headers.get('location')!, { redirect: 'manual' })).headers.get('location')!); return { path: back.pathname + back.search, cookie: (s.headers.getSetCookie()[0] ?? '').split(';')[0]! }; };
+  const hubWay = await viaHub(), viaHubRes = await get(hubWay.path, { headers: { cookie: hubWay.cookie } });
+  const almashCookie = (viaHubRes.headers.getSetCookie().find((c) => c.startsWith('__Host-boook_guest=')) ?? '').split(';')[0]!;
+  check('the Almash login opens the account of the proven address', viaHubRes.status === 303 && viaHubRes.headers.get('location') === '/account' && (await (await get('/account', { headers: { cookie: almashCookie } })).text()).includes(rj.number!), `${viaHubRes.status} ${viaHubRes.headers.get('location')}`);
+  const twice = await get(hubWay.path, { headers: { cookie: hubWay.cookie } });
+  check('the same answer does not work twice, nor in another browser', twice.headers.get('location') === '/account/sign-in?almash=expired' && twice.headers.getSetCookie().every((c) => !c.startsWith('__Host-boook_guest=')) && (await get((await viaHub()).path)).headers.get('location') === '/account/sign-in?almash=expired');
+  // an owner with payout details on file keeps the emailed link
+  const gina = sql(`insert into app.owner (customer_id) select id from app.customer where email = 'gina@example.test' and deleted_at is null returning id`);
+  sql(`insert into app.connect_account (party_id, account_id) values ('${gina}', 'acct_made_up_smoke')`);
+  const ownerWay = await viaHub(), ownerRes = await get(ownerWay.path, { headers: { cookie: ownerWay.cookie } });
+  sql(`delete from app.connect_account where party_id = '${gina}'`); sql(`delete from app.owner where id = '${gina}'`);
+  check('an owner with payout details is sent to the emailed link, signed out, with the reason', ownerRes.headers.get('location') === '/account/sign-in?next=/owner&almash=own_way_in' && ownerRes.headers.getSetCookie().every((c) => !c.startsWith('__Host-boook_guest=')) && (await (await get(ownerRes.headers.get('location')!)).text()).includes('Your owner account has payout details on file'), String(ownerRes.headers.get('location')));
   const asGuest = (path: string) => get(path, { headers: { cookie: guestCookie } });
   check('the account sends a visitor to sign-in', await redirectsTo(await get('/account'), '/account/sign-in'));
   const acct = await (await asGuest('/account')).text(); const stayHtml = await (await asGuest(`/account/stays/${rj.number}`)).text();

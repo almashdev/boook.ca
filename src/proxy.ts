@@ -44,8 +44,8 @@ export async function proxy(req: NextRequest): Promise<Response> {
   }
 
   // guest and owner pages need the guest session: no session cookie at all is a real 307 to sign-in here (the account
-  // and owner layouts check the session itself, above their skeletons' Suspense boundaries)
-  if (/^\/(account|owner)(\/[^.]*)?$/.test(pathname) && !pathname.startsWith('/account/sign-in') && pathname !== '/owner/not-yet' && !req.cookies.has('__Host-boook_guest')) {
+  // and owner layouts check the session itself, above their skeletons' Suspense boundaries). The Almash login's two routes run signed out.
+  if (/^\/(account|owner)(\/[^.]*)?$/.test(pathname) && !pathname.startsWith('/account/sign-in') && !pathname.startsWith('/account/almash/') && pathname !== '/owner/not-yet' && !req.cookies.has('__Host-boook_guest')) {
     const u = req.nextUrl.clone(); u.pathname = '/account/sign-in'; u.search = `?next=${encodeURIComponent(pathname)}`;
     return NextResponse.redirect(u, { status: 307, headers: base });
   }
