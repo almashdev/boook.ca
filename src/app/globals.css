@@ -17,6 +17,9 @@
 @import '@almash/kit/ready/ready.css';
 @import '@almash/kit/seo-viz/viz.css';
 
+.aki, .aki-history { --brand: #0A0A0A; --on-brand: #FFFFFF; --text: #0A0A0A; --surface: #FFFFFF; --soft: #F5F3F0; --muted: #5C5C5C; --line: #C9C4BC; --alert: #B42318; --focus: #C9A84C; --radius: 0; }
+:is(.aki, .aki-history) :is(button, i, .aki-wait, .aki-rec) { border-radius: 0; }
+
 @custom-variant dark (&:is(.dark *));
 
 /* the phone box (kit leads): black, gold, square corners */

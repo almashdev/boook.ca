@@ -6,6 +6,7 @@ import { mayDo, priceRole } from '@/server/mobile/staff/actions';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
+import { PersonHistory } from '@/features/staff/PersonHistory';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
 import { canPutRight } from '@/lib/pay-fix';
@@ -205,6 +206,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <label className="text-sm md:col-span-2">What was damaged and how the amount was worked out (the guest reads it)<textarea name="reason" required minLength={10} maxLength={1000} rows={2} className={input} /></label>
         <div className="md:col-span-4"><button className={btn2}>Draft a claim</button></div></form>}
       <p className="text-xs text-[var(--text-2)] mt-2">For damage the hold does not cover. Another person in Finance sends it; the guest answers on their stay page; the guest can pay it by card there, or Finance settles it with the payment reference.</p></Card>}
+    {r.source !== 'owner' && <PersonHistory customer={r.customer.id} staff={staff} />}
     <Card title="Notes (staff only)">
       {r.notes.length > 0 && <ul className="divide-y divide-gray-100 mb-3 text-sm">{r.notes.map((n) => <li key={n.at} className="py-2"><p className="whitespace-pre-line">{n.body}</p><p className="text-xs text-gray-500">{n.author ?? 'Staff'}, {when(n.at)}{n.via === 'hub' ? ', from the hub' : ''}</p></li>)}</ul>}
       <form action={bookingNote} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />

@@ -6,11 +6,12 @@ import { agreementRemind, agreementSend, ownerUpdate, statementBuild } from '@/s
 import { FeePlans, type FeePlanRow } from '@/features/portal/FeePlans';
 import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { phoneWords } from '@/lib/phone';
+import { PersonHistory } from '@/features/staff/PersonHistory';
 import { door, requireStaff } from '@/server/session';
 import { day, dayRange } from '@/lib/dates';
 
 type Split = { base_cents: number; fee_pct: number; fee_cents: number; owner_cents: number; damage_cents: number };
-type Owner = { data_checks?: unknown; id: string; name: string; email: string; phone: string | null; company: string | null; status: string; fee_pct: number | null; fee_reason: string | null; notes: string | null; fee_now: number; fee_plans: FeePlanRow[]; fee_notice_days: number; created_at: string; lead_id: string | null;
+type Owner = { customer_id: string; data_checks?: unknown; id: string; name: string; email: string; phone: string | null; company: string | null; status: string; fee_pct: number | null; fee_reason: string | null; notes: string | null; fee_now: number; fee_plans: FeePlanRow[]; fee_notice_days: number; created_at: string; lead_id: string | null;
   payout_account: { enabled: boolean; due: string[] } | null;
   listings: Array<{ id: string; title: string; status: string; review: string; slug: string; blockers: string[]; min: number | null; max: number | null; price: number }>;
   agreements: Array<{ id: string; status: string; listing: string | null; fee_pct: number; sent_at: string; signed_at: string | null; signer: string | null; sha: string }>;
@@ -64,6 +65,7 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
       <p className="text-xs mt-2">A fee change applies to stays from now on through new agreements; a signed agreement&apos;s fee is kept for its property.</p>
       <h3 className="font-semibold text-sm mt-4 mb-2">Change the fee on a later day</h3><FeePlans owner={o.id} plans={o.fee_plans} notice={o.fee_notice_days} back={back} />
     </Card>}
+    <PersonHistory customer={o.customer_id} staff={staff} />
     <Card title="What the owner was told">{o.notices.length === 0 ? <Empty>Nothing yet.</Empty> : <ul className="text-sm grid gap-1">{o.notices.map((n, i) => <li key={i}>{when(n.at)}: {n.title}{n.urgent ? ' (texted)' : ''}{n.read ? '' : ', unread'}</li>)}</ul>}</Card>
   </>);
 }

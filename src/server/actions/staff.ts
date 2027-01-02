@@ -22,6 +22,7 @@ import { checkinFinish, turnoverFinish } from '../finish';
 import { readSetting, type SettingAnswer, type SettingRow } from '@/lib/settings-form';
 import { addLeadEmail, sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '../investor';
+import { mailPassedOn } from '../inbox';
 
 const MAIL = { needs_info: 'stay_request_needs_info', confirmed: 'stay_request_confirmed', declined: 'stay_request_declined', cancelled: 'stay_request_cancelled' } as const;
 export async function bookingStatus(f: FormData) {
@@ -305,17 +306,12 @@ export async function reviewAdd(f: FormData) {
   return run(f, 'staff_do', 'review_add', { listing_id: s(f, 'listing_id'), source: s(f, 'source'), rating: s(f, 'rating'), author: s(f, 'author'), body: s(f, 'body'), url: s(f, 'url'), stayed_on: s(f, 'stayed_on') });
 }
 export async function reviewHide(f: FormData) { return run(f, 'admin_do', 'review_hide', { id: s(f, 'id'), hide: s(f, 'hide') !== 'false', reason: s(f, 'reason') }); }
-export async function chatReply(f: FormData) {
-  return run(f, 'staff_do', 'chat_reply', { id: s(f, 'id'), body: s(f, 'body') }, async (r) => {
-    if (typeof r.email === 'string') await queueMail(r.email, 'chat_reply_visitor', { name: r.name as string | null, body: s(f, 'body'), page: '/' }, String(r.once));
-  });
-}
 export async function personOnly(f: FormData) { return run(f, 'staff_do', 'person_only', { id: s(f, 'id'), on: s(f, 'on') === 'true' }); }
-export async function chatClose(f: FormData) {
-  return run(f, 'staff_do', 'chat_close', { id: s(f, 'id') }, async (r) => {
-    if (typeof r.email === 'string') await queueMail(r.email, 'chat_transcript', { name: r.name as string | null, lines: r.messages as Array<[string, string]> }, `transcript:${String(r.id)}`);
-    return '/staff/inbox';
-  });
+/** "This is a customer" on an email that was set aside (0275): it becomes a lead as if it had just come in. */
+export async function mailCustomer(id: string): Promise<{ ok: boolean; url?: string; message?: string }> {
+  const staff = await requireStaff('/staff/leads?view=aside');
+  try { const lead = await mailPassedOn(staff, id); return { ok: true, url: `/staff/leads/${lead}` }; }
+  catch (e) { if (!(e instanceof DbRefusal)) throw e; return { ok: false, message: e.message }; }
 }
 
 // ---------------------------------------------------------------- people money: credit, commissions, payroll, company statement

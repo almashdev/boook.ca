@@ -25,6 +25,8 @@ export const nv = (s: unknown) => (s === null || s === undefined ? '' : String(s
 export const chips = (items: Array<{ label: string; go: string; on?: boolean }>): Block => ({ t: 'chips', items });
 export const link = (label: string, go: string): Block => ({ t: 'link', label, go });
 export const doc = (path: string, title: string, o: Partial<Doc>, ...blocks: Array<Block | null | false | undefined>): Doc => ({ path, title: datesInWords(title), ...o, ...(o.lead ? { lead: datesInWords(o.lead) } : {}), blocks: (blocks.filter(Boolean) as Block[]).map(inWords) });
+/** Every message of a guest or an owner with their stays and updates (0275), for the roles that answer people. */
+export const history = (role: Role, customer: string): Block | null => (['admin', 'sales', 'guest_support', 'operations'].includes(role) ? link('Conversation and history', `/staff/inbox?c=customer:${customer}&history=`) : null);
 /** "Only a person writes" (0233), the words of features/portal/PersonOnly. */
 export const personOnly = (id: string, on: boolean): Block[] => [text(on ? 'Only a person writes to them. Emails about a booking or a payment still go.' : 'Our automatic follow-ups may write to them.', true),
   acts(A('person_only', on ? 'Allow automatic messages again' : 'Only a person writes to them', { id, on: !on }, { tone: 'quiet' }))];
@@ -164,7 +166,7 @@ export const PAGE: Record<string, Page> = {
           text('Change the dates below with the guest, remove the block on the calendar, or decline. A clashing stay cannot be confirmed.'), link('Open the calendar for this place', `/staff/calendar?listing=${r.listing.id}`)) : null,
         card('The request', kv([['Place', r.listing.title], ['Check-in', r.check_in], ['Check-out', r.check_out], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents, true)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'],
           ['Second contact', r.secondary_contact ? `${r.secondary_contact.name}${r.secondary_contact.phone ? `, ${r.secondary_contact.phone}` : ''}` : ''], ['Purpose', r.purpose], ['Message', r.message]]), link('Open the calendar for this place', `/staff/calendar?listing=${r.listing.id}`)),
-        card('The guest', kv([['Name', r.customer.name], ['Email', r.customer.email], ['Phone', r.customer.phone]]), r.lead_id ? link('Open the lead', `/staff/leads/${r.lead_id}`) : null, ...(r.source === 'owner' ? [] : personOnly(id, !!ops.person_only))),
+        card('The guest', kv([['Name', r.customer.name], ['Email', r.customer.email], ['Phone', r.customer.phone]]), r.lead_id ? link('Open the lead', `/staff/leads/${r.lead_id}`) : null, r.source === 'owner' ? null : history(c.role, r.customer.id), ...(r.source === 'owner' ? [] : personOnly(id, !!ops.person_only))),
         ...askCards(d.as, asksMay(c.role)), asksMay(c.role) ? link('House guide for this place', `/staff/house/${r.listing.id}`) : null,
         ['requested', 'needs_info', 'offered'].includes(r.status) ? card(r.status === 'offered' ? 'Send a new offer (replaces the open one)' : 'Send the offer',
           r.quote ? kv([...r.quote.lines.map((l: J): [string, string] => [l.label, signed(l.amount_cents)]), ['Total today', money(r.quote.total_cents)], ['Damage deposit hold', money(r.quote.deposit_cents)]]) : null,

@@ -12,6 +12,7 @@ import { fileStore, UploadProblem } from '../files';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { signDocs } from '../sign-docs';
 import { addOnce, once, picked } from '../uploads';
+import { mailPassedOn, staffInbox } from '../inbox';
 import { alertSeen } from '../alert-seen';
 import { door } from '../session';
 import { learn } from '@/features/learn/server';
@@ -131,6 +132,18 @@ export const HANDLERS: Record<string, Handler> = {
       if (!a) return fail('bad_request', 'That action is not available.', 400);
       try { await agentDesk(s, a); } catch (e) { if (e instanceof DbRefusal) return fail('refused', e.message, 422); throw e; }
       return json({ ok: true, data: {} });
+    }
+    // the inbox (0275): the same way as on the website, and an email that was set aside is a customer's
+    if (key === 'inbox' || key === 'mail_customer') {
+      if (!allowed(matchPage('/staff/inbox')!.rule, s.role)) return fail('refused', 'This is not for your role.', 403);
+      if (key === 'mail_customer') {
+        try { return json({ ok: true, data: { go: `/staff/leads/${await mailPassedOn(s, String(p.id ?? ''))}` } }); }
+        catch (e) { return fail('refused', e instanceof DbRefusal ? e.message : 'That did not work. Try again.', 422); }
+      }
+      const r = await staffInbox(s, { ...p, action: p.action === 'email' ? 'email' : 'do' }), now = (r.data as { c?: string } | undefined)?.c;
+      if (!r.ok) return fail('refused', String(r.error), 422);
+      // linking changes the key of a conversation: the app goes on with the new one
+      return json({ ok: true, data: now && now !== p.c ? { go: `/staff/inbox?c=${encodeURIComponent(now)}` } : {} });
     }
     if (key === 'lead_call') {
       if (!['admin', 'sales', 'guest_support', 'operations', 'finance'].includes(s.role)) return fail('refused', 'This is not for your role.', 403);

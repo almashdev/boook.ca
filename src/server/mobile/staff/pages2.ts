@@ -4,18 +4,64 @@ import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS } 
 import { LEAD_FORM_NAMES, leadDetail, leadFrom } from '../../../features/leads/words.ts';
 import { torontoToday } from '../../../lib/toronto-day.ts';
 import { timesInWords } from '../../../lib/clock.ts';
-import { answerGoes } from '../../../lib/chat-answer.ts';
 import { clock12 } from '../../../lib/dates.ts';
-import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block } from './doc.ts';
+import { answerSubject, CHANNEL_WORD, HISTORY_KINDS, INBOX_EMPTY, INBOX_TABS, inboxInAddress, newestShown, waitFor, wayFirst, type HistoryRow, type InboxList, type InboxTab, type InboxThread } from '@almash/kit/inbox';
+import { asideRows } from '@almash/kit/mail-in/aside';
+import type { MailRow } from '@almash/kit/mail-in/MailList';
+import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Act, type Block, type Doc } from './doc.ts';
 import { A, personOnly, chips, day, doc, fin, link, money, nv, UUID, type Page } from './pages.ts';
 
 type J = any;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (s: string, n: number) => iso(new Date(Date.parse(`${s}T00:00:00Z`) + n * 86_400_000));
 const LEADERS = ['admin', 'sales', 'guest_support'];
+const SORTS_MAIL = ['admin', 'guest_support'];
 const LEAD_FILTERS = ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
 const WHY: Record<string, string> = { stay: 'A stay', block: 'Blocked on the calendar', feed: 'Booked on a listing site' };
 const imgFor = (ids: string[], alt: string, base: 'files' | 'photos' | 'evidence' = 'files'): Block | null => (ids.length ? { t: 'files', ids, alt, base } : null);
+
+// The inbox (0275): the same conversations as the website's, by the same door. Who waits comes first; an answer goes out the way it came in.
+const tabOf = (t: string | undefined): InboxTab => INBOX_TABS.find(([k]) => k === t)?.[0] ?? 'waiting';
+const pageOf = (n: string | undefined): number => Math.max(0, Math.floor(Number(n)) || 0);
+const talk = (c: string, more = '') => `/staff/inbox?c=${encodeURIComponent(c)}${more}`;
+const say = (...v: unknown[]) => v.filter(Boolean).join(', ');
+const HISTORY: Record<HistoryRow['kind'], string> = { message: 'Message', site: 'Site', update: 'Update', work: 'Work' };
+function inboxList(l: InboxList, q: Record<string, string>): Doc {
+  const tab = tabOf(q.tab), word = (q.q ?? '').trim(), from = pageOf(q.from), counts: Partial<Record<InboxTab, number>> = l.counts;
+  const page = (n: number) => `/staff/inbox?tab=${tab}${word ? `&q=${encodeURIComponent(word)}` : ''}&from=${n}`;
+  return doc('/staff/inbox', 'Inbox', { lead: 'Chats, emails and requests of one person together. Who waits comes first.', refresh_s: 15 },
+    chips(INBOX_TABS.filter(([k]) => k !== 'link' || counts.link || tab === k).map(([k, w]) => ({ label: counts[k] ? `${w} ${counts[k]}` : w, go: `/staff/inbox?tab=${k}`, on: k === tab && !word }))),
+    list(word ? 'No conversation has that.' : INBOX_EMPTY[tab], l.rows.map((r) => ({ key: r.c, title: r.name ?? 'Visitor', sub: `${r.ours ? 'You: ' : ''}${r.words}`, meta: when(r.at), go: talk(r.c),
+      badges: [...(r.waits ? [badge(`Waits ${waitFor(r.since)}`, 'gold')] : []), badge(r.channels.map((x) => CHANNEL_WORD[x]).join(', ')), ...(r.guess ? [badge(`May be ${r.guess}`)] : []), ...(r.with ? [badge(r.with)] : [])] }))),
+    from > 0 ? link('Newer', page(Math.max(0, from - 50))) : null, l.more ? link('Older', page(from + 50)) : null,
+    card('Find a conversation', form([f('q', 'Name, email, phone or words', 'text', { required: true, min: 2, max: 80, value: word })], { do: 'go:/staff/inbox', label: 'Search', tone: 'quiet' })));
+}
+function thread(t: InboxThread, q: Record<string, string>, found: Array<{ key: string; label: string; detail?: string }> | null): Doc {
+  const way = t.ways.find((w) => w.channel === q.by) ?? wayFirst(t), newest = newestShown(t.lines), sure = { tone: 'quiet' as const };
+  const move = (what: string, label: string, p: Record<string, string> = {}, o: Partial<Act> = sure) => A('inbox', label, { do: what, c: t.c, ...p }, o);
+  const open = t.can_link && !t.person, hits = (found ?? []).filter((x) => x.key !== t.c).slice(0, 8), linked = t.parts.filter((p) => p.link), more = [t.email, t.phone].filter(Boolean).join(', ');
+  return doc(talk(t.c), t.name ?? 'Visitor', { lead: more || 'No contact yet.', badges: [t.waits ? badge(`Waits ${waitFor(t.since)}`, 'gold') : badge('Answered', 'dark'), ...(t.with ? [badge(t.with)] : [])], refresh_s: 10 },
+    t.guess ? warnCard(`Is this ${t.guess.label ?? 'the same person'}?`, text('Read the words first. Linking sends nothing and can be undone.', true), acts(move('link', 'Yes, link', { to: t.guess.key }, {}), move('unlink', 'Not them'))) : null,
+    { t: 'chat', items: t.lines.map((l, n) => ({ key: `${n}`, mine: l.sent, who: `${l.note ? 'Staff only: ' : ''}${l.sent ? l.who ?? 'BOOOK' : t.name ?? 'Visitor'}, ${CHANNEL_WORD[l.channel].toLowerCase()}`, body: [l.channel === 'email' ? l.subject : null, l.body, l.state].filter(Boolean).join('\n'), at: when(l.at) })) },
+    t.ways.length > 1 ? chips(t.ways.map((w) => ({ label: w.channel === 'chat' ? 'Answer in the chat' : 'Answer by email', go: talk(t.c, `&by=${w.channel}`), on: w === way }))) : null,
+    way ? form([...(way.channel === 'email' ? [f('subject', 'Subject', 'text', { required: true, max: 200, value: answerSubject(t.lines, 'Your message to BOOOK') })] : []),
+      f('body', way.channel === 'email' ? `Email to ${way.to ?? 'them'}` : 'Answer in the chat', 'long', { required: true, max: way.channel === 'email' ? 8000 : 2000 })], A('inbox', 'Send', way.channel === 'email' ? { action: 'email', id: way.id, to: way.to ?? '' } : { do: 'reply', c: t.c, channel: way.channel, id: way.id }))
+      : text('They left no way to write back. Call them, or link the conversation when you know who they are.', true),
+    acts(t.waits && newest ? move('done', 'No answer needed', { at: newest }) : null, t.mine ? move('release', 'Give back') : move('take', t.with ? `Take from ${t.with}` : 'Take it')),
+    t.card ? card('Who this is', link('History', talk(t.c, '&history=')), list('', (t.card.records ?? []).map((r, n) => ({ key: String(n), title: r.label, badges: r.status ? [badge(r.status)] : [], go: r.url ?? undefined })))) : t.lead ? link('Open the lead', `/staff/leads/${t.lead}`) : null,
+    open ? card('Link to a customer', form([f('find', 'Name, email, phone or stay number', 'text', { required: true, min: 2, max: 80, value: q.find ?? '' })], { do: 'go:/staff/inbox', label: 'Find', tone: 'quiet', p: { c: t.c } }),
+      found ? list('Nobody by that name.', hits.map((x) => ({ key: x.key, title: x.label, sub: x.detail, acts: [move('link', 'Link', { to: x.key }, { tone: 'quiet', confirm: `Link this conversation to ${x.label}?` })] }))) : null) : null,
+    linked.length ? card('Linked conversations', list('', linked.map((p) => ({ key: p.conv, title: CHANNEL_WORD[p.channel], sub: when(p.at), acts: [move('unlink', 'Not theirs', { conv: p.conv })] })))) : null);
+}
+function history(h: { rows: HistoryRow[]; more: boolean }, q: Record<string, string>): Doc {
+  const c = q.c!, only = q.history ?? '';
+  return doc(talk(c, `&history=${only}`), 'History', { lead: 'Messages, stays, updates and visits, newest first.' },
+    chips(HISTORY_KINDS.map(([k, w]) => ({ label: w, go: talk(c, `&history=${k}`), on: k === only }))),
+    list('Nothing yet.', h.rows.map((r, n) => ({ key: `${n}`, title: r.channel ? `${CHANNEL_WORD[r.channel]} ${r.note ? 'note' : r.sent ? `from ${r.who ?? 'us'}` : 'from them'}` : r.title ?? HISTORY[r.kind], sub: say(r.channel ? r.title : null, r.state, r.detail) || undefined, meta: when(r.at), go: r.url }))),
+    h.more && h.rows.length ? link('Older', talk(c, `&history=${only}&before=${encodeURIComponent(h.rows[h.rows.length - 1]!.at)}`)) : null);
+}
+/** Emails set aside, with the reason and "This is a customer", as on the website. */
+const asideList = (rows: MailRow[]): Block => list('No email is set aside.', asideRows(rows).map((m) => ({ key: m.id, title: m.subject, sub: [m.from, m.body.slice(0, 600)].filter(Boolean).join('\n'), meta: when(m.at), badges: [badge(m.reason)], acts: m.button ? [A('mail_customer', m.button, { id: m.id }, { tone: 'quiet' })] : undefined })));
 
 export const PAGE_B: Record<string, Page> = {
   '/staff/calendar': {
@@ -43,11 +89,14 @@ export const PAGE_B: Record<string, Page> = {
     }
   },
   '/staff/leads': {
-    reads: (c) => [{ key: 'l', name: 'leads', p: LEAD_FILTERS.includes(c.q.status ?? '') ? { status: c.q.status } : {} }, ...(LEADERS.includes(c.role) ? [{ key: 'b', name: 'lead_box', p: {} }, { key: 'q', name: 'lead_followups', p: {}, soft: null }] : [])],
-    build: (c, d) => { const t = gateTotals(d.b ?? []); return doc('/staff/leads', 'Leads', { lead: 'Every form, also one started and not sent, phone numbers left on the photos, prize claims and missed calls. The hottest come first with the reason. Phone numbers are masked in lists.', search: true },
+    reads: (c) => SORTS_MAIL.includes(c.role) && c.q.view === 'aside' ? [{ key: 'a', name: 'mail_aside', p: { before: c.q.before ?? '' } }] : [{ key: 'l', name: 'leads', p: LEAD_FILTERS.includes(c.q.status ?? '') ? { status: c.q.status } : {} }, ...(LEADERS.includes(c.role) ? [{ key: 'b', name: 'lead_box', p: {} }, { key: 'q', name: 'lead_followups', p: {}, soft: null }] : [])],
+    build: (c, d) => { const t = gateTotals(d.b ?? []);
+      const filters = chips([{ label: 'All', go: '/staff/leads', on: !c.q.status && !d.a }, ...LEAD_FILTERS.map((s) => ({ label: s, go: `/staff/leads?status=${s}`, on: c.q.status === s })), ...(SORTS_MAIL.includes(c.role) ? [{ label: 'Set aside', go: '/staff/leads?view=aside', on: !!d.a }] : [])]);
+      if (d.a) { const rows = d.a.rows as MailRow[]; return doc('/staff/leads?view=aside', 'Leads', { lead: 'Emails nobody has to answer, with the reason. Is one from a customer? Say so.' }, filters, asideList(rows), rows.length === 50 ? link('Older emails', `/staff/leads?view=aside&before=${encodeURIComponent(rows[49]!.at)}`) : null); }
+      return doc('/staff/leads', 'Leads', { lead: 'Every form, also one started and not sent, phone numbers left on the photos, prize claims and missed calls. The hottest come first with the reason. Phone numbers are masked in lists.', search: true },
       LEADERS.includes(c.role) ? acts({ do: 'lead_take', label: 'Take the next free lead' }) : null,
       t.shown > 0 ? text(`Phone box on the photos, last 30 days: asked ${t.shown}, gave a number ${t.given}, skipped ${t.skipped}, closed ${t.closed}.`, true) : null,
-      chips([{ label: 'All', go: '/staff/leads', on: !c.q.status }, ...LEAD_FILTERS.map((s) => ({ label: s, go: `/staff/leads?status=${s}`, on: c.q.status === s }))]),
+      filters,
       d.q?.people?.length && !c.q.status ? card('Went quiet', text(d.q.ready ? 'We were in touch and they did not come back. One email asks if they still need help.' : 'The email needs our mailing address in Settings first.', true), list('', (d.q.people as J[]).map((r) => ({ key: r.id, title: r.name ?? 'No name yet', sub: `Last contact ${when(r.last_contact_at)}`, go: `/staff/leads/${r.id}`, acts: d.q.ready ? [A('lead_followup_send', 'Ask if they need help', { ids: r.id }, { tone: 'quiet' })] : undefined })))) : null,
       list('No leads here yet. They arrive from the site forms, the phone box on the photos, the prize wheel and missed calls.', (d.l as J[]).map((r) => ({ key: r.id, title: r.name ?? 'No name yet', sub: `${[leadFrom(r), r.owner ? '' : nextLine(r) ?? '', [words(r.role_hint), r.market].filter(Boolean).join(', '), [r.has_email ? 'Email' : '', r.phone_masked ?? ''].filter(Boolean).join(', ')].filter(Boolean).join('. ')}. Arrived ${when(r.created_at)}${r.heat?.why?.length ? `. Heat ${r.heat.score}: ${r.heat.why.slice(0, 3).join(', ')}` : ''}`,
         badges: [badge(r.status, statusTone(r.status)), ...(r.owner ? [] : [badge('Free to take', 'warn')]), ...(r.held_by ? [badge(`Open with ${r.held_by}`)] : [])], meta: r.owner ? heldLine(r) : undefined, go: `/staff/leads/${r.id}` })))); }
@@ -71,23 +120,16 @@ export const PAGE_B: Record<string, Page> = {
     }
   },
   '/staff/inbox': {
-    reads: () => [{ key: 'i', name: 'inbox', p: {} }],
-    build: (_c, d) => doc('/staff/inbox', 'Inbox', { lead: "The site chat and guests' messages about their stays. Answer waiting ones first: visitors watch the chat box for a few minutes.", search: true, refresh_s: 15 },
-      list('No conversations right now.', (d.i as J[]).map((r) => ({ key: r.id, title: `${r.name}${r.number ? `, stay ${r.number}` : ' (site chat)'}`, sub: `${r.last ?? ''} ${when(r.last_at)}${r.assignee ? `, ${r.assignee}` : ''}${r.page ? `, from ${r.page}` : ''}`.trim(),
-        badges: [r.status === 'waiting' ? badge(`waiting${r.unread ? ', new' : ''}`, 'gold') : badge(r.status, r.status === 'closed' ? 'plain' : 'dark')], go: `/staff/inbox/${r.id}` }))))
+    reads: (c) => {
+      const c0 = inboxInAddress(`?c=${encodeURIComponent(c.q.c ?? '')}`), find = (c.q.find ?? '').trim();
+      if (c0 && c.q.history !== undefined) return [{ key: 'h', name: 'inbox', p: { what: 'history', person: c0, ...(c.q.history ? { only: c.q.history } : {}), ...(c.q.before ? { before: c.q.before } : {}) } }];
+      if (c0) return [{ key: 't', name: 'inbox', p: { what: 'thread', c: c0 } }, ...(find.length > 1 ? [{ key: 'f', name: 'inbox', p: { what: 'find', q: find }, soft: [] }] : [])];
+      return [{ key: 'i', name: 'inbox', p: { what: 'list', tab: tabOf(c.q.tab), q: (c.q.q ?? '').trim(), from: pageOf(c.q.from) } }];
+    },
+    build: (c, d) => (d.t ? thread(d.t, c.q, d.f) : d.h ? history(d.h, c.q) : inboxList(d.i, c.q))
   },
-  '/staff/inbox/[id]': {
-    reads: (c) => [{ key: 't', name: 'thread', p: { id: c.id } }],
-    build: (_c, d) => {
-      const t = d.t; const id = t.id;
-      return doc(`/staff/inbox/${id}`, t.name, { lead: t.booking ? `Stay ${t.booking.number} at ${t.booking.listing}, ${t.booking.check_in} to ${t.booking.check_out}.` : `Site chat${t.page ? ` from ${t.page}` : ''}, started ${stop(when(t.created_at))}${t.email ? ` Email: ${t.email}.` : ' No email left.'}`, badges: [badge(t.status)], refresh_s: 10 },
-        t.booking ? link('Open the stay', `/staff/requests/${t.booking.id}`) : null,
-        card(undefined, { t: 'chat', items: t.messages.map((m: J) => ({ key: String(m.id), mine: m.author !== 'guest', who: m.author === 'staff' ? m.by ?? 'Staff' : m.author === 'system' ? 'Automatic answer' : t.name, body: m.body, at: when(m.at) })) }),
-        card('Reply', text(answerGoes(t), true), form([f('body', 'Your reply (sign with your own name only)', 'long', { required: true, max: 2000 })], A('chat_reply', 'Send', { id })),
-          t.status !== 'closed' ? acts(A('chat_close', 'Close the chat', { id }, { tone: 'quiet', confirm: 'Close the chat?' })) : null,
-          t.status !== 'closed' ? text('A visitor who left an email gets a copy of the chat. An answered chat with no message for a day closes by itself.', true) : null));
-    }
-  },
+  // one chat, as an alert or a To do names it: the same conversation
+  '/staff/inbox/[id]': { reads: (c) => [{ key: 't', name: 'inbox', p: { what: 'thread', c: `chat:${c.id}` } }], build: (c, d) => thread(d.t, c.q, null) },
   '/staff/issues': {
     reads: () => [{ key: 'i', name: 'issues', p: {} }],
     build: (_c, d) => doc('/staff/issues', 'Problems', { lead: 'What guests report during a stay. Answer each one: the guest reads it on their stay page and by email. Fixed ones stay here for 14 days.', search: true },

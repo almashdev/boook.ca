@@ -2,6 +2,15 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-inbox', date: '2027-01-02', summary: 'One inbox: the chats, emails and requests of a person in one conversation.',
+    items: [
+      'Sales, Guest support, Operations and Admins: open Inbox. Who waits for an answer comes first, and the number is in the menu.',
+      'Read what somebody wrote in the chat, by email and in a request in one place, and answer there. It goes out the way they wrote.',
+      'When a request may be from a guest we know, press Yes, link or Not them.',
+      'The page of a stay and of an owner shows the whole conversation with the stays, updates and visits.',
+      'Guest support and Admins: Leads has Set aside, with the emails nobody has to answer and why. Press This is a customer when one is.',
+      'Admins: a To do names the staff pages that opened slowly the day before.'
+    ] },
   { release: 'p2027-01-01-more-nights', date: '2027-01-01', summary: 'More nights say yes by themselves, and an offer has a preview.',
     items: [
       'A guest who asks for more nights gets a yes and the price at once when the nights are free and nothing is left to pay. You get an alert. Not paid within 24 hours, they come off by themselves. The rest still waits for you. An Admin can turn it off in Settings, under Stays and guests.',

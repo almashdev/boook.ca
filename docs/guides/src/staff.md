@@ -314,15 +314,35 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 
 > Good to know: Sales, Guest support, Operations and Finance each have their own desk; an Admin sees every document. The agreement of a stay is signed with its offer, and an owner's management agreement on the owner's page. This page is for every other paper.
 
-## Problems, the Inbox and claims {#guest-care}
+## The inbox {#inbox}
+> blurb: Chats, emails and requests of one person in one conversation.
+
+**Inbox** is for Sales, Guest support, Operations and Admins. It has one conversation for each person: their chats, their emails, and the requests and forms they sent. Who waits for an answer is under **Waiting**, with how long. The number beside **Inbox** in the menu says how many people wait.
+
+1. Press a name. You read what they wrote and what we answered, the newest last, with their stays above it.
+2. Press **Take it** when you work on it, so that a colleague does not answer too.
+3. Write your answer and press **Send**. It goes out the way they wrote: in the chat, or by email with your name. With more than one way, pick **Chat** or **Email** first. A visitor who left the chat also gets your answer by email.
+4. Nothing to answer, such as "thank you"? Press **No answer needed**. When they write again, they wait again.
+5. An offer that you send is an answer too. A chat closes by itself after a day without a message, and a visitor who left an email gets a copy.
+
+Whose conversation is it? Anybody can type an address, so a request that does not prove who wrote it is only a suggestion: "Is this" and the name of a guest. Read the words, then press **Yes, link** or **Not them**. Was it wrong? Open **Linked conversations** and press **Not theirs**. Does a guest write from another address? Press **Link to a customer** and type their name, email, phone or stay number. Linking sends nothing.
+
+The chat answers common questions (price, check-in time, deposit, pets, parking) by itself. Those need nothing from you. When it does not know, or the visitor asks for a person, the chat waits for you. The team is told again every hour of the day, and after 30 minutes the person gets one message that we still have their question.
+
+**The page of a stay and of an owner** shows **Conversation and history**: the messages with the stays, updates and visits of that person. Press **Open in the inbox** to answer.
+
+Advertising, receipts, sign-in codes and bank emails need no answer, so they are set aside. Guest support and Admins find them on **Leads** under **Set aside**, with the reason. Is one from a customer? Press **This is a customer**: it becomes a lead and gets our usual answer.
+
+> Good to know: Sales does not see the lead of a colleague. Operations answers in the chat, and leaves emails to Sales and Guest support. Calls and texts are on the shared line in the Almash hub, not here.
+
+## Problems and claims {#guest-care}
 > blurb: Answer guests during and after their stay.
 
 1. **Problems** lists what guests report from their stay page, urgent ones first. Open one, write your answer and press **Send: we are on it** or **Send: it is fixed**. The guest reads it on their stay and by email; the first answer to an urgent problem is also texted.
 2. If the place needs work, press **Make a repair job**. It goes to Maintenance and the owner is told.
-3. **Inbox** holds the site chat and guests' messages about a stay. Answer waiting ones first, sign with your own name only, and press **Close the chat** when it is done. The chat answers common questions (price, check-in time, deposit, pets, parking) by itself; those need nothing from you. When it does not know, or the visitor asks for a person, the chat waits for you. A chat that nobody answers is told to the team again every hour of the day. After 30 minutes the person gets one message that we still have their question. The chat stays open until you answer or close it.
-4. Does someone want no automatic messages? On their lead or stay, press **Only a person writes to them**. Follow-ups, marketing and agents then leave them alone. Emails about a booking or a payment still go. **Allow automatic messages again** turns it back.
-5. Damage the hold does not cover: on the stay, under **Damage claims**, write what was damaged and how the amount was worked out and press **Draft a claim**.
-6. Another person in Finance presses **Send the claim to the guest**. The guest can pay it by card on their stay page, and it then closes by itself. Paid another way? Pick the outcome, type the payment reference and press **Settle**. Only an Admin writes a claim off.
+3. Does someone want no automatic messages? On their lead or stay, press **Only a person writes to them**. Follow-ups, marketing and agents then leave them alone. Emails about a booking or a payment still go. **Allow automatic messages again** turns it back.
+4. Damage the hold does not cover: on the stay, under **Damage claims**, write what was damaged and how the amount was worked out and press **Draft a claim**.
+5. Another person in Finance presses **Send the claim to the guest**. The guest can pay it by card on their stay page, and it then closes by itself. Paid another way? Pick the outcome, type the payment reference and press **Settle**. Only an Admin writes a claim off.
 
 ## Maintenance and reviews {#upkeep}
 > blurb: Keep the places in shape and answer every review.

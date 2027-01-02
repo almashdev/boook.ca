@@ -123,6 +123,20 @@
     ]
   },
   {
+    "id": "2027-01-02-inbox",
+    "title": "One inbox for staff (2027-01-02)",
+    "date": "2027-01-02",
+    "summary": "everything a guest wrote is in one conversation, whoever on the team answers.",
+    "points": [
+      "Inbox: one conversation for each person over the site chat, email, requests and forms. Who waits comes first, and the number is in the menu.",
+      "An answer goes out the way they wrote. A typed address never opens a guest by itself: staff link it with one press and can undo it.",
+      "The page of a stay and of an owner shows the conversation with the stays, updates and visits.",
+      "Emails set aside are on Leads with the reason, and one press makes a customer's email a lead.",
+      "An Admin gets one To do with the staff pages that opened slowly.",
+      "Change record: docs/changes/0275-one-inbox.md."
+    ]
+  },
+  {
     "id": "2027-01-01-answers",
     "title": "Answers before you book (2027-01-01)",
     "date": "2027-01-01",
