@@ -4,6 +4,7 @@ export const FLOW_PATHS: Record<string, string> = {
   FlowsPlace: 'book/:slug',
   FlowsSaved: 'saved',
   FlowsRequest: 'my-request/:token',
+  FlowsCall: 'call/:token',
   FlowsOffer: 'offer/:token',
   FlowsPayCard: 'pay/card/:id',
   FlowsPayTest: 'pay/test/:id',

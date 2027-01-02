@@ -54,7 +54,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 ## Settings, staff, health and logs {#settings}
 > blurb: Values without a release, and what the site does by itself.
 
-1. **Settings**: pick a topic, or type a word in **Find a setting** (deposit, check-in, chat). Each setting says in plain words what it does and has its own **Save**. Type amounts in dollars and shares in percent.
+1. **Settings**: pick a topic, or type a word in **Find a setting** (deposit, check-in, chat). Each setting says in plain words what it does and has its own **Save**. Type amounts in dollars and shares in percent. Under **Leads, chat and phone** you choose who of Sales hears of a new lead first, whether Sales call before they write, and the weekly hours in which owners and partners book a call. Booked calls are off until you turn them on.
 2. **Staff**: people and roles are managed in the Almash hub. Ending someone there ends their access here at once.
 3. **Site health**: the database schema, the email queue, the shared phone line, scheduled jobs and problem reports. Each job shows when it last ran well and when it last did something, with what it did. Trouble here also raises an alert for Admins. When the mail service refuses an email, you hear it the first time. When staff pages opened slowly the day before, one To do names the three slowest; the limits are in **Settings**, under **Site and search**.
 4. **Email log**: every email in BOOOK's own design, its state and any last problem. Addresses and bodies are not shown.

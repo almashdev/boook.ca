@@ -209,7 +209,7 @@ A list with 8 rows or more has tools above it.
 > blurb: Forms, forms not sent, phone numbers from the photos, prize claims and missed calls.
 
 1. **Leads** lists every form, a form a person started and did not send, a phone number left to see the photos, every prize claim and every missed call, the hottest first. The number from 0 to 100 says how likely the person is to book, with the reasons under it. Press **Newest first** for the order they came in. Phone numbers are masked in lists; open the lead to see them.
-2. Press **Take the next free lead** (Admins, Sales and Guest support), or open a lead marked "Free to take" and press **Take this lead**. Work on it soon: a lead you took and did nothing with goes back to the list. Press **Give it back** if you cannot work on it. The lead page also shows what the person typed and the page they were on.
+2. Press **Take the next available lead** (Admins, Sales and Guest support), or open a lead marked "Available" and press **Take this lead**. Work on it soon: a lead you took and did nothing with goes back to the list. Press **Give it back** if you cannot work on it. The lead page also shows what the person typed and the page they were on.
 3. Press **Call on the shared line**. The call opens in the Almash hub from the shared number. Greet with your own name, never a business name. They left no email address? Ask for it, type it under **Their email address** and press **Save email address**: an offer goes by email.
 4. After a call, text or email, fill in **What happened**: how you contacted them, what came of it and when to try again. You get a reminder at that time. A lost lead needs a reason.
 5. Write what was agreed under **Add a note (calls, what was agreed)** and press **Save note**. Set the status and the next step and press **Save**.
@@ -220,6 +220,10 @@ A list with 8 rows or more has tools above it.
 10. **Went quiet** on Leads lists people we were in touch with who did not come back for two days. Take the tick off who should not get it and press **Ask if they still need help**. Each person is asked once.
 11. A person who leaves only a phone number gets one text that we have it, while texts are on. Call them soon.
 12. Press **Dashboard** on Leads (Sales, Finance and Admins) to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+13. Does a lead say "Opens to you at" with a time? It is open to a part of Sales first. If nobody took it by then, you get the alert and can take it.
+14. Sales call before they write: when a person left a phone number, the first email or offer waits for a call. Save what came of it under **What happened**, also when nobody answered. Then you can write.
+15. **Booked calls** on Leads lists the calls that owners and partners booked. Call at that time: you get an alert 15 minutes before. On a lead of an owner or a partner, press **Email a link to pick a time for a call** to offer times, or **Cancel the call** to cancel one. They get an email each time.
+16. A person who left only a phone number gets four tries over a week. Each try is a To do to call, or a text when an Admin allows it. **Went quiet** shows how many people are in it.
 
 ## Local businesses {#local}
 > blurb: Listings people post, business pages and their requests.

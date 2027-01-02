@@ -69,6 +69,10 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `stay_moved` | guest | transactional | Staff move a stay to another place (an owner took theirs offline, or a problem at the place) | yes |
 | `owner_application_received` | customer | transactional | Someone applies on the list your property page | yes |
 | `partner_application_received` | customer | transactional | Someone applies on the referral partners page | yes |
+| `call_link` | customer | transactional | Staff send an owner or a partner the link to pick a time for a call (only while booked calls are on) | yes (src/server/calls.ts) |
+| `call_booked` | customer | transactional | An owner or a partner picks or moves the time of a call | yes (tick job call-mails) |
+| `call_reminder` | customer | transactional | A few hours before a booked call | yes (tick job call-mails) |
+| `call_cancelled` | customer | transactional | A booked call is cancelled by the person or by staff | yes (tick job call-mails) |
 | `owner_welcome` | owner | transactional | Sales approve an owner: the owner account is made, with a first sign-in link | yes |
 | `owner_agreement_ready` | owner | transactional | Staff send the management agreement to sign | yes |
 | `owner_property_step` | owner | transactional | It is the owner's turn at a step of the property's onboarding | yes |

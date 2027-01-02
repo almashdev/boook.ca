@@ -27,6 +27,8 @@ import { browse } from '../browse';
 import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
 import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from '../stays';
 import { leadsDeps } from '../leads';
+import { bookCall, cancelCall, readCall } from '../calls';
+import type { CallView } from '@/lib/call-times';
 import { visitorKey } from '../visitor';
 import { chatKey, leaveEmail, readChat, sayInChat } from '../site-chat';
 import { savedCards, saveForGuest } from '../saved';
@@ -46,6 +48,7 @@ const abs = (p: string): string => (p.startsWith('http') ? p : `${origin()}${p}`
 const addr = async (req: Request) => (await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local')) ?? 'none';
 const ipKey = async (req: Request) => addressKey(clientIp(req.headers), env('VISITOR_SALT') ?? 'local');
 const within = async (key: string, max: number, window: string) => rpc<boolean>('rate_check', { p_key: key, p_max: max, p_window: window }).catch(() => false);
+const callFor = (token: string, v: CallView) => ({ ...v, ics_url: `${origin()}/api/call-ics/${token}` });
 const NOT_FOUND = 'This link is not valid any more.';
 const NO_PHOTO = '/studio/coming-soon.jpg';
 /** A place's card for the phone: whole photo addresses, the "photos coming soon" picture when there is none, amenities by name. */
@@ -182,6 +185,13 @@ export const HANDLERS: Record<string, Handler> = {
     const past = r ? datesPassed(r as { status: string; check_in: string }, torontoToday()) : false;
     return r ? json({ ok: true, data: { ...r, past, ...(past ? { offer_token: null } : {}), reply_promise: s.reply_promise, contact_email: s.contact_email } }) : fail('not_found', NOT_FOUND, 404);
   },
+  // a call with an owner or a partner (0283), the same page as /call/[token]
+  'GET /calls/:id': async ({ id }) => { const v = id ? await readCall(id) : null; return v ? json({ ok: true, data: callFor(id!, v) }) : fail('not_found', NOT_FOUND, 404); },
+  'POST /calls/:id/book': async (c) => {
+    const b = await body(c.req), r = await bookCall(c.id ?? '', String(b.slot ?? '').slice(0, 40), String(b.phone ?? '').slice(0, 40), c.req.headers);
+    return 'error' in r ? fail('refused', r.error, 422) : json({ ok: true, data: callFor(c.id!, r.view) });
+  },
+  'POST /calls/:id/cancel': async (c) => { const r = await cancelCall(c.id ?? '', c.req.headers); return 'error' in r ? fail('refused', r.error, 422) : json({ ok: true, data: callFor(c.id!, r.view) }); },
   'GET /offers/:id': async (c) => {
     if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
     const o = await rpc<Offer | null>('offer_view', { p_token: c.id });

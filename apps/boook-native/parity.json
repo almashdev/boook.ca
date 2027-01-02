@@ -78,6 +78,7 @@
   "/link-expired": "PageScreen",
   "/list-your-property": "FlowsList",
   "/my-request/[token]": "FlowsMyRequest",
+  "/call/[token]": "FlowsCall",
   "/notes": "PageScreen",
   "/notes/[slug]": "PageScreen",
   "/offer/[token]": "FlowsOffer",

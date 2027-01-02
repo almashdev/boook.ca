@@ -75,6 +75,7 @@ export const ROUTES: readonly MobileRoute[] = [
   // referral partner (the id and key from the welcome email are the credential)
   p('POST', '/partner/portal', 30, 'The partner page'),
   p('POST', '/partner/sign', 6, 'Sign the partner agreement'),
+  p('POST', '/partner/lead', 6, 'Hand in a property owner'),
   p('POST', '/partner/payout-setup', 6, 'Open the partner payout setup'),
   p('POST', '/partner/payout-check', 12, 'Check the partner payout account again'),
   // investor portal (its own session: the Bearer token is the investor's, not a guest's)

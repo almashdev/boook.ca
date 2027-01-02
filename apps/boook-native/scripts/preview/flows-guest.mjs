@@ -19,6 +19,7 @@ export default ({ flow, eq, day, ctx, sql, w }) => {
     await g.sees('We are checking the calendar'); await g.shot('guest-3-follow');
   });
   flow('sales sends the offer', async (open) => {
+    sql(`update app.lead set called_at = now() where booking_id = '${ctx.booking}'`);   // Sales call before the first offer (0282)
     const s = await open('sales', `/staff/requests/${ctx.booking}`);
     await s.type('Discount (dollars)', '25'); await s.type('Discount reason', 'Welcome'); await s.type('Message to the guest (optional)', 'We kept these dates for you.');
     await s.shot('staff-1-offer'); await s.last('Send the offer'); await s.sees(/offered/i); await s.shot('staff-2-offer-sent');
