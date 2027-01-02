@@ -338,7 +338,7 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
     'POST /owner/properties/:id/photo-change': async (c) => {
       const id = listing(c); if (!id) return BAD_ID();
       const b = await json(c.req), action = str(b, 'action', 10);
-      if (!['cover', 'up', 'down', 'remove', 'undo'].includes(action)) return no('bad_request', 'What would you like to do with the photo?', 400);
+      if (!['cover', 'best', 'up', 'down', 'remove', 'undo'].includes(action)) return no('bad_request', 'What would you like to do with the photo?', 400);
       const r = await d.rpc<{ removed_key?: string | null; removed_edit?: string | null; removed_std?: string | null }>('owner_photo_change', { ...S(c), p: { listing_id: id, photo_id: str(b, 'photo_id', 40), action } });
       const gone = unusedFiles(r);
       if (gone.length) await d.removeFiles(gone);

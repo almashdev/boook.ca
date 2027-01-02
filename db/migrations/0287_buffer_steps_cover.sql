@@ -132,7 +132,7 @@ begin
     end if;
     v_said := 'Took back the ' || v_words || ' of ' || k.number || ' recorded ' || coalesce(to_char(v_was at time zone 'America/Toronto', 'Mon FMDD, FMHH12:MI a.m.'), 'before');
   else
-    begin v_at := (p ->> 'at')::timestamp at time zone 'America/Toronto'; exception when others then v_at := null; end;
+    begin v_at := coalesce(p ->> 'at', nullif(p ->> 'day', '') || ' ' || replace(nullif(btrim(p ->> 'time'), ''), '.', ''))::timestamp at time zone 'America/Toronto'; exception when others then v_at := null; end;
     if v_at is null then raise exception 'Choose the day and the time it happened.'; end if;
     if v_at > now() then raise exception 'That time is still to come. Choose when it happened.'; end if;
     if v_step = 'check_in' then

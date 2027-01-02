@@ -65,6 +65,8 @@ export const ACTIONS: Record<string, Spec> = {
   deposit_clear: S('deposit_clear', 'id:s,source:s,reason:s', { roles: ['admin', 'finance', 'operations'] }),
   check_in: S('check_in', 'id:s,reason:s', { roles: STAYS }),
   check_out: S('check_out', 'id:s', { roles: STAYS }),
+  step_fix: S('step_fix', 'id:s,step:s,op:s,day:s,time:s,reason:s', { roles: STAYS }),
+  buffer_override: S('buffer_override', 'id:s,reason:s', { roles: ADMIN }),
   id_review: S('id_review', 'id:s,approve:b,code:s,reason:s', { roles: ['admin', 'guest_support', 'operations'], after: 'id_review' }),
   turnover_assign: S('turnover_assign', 'id:s,staff_id:s', { roles: ['admin', 'operations'], after: 'turnover_assign' }),
   crew_first: D('crew_first', 'staff_id:s'),

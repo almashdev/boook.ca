@@ -170,6 +170,9 @@ export async function depositRelease(f: FormData) {
 export async function depositClear(f: FormData) { return run(f, 'staff_do', 'deposit_clear', { id: s(f, 'id'), source: s(f, 'source'), reason: s(f, 'reason') }); }
 export async function checkIn(f: FormData) { return run(f, 'staff_do', 'check_in', { id: s(f, 'id'), reason: s(f, 'reason') }); }
 export async function checkOut(f: FormData) { return run(f, 'staff_do', 'check_out', { id: s(f, 'id') }); }
+/** A check-in or check-out put right: the time it happened, or taken back. Nobody is written to. */
+export async function stepFix(f: FormData) { return run(f, 'staff_do', 'step_fix', { id: s(f, 'id'), step: s(f, 'step'), op: s(f, 'op'), day: s(f, 'day'), time: s(f, 'time'), reason: s(f, 'reason') }); }
+export async function bufferOverride(f: FormData) { return run(f, 'staff_do', 'buffer_override', { id: s(f, 'id'), reason: s(f, 'reason') }); }
 export async function bookingCreate(f: FormData) {
   const { normalisePhone } = await import('@almash/kit/track');
   const raw = s(f, 'phone'), phone = raw ? normalisePhone(raw) : '';

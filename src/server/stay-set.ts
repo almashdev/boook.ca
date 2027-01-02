@@ -6,7 +6,7 @@ import { rpc } from '@/lib/db/repo';
 import { fileStore } from './files';
 import { isProduction } from './env';
 import { adapterFor, dropHold, releaseHold, type MailRow } from './stays';
-import { standardise } from './stay-set-standard';
+import { coverScore, standardise } from './stay-set-standard';
 
 // Jobs of the stay set: deposit holds let go once nothing is open (or after the hold days), holds renewed at the card
 // provider before they lapse, and listing photos brought to one standard.
@@ -66,17 +66,18 @@ export async function standardisePhotos(): Promise<{ done: number }> {
   const sharp = (await import('sharp')).default;
   let done = 0;
   for (const p of job.photos) {
-    let error: string | null = null, key: string | null = null;
+    let error: string | null = null, key: string | null = null, score: number | null = null;
     try {
       const src = store ? await store.get(p.key) : null;
       if (!src || !store) throw new Error('The original photo could not be read.');
       const out = await standardise(sharp, src.body, job.width, job.height, job.quality);
+      score = await coverScore(sharp, src.body);
       key = safeKey(`listings/${p.listing_id}/std-${randomUUID()}.jpg`);
       const put = await putChecked(store, key, out, 'image/jpeg');
       if (!put.ok) throw new Error(put.message);
       done++;
     } catch (e) { error = e instanceof Error ? e.message.slice(0, 200) : 'The photo could not be processed.'; key = null; }
-    await rpc('photo_std_done', { p: { id: p.id, std_key: key, error } });
+    await rpc('photo_std_done', { p: { id: p.id, std_key: key, error, score } });
   }
   return { done };
 }

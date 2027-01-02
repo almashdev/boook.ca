@@ -137,6 +137,7 @@ export const PAGE_C: Record<string, Page> = {
         card('Details', kv([['Kind', l.property_type], ['Bedrooms', l.bedrooms], ['Beds', l.beds], ['Bathrooms', l.baths], ['Sleeps', l.max_guests], ['Price', l.price_cents ? money(l.price_cents) : 'not set'], ['Owner lowest', l.owner_min_cents !== null ? money(l.owner_min_cents) : 'none'], ['Owner highest', l.owner_max_cents !== null ? money(l.owner_max_cents) : 'none'], ['Amenities', (l.amenities ?? []).join(', ')]]),
           l.description ? text(l.description) : null, l.house_rules ? text(`House rules: ${l.house_rules}`) : null),
         card(`Photos (${l.photos.length})`, ops ? null : { t: 'files', ids: l.photos.map(photoFile), alt: `${l.title}, photo`, base: 'photos' },
+          ops && l.photos.length > 1 ? (l.cover_auto ? text(COVER_AUTO, true) : acts(A('photo_change', COVER_BEST, { listing_id: id, photo_id: l.photos[0].id, action: 'best' }, { tone: 'quiet' }))) : null,
           ...(ops ? l.photos.flatMap((p: J, i: number): Block[] => { const of = { listing_id: id, photo_id: p.id }; const move = (action: string, label: string, o = {}) => A('photo_change', label, { ...of, action }, { tone: 'quiet', ...o }); return [
             { t: 'files', ids: [photoFile(p)], alt: `${l.title}, photo ${i + 1}`, base: 'photos' },
             list('', [{ key: p.id, title: `Photo ${i + 1}${p.cover ? ' (cover)' : ''}`, acts: [A('photo_edit', 'Edit photo', of, { tone: 'quiet', fields: [f('action', 'What to do', 'select', { required: true, options: PHOTO_OPS.map(([value, label]) => ({ value, label })) })] }),
