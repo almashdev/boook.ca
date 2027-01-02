@@ -26,6 +26,9 @@ grant execute on function app.supply_request_mail_on() to service_role;
 select pg_temp.patch_fn('app.supply_ask_mail(uuid,boolean)'::regprocedure, $o$app.supply_mail_on() and app.supply_mailable(b) and app.rate_limit('supply-ask-to:' || b.id, 5, interval '1 day')$o$,
   $n$app.supply_request_mail_on() and app.supply_mailable(b) and app.rate_limit('supply-ask-to:' || b.id, 5, interval '1 day')
         and app.rate_limit('supply-ask-all', greatest(app.setting_int('supply_request_mail_daily'), 1), interval '1 day')$n$);
-select pg_temp.patch_fn('app.supply_chase(boolean)'::regprocedure, 'p_open and app.supply_mail_on()', 'p_open and app.supply_request_mail_on()');
+-- a page says a request reaches the business when it does
+select pg_temp.patch_fn('app.supply_direct(app.supply_business)'::regprocedure, 'app.supply_mail_on()', 'app.supply_request_mail_on()');
+-- the ask passed on to a similar business nearby (app.supply_chase) is left as it was: only the business the visitor chose is
+-- written to under this switch
 
 update app.schema_marker set version = 273, applied_at = now();

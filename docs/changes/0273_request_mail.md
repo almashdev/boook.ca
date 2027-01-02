@@ -11,4 +11,6 @@ request became a call To do that nobody could make.
   claims its page.
 - Amazon's bounce and complaint reports are not connected, so a bad address is not seen here.
 
-Test: `db/tests/74_supplier_leads.sql`
+Only the business the visitor chose is written to. Passing the ask on to a similar business nearby is unchanged.
+
+Test: `db/tests/58_supply.sql`
