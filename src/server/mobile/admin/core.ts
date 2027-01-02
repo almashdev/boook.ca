@@ -156,7 +156,7 @@ export function makeAdminHandlers(d: AdminDeps): Record<string, AdminHandler> {
     'GET /admin/reply-channels': admin(async () => ok(await d.rpc('reply_channel_matrix', {}))),
     'GET /admin/agents': admin(async (_c, st) => { const o = await d.rpc<AgentOverview>('agent_overview', { p_staff: st.id }); return ok({ ...o, changes: changeRows({ did: o?.did, roles: o?.roles ?? [] }) }); }),
     'POST /admin/agents/act': admin(async (c, st) => {
-      const a = deskAction(formOf(await readBody(c.req), ['action', 'role', 'title', 'detail', 'id', 'on', 'note']));
+      const a = deskAction(formOf(await readBody(c.req), ['action', 'role', 'title', 'detail', 'id', 'on', 'note', 'topic', 'ask', 'answer', 'website']));
       if (!a) return refuse('bad_request', 'That action is not available.', 400);
       if (st.aal !== 'aal2') return refuse('refused', 'Confirm your second step to continue.', 403);
       await d.rpc('agent_desk_do', { p_staff: st.id, p_action: a.action, p: a.p });

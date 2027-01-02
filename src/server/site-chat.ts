@@ -5,7 +5,7 @@ import { rpc } from '@/lib/db/repo';
 import { chatAnswer, forPerson, type ChatFacts } from '@/features/site/chat-answers';
 import { boookChat } from '@/features/site/chat-brand';
 import { env } from './env';
-import { listingPage, settings } from './public';
+import { listingPage, settings, siteKnown } from './public';
 import { siteAi } from './site-ai';
 import { visitorKey, visitorWithin } from './visitor';
 
@@ -20,11 +20,11 @@ const sendChat = async (key: string, h: Headers, p: Record<string, unknown>) => 
 /** A common question is answered at once from the settings and the place on the page (chat-answers.ts), then by the website's AI from
  *  our own facts (REQ-142); the rest waits for an agent or a person. A refusal of the database is thrown (DbRefusal). */
 export async function sayInChat(key: string, h: Headers, m: { body: string; name: string; email: string; page: string; customer: string | null }): Promise<VisitorChat> {
-  const [s, place] = await Promise.all([settings(), listingPage(/^\/book\/([a-z0-9-]+)$/.exec(m.page)?.[1] ?? '').catch(() => null)]);
+  const [s, known, place] = await Promise.all([settings(), siteKnown(), listingPage(/^\/book\/([a-z0-9-]+)$/.exec(m.page)?.[1] ?? '').catch(() => null)]);
   const facts: ChatFacts = { checkIn: s.check_in_time, checkOut: s.check_out_time, tiers: s.cancellation_tiers, feeTiers: s.fee_tiers, place };
   if (forPerson(m.body)) return sendChat(key, h, { ...m, auto: null });
   // each question of the message counts: what nobody answered yet waits for an agent, under the answers we have
-  const ask = aiAsk(key, m.customer, boookChat(facts, s)), { reply, open } = await answerEach(m.body, async (q, whole) => chatAnswer(q, facts) ?? await ask(q, whole));
+  const ask = aiAsk(key, m.customer, boookChat(facts, s, known)), { reply, open } = await answerEach(m.body, async (q, whole) => chatAnswer(q, facts) ?? await ask(q, whole));
   return sendChat(key, h, { ...m, auto: reply && open.length ? `${reply}\n\n${REST}` : reply, open: open.length > 0 });
 }
 /** Where the answer may also go. It stands in the chat as the visitor's words, so the team sees it too. */

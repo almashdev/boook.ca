@@ -214,6 +214,16 @@ test('Agents: a person asks the agent of their role once it is on; only an Admin
   assert.deepEqual(kinds(agentsDoc({ admin: false, roles: [{ ...role, enabled: false }], items: [{ ...item, status: 'queued' }] })), ['cancel']);
   assert.deepEqual(kinds(agentsDoc({ admin: true, roles: [{ ...role, enabled: false, has_key: false }], items: [] })), ['note']);
 });
+test('Agents: an agent shows its name and its desks, each with its own instructions; an Admin sees what we tell customers', () => {
+  const desk = { role: 'operations', label: 'Operations', name: 'Gordon', enabled: true, has_key: true, preview_only: false, note: null, tools: 20, waiting: null, academy: { sections: 2, passed: 2, trained: true }, done_7d: 3, handed_back_7d: 1, failed_7d: 0 };
+  const roles = [{ ...desk, desks: [{ role: 'operations', label: 'Operations', note: null, tools: 20 }, { role: 'crew', label: 'Crew', note: 'Be brief', tools: 15 }] }];
+  const line = { id: 'k1', topic: 'Stay', ask: 'Can I check out late?', answer: 'Yes, for a fee, when nobody arrives.', website: false, origin: 'staff', status: 'active', asks: true, at: '2027-01-01T12:00:00Z', taught_again: 0, missed: null, instead_of: null };
+  const d = agentsDoc({ admin: true, roles, items: [], knowledge: { rows: [line], settings: [{ write: '{late_checkout}', about: 'the late check-out fee' }] } } as never), words = JSON.stringify(d);
+  assert.ok(words.includes('Gordon, Operations') && words.includes('Looks after: Operations, Crew.') && words.includes('For the Crew desk'));
+  assert.ok(words.includes('Can I check out late?') && words.includes('{late_checkout} the late check-out fee'));
+  assert.deepEqual(acts(d).map((a) => a.p?.action), ['ask', 'switch', 'note', 'note', 'know_on', 'know_off', 'know_add']);
+  assert.ok(!JSON.stringify(agentsDoc({ admin: false, roles, items: [] } as never)).includes('What we tell customers'));
+});
 
 test('payouts: one that Airwallex may hold is never recorded as paid, and only an Admin takes it off', () => {
   const y = { id: 'p1', party: { kind: 'owner', name: 'Ann' }, amount_cents: 500, status: 'pending', eligible_at: '2026-02-01T15:00:00Z', sent_at: null, error: null, hold_reason: null, manual: false, account: false, tried: false, waiting: false, stopped: false, awx_ref: null };

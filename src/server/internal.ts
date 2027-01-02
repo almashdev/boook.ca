@@ -1,5 +1,5 @@
 import 'server-only';
-import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, parseApprovalAction, parseDoorCall, decodeCursor, encodeCursor, healthPayload, notSupported, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal';
+import { ApiFailure, APPROVAL_ACTIONS, bridgeFailure, createInternalHandler, parseApprovalAction, parseDoorCall, callStepsRoute, decodeCursor, encodeCursor, healthPayload, notSupported, REQUIRED_ACTIONS, type Route, type RouteContext } from '@almash/kit/internal';
 import { HubKeys } from '@almash/kit/sso';
 import { textStopsRoute } from '@almash/kit/comms';
 import { DbRefusal, rpc } from '@/lib/db/repo';
@@ -88,6 +88,8 @@ const routes: Record<string, Route> = {
   } },
   // the shared line's whole STOP list: those people get no marketing email here either (0218, REQ-132)
   'POST /comms/stops': textStopsRoute((numbers) => rpc('text_stops_set', { p_numbers: numbers })),
+  // what was agreed in a call on the shared line, for the agent that serves this person now (0300, REQ-050)
+  'POST /calls/steps': callStepsRoute((steps) => rpc('_agent_call_steps', { p: { ...steps } })),
   'GET /staff': { handle: list('api_staff') },
   'POST /staff/sync': { handle: async (c) => {
     const b = (c.body ?? {}) as Record<string, unknown>;

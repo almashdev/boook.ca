@@ -439,10 +439,12 @@ Advertising, receipts, sign-in codes and bank emails need no answer, so they are
 ## The agent of your role {#agents}
 > blurb: Ask it for desk work, and take over what it gives back.
 
-1. Open **Agents**. You see the agent of your role and whether it is on. An Admin switches it.
+1. Open **Agents**. You see the agent of your role and whether it is on: Felix for Sales, Olivia for Guest support, Gordon for Operations, Victoria for Finance. An Admin switches it. The names are for us: never tell a guest one.
 2. Under **Ask an agent**, say what it should do and press **Ask**. Name the stay, the lead or the place. The answer shows under **Your requests**.
 3. The agent also answers a live chat after about 2 minutes, and other questions after 10 minutes, takes open To dos that nobody took, and does a daily round. Answer a guest or take a To do yourself and it leaves it to you.
-4. A To do that starts with AG- and says "needs a person" is what it could not finish: what it found, and the one step for you.
+4. **What we tell customers** shows the answers the agents use. Tell an Admin when one is wrong.
+5. After your phone call, the agent does the next steps you agreed. Write to the person yourself within two hours and it leaves them to you.
+6. A To do that starts with AG- and says "needs a person" is what it could not finish: what it found, and the one step for you.
 
 The agent never moves money, checks an ID, sends an agreement, cancels a stay or gives a discount. Those stay with you.
 

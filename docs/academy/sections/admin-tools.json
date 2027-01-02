@@ -111,14 +111,14 @@
       "title": "Agents",
       "scenes": [
         {
-          "caption": "Agents lists six: Admin, Sales, Guest support, Operations, Finance and Crew. Each is off until you switch it on. It needs its key and the academy of its role.",
+          "caption": "Agents lists five: Felix for Sales, Olivia for Guest support, Gordon for Operations, Admin and Crew, Victoria for Finance, Skye for Growth. Each needs its key and the academy of its role before you switch it on.",
           "points": [
             "A changed lesson stops it until it passes again",
-            "The Admin agent only reads and prepares"
+            "A refund or a place that goes offline is only prepared: you decide"
           ]
         },
         {
-          "caption": "Read What the agents did in the first days. Run again retries an item. Switch an agent off when an answer is wrong."
+          "caption": "Read What the agents did in the first days. Run again retries an item. When an answer is wrong, correct it under What we tell customers."
         }
       ]
     },

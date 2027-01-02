@@ -12,4 +12,7 @@ test('the app says the same words about an agent as the site', { skip: !existsSy
     const r = { enabled, has_key, academy: { sections: 3, passed: 1, trained } };
     assert.equal(app.agentState(r), site.agentState(r));
   }
+  const row = { role: 'operations', label: 'Operations', name: 'Gordon', enabled: true } as app.AgentRole, roles = [{ ...row, desks: [row, { ...row, role: 'crew', label: 'Crew' }] }, { ...row, role: 'sales', label: 'Sales', name: null }];
+  for (const r of ['operations', 'crew', 'sales', 'nobody']) assert.equal(app.agentName(roles, r), site.agentName(roles, r));
+  assert.equal(app.agentName(roles, 'crew'), 'Gordon, Crew desk');
 });
