@@ -25,6 +25,7 @@ import { catalogue, gatedPages, listingPage, listingReviews, settings } from '@/
 import { SERVICES, qrAddress } from '@/lib/cross-sell';
 import { qrSvg } from '@/lib/qr';
 import { origin } from '@/server/env';
+import { KindBar } from '@/features/site/KindBar';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const SOURCE: Record<string, string> = { google: 'Google', airbnb: 'Airbnb', vrbo: 'VRBO' };
@@ -115,6 +116,7 @@ export default async function ListingPage({ params, searchParams }: Props) {
         </div>
         {similar.length > 0 && <section aria-labelledby="similar-h" className="mt-12"><h2 id="similar-h" className="text-2xl font-bold text-[#0A0A0A] mb-4">You may also like</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">{similar.map((x) => <PlaceCard key={x.slug} l={toCard(x)} level="h3" />)}</div></section>}
+        <KindBar className="mt-12" />
       </div>
     </div>
   );

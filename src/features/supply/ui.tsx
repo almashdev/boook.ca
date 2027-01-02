@@ -3,6 +3,7 @@ import type { Card } from '@/server/supply';
 import { Photo } from '@/features/site/Photo';
 import { EXAMPLE, exampleOf } from '@/lib/examples';
 import { KINDS, offerWord, placeText, priceText, styleWord, type PublicKind } from './words';
+import { KindBar } from '@/features/site/KindBar';
 
 const chip = 'inline-block bg-[#F5F3F0] border border-gray-200 px-2 py-1 text-xs text-[#0A0A0A]';
 export const OfferTags = ({ keys }: { keys: string[] }) => (keys.length ? <ul className="flex flex-wrap gap-1.5">{keys.map((k) => <li key={k} className={chip}>{offerWord(k)}</li>)}</ul> : null);
@@ -32,4 +33,4 @@ export function KindTabs({ on }: { on?: PublicKind }) {
 export function Crumbs({ trail }: { trail: Array<[string, string?]> }) {
   return (<nav aria-label="Breadcrumb" className="text-sm text-gray-600 mb-6">{trail.map(([name, href], i) => <span key={name}>{i > 0 && ' / '}{href ? <Link href={href} className="underline">{name}</Link> : <span aria-current="page" className="text-[#0A0A0A]">{name}</span>}</span>)}</nav>);
 }
-export const FindShell = ({ children }: { children: React.ReactNode }) => <div className="min-h-dvh bg-white pt-24 pb-16"><div className="container mx-auto px-6 max-w-5xl">{children}</div></div>;
+export const FindShell = ({ children }: { children: React.ReactNode }) => <div className="min-h-dvh bg-white pt-24 pb-16"><div className="container mx-auto px-6 max-w-5xl">{children}<KindBar className="mt-10" /></div></div>;
