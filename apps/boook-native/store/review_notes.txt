@@ -5,8 +5,8 @@ There is no password. A guest or an owner types an email address and gets a link
 
 What to try as a guest
 No stay that BOOOK looks after is listed yet, so the offer, signing and payment steps cannot be walked in the live app. We can show them on a video on request.
-1. Book tab: choose Chauffeurs and open Canadian Limos. See its photos, its starting price and its calendar, then send a request. It is free and nothing is paid in the app. This is a real business, so please write "App review test" in the message.
-2. Chat: the speech bubble at the top. Before the first words go to an AI helper the app asks; "Talk to a person" goes to our team.
+1. Book tab: choose Chauffeurs and open Canadian Limos. See its photos, its starting price and its calendar, and fill the request form to see what it asks. This is a real business: please stop there and do not press "Request these dates". A request is free and nothing is paid in the app.
+2. Chat: the speech bubble at the top. Before your first words go to an AI helper the app asks: press "Allow and send", or "Not now" to send nothing. "Talk to a person" goes to our team.
 3. Stays and Updates tabs: sign in with the guest account to see them.
 4. Account: turn phone alerts on and send a test alert, choose alerts and quiet hours, turn on Face ID or fingerprint unlock, export your data, delete the account.
 
