@@ -16,8 +16,8 @@ select pg_temp.patch_fn('app.d_refund(jsonb)'::regprocedure, $o$', 'admin', '/st
 select pg_temp.patch_fn('app.d_refund(jsonb)'::regprocedure, $o$'no note'), '/staff/approvals', 'refundask$o$, $n$'no note'), '/staff/approvals?on=' || v, 'refundask$n$);
 select pg_temp.patch_fn('app.d_expense_add(jsonb)'::regprocedure, $o$'/staff/expenses?owed=1'$o$, $n$'/staff/expenses?owed=1&on=' || v$n$);
 select pg_temp.patch_fn('app.d_expense_add(jsonb)'::regprocedure, $o$'/owner/statements'$o$, $n$'/owner/properties/' || l.id$n$);
-select pg_temp.patch_fn('app.booking_commission()'::regprocedure, $o$'/staff/partners'$o$, $n$'/staff/partners?on=' || (select id from app.partner_commission where booking_id = new.id)$n$);
-select pg_temp.patch_fn('app.listing_owner_bounty()'::regprocedure, $o$'/staff/partners'$o$, $n$'/staff/partners?on=' || (select id from app.partner_commission where owner_id = o.id)$n$);
+select pg_temp.patch_fn('app.booking_commission()'::regprocedure, $o$'/staff/partners'$o$, $n$'/staff/partners' || coalesce('?on=' || (select id from app.partner_commission where booking_id = new.id limit 1), '')$n$);
+select pg_temp.patch_fn('app.listing_owner_bounty()'::regprocedure, $o$'/staff/partners'$o$, $n$'/staff/partners' || coalesce('?on=' || (select id from app.partner_commission where owner_id = o.id limit 1), '')$n$);
 select pg_temp.patch_fn('app.payout_notice()'::regprocedure, $o$'/staff/payouts'$o$, $n$'/staff/payouts?on=' || new.id$n$);
 select pg_temp.patch_fn('app.payouts_waiting()'::regprocedure, $o$'/staff/payouts'$o$, $n$'/staff/payouts?on=' || y.id$n$);
 select pg_temp.patch_fn('app.d_maint_add(jsonb)'::regprocedure, $o$'/owner'$o$, $n$'/owner/properties/' || l.id$n$);
@@ -37,7 +37,7 @@ select pg_temp.patch_fn('app.biz_claim_attach(uuid)'::regprocedure, $o$'/staff/s
 select pg_temp.patch_fn('app.biz_claim_detach(uuid,boolean)'::regprocedure, $o$'/staff/supply#claims'$o$, $n$'/staff/supply?on=' || c.id || '#claims'$n$);
 select pg_temp.patch_fn('app.d_price_change(jsonb)'::regprocedure, $o$'/staff/statements'$o$, $n$'/staff/statements/' || (select s.id from app.owner_statement s, jsonb_array_elements(s.lines) e where s.status = 'sent' and e ->> 'booking_id' = k.id::text order by s.id limit 1)$n$);
 select pg_temp.patch_fn('app.claim_settle(uuid,text,integer,text,text,uuid)'::regprocedure, $o$'/staff/statements'$o$, $n$'/staff/statements/' || (select s.id from app.owner_statement s, jsonb_array_elements(s.lines) e where s.status = 'sent' and e ->> 'booking_id' = k.id::text order by s.id limit 1)$n$);
-select pg_temp.patch_fn('app._bank_todo(text,text,text)'::regprocedure, $o$'/staff/money'$o$, $n$'/staff/money?on=' || p_ref$n$);
+select pg_temp.patch_fn('app._bank_todo(text,text,text)'::regprocedure, $o$'/staff/money'$o$, $n$'/staff/money' || case when p_ref = 'unproven' then '' else '?on=' || p_ref end$n$);
 select pg_temp.patch_fn('app.payout_notice()'::regprocedure, $o$then '/owner/statements' end$o$, $n$then '/owner/statements' || coalesce('/' || (select s.id from app.owner_statement s where s.payout_id = new.id order by s.period desc limit 1), '') end$n$);
 
 -- what is still open from before: the same rule, where the To do says which row it was made for
