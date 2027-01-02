@@ -1,6 +1,6 @@
 import { torontoToday } from './logic';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { PanResponder, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Image, PanResponder, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { holdPage } from '@almash/kit/native-app/hold-page';
 import { useFresh } from '../../nav/fresh';
 import { useStaysOpen } from '../../nav/stays-open';
@@ -170,6 +170,12 @@ export function StepList({ items }: { items: Array<[string, string]> }) {
 }
 /** Hands the page's link to the phone's share sheet. */
 export const ShareButton = ({ label, title, url }: { label: string; title: string; url: string }) => <Button kind="quiet" title={label} onPress={() => { Share.share({ message: `${title}: ${url}` }).catch(() => {}); }} />;
+
+/** The signature a person drew, under the text they signed (site: DrawnSignature). On paper there is no drawing. */
+export function DrawnSignature({ png, name, on }: { png: string | null | undefined; name: string | null; on: string | null }) {
+  if (!png || !name) return null;
+  return <View accessible accessibilityLabel={`Signature of ${name}`}><Image alt={`Signature of ${name}`} source={{ uri: png }} style={{ width: 300, height: 90 }} resizeMode="contain" /><P quiet>{`Signed by ${name}${on ? ` on ${on}` : ''}`}</P></View>;
+}
 
 /** Draw your signature with a finger or a pen. The strokes go to the server, which makes the PNG the database accepts. */
 export function SignaturePad({ value, onChange, label = 'Draw your signature' }: { value: Stroke[]; onChange: (s: Stroke[]) => void; label?: string }) {

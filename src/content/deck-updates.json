@@ -123,6 +123,16 @@
     ]
   },
   {
+    "id": "2027-01-02-guest-signature",
+    "title": "Guests see the signature they drew (2027-01-02)",
+    "date": "2027-01-02",
+    "summary": "Built 2027-01-02 (migrations 0276 and 0277, REQ-186).",
+    "points": [
+      "Guests: the signed agreement on the stay page shows the signature they drew under the text, and the PDF they download has it too. The phone app shows it with its next build; the PDF in the app has...",
+      "Change record: docs/changes/0276-guest-signature.md."
+    ]
+  },
+  {
     "id": "2027-01-01-answers",
     "title": "Answers before you book (2027-01-01)",
     "date": "2027-01-01",

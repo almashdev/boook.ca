@@ -11,6 +11,7 @@ import { torontoToday } from '@/lib/toronto-day';
 import { clock12, day, dayRange } from '@/lib/dates';
 import { arrivalList, stayNext, staySteps, stayFacts } from '@/lib/stay-steps';
 import { ArrivalList, ChangeStay, NextCard, StepBar, type ExtendQuote, type Plan } from '@/features/site/StayPlan';
+import { DrawnSignature } from '@/features/site/DrawnSignature';
 import { Fold } from '@/features/site/Fold';
 import { OwedList } from '@/features/site/OwedList';
 import { owedFor } from '@/server/owed';
@@ -21,7 +22,7 @@ export const metadata = { title: 'Your stay', robots: { index: false, follow: fa
 interface Stay { number: string; status: string; check_in: string; check_out: string; guests: number; token: string; total_cents: number; paid_cents: number; signed_at: string | null; paid_at: string | null; staff_reply: string | null;
   secondary_contact: { name: string; phone: string | null } | null; listing: { title: string; location: string; slug: string; house_rules: string | null; check_in_time: string; check_out_time: string };
   offer: { token: string; status: string; quote: { lines: Array<{ code: string; label: string; amount_cents: number }> }; total_cents: number; deposit_cents: number } | null;
-  agreement: { signed_at: string; signer_name: string; document: string } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>;
+  agreement: { signed_at: string; signer_name: string; document: string; drawn_png: string | null } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>;
   cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number; credit_cents?: number }; cancel_asked: boolean;
   checkin: { address: string | null; access_code: string | null; access_notes: string | null; check_in_time: string; check_out_time: string } | null; checkin_opens_at: string }
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Damage deposit hold', tip: 'Tip for the team' };
@@ -103,7 +104,8 @@ export default async function StayPage({ params, searchParams }: { params: Promi
 
       {s.agreement && <Fold id="agreement" title="Your signed agreement" hint={`Signed by ${s.agreement.signer_name} on ${at(s.agreement.signed_at)}`}>
         <p className="text-sm mb-3"><a href={`/account/stays/${s.number}/agreement`} className="underline">Download it (PDF)</a></p>
-        <div className="border border-gray-200 p-4 text-sm whitespace-pre-line leading-relaxed max-h-96 overflow-y-auto" tabIndex={0}>{s.agreement.document}</div></Fold>}
+        <div className="border border-gray-200 p-4 text-sm whitespace-pre-line leading-relaxed max-h-96 overflow-y-auto" tabIndex={0}>{s.agreement.document}</div>
+        <DrawnSignature png={s.agreement.drawn_png} name={s.agreement.signer_name} on={at(s.agreement.signed_at)} /></Fold>}
 
       {open && <Fold id="contact" title="A second contact" hint={s.secondary_contact?.name ? s.secondary_contact.name : 'Someone we may call if we cannot reach you'}>
         <p className="text-sm text-gray-600 mb-3">Someone we may call about this stay if we cannot reach you. Optional.</p>

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Image, Share, View } from 'react-native';
+import { Share } from 'react-native';
 import { Button, Card, Field, H1, H2, P, Screen, success } from '../../ui';
 import type { Stroke } from '../../api-flows';
 import { flows } from './flowsApi';
-import { Callout, Loaded, SignaturePad, Tick, useLoad } from './parts';
+import { Callout, DrawnSignature, Loaded, SignaturePad, Tick, useLoad } from './parts';
 import { calendarDay } from './logic';
 
 const STATUS: Record<string, string> = { draft: 'Draft', live: 'Live on BOOOK', hidden: 'Offline', submitted: 'With our team for review', changes: 'Changes asked', approved: 'Approved',
@@ -30,7 +30,7 @@ export function FlowsAgreement({ token }: { token: string }) {
           {a.status === 'signed' && a.signed_at ? <Callout text="Signed. Your copy is kept under Documents and we emailed you a note." /> : null}
           <Card>
             <P exact>{a.document}</P>
-            {a.drawn_png && a.signer_name ? <View accessible accessibilityLabel={`Signature of ${a.signer_name}`}><Image alt={`Signature of ${a.signer_name}`} source={{ uri: a.drawn_png }} style={{ width: 300, height: 90 }} resizeMode="contain" /><P quiet>{`Signed by ${a.signer_name}${a.signed_at ? ` on ${calendarDay(a.signed_at)}` : ''}`}</P></View> : null}
+            <DrawnSignature png={a.drawn_png} name={a.signer_name} on={a.signed_at ? calendarDay(a.signed_at) : null} />
             <P quiet>{`Document fingerprint: ${a.sha256.slice(0, 16)}`}</P>
             <Button kind="quiet" title="Share or save a copy" onPress={() => Share.share({ title: a.title, message: a.document })} />
           </Card>
