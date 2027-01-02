@@ -124,7 +124,11 @@ export function resolveHref(raw: string | undefined, base: string, origin: strin
   if (/^(mailto|tel|sms):/i.test(h)) return h.slice(0, 200);
   try {
     const u = new URL(h, `${origin}${base}`);
-    if (u.origin === origin) return u.pathname.replace(/(.)\/$/, '$1');
+    if (u.origin === origin) {
+      // the app's list opens with the same filters, and /pick?kind=boat is the app's own page /pick/boat
+      const at = u.pathname.replace(/(.)\/$/, '$1'), kind = at === '/pick' ? /^[a-z_]+$/.exec(u.searchParams.get('kind') ?? '')?.[0] : undefined;
+      return kind ? `/pick/${kind}` : at === '/book' ? `${at}${u.search.slice(0, 300)}` : at;
+    }
     return u.protocol === 'https:' ? u.href.slice(0, 500) : null;
   } catch { return null; }
 }
