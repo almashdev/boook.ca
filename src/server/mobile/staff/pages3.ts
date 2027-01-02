@@ -6,7 +6,7 @@ import { payoutAwxCheck, payoutAwxLine } from '../../../lib/payout-awx.ts';
 import { acts, badge, card, f, form, kv, list, opts, statusTone, text, warnCard, when, words, wordsCap, type Block, type Item } from './doc.ts';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 import { ledgerCsv, ledgerTables as tables, VIEWS } from '@almash/kit/ledger';
-import { A, rowsOf, chips, dataChecks, doc, link, money, signed, type Page } from './pages.ts';
+import { A, rowsOf, chips, dataChecks, doc, history, link, money, signed, type Page } from './pages.ts';
 
 type J = any;
 /** A photo's address; an edited one carries its edit, so the phone shows the new picture and not the one it kept. */
@@ -124,6 +124,7 @@ export const PAGE_C: Record<string, Page> = {
           f('company', 'Company', 'text', { value: o.company ?? '' }), f('notes', 'Staff notes (the owner never sees them)', 'long', { value: o.notes ?? '' })], A('owner_update', 'Save', { id })), text("A fee change applies to stays from now on through new agreements; a signed agreement's fee is kept for its property.", true),
           ...((o.fee_plans ?? []) as J[]).map((x) => acts(A('owner_fee_plan_cancel', `Take back the change to ${x.pct}% on ${x.starts_on}`, { id: x.id }, { tone: 'quiet', confirm: 'Take this change back? The owner hears it if we told them.' }))),
           (o.fee_plans ?? []).length ? null : form([f('pct', 'New fee %', 'number', { required: true, min: 0, max: 100 }), f('from', 'Starts on', 'date', { required: true }), f('reason', 'Why (staff only)', 'text', { required: true, min: 5, max: 300 })], A('owner_fee_plan', 'Plan it and tell the owner', { owner_id: id }, { tone: 'quiet' }), 'Change the fee on a later day')) : null,
+        history(c.role, o.customer_id),
         card('What the owner was told', list('Nothing yet.', o.notices.map((n: J, i: number) => ({ key: String(i), title: `${when(n.at)}: ${n.title}${n.urgent ? ' (texted)' : ''}${n.read ? '' : ', unread'}` })))));
     }
   },

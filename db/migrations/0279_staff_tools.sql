@@ -1,4 +1,4 @@
--- 0275 The database part of the staff tools (almash REQ-046, REQ-141). The hub reads what a person wrote and how hot the lead is; "take the next
+-- 0279 The database part of the staff tools (almash REQ-046, REQ-141). The hub reads what a person wrote and how hot the lead is; "take the next
 -- free lead" gives the hottest; a waiting chat says the last three messages; an agent that hands back sends the person to the record itself;
 -- a customer's chat words stay with the roles of the inbox; My pay reads your own tips only.
 -- Test: db/tests/79_staff_tools.sql.
@@ -67,7 +67,7 @@ update app.todo t set url = app._agent_handback_url(split_part(t.source, ':', 3)
  where t.done_at is null and t.source like 'agent\_handback:%' and t.url like '/staff/agents%' and app._agent_handback_url(split_part(t.source, ':', 3) || ':' || split_part(t.source, ':', 4)) is not null;
 
 -- ---------------------------------------------------------------- 5. a customer's words stay with the roles that may open the inbox
--- The To do of a waiting chat holds what the customer wrote, so a role that may not open the inbox (Finance, Crew) does not get that To do.
+-- The To do of a waiting chat or email holds what the customer wrote, so a role that may not open the inbox (Finance, Crew) does not get that To do.
 -- One that was written for them, by role, stays theirs. Jobs and the hub have no staff role here and read everything.
 create function app.todo_shown(d app.todo) returns boolean
 language sql stable security definer set search_path = app, pg_temp as $$
@@ -75,8 +75,8 @@ language sql stable security definer set search_path = app, pg_temp as $$
     and (coalesce(nullif(current_setting('app.staff_role', true), ''), 'admin') in ('admin', 'sales', 'guest_support', 'operations')
       or current_setting('app.staff_owner', true) = 'true'
       or d.role is not distinct from current_setting('app.staff_role', true)
-      or not (coalesce(d.url, '') like '/staff/inbox/%' or coalesce(d.source, '') like 'reply\_unanswered:chat:%'
-        or exists (select from jsonb_array_elements(d.merged) m where m ->> 'url' like '/staff/inbox/%' or m ->> 'source' like 'reply\_unanswered:chat:%'))) $$;
+      or not (coalesce(d.url, '') like '/staff/inbox%' or coalesce(d.source, '') ~ '^reply_unanswered:(chat|email):'
+        or exists (select from jsonb_array_elements(d.merged) m where m ->> 'url' like '/staff/inbox%' or m ->> 'source' ~ '^reply_unanswered:(chat|email):'))) $$;
 revoke all on function app.todo_shown(app.todo) from public, anon, authenticated;
 select pg_temp.patch_fn('app.s_tasks(jsonb)'::regprocedure, 'app.todo_seen(d.role, d.assignee_staff_id)', 'app.todo_shown(d)');
 select pg_temp.patch_fn('app.s_today(jsonb)'::regprocedure, 'from app.todo where app.todo_seen(role, assignee_staff_id)', 'from app.todo where app.todo_shown(todo)');
@@ -89,4 +89,4 @@ select pg_temp.patch_fn('app.d_todo_close(jsonb)'::regprocedure, 'app.todo_seen(
 select pg_temp.patch_fn('app.s_tips(jsonb)'::regprocedure, $o$(current_setting('app.staff_role', true) in ('admin', 'finance') or ts.staff_id = app.me())$o$,
   $n$((current_setting('app.staff_role', true) in ('admin', 'finance') and p ->> 'mine' is distinct from 'true') or ts.staff_id = app.me())$n$);
 
-update app.schema_marker set version = 275, applied_at = now();
+update app.schema_marker set version = 279, applied_at = now();

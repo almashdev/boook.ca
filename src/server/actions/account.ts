@@ -3,7 +3,8 @@
 import { redirect } from './go';
 import { safeNext } from '@almash/kit/security';
 import { DbRefusal, rpc } from '@/lib/db/repo';
-import { requireGuest } from '../guest';
+import { cookies } from 'next/headers';
+import { DEVICE_COOKIE, requireGuest } from '../guest';
 
 // The account-wide pieces: the terms pop-up, inline data fixes and notification choices. The database decides.
 const s = (f: FormData, k: string) => { const v = f.get(k); return typeof v === 'string' ? v.trim() : ''; };
@@ -16,6 +17,8 @@ async function go(f: FormData, fallback: string, call: (session: string) => Prom
 }
 export async function termsAck(f: FormData) { return go(f, '/account', (session) => rpc('account_terms_ack', { p_session: session, p_id: Number(s(f, 'id')) })); }
 export async function accountFix(f: FormData) { return go(f, '/account', (session) => rpc('account_fix', { p_session: session, p: { fix: s(f, 'fix'), value: s(f, 'value') } })); }
+/** Every other device of this person is signed out; this one stays. */
+export async function otherDevicesOut(f: FormData) { const device = (await cookies()).get(DEVICE_COOKIE)?.value ?? null; return go(f, '/account/profile', (session) => rpc('account_end_others', { p_session: session, p_device: device })); }
 export async function notifySave(f: FormData) {
   const types: Record<string, { email: boolean; push: boolean; text: boolean }> = {};
   for (const code of f.getAll('type').map(String).filter((c) => /^[a-z]{3,20}$/.test(c))) types[code] = { email: f.get(`${code}:email`) === 'on', push: f.get(`${code}:push`) === 'on', text: f.get(`${code}:text`) === 'on' };

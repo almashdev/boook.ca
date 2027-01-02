@@ -1,4 +1,4 @@
--- 0275: the hub reads what the person wrote and the heat, the hottest lead first, the last three messages of a chat, hand-backs open the record.
+-- 0279: the hub reads what the person wrote and the heat, the hottest lead first, the last three messages of a chat, hand-backs open the record.
 set timezone to 'America/Toronto';
 select test.suite('staff tools');
 select test.mk_staff('st_adm', 'admin'); select test.mk_staff('st_sal', 'sales'); select test.mk_staff('st_fin', 'finance');
@@ -47,11 +47,11 @@ select test.ok('Sales and Admin get the To do of a waiting chat', pg_temp.sees('
 select test.ok('Finance does not, nor its words', not pg_temp.sees('st_fin', 'tasks', 'open') and position('Do you have parking' in pg_temp.d('st_fin', 'staff_read', 'tasks')::text || pg_temp.d('st_fin', 'staff_read', 'today')::text) = 0);
 select test.throws('and cannot close it', format($$select pg_temp.d('st_fin', 'staff_do', 'todo_close', '{"id":"%s"}')$$, (select id from app.todo where source = 'reply_unanswered:chat:' || test.id('t79:chat'))), 'was not found');
 insert into app.todo (title, detail, role, url, source, merged) values ('ST joined', 'Also: They wrote: my secret words', 'guest_support', '/staff/requests', 'st79', jsonb_build_array(jsonb_build_object('source', 'reply_unanswered:chat:' || test.id('t79:chat'), 'url', null)));
-insert into app.todo (title, role, url, source) values ('ST for Finance', 'finance', '/staff/inbox/' || test.id('t79:chat'), 'st79'), ('ST other', 'guest_support', '/staff/requests', 'st79');
-select test.eq('not when it is joined into another To do; what is written for Finance, and the rest, stays', (select string_agg(e ->> 'title', ', ' order by e ->> 'title') from jsonb_array_elements(pg_temp.d('st_fin', 'staff_read', 'tasks') -> 'open') e where e ->> 'title' like 'ST %'), 'ST for Finance, ST other');
+insert into app.todo (title, role, url, source) values ('ST for Finance', 'finance', '/staff/inbox/' || test.id('t79:chat'), 'st79'), ('ST other', 'guest_support', '/staff/requests', 'st79'), ('ST email', 'guest_support', '/staff/inbox?c=mail:x', 'st79'), ('ST email bare', 'guest_support', '/staff/unanswered', 'reply_unanswered:email:st79');
+select test.eq('not when it is joined into another To do, nor one of an email; what is written for Finance, and the rest, stays', (select string_agg(e ->> 'title', ', ' order by e ->> 'title') from jsonb_array_elements(pg_temp.d('st_fin', 'staff_read', 'tasks') -> 'open') e where e ->> 'title' like 'ST %'), 'ST for Finance, ST other');
 update app.todo set done_at = now() where source = 'reply_unanswered:chat:' || test.id('t79:chat');
 select test.ok('a closed one neither', pg_temp.sees('st_sal', 'tasks', 'done') and not pg_temp.sees('st_fin', 'tasks', 'done'));
-delete from app.todo where source = 'st79';
+delete from app.todo where source in ('st79', 'reply_unanswered:email:st79');
 -- My pay: your own tips, for Admin and Finance too
 insert into app.payment (id, booking_id, kind, amount_cents, status, provider, settled_at) select test.id('t79:pay'), id, 'tip', 3000, 'pending', 'fake', null from s79;
 insert into app.tip (id, booking_id, payment_id, amount_cents, sales_cents, cleaner_cents, status, paid_at) select test.id('t79:tip'), id, test.id('t79:pay'), 3000, 1700, 1300, 'paid', now() from s79;

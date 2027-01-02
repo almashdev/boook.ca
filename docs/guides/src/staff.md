@@ -50,7 +50,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 1. Open **Requests** and open the request. A request that clashes with a block or another stay says so.
 2. If the dates clash, agree on other dates with the guest and save them under **Change the dates**, remove the block on the calendar, or decline. A clashing stay cannot be confirmed.
 3. Set any discount and its reason, a prize code if the guest has one, how long the offer stays open and a message to the guest. A discount of more than 30% of the nights needs an Admin, and one larger than the nights is refused: check the amount you typed.
-4. Press **Send the offer**. The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.
+4. Press **Preview** to read the exact email first. Nothing is sent or saved. Then press **Send the offer**. The guest gets one link to read the price, sign the agreement and pay. One offer is open at a time.
 5. To change an open offer, use **Change the price or the dates**: change one line, add a charge or a discount, or pick other dates. The guest gets the next version of the offer, the other lines keep their price, and the old link opens the new offer.
 6. A guest who signed on paper: press **Record a paper signature**.
 7. An offer still open near its end gets one reminder email by itself. When it ends with no answer, the guest gets one email with the button to ask for a new one. A person who picked dates and stopped becomes a To do for Sales.
@@ -81,7 +81,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 > blurb: More nights, an earlier check-in or a later check-out.
 
 1. A guest with a confirmed or current stay asks from their stay page. Guest support and Operations get an alert.
-2. Open the stay. Under **Changes the guest asked for** you see what they want, the price and their note. If the nights were taken since they asked, it says so.
+2. More nights say yes by themselves when every night is free, every outside calendar reads, nobody said no to more nights on this stay, and nothing is left to pay. The guest gets the price and the pay button at once, and you get an alert. Nights that are not paid within 24 hours come off by themselves; the owner is paid for them only once the guest paid. They stay on, and Finance gets a To do, when the guest says an e-Transfer is sent, when a bank email that fits waits, or when the guest is still in the place after the check-out time. Money that comes later puts them back when they are still free, or Finance gets a To do. Everything else waits for you: open the stay. Under **Changes the guest asked for** you see what they want, the price and their note. If the nights were taken since they asked, it says so.
 3. More nights are priced by the site, with no second cleaning fee; you may take something off. For a time change, type a price or leave it empty for free.
 4. Press **Approve**, or write why and press **Decline**. The guest accepts and pays on their own page. Nothing is charged by itself. Your yes stays open for 48 hours; then it closes, the guest is told, and they can ask again.
 5. Accepted but not paid? Press **Not paid: take the change back** and the stay goes back to its old dates. When the guest leaves before those nights start, they come off by themselves.
@@ -190,7 +190,7 @@ A list with 8 rows or more has tools above it.
 11. **Release the hold** on the stay releases the damage deposit hold. See the next section for a hold that waits.
 12. A refund and a deposit hold go through the card company that took the payment. A refused refund becomes a To do for Finance.
 13. **Deposits**, in the **Stays** group, lists every hold still on a card (Admins, Finance, Operations and Guest support). **Waits for** says what keeps each hold. "Ready to release" means the guest has left, the turnover is done and nothing keeps it. Open the stay to release it (Finance).
-14. A guest still in after check-out time gets a notice after 30 minutes. After 2 hours a late check-out fee is proposed and Finance gets a To do. An agreed later time moves both. An Admin can change the times and the fee in settings.
+14. A guest still in after check-out time gets a notice after 30 minutes. After 2 hours a late check-out fee is proposed and Finance gets a To do. The guest's email says that nothing is taken yet, and names the deposit hold only when there is one. An agreed later time moves both. An Admin can change the times and the fee in settings.
 15. Under **Charges after the stay**, **Propose a charge**: pick the kind (smoking, damage, extra cleaning, keys not returned, overstay, unauthorised guests, party), the hours or extra guest nights when it is charged by them, and the reason the guest reads. Add what cannot be gathered by itself with **Add evidence** or **Add the note**. Finance then presses **Take the charge** or **Drop it**.
 
 > Watch out: Recording money, refunds and releasing a hold are Finance and Admin actions. The database refuses them for everyone else.
@@ -314,15 +314,35 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 
 > Good to know: Sales, Guest support, Operations and Finance each have their own desk; an Admin sees every document. The agreement of a stay is signed with its offer, and an owner's management agreement on the owner's page. This page is for every other paper.
 
-## Problems, the Inbox and claims {#guest-care}
+## The inbox {#inbox}
+> blurb: Chats, emails and requests of one person in one conversation.
+
+**Inbox** is for Sales, Guest support, Operations and Admins. It has one conversation for each person: their chats, their emails, and the requests and forms they sent. Who waits for an answer is under **Waiting**, with how long. The number beside **Inbox** in the menu says how many people wait.
+
+1. Press a name. You read what they wrote and what we answered, the newest last, with their stays above it.
+2. Press **Take it** when you work on it, so that a colleague does not answer too. A lead in it is then yours on **Leads** too. **Give back** frees both.
+3. Write your answer and press **Send**. It goes out the way they wrote: in the chat, or by email with your name. With more than one way, pick **Chat** or **Email** first. A visitor who left the chat also gets your answer by email. Read the note above the box: it says when they left no email, or when their address does not work. Did the email copy of an answer not go out? It says so under that answer.
+4. Nothing to answer, such as "thank you"? Press **No answer needed**. Nobody is reminded of it, and its lead leaves **Unanswered**. When they write again, they wait again. A stay they asked for still needs its yes or no on its own page.
+5. An offer that you send is an answer too. A chat closes by itself after a day without a message, and a visitor who left an email gets a copy.
+
+Whose conversation is it? Anybody can type an address, so a request that does not prove who wrote it is only a suggestion: "Is this" and the name of a guest. Read the words, then press **Yes, link** or **Not them**. Was it wrong? Open **Linked conversations** and press **Not theirs**. Does a guest write from another address? Press **Link to a customer** and type their name, email, phone or stay number. Linking sends nothing.
+
+The chat answers common questions (price, check-in time, deposit, pets, parking) by itself. Those need nothing from you. When it does not know, or the visitor asks for a person, the chat waits for you. The team is told again every hour of the day, and after 30 minutes the person gets one message that we still have their question.
+
+**The page of a stay and of an owner** shows **Conversation and history**: the messages with the stays, updates and visits of that person. Press **Open in the inbox** to answer.
+
+Advertising, receipts, sign-in codes and bank emails need no answer, so they are set aside. Guest support and Admins find them on **Leads** under **Set aside**, with the reason. Only an Admin sees the sign-in codes and the bank emails. Is one from a customer? Press **This is a customer**: it becomes a lead and gets our usual answer.
+
+> Good to know: Sales does not see the lead of a colleague. Operations answers in the chat, and leaves emails to Sales and Guest support. Calls and texts are on the shared line in the Almash hub, not here.
+
+## Problems and claims {#guest-care}
 > blurb: Answer guests during and after their stay.
 
 1. **Problems** lists what guests report from their stay page, urgent ones first. Open one, write your answer and press **Send: we are on it** or **Send: it is fixed**. The guest reads it on their stay and by email; the first answer to an urgent problem is also texted.
 2. If the place needs work, press **Make a repair job**. It goes to Maintenance and the owner is told.
-3. **Inbox** holds the site chat and guests' messages about a stay. Answer waiting ones first, sign with your own name only, and press **Close the chat** when it is done. The chat answers common questions (price, check-in time, deposit, pets, parking) by itself; those need nothing from you. When it does not know, or the visitor asks for a person, the chat waits for you. A chat that nobody answers is told to the team again every hour of the day. After 30 minutes the person gets one message that we still have their question. The chat stays open until you answer or close it.
-4. Does someone want no automatic messages? On their lead or stay, press **Only a person writes to them**. Follow-ups, marketing and agents then leave them alone. Emails about a booking or a payment still go. **Allow automatic messages again** turns it back.
-5. Damage the hold does not cover: on the stay, under **Damage claims**, write what was damaged and how the amount was worked out and press **Draft a claim**.
-6. Another person in Finance presses **Send the claim to the guest**. The guest can pay it by card on their stay page, and it then closes by itself. Paid another way? Pick the outcome, type the payment reference and press **Settle**. Only an Admin writes a claim off.
+3. Does someone want no automatic messages? On their lead or stay, press **Only a person writes to them**. Follow-ups, marketing and agents then leave them alone. Emails about a booking or a payment still go. **Allow automatic messages again** turns it back.
+4. Damage the hold does not cover: on the stay, under **Damage claims**, write what was damaged and how the amount was worked out and press **Draft a claim**.
+5. Another person in Finance presses **Send the claim to the guest**. The guest can pay it by card on their stay page, and it then closes by itself. Paid another way? Pick the outcome, type the payment reference and press **Settle**. Only an Admin writes a claim off.
 
 ## Maintenance and reviews {#upkeep}
 > blurb: Keep the places in shape and answer every review.

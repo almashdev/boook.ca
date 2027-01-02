@@ -4,6 +4,7 @@ import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } f
 import { addLeadAddress, emailLead, leadAssign, leadCall, leadGiveBack, leadNote, leadOutcome, leadStatus, leadTake } from '@/server/actions/staff';
 import { PersonOnly } from '@/features/portal/PersonOnly';
 import { phoneWords } from '@/lib/phone';
+import { inboxHas } from '@/server/inbox';
 import { door, requireStaff } from '@/server/session';
 import { AGAIN, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS } from '@almash/kit/leads';
 import { LEAD_FORM_NAMES, leadDetail, leadFrom } from '@/features/leads/words';
@@ -23,6 +24,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   if (!l) notFound();
   // lead hold: whoever opens it first keeps it for a few minutes, so two people do not answer the same person
   const hold = await door<{ held: boolean; held_by?: string }>(staff, 'staff_do', 'lead_hold', { id }).catch(() => ({ held: true } as { held: boolean; held_by?: string }));
+  const talk = await inboxHas(staff, `lead:${l.id}`);
   const back = `/staff/leads/${l.id}`, works = ['admin', 'sales', 'guest_support'].includes(staff.role), open = !['spam', 'merged'].includes(l.status), next = nextLine(l);
   const hidden = <><input type="hidden" name="id" value={l.id} /><input type="hidden" name="back" value={back} /></>;
   return (<>
@@ -37,6 +39,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600 first-letter:uppercase">{k}</dt><dd className="font-medium text-right whitespace-pre-line break-words max-w-[70%]">{v}</dd></div>)}</dl>
         {(l.email || works) && <div className="mt-3"><LeadEmailBox to={l.email} add={addLeadAddress.bind(null, l.id)} send={emailLead.bind(null, l.id)} /></div>}
         {l.typed.length > 0 && <div className="mt-4 text-sm" data-testid="typed"><h3 className="font-semibold mb-1">What they did on the site</h3><ul className="grid gap-1">{l.typed.map((t) => <li key={t.at + t.form}>{t.form === 'photo_box' ? 'Left a number to see the photos' : `${LEAD_FORM_NAMES[t.form] ?? t.form}: ${t.sent ? 'typed and sent' : 'typed, not sent'}`}{t.about ? <> on <a href={t.about} className="underline">{t.about}</a></> : ''}, {when(t.at)}{t.asked_at ? `; we emailed them once to finish it, ${when(t.asked_at)}` : ''}</li>)}</ul></div>}
+        {talk && <p className="mt-3 text-sm"><Link href={`/staff/inbox?c=lead:${l.id}`} className="underline">Open the conversation</Link></p>}
         {l.merged_into && <p className="mt-3 text-sm"><Link href={`/staff/leads/${l.merged_into}`} className="underline">Open the lead this one was joined to</Link></p>}
         {l.booking_id && <p className="mt-3 text-sm"><Link href={`/staff/requests/${l.booking_id}`} className="underline">Open stay request {l.booking_number}</Link></p>}
         {!l.booking_id && works && open && <p className="mt-3 text-sm"><Link href={`/staff/requests/new?lead=${l.id}`} className="underline">Make a stay request from this lead</Link></p>}
