@@ -5,7 +5,7 @@ import { rpc } from '@/lib/db/repo';
 import { chatAnswer, forPerson, notAgain, turnsOf, type ChatFacts } from '@/features/site/chat-answers';
 import { boookChat } from '@/features/site/chat-brand';
 import { env } from './env';
-import { listingPage, settings } from './public';
+import { listingPage, settings, siteKnown } from './public';
 import { siteAi } from './site-ai';
 import { visitorKey, visitorWithin } from './visitor';
 
@@ -23,11 +23,11 @@ const once = <T>(read: () => Promise<T>): (() => Promise<T>) => { let p: Promise
 /** A common question is answered at once from the settings and the place on the page (chat-answers.ts), then by the website's AI from
  *  our own facts (REQ-142); the rest waits for an agent or a person. A refusal of the database is thrown (DbRefusal). */
 export async function sayInChat(key: string, h: Headers, m: { body: string; name: string; email: string; page: string; customer: string | null }): Promise<VisitorChat> {
-  const [s, place] = await Promise.all([settings(), listingPage(/^\/book\/([a-z0-9-]+)$/.exec(m.page)?.[1] ?? '').catch(() => null)]);
+  const [s, known, place] = await Promise.all([settings(), siteKnown(), listingPage(/^\/book\/([a-z0-9-]+)$/.exec(m.page)?.[1] ?? '').catch(() => null)]);
   const facts: ChatFacts = { checkIn: s.check_in_time, checkOut: s.check_out_time, tiers: s.cancellation_tiers, feeTiers: s.fee_tiers, place };
   if (forPerson(m.body)) return sendChat(key, h, { ...m, auto: null });
   // each question of the message counts: what nobody answered yet waits for an agent, under the answers we have
-  const talk = once(() => readChat(key, m.customer).then((c) => c.messages ?? []).catch(() => null)), ask = aiAsk(talk, boookChat(facts, s));
+  const talk = once(() => readChat(key, m.customer).then((c) => c.messages ?? []).catch(() => null)), ask = aiAsk(talk, boookChat(facts, s, known));
   // asked again: the same ready answer did not help, so the next step answers (REQ-150)
   const ready = async (q: string) => { const a = chatAnswer(q, facts); return a && notAgain(turnsOf(await talk() ?? []), a); };
   const { reply, open } = await answerEach(m.body, async (q, whole) => await ready(q) ?? await ask(q, whole));

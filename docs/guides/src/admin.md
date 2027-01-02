@@ -98,18 +98,31 @@ Three switches about money start as off, in **Settings** under money: **Reminder
 **Reply channels** lists each way customers write to us (now the live chat). For each one it shows when the last message came in, when the last reply went out, who answered this week (code, the assistant or a person) and how many messages waited past the window. A message with no reply in 10 minutes also opens a To do for Admins. The team is told again every hour from 08:00 to 22:00 until someone answers. Answer the guest: the row is good again and the To do closes.
 
 ## Agents {#agents}
-> blurb: One agent for every staff role: switch it on, ask it, read what it did.
+> blurb: Five agents: switch one on, ask it, teach it an answer, read what it did.
 
-**Agents** lists six agents: Admin, Sales, Guest support, Operations, Finance and Crew. Each does the desk work of its role with a short list of steps, the same rules as a person in that role, and nothing more.
+**Agents** lists five agents. Each has a short list of steps, the same rules as a person in that role, and nothing more.
 
-1. Every agent is off at first. Switch one on when its card says **Off: ready to switch on**: it has its key and it passed the academy of its role. When a lesson changes, it stops by itself until it passes again.
+| Agent | Its work |
+| --- | --- |
+| Felix, Sales | Visitors in the live chat, leads, owners who want to list a place |
+| Olivia, Guest support | Guests with a request or a later stay, offers, answers to reviews |
+| Gordon, Operations | Guests in the house, problems, repairs, visits. Also the **Admin** desk and the **Crew** desk |
+| Victoria, Finance | Deposit holds, owner statements, commissions |
+| Skye, Growth | Drafts for social media, words for a page, where leads come from, if guests were asked for a review |
+
+The names are for the team. A guest never sees one.
+
+1. An agent that was on stays on, Gordon included. Skye is off at first. Switch one on when its card says **Off: ready to switch on**: it has its key and it passed the academy of its role. When a lesson changes, it stops by itself until it passes again.
 2. **Ask an agent** takes a request in your own words. The answer shows under **What the agents did**, with each step it took.
 3. An agent takes its own work too: a live chat nobody answered for about 2 minutes (10 when a person has the chat), another question that waits over 10 minutes, an open To do of its role that nobody took, and one daily round when there is something to check.
 4. **Needs a person** means the agent stopped for a decision. The same words are in a To do of that role. Do it, or press **Run again**.
 5. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
 6. **Extra instructions** adds up to 2,000 characters that the agent reads before every item.
+7. **What we tell customers** is the list of answers the agents use. Add one: what a customer asks, and what we answer. For a price pick its name, so it stays right when the setting changes. Tick the box when the website may say it too. Once a day the agents add what your team told guests: press **Yes** and the website says it as well.
+8. An agent that lacks an answer puts its question on this page. Under **Decide, and let the agent answer**, write what to do and press **Send to the agent**. It tells the guest in its own words. A refund or a lower price you write to them yourself.
+9. After a phone call with agreed next steps, the agent of that guest or lead does them, unless one of you wrote to them in the last two hours.
 
-An agent never moves money, takes a charge, changes access or a setting, or deletes anything. The Admin agent changes nothing at all: it reads and prepares. An agent gets no email, no leads, no credit and no pay, and it is not in the list of staff.
+An agent never moves money, takes a charge, changes access or a setting, or deletes anything. For your desk Gordon may answer a chat, write a note, and open, give or close a To do. What needs your decision, such as a refund or a place that goes offline, he only prepares. Skye writes drafts: a person approves each post and puts the words on a page. An agent gets no email, no leads, no credit and no pay, and it is not in the list of staff.
 
 > Watch out: An agent writes to guests as BOOOK. Read what it did in the first days, and switch it off when an answer is wrong.
 

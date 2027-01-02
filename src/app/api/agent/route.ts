@@ -3,7 +3,7 @@ import { askedIn, siteAnswer } from '@almash/kit/chat';
 import { forPerson } from '@/features/site/chat-answers';
 import { boookChat } from '@/features/site/chat-brand';
 import { agentStep, heldMail } from '@/server/agents';
-import { settings } from '@/server/public';
+import { settings, siteKnown } from '@/server/public';
 import { siteAi } from '@/server/site-ai';
 
 // REQ-050: the one address the agents' runner calls, with an agent's own key. The database checks the key, the role, the
@@ -14,6 +14,6 @@ export const POST = agentRoute(agentStep, {}, heldMail,
   async ({ record }) => {
     const text = askedIn(record);
     if (!text || forPerson(text)) return null;
-    const s = await settings();
-    return siteAnswer(boookChat({ checkIn: s.check_in_time, checkOut: s.check_out_time, tiers: s.cancellation_tiers, feeTiers: s.fee_tiers }, s), siteAi(), { text });
+    const [s, known] = await Promise.all([settings(), siteKnown()]);
+    return siteAnswer(boookChat({ checkIn: s.check_in_time, checkOut: s.check_out_time, tiers: s.cancellation_tiers, feeTiers: s.fee_tiers }, s, known), siteAi(), { text });
   });

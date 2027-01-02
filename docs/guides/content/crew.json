@@ -66,10 +66,10 @@
     {
       "slug": "agents",
       "kind": "chapter",
-      "title": "The Crew agent",
+      "title": "Gordon, the agent of Crew",
       "blurb": "It does the desk side: reminders, notes and repairs.",
-      "body_md": "1. When a turnover is late or a photo is missing, you may get a message that says what is needed. Open the job and finish it, or tell Operations now when you cannot go.\n2. Open **Agents** to ask it something, for example which places are due tomorrow. Say what you need and press **Ask**.\n3. It never ticks a line for you, and it does not know the address or the access code. Those are on the job.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">When a turnover is late or a photo is missing, you may get a message that says what is needed. Open the job and finish it, or tell Operations now when you cannot go.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Agents</b> to ask it something, for example which places are due tomorrow. Say what you need and press <b class=\"gd-ui\">Ask</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">It never ticks a line for you, and it does not know the address or the access code. Those are on the job.</div></li></ol></div>"
+      "body_md": "1. When a turnover is late or a photo is missing, you may get a message that says what is needed. Open the job and finish it, or tell Operations now when you cannot go.\n2. Gordon works for Operations and for Crew. Open **Agents** to ask him something, for example which places are due tomorrow. Say what you need and press **Ask**.\n3. He never ticks a line for you, and he does not know the address or the access code. Those are on the job.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">When a turnover is late or a photo is missing, you may get a message that says what is needed. Open the job and finish it, or tell Operations now when you cannot go.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Gordon works for Operations and for Crew. Open <b class=\"gd-ui\">Agents</b> to ask him something, for example which places are due tomorrow. Say what you need and press <b class=\"gd-ui\">Ask</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">He never ticks a line for you, and he does not know the address or the access code. Those are on the job.</div></li></ol></div>"
     },
     {
       "slug": "trouble",

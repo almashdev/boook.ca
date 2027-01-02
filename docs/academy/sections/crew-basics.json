@@ -101,13 +101,13 @@
       ]
     },
     {
-      "title": "The Crew agent",
+      "title": "Gordon, the agent of Crew",
       "scenes": [
         {
-          "caption": "Agents, under You, shows the Crew agent and whether it is on. An Admin switches it."
+          "caption": "Agents, under You, shows Gordon, who works for Operations and Crew, and whether he is on. An Admin switches him."
         },
         {
-          "caption": "Ask it for desk work about your jobs. What it cannot finish comes back as a To do that needs a person. The work at the place stays yours."
+          "caption": "Ask him for desk work about your jobs. What he cannot finish comes back as a To do that needs a person. The work at the place stays yours."
         }
       ]
     }

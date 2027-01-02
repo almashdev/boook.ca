@@ -582,7 +582,8 @@ async function main() {
     check(`${role}: What's new and Report a bug fit at 360 and 1440 (almash-portal-widgets-width, REQ-055)`, o.code === 0, o.out.slice(0, 2500));
     // the Agents page (REQ-050): every role opens it and sees its own agent, an Admin sees all six; it fits a phone
     const at = role === 'admin' ? '/admin/agents' : '/staff/agents', ag = await get(at, { headers: { cookie } }), agBody = await ag.text(), cards = (agBody.match(/data-testid="agent-[a-z_]+"/g) ?? []);
-    check(`${role}: Agents opens and shows ${role === 'admin' ? 'every agent' : 'the agent of the role only'}`, ag.status === 200 && cards.length === (role === 'admin' ? 6 : 1) && agBody.includes(`data-testid="agent-${role}"`), `${ag.status} ${cards.join(' ')}`);
+    const shown = ({ admin: ['finance', 'growth', 'guest_support', 'operations', 'sales'], sales: ['growth', 'sales'], crew: ['operations'] } as Record<string, string[]>)[role] ?? [role];   // five agents (0300): a desk shows its agent
+    check(`${role}: Agents opens and shows ${role === 'admin' ? 'every agent' : 'the agents of the role only'}`, ag.status === 200 && cards.map((c) => c.slice(19, -1)).sort().join() === shown.join(), `${ag.status} ${cards.join(' ')}`);
     if (role === 'admin' || role === 'crew') { const w = await width(at); check(`${role}: Agents fits at 360 and 1440`, w.code === 0, w.out.slice(0, 2500)); }
   }
   // the runner's address (REQ-050): an agent's own key only, off until an Admin switches it on

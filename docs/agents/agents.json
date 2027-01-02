@@ -264,7 +264,8 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "body": "Thank you for your message."
-     }
+     },
+     "preview": false
     },
     {
      "tool": "lead_note",
@@ -292,7 +293,8 @@
       "id": "00000000-0000-4000-8000-000000000000",
       "text": "Checked the dates."
      },
-     "undo": {"table": "app.lead", "label": "name", "path": "/staff/leads/{id}"}
+     "undo": {"table": "app.lead", "label": "name", "path": "/staff/leads/{id}"},
+     "preview": false
     },
     {
      "tool": "stay_note",
@@ -319,7 +321,8 @@
      "sample": {
       "id": "00000000-0000-4000-8000-000000000000",
       "text": "Checked the dates."
-     }
+     },
+     "preview": false
     },
     {
      "tool": "todo_make",
@@ -384,7 +387,8 @@
       "about": "stay",
       "record": "00000000-0000-4000-8000-000000000000",
       "priority": 2
-     }
+     },
+     "preview": false
     },
     {
      "tool": "todo_close",
@@ -412,7 +416,8 @@
      "needs": [
       "todo"
      ],
-     "undo": {"table": "app.todo", "label": "title", "cols": ["done_at"]}
+     "undo": {"table": "app.todo", "label": "title", "cols": ["done_at"]},
+     "preview": false
     },
     {
      "tool": "todo_assign",
@@ -441,7 +446,8 @@
       "todo",
       "person"
      ],
-     "undo": {"table": "app.todo", "label": "title", "cols": ["assignee_staff_id"]}
+     "undo": {"table": "app.todo", "label": "title", "cols": ["assignee_staff_id"]},
+     "preview": false
     }
    ]
   },
@@ -3509,6 +3515,214 @@
       "todo"
      ],
      "undo": {"table": "app.todo", "label": "title", "cols": ["done_at"]}
+    }
+   ]
+  },
+  {
+   "role": "growth",
+   "label": "Growth",
+   "preview_only": false,
+   "tools": [
+    {
+     "tool": "social_posts",
+     "call": "own_read",
+     "name": "social_posts",
+     "about": "The drafts for social media of the next 14 days that nobody approved yet: the channel, the day, the page and the words, with their ids.",
+     "params": {},
+     "required": []
+    },
+    {
+     "tool": "social_post",
+     "call": "own_read",
+     "name": "social_post",
+     "about": "One draft for social media with all its words. Open it before you change it. A post that a person approved is not shown.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the draft."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "tag": "social",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
+     }
+    },
+    {
+     "tool": "leads_figures",
+     "call": "staff_read",
+     "name": "lead_dashboard",
+     "about": "The leads and the stays they became, for a time range.",
+     "params": {
+      "range": {
+       "type": "string",
+       "description": "The range.",
+       "enum": [
+        "today",
+        "7",
+        "30",
+        "90"
+       ]
+      }
+     },
+     "required": [
+      "range"
+     ],
+     "sample": {
+      "range": "7"
+     }
+    },
+    {
+     "tool": "property",
+     "call": "own_read",
+     "name": "property",
+     "about": "The public facts of one place: rooms, amenities, house rules, prices, minimum nights, check-in and check-out times. Never the exact address. Its page is page and slug together.",
+     "params": {
+      "place": {
+       "type": "string",
+       "description": "The id of the place."
+      }
+     },
+     "required": [
+      "place"
+     ],
+     "tag": "place",
+     "sample": {
+      "place": "00000000-0000-4000-8000-000000000000"
+     }
+    },
+    {
+     "tool": "house_facts",
+     "call": "own_read",
+     "name": "facts",
+     "about": "What we publish, in force now: check-in and check-out times, the cancellation refund, the fee by number of properties, and the call scripts. Read it before you write a time, a date, a price or a rule.",
+     "params": {},
+     "required": [],
+     "tag": "facts"
+    },
+    {
+     "tool": "social_edit",
+     "call": "staff_do",
+     "name": "social",
+     "about": "Writes better words for one draft. It stays a draft: a person approves it.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the draft."
+      },
+      "caption": {
+       "type": "string",
+       "description": "All the words of the post, 10 to 2,000 characters, with the tags at the end."
+      }
+     },
+     "required": [
+      "id",
+      "caption"
+     ],
+     "fixed": {
+      "do": "save"
+     },
+     "needs": [
+      "social",
+      "facts"
+     ],
+     "body_key": "caption",
+     "target_key": "id",
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000",
+      "caption": "A quiet home near the lake. See the open dates."
+     }
+    },
+    {
+     "tool": "social_rewrite",
+     "call": "staff_do",
+     "name": "social",
+     "about": "Writes one draft new from our own ideas, for the same day and channel. Open it again after it.",
+     "params": {
+      "id": {
+       "type": "string",
+       "description": "The id of the draft."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "fixed": {
+      "do": "regenerate"
+     },
+     "needs": [
+      "social"
+     ],
+     "sample": {
+      "id": "00000000-0000-4000-8000-000000000000"
+     }
+    },
+    {
+     "tool": "todo_make",
+     "call": "own_do",
+     "name": "todo_make",
+     "about": "Opens a To do for a person of a role: one clear step, with the record it is about.",
+     "params": {
+      "title": {
+       "type": "string",
+       "description": "The step, starting with a verb."
+      },
+      "detail": {
+       "type": "string",
+       "description": "What you found and what the person needs to know."
+      },
+      "role": {
+       "type": "string",
+       "description": "Who does it.",
+       "enum": [
+        "admin",
+        "sales",
+        "guest_support",
+        "operations",
+        "finance",
+        "crew"
+       ]
+      },
+      "about": {
+       "type": "string",
+       "description": "The record it is about.",
+       "enum": [
+        "stay",
+        "lead",
+        "chat",
+        "problem",
+        "turnover",
+        "visit",
+        "owner",
+        "place"
+       ]
+      },
+      "record": {
+       "type": "string",
+       "description": "The id of that record. You opened it in this run."
+      },
+      "priority": {
+       "type": "integer",
+       "description": "1 today, 2 this week, 3 later.",
+       "minimum": 1,
+       "maximum": 3
+      }
+     },
+     "required": [
+      "title",
+      "detail",
+      "role"
+     ],
+     "sample": {
+      "title": "Call the guest",
+      "detail": "They asked for a call.",
+      "role": "guest_support",
+      "about": "stay",
+      "record": "00000000-0000-4000-8000-000000000000",
+      "priority": 2
+     }
     }
    ]
   }

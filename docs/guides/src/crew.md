@@ -63,12 +63,12 @@ sort: 3
 
 1. **My pay** shows your week and your pay statements. Only you and Finance see your money.
 2. Tips from guests are added to your next pay.
-## The Crew agent {#agents}
+## Gordon, the agent of Crew {#agents}
 > blurb: It does the desk side: reminders, notes and repairs.
 
 1. When a turnover is late or a photo is missing, you may get a message that says what is needed. Open the job and finish it, or tell Operations now when you cannot go.
-2. Open **Agents** to ask it something, for example which places are due tomorrow. Say what you need and press **Ask**.
-3. It never ticks a line for you, and it does not know the address or the access code. Those are on the job.
+2. Gordon works for Operations and for Crew. Open **Agents** to ask him something, for example which places are due tomorrow. Say what you need and press **Ask**.
+3. He never ticks a line for you, and he does not know the address or the access code. Those are on the job.
 
 ## If something goes wrong {#trouble}
 > kind: reference

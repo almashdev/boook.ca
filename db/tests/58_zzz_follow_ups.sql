@@ -64,7 +64,7 @@ select test.eq('nor one that waits for a person', (select count(*) from app._age
 -- late ones are told, once, and the To do closes
 select app._agent_follow_watch(:'noon'::timestamptz + interval '4 days'); select app._agent_follow_watch(:'noon'::timestamptz + interval '4 days');
 select test.eq('late follow-ups make one To do', (select count(*) from app.todo where source = 'agent_handback:sales:follow_ups_late' and done_at is null), 1::bigint);
--- the round of the agents is silent: the site's own minute tick tells it (0300)
+-- the round of the agents is silent: the site's own minute tick tells it (0305)
 begin;
 update app.todo set done_at = now() where source = 'agent_handback:sales:follow_ups_late' and done_at is null;
 update app.agent_setting set swept_at = :'noon'::timestamptz + interval '4 days' - interval '5 minutes';

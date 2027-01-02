@@ -3,8 +3,13 @@ select test.eq('SECURITY DEFINER functions without a search_path', (select count
   where n.nspname = 'app' and p.prosecdef and not exists (select from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 0::bigint);
 select test.eq('app functions callable by a browser role', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'app' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
-select test.eq('app functions the server role cannot call', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'app' and not has_function_privilege('service_role', p.oid, 'execute')), 0::bigint);
+-- the server role calls every function but these: inner steps of the agents, which only app.agent_op and the like run (0305). A name more or less is a decision
+select test.eq('app functions the server role cannot call', (select string_agg(p.proname, ' ' order by p.proname collate "C") from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'app' and not has_function_privilege('service_role', p.oid, 'execute')), replace('_agent_busy _agent_call_who _agent_day _agent_from_person _agent_given _agent_given_error _agent_given_plain _agent_included_error _agent_known
+_agent_known_asks _agent_known_do _agent_known_favour _agent_known_fill _agent_known_for _agent_known_json _agent_known_learn _agent_known_ok
+_agent_known_page _agent_known_price _agent_known_said _agent_learn_cases _agent_learn_save _agent_line _agent_mark _agent_names_of _agent_plain
+_agent_promises _agent_quiz _agent_quiz_by _agent_quiz_marks _agent_said _agent_said_before _agent_site_said _agent_stems _agent_supply
+_agent_supply_of _agent_supply_role _agent_tokens _agent_unanswered _agent_word_bag _agent_words_error _agent_work_of', e'\n', ' '));
 -- no public function returns the exact address
 insert into app.listing (slug, category, title, location_label, city_id, price_cents, price_unit, property_type, exact_address, max_guests)
 values ('sec-test-loft', 'property', 'Security Test Loft', 'King West', 'toronto', 20000, 'night', 'loft', '99 Secret Lane Unit 7', 4);
