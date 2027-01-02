@@ -162,17 +162,15 @@ select pg_temp.patch_fn('app.company_month(date)'::regprocedure, $o$  v_damage :
 select pg_temp.patch_fn('app.d_statement_send(jsonb)'::regprocedure, $o$'This month the expenses were more than the stays: '$o$, $n$case when s.monthly = '[]'::jsonb then 'This month the expenses were more than the stays: ' else 'This month the fee and the expenses were more than the stays: ' end$n$);
 
 -- the books: what an owner owes for the month is taken from what BOOOK owes them, once the statement is sent, and put back when it is voided
-select pg_temp.patch_fn('app.ledger_extra_due(integer)'::regprocedure, $o$    union all select 'payout:' || y.id, 60,$o$, $n$    union all select 'monthly:' || s.id, 50, s.id::text from app.owner_statement s where s.status = 'sent' and s.monthly <> '[]'::jsonb and not exists (select from app.journal j where j.source_key = 'monthly:' || s.id)
+select pg_temp.patch_fn('app.ledger_extra_due(integer)'::regprocedure, $o$    union all select 'payout:' || y.id, 60,$o$, $n$    union all select 'monthly:' || s.id, 52, s.id::text from app.owner_statement s where s.status = 'sent' and s.monthly <> '[]'::jsonb and not exists (select from app.journal j where j.source_key = 'monthly:' || s.id)
     union all select 'monthly_void:' || s.id, 55, s.id::text from app.owner_statement s where s.status = 'void' and s.monthly <> '[]'::jsonb and exists (select from app.journal j where j.source_key = 'monthly:' || s.id)
       and not exists (select from app.journal j where j.source_key = 'monthly_void:' || s.id)
     union all select 'payout:' || y.id, 60,$n$);
-select pg_temp.patch_fn('app.ledger_extra_post(text, integer, text)'::regprocedure, $o$v_day date;
-begin$o$, $n$v_day date; m app.owner_statement; v_cents bigint;
-begin$n$);
-select pg_temp.patch_fn('app.ledger_extra_post(text, integer, text)'::regprocedure, $o$    when 60 then$o$, $n$    when 50, 55 then select * into m from app.owner_statement where id = p_i::uuid;
-      select sum((e ->> 'amount_cents')::bigint) * case p_o when 50 then 1 else -1 end into v_cents from jsonb_array_elements(m.monthly) e;
-      perform app.ledger_post(p_key, case p_o when 50 then 'monthly_fee' else 'monthly_fee_void' end, app.ledger_day(case p_o when 50 then m.sent_at else now() end), to_char(m.period, 'YYYY-MM'),
-        'Monthly management fee for ' || to_char(m.period, 'FMMonth YYYY') || case p_o when 50 then '' else ', taken back: the statement was voided' end,
+select pg_temp.patch_fn('app.ledger_extra_post(text, integer, text)'::regprocedure, $o$v_day date; z app.invoice_payment;$o$, $n$v_day date; m app.owner_statement; v_cents bigint; z app.invoice_payment;$n$);
+select pg_temp.patch_fn('app.ledger_extra_post(text, integer, text)'::regprocedure, $o$    when 60 then$o$, $n$    when 52, 55 then select * into m from app.owner_statement where id = p_i::uuid;
+      select sum((e ->> 'amount_cents')::bigint) * case p_o when 52 then 1 else -1 end into v_cents from jsonb_array_elements(m.monthly) e;
+      perform app.ledger_post(p_key, case p_o when 52 then 'monthly_fee' else 'monthly_fee_void' end, app.ledger_day(case p_o when 52 then m.sent_at else now() end), to_char(m.period, 'YYYY-MM'),
+        'Monthly management fee for ' || to_char(m.period, 'FMMonth YYYY') || case p_o when 52 then '' else ', taken back: the statement was voided' end,
         jsonb_build_array(jsonb_build_object('a', '2000', 'party', m.owner_id, 'cents', v_cents), jsonb_build_object('a', '4200', 'cents', -v_cents)));
     when 60 then$n$);
 
