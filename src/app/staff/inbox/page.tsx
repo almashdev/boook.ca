@@ -10,7 +10,7 @@ export default async function Inbox() {
   return (<>
     <Head title="Inbox" lead="The site chat and guests' messages. Answer the waiting ones first." />
     <Card>{rows.length === 0 ? <Empty>No conversations right now.</Empty> : <Rows id="inbox" className="divide-y divide-[var(--line)]">{rows.map((r) => (
-      <li key={r.id} className="py-3 text-sm"><Link href={`/staff/inbox/${r.id}`} className="font-semibold underline">{r.name}{r.number ? `, stay ${r.number}` : ' (site chat)'}</Link>{' '}
+      <li key={r.id} className="py-3 text-sm"><Link href={`/staff/inbox/${r.id}`} className="font-semibold underline rowlink">{r.name}{r.number ? `, stay ${r.number}` : ' (site chat)'}</Link>{' '}
         {r.status === 'waiting' ? <Badge tone="gold">waiting{r.unread ? ', new' : ''}</Badge> : <Badge tone={r.status === 'closed' ? 'plain' : 'dark'}>{r.status}</Badge>}
         <span className="block text-[var(--text-2)]">{r.last}</span><span className="block text-xs text-[var(--text-2)]">{when(r.last_at)}{r.assignee ? `, ${r.assignee}` : ''}{r.page ? `, from ${r.page}` : ''}</span></li>))}</Rows>}</Card>
   </>);

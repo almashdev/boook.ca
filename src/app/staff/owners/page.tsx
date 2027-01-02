@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Badge, btn, Card, Empty, Flash, Head, input, Table, when, words, Rows } from '@/features/portal/ui';
+import { btn2, Badge, btn, Card, Empty, Flash, Head, input, Table, when, words, Rows } from '@/features/portal/ui';
 import { ownerApprove } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
@@ -14,7 +14,7 @@ export default async function OwnersPage({ searchParams }: { searchParams: Promi
   const sales = staff.role === 'sales' || staff.role === 'admin';
   return (<>
     <Head title="Owners" lead="Applications, properties to review and every property owner." />
-    <p className="text-sm mb-4"><Link className="underline" href="/staff/owners/onboarding">Owner onboarding board: every property step by step</Link></p>
+    <p className="text-sm mb-4"><Link className={btn2} href="/staff/owners/onboarding">Owner onboarding board: every property step by step</Link></p>
     <Flash sp={sp} />
     <Card title={`Applications (${o.applications.length})`}>
       {o.applications.length === 0 ? <Empty>No open applications. They arrive from the list your property page.</Empty> : (
@@ -32,12 +32,12 @@ export default async function OwnersPage({ searchParams }: { searchParams: Promi
           <div><button className={btn}>Make the owner account</button></div></form></details>}
     </Card>
     <Card title={`Properties to review (${o.review.length})`}>
-      {o.review.length === 0 ? <Empty>Nothing waiting.</Empty> : <Rows id="owner-review" className="grid gap-2">{o.review.map((r) => <li key={r.id}><Link className="underline font-medium" href={`/staff/owners/listing/${r.id}`}>{r.title}</Link> from {r.owner}, sent {when(r.submitted_at)}</li>)}</Rows>}
+      {o.review.length === 0 ? <Empty>Nothing waiting.</Empty> : <Rows id="owner-review" className="grid gap-2">{o.review.map((r) => <li key={r.id}><Link className="underline font-medium rowlink" href={`/staff/owners/listing/${r.id}`}>{r.title}</Link> from {r.owner}, sent {when(r.submitted_at)}</li>)}</Rows>}
     </Card>
     <Card title={`Owners (${o.owners.length})`}>
       {o.owners.length === 0 ? <Empty>No owners yet.</Empty> : (
         <Table head={['Owner', 'Status', 'Live', 'Drafts', 'Agreement', 'Fee', 'Since']}>{o.owners.map((w) => (
-          <tr key={w.id} className="border-b border-[var(--line)]"><td className="p-3"><Link className="underline" href={`/staff/owners/${w.id}`}>{w.name}</Link>{w.company ? `, ${w.company}` : ''}</td><td className="p-3"><Badge>{w.status}</Badge></td>
+          <tr key={w.id} className="border-b border-[var(--line)]"><td className="p-3"><Link className="underline rowlink" href={`/staff/owners/${w.id}`}>{w.name}</Link>{w.company ? `, ${w.company}` : ''}</td><td className="p-3"><Badge>{w.status}</Badge></td>
             <td className="p-3">{w.live}</td><td className="p-3">{w.drafts}</td><td className="p-3">{w.signed ? 'Signed' : 'Not signed'}</td><td className="p-3">{w.fee_pct}%</td><td className="p-3 whitespace-nowrap">{when(w.created_at)}</td></tr>))}</Table>)}
     </Card>
   </>);

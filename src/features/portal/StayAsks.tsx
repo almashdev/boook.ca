@@ -24,6 +24,6 @@ export function StayAsks({ v, back, may, listingId }: { v: StaffAsks | null; bac
           <div className="flex flex-wrap gap-2"><button name="action" value="approve" className={btn}>Approve</button><button name="action" value="decline" className={btn2}>Decline</button></div></form>}
         {may && a.can_undo && <form action={stayAskAnswer} className="mt-3 flex flex-wrap gap-2 items-end"><input type="hidden" name="ask_id" value={a.id} /><input type="hidden" name="back" value={back} /><input type="hidden" name="action" value="undo" /><button className={btn2}>Not paid: take the change back</button></form>}
       </li>))}</ul></Card>}
-    {may && <p className="text-sm mb-3"><Link href={`/staff/house/${listingId}`} className="underline">House guide for this place</Link></p>}
+    {may && <p className="text-sm mb-3"><Link href={`/staff/house/${listingId}`} className={btn2}>House guide for this place</Link></p>}
   </div>);
 }

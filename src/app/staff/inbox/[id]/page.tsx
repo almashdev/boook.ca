@@ -21,7 +21,7 @@ export default async function ThreadPage({ params, searchParams }: { params: Pro
   return (<>
     <Head title={t.name} lead={t.booking ? `Stay ${t.booking.number} at ${t.booking.listing}, ${dayRange(t.booking.check_in, t.booking.check_out)}.` : `Site chat${t.page ? ` from ${t.page}` : ''}, started ${stop(when(t.created_at))}${t.email ? ` Email: ${t.email}.` : ' No email left.'}`}><Badge>{t.status}</Badge></Head>
     <Flash sp={await searchParams} />
-    {t.booking && <p className="text-sm mb-3"><Link href={`/staff/requests/${t.booking.id}`} className="underline">Open the stay</Link></p>}
+    {t.booking && <p className="text-sm mb-3"><Link href={`/staff/requests/${t.booking.id}`} className={btn2}>Open the stay</Link></p>}
     <Card><ol className="space-y-3 text-sm">{t.messages.map((m) => <li key={m.id} className={m.author === 'guest' ? '' : 'text-right'}>
       <span className={`inline-block max-w-[85%] px-3 py-2 text-left whitespace-pre-line ${m.author === 'staff' ? 'bg-[var(--black)] text-[var(--white)]' : m.author === 'system' ? 'bg-[var(--bg)] border border-[var(--black)]' : 'bg-[var(--grey-50)] border border-[var(--line)]'}`}>{m.body}</span>
       <span className="block text-xs text-[var(--text-2)] mt-1">{m.author === 'staff' ? m.by ?? 'Staff' : m.author === 'system' ? 'Automatic answer' : t.name}, {when(m.at)}</span></li>)}</ol></Card>
