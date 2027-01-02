@@ -186,6 +186,15 @@ create temp table c2 as select (app.supply_chase() -> 'asks' ->> 0)::uuid a;
 select test.eq('after a day the next nearest is asked', (select b.name from app.supply_ask a join app.supply_item i on i.id = a.item_id join app.supply_business b on b.id = i.business_id where a.id = (select a from c2)), 'Birch Lodge');
 select test.eq('without our sending address staff call instead', app.supply_ask_mail((select a from c2), false), null::jsonb);
 select test.ok('its email carries a claim link and not the visitor', (app.supply_ask_mail((select a from c2)) ->> 'token') is not null and app.supply_ask_mail((select a from c2))::text !~ 'cleo@|Cleo');
+-- request emails have their own switch and their own limit for the whole site (0273)
+create temp table keep273 as select key, value from app.setting where key in ('supply_invites_on', 'supply_request_mail_on', 'supply_request_mail_daily');
+update app.setting set value = 'false' where key = 'supply_invites_on';
+select test.ok('with the invitations off a real request still reaches the business', (app.supply_ask_mail((select a from c2)) ->> 'token') is not null);
+update app.setting set value = '1' where key = 'supply_request_mail_daily';
+select test.eq('over the day''s limit for the whole site, staff call instead', app.supply_ask_mail((select a from c2)), null::jsonb);
+update app.setting set value = '50' where key = 'supply_request_mail_daily'; update app.setting set value = 'false' where key = 'supply_request_mail_on';
+select test.eq('and its own switch stops it', app.supply_ask_mail((select a from c2)), null::jsonb);
+update app.setting s set value = k.value from keep273 k where k.key = s.key;
 select test.eq('a late yes still wins', app.supply_answer((select pine from s), (select a from c), true, null) ->> 'yes', 'true');
 select test.eq('and the other one is told it is taken', (select answer from app.supply_ask where id = (select a from c2)), 'taken');
 update app.supply_ask set answer = 'no' where id = (select b from q);
