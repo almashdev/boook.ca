@@ -2,5 +2,35 @@
   "ignore": {
     "/rentals/*": "the page path a search page is stored under, not a link"
   },
-  "datesAfter": "0271"
+  "datesAfter": "0271",
+  "pages": {
+    "/staff app.alert_raise": "only used when a caller names no page, and every caller does",
+    "/admin/email app.outbox_result": "it is about the mail service, and the failed emails are listed here",
+    "/admin/staff app.local_admin_result": "it is about who can sign in, which this page shows",
+    "/admin/health app.client_error_add": "it is about the site: the page shows the error",
+    "/admin/health app.job_results": "it is about the site: the page shows each job",
+    "/admin/health app.tick_housekeeping": "it is about all email that waits",
+    "/staff/money app.payment_event": "the payment matches nothing, so it has no row: it is recorded on this page",
+    "/account/notifications app.push_result": "it is about the phone: alerts are turned on from here",
+    "/staff/alerts app.push_result": "it is about the phone: alerts are turned on from here",
+    "/account/notifications app.text_result": "the number is checked and changed on this page",
+    "/owner app.d_owner_approve": "a welcome: the first steps are on this page",
+    "/owner/payouts app.payout_notice": "the payout account is put right on this page",
+    "/owner/payouts app.payouts_waiting": "the payout account is set up on this page",
+    "/owner app.owner_weekly": "the week in numbers is this page",
+    "/account/rewards app.rewards_black_credit": "points and codes are all on this one page, newest first",
+    "/account/rewards app.rewards_on_stay": "points and codes are all on this one page, newest first",
+    "/account/rewards app.account_rewards_redeem": "points and codes are all on this one page, newest first",
+    "/account/rewards app.d_rewards_adjust": "points and codes are all on this one page, newest first",
+    "/account/rewards app.tick_rewards": "points and codes are all on this one page, newest first",
+    "/account/rewards app.birthday_credits": "points and codes are all on this one page, newest first",
+    "/terms app.d_terms_publish": "the new terms are this page",
+    "/staff/accounting app.ledger_sweep": "the payment never reached the books, so it has no row there: the page lists what waits",
+    "/admin/self-healing app.heal_alert_admins": "it is about the site as a whole: the page shows what was fixed and what is open",
+    "/admin/seo app.gsc_sync_finish": "the connection itself is made on this page",
+    "/staff/supply app.supply_invites_take": "it is about all invitations, no single listing",
+    "/admin/email app.mail_drop_late": "it is about all the emails of that day",
+    "/staff/supply app.pick_watch": "nothing of this kind exists yet: it is found on this page",
+    "/owner app.owner_fee_say": "the management fee is shown on this page"
+  }
 }
