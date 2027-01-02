@@ -1,4 +1,4 @@
-import { currentStaff } from '@/server/session';
+import { realStaff } from '@/server/session';
 import { isChallenge, mintCode } from '@/server/mobile/staff/auth';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,7 @@ export async function GET(req: Request): Promise<Response> {
   const challenge = u.searchParams.get('c'), state = u.searchParams.get('state') ?? '';
   if (!isChallenge(challenge) || !/^[A-Za-z0-9_-]{16,128}$/.test(state)) return refuse('This sign-in link is not valid. Start again in the app.');
   const fresh = u.searchParams.get('fresh') === '1';
-  const staff = fresh && !u.searchParams.has('again') ? null : await currentStaff();
+  const staff = fresh && !u.searchParams.has('again') ? null : await realStaff();
   if (!staff) {
     const next = `/staff/app-handoff?c=${challenge}&state=${state}${fresh ? '&fresh=1&again=1' : ''}`;
     return new Response(null, { status: 302, headers: { location: `/sso/start?next=${encodeURIComponent(next)}`, 'cache-control': 'no-store' } });
@@ -31,7 +31,7 @@ export async function POST(req: Request): Promise<Response> {
   const form = await req.formData().catch(() => null);
   const challenge = form?.get('c'), state = String(form?.get('state') ?? '');
   if (!isChallenge(challenge) || !/^[A-Za-z0-9_-]{16,128}$/.test(state)) return refuse('This sign-in link is not valid. Start again in the app.');
-  const staff = await currentStaff();
+  const staff = await realStaff();
   if (!staff || staff.aal !== 'aal2') return refuse('Sign in again, then retry from the app.', 403);
   const code = await mintCode(staff, challenge);
   return new Response(null, { status: 303, headers: { location: `${SCHEME}?code=${code}&state=${state}`, 'cache-control': 'no-store, no-referrer', 'referrer-policy': 'no-referrer' } });

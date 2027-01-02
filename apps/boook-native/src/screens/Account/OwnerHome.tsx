@@ -19,7 +19,7 @@ export function OwnerHome({ at }: { at?: string }) {
       header={<View style={{ gap: space.m }}>
         <H1>{`Hello${h?.name ? `, ${h.name.split(' ')[0]}` : ''}`}</H1>
         {l.err ? <><P>{l.err}</P><Button title="Try again" kind="quiet" onPress={l.reload} /></> : null}
-        {h ? <P quiet>{`Signed in as ${h.email}. Your management fee is ${h.fee_pct}% of nightly revenue.`}</P> : null}
+        {h ? <P quiet>{`Signed in as ${h.email}. Your management fee is ${h.fee_words ?? `${h.fee_pct}% of nightly revenue`}.`}</P> : null}
         {h?.upcoming ? <Section title="Your money"><KV k="Earned this month so far" v={money(h.month_cents)} /><KV k="On its way to you" v={money(h.coming_cents)} /><KV k={`Paid to you in ${torontoToday().slice(0, 4)}`} v={money(h.paid_year_cents)} />
           <Button kind="quiet" title="Payouts" onPress={() => go({ portal: 'owner', screen: 'payouts' })} /></Section> : null}
         {h && at === 'performance' ? <Performance start /> : null}

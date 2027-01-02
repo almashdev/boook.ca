@@ -89,7 +89,7 @@ select test.eq('so does the same guest again, however the name is typed', (selec
 select test.eq('another name on that address: by email only', (select other ->> 'by_email' from K), 'true');
 
 -- 5. the signature words
-select test.eq('new management agreements ask for a drawn signature', (select version || ':' || (body like '%Typing a full name, drawing a signature and pressing Sign is the owner''s signature.%') from app.agreement_template where kind = (select kind from app.agreement_template where version = 'mgmt-2026-11') order by created_at desc limit 1), 'mgmt-2026-12:true');
+select test.eq('new management agreements ask for a drawn signature', (select version || ':' || (body like '%Typing a full name, drawing a signature and pressing Sign is the owner''s signature.%') from app.agreement_template where kind = (select kind from app.agreement_template where version = 'mgmt-2026-11') order by created_at desc limit 1), 'mgmt-2027-01:true');
 select test.ok('a signed one keeps its own words', (select body not like '%drawing%' from app.agreement_template where version = 'mgmt-2026-11'));
 
 -- 6. To dos for Admins

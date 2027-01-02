@@ -5,8 +5,26 @@ export const STAFF_NOTES: ReleaseNote[] = [
   { release: 'p2027-01-02-my-tips', date: '2027-01-02', summary: 'Your tips show on My pay at once, and the next lead is the hottest.',
     items: [
       'When a guest leaves a tip, your share is on My pay right away, with its stay and if it is paid. Before, it showed only after a pay run.',
-      'Sales and Guest support: Take the next free lead gives you the hottest lead, not the oldest.',
+      'Sales and Guest support: Take the next available lead gives you the hottest lead, not the oldest.',
       'A To do for a waiting chat shows the last three messages. Work an agent hands back opens the lead, the request or the chat itself.'
+    ] },
+  { release: 'p2027-01-02-money', date: '2027-01-02', summary: 'A long stay paid in parts, invoices to anyone, gift cards and receipts.',
+    items: [
+      'Finance, Sales and Guest support: on a stay of 28 nights or more, open Let the guest pay in parts. The first part confirms the stay.',
+      'Finance: Invoices, in the Money group, sends an invoice to any person or company and keeps what came in.',
+      'Finance: a gift card sold on the site waits on Invoices. It works when you record its money. Gift cards are off until an Admin turns them on.',
+      'Operations and Finance: add a photo or a PDF of the receipt to an expense, on the site and in the app (photos).',
+      'Finance: a monthly expense gives you a To do on its day. Press Record it or Skip this month.',
+      'Admins: reminders for parts and for late invoices are off. Payments and Invoices say who would get one; turn them on in Settings.'
+    ] },
+  { release: 'p2027-01-02-accounts', date: '2027-01-02', summary: 'See an account as its owner sees it, and join two records of one person.',
+    items: [
+      'Admins: open Accounts and press View as this person. You see what they see and can change nothing. It ends by itself after 15 minutes.',
+      'Admins: on the same page you see the portal as Sales, Guest support, Operations, Finance or Crew.',
+      'Admins: join two records of one guest. Everything moves into the one you keep, and the person gets an email.',
+      'Admins: change the agreement a guest signs on Agreement wording. Signed ones keep their words.',
+      'A guest can change their own sign-in email. Both addresses have to agree.',
+      'A night, a day or a lead nobody has taken is now called available everywhere.'
     ] },
   { release: 'p2027-01-02-inbox', date: '2027-01-02', summary: 'One inbox: the chats, emails and requests of a person in one conversation.',
     items: [
@@ -20,7 +38,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
     ] },
   { release: 'p2027-01-01-more-nights', date: '2027-01-01', summary: 'More nights say yes by themselves, and an offer has a preview.',
     items: [
-      'A guest who asks for more nights gets a yes and the price at once when the nights are free and nothing is left to pay. You get an alert. Not paid within 24 hours, they come off by themselves. The rest still waits for you. An Admin can turn it off in Settings, under Stays and guests.',
+      'A guest who asks for more nights gets a yes and the price at once when the nights are available and nothing is left to pay. You get an alert. Not paid within 24 hours, they come off by themselves. The rest still waits for you. An Admin can turn it off in Settings, under Stays and guests.',
       'Sales and Guest support: press Preview on an offer to read the exact email before you send it. In the app too.',
       'When an outside calendar fails three times in a row, new instant bookings of that place wait as requests until it reads again.',
       'Finance: a late check-out fee is one To do, not two. The guest reads that nothing is taken yet.',
@@ -268,7 +286,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
     items: [
       'Admins, Sales and Guest support: when a person types an email or a phone number into a form and stops, Leads shows them after a few minutes with what they typed and the page they were on.',
       'After the first photos of a place the visitor is asked once for a mobile number. They can skip it. A number they leave is a lead.',
-      'Press Take the next free lead, or take one from its page. Give it back if you cannot work on it.',
+      'Press Take the next available lead, or take one from its page. Give it back if you cannot work on it.',
       'What happened on the lead page saves the call, text or email, what came of it and when to try again. You are reminded at that time.',
       'A person who did not finish gets one email in all. Nobody who unsubscribed gets it. The BOOOK app works the same way.'
     ] },

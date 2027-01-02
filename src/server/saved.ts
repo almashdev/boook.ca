@@ -17,7 +17,7 @@ export async function saveForGuest(session: string | null, b: { add?: unknown; r
   const me = await rpc<{ id: string } | null>('account_me', { p_session: session });
   return me ? rpc<string[]>('account_saved_set', { p_session: session, p: { add: cleanSlugs(b.add), remove: cleanSlugs(b.remove) } }) : null;
 }
-/** The tick: one email for each wait whose nights are all free now. */
+/** The tick: one email for each wait whose nights are all available now. */
 export async function sendDatesOpen(): Promise<{ sent: number }> {
   const due = await rpc<Array<{ id: string; email: string; token: string; slug: string; title: string; location: string; check_in: string; check_out: string }>>('date_watch_due', { p_limit: 50 });
   for (const d of due) await queueMail(d.email, 'dates_open', { listing: d.title, location: d.location, checkIn: d.check_in, checkOut: d.check_out, url: `/book/${d.slug}?from=${d.check_in}&to=${d.check_out}`, stopUrl: stopDatesUrl(d.token) }, d.id)

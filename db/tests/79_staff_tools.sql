@@ -1,4 +1,4 @@
--- 0279: the hub reads what the person wrote and the heat, the hottest lead first, the last three messages of a chat, hand-backs open the record.
+-- 0297: the hub reads what the person wrote and the heat, the hottest lead first, the last three messages of a chat, hand-backs open the record.
 set timezone to 'America/Toronto';
 select test.suite('staff tools');
 select test.mk_staff('st_adm', 'admin'); select test.mk_staff('st_sal', 'sales'); select test.mk_staff('st_fin', 'finance');
@@ -41,6 +41,14 @@ insert into app.chat_message (thread_id, author, body) select test.id('t79:chat'
 update app.reply_event set received_at = now() - interval '3 hours' where ref = test.id('t79:chat')::text;
 select app.reply_watch();
 select test.eq('the To do says the last three messages', (select detail from app.todo where source = 'reply_unanswered:chat:' || test.id('t79:chat') and done_at is null), 'They wrote: Do you have parking? / For two cars / Hello?');
+insert into app.chat_message (thread_id, author, body) select test.id('t79:chat'), 'guest', b from (values (1, repeat('long ', 80)), (2, repeat('more ', 80)), (3, 'The newest one, with a question?')) v(n, b) order by n;
+select app.reply_todo_words();
+select test.ok('two long messages never push the newest out', (select detail like 'They wrote: long %... / more %... / The newest one, with a question?' and length(detail) < 420 from app.todo where source = 'reply_unanswered:chat:' || test.id('t79:chat') and done_at is null));
+update app.chat_message set body = 'Do you have parking?' where thread_id = test.id('t79:chat') and body like 'long %';
+-- the older two reads of chats: the roles of the inbox only
+select test.mk_staff('st_ops', 'operations'); select test.mk_staff('st_gs', 'guest_support'); select test.mk_staff('st_crew', 'crew');
+select test.ok(w || ' reads the chats', pg_temp.d(w, 'staff_read', 'inbox') @> jsonb_build_array(jsonb_build_object('id', test.id('t79:chat'))) and pg_temp.d(w, 'staff_read', 'thread', jsonb_build_object('id', test.id('t79:chat'))) ->> 'id' = test.id('t79:chat')::text) from unnest(array['st_adm', 'st_sal', 'st_gs', 'st_ops']) w;
+select test.throws(w || ' does not read the list of chats', format($$select pg_temp.d(%L, 'staff_read', 'inbox')$$, w), 'role does not allow'), test.throws(w || ' does not read a chat', format($$select pg_temp.d(%L, 'staff_read', 'thread', '{"id":"%s"}')$$, w, test.id('t79:chat')), 'role does not allow') from unnest(array['st_fin', 'st_crew']) w;
 -- the customer's words stay with the roles that may open the inbox
 create function pg_temp.sees(who text, act text, k text) returns boolean language sql as $$ select pg_temp.d(who, 'staff_read', act) -> k @> jsonb_build_array(jsonb_build_object('id', (select id from app.todo where source = 'reply_unanswered:chat:' || test.id('t79:chat')))) $$;
 select test.ok('Sales and Admin get the To do of a waiting chat', pg_temp.sees('st_sal', 'tasks', 'open') and pg_temp.sees('st_adm', 'tasks', 'open') and pg_temp.sees('st_adm', 'today', 'todos'));

@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import type { ListingPage } from '../../api-admin';
 import type { AdminProps } from './kit';
 import { Button, Choice, Flag, H1, Line, M, N, Note, P, Say, Section, Skeleton, T, useAct, useForm, useLoad, Screen, sure } from './kit';
+import { AddressHits } from '../AddressHits';
 import { CATEGORY } from '../Flows/logic';
 import { feedUrlOk, listingBody, listingForm, when } from './logic';
 import { space } from '../../theme';
@@ -55,6 +56,7 @@ function ListingForm({ api, go, id, d, reload }: AdminProps & { id: string; d: L
         <Choice label="City" value={s('city_id')} options={[['', 'No city'], ...d.cities.map((x): [string, string] => [x.id, x.name])]} onChange={set('city_id')} />
         <Choice label="Neighbourhood" value={s('area_id')} options={[['', 'No neighbourhood'], ...d.areas.map((x): [string, string] => [x.id, x.name])]} onChange={set('area_id')} />
         <T label="Exact address (private: never on the site; a guest sees it only with a paid, signed stay)" value={s('exact_address')} onChangeText={set('exact_address')} autoComplete="off" />
+        <AddressHits value={s('exact_address')} ask={api.addresses} onPick={(h) => { set('exact_address')(h.label); if (h.city_id && d.cities.some((x) => x.id === h.city_id)) set('city_id')(h.city_id); }} />
       </Section>
       <Section title="Price and space">
         <N label="Price (dollars)" value={s('price')} onChangeText={set('price')} />
@@ -71,7 +73,7 @@ function ListingForm({ api, go, id, d, reload }: AdminProps & { id: string; d: L
         <N label="Weekly discount % (7 nights or more)" value={s('weekly_discount_pct')} onChangeText={set('weekly_discount_pct')} /><N label="Monthly discount % (28 nights or more)" value={s('monthly_discount_pct')} onChangeText={set('monthly_discount_pct')} />
         <N label="Minimum nights" value={s('min_nights')} onChangeText={set('min_nights')} />
         <N label="Damage deposit hold (dollars, empty uses the Settings default)" value={s('deposit')} onChangeText={set('deposit')} />
-        <Flag label="Instant book: free dates get their offer at once" value={b('instant_book')} onChange={set('instant_book')} />
+        <Flag label="Instant book: available dates get their offer at once" value={b('instant_book')} onChange={set('instant_book')} />
         <T label="Access code (private, like the address)" value={s('access_code')} onChangeText={set('access_code')} autoComplete="off" />
         <T label="How to get in (private)" value={s('access_notes')} onChangeText={set('access_notes')} autoComplete="off" />
       </Section>

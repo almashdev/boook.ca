@@ -17,7 +17,7 @@ export async function pickPdf(): Promise<{ ok: true; file: PickedPdf | null } | 
     return { ok: true, file: { uri: a.uri, name: 'document.pdf', type: 'application/pdf', size: a.size ?? null } };
   } catch { return { ok: false, error: NOT_HERE }; }
 }
-export function pdfForm(fields: Record<string, string>, f: PickedPdf): FormData {
+export function pdfForm(fields: Record<string, string>, f: { uri: string; name: string; type: string }): FormData {
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) if (v) form.append(k, v);
   form.append('file', { uri: f.uri, name: f.name, type: f.type } as unknown as Blob);

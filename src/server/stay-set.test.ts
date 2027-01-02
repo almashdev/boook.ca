@@ -11,3 +11,17 @@ test('a photo is brought to the standard size, 4:3, as JPEG with no metadata', a
   const m = await sharp(out).metadata();
   assert.equal(m.format, 'jpeg'); assert.equal(m.width, 1600); assert.equal(m.height, 1200); assert.equal(m.exif, undefined);
 });
+
+test('the cover score likes a large, lying, sharp and bright photo, and is the same each time', async () => {
+  const { coverScore } = await import('./stay-set-standard.ts');
+  // a made-up room: light and dark tiles, so there is something to be sharp about
+  const room = (w: number, h: number, light = 1) => { const px = Buffer.alloc(w * h * 3); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px.fill(((Math.floor(x / 40) + Math.floor(y / 40)) % 2 ? 190 : 80) * light, (y * w + x) * 3, (y * w + x) * 3 + 3); return sharp(px, { raw: { width: w, height: h, channels: 3 } }); };
+  const score = async (s: ReturnType<typeof room>) => coverScore(sharp, new Uint8Array(await s.jpeg().toBuffer()));
+  const good = await score(room(2000, 1500));
+  assert.ok(good > 80 && good <= 100, `a good one: ${good}`);
+  assert.equal(await score(room(2000, 1500)), good);
+  for (const [why, other] of [['standing', room(1500, 2000)], ['small', room(640, 480)], ['dark', room(2000, 1500, 0.15)], ['blurred', room(2000, 1500).blur(30)]] as const) {
+    const n = await score(other);
+    assert.ok(n >= 0 && n < good - 5, `${why}: ${n}, good: ${good}`);
+  }
+});

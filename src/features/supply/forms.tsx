@@ -27,7 +27,7 @@ export function DatesForm({ guests = "2", kind }: { guests?: string; /** the kin
   useEffect(() => { const el = box.current; if (!el || !("IntersectionObserver" in window)) return
     const io = new IntersectionObserver(([e]) => setAway(!!e?.isIntersecting), { rootMargin: "0px 0px -20% 0px" }); io.observe(el); return () => io.disconnect() }, [state])
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
-  const missing = [!from && (stay ? "a check-in day" : "a day"), stay && !(to > from) && "a check-out day after it", clash && "days that are free", !f.name.trim() && "your name", !okMail(f.email) && "an email address", f.phone.replace(/\D/g, "").length < 10 && "a phone number", ...needs.filter((n) => n.required && !more[n.key]?.trim()).map((n) => n.label.toLowerCase())].filter(Boolean) as string[]
+  const missing = [!from && (stay ? "a check-in day" : "a day"), stay && !(to > from) && "a check-out day after it", clash && "days that are available", !f.name.trim() && "your name", !okMail(f.email) && "an email address", f.phone.replace(/\D/g, "").length < 10 && "a phone number", ...needs.filter((n) => n.required && !more[n.key]?.trim()).map((n) => n.label.toLowerCase())].filter(Boolean) as string[]
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (missing.length) return

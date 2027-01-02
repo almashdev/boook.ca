@@ -61,8 +61,8 @@ try {
   }
   step = 'leads: Sales takes the next free one, the hottest';
   const sales = await as('sales', '/staff/leads'), mine = () => Number(sql(`select count(*) from app.lead where owner_id = '${staffId('sales')}'`)), had = mine();
-  const scores = await sales.locator('tbody tr').filter({ hasText: 'Free to take' }).locator('td:nth-child(2)').allInnerTexts();
-  await sales.getByRole('button', { name: 'Take the next free lead' }).click(); await sales.waitForURL(/\/staff\/leads\/[0-9a-f-]{36}/);
+  const scores = await sales.locator('tbody tr').filter({ hasText: 'Available' }).locator('td:nth-child(2)').allInnerTexts();
+  await sales.getByRole('button', { name: 'Take the next available lead' }).click(); await sales.waitForURL(/\/staff\/leads\/[0-9a-f-]{36}/);
   same(sql(`select app.lead_heat(l) ->> 'score' from app.lead l where id = '${new URL(sales.url()).pathname.split('/').pop()}'`), String(parseInt(scores[0], 10)), 'the heat of the lead taken');
   same(mine(), had + 1, 'leads of Sales'); await refused('crew', '/staff/leads');
 

@@ -7,7 +7,13 @@ import { clock12 } from '../../../lib/dates.ts';
 import { basisWords, dayName, firstWords, hours, type CrewPlan } from '../../../lib/crew-plan.ts';
 import { KINDS, ruleValue, whyNight, type Pricing, type RuleKind } from '../../../lib/pricing-rules.ts';
 import { kindsFor, type Records } from '../../../lib/records.ts';
-import { acts, badge, card, dollars, f, form, kv, list, opts, text, when, words, type Act, type Block, type Field } from './doc.ts';
+import { alsoLine, contactAfter, KIND, MERGE_WHAT, movesIn, nameOf, type Accounts, type Merge } from '../../../lib/accounts.ts';
+import { agreementLine, type Agreements } from '../../../lib/agreements.ts';
+import { phoneWords } from '../../../lib/phone.ts';
+import { AUDIENCES, countWords, doneWords, KIND_WORD, LEAD, START, STATUS_WORD, SWITCHES, type Campaign, type Campaigns, type Count, type Switch } from '../../../lib/campaigns.ts';
+import { invitesWords, MEETINGS_LEAD, withWords, type Meeting, type Meetings } from '../../../lib/meetings.ts';
+import { DAY_MAIL_TITLE, dayMailButton, dayMailWords, type DayMail } from '../../../lib/my-day.ts';
+import { acts, badge, card, dollars, f, form, kv, list, opts, text, warnCard, when, words, type Act, type Block, type Field } from './doc.ts';
 import { doc, type Page } from './pages.ts';
 
 type J = any;
@@ -29,7 +35,69 @@ export const PAGE_E: Record<string, Page> = {
       d.parts.length === 0 ? text('Nothing is waiting for you today.', true) : null,
       ...d.parts.map((p: J): Block => card(`${p.title} (${p.count})`, list('', p.items.map(([t, u]: [string, string], i: number) => ({ key: String(i), title: timesInWords(t), go: u }))), p.count > p.items.length ? { t: 'link', label: `See all ${p.count}`, go: p.url } : null)),
       card('Morning email', text(!d.all_on ? 'The morning email is off for everyone. An Admin can switch it on in Settings.' : d.email_on ? `You get this list by email once a day, from ${clock12(`${d.hour}:00`)} A day with nothing in it sends nothing.` : 'You do not get the morning email.'),
-        d.all_on ? acts(A('my_day_email', d.email_on ? 'Stop the email' : 'Send me the email', { on: !d.email_on }, { tone: 'quiet' })) : null))
+        d.all_on ? acts(A('my_day_email', d.email_on ? 'Stop the email' : 'Send me the email', { on: !d.email_on }, { tone: 'quiet' })) : null),
+      ...((d.emails ?? []) as DayMail[]).map((m): Block => card(DAY_MAIL_TITLE[m.which], text(dayMailWords(m)), m.all_on ? acts(A('my_day_email', dayMailButton(m), { on: !m.mine, which: m.which }, { tone: 'quiet' })) : null)))
+  },
+  // a campaign is written, looked at (?show=) and approved as on the website (0285)
+  '/staff/campaigns': {
+    reads: (c) => [{ key: 'd', name: 'campaigns' }, ...(UUID.test(c.q.show ?? '') ? [{ key: 'one', name: 'campaign', p: { id: c.q.show }, soft: null }] : []), ...(c.role === 'admin' ? [{ key: 's', name: 'send_switches' }] : [])],
+    build: (c, x: J) => {
+      const d = x.d as Campaigns, one = (x.one ?? null) as (Campaign & Count) | null, admin = c.role === 'admin', kinds = ['campaign', 'newsletter', 'win_back'] as const;
+      const fields = (k: (typeof kinds)[number], v: { subject: string; heading: string; body: string; button_label: string | null; button_path: string | null; audience: string }): Field[] => [
+        ...(k === 'win_back' ? [] : [f('audience', 'Who gets it', 'select', { options: opts(...AUDIENCES.map(([a, w]): [string, string] => [a, `${w} (${d.counts[a]?.people ?? 0})`])), value: v.audience })]),
+        f('subject', 'Subject', 'text', { required: true, max: 90, value: v.subject }), f('heading', 'Heading', 'text', { required: true, max: 90, value: v.heading }), f('body', 'Text (an empty line starts a new paragraph)', 'long', { required: true, max: 4000, value: v.body }),
+        f('button_label', 'Button (optional)', 'text', { max: 40, value: v.button_label ?? '' }), f('button_path', 'Page it opens', 'text', { max: 290, value: v.button_path ?? '' })];
+      return doc('/staff/campaigns', 'Email campaigns', { lead: LEAD },
+        d.block ? warnCard('Nothing can go out yet', text(d.block)) : null,
+        c.q.show && !one ? text('That email is no longer here.', true) : null,
+        one ? card(`${KIND_WORD[one.kind]}: ${one.subject}`, text(one.status === 'draft' ? countWords(one, d.gap_days) : 'This is what was approved.'), text(`${one.heading}\n\n${one.body}`),
+          one.places.length ? list('', one.places.map((p) => ({ key: p.path, title: p.title, sub: `${p.location}, ${p.price}` }))) : null, one.button_label ? kv([['Button', `${one.button_label}, ${one.button_path}`]]) : null,
+          one.status === 'draft' ? acts(admin && d.on && !d.block && one.people > 0 && A('campaign_approve', `Approve and send to ${one.people} ${one.people === 1 ? 'person' : 'people'}`, { id: one.id, version: one.version, people: one.people }, { confirm: `${countWords(one, d.gap_days)} Send it?` }),
+            one.kind !== 'new_places' && A('campaign_save', 'Change the words', { id: one.id, kind: one.kind }, { tone: 'quiet', fields: fields(one.kind, one) }), A('campaign_remove', 'Remove the draft', { id: one.id }, { tone: 'quiet', confirm: 'Remove this draft?' })) : null,
+          one.status !== 'draft' ? null : !admin ? text('An Admin approves it on this page.', true) : !d.on ? text('Email campaigns are off. Switch them on below, then approve this one.', true) : null) : null,
+        card('Write one', acts(...kinds.map((k) => A('campaign_save', KIND_WORD[k], { kind: k }, { tone: 'quiet', fields: fields(k, START[k]) }))), text(`At most ${d.daily} emails a day, and ${d.gap_days} days between two to one person. Every email has a link to unsubscribe.`, true)),
+        card('Written and sent', list('No email yet.', d.rows.map((r) => ({ key: r.id, title: r.subject, sub: `${KIND_WORD[r.kind]}${r.by ? `, by ${r.by}` : ''}, ${when(r.created_at)}${r.approved_by ? `. Approved by ${r.approved_by}` : ''}${r.status === 'draft' ? '' : `\n${doneWords(r)}`}`, badges: [badge(STATUS_WORD[r.status], r.status === 'draft' ? 'gold' : r.status === 'stopped' ? 'warn' : 'dark')], go: `/staff/campaigns?show=${r.id}`,
+          acts: admin && r.status === 'sending' ? [A('campaign_stop', 'Stop it', { id: r.id }, { tone: 'quiet', confirm: 'Stop what has not left yet?' })] : undefined })))),
+        admin ? card('Emails that go out by themselves', list('', ((x.s ?? []) as Switch[]).filter((s) => SWITCHES[s.key]).map((s) => { const w = SWITCHES[s.key]!; return { key: s.key, title: w.title, sub: `${w.what}\n${w.who(s)}`, badges: [badge(s.on ? 'on' : 'off', s.on ? 'dark' : 'plain')], acts: [A('send_switch', s.on ? 'Switch it off' : 'Switch it on', { key: s.key, on: !s.on }, { tone: 'quiet', confirm: s.on ? `${w.title}: off?` : w.who(s) })] }; }))) : null);
+    }
+  },
+  '/staff/meetings': {
+    reads: () => [{ key: 'd', name: 'meetings' }],
+    build: (_c, x: J) => {
+      const d = x.d as Meetings, half = Array.from({ length: 28 }, (_, i) => `${String(7 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+      const fields = (m?: Meeting): Field[] => [f('title', 'What it is about', 'text', { required: true, max: 100, value: m?.title ?? '' }), f('day', 'Day', 'date', { required: true, value: m?.day ?? '' }),
+        f('time', 'Time', 'select', { options: opts(...[...new Set([...half, ...(m ? [m.time] : [])])].sort().map((t): [string, string] => [t, clock12(t)])), value: m?.time ?? '10:00' }), f('minutes', 'Minutes', 'number', { required: true, min: 5, max: 600, value: m?.minutes ?? 30 }),
+        f('people', 'Who comes', 'checks', { options: opts(...d.people.map((p): [string, string] => [p.id, p.name])), value: m ? m.people.map((p) => p.id) : [d.me] }), f('place', 'Place or link (optional)', 'text', { max: 300, value: m?.place ?? '' }), f('note', 'Note (optional)', 'long', { max: 1000, value: m?.note ?? '' })];
+      return doc('/staff/meetings', 'Meetings', { lead: MEETINGS_LEAD }, text(invitesWords(d.invites_on)),
+        list('No meeting is planned.', d.rows.map((m) => ({ key: m.id, title: m.title, sub: [`${when(m.starts_at)}, ${withWords(m)}`, m.place, m.note].filter(Boolean).join('\n'),
+          acts: m.mine && d.may_add ? [A('meeting_save', 'Change', { id: m.id }, { tone: 'quiet', fields: fields(m) }), A('meeting_cancel', 'Cancel the meeting', { id: m.id }, { tone: 'quiet', confirm: `Cancel ${m.title}?` })] : undefined }))),
+        d.may_add ? card('Plan a meeting', form(fields(), A('meeting_save', 'Add the meeting'))) : null);
+    }
+  },
+  // seeing an account as its owner sees it needs the website itself; here an Admin finds the person and joins two records
+  '/staff/accounts': {
+    reads: (c) => [{ key: 'd', name: 'accounts', p: { id: UUID.test(c.q.id ?? '') ? c.q.id : '', partner: UUID.test(c.q.partner ?? '') ? c.q.partner : '' }, admin: true },
+      ...(UUID.test(c.q.id ?? '') && UUID.test(c.q.with ?? '') ? [{ key: 'm', name: 'customer_merge', p: { keep: c.q.id, drop: c.q.with }, admin: true }] : [])],
+    build: (c, x: J) => {
+      const d = x.d as Accounts, m = x.m as Merge | undefined, one = UUID.test(c.q.id ?? ''), a = one ? d.people[0] : undefined;
+      const line = (p: Accounts['people'][number]) => [KIND[p.kind], p.email, p.phone && phoneWords(p.phone), alsoLine(p, phoneWords), `${p.stays} ${p.stays === 1 ? 'stay' : 'stays'}`].filter(Boolean).join(', ');
+      return doc('/staff/accounts', 'Accounts', { lead: 'Find a person and join two records of one person. To see an account or the portal as somebody else, open this page on the website.', search: !one },
+        one && !a ? text('That account was not found. It may be deleted.', true) : null,
+        a ? card(nameOf(a), text(line(a)), a.owner_id ? { t: 'link', label: 'Owner record', go: `/staff/owners/${a.owner_id}` } : null, a.last_id ? { t: 'link', label: 'Last stay', go: `/staff/requests/${a.last_id}` } : null) : null,
+        m ? card('Join these two records?', ...([['Kept', m.keep], ['Moves into it, then closes', m.drop]] as const).map(([w, s]) => (s ? kv([[w, nameOf(s)], ['Contact', line(s)], ['Holds', movesIn(s)]]) : null)),
+          ...(m.contact ? contactAfter(m.contact, phoneWords).map((t) => text(t)) : []), text(m.stop ? `They cannot be joined. ${m.stop}` : MERGE_WHAT), m.stop || !m.keep || !m.drop ? null : acts(A('customer_merge', 'Join the two records', { keep: m.keep.id, drop: m.drop.id }, { confirm: MERGE_WHAT })), m.stop ? null : { t: 'link', label: 'Keep the other one', go: `/staff/accounts?id=${c.q.with}&with=${c.q.id}` }) : null,
+        a && !m ? text('To join this record with another one, find the other one on the website and compare the two.', true) : null,
+        one || c.q.partner ? null : card('The newest accounts', list('Nobody yet.', d.people.map((p) => ({ key: p.id, title: nameOf(p), sub: line(p), go: `/staff/accounts?id=${p.id}` })))),
+        one ? null : card('Who looked lately', list('Nobody yet.', d.looks.map((l, i) => ({ key: String(i), title: l.what.charAt(0).toUpperCase() + l.what.slice(1), sub: `${l.by ?? 'An Admin'}, ${when(l.at)}` })))));
+    }
+  },
+  '/staff/agreements': {
+    reads: () => [{ key: 'd', name: 'agreements', admin: true }],
+    build: (_c, x: J) => {
+      const d = x.d as Agreements;
+      return doc('/staff/agreements', 'Agreement wording', { lead: 'The agreement a guest signs with an offer. Change the wording on the website. Signed agreements and open offers keep their words.' },
+        ...d.versions.map((v): Block => card(`Version ${v.version}`, text(agreementLine(v, when(v.at)), true), v.version === d.now ? text(v.body) : null)));
+    }
   },
   // a PDF is prepared and downloaded on the website; the app follows it, reminds and withdraws
   '/staff/documents': {

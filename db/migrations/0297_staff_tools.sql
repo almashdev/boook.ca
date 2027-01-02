@@ -1,5 +1,5 @@
--- 0279 The database part of the staff tools (almash REQ-046, REQ-141). The hub reads what a person wrote and how hot the lead is; "take the next
--- free lead" gives the hottest; a waiting chat says the last three messages; an agent that hands back sends the person to the record itself;
+-- 0297 The database part of the staff tools (almash REQ-046, REQ-141). The hub reads what a person wrote and how hot the lead is; "take the next
+-- available lead" gives the hottest; a waiting chat says the last three messages; an agent that hands back sends the person to the record itself;
 -- a customer's chat words stay with the roles of the inbox; My pay reads your own tips only.
 -- Test: db/tests/79_staff_tools.sql.
 create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $patch$
@@ -25,10 +25,10 @@ select pg_temp.patch_fn('app.api_order_row(app.booking)'::regprocedure, $o$'url'
 
 -- ---------------------------------------------------------------- 2. the hottest first, before a list is cut
 -- The leads list looked at the newest 500 only, so an older hot lead was missing. A closed lead has no heat and is not worked out.
-select pg_temp.patch_fn('app.s_leads(jsonb)'::regprocedure, $o$select d.*, app.lead_heat(d) as heat from app.lead d$o$,
-  $n$select d.*, case when d.status in ('won', 'lost', 'spam', 'merged') then '{"score": 0, "why": []}'::jsonb else app.lead_heat(d) end as heat from app.lead d$n$);
+select pg_temp.patch_fn('app.s_leads(jsonb)'::regprocedure, $o$select d.*, app.lead_heat(d) as heat,$o$,
+  $n$select d.*, case when d.status in ('won', 'lost', 'spam', 'merged') then '{"score": 0, "why": []}'::jsonb else app.lead_heat(d) end as heat,$n$);
 select pg_temp.patch_fn('app.s_leads(jsonb)'::regprocedure, $o$order by d.created_at desc limit 500)$o$, $n$order by d.created_at desc limit case when p ->> 'sort' = 'newest' then 500 end)$n$);
--- "take the next free lead" gave the oldest one of the day
+-- "take the next available lead" gave the oldest one of the day
 select pg_temp.patch_fn('app.lead_take(uuid,jsonb)'::regprocedure, $o$order by (l.created_at > now() - interval '24 hours') desc, l.created_at limit 1$o$,
   $n$order by (app.lead_heat(l) ->> 'score')::integer desc, l.created_at limit 1$n$);
 
@@ -38,13 +38,15 @@ language plpgsql security definer set search_path = app, pg_temp as $$
 declare n integer;
 begin
   with w as (
-    select t.id, '/staff/inbox/' || c.ref as url, 'They wrote: ' || nullif(case when length(m.body) > 400 then left(m.body, 397) || '...' else m.body end, '') as detail
+    select t.id, '/staff/inbox/' || c.ref as url, 'They wrote: ' || m.body as detail
       from app.todo t
       cross join lateral (select case when split_part(t.source, ':', 3) ~ '^[0-9a-f]{8}-[0-9a-f-]{27}$' then split_part(t.source, ':', 3)::uuid end as ref) c
-      left join lateral (select string_agg(y.body, ' / ' order by y.id) as body
-                           from (select x.id, x.created_at, max(x.created_at) over () as last, btrim(regexp_replace(x.body, '\s+', ' ', 'g')) as body from app.chat_message x
-                                  where x.thread_id = c.ref and x.author = 'guest' order by x.id desc limit 3) y
-                          where y.body <> '' and y.created_at > y.last - interval '1 day') m on true
+      -- each message is cut to its share of 390 letters before they are joined, so the newest, which is last, is never the one that is lost
+      left join lateral (select string_agg(case when length(y.body) > y.room then left(y.body, y.room - 3) || '...' else y.body end, ' / ' order by y.id) as body
+                           from (select x.id, x.body, (390 / count(*) over ())::integer as room
+                                   from (select z.id, z.created_at, max(z.created_at) over () as last, btrim(regexp_replace(z.body, '\s+', ' ', 'g')) as body from app.chat_message z
+                                          where z.thread_id = c.ref and z.author = 'guest' order by z.id desc limit 3) x
+                                  where x.body <> '' and x.created_at > x.last - interval '1 day') y) m on true
      where t.done_at is null and t.source like 'reply_unanswered:chat:%' and c.ref is not null
        -- a To do that others were joined into keeps its own words
        and coalesce(jsonb_array_length(nullif(to_jsonb(t) -> 'merged', 'null')), 0) = 0)
@@ -89,4 +91,13 @@ select pg_temp.patch_fn('app.d_todo_close(jsonb)'::regprocedure, 'app.todo_seen(
 select pg_temp.patch_fn('app.s_tips(jsonb)'::regprocedure, $o$(current_setting('app.staff_role', true) in ('admin', 'finance') or ts.staff_id = app.me())$o$,
   $n$((current_setting('app.staff_role', true) in ('admin', 'finance') and p ->> 'mine' is distinct from 'true') or ts.staff_id = app.me())$n$);
 
-update app.schema_marker set version = 279, applied_at = now();
+-- ---------------------------------------------------------------- 7. the chats are read by the roles of the inbox only
+-- The one inbox asks for the role itself. The two older reads, the list of chats (the hub) and one chat, did not: Finance got both.
+select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_read:inbox' then return$o$, $n$    when 'staff_read:inbox' then
+      if not p ? 'what' then perform app.need_role('guest_support', 'sales', 'operations'); end if;
+      return$n$);
+select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure, $o$    when 'staff_read:thread' then return$o$, $n$    when 'staff_read:thread' then
+      perform app.need_role('guest_support', 'sales', 'operations');
+      return$n$);
+
+update app.schema_marker set version = 297, applied_at = now();

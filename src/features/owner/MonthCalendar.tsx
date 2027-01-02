@@ -27,6 +27,6 @@ export function MonthCalendar({ c, base }: { c: CalendarView; base: string }) {
     <ul className="flex flex-wrap gap-4 text-sm mt-2">{KEY.map(([k, w]) => <li key={k} className="flex items-center gap-2"><span aria-hidden="true" className={`inline-block w-4 h-4 ${TONE[k]}`} />{w}</li>)}</ul>
     {c.spans.length === 0 ? <p className="text-gray-600 mt-3">Nothing booked or blocked in this month.</p> : (
       <ul className="grid gap-1 mt-3 text-sm">{c.spans.map((s) => <li key={`${s.kind}${s.from}${s.to}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 min-h-11"><span><strong>{dayRange(s.from, s.to)}</strong>: {s.label}{s.kind === 'stay' ? `, ${s.nights} night${s.nights === 1 ? '' : 's'}, ${s.guests} guest${s.guests === 1 ? '' : 's'}` : s.kind === 'own' && s.label !== 'Your own stay' ? ' (your own nights)' : ''}</span>
-        {s.can_remove && s.id && <form action={ownStayCancel}><input type="hidden" name="listing_id" value={c.listing_id} /><input type="hidden" name="id" value={s.id} /><button className="underline min-h-11">Free these nights</button></form>}</li>)}</ul>)}
+        {s.can_remove && s.id && <form action={ownStayCancel}><input type="hidden" name="listing_id" value={c.listing_id} /><input type="hidden" name="id" value={s.id} /><button className="underline min-h-11">Open these nights</button></form>}</li>)}</ul>)}
   </div>);
 }

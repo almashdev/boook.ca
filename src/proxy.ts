@@ -5,12 +5,13 @@ import { signRequest } from '@almash/kit/internal';
 import { rateAddress, clientIpFrom } from '@/lib/identity';
 import { createCrowd, GRID_PAGE, WAIT_PAGE, waitHeaders } from '@/lib/crowd-local/crowd';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '@/lib/schema-marker';
+import { LOOK_COOKIE, LOOK_ONLY, lookRefuses } from '@/lib/look';
 import { asksStaff, staffCookieNow, withCookie } from '@/server/staff-standing';
 
 // Runs before every request (Node): the cross-site write guard, the bot shield, the per-request nonce content
 // security policy, the schema header, and for staff pages and calls the 5 minute hub check with its grace period.
 const SLUG = 'boook';
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'break-glass', 'offer', 'pay', 'account-link', 'claim', 'sign', 'owner'], queryViewPattern: /^\/(book|rentals)(\/|$)/ });
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'my-request', 'unsubscribe', 'break-glass', 'offer', 'invoice', 'pay', 'account-link', 'account-email', 'claim', 'call', 'sign', 'owner'], queryViewPattern: /^\/(book|rentals)(\/|$)/ });
 const base = { [SCHEMA_HEADER]: SCHEMA_MARKER };
 const crowd = createCrowd();
 
@@ -33,6 +34,9 @@ export async function proxy(req: NextRequest): Promise<Response> {
   // every browser POST on the live site (game, forms, chat, tracking).
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
   if (crossSiteWriteRefused(req.method, `${req.nextUrl.protocol}//${host}${pathname}`, req.headers.get('origin'), req.headers.get('sec-fetch-site'))) return crossSiteRefusal(base);
+  // an Admin who looks at an account or as another role changes nothing (the database refuses it as well)
+  if (lookRefuses(req.method, pathname, req.cookies.get(LOOK_COOKIE)?.value)) return pathname.startsWith('/api/') ? Response.json({ ok: false, error: LOOK_ONLY }, { status: 403, headers: base })
+    : new Response(`${LOOK_ONLY} Close the look on the bar of the page to work as yourself.`, { status: 403, headers: { ...base, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
   const s = shield(req.method, req.url, req.headers.get('user-agent'));
   if (s.kind !== 'pass') return shieldResponse(s, base);
   // a scraper on the big page trees waits, everyone else goes on (lib/crowd-local)
@@ -44,8 +48,8 @@ export async function proxy(req: NextRequest): Promise<Response> {
   }
 
   // guest and owner pages need the guest session: no session cookie at all is a real 307 to sign-in here (the account
-  // and owner layouts check the session itself, above their skeletons' Suspense boundaries)
-  if (/^\/(account|owner)(\/[^.]*)?$/.test(pathname) && !pathname.startsWith('/account/sign-in') && pathname !== '/owner/not-yet' && !req.cookies.has('__Host-boook_guest')) {
+  // and owner layouts check the session itself, above their skeletons' Suspense boundaries). The Almash login's two routes run signed out.
+  if (/^\/(account|owner)(\/[^.]*)?$/.test(pathname) && !pathname.startsWith('/account/sign-in') && !pathname.startsWith('/account/almash/') && pathname !== '/owner/not-yet' && !req.cookies.has('__Host-boook_guest') && !req.cookies.has(LOOK_COOKIE)) {
     const u = req.nextUrl.clone(); u.pathname = '/account/sign-in'; u.search = `?next=${encodeURIComponent(pathname)}`;
     return NextResponse.redirect(u, { status: 307, headers: base });
   }

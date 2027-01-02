@@ -28,7 +28,7 @@ function RuleForm({ kind, rule, listing, back }: { kind: RuleKind; rule?: Rule; 
 function Nights({ days }: { days: Day[] }) {
   const months = [...new Set(days.map((d) => d.night.slice(0, 7)))];
   return (<>{months.map((m, i) => { const of = days.filter((d) => d.night.startsWith(m)); return (
-    <details key={m} open={i === 0} className="mb-3 border border-[var(--line)]"><summary className="p-3 font-semibold cursor-pointer">{monthOf(`${m}-01`)} <span className="font-normal text-sm text-[var(--text-2)]">{of.filter((d) => d.state === 'free').length} of {of.length} nights free</span></summary>
+    <details key={m} open={i === 0} className="mb-3 border border-[var(--line)]"><summary className="p-3 font-semibold cursor-pointer">{monthOf(`${m}-01`)} <span className="font-normal text-sm text-[var(--text-2)]">{of.filter((d) => d.state === 'free').length} of {of.length} nights available</span></summary>
       <ul>{of.map((d) => (<li key={d.night} className="grid grid-cols-[1fr_auto] md:grid-cols-[9rem_7rem_7rem_1fr] gap-x-3 border-t border-[var(--line)] p-3 text-sm">
         <span>{dayOf(d.night)} {d.state !== 'free' && <Badge>{d.state === 'stay' ? 'booked' : 'blocked'}</Badge>}</span><span className="font-semibold tabular-nums">{dollars(d.cents, true)}</span>
         <span className="text-[var(--text-2)] max-md:order-last max-md:col-span-2">{d.min_nights} {d.min_nights === 1 ? 'night' : 'nights'} at least</span><span className="max-md:col-span-2">{whyNight(d)}</span></li>))}</ul></details>); })}</>);
