@@ -1,0 +1,68 @@
+-- 0275 The database part of the staff tools (almash REQ-046, REQ-141). The hub reads what a person wrote and how hot the lead is; "take the next
+-- free lead" gives the hottest; a waiting chat says the last three messages; an agent that hands back sends the person to the record itself.
+-- Test: db/tests/79_staff_tools.sql.
+create or replace function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $patch$
+declare d text := pg_get_functiondef(p_sig);
+begin
+  if position(p_old in d) = 0 then raise exception 'the text to change was not found in %: %', p_sig, left(p_old, 120); end if;
+  execute replace(d, p_old, p_new);
+end $patch$;
+
+-- ---------------------------------------------------------------- 1. the hub reads what the person wrote
+-- Their own words on one line, at most 500 characters; without any, what they asked for; null when neither is known.
+create function app.lead_words(d app.lead) returns text
+language sql stable security definer set search_path = app, pg_temp as $$
+  select left(coalesce(nullif(btrim(regexp_replace(d.message, '\s+', ' ', 'g')), ''),
+    (select 'Asked for ' || l.title || ', ' || to_char(k.check_in, 'FMMonth FMDD') || ' to ' || to_char(k.check_out, 'FMMonth FMDD, YYYY') || ', ' || k.guests || case k.guests when 1 then ' guest' else ' guests' end
+       from app.booking k join app.listing l on l.id = k.listing_id where k.id = d.booking_id),
+    (select 'Looked at ' || l.title from app.listing l where d.source in ('unfinished_form', 'phone_box') and l.slug = substring(d.path from '^/book/([a-z0-9-]+)')),
+    case when d.form = 'owner_application' then 'Wants us to manage a property' || coalesce(' in ' || nullif(btrim(d.market), ''), '') when d.form = 'game_claim' then 'Won a prize' || coalesce(': ' || (d.detail ->> 'prize'), '') end), 500) $$;
+revoke all on function app.lead_words(app.lead) from public, anon, authenticated;
+select pg_temp.patch_fn('app.api_lead_row(app.lead)'::regprocedure, $o$'url', '/staff/leads/' || d.id)$o$, $n$'url', '/staff/leads/' || d.id, 'message', app.lead_words(d), 'heat', (app.lead_heat(d) ->> 'score')::integer)$n$);
+select pg_temp.patch_fn('app.api_order_row(app.booking)'::regprocedure, $o$'url', '/staff/requests/' || k.id)$o$, $n$'url', '/staff/requests/' || k.id,
+    'message', left(nullif(btrim(regexp_replace(k.message, '\s+', ' ', 'g')), ''), 500))$n$);
+
+-- ---------------------------------------------------------------- 2. the hottest first, before a list is cut
+-- The leads list looked at the newest 500 only, so an older hot lead was missing. A closed lead has no heat and is not worked out.
+select pg_temp.patch_fn('app.s_leads(jsonb)'::regprocedure, $o$select d.*, app.lead_heat(d) as heat from app.lead d$o$,
+  $n$select d.*, case when d.status in ('won', 'lost', 'spam', 'merged') then '{"score": 0, "why": []}'::jsonb else app.lead_heat(d) end as heat from app.lead d$n$);
+select pg_temp.patch_fn('app.s_leads(jsonb)'::regprocedure, $o$order by d.created_at desc limit 500)$o$, $n$order by d.created_at desc limit case when p ->> 'sort' = 'newest' then 500 end)$n$);
+-- "take the next free lead" gave the oldest one of the day
+select pg_temp.patch_fn('app.lead_take(uuid,jsonb)'::regprocedure, $o$order by (l.created_at > now() - interval '24 hours') desc, l.created_at limit 1$o$,
+  $n$order by (app.lead_heat(l) ->> 'score')::integer desc, l.created_at limit 1$n$);
+
+-- ---------------------------------------------------------------- 3. a waiting chat says the last three messages (kit sql/reply-words-all.sql.tmpl)
+create or replace function app.reply_todo_words() returns integer
+language plpgsql security definer set search_path = app, pg_temp as $$
+declare n integer;
+begin
+  with w as (
+    select t.id, '/staff/inbox/' || c.ref as url, 'They wrote: ' || nullif(case when length(m.body) > 400 then left(m.body, 397) || '...' else m.body end, '') as detail
+      from app.todo t
+      cross join lateral (select case when split_part(t.source, ':', 3) ~ '^[0-9a-f]{8}-[0-9a-f-]{27}$' then split_part(t.source, ':', 3)::uuid end as ref) c
+      left join lateral (select string_agg(y.body, ' / ' order by y.id) as body
+                           from (select x.id, x.created_at, max(x.created_at) over () as last, btrim(regexp_replace(x.body, '\s+', ' ', 'g')) as body from app.chat_message x
+                                  where x.thread_id = c.ref and x.author = 'guest' order by x.id desc limit 3) y
+                          where y.body <> '' and y.created_at > y.last - interval '1 day') m on true
+     where t.done_at is null and t.source like 'reply_unanswered:chat:%' and c.ref is not null
+       -- a To do that others were joined into keeps its own words
+       and coalesce(jsonb_array_length(nullif(to_jsonb(t) -> 'merged', 'null')), 0) = 0)
+  update app.todo t set url = w.url, detail = coalesce(w.detail, t.detail) from w
+   where t.id = w.id and (t.url is distinct from w.url or (w.detail is not null and t.detail is distinct from w.detail));
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- ---------------------------------------------------------------- 4. what an agent hands back opens the record itself
+create function app._agent_handback_url(p_ref text) returns text
+language sql immutable set search_path = pg_catalog, pg_temp as $$
+  select case split_part(x.k, ':', 1) when 'lead' then '/staff/leads/' when 'chat' then '/staff/inbox/' when 'problem' then '/staff/issues/' when 'visit' then '/staff/checkins/' when 'statement' then '/staff/statements/'
+              when 'request' then '/staff/requests/' when 'no_answer' then '/staff/requests/' when 'hold' then '/staff/requests/' end || split_part(x.k, ':', 2)
+    from (select split_part(p_ref, '@', 1) as k) x where split_part(x.k, ':', 2) ~ '^[0-9a-f]{8}-[0-9a-f-]{27}$' $$;
+revoke all on function app._agent_handback_url(text) from public, anon, authenticated;
+select pg_temp.patch_fn('app._agent_handback(app.agent_item)'::regprocedure, $o$'/staff/agents?on=' || p_item.id$o$, $n$coalesce(app._agent_handback_url(p_item.source_ref), '/staff/agents?on=' || p_item.id)$n$);
+-- what is open from before gets the same address
+update app.todo t set url = app._agent_handback_url(split_part(t.source, ':', 3) || ':' || split_part(t.source, ':', 4))
+ where t.done_at is null and t.source like 'agent\_handback:%' and t.url like '/staff/agents%' and app._agent_handback_url(split_part(t.source, ':', 3) || ':' || split_part(t.source, ':', 4)) is not null;
+
+update app.schema_marker set version = 275, applied_at = now();

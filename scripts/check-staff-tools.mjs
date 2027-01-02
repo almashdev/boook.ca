@@ -57,9 +57,11 @@ try {
     if (points.length < 2 || points[0] === points.at(-1) || points.some((n, i) => i > 0 && n > points[i - 1]) || !/[a-z]{3}/.test(cells[0])) throw new Error(`the order is ${points.join(' ')}, first ${cells[0]}`);
     if (role === 'sales') await shot(p, 'leads');
   }
-  step = 'leads: Sales takes the next free one';
+  step = 'leads: Sales takes the next free one, the hottest';
   const sales = await as('sales', '/staff/leads'), mine = () => Number(sql(`select count(*) from app.lead where owner_id = '${staffId('sales')}'`)), had = mine();
+  const scores = await sales.locator('tbody tr').filter({ hasText: 'Free to take' }).locator('td:nth-child(2)').allInnerTexts();
   await sales.getByRole('button', { name: 'Take the next free lead' }).click(); await sales.waitForURL(/\/staff\/leads\/[0-9a-f-]{36}/);
+  same(sql(`select app.lead_heat(l) ->> 'score' from app.lead l where id = '${new URL(sales.url()).pathname.split('/').pop()}'`), String(parseInt(scores[0], 10)), 'the heat of the lead taken');
   same(mine(), had + 1, 'leads of Sales'); await refused('crew', '/staff/leads');
 
   for (const role of DESK) {
