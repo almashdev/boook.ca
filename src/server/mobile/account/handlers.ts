@@ -1,4 +1,5 @@
 import type { Ctx, Handler } from '../kit.ts';
+import { pictured, type Thumbs } from '../thumbs.ts';
 import { photoOp, unusedFiles, type PhotoOp } from '../../../lib/photo-edit.ts';
 import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
 import { normalisePhone } from '@almash/kit/track';
@@ -54,6 +55,8 @@ export interface Deps {
     end(session: string): Promise<void>;
   };
   foldEmail(v: unknown): string;
+  /** The public photo of each live place, for the rows of a list. */
+  thumbs(): Promise<Thumbs>;
   emailChange(session: string, email: string): Promise<void>;
 }
 
@@ -266,7 +269,10 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
     },
 
     // ---------------------------------------------------------------- owner portal
-    'GET /owner/stays': read('owner_stays', (c) => S(c)),
+    'GET /owner/stays': async (c) => {
+      const [stays, t] = await Promise.all([d.rpc<Array<{ listing: string }>>('owner_stays', S(c)), d.thumbs()]);
+      return ok(stays.map((s) => pictured(s, t.title[s.listing])));
+    },
     'GET /owner/payouts': async (c) => { const [payouts, bank] = await Promise.all([d.rpc('owner_payouts', S(c)), d.rpc('owner_bank', S(c))]); return ok({ ...(payouts as object), bank }); },
     'POST /owner/bank': async (c) => {
       const b = await json(c.req), digits = accountDigits(b.account_no);

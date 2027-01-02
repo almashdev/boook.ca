@@ -22,6 +22,7 @@ import { guestHold } from '../deposit-hold';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { addOnce, filesOf, picked, queuedCharge, queuedId, queuedIssue } from '../uploads';
 import { fail, json, type Handler } from './kit';
+import { placeThumbs } from '../public';
 import { buildHandlers, type Deps } from './account/handlers.ts';
 import { CHARGE, Problem, STAY, UUID } from './account/pure.ts';
 
@@ -82,6 +83,7 @@ const deps: Deps = {
   qrAddress: (slug) => qrAddress(origin(), slug),
   ipKey: async (req) => (await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local')) ?? 'unknown',
   foldEmail,
+  thumbs: () => placeThumbs(origin()),
   investor: {
     start: async (email) => {
       const t = await newToken();

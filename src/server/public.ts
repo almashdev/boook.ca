@@ -3,6 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import type { PriceUnit } from '@/lib/money';
 import { smallRental } from '@/lib/offer';
 import { cached } from './page-cache';
+import { thumbsOf, type Thumbs } from './mobile/thumbs';
 
 // Public reads. Each is one database function behind the page cache (src/server/page-cache.ts): 30 seconds in this
 // process, the database's read cache for the search pages, and the last good copy when the database is busy.
@@ -41,6 +42,8 @@ export const giftsOnSale = (): Promise<boolean> => shared('gifts', async () => (
 // Only real listings (owner, Dec 24): the samples that filled the early site are on no page, whatever the old setting says. Their rows and
 // any request made about one are kept.
 export const catalogue = (): Promise<Listing[]> => shared('catalogue', async () => (await rpc<Listing[]>('catalogue')).filter((l) => !l.is_sample));
+/** The app's row photos (REQ-159): one cached read for a whole screen. */
+export const placeThumbs = async (site: string): Promise<Thumbs> => thumbsOf(await catalogue().catch(() => []), site);
 export interface ListingReviews { count: number; average: number | null; items: Array<{ rating: number; body: string | null; author: string; stayed_on: string | null; source: string; reply: string | null; at: string }> }
 /** Published reviews of one place: the real average and count, and the newest six with their source. */
 export const listingReviews = (slug: string): Promise<ListingReviews | null> => (/^[a-z0-9][a-z0-9-]{1,99}$/.test(slug) ? rpc<ListingReviews | null>('listing_reviews', { p_slug: slug }) : Promise.resolve(null));

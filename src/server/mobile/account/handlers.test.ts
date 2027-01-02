@@ -13,7 +13,7 @@ function setup(answers: Record<string, unknown> = {}) {
     rpc: async (fn, args = {}) => { calls.push({ fn, args }); const a = fn in answers ? answers[fn] : {}; if (a instanceof Error) throw a; return (typeof a === 'function' ? (a as (x: unknown) => unknown)(args) : a) as never; },
     upload: async (f, prefix) => { uploads.push(prefix); if (f.name === 'bad.txt') throw new (await import('./pure.ts')).Problem('Use a photo (JPG or PNG).'); return { key: `${prefix}/${f.name}`, content_type: 'image/png', bytes: f.size }; },
     removeFiles: async (k) => { removed.push(...k); },
-    emailChange: async (session, email) => { calls.push({ fn: 'email_change', args: { session, email } }); }, encryptDigits: async (x) => `enc:${x}`, last4: (x) => x.slice(-4), normalisePhone: (r) => (/^\d{10}$/.test(r) ? `+1${r}` : null),
+    emailChange: async (session, email) => { calls.push({ fn: 'email_change', args: { session, email } }); }, encryptDigits: async (x) => `enc:${x}`, last4: (x) => x.slice(-4), thumbs: async () => ({ slug: {}, title: {} }), normalisePhone: (r) => (/^\d{10}$/.test(r) ? `+1${r}` : null),
     owed: async (_s, n) => (n === null ? [{ key: 'stay:BK-10001', title: 'The rest of your stay at Test Loft', cents: 11300 }] : []),
     payOwed: async (_s, key) => { if (key === 'stay:BK-9999') throw new Error('provider'); return `/pay/card/x?k=${key}`; },
     tip: async (s, t) => { if (t.number === 'BK-9999') throw new Error('not-open'); return { url: `/pay/card/x?n=${t.number}` }; },
@@ -199,7 +199,7 @@ test('charge kit and evidence come from the guest\'s own session', async () => {
 });
 
 test('owner reads pass the session and nothing else', async () => {
-  const t = setup({ owner_payouts: { payouts: [] }, owner_bank: { holder: 'G', last4: '1234', verified: true } });
+  const t = setup({ owner_stays: [], owner_payouts: { payouts: [] }, owner_bank: { holder: 'G', last4: '1234', verified: true } });
   for (const key of ['GET /owner/stays', 'GET /owner/documents', 'GET /owner/statements', 'GET /owner/updates']) await t.call(key);
   const p = await t.call('GET /owner/payouts');
   assert.deepEqual(p.json.data, { payouts: [], bank: { holder: 'G', last4: '1234', verified: true } });

@@ -184,7 +184,7 @@ function ActButton({ a, run, about }: { a: Act; run: Run; about?: string }) {
 function ItemRow({ it, run }: { it: Item; run: Run }) {
   return (
     <View style={{ gap: space.s }}>
-      <Row title={it.title} detail={it.sub} trailing={it.meta} below={it.badges?.length ? <Badges items={it.badges} /> : undefined} onPress={it.go ? () => run.open(it.go!) : undefined} />
+      <Row title={it.title} detail={it.sub} trailing={it.meta} image={it.image} below={it.badges?.length ? <Badges items={it.badges} /> : undefined} onPress={it.go ? () => run.open(it.go!) : undefined} />
       {it.acts?.length ? <View style={{ gap: space.s, ...(it.acts.length > 1 ? { flexDirection: 'row', flexWrap: 'wrap' } : {}) }}>{it.acts.map((a, i) => <ActButton key={i} a={a} run={run} about={it.title} />)}</View> : null}
     </View>
   );

@@ -16,6 +16,8 @@ import { env, origin, rateIp } from '../env';
 import { BG_MINUTES, breakGlassFrom, staffFrom } from './staff/auth';
 import { breakGlassSignIn, hubReachable } from '../break-glass';
 import type { Handler } from './kit';
+import { placeThumbs } from '../public';
+import { pictured } from './thumbs';
 import { makeAdminHandlers, type AdminDeps } from './admin/core';
 import { gscNativeStart } from './admin/gsc-server';
 
@@ -35,7 +37,12 @@ export async function requireMobileAdmin(req: Request): Promise<Staff | null> {
 
 const deps: AdminDeps = {
   staff: requireMobileAdmin,
-  door: (st, call, name, p) => door(st as Staff, call, name, p),
+  door: async <T>(st: unknown, call: Parameters<typeof door>[1], name: string, p?: Record<string, unknown>): Promise<T> => {
+    const r = await door(st as Staff, call, name, p);
+    if (name !== 'listings') return r as T;
+    const t = await placeThumbs(origin());
+    return (r as unknown as Array<{ slug: string }>).map((x) => pictured(x, t.slug[x.slug])) as T;
+  },
   rpc: <T>(fn: string, args?: Record<string, unknown>) => (rpc as (f: string, a?: Record<string, unknown>) => Promise<unknown>)(fn, args) as Promise<T>,
   cacheStats: () => ({ ...cacheStats }),
   deck: () => ({ deck, updates: updates as DeckUpdate[] }),

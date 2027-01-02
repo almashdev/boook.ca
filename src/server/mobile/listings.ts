@@ -59,7 +59,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (path !== MINE && !path.startsWith(`${MINE}/`)) return GONE();
     if (!session) return fail('auth', 'Sign in to see your listings.', 401);
     const mine = await rpc<{ businesses: MyBusiness[]; requests: MyRequest[] }>('supply_mine', { p_session: session });
-    if (path === MINE) return done(mineDoc(mine));
+    if (path === MINE) return done(mineDoc(mine, origin()));
     if (path === `${MINE}/new`) return done(newDoc(mine.businesses));
     const i = mine.businesses.flatMap((b) => b.items).find((x) => `${MINE}/${x.id}` === path);
     return i ? done(editDoc(i)) : GONE();

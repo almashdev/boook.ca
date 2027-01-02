@@ -18,6 +18,8 @@ import { alertSeen } from '../alert-seen';
 import { door } from '../session';
 import { learn } from '@/features/learn/server';
 import { body, fail, json, type Handler } from './kit';
+import { placeThumbs } from '../public';
+import { pictureDoc } from './thumbs';
 import { offerMail, type MailRow } from '../stays';
 import { ACTIONS, pressable, readParams, roleOk } from './staff/actions';
 import { allowed, matchPage, openable, menuFor, TABS } from './staff/access';
@@ -98,6 +100,7 @@ export const HANDLERS: Record<string, Handler> = {
       if (m.rule.pattern.startsWith('/staff/academy') || m.rule.pattern === '/staff/guide') return fail('refused', learnError(e), 422);
       throw e;
     }
+    out = pictureDoc(out, await placeThumbs(origin()));
     return json({ ok: true, data: { ...openable(pressable(out, s.role), s.role), path: want.pathname + want.search } });
   },
   // the map keeps itself new: who is here now every few seconds (?now=1), the whole map when something came in (?since=)
