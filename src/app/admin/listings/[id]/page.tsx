@@ -97,6 +97,6 @@ async function OwnerCard({ id, staff, current }: { id: string; staff: Awaited<Re
     <form action={listingOwner} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="listing_id" value={id} /><input type="hidden" name="back" value={`/admin/listings/${id}`} />
       <label className="text-sm">Owner<select name="owner_id" defaultValue={current ?? ''} className={input}><option value="">BOOOK&apos;s own place</option>{o.owners.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
       <button className={btn2}>Save the owner</button></form>
-    <p className="text-sm mt-3"><Link className="underline" href={`/staff/owners/listing/${id}`}>Photos, review and the owner&apos;s price limits</Link></p>
+    <p className="text-sm mt-3"><Link className={btn2} href={`/staff/owners/listing/${id}`}>Photos, review and the owner&apos;s price limits</Link></p>
   </Card>);
 }

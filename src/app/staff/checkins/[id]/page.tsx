@@ -27,7 +27,7 @@ export default async function CheckinPage({ params, searchParams }: { params: Pr
     <Card title="When">
       <p className="text-sm">{v.slot_at ? `Booked for ${when(v.slot_at)}${v.picked_by === 'guest' ? ', picked by the guest.' : when(v.slot_at).endsWith('.') ? '' : '.'}` : 'No time yet. The guest was asked to pick one; you can set it after a call.'}</p>
       {v.address && <p className="text-sm mt-1">Address: {v.address}</p>}
-      {staff.role !== 'crew' && <p className="text-sm mt-1"><Link className="underline" href={`/staff/requests/${v.booking_id}`}>Open the stay {v.number}</Link></p>}
+      {staff.role !== 'crew' && <p className="text-sm mt-1"><Link className={btn2} href={`/staff/requests/${v.booking_id}`}>Open the stay {v.number}</Link></p>}
       {open && v.slots.length > 0 && <form action={checkinBook} className="flex flex-wrap gap-2 items-end mt-3"><input type="hidden" name="id" value={v.id} /><input type="hidden" name="back" value={back} />
         <label className="text-sm">Set the time<select name="at" className={input} defaultValue={v.slot_at ?? v.slots[0]}>{v.slots.map((s) => <option key={s} value={s}>{when(s)}</option>)}</select></label>
         <button className={btn2}>Save the time</button></form>}

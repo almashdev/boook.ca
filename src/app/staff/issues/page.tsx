@@ -12,7 +12,7 @@ export default async function Issues() {
     <Head title="Problems" lead="What guests report. They read your answer at once. Fixed ones stay here for 14 days." />
     <Card>{rows.length === 0 ? <Empty>No problems reported. Good.</Empty> : (
       <Table head={['Reported', 'Stay', 'Place', 'What', 'State', 'Handled by']}>{rows.map((r) => (
-        <tr key={r.id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap"><Link href={`/staff/issues/${r.id}`} className="underline">{when(r.at)}</Link></td><td className="p-3">{r.number}</td><td className="p-3">{r.listing}</td>
+        <tr key={r.id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap"><Link href={`/staff/issues/${r.id}`} className="underline rowlink">{when(r.at)}</Link></td><td className="p-3">{r.number}</td><td className="p-3">{r.listing}</td>
           <td className="p-3">{r.urgent && <Badge tone="warn">urgent</Badge>} {r.label}{r.on_arrival ? ' (on arrival)' : ''}<span className="block text-[var(--text-2)]">{r.body}</span></td>
           <td className="p-3"><Badge tone={r.status === 'resolved' ? 'dark' : r.status === 'open' ? 'gold' : 'plain'}>{STATE[r.status] ?? r.status}</Badge></td><td className="p-3">{r.by ?? ''}</td></tr>))}</Table>)}</Card>
   </>);

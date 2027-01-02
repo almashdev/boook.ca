@@ -1,5 +1,6 @@
 "use client"
 
+import { DateField } from '@almash/kit/ui/date-field'
 import { torontoToday } from "@/lib/toronto-day"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -21,8 +22,8 @@ function HeroSearch() {
       onSubmit={(e) => { e.preventDefault(); const q = new URLSearchParams([...new FormData(e.currentTarget)].flatMap(([k, v]) => (v ? [[k, String(v)]] : []))); router.push(`/book?${q}`) }}>
       <label className={label}>What<select name="type" className={field}><option value="">Everything</option>{FIVE.map((k) => <option key={k.type} value={k.type}>{k.label}</option>)}</select></label>
       <label className={label}>Guests<input name="guests" type="number" inputMode="numeric" min={1} max={50} defaultValue={1} className={field} /></label>
-      <label className={label}>From<input name="from" type="date" min={today} value={from} onChange={(e) => setFrom(e.target.value)} className={field} suppressHydrationWarning /></label>
-      <label className={label}>To<input name="to" type="date" min={from || today} className={field} suppressHydrationWarning /></label>
+      <label className={`${label} max-md:col-span-2`}>From<DateField name="from" min={today} value={from} onChange={(e) => setFrom(e.target.value)} className={field} suppressHydrationWarning /></label>
+      <label className={`${label} max-md:col-span-2`}>To<DateField name="to" min={from || today} className={field} suppressHydrationWarning /></label>
       <button className="bk-hero__go h-11 px-6 bg-[#C9A84C] text-[#0A0A0A] font-bold">Search</button>
     </form>
   )

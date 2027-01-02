@@ -1,7 +1,8 @@
+import { DateField } from '@almash/kit/ui/date-field';
 import Link from 'next/link';
 import { rpc } from '@/lib/db/repo';
 import { dollars } from '@/lib/money';
-import { torontoDay as day } from '@/lib/toronto-day';
+import { torontoDay as day, torontoToday } from '@/lib/toronto-day';
 import { rewardsBirthday, rewardsCancel, rewardsRedeem } from '@/server/actions/guest';
 import { day as calendarDate } from '@/lib/dates';
 import { requireGuest } from '@/server/guest';
@@ -50,7 +51,7 @@ export default async function MyRewards({ searchParams }: { searchParams: Promis
       <section className="bg-white border border-gray-200 p-4 mb-4">
         <h2 className="text-xl font-semibold mb-2">Your birthday</h2>
         {d.birthday ? <p className="text-sm text-gray-700">On file: {birthday(d.birthday)}. You get birthday points on the day{d.ladder.some((t) => t.occasion_pct > 0) ? ', and from Platinum a discount on a stay over your birthday' : ''}.</p> : (
-          <form action={rewardsBirthday} className="flex flex-wrap gap-2 items-end"><label className="text-sm">Date of birth<input name="birthday" type="date" required className="block border border-gray-300 p-2 mt-1" /></label><button className={btn}>Save my birthday</button>
+          <form action={rewardsBirthday} className="flex flex-wrap gap-2 items-end"><label className="text-sm">Date of birth<DateField name="birthday" max={torontoToday()} required className="block border border-gray-300 p-2 mt-1" /></label><button className={btn}>Save my birthday</button>
             <p className="text-xs text-gray-600 w-full">Used only for your birthday points and savings. It can be set once.</p></form>)}
       </section>
       <section className="bg-white border border-gray-200 p-4">

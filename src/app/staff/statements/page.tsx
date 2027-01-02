@@ -22,7 +22,7 @@ export default async function Statements({ searchParams }: { searchParams: Promi
     <Flash sp={sp} />
     <Card>{d.rows.length === 0 ? <Empty>No statements for this month.</Empty> : (
       <Table head={['Owner', 'Status', 'Stays', 'Amount', 'Built', 'Sent', 'Payout']}>{d.rows.map((r) => (
-        <tr key={r.id} className="border-b border-[var(--line)]"><td className="p-3"><Link className="underline" href={`/staff/statements/${r.id}`}>{r.owner}</Link></td><td className="p-3"><Badge tone={r.status === 'draft' ? 'gold' : 'dark'}>{r.status}</Badge></td>
+        <tr key={r.id} className="border-b border-[var(--line)]"><td className="p-3"><Link className="underline rowlink" href={`/staff/statements/${r.id}`}>{r.owner}</Link></td><td className="p-3"><Badge tone={r.status === 'draft' ? 'gold' : 'dark'}>{r.status}</Badge></td>
           <td className="p-3">{r.stays}</td><td className="p-3 font-medium">{amt(r.net_cents)}</td><td className="p-3 whitespace-nowrap">{when(r.built_at)}</td><td className="p-3 whitespace-nowrap">{when(r.sent_at)}</td><td className="p-3">{r.payout ?? ''}</td></tr>))}</Table>)}</Card>
     <Card title="Build a draft for one owner">
       <form action={statementBuild} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="back" value={`/staff/statements?period=${d.period}`} /><input type="hidden" name="period" value={d.period} />

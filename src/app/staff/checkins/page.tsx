@@ -23,7 +23,7 @@ export default async function CheckinsPage({ searchParams }: { searchParams: Pro
     {q.visits.length === 0 ? <Empty>No check-in visit in the next week. They appear five days before each is due.</Empty> : groups.filter(([, l]) => l.length).map(([b, list]) => (
       <Card key={b} title={`${TITLE[b]} (${list.length})`}>
         <Rows id={`checkins-${b}`} className="divide-y divide-[var(--line)]">{list.map((v) => <li key={v.id} className="py-2 flex flex-wrap justify-between gap-2">
-          <span className="min-w-0 break-words"><Link className="underline font-medium" href={`/staff/checkins/${v.id}`}>{v.listing}</Link> <span className="text-sm text-[var(--text-2)]">{v.location}, stay {v.number}{v.guest ? `, ${v.guest}` : ''}, visit {v.seq}</span></span>
+          <span className="min-w-0 break-words"><Link className="underline font-medium rowlink" href={`/staff/checkins/${v.id}`}>{v.listing}</Link> <span className="text-sm text-[var(--text-2)]">{v.location}, stay {v.number}{v.guest ? `, ${v.guest}` : ''}, visit {v.seq}</span></span>
           <span className="text-sm flex gap-2 items-center"><Badge tone={TONE[v.bucket]}>{b === 'booked' ? when(v.slot_at) : b === 'done' ? when(v.done_at) : `due ${day(v.due_on)}`}</Badge>{v.damage_found && <Badge tone="warn">damage</Badge>}</span></li>)}</Rows>
       </Card>))}
     {staff.role === 'admin' && <Card title="Settings (Admin)">

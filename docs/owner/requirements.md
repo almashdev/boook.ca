@@ -16,7 +16,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
   - [x] ddfd7354 live refresh on an error panel. Proof: src/features/portal/LiveRefresh.tsx:20 (no refresh while [data-testid="error-panel"] is shown), src/app/error.tsx:10 (the panel carries it). Test: GAP (a client effect).
   - [~] ddfd7354 deploy SES line: STRUCK. Deploy is the Almash server's forced command (.github/workflows/ci.yml); its script lives in the platform repo. Goes to the platform repo list.
   - [x] ee7f4cfc sitemap fails with a reason. Proof: src/lib/sitemap-guard.ts, src/app/sitemap.xml/route.ts:4,10 (503, Retry-After, x-boook-reason, logged). Test: src/lib/sitemap-guard.test.ts. One sitemap route, no hub queries to trim.
-  - [x] b7ac4b3f phone tiles 3 a row. Proof: src/features/portal/ui.tsx:54 (TILE_GRID, three a row under 640 px), src/app/staff/page.tsx:18. Test: src/lib/portal-hotfixes.test.ts 'Today tiles'. Account menu part STRUCK: the staff bar has a visible Sign out (src/features/portal/ui.tsx:35), no hidden account panel.
+  - [x] b7ac4b3f phone tiles 3 a row. Proof: src/app/staff/page.tsx (kit TodayHero, three tiles a row on a phone). Test: src/lib/portal-hotfixes.test.ts 'Today tiles'. Account menu part STRUCK: the staff bar has a visible Sign out (src/features/portal/ui.tsx:35), no hidden account panel.
   - [~] 14892176 top bar direct buttons: STRUCK. The staff bar has no Alerts or Account icons hiding pages; every page is an always-visible link in a wrapping nav row (src/features/portal/ui.tsx:37-40).
   - [ ] 2ed6b22f design kit guard: OPEN, waiting. Only on CarmaCars origin/hotfix-design (git branch -r --contains, Nov 28), not on r50-hotfix2; port when it merges.
   - [x] 7d669f9e and 088cdae2 usage notices and Cloudflare wording: no usage banners or digests here. Wording check: no Cloudflare Email or Resend-limit text in src, emails, scripts, infra or .github (only src/content/deck-updates.json:89 'no Cloudflare Workers'; the comment at src/lib/native/shell.ts:5 now says 'the server'). Test: GAP (YAGNI).
@@ -514,3 +514,12 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Owner: "we need a feature across all Almash builds [...] to have a book or purchase by category. So, for example, for Zillions, it would be t-shirt, and you can just pick the cheapest t-shirt. We'll pick it for you. [...] Kind of like how Enterprise does it. These are all things that need to be built out like ASAP." And at 12:47 pm: "I want a permanent fix so that these things never happen again."
 - Rule: a guest picks a kind, a place and days and sees the price before sending anything. We pick the lowest price that fits. If the pick has to change, the next one is the same kind at a similar price. It stays a plain request, and nothing explains what happens behind it. A kind with nothing to book says so, and Sales is told.
 - Done when: live shows schema 0258 or newer, and a pick walked on the site and in the app opens a listing of that kind with the days and its price.
+
+### REQ-159 New Today screen on the staff portal (platform REQ-159)
+- Status: in progress (built on a branch; then merge, deploy and the live check)
+- Proof: src/app/staff/page.tsx (kit TodayHero), src/features/portal/portal.css (brand colours, whole-row list links, 44 px targets on a phone), src/lib/today-head.ts, the kit date fields on the guest and owner forms (kit 0.127.0)
+- Test: src/lib/today-head.test.ts ("30 or more" and the all clear words); src/lib/portal-hotfixes.test.ts 'Today tiles'
+- Asked: Jan 2, 2027
+- Owner: "Yes, roll it out"
+- Rule: the staff first screen uses the shared Today head in BOOOK's own colours; each difference from the reference site on a phone and a computer is fixed or has a written reason.
+- Done when: every staff role sees the new Today screen on the live site, checked on a phone and a computer.

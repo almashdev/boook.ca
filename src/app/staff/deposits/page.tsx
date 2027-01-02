@@ -18,7 +18,7 @@ export default async function Deposits() {
     <Card>{rows.length === 0 ? <Empty>No deposit holds are open.</Empty> : (
       <Table head={['Check-out', 'Stay', 'Place', 'Hold', 'Crew', 'Waits for', 'State']}>{rows.map((r) => (
         <tr key={r.payment_id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{day(r.check_out)}</td>
-          <td className="p-3"><Link href={`/staff/requests/${r.booking_id}#deposit`} className="underline">{r.number}</Link></td><td className="p-3">{r.listing}</td>
+          <td className="p-3"><Link href={`/staff/requests/${r.booking_id}#deposit`} className="underline rowlink">{r.number}</Link></td><td className="p-3">{r.listing}</td>
           <td className="p-3 whitespace-nowrap">{dollars(r.amount_cents)}<span className="block text-xs text-[var(--text-2)]">since {when(r.held_at)}</span></td>
           <td className="p-3 first-letter:uppercase">{r.turnover === 'none' ? 'No turnover' : r.turnover}{r.damage_found && <> <Badge tone="warn">damage found</Badge></>}</td>
           <td className="p-3 min-w-56"><HoldLabels rows={r.blockers} /></td>
