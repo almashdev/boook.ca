@@ -130,7 +130,7 @@
     "points": [
       "Staff Today: a greeting, what waits for the person, the main buttons and one tile for each queue, in BOOOK's colours. A full To-do list is said as \"30 or more\".",
       "Staff lists: on a phone a whole row opens its record.",
-      "Guest and owner forms: dates are picked in the kit's calendar (kit 0.127.0) or typed. The forms send the same fields as before."
+      "Guest and owner forms, with the gift card and owner files forms: dates are picked in the kit's calendar (kit 0.127.0) or typed. The forms send the same fields as before."
     ]
   },
   {
@@ -376,7 +376,7 @@
       "A name with an email or phone number that is typed into a form and not sent becomes one lead after ten minutes.",
       "After the first four photos of a place the visitor is asked once for a mobile number. They can skip it.",
       "One email in all asks the person to finish. Nobody who unsubscribed gets it.",
-      "Staff take the next free lead, save what happened, and are reminded when it is time to try again.",
+      "Staff take the next available lead, save what happened, and are reminded when it is time to try again.",
       "\"Needed only\" in the cookie notice keeps nothing of a form that was not sent.",
       "A phone that another person signs in on no longer shows the alerts that waited for the person before."
     ]

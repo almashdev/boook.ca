@@ -10,6 +10,7 @@ import { dayClock, untilCheckIn } from '@/lib/clock';
 import { torontoToday } from '@/lib/toronto-day';
 import { clock12, day, dayRange } from '@/lib/dates';
 import { arrivalList, stayNext, staySteps, stayFacts } from '@/lib/stay-steps';
+import { planLines } from '@/lib/pay-plan';
 import { ArrivalList, ChangeStay, NextCard, StepBar, type ExtendQuote, type Plan } from '@/features/site/StayPlan';
 import { Fold } from '@/features/site/Fold';
 import { OwedList } from '@/features/site/OwedList';
@@ -18,7 +19,7 @@ import { StayExtras, StayTalk, type StayMore, type StayOps } from '@/features/si
 import { SaidOnce } from '@almash/kit/ui/said';
 
 export const metadata = { title: 'Your stay', robots: { index: false, follow: false } };
-interface Stay { number: string; status: string; check_in: string; check_out: string; guests: number; token: string; total_cents: number; paid_cents: number; signed_at: string | null; paid_at: string | null; staff_reply: string | null;
+interface Stay { number: string; status: string; check_in: string; check_out: string; guests: number; token: string | null; total_cents: number; paid_cents: number; signed_at: string | null; paid_at: string | null; staff_reply: string | null;
   secondary_contact: { name: string; phone: string | null } | null; listing: { title: string; location: string; slug: string; house_rules: string | null; check_in_time: string; check_out_time: string };
   offer: { token: string; status: string; quote: { lines: Array<{ code: string; label: string; amount_cents: number }> }; total_cents: number; deposit_cents: number } | null;
   agreement: { signed_at: string; signer_name: string; document: string } | null; payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>;
@@ -55,7 +56,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
       <p className="font-semibold mb-4">{STATUS_WORDS[s.status] ?? s.status}</p>
       {sp.error && <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm">{sp.error}</p>}
       {sp.ok && <SaidOnce text="Saved." params={['ok']} />}
-      {sp.asked && <SaidOnce text={sp.asked === 'yes' ? 'The nights are free. Accept them below, then pay on the next page.' : 'Sent. Our team answers here and by email.'} params={['asked']} />}
+      {sp.asked && <SaidOnce text={sp.asked === 'yes' ? 'The nights are available. Accept them below, then pay on the next page.' : 'Sent. Our team answers here and by email.'} params={['asked']} />}
       <StepBar steps={staySteps(facts)} />
       {sp.paid && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Thank you. A payment can take a minute to show here. Please do not pay twice: we email you when it is in.</p>}
       <OwedList rows={owed} back={`/account/stays/${s.number}`} />
@@ -70,7 +71,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
               {([['Address', s.checkin.address], ['Access code', s.checkin.access_code], ['Getting in', s.checkin.access_notes], ['Check-in from', clock12(s.checkin.check_in_time)], ['Check-out by', clock12(s.checkin.check_out_time)]] as Array<[string, string | null]>)
                 .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium text-right whitespace-pre-line">{v}</dd></div>)}
             </dl>) : <p className="text-sm text-gray-700">The address and how to get in appear here and arrive by email {late ? 'once the steps above are done.' : <>from {at(s.checkin_opens_at)}</>}<br />Check-in from {clock12(facts.in_time)}, check-out by {clock12(facts.out_time)}</p>}
-          <p className="text-sm mt-3 flex flex-wrap gap-x-5 gap-y-2">{plan?.guide && <Link href={`/account/stays/${s.number}/guide`} className="underline font-semibold">Open the house guide (wifi, heating, garbage day)</Link>}<a href={`/api/booking-ics/${s.token}`} className="underline">Add the stay to my calendar</a></p>
+          <p className="text-sm mt-3 flex flex-wrap gap-x-5 gap-y-2">{plan?.guide && <Link href={`/account/stays/${s.number}/guide`} className="underline font-semibold">Open the house guide (wifi, heating, garbage day)</Link>}{s.token && <a href={`/api/booking-ics/${s.token}`} className="underline">Add the stay to my calendar</a>}</p>
         </section>)}
       {plan && <ArrivalList items={arrivalList(facts, plan)} token={token} />}
 
@@ -96,6 +97,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
           <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Total</dt><dd className="font-bold">{dollars(s.offer.total_cents, true)}</dd></div>
           <div className="py-2 flex justify-between gap-4"><dt>Received</dt><dd className="font-medium">{dollars(s.paid_cents, true)}</dd></div>
           {facts.balance_cents > 0 && <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Left to pay</dt><dd className="font-bold">{dollars(facts.balance_cents, true)}</dd></div>}
+          {planLines(plan?.plan).map(([k, v]) => <div key={k} className="py-2 flex flex-wrap justify-between gap-x-4"><dt>{k}</dt><dd className="font-medium">{v}</dd></div>)}
           {credit > 0 && <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Coming back to you</dt><dd className="font-bold">{dollars(credit, true)}</dd></div>}</dl>
         {s.payments.length > 0 && <><h3 className="font-semibold mt-4 mb-1">Payments</h3><ul className="text-sm divide-y divide-gray-100">{s.payments.map((p) => <li key={p.at + p.kind} className="py-2 flex justify-between gap-4"><span>{KIND[p.kind] ?? p.kind}, {at(p.at)}{p.status !== 'succeeded' ? `, ${p.status}` : ''}</span><span className="font-medium">{p.kind === 'refund' ? '-' : ''}{dollars(p.amount_cents, true)}</span></li>)}</ul></>}
         {s.payments.some((p) => p.status === 'succeeded' && p.kind !== 'deposit_hold') && <p className="mt-3 text-sm"><a href={`/account/stays/${s.number}/receipt`} className="underline">Download my receipt (PDF)</a></p>}

@@ -61,7 +61,8 @@ async function main() {
 
   // ---------------------------------------------------------------- fake hub and the server
   const hub = await FakeHub.create();
-  const hubSrv = await hub.listen({ staff: { id: adminId, email: 'ada.admin@example.test', name: 'Ada Admin', role: 'admin', aal: 'aal2' }, redirects: { boook: `${BASE}/sso/callback` } });
+  const hubSrv = await hub.listen({ staff: { id: adminId, email: 'ada.admin@example.test', name: 'Ada Admin', role: 'admin', aal: 'aal2' }, redirects: { boook: `${BASE}/sso/callback` },
+    customer: { id: 'c-smoke', email: 'gina@example.test' }, customerRedirects: { boook: `${BASE}/account/almash/callback` } });
   hubClose = hubSrv.close;
   feed = createServer((req, res) => {
     const u = new URL(req.url ?? '/', `http://localhost:${FEED_PORT}`);
@@ -264,7 +265,7 @@ async function main() {
   check('a list that is not clean changes nothing', (await signedRaw('POST', '/internal/v1/comms/stops', { numbers: ['416-555-0164'] })).status === 400 && sql(`select count(*) from app.text_stop`) === '1');
   await new Promise((r) => setTimeout(r, 31_000));   // the settings copy is kept 30 seconds
   const contactNow = await (await get('/contact')).text();
-  check('the buttons appear with the shared line once the hub provides it', contactNow.includes('href="tel:+14165550142"') && contactNow.includes('href="sms:+14165550142"') && contactNow.includes('https://wa.me/14165550142'));
+  check('Call and Text appear once the hub provides the line, WhatsApp stays hidden until an Admin turns it on (0297)', contactNow.includes('href="tel:+14165550142"') && contactNow.includes('href="sms:+14165550142"') && !contactNow.includes('https://wa.me/'));
   const scripts = await signedRaw('GET', '/internal/v1/call-scripts'); const sj = await scripts.json() as { data?: { brand: string; situations: Array<{ steps: string[] }>; faq: Array<{ a: string }> } };
   check('the hub call pop-up reads the Boook tab scripts with tokens filled', scripts.status === 200 && sj.data?.brand === 'boook' && sj.data.situations.length === 6 && !JSON.stringify(sj.data).includes('{{'), JSON.stringify(sj).slice(0, 160));
   // break-glass: refused while the hub is up
@@ -344,6 +345,21 @@ async function main() {
   const linkRes = await get(`/account-link/${linkTok}`);
   const guestCookie = (linkRes.headers.getSetCookie().find((c) => c.startsWith('__Host-boook_guest=')) ?? '').split(';')[0]!;
   check('the emailed link signs the guest in once', linkRes.status === 303 && !!guestCookie && (await get(`/account-link/${linkTok}`)).headers.getSetCookie().length === 0);
+  // the Almash login (REQ-114), signed out before: to the hub and back with a code, once, into the account of the proven address
+  const signInHtml = await (await get('/account/sign-in?next=/account&almash=no_account')).text();
+  check('the sign-in page offers the Almash login and says why it was refused', signInHtml.includes('data-testid="almash-sign-in"') && signInHtml.includes('There is no account here for that email address yet.'));
+  const viaHub = async () => { const s = await get('/account/almash/start?next=/account'); const back = new URL((await fetch(s.headers.get('location')!, { redirect: 'manual' })).headers.get('location')!); return { path: back.pathname + back.search, cookie: (s.headers.getSetCookie()[0] ?? '').split(';')[0]! }; };
+  const hubWay = await viaHub(), viaHubRes = await get(hubWay.path, { headers: { cookie: hubWay.cookie } });
+  const almashCookie = (viaHubRes.headers.getSetCookie().find((c) => c.startsWith('__Host-boook_guest=')) ?? '').split(';')[0]!;
+  check('the Almash login opens the account of the proven address', viaHubRes.status === 303 && viaHubRes.headers.get('location') === '/account' && (await (await get('/account', { headers: { cookie: almashCookie } })).text()).includes(rj.number!), `${viaHubRes.status} ${viaHubRes.headers.get('location')}`);
+  const twice = await get(hubWay.path, { headers: { cookie: hubWay.cookie } });
+  check('the same answer does not work twice, nor in another browser', twice.headers.get('location') === '/account/sign-in?almash=expired' && twice.headers.getSetCookie().every((c) => !c.startsWith('__Host-boook_guest=')) && (await get((await viaHub()).path)).headers.get('location') === '/account/sign-in?almash=expired');
+  // an owner with payout details on file keeps the emailed link
+  const gina = sql(`insert into app.owner (customer_id) select id from app.customer where email = 'gina@example.test' and deleted_at is null returning id`);
+  sql(`insert into app.connect_account (party_id, account_id) values ('${gina}', 'acct_made_up_smoke')`);
+  const ownerWay = await viaHub(), ownerRes = await get(ownerWay.path, { headers: { cookie: ownerWay.cookie } });
+  sql(`delete from app.connect_account where party_id = '${gina}'`); sql(`delete from app.owner where id = '${gina}'`);
+  check('an owner with payout details is sent to the emailed link, signed out, with the reason', ownerRes.headers.get('location') === '/account/sign-in?next=/owner&almash=own_way_in' && ownerRes.headers.getSetCookie().every((c) => !c.startsWith('__Host-boook_guest=')) && (await (await get(ownerRes.headers.get('location')!)).text()).includes('Your owner account has payout details on file'), String(ownerRes.headers.get('location')));
   const asGuest = (path: string) => get(path, { headers: { cookie: guestCookie } });
   check('the account sends a visitor to sign-in', await redirectsTo(await get('/account'), '/account/sign-in'));
   const acct = await (await asGuest('/account')).text(); const stayHtml = await (await asGuest(`/account/stays/${rj.number}`)).text();
@@ -476,7 +492,7 @@ async function main() {
   check('saved places: a visitor keeps the list in the browser, a signed-in guest on the account', ((await (await postJson('/api/saved', { add: ['smoke-loft-one'] })).json()) as { account: boolean }).account === false && ((await (await postJson('/api/saved', { add: ['smoke-loft-one'] }, guestCookie)).json()) as { slugs: string[] }).slugs.includes('smoke-loft-one') && sql(`select count(*) from app.saved_place`) === '1');
   const far = (n: number) => sql(`select current_date + ${n}`);
   sql(`insert into app.calendar_block (listing_id, start_date, end_date, reason) select id, current_date + 300, current_date + 310, 'smoke' from app.listing where slug = 'smoke-loft-two'`);
-  check('dates open: free nights are refused, taken nights are kept', (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(330), check_out: far(333), email: 'waiter@example.test' })).status === 422 && (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(302), check_out: far(305), email: 'waiter@example.test' })).status === 200);
+  check('dates open: available nights are refused, taken nights are kept', (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(330), check_out: far(333), email: 'waiter@example.test' })).status === 422 && (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(302), check_out: far(305), email: 'waiter@example.test' })).status === 200);
   check('dates open: the one list leaves the taken place out', !(await (await get(`/book?from=${far(302)}&to=${far(305)}`)).text()).includes('href="/book/smoke-loft-two?'));
   const appGet = async (path: string) => ((await (await fetch(`${BASE}/api/m/v1${path}`, { headers: { 'x-boook-build': '99' } })).json()) as { ok: boolean; data: Record<string, unknown> }).data;
   const appPlace = await appGet('/book/smoke-loft-two') as { images: string[]; similar: unknown[]; cancel: string };
@@ -708,7 +724,7 @@ async function main() {
   const goneStay = sql(`with b as (select (app.capture(jsonb_build_object('form', 'stay_request', 'listing', 'smoke-loft-three', 'check_in', current_date + 80, 'check_out', current_date + 83, 'guests', 1, 'name', 'Owen Owes', 'email', 'owen.owes@example.test'), 'visitor-owen-gone', 'rk-owen-gone') ->> 'booking_id')::uuid as id) select id from b`);
   const goneOffer = door('staff_do', 'offer_send', { id: goneStay }).offer_token!;
   sql(`select app.offer_sign('${goneOffer}', 'Owen Owes', true, 'smoke', 'data:image/png;base64,' || repeat('A', 300)); update app.booking set check_in = current_date - 9, check_out = current_date - 6 where id = '${goneStay}'; set session_replication_role = replica;
-    update app.signature s set document = app.agreement_text(b, o.total_cents, o.deposit_cents), document_sha256 = encode(sha256(convert_to(app.agreement_text(b, o.total_cents, o.deposit_cents), 'UTF8')), 'hex') from app.booking b, app.offer o where b.id = '${goneStay}' and s.booking_id = b.id and o.id = s.offer_id; set session_replication_role = default`); // the clock went on, so the signed text has the days that are gone too
+    update app.signature s set document = app.agreement_text(b, o.total_cents, o.deposit_cents, s.template_version), document_sha256 = encode(sha256(convert_to(app.agreement_text(b, o.total_cents, o.deposit_cents, s.template_version), 'UTF8')), 'hex') from app.booking b, app.offer o where b.id = '${goneStay}' and s.booking_id = b.id and o.id = s.offer_id; set session_replication_role = default`); // the clock went on, so the signed text has the days that are gone too
   const goneNumber = sql(`select number from app.booking where id = '${goneStay}'`), goneOn = [await asOwen(`/account/stays/${goneNumber}`), visibleText(await (await get(`/offer/${goneOffer}`)).text())];
   check('still to pay: a signed stay whose days are gone asks nobody for money', (await appOwed()).length === 2 && goneOn.every((t) => /These dates have passed/.test(t) && /You owe nothing/.test(t) && !/Pay to confirm|left to pay|Still to pay/.test(t)), goneOn[0]!.slice(0, 600));
   if (!process.env.SMOKE_HOLD) {
@@ -869,7 +885,7 @@ async function main() {
   check('leads: a post from another site is refused', (await fetch(`${BASE}/api/leads`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://other.example.test' }, body: JSON.stringify({ mark: box, op: 'typed', form: 'contact', email: 'evil123@example.test' }) })).status >= 400 && leadsOf('evil123@example.test') === '0|');
   const unaId = sql(`select id from app.lead where email = 'una123@example.test'`), leadDesk = { headers: { cookie: `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: sql(`select id from app.staff where email = 'guest_support.widgets@example.test'`), role: 'guest_support', functions: [], aal: 'aal2', sfa: Math.floor(Date.now() / 1000), mv: 1 }), sessionSecret)}` } },
     leadList = await (await get('/staff/leads', leadDesk)).text(), leadPage = await (await get(`/staff/leads/${unaId}`, leadDesk)).text();
-  check('leads: the staff list and the lead page say what happened', leadList.includes('Una Unsent') && leadList.includes('Free to take') && leadList.includes('data-testid="box-report"') && leadPage.includes('data-testid="typed"') && leadPage.includes('una123@example.test') && leadPage.includes('Take this lead'));
+  check('leads: the staff list and the lead page say what happened', leadList.includes('Una Unsent') && leadList.includes('Available') && leadList.includes('data-testid="box-report"') && leadPage.includes('data-testid="typed"') && leadPage.includes('una123@example.test') && leadPage.includes('Take this lead'));
   const watch = await (await fetch(`${BASE}/api/tick?job=fleet-watch`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ ok: boolean }> };
   check('cars: the watch agrees that the pages show the feed', watch.ran[0]?.ok === true, JSON.stringify(watch));
   const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],

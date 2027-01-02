@@ -62,7 +62,7 @@ export function FlowsBookDetail({ slug }: { slug: string }) {
         <Section title="How booking works"><StepList items={l.steps} /><Button kind="quiet" title="See every step" onPress={() => go('/how-it-works')} /></Section>
         <AskSpot><H2>Request your dates</H2>
         <RequestForm listing={l} contactEmail={l.contact_email} /></AskSpot>
-        <LineButtons phone={l.phone} />
+        <LineButtons phone={l.phone} whatsapp={l.whatsapp} />
         {l.add_ons ? (
           <Card>
             <H2>Add more to your stay</H2>

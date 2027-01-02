@@ -40,6 +40,8 @@ export async function propertySave(f: FormData) {
     max_guests: s(f, 'max_guests'), amenities: s(f, 'amenities'), house_rules: s(f, 'house_rules'), price: s(f, 'price'), owner_min: s(f, 'owner_min'), owner_max: s(f, 'owner_max') });
 }
 export async function propertySubmit(f: FormData) { const id = uuid(s(f, 'id')) ?? ''; return run(`/owner/properties/${id}`, 'owner_property_submit', { id }); }
+/** An owner takes back a file that is not approved. The stored file goes with the next round (app.supply_file_gone). */
+export async function ownerFileRemove(f: FormData) { return run('/owner/documents', 'owner_file_remove', { id: uuid(s(f, 'id')) ?? '' }, () => '/owner/documents#files'); }
 export async function photoChange(f: FormData) {
   const id = uuid(s(f, 'listing_id')) ?? '';
   const g = await requireGuest(`/owner/properties/${id}`);

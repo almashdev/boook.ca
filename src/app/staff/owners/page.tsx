@@ -21,7 +21,7 @@ export default async function OwnersPage({ searchParams }: { searchParams: Promi
         <Rows id="owner-applications" className="grid gap-3">{o.applications.map((a) => (
           <li key={a.id} className="border border-[var(--line)] p-3 grid gap-2">
             <div className="flex flex-wrap justify-between gap-2"><span className="font-semibold"><Link className="underline" href={`/staff/leads/${a.id}`}>{a.name ?? 'No name'}</Link> <Badge>{words(a.status)}</Badge></span><span className="text-sm text-[var(--text-2)]">{when(a.at)}{a.assignee ? `, ${a.assignee}` : ''}</span></div>
-            <p className="text-sm">{[a.detail.city && `City: ${a.detail.city}`, a.detail.properties && `Properties: ${a.detail.properties}`, a.detail.listed && `Listed now: ${a.detail.listed}`].filter(Boolean).join('. ')}{a.message ? `. ${a.message}` : ''}</p>
+            <p className="text-sm">{[a.detail.handed_in_by && `Handed in by the partner ${a.detail.handed_in_by}`, a.detail.city && `City: ${a.detail.city}`, a.detail.properties && `Properties: ${a.detail.properties}`, a.detail.listed && `Listed now: ${a.detail.listed}`, a.message].filter(Boolean).join('. ')}</p>
             {sales && <form action={ownerApprove} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="lead_id" value={a.id} /><input type="hidden" name="back" value="/staff/owners" />
               <label className="text-sm">Company (optional)<input name="company" className={input} /></label><button className={btn}>Make the owner account</button></form>}
           </li>))}</Rows>)}

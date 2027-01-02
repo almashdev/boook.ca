@@ -19,8 +19,8 @@ import { dollars, estimateCents, nightsBetween, nightsOverlap, unitLabel, type P
 export interface RequestListing { slug: string; title: string; price_cents: number; price_unit: PriceUnit; max_guests: number; is_sample: boolean; taken?: Array<[string, string]>; instant_book?: boolean; min_nights?: number }
 interface Quote { nudge?: { text: string; button: string; addNights: number } | null; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; deposit_cents: number; instant_book: boolean; free: boolean; check_in_time?: string; check_out_time?: string; open?: Array<{ from: string; to: string }> }
 
-// The stay request form: a calendar of free and taken nights (typed dates stay as the way without script), guests, name,
-// email, phone, message. It shows the live price, offers the next free dates when the nights are taken, lists what is
+// The stay request form: a calendar of available and taken nights (typed dates stay as the way without script), guests, name,
+// email, phone, message. It shows the live price, offers the next available dates when the nights are taken, lists what is
 // missing beside the send button and keeps what was typed. On a phone the price and the way here stay at the foot of the page.
 export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }: { listing: RequestListing; dateFrom?: string; dateTo?: string; guests?: number }) {
   const { contactEmail } = useSite()
@@ -87,7 +87,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
       <p className="text-xl font-bold text-[#0A0A0A] mb-2">{sent.number ? `Request ${sent.number} sent.` : "Message sent."}</p>
       <p className="text-gray-600 mb-6">We will email you shortly.</p>
       <div className="flex flex-wrap gap-3 justify-center">
-        {sent.offer && <Link href={`/offer/${sent.offer}`} className="px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">These dates are free: sign and pay now</Link>}
+        {sent.offer && <Link href={`/offer/${sent.offer}`} className="px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">These dates are available: sign and pay now</Link>}
         {sent.token && <Link href={`/my-request/${sent.token}`} className="px-6 py-3 bg-[#0A0A0A] text-white font-medium">See my request</Link>}
       </div>
     </div>
@@ -125,7 +125,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
           {priced.nudge && <p className="flex flex-wrap items-center gap-2 text-sm mt-2 rounded-lg bg-gray-50 px-3 py-2" role="status" data-testid="estimate-upsell"><span className="flex-1 min-w-[12rem]">{priced.nudge.text}</span><button type="button" className="underline font-semibold" onClick={() => setF({ ...f, check_out: addNights(f.check_in, nights + priced.nudge!.addNights) })} data-testid="estimate-upsell-add">{priced.nudge.button}</button></p>}
           {priced.deposit_cents > 0 && <p className="text-xs text-gray-600 mt-2">Plus a damage deposit hold of {dollars(priced.deposit_cents, true)} before check-in. It is a hold, not a charge.</p>}
           {priced.instant_book && <fieldset className="mt-3 grid gap-1 text-sm" data-testid="book-choice"><legend className="text-xs font-medium text-gray-600 mb-1">How do you want to book?</legend>
-            <label className="flex items-start gap-2"><input type="radio" name="how" value="instant" checked={how === "instant"} onChange={() => setHow("instant")} className="mt-1" /><span><strong>Book instantly</strong>: {priced.free ? "these dates are free, so you sign and pay right after sending" : "some nights are taken, so it goes as a request and we suggest the closest free dates"}</span></label>
+            <label className="flex items-start gap-2"><input type="radio" name="how" value="instant" checked={how === "instant"} onChange={() => setHow("instant")} className="mt-1" /><span><strong>Book instantly</strong>: {priced.free ? "these dates are available, so you sign and pay right after sending" : "some nights are taken, so it goes as a request and we suggest the closest available dates"}</span></label>
             <label className="flex items-start gap-2"><input type="radio" name="how" value="request" checked={how === "request"} onChange={() => setHow("request")} className="mt-1" /><span><strong>Request to book</strong>: we answer first with an offer, nothing is charged</span></label>
           </fieldset>}
         </div>

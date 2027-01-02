@@ -5,22 +5,25 @@ import Link from 'next/link';
 import { mayDo, priceRole } from '@/server/mobile/staff/actions';
 import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, statusTone, when, words } from '@/features/portal/ui';
-import { dollars } from '@/lib/money';
+import { dollars, nightsBetween } from '@/lib/money';
+import { planLines, type PlanPart } from '@/lib/pay-plan';
 import { PersonHistory } from '@/features/staff/PersonHistory';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
 import { canPutRight } from '@/lib/pay-fix';
-import { bookingNote, bookingStatus, creditSet, emailGuest, etransferDeclined, payLink, paymentFix, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove } from '@/server/actions/staff';
+import { bookingNote, bookingStatus, creditSet, emailGuest, etransferDeclined, payLink, payPlanMove, payPlanRemove, payPlanSet, paymentFix, checkIn, checkOut, claimAdd, claimSend, claimSettle, depositRelease, idReview, offerWithdraw, paymentManual, refund, signPaper, stayCancel, stayMove, bufferOverride } from '@/server/actions/staff';
 import { OfferForm } from '@/features/portal/OfferForm';
 import { StaffDataChecks } from '@/features/portal/DataChecks';
 import { PersonOnly } from '@/features/portal/PersonOnly';
 import { phoneWords } from '@/lib/phone';
+import { CALL_FIRST } from '@/features/leads/words';
 import { untilCheckIn } from '@/lib/clock';
 import { door, requireStaff } from '@/server/session';
 import { PriceChange, type PriceChanged } from '@/features/portal/PriceChange';
 import { GoodToGo, type ReadyLine } from '@almash/kit/ready';
 import { HoldWaits, type Blocker } from '@/features/portal/HoldWaits';
 import { StayAsks, type StaffAsks } from '@/features/portal/StayAsks';
+import { StepTimes, type Steps } from '@/features/staff/StepTimes';
 import { StaffCharges } from '@/features/charges/StaffCharges';
 import { day, dayRange } from '@/lib/dates';
 
@@ -28,18 +31,18 @@ type Line = { code: string; label: string; amount_cents: number };
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', deposit_hold: 'Deposit hold' };
 const amount = (c: number) => (c < 0 ? `-${dollars(-c, true)}` : dollars(c, true));
 type Detail = { data_checks?: unknown; book_choice?: 'instant' | 'request' | null; book_choice_note?: string | null; id: string; number: string; status: string; check_in: string; check_out: string; guests: number; purpose: string | null; message: string | null; placed_at: string; answered_at: string | null; estimate_cents: number; staff_reply: string | null;
-  listing: { id: string; slug: string; title: string; max_guests: number }; customer: { id: string; name: string | null; email: string | null; phone: string | null; kind: string }; lead_id: string | null;
+  listing: { id: string; slug: string; title: string; max_guests: number }; customer: { id: string; name: string | null; email: string | null; phone: string | null; kind: string }; lead_id: string | null; call_first?: boolean;
   conflicts: Array<{ kind: string; label: string; from: string; to: string; status?: string; id: string }>;
   source: string; total_cents: number | null; signed_at: string | null; paid_at: string | null; paid_cents: number; cancel_reason: string | null; secondary_contact: { name: string; phone: string | null } | null; role: string; etransfer_said: { amount_cents: number; at: string } | null;
   quote: { lines: Line[]; total_cents: number; deposit_cents: number } | null; cancel: { days_before: number; refund_pct: number; refund_cents: number; paid_cents: number; credit_cents: number }; checkin_open: boolean;
-  ops: Ops; balance_cents: number; price_credit_cents: number; price_changes: PriceChanged[];
+  ops: Ops; balance_cents: number; price_credit_cents: number; plan: PlanPart[] | null; plan_min_nights: number; price_changes: PriceChanged[];
   offers: Array<{ id: string; status: string; total_cents: number; deposit_cents: number; sent_at: string; expires_at: string; token: string; lines: Line[]; by: string | null }>;
   signature: { signer_name: string; signed_at: string; method: string; sha256: string; version: string } | null;
   payments: Array<{ id: string; kind: string; method: string; amount_cents: number; captured_cents: number; status: string; provider: string; note: string | null; at: string; by: string | null }>; notes: Array<{ at: string; body: string; author: string | null; via: string }> };
 type Ops = { ready: ReadyLine[] | null; hold_waits: Blocker[] | null; id_fixes: Array<{ code: string; label: string; say: string }> | null; rewards: { tier: string; balance: number; perks: string[]; occasion: { pct: number; tier: string; why: string } | null; codes: string[] } | null; sales: { id: string; name: string } | null; helped: string[]; person_only: boolean | null; sales_people: Array<{ id: string; name: string }>; turnover: { id: string; status: string; due_at: string; damage_found: boolean; notes: string | null; assignee: string | null; photos: Array<{ id: string; kind: string }> } | null;
   charges: Array<{ id: string; kind: string; amount_cents: number | null; reason: string; status: string; at: string; mine: boolean; by: string | null; decided_by: string | null; note: string | null }>;
   hold_cents: number | null; capture_limit_cents: number; guest_id: { status: string; from: string | null; reason: string | null; submitted_at: string; reviewed_at: string | null; by: string | null; files: string[] } | null; claims: Array<{ id: string; amount_cents: number; reason: string; status: string; outside_ref: string | null; reply: string | null; paid_cents: number | null; paid_ref: string | null; mine: boolean; by: string | null; at: string; sent_at: string | null }>;
-  issues: Array<{ id: string; label: string; urgent: boolean; status: string; at: string }>; id_required: boolean };
+  issues: Array<{ id: string; label: string; urgent: boolean; status: string; at: string }>; id_required: boolean; steps: Steps | null; buffer: { reason: string; at: string; by: string | null } | null };
 const NEXT: Record<string, Array<[string, string]>> = { requested: [['confirmed', 'Confirm the dates'], ['needs_info', 'Ask the guest a question'], ['declined', 'Decline'], ['cancelled', 'Cancel']],
   needs_info: [['confirmed', 'Confirm the dates'], ['requested', 'Back to new'], ['declined', 'Decline'], ['cancelled', 'Cancel']], offered: [['needs_info', 'Ask the guest a question'], ['declined', 'Decline']], checked_out: [['completed', 'Close the stay']] };
 
@@ -54,8 +57,21 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const places = movable ? (await door<Array<{ id: string; title: string; category: string; status: string; is_sample: boolean; city: string | null }>>(staff, 'staff_read', 'listings')).filter((l) => l.category === 'property' && l.status === 'live' && !l.is_sample && l.id !== r.listing.id) : [];
   const asks = await door<StaffAsks | null>(staff, 'staff_read', 'stay_asks', { id }).catch(() => null);
   const current = r.offers.find((o) => o.status === (r.signed_at ? 'accepted' : 'sent'));
+  // before the signature there is no money card: the parts are set under the offer, so the agreement the guest signs has them
+  const moneyCard = !!r.signature || r.payments.length > 0 || ['accepted', 'confirmed', 'checked_in', 'checked_out'].includes(r.status);
+  const parts = <>
+    {r.plan && <div className="mb-4 text-sm max-w-xl" data-testid="pay-plan"><h3 className="font-semibold">Paid in parts</h3>
+      <ul className="divide-y divide-gray-100">{r.plan.map((x, i) => { const [k, v] = planLines([x])[0]!; return <li key={x.n} className="py-2 flex flex-wrap items-center justify-between gap-2"><span>{i + 1}. {k}</span><strong>{v}</strong>
+        {mayDo(r.role, 'pay_plan_move') && x.n > 1 && x.open_cents > 0 && <details className="w-full"><summary className="underline cursor-pointer">Another day</summary><form action={payPlanMove} className="flex flex-wrap gap-2 items-end mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="n" value={x.n} /><input type="hidden" name="back" value={back} />
+          <label>Due on<input name="due_on" type="date" required defaultValue={x.due_on} max={r.check_out} className={input} /></label><button className={btn2}>Save the day</button></form></details>}</li>; })}</ul></div>}
+    {(r.balance_cents > 0 || (r.status === 'offered' && !r.signed_at)) && mayDo(r.role, 'pay_plan_set') && nightsBetween(r.check_in, r.check_out) >= r.plan_min_nights && ['offered', 'accepted', 'confirmed', 'checked_in'].includes(r.status) && <div className="flex flex-wrap gap-x-6 gap-y-2 mb-4 text-sm">
+      <details><summary className="underline cursor-pointer">{r.plan ? 'Split it again' : 'Let the guest pay in parts'}</summary><form action={payPlanSet} className="grid gap-2 mt-2 max-w-md"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+        <label>How many equal parts<input name="parts" type="number" inputMode="numeric" min={2} max={12} required defaultValue={r.plan?.length ?? 3} className={input} /></label><p className="text-xs text-gray-600">The first part confirms the stay. The next ones are due one a month. {r.signed_at ? 'The guest gets an email with the days.' : 'The parts are in the agreement the guest signs.'}</p><div><button className={btn2}>Save the parts</button></div></form></details>
+      {r.plan && <form action={payPlanRemove}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} /><button className="underline">One amount again</button></form>}</div>}
+  </>;
   const held = r.payments.find((p) => p.kind === 'deposit_hold' && p.status === 'held');
   const finance = r.role === 'finance' || r.role === 'admin';
+  const onlyKept = r.conflicts.every((c) => c.kind === 'buffer');
   // an open problem comes first; a solved one is history, near the end
   const troubled = r.ops.issues.some((i) => i.status !== 'resolved');
   // density-allow: one stay, and each card shows only at its own stage of it
@@ -68,8 +84,14 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     <StaffDataChecks issues={r.data_checks} who={r.customer.name ?? 'the guest'} subject="guest" subjectId={r.customer.id} back={back} />
     <StayAsks v={asks} back={back} may={['admin', 'guest_support', 'operations'].includes(r.role)} listingId={r.listing.id} />
     {troubled && problems}
-    {r.conflicts.length > 0 && <Card title="These dates clash" warn>
-      <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {dayRange(c.from, c.to)}</li>)}</ul>
+    {r.ops.buffer && <p className="text-sm mb-3" data-testid="buffer-let">{stop(`${r.ops.buffer.by ?? 'An Admin'} let this stay use nights kept for cleaning, ${when(r.ops.buffer.at)}: ${r.ops.buffer.reason}`)}</p>}
+    {r.conflicts.length > 0 && onlyKept && <Card title="These nights are kept for cleaning" warn>
+      <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>Beside <strong>{c.label}</strong>: {dayRange(c.from, c.to)}</li>)}</ul>
+      <p className="text-sm mt-2">Change the dates with the guest, or ask an Admin to let this stay use them. No other guest has these nights.</p>
+      {mayDo(r.role, 'buffer_override') && <form action={bufferOverride} className="mt-3 grid gap-2 max-w-xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
+        <label className="text-sm">Why it can be done (kept on the stay)<input name="reason" required minLength={5} maxLength={300} placeholder="The crew can clean it the same day" className={input} /></label><div><button className={btn2}>Let this stay use them</button></div></form>}</Card>}
+    {r.conflicts.length > 0 && !onlyKept && <Card title="These dates clash" warn>
+      <ul className="list-disc pl-5 text-sm">{r.conflicts.map((c) => <li key={c.id}>{c.kind === 'block' ? 'Calendar block' : c.kind === 'buffer' ? 'Kept for cleaning beside' : 'Stay'} <strong>{c.label}</strong>{c.status ? ` (${words(c.status)})` : ''}: {dayRange(c.from, c.to)}</li>)}</ul>
       <p className="text-sm mt-2">Change the dates below with the guest, remove the block on the <Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">calendar</Link>, or decline. A clashing stay cannot be confirmed.</p></Card>}
     <div className="grid lg:grid-cols-2 gap-4">
       <Card title="The request">
@@ -79,7 +101,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       </Card>
       <Card title="The guest">
         <dl className="text-sm divide-y divide-gray-100">{([['Name', r.customer.name ?? ''], ['Email', r.customer.email ?? ''], ['Phone', phoneWords(r.customer.phone)]] as Array<[string, string]>).filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
-        {r.source !== 'owner' && r.customer.email && mayDo(r.role, 'booking_status') && <div className="mt-3"><LeadEmailBox to={r.customer.email} send={emailGuest.bind(null, r.id)} subject={`Your stay ${r.number}`} /></div>}
+        {r.source !== 'owner' && r.customer.email && !r.call_first && mayDo(r.role, 'booking_status') && <div className="mt-3"><LeadEmailBox to={r.customer.email} send={emailGuest.bind(null, r.id)} subject={`Your stay ${r.number}`} /></div>}
         {r.lead_id && <p className="mt-3 text-sm"><Link href={`/staff/leads/${r.lead_id}`} className={btn2}>Open the lead</Link></p>}
         {r.source !== 'owner' && mayDo(r.role, 'person_only') && <PersonOnly id={r.id} back={back} on={!!r.ops.person_only} />}
       </Card>
@@ -89,6 +111,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       {r.quote && <dl className="text-sm divide-y divide-gray-100 mb-3 max-w-xl">{r.quote.lines.map((l) => <div key={l.code + l.label} className="py-1.5 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{amount(l.amount_cents)}</dd></div>)}
         <div className="py-1.5 flex justify-between gap-4"><dt className="font-bold">Total today</dt><dd className="font-bold">{dollars(r.quote.total_cents, true)}</dd></div>
         <div className="py-1.5 flex justify-between gap-4"><dt>Damage deposit hold</dt><dd>{dollars(r.quote.deposit_cents, true)}</dd></div></dl>}
+      {r.call_first && <p className="mb-3 text-sm border-l-4 border-[var(--accent)] pl-3" data-testid="call-first">{CALL_FIRST} {r.lead_id && <Link href={`/staff/leads/${r.lead_id}`} className="underline">Open the lead</Link>}</p>}
       <OfferForm id={r.id} back={back} />
       <p className="text-xs text-gray-600 mt-2">The guest gets one link to read the price, sign the agreement and pay. To change one line of an open offer, use Change the price or the dates below: the other lines keep their price.</p></Card>}
     {r.offers.length > 0 && <Card title="Offers">
@@ -98,10 +121,11 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           {mayDo(r.role, 'offer_withdraw') && <details><summary className="underline cursor-pointer">Withdraw</summary><form action={offerWithdraw} className="grid gap-2 mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
             <label className="text-sm">A word to the guest (optional)<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Withdraw and tell the guest</button></div></form></details>}</span>}</li>)}</ul>
       {mayDo(r.role, 'sign_paper') && r.status === 'offered' && <form action={signPaper} className="mt-3 flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
-        <label className="text-sm">Signed on paper by<input name="name" required minLength={2} className={input} /></label><button className={btn2}>Record a paper signature</button></form>}</Card>}
+        <label className="text-sm">Signed on paper by<input name="name" required minLength={2} className={input} /></label><button className={btn2}>Record a paper signature</button></form>}
+      {!moneyCard && <div className="mt-4">{parts}</div>}</Card>}
     {r.source !== 'owner' && (!r.signed_at || current) && <PriceChange id={r.id} back={back} status={r.status} checkIn={r.check_in} checkOut={r.check_out} lines={current?.lines ?? []} changes={r.price_changes}
       may={priceRole(r.role, !!r.signed_at) && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed', 'checked_in', 'checked_out'].includes(r.status) && (r.status !== 'offered' || !!current)} />}
-    {(r.signature || r.payments.length > 0 || ['accepted', 'confirmed', 'checked_in', 'checked_out'].includes(r.status)) && <Card title="Agreement and money">
+    {moneyCard && <Card title="Agreement and money">
       <dl className="text-sm divide-y divide-gray-100 max-w-xl mb-3">
         <div className="py-1.5 flex justify-between gap-4"><dt className="text-gray-600">Agreement</dt><dd className="font-medium text-right">{r.signature ? `Signed by ${r.signature.signer_name}, ${when(r.signature.signed_at)}${r.signature.method === 'paper' ? ', on paper' : ''} (version ${r.signature.version})` : 'Not signed'}</dd></div>
         <div className="py-1.5 flex justify-between gap-4"><dt className="text-gray-600">Total</dt><dd className="font-medium">{dollars(r.total_cents ?? r.estimate_cents, true)}</dd></div>
@@ -117,6 +141,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           {finance && canPutRight(p, r.status) && <details className="w-full"><summary className="underline cursor-pointer">Put it right</summary><form action={paymentFix} className="grid sm:grid-cols-3 gap-2 items-end mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="payment_id" value={p.id} /><input type="hidden" name="back" value={back} />
             <label>Stay it belongs to (empty: type it again after)<input name="to" maxLength={12} placeholder="BK-10001" className={input} /></label><label>Why<input name="reason" required minLength={5} maxLength={300} className={input} /></label><div><button className={btn2}>Take it off this stay</button></div></form></details>}</li>)}</ul>}
       {r.etransfer_said && <p className="text-sm mb-3" data-testid="etransfer-said"><Badge tone="gold">e-Transfer on its way</Badge> The guest says {dollars(r.etransfer_said.amount_cents, true)} was sent {stop(when(r.etransfer_said.at))}</p>}
+      {parts}
       {r.balance_cents > 0 && <div className="flex flex-wrap gap-x-6 gap-y-2 mb-4 text-sm">
         {mayDo(r.role, 'pay_link') && <details><summary className="underline cursor-pointer">Email the link to pay</summary><form action={payLink} className="grid gap-2 mt-2"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
           <label>A word to the guest (optional)<input name="note" maxLength={500} className={input} /></label><div><button className={btn2}>Send the link</button></div></form></details>}
@@ -139,6 +164,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       <form action={r.status === 'confirmed' ? checkIn : checkOut}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         {r.status === 'confirmed' && r.ops.ready?.some((l) => !l.done && !l.optional) && <label className="text-sm block mb-3 max-w-xl">Not everything is ready. Why does the guest go in anyway?<input name="reason" required minLength={5} maxLength={300} className={input} /></label>}
         <button className={btn}>{r.status === 'confirmed' ? 'Guest has checked in' : 'Guest has checked out'}</button></form></Card>}
+    {mayDo(r.role, 'step_fix') && r.source !== 'owner' && r.ops.steps && <StepTimes id={r.id} back={back} status={r.status} steps={r.ops.steps} checkIn={r.check_in} checkOut={r.check_out} />}
     {mayDo(r.role, 'stay_cancel') && ['requested', 'needs_info', 'offered', 'accepted', 'confirmed'].includes(r.status) && <Card title="Cancel">
       <form action={stayCancel} className="grid gap-2 max-w-2xl"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
         {r.paid_cents > 0 && <p className="text-sm">{untilCheckIn(r.cancel.days_before)}: the cancellation rule refunds {r.cancel.refund_pct}%{r.cancel.credit_cents > 0 ? `, and ${dollars(r.cancel.credit_cents, true)} goes back because the price went down` : ''}: {dollars(r.cancel.refund_cents, true)} of {dollars(r.cancel.paid_cents, true)}. Finance sends the refund after you cancel.</p>}

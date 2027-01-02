@@ -12,6 +12,7 @@ import { fileStore, UploadProblem } from '../files';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { signDocs } from '../sign-docs';
 import { addOnce, once, picked } from '../uploads';
+import { addReceipt } from '../receipts';
 import { mailPassedOn, staffInbox } from '../inbox';
 import { alertSeen } from '../alert-seen';
 import { door } from '../session';
@@ -81,7 +82,7 @@ export const HANDLERS: Record<string, Handler> = {
         const reads = page.reads(ctx);
         const data: Record<string, unknown> = {};
         await Promise.all(reads.map(async (r, i) => {
-          try { data[r.key] = await door(s, r.write ? 'staff_do' : 'staff_read', r.name, r.p ?? {}); }
+          try { data[r.key] = await door(s, r.write ? 'staff_do' : r.admin ? 'admin_read' : 'staff_read', r.name, r.p ?? {}); }
           catch (e) { if (i === 0 && !('soft' in r)) throw e; if (!('soft' in r) || !(e instanceof DbRefusal)) throw e; data[r.key] = r.soft; }
         }));
         if (reads.length > 0 && (data[reads[0]!.key] === null || data[reads[0]!.key] === undefined) && !('soft' in reads[0]!)) return fail('not_found', 'This page is not available.', 404);
@@ -206,10 +207,11 @@ export const HANDLERS: Record<string, Handler> = {
     const kind = url.searchParams.get('kind');
     const form = await req.formData().catch(() => null);
     const id = typeof form?.get('id') === 'string' ? String(form!.get('id')) : '';
-    if (!UUID.test(id) || (kind !== 'turnover' && kind !== 'checkin' && kind !== 'listing')) return fail('bad_request', 'Choose or take at least one photo.', 400);
+    if (!UUID.test(id) || (kind !== 'turnover' && kind !== 'checkin' && kind !== 'listing' && kind !== 'expense')) return fail('bad_request', 'Choose or take at least one photo.', 400);
     const photos = (form!.getAll('photos') as unknown[]).filter((x): x is File => x instanceof File && x.size > 0).slice(0, kind === 'listing' ? 20 : 12);
     if (!photos.length) return fail('bad_request', 'Choose or take at least one photo.', 400);
     const damage = form!.get('kind') === 'damage_photo', key = uploadKey(req.headers);
+    if (kind === 'expense') { const r = await addReceipt(s, id, photos[0]!, key); return json({ ok: true, data: { added: 1, id: r.id } }); }
     const o = { turnover: ['turnover-photo', 'turnovers'], checkin: ['checkin-photo', 'checkins'], listing: ['listing-photo', 'listings'] }[kind] as [string, string];
     let last: Record<string, unknown> = {};
     for (const file of key ? photos.slice(0, 1) : photos) last = await addOnce({ id: s.id, customer: false }, { place: o[0], key, file, prefix: `${o[1]}/${id}` }, (saved) => (

@@ -61,6 +61,7 @@ export function createAdminApi(c: Client, up?: Upload) {
   const A = '/admin';
   return {
     listings: () => c.get<ListingRow[]>(`${A}/listings`),
+    addresses: (q: string) => c.get<Array<{ label: string; city_id: string | null }>>(`${A}/addresses?q=${encodeURIComponent(q)}`),
     listing: (id: string) => c.get<ListingPage>(`${A}/listings/${seg(id)}`),
     saveListing: (b: Record<string, unknown>) => c.post<{ id: string }>(`${A}/listings/save`, b),
     setOwner: (listing_id: string, owner_id: string) => c.post<Msg>(`${A}/listings/owner`, { listing_id, owner_id }),

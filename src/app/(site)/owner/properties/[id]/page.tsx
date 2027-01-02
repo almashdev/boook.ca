@@ -7,6 +7,7 @@ import { PhotoEdit } from '@/features/portal/PhotoEdit';
 import { notFound } from 'next/navigation';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { Box, btn, btnGold, btnLine, day, field, money, Note, OwnerPage, STATUS } from '@/features/owner/ui';
+import { COVER_AUTO, COVER_BEST } from '@/lib/photo-edit';
 import { offlineAsk, ownStay, photoChange, propertySave, propertySubmit } from '@/server/actions/owner';
 import { MonthCalendar, type CalendarView } from '@/features/owner/MonthCalendar';
 import { requireOwner } from '@/server/owners';
@@ -19,7 +20,7 @@ import { OwnerSteps } from '@/features/steps/OwnerSteps';
 type Property = { id: string; title: string; status: string; review: string; review_note: string | null; slug: string; address: string; description: string | null; bedrooms: number | null; beds: number | null; baths: number | null;
   max_guests: number; amenities: string[] | null; house_rules: string | null; price_cents: number; owner_min_cents: number | null; owner_max_cents: number | null; blockers: string[]; min_photos: number;
   photos: Array<{ id: string; cover: boolean; edit: string | null }>; calendar: Array<{ from: string; to: string; what: string; id: string | null; mine: boolean }>; offline: Array<{ from: string; to: string | null; status: string; note: string | null }>;
-  agreement: { status: string; token: string; fee_pct: number; signed_at: string | null } | null };
+  cover_auto: boolean; agreement: { status: string; token: string; fee_pct: number; fee_words: string; signed_at: string | null } | null };
 const cents = (c: number | null) => (!c ? '' : String(c / 100));
 
 export default async function PropertyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string; month?: string }> }) {
@@ -39,7 +40,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
       {cal && <MonthCalendar c={cal} base={`/owner/properties/${p.id}`} />}
       {p.status === 'live' && cal?.limits.on && (<div className="border-t border-gray-200 mt-5 pt-4">
         <h3 className="font-semibold mb-1">Block nights for yourself</h3>
-        <p className="text-sm text-gray-700 mb-2">Your own nights cost nothing and are not on your statement. Pick nights that are free, up to {cal.limits.max_nights} at a time{cal.limits.max_per_year ? ` and ${cal.limits.max_per_year} in a year` : ''}. Our team sees them on the calendar.</p>
+        <p className="text-sm text-gray-700 mb-2">Your own nights cost nothing and are not on your statement. Pick nights that are available, up to {cal.limits.max_nights} at a time{cal.limits.max_per_year ? ` and ${cal.limits.max_per_year} in a year` : ''}. Our team sees them on the calendar.</p>
         <form action={ownStay} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="month" value={cal.month} />
           <label className="text-sm font-medium">First night<DateField name="check_in" min={today} required className={field} /></label>
           <label className="text-sm font-medium">Day you leave<DateField name="check_out" min={today} required className={field} /></label>
@@ -99,6 +100,8 @@ export default async function PropertyPage({ params, searchParams }: { params: P
 
       <Box title="Photos" id="photos">
         <p className="text-sm text-gray-700 mb-3">Real photos of this property only, at least {p.min_photos}. The cover photo is the first guests see: a bright main room or the outside works best. Pick as many as you like at once: they are sent while you carry on.</p>
+        {p.photos.length > 1 && (p.cover_auto ? <p className="text-sm text-gray-700 mb-3" data-testid="cover-auto">{COVER_AUTO}</p>
+          : <form action={photoChange} className="mb-3"><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="photo_id" value={p.photos[0]!.id} /><button name="action" value="best" className="text-sm underline min-h-11">{COVER_BEST}</button></form>)}
         {p.photos.length > 0 && <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">{p.photos.map((ph, i) => (
           <li key={ph.id} className="border border-gray-200 p-2 has-[details[open]]:col-span-2">
             <Image unoptimized width={320} height={240} src={`/api/photos/${ph.id}${ph.edit ? `?v=${ph.edit}` : ''}`} alt={`${p.title}, photo ${i + 1}${ph.cover ? ', the cover' : ''}`} className="aspect-[4/3] w-full object-cover" />
@@ -121,7 +124,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
 
       <Box title="Agreement">
         {!p.agreement ? <p className="text-gray-700">Our team sends your management agreement after your call. It shows here to sign.</p>
-          : <p>{STATUS[p.agreement.status]}: {p.agreement.fee_pct}% management fee{p.agreement.signed_at ? `, signed ${day(p.agreement.signed_at)}` : ''}. <Link className="underline" href={`/owner/agreements/${p.agreement.token}`}>{p.agreement.status === 'sent' ? 'Read and sign' : 'Read it'}</Link></p>}
+          : <p>{STATUS[p.agreement.status]}: {p.agreement.fee_words}{p.agreement.signed_at ? `, signed ${day(p.agreement.signed_at)}` : ''}. <Link className="underline" href={`/owner/agreements/${p.agreement.token}`}>{p.agreement.status === 'sent' ? 'Read and sign' : 'Read it'}</Link></p>}
       </Box>
 
       {p.status === 'live' && (
