@@ -1558,6 +1558,7 @@ export interface Functions {
   supply_registry_import: { p: unknown };
   supply_registry_offers: { b: unknown };
   supply_remove_use: { p_token: unknown };
+  supply_request_mail_on: {  };
   supply_request_new: { p: unknown; p_rate_key: unknown };
   supply_review: { p_item: unknown };
   supply_rich: { b: unknown };
