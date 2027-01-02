@@ -164,5 +164,43 @@ update app.listing set status = 'hidden' where slug = 'cf-8';
 select test.eq('a place taken off this month still counts for it, and not for the next', app.owner_fee_at(pg_temp.own('tier'), pg_temp.lid(7), pg_temp.m(0)) || ':' || app.owner_fee_at(pg_temp.own('tier'), pg_temp.lid(7), pg_temp.m(1)), '25:30');
 select test.eq('staff and the owner read the terms in words', (pg_temp.door('CfSales', 'staff_read', 'owner', jsonb_build_object('id', pg_temp.own('tier'))) #>> '{agreements,0,fee_words}') like '30% from 1 place, 25% from 2 places, 20% from 5 places, from %', true);
 
--- NEXT
+-- ---------------------------------------------------------------- an owner's files
+update app.customer set phone = null where id = (select customer from W where n = 'other');
+update app.listing set owner_id = pg_temp.own('other') where slug = 'cf-9';
+create function pg_temp.file(p_n text, k text, p jsonb) returns uuid language sql as $$
+  select (app.owner_file_add((select s from W where n = p_n), jsonb_build_object('key', 'owner-files/cf/' || k || '.pdf', 'content_type', 'application/pdf', 'bytes', 1000) || p) ->> 'id')::uuid $$;
+select test.throws('insurance needs its last day', $$select pg_temp.file('other', 'ins-0', '{"kind": "insurance"}')$$, 'the day the insurance ends');
+select test.throws('a file that has ended is not taken', $$select pg_temp.file('other', 'ins-0', jsonb_build_object('kind', 'insurance', 'expires_on', current_date - 1))$$, 'has passed');
+select test.throws('never for a place of another owner', $$select pg_temp.file('other', 'ins-0', jsonb_build_object('kind', 'ownership', 'listing_id', pg_temp.lid(5)))$$, '');
+create temp table D as select pg_temp.file('other', 'ins-1', jsonb_build_object('kind', 'insurance', 'expires_on', current_date + 20, 'listing_id', pg_temp.lid(9))) as id;
+select test.eq('staff get one To do that opens that file', (select count(*) || ':' || min(url) || ':' || min(role) from app.todo where ref = 'ownerdoc:' || (select id from D) and done_at is null), (select '1:/staff/owners/' || pg_temp.own('other') || '?on=' || id || '#files:operations' from D));
+select test.throws('Sales do not open the file', $$select pg_temp.door('CfSales', 'staff_read', 'file', jsonb_build_object('id', (select id from D)))$$, 'role');
+create temp table DF as select pg_temp.door('CfOps', 'staff_read', 'file', jsonb_build_object('id', (select id from D))) ->> 'key' as k;
+select test.eq('Operations do, and it is logged', (select k from DF) || ':' || (select count(*) from app.audit_log where action = 'owner_document.view' and subject = (select id::text from D)), 'owner-files/cf/ins-1.pdf:1');
+select test.eq('another owner does not', app.owner_file((select s from W where n = 'flat'), (select id from D)), null);
+select test.throws('sent back only with what is missing', $$select pg_temp.door('CfOps', 'staff_do', 'owner_document_review', jsonb_build_object('id', (select id from D), 'decision', 'return'))$$, 'what is missing');
+select pg_temp.door('CfOps', 'staff_do', 'owner_document_review', jsonb_build_object('id', (select id from D), 'decision', 'return', 'reason', 'The second page is missing'));
+select test.eq('the owner reads the reason, once, on the file', (select count(*) || ':' || min(url) || ':' || min(body) from app.notice where code = 'owner_document_returned' and customer_id = (select customer from W where n = 'other')), (select '1:/owner/documents?on=' || id || '#files:The second page is missing' from D));
+select app.owner_file_remove((select s from W where n = 'other'), jsonb_build_object('id', (select id from D)));
+select test.eq('a file taken back leaves the store too', (select count(*) from app.supply_file_gone where storage_key = 'owner-files/cf/ins-1.pdf'), 1::bigint);
+create temp table D2 as select pg_temp.file('other', 'ins-2', jsonb_build_object('kind', 'insurance', 'expires_on', current_date + 20, 'listing_id', pg_temp.lid(9))) as id;
+select pg_temp.door('CfOps', 'staff_do', 'owner_document_review', jsonb_build_object('id', (select id from D2), 'decision', 'approve'));
+select test.throws('an approved file stays on record', $$select app.owner_file_remove((select s from W where n = 'other'), jsonb_build_object('id', (select id from D2)))$$, 'stays on record');
+select app.carry_rounds(now(), false); select app.carry_rounds(now(), false);
+select test.eq('one To do before it ends, and nobody else is written to', (select count(*) || ':' || min(due - current_date) from app.todo where ref like 'ownerdocend:' || (select id from D2) || ':%' and done_at is null) || ':' || ((select count(*) from app.notice where code like 'owner_document%') ), '1:20:1');
+create temp table D3 as select pg_temp.file('other', 'ins-3', jsonb_build_object('kind', 'insurance', 'expires_on', current_date + 385, 'listing_id', pg_temp.lid(9))) as id;
+select pg_temp.door('CfOps', 'staff_do', 'owner_document_review', jsonb_build_object('id', (select id from D3), 'decision', 'approve'));
+select app.owner_docs_ending();
+select test.eq('the new one closes it', (select count(*) from app.todo where ref like 'ownerdocend:%' and done_at is null and url like '%' || pg_temp.own('other') || '%'), 0::bigint);
+select app.account_delete((select s from W where n = 'other'));
+select test.eq('a deleted account leaves no file', (select count(*) from app.owner_document where owner_id = pg_temp.own('other')) || ':' || (select count(*) from app.supply_file_gone where storage_key like 'owner-files/cf/%'), '0:3');
+
+-- ---------------------------------------------------------------- addresses
+select test.eq('with nothing loaded there is nothing to suggest', app.address_search('65 front'), '[]'::jsonb);
+insert into app.ca_address (province, num, street, unit, city, postal) values ('ON', '65', 'Sample St W', null, 'Toronto', 'M5J 1E6'), ('ON', '65', 'Sample St W', '4', 'Toronto', 'M5J 1E6'), ('ON', '65', 'Sampler Rd', null, 'Elsewhere', null), ('ON', '650', 'Other Ave', null, 'Toronto', null);
+select test.eq('one line for a building, however the street is typed', (select jsonb_agg(x ->> 'label') from jsonb_array_elements(app.address_search('65 SAMPLE Street West')) x), '["65 Sample St W, Toronto, ON M5J 1E6"]'::jsonb);
+select test.eq('the city comes with it when we serve it', (select string_agg(coalesce(x ->> 'city_id', 'none'), ',') from jsonb_array_elements(app.address_search('65 sampl')) x), 'toronto,none');
+select test.eq('a word alone suggests nothing', app.address_search('sample'), '[]'::jsonb);
+delete from app.ca_address;
+
 update app.setting s set value = k.value from keep k where k.key = s.key and s.value is distinct from k.value;
