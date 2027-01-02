@@ -176,6 +176,19 @@ select test.eq('seven days later the request is closed', (select status from app
 select test.eq('and its lead stays for Sales', (select status from app.lead where booking_id = (select (j ->> 'booking_id')::uuid from ib)), 'contacted');
 -- reminders: each moment once
 update app.booking set check_in = current_date + 1, check_out = current_date + 3, status = 'confirmed', signed_at = now(), paid_at = now() where id = (select (j ->> 'booking_id')::uuid from pb);
+-- 0279: no address on the property: the details wait, one To do asks for it, and both end when it is saved
+create temp table ad as select id, exact_address from app.listing where id = pg_temp.lid('r2-loft');
+update app.listing set exact_address = ' ' where id = pg_temp.lid('r2-loft');
+begin;
+create temp table tk0 as select app.tick_stays() as j; select app.tick_stays();
+select (j -> 'mails' @> '[{"mail":"check_in_details"}]')::text || ' ' || (select count(*) from app.todo where kind = 'address_missing' and done_at is null and ref = 'address:' || (select j ->> 'booking_id' from pb)) as no_address from tk0 \gset
+update app.listing set exact_address = (select exact_address from ad) where id = pg_temp.lid('r2-loft');
+select (app.tick_stays() -> 'mails' @> '[{"mail":"check_in_details"}]')::text as then_out \gset
+select count(*) as left_open from app.todo where kind = 'address_missing' and done_at is null \gset
+rollback;
+update app.listing set exact_address = (select exact_address from ad) where id = pg_temp.lid('r2-loft');
+select test.eq('no address: no check-in details and one To do', :'no_address', 'false 1');
+select test.eq('once it is saved they go out and the To do closes', :'then_out' || ' ' || :'left_open', 'true 0');
 create temp table tk as select app.tick_stays() as j;
 select test.ok('the day before: check-in details and the reminder go out', (select j -> 'mails' @> '[{"mail":"check_in_details"}]' and j -> 'mails' @> '[{"mail":"check_in_soon"}]' from tk));
 select test.eq('each moment is sent once', (select jsonb_array_length(app.tick_stays() -> 'mails')), 0);

@@ -2,7 +2,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { answerEach, REST, siteAnswer } from '@almash/kit/chat';
 import { rpc } from '@/lib/db/repo';
-import { chatAnswer, forPerson, type ChatFacts } from '@/features/site/chat-answers';
+import { chatAnswer, forPerson, notAgain, turnsOf, type ChatFacts } from '@/features/site/chat-answers';
 import { boookChat } from '@/features/site/chat-brand';
 import { env } from './env';
 import { listingPage, settings } from './public';
@@ -17,6 +17,9 @@ export const chatKey = (secret: string) => createHash('sha256').update(`${env('V
 export const readChat = (key: string | null, who: string | null) => rpc<VisitorChat>('visitor_chat_read', { p_key: key, p_customer: who });
 const sendChat = async (key: string, h: Headers, p: Record<string, unknown>) => rpc<VisitorChat>('visitor_chat_send', { p_key: key, p_rate_key: (await visitorKey(h)) ?? key, p });
 
+/** Read once for a message, however many questions it holds. */
+const once = <T>(read: () => Promise<T>): (() => Promise<T>) => { let p: Promise<T> | undefined; return () => (p ??= read()); };
+
 /** A common question is answered at once from the settings and the place on the page (chat-answers.ts), then by the website's AI from
  *  our own facts (REQ-142); the rest waits for an agent or a person. A refusal of the database is thrown (DbRefusal). */
 export async function sayInChat(key: string, h: Headers, m: { body: string; name: string; email: string; page: string; customer: string | null }): Promise<VisitorChat> {
@@ -24,7 +27,10 @@ export async function sayInChat(key: string, h: Headers, m: { body: string; name
   const facts: ChatFacts = { checkIn: s.check_in_time, checkOut: s.check_out_time, tiers: s.cancellation_tiers, feeTiers: s.fee_tiers, place };
   if (forPerson(m.body)) return sendChat(key, h, { ...m, auto: null });
   // each question of the message counts: what nobody answered yet waits for an agent, under the answers we have
-  const ask = aiAsk(key, m.customer, boookChat(facts, s)), { reply, open } = await answerEach(m.body, async (q, whole) => chatAnswer(q, facts) ?? await ask(q, whole));
+  const talk = once(() => readChat(key, m.customer).then((c) => c.messages ?? []).catch(() => null)), ask = aiAsk(talk, boookChat(facts, s));
+  // asked again: the same ready answer did not help, so the next step answers (REQ-150)
+  const ready = async (q: string) => { const a = chatAnswer(q, facts); return a && notAgain(turnsOf(await talk() ?? []), a); };
+  const { reply, open } = await answerEach(m.body, async (q, whole) => await ready(q) ?? await ask(q, whole));
   return sendChat(key, h, { ...m, auto: reply && open.length ? `${reply}\n\n${REST}` : reply, open: open.length > 0 });
 }
 /** Where the answer may also go. It stands in the chat as the visitor's words, so the team sees it too. */
@@ -32,17 +38,16 @@ export const leaveEmail = (key: string, h: Headers, email: string, page: string,
   sendChat(key, h, { body: `My email is ${email}`, email, page, customer, auto: 'Thank you. An answer from our team now also comes to you by email.' });
 
 /** The website's AI for one question of a message, only while no person has written in this chat and the message before this one was answered. */
-function aiAsk(key: string, who: string | null, brand: ReturnType<typeof boookChat>): (text: string, whole: string) => Promise<string | null> {
+function aiAsk(talk: () => Promise<VisitorChat['messages'] | null>, brand: ReturnType<typeof boookChat>): (text: string, whole: string) => Promise<string | null> {
   const ai = siteAi(), end = Date.now() + 12_000;
-  let talk: Promise<VisitorChat['messages'] | null> | undefined;
-  const read = async () => {
-    const { messages = [] } = await readChat(key, who).catch(() => ({ messages: undefined }));
+  const read = once(async () => {
+    const messages = await talk() ?? [];
     return messages.some((m) => m.author === 'staff') || messages.at(-1)?.author === 'guest' || !(await visitorWithin('site-ai', 20, '1 hour')) ? null : messages;
-  };
+  });
   return async (text, whole) => {
-    const messages = ai && text.trim() && Date.now() < end ? await (talk ??= read()) : null;
+    const messages = ai && text.trim() && Date.now() < end ? await read() : null;
     if (!ai || !messages) return null;
-    const history = messages.slice(-8).map((m) => ({ sender: m.author === 'guest' ? 'visitor' as const : 'ai' as const, body: m.body }));
+    const history = turnsOf(messages.slice(-8));
     return (await siteAnswer(brand, { ...ai, timeoutMs: Math.max(1, Math.min(9000, end - Date.now())) }, { text, whole, history, waits: true }))?.reply ?? null;
   };
 }
