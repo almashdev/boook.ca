@@ -9,5 +9,5 @@ export const metadata = meta({ title: 'Contact BOOOK: Email, Phone and Form', pa
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams, one = (k: string) => (typeof q[k] === 'string' ? q[k] : undefined);
-  return (<><JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Contact']], '/contact')]} /><ContactPage prefill={{ role: one('role'), city: one('city'), message: one('message') }} /><div className="container mx-auto max-w-5xl px-6"><KindBar className="py-10" /></div></>);
+  return (<><JsonLd nodes={[breadcrumbs(SITE, [['Home', '/'], ['Contact']], '/contact')]} /><ContactPage prefill={{ role: one('role'), city: one('city'), message: one('message') }} /><div className="px-6"><div className="container mx-auto max-w-5xl"><KindBar className="py-10" /></div></div></>);
 }
