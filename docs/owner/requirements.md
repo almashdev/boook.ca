@@ -516,7 +516,7 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 - Done when: live shows schema 0258 or newer, and a pick walked on the site and in the app opens a listing of that kind with the days and its price.
 
 ### REQ-159 New Today screen on the staff portal (platform REQ-159)
-- Status: in progress (built on a branch; waits for the kit pin 0.125.0 on main, then the live check)
+- Status: in progress (built on a branch; then merge, deploy and the live check)
 - Proof: src/app/staff/page.tsx (kit TodayHero), src/features/portal/portal.css (brand colours, whole-row list links, 44 px targets on a phone)
 - Test: src/lib/portal-hotfixes.test.ts 'Today tiles'; all six staff roles in tests/smoke/run.ts
 - Asked: Jan 2, 2027

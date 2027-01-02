@@ -21,7 +21,7 @@ create temp table s as select pg_temp.stay(1, 'Tara Vance', 40000) as a, pg_temp
 select test.eq('off until an owner switches it on', pg_temp.take('et-1', 40000, 'Tara Vance', pg_temp.num(a), 'ETBOOK01'), 'new') from s;
 update app.bank_receipt set received_at = now() - interval '30 minutes' where ref = 'et-1';
 select app.bank_receipt_tick();
-select test.ok('it waits as one To do of Finance that opens Payments', (select role = 'finance' and url = '/staff/money' and kind = 'task' from app.todo where ref = 'bank_receipt:' || (select id from app.bank_receipt where ref = 'et-1') and done_at is null));
+select test.ok('it waits as one To do of Finance that opens Payments', (select role = 'finance' and url = '/staff/money?on=' || split_part(ref, ':', 2) and kind = 'task' from app.todo where ref = 'bank_receipt:' || (select id from app.bank_receipt where ref = 'et-1') and done_at is null));
 select test.ok('Finance sees it with the stay it is for', (select app.door(test.id('staff:Etta'), 'aal2', 'staff_read', 'bank_receipts', '{}') #>> '{waiting,0,number}' = pg_temp.num(a) from s));
 select test.throws('Sales does not', $$ select app.door(test.id('staff:Sol'), 'aal2', 'staff_read', 'bank_receipts', '{}') $$, 'You do not have access.');
 select test.throws('Finance does not switch it on: an owner does', $$ select app.door(test.id('staff:Etta'), 'aal2', 'staff_do', 'bank_receipt_switch', '{"on": true}') $$, 'Only an owner changes this.');

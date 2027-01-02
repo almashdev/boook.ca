@@ -1,3 +1,5 @@
+import { RowAsked } from '@almash/kit/list/tools';
+import '@almash/kit/list/list.css';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { StuckHelp } from '@/features/help/StuckHelp';
@@ -18,5 +20,5 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
     if (!(await currentOwner())) redirect('/owner/not-yet');
   }
   // REQ-029: what to fix on the owner's record is in the To do list on the owner's home, once
-  return <><AccountNotices back={path} />{children}<StuckHelp /><Tray queue="account" user={g?.id ?? null} /></>;
+  return <><AccountNotices back={path} /><RowAsked />{children}<StuckHelp /><Tray queue="account" user={g?.id ?? null} /></>;
 }
