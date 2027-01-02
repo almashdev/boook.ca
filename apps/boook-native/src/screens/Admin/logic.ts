@@ -78,7 +78,7 @@ export function healthFacts(h: { schema: number; outbox: { queued: number; stale
     ['Database schema', String(h.schema).padStart(4, '0'), true],
     ['Email waiting', `${h.outbox.queued} (${h.outbox.stale} for more than 30 minutes)`, h.outbox.stale === 0],
     ['Email today', `${h.outbox.sent_today} sent, ${h.outbox.failed_today} failed`, h.outbox.failed_today === 0],
-    ['Shared phone line', h.line_set ? 'Set by the hub: Call, Text and WhatsApp buttons are shown' : 'Not provided by the hub yet: the buttons are hidden', h.line_set],
+    ['Shared phone line', h.line_set ? 'Set by the hub: the Call and Text buttons are shown' : 'Not provided by the hub yet: the buttons are hidden', h.line_set],
     ['Page cache', `${h.cache.rows} pages kept, ${h.cache.hits} reads served from it; this server: ${c.memory} from memory, ${c.database} from the database, ${c.built} built, ${c.lastGood} last good copies`, true],
     ['Places gazetteer', `${h.gazetteer} places loaded`, h.gazetteer > 0],
     ['Break-glass admin', h.local_admin.enabled ? `Set up${h.local_admin.last_used_at ? `, last used ${when(h.local_admin.last_used_at)}` : ', never used'}` : 'Not set up (scripts/break-glass.mjs on the server)', h.local_admin.enabled]

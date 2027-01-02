@@ -16,7 +16,7 @@ export interface Listing {
   instant_book?: boolean; min_nights?: number; cleaning_fee_cents?: number; weekend_price_cents?: number | null;
 }
 export interface Settings {
-  brand_name: string; contact_email: string; phone_e164: string | null; reply_promise: string | null; check_in_time: string; check_out_time: string;
+  brand_name: string; contact_email: string; phone_e164: string | null; whatsapp_on: boolean; reply_promise: string | null; check_in_time: string; check_out_time: string;
   cancellation_tiers: Array<{ days_before: number; refund_pct: number }>; owner_cleaning_fee_to: string;
   deposit_rule: string | null; cancellation_rule: string | null; fee_tiers: Array<{ from: number; to: number | null; pct: number }>;
   calculator: { property: Record<string, number> }; categories: Array<{ id: string; label: string }>;
@@ -33,7 +33,7 @@ export interface SeoPage { type: { id: string; label: string; plural: string }; 
 
 const shared = <T>(key: string, load: () => Promise<T>): Promise<T> => cached(key, load);
 
-const FALLBACK: Settings = { brand_name: 'BOOOK', contact_email: 'hello@boook.ca', phone_e164: null, reply_promise: null, check_in_time: '16:00', check_out_time: '11:00', cancellation_tiers: [], owner_cleaning_fee_to: 'boook', deposit_rule: null, cancellation_rule: null,
+const FALLBACK: Settings = { brand_name: 'BOOOK', contact_email: 'hello@boook.ca', phone_e164: null, whatsapp_on: false, reply_promise: null, check_in_time: '16:00', check_out_time: '11:00', cancellation_tiers: [], owner_cleaning_fee_to: 'boook', deposit_rule: null, cancellation_rule: null,
   fee_tiers: [], calculator: { property: {} }, categories: [], samples_visible: false, phone_box: { photos: false, free: 4, skip: true }, game_enabled: false, game_code_days: 7, game_trigger_seconds: 15, game_kinds: [], etransfer_email: '', lens_keep_days: 30, lead_keep_days: 180 };
 export const settings = (): Promise<Settings> => shared('settings', async () => ({ ...FALLBACK, ...(await rpc<Partial<Settings>>('public_settings')) })).catch(() => FALLBACK);
 /** Gift cards are for sale: then the site links to their page (0280). */

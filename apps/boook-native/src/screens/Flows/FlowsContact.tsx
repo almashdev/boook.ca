@@ -37,7 +37,7 @@ export function FlowsContact(p: { role?: string; city?: string; message?: string
       <H1>Contact BOOOK</H1>
       <P>Ask about a stay, a car, a boat, a jet ski, a chauffeur, or a place you own. A person reads every message.</P>
       <Text accessibilityRole="link" onPress={() => { openOutside(`mailto:${email}`); }} style={{ color: c.text, fontSize: 18, fontWeight: '500', textDecorationLine: 'underline', minHeight: 44, paddingVertical: space.s }}>{email}</Text>
-      <LineButtons phone={site.data?.phone ?? null} />
+      <LineButtons phone={site.data?.phone ?? null} whatsapp={site.data?.whatsapp} />
       {promise ? <P quiet>{promise}</P> : null}
       {state === 'success' ? (
         <Card><Done tap={false}>Message sent!</Done><P quiet>{promise ?? 'We reply by email.'}</P></Card>
