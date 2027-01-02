@@ -1,4 +1,4 @@
--- 0273_alert_rows: every alert, To do and notice opens the exact row it is about (platform REQ-156). See docs/changes.
+-- 0274_alert_rows: every alert, To do and notice opens the exact row it is about (platform REQ-156). See docs/changes.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -48,4 +48,4 @@ update app.alert t set url = split_part(t.url, '#', 1) || case when t.url like '
   from (values ('offline', '/staff/approvals'), ('refundask', '/staff/approvals'), ('reimbursement', '/staff/expenses?owed=1'), ('payout_failed', '/staff/payouts'), ('payout_manual', '/staff/payouts'), ('review', '/staff/reviews'), ('payroll', '/staff/payroll'), ('supply-item', '/staff/supply'), ('supply-finish', '/staff/supply'), ('supply-none', '/staff/supply'), ('supply-claim-undone', '/staff/supply#claims'), ('bank_receipt', '/staff/money')) v(made_for, page)
  where t.read_at is null and t.url = v.page and split_part(t.ref, ':', 1) = v.made_for and split_part(t.ref, ':', 2) not in ('', 'unproven');
 
-update app.schema_marker set version = 273, applied_at = now();
+update app.schema_marker set version = 274, applied_at = now();
