@@ -31,3 +31,7 @@ select test.eq('and it is not held back', (select status from app.notification_o
 insert into app.heal_incident (fingerprint, source, key, title, money) values ('test:money-flag', 'tick', 'calendar_sync', 'Test money flag', true), ('test:money-key', 'tick', 'payout_run', 'Test money key', false);
 select test.throws('a money incident is refused', $$select app.heal_run_action('recheck', '{}', i) from app.heal_incident i where fingerprint = 'test:money-flag'$$, 'Money is never fixed');
 select test.throws('an incident whose key names money is refused', $$select app.heal_run_action('rerun_job', '{}', i) from app.heal_incident i where fingerprint = 'test:money-key'$$, 'Money is never fixed');
+
+-- 0305: the last round's time, for a daily job whose minute fell inside a release
+select test.eq('the last round is the newest report', app.heal_last_tick(), (select max(at) from app.heal_tick_run));
+select test.ok('only the server asks for it', has_function_privilege('service_role', 'app.heal_last_tick()', 'execute') and not has_function_privilege('anon', 'app.heal_last_tick()', 'execute'));

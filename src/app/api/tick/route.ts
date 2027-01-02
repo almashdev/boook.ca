@@ -18,7 +18,8 @@ export async function POST(req: Request): Promise<Response> {
   const ran = await tickWithHeal(only ? jobs.filter((j) => j.name === only).map((j) => ({ ...j, every: 1 })) : jobs, {
     // the names of all jobs go first, so a failed job that left the plan is forgotten; a run of one job by hand says nothing about the others
     report: (r) => rpc<string[]>('heal_tick_report', { p: [...(only ? [] : [{ plan: JOBS.map((j) => j.name) }]), ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error ?? null }))] }),
-    heal: () => rpc('job_heal')
+    heal: () => rpc('job_heal'),
+    lastTick: () => rpc<string | null>('heal_last_tick')
   }, new Date(), -300, 'boook');
   // each job's result is kept (Admin, Site health); three failures in a row raise an alert
   await rpc('job_results', { p: ran.map((j) => ({ name: j.name, ok: j.ok, error: j.error ?? null, did: j.ok ? did.get(j.name) ?? null : null })) }).catch(() => console.error('tick: results could not be stored'));
