@@ -1,4 +1,4 @@
-import { Card, Empty, Flash, Head, Table, words } from '@/features/portal/ui';
+import { Badge, Card, Empty, Flash, Head, Rows, Table, when, words } from '@/features/portal/ui';
 import type { Stub } from '@/features/staff/pay-statement';
 import { Leaderboard, Scorecard, type Card as ScoreCard, type Leader } from '@/features/people/Scorecard';
 import { dollars } from '@/lib/money';
@@ -8,13 +8,16 @@ import { monthName } from '@/lib/clock';
 
 type Comm = { id: string; number: string; listing: string; check_out: string; kind: string; month: string; nights: number; bps: number; amount_cents: number; status: string; paid_method: string | null; paid_ref: string | null };
 type Data = { card: ScoreCard; leaderboard: Leader[] | null; commissions: Comm[]; stubs: Stub[] };
+type Tip = { id: string; role: string; cents: number; number: string; paid_at: string | null; paid_ref: string | null; on_run: boolean; at: string };
 const STATUS: Record<string, string> = { accrued: 'Counting (the month is open)', approved: 'Approved, to be paid', paid: 'Paid' };
 
 // Everyone's own page: this week's scorecard, the Sales leaderboard (Sales), commissions and pay statements.
 export default async function MyPay({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/pay');
   const sp = await searchParams;
-  const d = await door<Data>(staff, 'staff_read', 'my_pay', {});
+  // Finance and Admins read every share on Tips; anyone else gets their own only, so it shows here the moment a guest tips
+  const all = staff.role === 'finance' || staff.role === 'admin';
+  const [d, t] = await Promise.all([door<Data>(staff, 'staff_read', 'my_pay', {}), all ? { shares: [] } : door<{ shares: Tip[] }>(staff, 'staff_read', 'tips')]);
   return (<>
     <Head title="My pay and scorecard" lead="Your week, commissions and pay statements. Only you and Finance see your money." />
     <Flash sp={sp} />
@@ -26,6 +29,9 @@ export default async function MyPay({ searchParams }: { searchParams: Promise<{ 
         <Table head={['Stay', 'Month', 'Nights', 'Rate', 'Amount', 'Status']}>{d.commissions.map((c) => <tr key={c.id} className="border-b border-[var(--line)]">
           <td className="p-3">{c.number}, {c.listing}{c.kind === 'adjust' ? ' (adjustment)' : ''}</td><td className="p-3">{monthName(c.month)}</td><td className="p-3">{c.nights}</td><td className="p-3">{c.bps / 100}%</td>
           <td className="p-3">{dollars(c.amount_cents, true)}</td><td className="p-3">{STATUS[c.status] ?? words(c.status)}{c.paid_method ? `, by ${words(c.paid_method)}` : ''}</td></tr>)}</Table>)}</Card>}
+    {t.shares.length > 0 && <Card title="My tips"><Rows id="my-tips" list={{ order: 'newest' }} className="divide-y divide-[var(--line)] text-sm">{t.shares.map((x) => <li key={x.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+      <span className="min-w-0 break-words"><strong>{dollars(x.cents, true)}</strong> ({words(x.role)}), stay {x.number}, {when(x.at)}</span>
+      {x.paid_at ? <Badge tone="dark">paid {x.paid_ref ? `(${x.paid_ref})` : ''}</Badge> : x.on_run ? <Badge tone="gold">on the pay run</Badge> : <Badge>to be paid</Badge>}</li>)}</Rows></Card>}
     <Card title="My pay statements">{d.stubs.length === 0 ? <Empty>Your pay statements show here once a pay run is approved.</Empty> : (
       <Table head={['Period', 'Salary', 'Hours', 'Commission', 'Tips', 'Adjustment', 'Total', 'Paid', 'Statement']}>{d.stubs.map((x) => <tr key={x.id} className="border-b border-[var(--line)]">
         <td className="p-3 whitespace-nowrap">{dayRange(x.start, x.end)}</td><td className="p-3">{dollars(x.salary_cents, true)}</td><td className="p-3">{x.hours > 0 ? `${x.hours} at ${dollars(x.hourly_cents, true)}` : ''}</td>

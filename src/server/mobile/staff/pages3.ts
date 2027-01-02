@@ -173,7 +173,7 @@ export const PAGE_C: Record<string, Page> = {
     }
   },
   '/staff/pay': {
-    reads: () => [{ key: 'p', name: 'my_pay', p: {} }],
+    reads: (c) => [{ key: 'p', name: 'my_pay', p: {} }, ...(c.role === 'admin' || c.role === 'finance' ? [] : [{ key: 't', name: 'tips' }])],
     build: (c, d) => { const x = d.p; const ST: Record<string, string> = { accrued: 'Counting (the month is open)', approved: 'Approved, to be paid', paid: 'Paid' };
       return doc('/staff/pay', 'My pay and scorecard', { lead: "Your week against your role's targets, your commissions and your pay statements. Only you and our Finance team see your money." },
         x.card ? card(`This week (from ${x.card.week})`, list('No targets for your role yet.', [...x.card.kpis.map((k: J) => ({ key: k.key, title: k.label, sub: k.target === null ? 'For the record' : `Target ${kpi(k.target, k.unit)}`, meta: kpi(k.value, k.unit),
@@ -181,6 +181,8 @@ export const PAGE_C: Record<string, Page> = {
         x.leaderboard ? card('Sales this month', list('No Sales people yet.', x.leaderboard.map((r: J, i: number) => ({ key: String(i), title: `${i + 1}. ${r.name}${r.me ? ' (you)' : ''}`, meta: `${r.nights} nights, ${r.stays} stays` })))) : null,
         c.role === 'sales' || x.commissions.length ? card('My commissions', text("You earn on the nights of each completed stay credited to you, once it is paid in full. The month's tier covers all its stays and is final when the month ends. A refund after approval shows as an adjustment.", true),
           list('No commission yet. Send offers on new requests: the first Sales person to send one is credited.', x.commissions.map((m: J) => ({ key: m.id, title: `${m.number}, ${m.listing}${m.kind === 'adjust' ? ' (adjustment)' : ''}`, sub: `${m.month.slice(0, 7)}, ${m.nights} nights, ${m.bps / 100}%, ${money(m.amount_cents)}. ${ST[m.status] ?? words(m.status)}${m.paid_method ? `, by ${words(m.paid_method)}` : ''}` })))) : null,
+        d.t?.shares.length ? card('My tips', list('', d.t.shares.map((t: J) => ({ key: t.id, title: `${money(t.cents)} (${words(t.role)})`, sub: `stay ${t.number}, ${when(t.at)}`,
+          badges: [t.paid_at ? badge(`paid ${t.paid_ref ? `(${t.paid_ref})` : ''}`, 'dark') : t.on_run ? badge('on the pay run', 'gold') : badge('to be paid')] })))) : null,
         card('My pay statements', list('Your pay statements show here once a pay run is approved.', x.stubs.map((s: J) => ({ key: s.id, title: `${s.start} to ${s.end}: ${money(s.total_cents)} ${s.currency}`, sub: `Salary ${money(s.salary_cents)}${s.hours > 0 ? `, hours ${s.hours} at ${money(s.hourly_cents)}` : ''}, commission ${money(s.commission_cents)}${s.adjust_cents ? `, adjustment ${money(s.adjust_cents)} (${s.adjust_note})` : ''}${s.tip_cents ? `, tips ${money(s.tip_cents)}` : ''}. ${s.paid_at ? `Paid ${s.paid_at.slice(0, 10)}, ${words(s.paid_method)}` : 'Approved, on its way'}` })))));
     }
   },
