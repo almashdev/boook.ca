@@ -80,7 +80,7 @@ select test.ok('as titles and counts only', (select not exists (select from s, j
 select test.ok('and their phone is never given a card', (select start_token is null from app.glance_phone where token = repeat('s', 40)));
 -- a new part of the day needs its words in DAY_PARTS (src/features/mobile/glance-view.ts), or the widget leaves it out
 select test.eq('the parts of the day are the ones the widget has words for', (select string_agg(m[1], '|' order by m[1]) from pg_proc p, regexp_matches(p.prosrc, 'select \d+(?: as n)?, ''([^'']+)''', 'g') m where p.oid = 'app.staff_day(uuid)'::regprocedure),
-  (select string_agg(x, '|' order by x) from unnest(array['Arriving today', 'Leaving today', 'Turnovers today', 'Requests waiting for an answer', 'Offers that end today', 'Hottest leads', 'Tasks past their day', 'Money to collect', 'Deposit holds to settle', 'Repairs due', 'Supplies to reorder']) x));
+  (select string_agg(x, '|' order by x) from unnest(array['Arriving today', 'Leaving today', 'Turnovers today', 'Requests waiting for an answer', 'Offers that end today', 'Hottest leads', 'Tasks past their day', 'Money to collect', 'Deposit holds to settle', 'Repairs due', 'Supplies to reorder', 'Meetings today']) x));
 
 select test.eq('an early time still has its card 2 hours before', app.glance_from(pg_temp.at(0, '07:00')), pg_temp.at(0, '05:00'));
 

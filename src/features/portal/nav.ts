@@ -13,7 +13,7 @@ export const GROUPS: readonly NavGroup[] = [
   { label: 'Today', links: [l('/staff', 'Today'), l('/staff/now', 'Now'), l('/staff/tasks', 'Tasks'), l('/staff/unanswered', 'Unanswered'), l('/staff/alerts', 'Alerts'), l('/staff/approvals', 'Approvals'), l('/staff/activity', 'Activity')] },
   { label: 'Stays', links: [l('/staff/requests', 'Requests'), l('/staff/records', 'Search and files'), l('/staff/calendar', 'Calendar'), l('/staff/checkins', 'Check-ins'), l('/staff/verify', 'Guest ID'), l('/staff/deposits', 'Deposits'), l('/staff/reviews', 'Reviews')] },
   { label: 'Operations', links: [l('/staff/turnovers', 'Turnovers'), l('/staff/crew-plan', 'Crew plan'), l('/staff/supplies', 'Supplies'), l('/staff/issues', 'Problems'), l('/staff/maintenance', 'Maintenance'), l('/staff/supplier-prices', 'Supplier prices'), l('/staff/data-checks', 'Data checks')] },
-  { label: 'Guests', links: [l('/staff/inbox', 'Inbox'), l('/staff/leads', 'Leads'), l('/staff/phone', 'Phone'), l('/staff/visitors', 'Visitors'), l('/staff/social', 'Social plan', l('/admin/rewards', 'Rewards')), l('/staff/documents', 'Documents to sign')] },
+  { label: 'Guests', links: [l('/staff/inbox', 'Inbox'), l('/staff/leads', 'Leads'), l('/staff/phone', 'Phone'), l('/staff/visitors', 'Visitors'), l('/staff/social', 'Social plan', l('/staff/campaigns', 'Email campaigns'), l('/admin/rewards', 'Rewards')), l('/staff/documents', 'Documents to sign')] },
   { label: 'Money', links: [l('/staff/money', 'Payments', l('/staff/invoices', 'Invoices'), l('/staff/tips', 'Tips')), l('/staff/statements', 'Owner statements'), l('/staff/payouts', 'Payouts to owners', l('/admin/payouts', 'Payout approvals')), l('/staff/expenses', 'Expenses'),
     l('/staff/payroll', 'Payroll', l('/staff/commissions', 'Commissions')), l('/staff/accounting', 'Accounting', l('/staff/company', 'Company statement'), l('/admin/taxes', 'Taxes'))] },
   { label: 'Owners', links: [l('/staff/owners', 'Owners', l('/staff/owners/onboarding', 'Onboarding')), l('/admin/listings', 'Listings'), l('/staff/pricing', 'Pricing'), l('/staff/supply', 'Local businesses'), l('/staff/partners', 'Partners', l('/staff/referrals', 'QR referrals')), l('/admin/investors', 'Investors', l('/admin/deck', 'Investor deck'))] },
@@ -21,7 +21,7 @@ export const GROUPS: readonly NavGroup[] = [
     l('/admin/email', 'Email log'), l('/admin/seo', 'SEO', l('/admin/lens', 'Lens')), l('/admin/health', 'Site health', l('/admin/self-healing', 'Self-healing'), l('/admin/logs', 'Logs'))] }
 ];
 /** The person's own pages, under "You" beside the groups. */
-export const YOU: readonly NavLink[] = [l('/staff/daily', 'My day'), l('/staff/pay', 'My pay'), l('/staff/agents', 'Agents'), l('/staff/guide', 'Guide'), l('/staff/academy', 'Academy'), l('/staff/bug-reports', 'Bug reports')];
+export const YOU: readonly NavLink[] = [l('/staff/daily', 'My day'), l('/staff/meetings', 'Meetings'), l('/staff/pay', 'My pay'), l('/staff/agents', 'Agents'), l('/staff/guide', 'Guide'), l('/staff/academy', 'Academy'), l('/staff/bug-reports', 'Bug reports')];
 
 /** The groups with only the pages `may` lets through, empty ones left out. A page behind a closed one gets its own link. */
 export const groupsWith = (may: (href: string) => boolean): NavGroup[] => GROUPS.map((g) => ({ label: g.label, links: g.links.flatMap((x) => { const more = (x.more ?? []).filter((m) => may(m.href)); return may(x.href) ? [l(x.href, x.label, ...more)] : more; }) })).filter((g) => g.links.length > 0);

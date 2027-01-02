@@ -34,6 +34,8 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
     case 'price': return priceSaved(r);
     case 'plan': return planSaved(r);
     case 'money_mail': return moneyMailsNow();
+    case 'campaign': return `/staff/campaigns?show=${String(r.id)}`;
+    case 'campaigns': return '/staff/campaigns';
     case 'sign_paper': if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`); return;
     case 'payment_manual':
       await stayMail('payment_receipt', mail(r), `pay:${String(r.payment_id)}`, { amount: String(r.amount), how: payHow(r.method) });

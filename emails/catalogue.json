@@ -142,5 +142,11 @@
   {"code": "invoice_receipt", "to": "customer", "category": "transactional", "when": "Finance records money on an invoice or a gift card order"},
   {"code": "invoice_overdue", "to": "customer", "category": "transactional", "when": "An invoice is not paid after its due day, once; only while the setting Reminders for late invoices is on"},
   {"code": "invoice_refund", "to": "customer", "category": "transactional", "when": "Finance writes down money that went back on an invoice or a gift card"},
-  {"code": "gift_card", "to": "customer", "category": "transactional", "when": "A gift card is paid: its code, to the person it is for or to the buyer, on the day the buyer picked"}
+  {"code": "gift_card", "to": "customer", "category": "transactional", "when": "A gift card is paid: its code, to the person it is for or to the buyer, on the day the buyer picked"},
+  {"code": "staff_evening", "to": "staff", "category": "staff", "when": "At the end of the day from the set hour (staff_digest_evening, 18:00 Toronto time), by role: what was done, what is left and what comes tomorrow; off until an Admin turns it on, and each person may switch theirs off"},
+  {"code": "staff_weekly", "to": "staff", "category": "staff", "when": "Once a week (staff_digest_weekly, Monday 08:00), by role: the last 7 days and the next 7; off until an Admin turns it on, and each person may switch theirs off"},
+  {"code": "staff_calendar_invite", "to": "staff", "category": "staff", "when": "A check-in visit is booked (Operations) or a staff meeting is made, changed or cancelled: the calendar file is attached; off until an Admin turns invites on"},
+  {"code": "calendar_invite", "to": "guest", "category": "transactional", "when": "A stay is confirmed or a check-in visit is booked, and again when it changes or is cancelled: the calendar file is attached; off until an Admin turns invites on"},
+  {"code": "campaign_email", "to": "customer", "category": "marketing", "when": "A campaign, newsletter or win-back email that an Admin approved after the preview and the count: only people who said yes, a daily limit, days between two; off until an Admin turns campaigns on"},
+  {"code": "new_places", "to": "customer", "category": "marketing", "when": "Once a week, when a new place is live and complete: to past guests and subscribers who said yes; off until an Admin turns it on"}
 ]

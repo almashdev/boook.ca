@@ -118,6 +118,8 @@ An agent never moves money, takes a charge, changes access or a setting, or dele
 
 Staff emails to an Admin come in one daily email at 07:00, except the kinds you set to come at once (at most 3 an hour). Set each kind in **Settings**, topic **Emails, texts and alerts**, under **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
 
+**Email campaigns** (in the staff menu, under **Social plan**) holds five switches, all off at the start: campaigns, the weekly email about new places, the end of day and the weekly email for staff, and calendar invites. Each shows how many people would get it. A campaign goes out only after you look at it and press **Approve and send**. **Stop it** holds back what has not left yet. Marketing email needs our mailing address in **Settings**, and the STOP list from the staff hub.
+
 ## The academy and the investor deck {#academy}
 > blurb: Training and investors.
 

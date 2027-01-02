@@ -151,6 +151,12 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `owner_terms_change` | owner | transactional | An Admin published a terms update for owners, with the day it starts | yes |
 | `partner_terms_change` | partner | transactional | An Admin published a terms update for partners, with the day it starts | yes |
 | `stay_again` | customer | marketing | A week after check-out, to a person who agreed to our emails, once a stay and once in 60 days; nothing while Greetings is off or our mailing address is empty | yes |
+| `staff_evening` | staff | staff | At the end of the day from the set hour (staff_digest_evening, 18:00 Toronto time), by role: what was done, what is left and what comes tomorrow; off until an Admin turns it on, and each person may switch theirs off | yes |
+| `staff_weekly` | staff | staff | Once a week (staff_digest_weekly, Monday 08:00), by role: the last 7 days and the next 7; off until an Admin turns it on, and each person may switch theirs off | yes |
+| `staff_calendar_invite` | staff | staff | A check-in visit is booked (Operations) or a staff meeting is made, changed or cancelled: the calendar file is attached; off until an Admin turns invites on | yes |
+| `calendar_invite` | guest | transactional | A stay is confirmed or a check-in visit is booked, and again when it changes or is cancelled: the calendar file is attached; off until an Admin turns invites on | yes |
+| `campaign_email` | customer | marketing | A campaign, newsletter or win-back email that an Admin approved after the preview and the count: only people who said yes, a daily limit, days between two; off until an Admin turns campaigns on | yes |
+| `new_places` | customer | marketing | Once a week, when a new place is live and complete: to past guests and subscribers who said yes; off until an Admin turns it on | yes |
 | `lead_follow_up` | customer | marketing | Sales or Guest support pick a lead who went quiet: asked once if they still need help; nothing while our mailing address is empty | yes |
 | `stay_payment_plan` | guest | transactional | Staff split the price of a signed stay into parts, or change the parts or their days | yes (db/migrations/0279_pay_in_parts.sql) |
 | `stay_payment_due` | guest | transactional | A part of a long stay is due in a few days; only while the setting Reminders for a stay paid in parts is on | yes (db/migrations/0279_pay_in_parts.sql) |

@@ -29,7 +29,8 @@ sort: 1
 > blurb: Today, My day, Now and Unanswered.
 
 1. **Today** lists what needs an answer now, newest first. Press **Done** when one is handled, or **Snooze a day**.
-2. **My day** is your own list, by role: stays, tasks and people that wait for you today. The same list comes once by email each morning; press **Stop the email** or **Send me the email** at the bottom of the page. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
+2. **My day** is your own list, by role: stays, tasks and people that wait for you today. The same list comes once by email each morning; press **Stop the email** or **Send me the email** at the bottom of the page. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**. When an Admin has switched them on, two more emails come by role: one at the end of the day (done, left, tomorrow) and one each week. Each has its own button on **My day**.
+   **Meetings** lists the meetings you are in. Anyone in the office can plan one, change it or cancel it. When calendar invites are on, everyone in the meeting gets the invite by email and their calendar follows each change. Operations gets the same for check-in visits.
 3. **Now** shows arrivals and departures for today and tomorrow, guests in the house, money owed and holds to release. Each arrival says **Good to go** or **Not yet** with what is missing.
 4. **Unanswered** lists everyone waiting on us, longest wait first: stay requests with no answer and new leads nobody has contacted. Work it from the top.
 
@@ -413,9 +414,10 @@ Advertising, receipts, sign-in codes and bank emails need no answer, so they are
 
 1. **Tips** lists every tip a guest left after a stay: half to the salesperson, half to the cleaner (all to the cleaner when there is no salesperson). Tips join the next pay run; Finance can **Record paid** for anyone paid another way.
 2. **Social plan** is written by itself for next month on the 20th, with a format and a time for each post. Edit a caption and save it, write a post again, then **Approve** it (or approve all the drafts at once). After posting it by hand, mark it as posted with the link. Nothing is posted that was not approved.
-3. **Accounting** (Finance and Admin) shows the books: every payment, charge, refund, tip, commission and payout is posted by itself within a minute. **Download CSV** or **Download PDF** for the accountant; **Post the entry** for a bank fee or a bill; **Close the month** once the statements match.
-4. On **Leads**, possible duplicates (the same email or phone) are listed first: **Merge into the first** keeps the notes and where each came from.
-5. **Ask** (bottom right on every page) answers from this guide. Press **Yes** or **No** under the answer so the guide gets better.
+3. **Email campaigns** (Sales and Admin) is for a campaign, a newsletter or a win-back email. Pick who gets it, write it, then look at the exact email and the number of people. It goes only to people who said yes to our emails, and an Admin approves each one.
+4. **Accounting** (Finance and Admin) shows the books: every payment, charge, refund, tip, commission and payout is posted by itself within a minute. **Download CSV** or **Download PDF** for the accountant; **Post the entry** for a bank fee or a bill; **Close the month** once the statements match.
+5. On **Leads**, possible duplicates (the same email or phone) are listed first: **Merge into the first** keeps the notes and where each came from.
+6. **Ask** (bottom right on every page) answers from this guide. Press **Yes** or **No** under the answer so the guide gets better.
 
 ## The BOOOK app {#app}
 > blurb: The same pages on your phone.
