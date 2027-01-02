@@ -1,4 +1,4 @@
--- 0298 The database part of the staff tools (almash REQ-046, REQ-141). The hub reads what a person wrote and how hot the lead is; "take the next
+-- 0299 The database part of the staff tools (almash REQ-046, REQ-141). The hub reads what a person wrote and how hot the lead is; "take the next
 -- available lead" gives the hottest; a waiting chat says the last three messages; an agent that hands back sends the person to the record itself;
 -- a customer's chat words stay with the roles of the inbox; My pay reads your own tips only.
 -- Test: db/tests/79_staff_tools.sql.
@@ -100,4 +100,4 @@ select pg_temp.patch_fn('app.door(uuid, text, text, text, jsonb)'::regprocedure,
       perform app.need_role('guest_support', 'sales', 'operations');
       return$n$);
 
-update app.schema_marker set version = 298, applied_at = now();
+update app.schema_marker set version = 299, applied_at = now();

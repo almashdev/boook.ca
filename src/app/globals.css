@@ -13,6 +13,7 @@
 .rqs { --rqs-accent: #C9A84C; --rqs-line: #e5e7eb; }
 @import '@almash/kit/greetings/greetings.css';
 @import '@almash/kit/ui/button-motion.css';
+@import '@almash/kit/ui/date-field.css';
 @import '@almash/kit/ui/float.css';
 @import '@almash/kit/ready/ready.css';
 @import '@almash/kit/seo-viz/viz.css';
@@ -21,6 +22,12 @@
 :is(.aki, .aki-history) :is(button, i, .aki-wait, .aki-rec) { border-radius: 0; }
 
 @custom-variant dark (&:is(.dark *));
+
+/* the kit's date fields (REQ-159): black, gold, square corners; the focus ring is black so it shows on white */
+:root { --df-accent: #C9A84C; --df-accent-ink: #0A0A0A; --df-range: #F3E9C9; --df-bg: #FFFFFF; --df-ink: #0A0A0A; --df-muted: #5C5C5C; --df-line: #767676; --df-radius: 0px; }
+:root :is(.df input.df__text, .df-pop :is(button, select)):focus-visible { outline-color: #0A0A0A; }
+/* the phone's sheet is as wide as the screen (the dialog rule below keeps other dialogs off the edges) */
+@media (max-width: 43.99rem) { .df-pop[role="dialog"] { max-width: none; } }
 
 /* the phone box (kit leads): black, gold, square corners */
 :root { --akup-radius: 0; --akup-tray: #0A0A0A; --akup-focus: #C9A84C; }

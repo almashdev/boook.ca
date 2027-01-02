@@ -1,3 +1,4 @@
+import { DateField } from '@almash/kit/ui/date-field';
 import { Photos } from '@/features/uploads/parts';
 import { torontoToday } from '@/lib/toronto-day';
 import Image from 'next/image';
@@ -41,8 +42,8 @@ export default async function PropertyPage({ params, searchParams }: { params: P
         <h3 className="font-semibold mb-1">Block nights for yourself</h3>
         <p className="text-sm text-gray-700 mb-2">Your own nights cost nothing and are not on your statement. Pick nights that are available, up to {cal.limits.max_nights} at a time{cal.limits.max_per_year ? ` and ${cal.limits.max_per_year} in a year` : ''}. Our team sees them on the calendar.</p>
         <form action={ownStay} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="month" value={cal.month} />
-          <label className="text-sm font-medium">First night<input name="check_in" type="date" min={today} required className={field} /></label>
-          <label className="text-sm font-medium">Day you leave<input name="check_out" type="date" min={today} required className={field} /></label>
+          <label className="text-sm font-medium">First night<DateField name="check_in" min={today} required className={field} /></label>
+          <label className="text-sm font-medium">Day you leave<DateField name="check_out" min={today} required className={field} /></label>
           <label className="text-sm font-medium">Guests<input name="guests" type="number" inputMode="numeric" min={1} max={50} defaultValue={1} className={field} /></label>
           <label className="text-sm font-medium">Reason (optional)<input name="reason" maxLength={200} placeholder="Family visit" className={field} /></label>
           <div className="sm:col-span-2 lg:col-span-4"><button className={btn}>Block these nights</button></div></form>
@@ -131,8 +132,8 @@ export default async function PropertyPage({ params, searchParams }: { params: P
           <p className="text-sm text-gray-700 mb-2">For repairs, a sale or a break. An Admin answers within one business day. Stays already booked on those dates are moved to a similar place or cancelled with a full refund to the guest, and we tell you each one.</p>
           {p.offline.length > 0 && <ul className="mb-3 text-sm">{p.offline.map((o, i) => <li key={i}>{o.to ? dayRange(o.from, o.to) : `${day(o.from)} until further notice`}: {STATUS[o.status] ?? o.status}{o.note ? `. ${o.note}` : ''}</li>)}</ul>}
           <form action={offlineAsk} className="grid gap-3"><input type="hidden" name="listing_id" value={p.id} />
-            <div className="grid grid-cols-2 gap-3 items-end"><label className="text-sm font-medium">From<input name="from" type="date" min={today} required className={field} /></label>
-              <label className="text-sm font-medium">Until (empty: until you tell us)<input name="to" type="date" min={today} className={field} /></label></div>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3 items-end"><label className="text-sm font-medium">From<DateField name="from" min={today} required className={field} /></label>
+              <label className="text-sm font-medium">Until (empty: until you tell us)<DateField name="to" min={today} className={field} /></label></div>
             <label className="text-sm font-medium">Why<input name="reason" required minLength={3} maxLength={1000} className={field} /></label>
             <div><button className={btnLine}>Ask to take it offline</button></div></form>
         </Box>)}

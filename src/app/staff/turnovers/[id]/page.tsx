@@ -30,7 +30,7 @@ export default async function TurnoverPage({ params, searchParams }: { params: P
     <Card title="Getting in">
       <dl className="text-sm divide-y divide-[var(--line)]">{([['Address', t.address], ['Access code', t.access_code], ['How to get in', t.access_notes], ['Crew', t.assignee ?? 'Nobody yet']] as Array<[string, string | null]>)
         .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-[var(--text-2)]">{k}</dt><dd className="font-medium text-right whitespace-pre-line">{v}</dd></div>)}</dl>
-      {t.role !== 'crew' && <p className="text-sm mt-3"><Link href={`/staff/requests/${t.booking_id}`} className="underline">Open the stay {t.number}</Link></p>}
+      {t.role !== 'crew' && <p className="text-sm mt-3"><Link href={`/staff/requests/${t.booking_id}`} className={btn2}>Open the stay {t.number}</Link></p>}
     </Card>
     {mayDo(t.role, 'turnover_assign') && t.crew && t.status !== 'done' && <Card title="Give the job">
       <form action={turnoverAssign} className="flex flex-wrap gap-2 items-end"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} />

@@ -18,7 +18,7 @@ export default async function OnboardingBoard({ searchParams }: { searchParams: 
   const nudger = ['admin', 'sales', 'guest_support'].includes(staff.role);
   return (<>
     <Head title="Owner onboarding" lead={`Every property, step by step. A step open for ${b.stall_days} days alerts Admins and Sales.`} />
-    <p className="text-sm mb-4"><Link className="underline" href="/staff/owners">Back to Owners</Link></p>
+    <p className="text-sm mb-4"><Link className={btn2} href="/staff/owners">Back to Owners</Link></p>
     <Flash sp={sp} />
     {b.stages.map((st) => {
       const rows = open.filter((r) => r.stage === st.code);

@@ -1,3 +1,4 @@
+import { DateField } from '@almash/kit/ui/date-field';
 import Link from 'next/link';
 import { dollars } from '@/lib/money';
 import { LAST_PART, type PlanPart } from '@/lib/pay-plan';
@@ -80,7 +81,7 @@ export function ChangeStay({ number, plan, checkIn, checkOut, quote, quoteError,
     {plan.can_ask && !open('extend') && <div className="mb-5"><h3 className="font-semibold">Ask to stay longer</h3>
       <p className="text-sm text-gray-700 mt-1">You are booked {dayRange(checkIn, checkOut)}. Pick your new check-out day to see the price.</p>
       <form method="get" action={`/account/stays/${number}#change`} className="flex flex-wrap gap-2 items-end mt-2">
-        <label className="text-sm grow max-w-60">New check-out day<input name="extend" type="date" required min={checkOut} max={plan.max_out} defaultValue={want ?? ''} className={field} /></label><button className={btn}>See the price</button></form>
+        <label className="text-sm grow max-w-60">New check-out day<DateField name="extend" required min={checkOut} max={plan.max_out} defaultValue={want ?? ''} className={field} /></label><button className={btn}>See the price</button></form>
       {quoteError && <p role="alert" className="mt-3 border-l-4 border-red-600 p-2 text-sm">{quoteError}</p>}
       {quote && <form action={stayAsk} className="mt-3 border border-gray-200 p-3 text-sm" data-testid="extend-quote"><input type="hidden" name="number" value={number} /><input type="hidden" name="kind" value="extend" /><input type="hidden" name="check_out" value={quote.check_out} />
         <p className="font-semibold">{quote.nights} more night{quote.nights === 1 ? '' : 's'}, to {day(quote.check_out)}, check-out by {clock12(plan.out_time)}</p>
