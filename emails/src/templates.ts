@@ -148,7 +148,7 @@ export const TEMPLATES = {
     heading: 'Check-out time has passed', lines: [hi(d.name), `Check-out at ${d.listing} was at ${at(d) ?? 'the time in your agreement'}. Our cleaning team is on the way to get the place ready for the next guests. Please leave as soon as you can, or reply to this email if something is wrong.`,
       ...(d.amount ? [`A late check-out fee of ${d.amount} applies if you stay longer, as set out in your agreement.`] : [])], facts: stayRows(d), button: go(d, c, 'Open my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   late_check_out_fee: ((d, c) => ({ subject: `Late check-out fee: ${d.number}`, category: 'transactional', block: {
-    heading: 'A late check-out fee is proposed', lines: [hi(d.name), `You were still at ${d.listing} well after check-out, so we propose a late check-out fee of ${d.amount}. Nothing is taken yet. Read it on your stay page and answer there${d.answerBy ? ` until ${when(d.answerBy)}` : ''}.`,
+    heading: 'A late check-out fee is proposed', lines: [hi(d.name), `You were still at ${d.listing} well after check-out, so we propose a late check-out fee of ${d.amount}. Nothing is taken yet. Read it on your stay page and answer there${d.answerBy ? ` until ${stop(when(d.answerBy))}` : '.'}`,
       d.held ? 'If the fee stands, it comes out of the damage deposit hold on your card.' : 'If the fee stands, we send you a request to pay it. There is no deposit hold on your card.'],
     facts: [...stayRows(d), ['Fee', d.amount ?? '']], button: go(d, c, 'Read it and answer'), why: WHY_STAY } })) as Builder<StayMail>,
   guest_id_needed: ((d, c) => ({ subject: `Send your photo ID before check-in: ${d.number}`, category: 'transactional', block: {
