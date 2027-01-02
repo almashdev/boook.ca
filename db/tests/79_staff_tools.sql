@@ -1,4 +1,4 @@
--- 0297: the hub reads what the person wrote and the heat, the hottest lead first, the last three messages of a chat, hand-backs open the record.
+-- 0298: the hub reads what the person wrote and the heat, the hottest lead first, the last three messages of a chat, hand-backs open the record.
 set timezone to 'America/Toronto';
 select test.suite('staff tools');
 select test.mk_staff('st_adm', 'admin'); select test.mk_staff('st_sal', 'sales'); select test.mk_staff('st_fin', 'finance');

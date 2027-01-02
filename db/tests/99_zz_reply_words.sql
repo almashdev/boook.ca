@@ -8,6 +8,6 @@ select test.eq('it opens the chat itself', (select url from app.todo where sourc
 select test.eq('it says what they wrote, the last three messages', (select detail from app.todo where source = 'reply_unanswered:chat:00000000-0000-4000-8000-0000000141c1' and done_at is null), 'They wrote: Hello / Is it open today?');
 insert into app.chat_message (thread_id, author, body) values ('00000000-0000-4000-8000-0000000141c1', 'guest', repeat('long ', 100));
 select app.reply_watch();
-select test.eq('a newer, long message joins them, cut short', (select length(detail) || right(detail, 3) from app.todo where source = 'reply_unanswered:chat:00000000-0000-4000-8000-0000000141c1' and done_at is null), '412...');
+select test.eq('a newer, long message joins them, cut to its share', (select length(detail) || right(detail, 3) from app.todo where source = 'reply_unanswered:chat:00000000-0000-4000-8000-0000000141c1' and done_at is null), '170...');
 select test.eq('nothing is written again without a change', app.reply_todo_words(), 0);
 select test.eq('visitors cannot call it', has_function_privilege('anon', 'app.reply_todo_words()', 'execute'), false);
