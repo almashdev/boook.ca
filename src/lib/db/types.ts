@@ -341,6 +341,7 @@ export interface Functions {
   _agent_gives: { s: unknown; p_whole: unknown };
   _agent_handback: { p_item: unknown };
   _agent_handback_again: { p_item: unknown; p_src: unknown };
+  _agent_handback_url: { p_ref: unknown };
   _agent_handbacks_remind: { p_now?: unknown };
   _agent_handbacks_tick: { p_now?: unknown };
   _agent_hold: { p_item: unknown };
@@ -1201,6 +1202,7 @@ export interface Functions {
   lead_typed_of: { p_lead: unknown };
   lead_wave: { p_staff: unknown };
   lead_waves_tell: {  };
+  lead_words: { d: unknown };
   learn_admin: { p_staff: unknown };
   learn_admin_save: { p_staff: unknown; p: unknown };
   learn_attempt: { p_staff: unknown; p_slug: unknown; p_answers: unknown };
@@ -1876,6 +1878,7 @@ export interface Functions {
   todo_rule_of: { t: unknown };
   todo_rules_apply: {  };
   todo_seen: { p_role: unknown; p_person: unknown };
+  todo_shown: { d: unknown };
   todo_tell: { p_to: unknown; p_code: unknown; p_title: unknown; p_body: unknown; p_url: unknown };
   todo_waits_for: { t: unknown };
   token_hash: { p: unknown };

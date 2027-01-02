@@ -768,6 +768,12 @@ async function main() {
     check('crew plan: the first choice for turnovers is shown', plan.status === 200 && /First choice/.test(await plan.text()));
     check('owner home: the money comes first', /On its way to you/.test(mine) && mine.indexOf('On its way to you') < mine.indexOf('Stays ahead'), mine.slice(0, 500)); }
 
+  // the shared staff tools, used for real by every role that has them (platform REQ-046, scripts/check-staff-tools.mjs)
+  { const now = Math.floor(Date.now() / 1000), staffCookies: Record<string, string> = {};
+    for (const role of ROLES) staffCookies[role] = `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: sql(`select id from app.staff where email = '${role}.widgets@example.test'`), role, functions: [], aal: 'aal2', sfa: now, mv: 1 }), sessionSecret)}`;
+    const o = await browserTool('node', ['scripts/check-staff-tools.mjs'], { BASE_URL: BASE, PGDATABASE: DB, STAFF_COOKIES: JSON.stringify(staffCookies) });
+    check('staff tools: inbox, leads, scripts, prize code, documents and tips work for each role (check-staff-tools)', o.code === 0, o.out.slice(0, 2500)); }
+
   // SMOKE_HOLD=<file>: stop here with the seeded server up, for checks by hand or with a browser script. The file gets a signed-in cookie for every
   // role, the guest and the owner, and the ids of the seeded stay. Ctrl+C ends it.
   if (process.env.SMOKE_HOLD) {
