@@ -41,10 +41,12 @@ try {
   const chat = sql(`select thread_id from app.chat_message where body = '${ask}'`);
   for (const role of CHAT) {
     step = `inbox: ${role} answers`;
-    const p = await as(role, '/staff/inbox'), said = `Yes, there is parking. ${role} ${tag}`;
-    await p.getByRole('link', { name: new RegExp(`Vera ${tag}`) }).click();
-    await p.getByLabel(/^Your reply/).fill(said); await p.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(p.getByRole('listitem').filter({ hasText: said })).toBeVisible();
+    // the first finds the visitor in the list of who waits, the others come from the address in an alert or a To do
+    const p = await as(role, role === CHAT[0] ? '/staff/inbox' : `/staff/inbox/${chat}`), said = `Yes, there is parking. ${role} ${tag}`;
+    if (role === CHAT[0]) await p.getByRole('region', { name: 'Conversations' }).getByRole('button', { name: new RegExp(`Vera ${tag}`) }).click();
+    const talk = p.getByRole('region', { name: 'Conversation', exact: true });
+    await talk.locator('textarea').fill(said); await talk.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(talk.getByRole('log').getByText(said)).toBeVisible();
     await expect(box.getByText(said)).toBeVisible({ timeout: 40_000 });
   }
   same(sql(`select string_agg(s.role, ',' order by m.id) from app.chat_message m join app.staff s on s.id = m.staff_id where m.thread_id = '${chat}'`), CHAT.join(), 'who answered');
