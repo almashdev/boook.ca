@@ -1,5 +1,6 @@
 "use client"
 
+import { DateField } from '@almash/kit/ui/date-field'
 import { torontoToday } from "@/lib/toronto-day"
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
@@ -106,9 +107,9 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
       <RangeCalendar from={f.check_in} to={f.check_out} taken={listing.taken ?? []} today={today} onChange={setDates} />
       <p className="text-sm" role="status" data-testid="chosen">{chosen ? <><strong>{dayRange(f.check_in, f.check_out)}</strong>, {nights} night{nights === 1 ? "" : "s"}</> : f.check_in ? "Now press your check-out day." : "Press your check-in day."}{(listing.min_nights ?? 1) > 1 ? ` Stays here are ${listing.min_nights} nights or more.` : ""}</p>
       <details><summary className="text-sm underline cursor-pointer py-3">Type the dates instead</summary>
-        <div className="grid grid-cols-2 gap-3 pt-1">
-          <label className="block min-w-0 text-xs font-medium text-gray-600">Check-in<input id="rf-in" name="check_in" type="date" min={today} value={f.check_in} onChange={(e) => setDates(e.target.value, f.check_out)} className="mt-1 w-full h-11 border border-gray-300 px-2" suppressHydrationWarning /></label>
-          <label className="block min-w-0 text-xs font-medium text-gray-600">Check-out<input id="rf-out" name="check_out" type="date" min={f.check_in || today} value={f.check_out} onChange={(e) => setDates(f.check_in, e.target.value)} className="mt-1 w-full h-11 border border-gray-300 px-2" suppressHydrationWarning /></label>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3 pt-1">
+          <label className="block min-w-0 text-xs font-medium text-gray-600">Check-in<DateField id="rf-in" name="check_in" min={today} value={f.check_in} onChange={(e) => setDates(e.target.value, f.check_out)} className="mt-1 w-full h-11 border border-gray-300 px-2" suppressHydrationWarning /></label>
+          <label className="block min-w-0 text-xs font-medium text-gray-600">Check-out<DateField id="rf-out" name="check_out" min={f.check_in || today} value={f.check_out} onChange={(e) => setDates(f.check_in, e.target.value)} className="mt-1 w-full h-11 border border-gray-300 px-2" suppressHydrationWarning /></label>
         </div></details>
       <div>
         <label htmlFor="rf-guests" className="block text-xs font-medium text-gray-600 mb-1">Guests (up to {listing.max_guests})</label>

@@ -517,8 +517,8 @@ Each item: ID (REQ-###), Status, Proof, Test, Asked, Owner (his words, or record
 
 ### REQ-159 New Today screen on the staff portal (platform REQ-159)
 - Status: in progress (built on a branch; then merge, deploy and the live check)
-- Proof: src/app/staff/page.tsx (kit TodayHero), src/features/portal/portal.css (brand colours, whole-row list links, 44 px targets on a phone)
-- Test: src/lib/portal-hotfixes.test.ts 'Today tiles'; all six staff roles in tests/smoke/run.ts
+- Proof: src/app/staff/page.tsx (kit TodayHero), src/features/portal/portal.css (brand colours, whole-row list links, 44 px targets on a phone), src/lib/today-head.ts, the kit date fields on the guest and owner forms (kit 0.127.0)
+- Test: src/lib/today-head.test.ts ("30 or more" and the all clear words); src/lib/portal-hotfixes.test.ts 'Today tiles'
 - Asked: Jan 2, 2027
 - Owner: "Yes, roll it out"
 - Rule: the staff first screen uses the shared Today head in BOOOK's own colours; each difference from the reference site on a phone and a computer is fixed or has a written reason.

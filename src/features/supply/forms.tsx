@@ -1,5 +1,6 @@
 "use client"
 
+import { DateField } from '@almash/kit/ui/date-field'
 import { useEffect, useRef, useState } from "react"
 import { CaptureForm, captureSent } from "@almash/kit/leads/capture"
 import { AppleRelayNote } from "@almash/kit/forms/relay-note"
@@ -41,9 +42,9 @@ export function DatesForm({ guests = "2", kind }: { guests?: string; /** the kin
       <p className="text-gray-700">We will email you shortly.</p>
     </div>)
   const typed = (
-    <div className="grid grid-cols-2 gap-3">
-      <label className={`${label} min-w-0`}>{stay ? "Check-in" : "First day"}<input className={input} type="date" min={today} value={from} onChange={(e) => setDates(e.target.value, to)} /></label>
-      <label className={`${label} min-w-0`}>{stay ? "Check-out" : "Last day (optional)"}<input className={input} type="date" min={from || today} value={to} onChange={(e) => setDates(from, e.target.value)} /></label>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3">
+      <label className={`${label} min-w-0`}>{stay ? "Check-in" : "First day"}<DateField className={input} min={today} value={from} onChange={(e) => setDates(e.target.value, to)} /></label>
+      <label className={`${label} min-w-0`}>{stay ? "Check-out" : "Last day (optional)"}<DateField className={input} min={from || today} value={to} onChange={(e) => setDates(from, e.target.value)} /></label>
     </div>)
   return (
     <div ref={box}>
