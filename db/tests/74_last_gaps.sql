@@ -3,6 +3,7 @@
 set timezone to 'America/Toronto';
 select test.suite('last gaps');
 create temp table keep as select key, value from app.setting;
+update app.setting set value = value || '{"auto": false}' where key = 'stay_asks'; -- the path where a person answers
 update app.setting set value = 'false' where key = 'guest_id_required';
 select test.mk_staff('LgAdmin', 'admin');
 select test.mk_staff('LgFina', 'finance');
@@ -34,7 +35,7 @@ select test.ok('a request has no end before we answer', (select app.account_stay
 select pg_temp.answer(id, 'approve') from R;
 select test.eq('a yes shows when it ends, 48 hours on, to the guest', (select (app.account_stay_plan(s, number) -> 'asks' -> 0 ->> 'ends_at')::timestamptz from A), (select decided_at + interval '48 hours' from app.stay_ask where id = (select id from R)));
 select test.eq('and to staff', (select pg_temp.door('LgGuest', 'staff_read', 'stay_asks', jsonb_build_object('id', id)) -> 'asks' -> 0 ->> 'ends_at' is not null from A), true);
-select test.ok('the message names the day and time', (select body like 'Accept it on your stay page by % and pay there%' from app.notice where once_key like 'stay_ask_answer:' || (select id from R) || ':approve'));
+select test.ok('the message names the day and time', (select body like 'Accept it on your stay page by %. It is then on your stay, and you pay it on the next page.%' from app.notice where once_key like 'stay_ask_answer:' || (select id from R) || ':approve'));
 select test.eq('nothing closes early', app.stay_asks_close(), 0);
 update app.stay_ask set decided_at = now() - interval '49 hours' where id = (select id from R);
 select test.throws('after its end it cannot be accepted', $$select app.account_ask_accept(s, number, (select id from R)) from A$$, 'has ended');
@@ -88,7 +89,7 @@ select test.eq('so does the same guest again, however the name is typed', (selec
 select test.eq('another name on that address: by email only', (select other ->> 'by_email' from K), 'true');
 
 -- 5. the signature words
-select test.eq('new management agreements ask for a drawn signature', (select version || ':' || (body like '%Typing a full name, drawing a signature and pressing Sign is the owner''s signature.%') from app.agreement_template where kind = (select kind from app.agreement_template where version = 'mgmt-2026-11') order by created_at desc limit 1), 'mgmt-2026-12:true');
+select test.eq('new management agreements ask for a drawn signature', (select version || ':' || (body like '%Typing a full name, drawing a signature and pressing Sign is the owner''s signature.%') from app.agreement_template where kind = (select kind from app.agreement_template where version = 'mgmt-2026-11') order by created_at desc limit 1), 'mgmt-2027-01:true');
 select test.ok('a signed one keeps its own words', (select body not like '%drawing%' from app.agreement_template where version = 'mgmt-2026-11'));
 
 -- 6. To dos for Admins

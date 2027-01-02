@@ -17,7 +17,8 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 2. Fill in the title, the description and the search copy, the photo addresses (real photos only for a real listing), the price, the monthly price, the weekend night, the cleaning fee and the damage deposit hold.
 3. The exact address and the access code are private: never on the site. A guest sees them only with a paid, signed stay.
 4. Press **Save**.
-5. **Waiting for dates** counts the people who asked to be told when taken nights open. Open the listing to see which dates. Free those nights and each person gets one email by itself.
+5. **Waiting for dates** counts the people who asked to be told when taken nights open. Open the listing to see which dates. Open those nights and each person gets one email by itself.
+6. While you type an exact address, addresses we know show under it. Press one to fill it in, then add the unit number. Nothing shows until the list of addresses is loaded.
 
 > Watch out: A sample listing shows a stock photo and says so. Never present a sample as a real place.
 
@@ -54,11 +55,15 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 ## Settings, staff, health and logs {#settings}
 > blurb: Values without a release, and what the site does by itself.
 
-1. **Settings**: pick a topic, or type a word in **Find a setting** (deposit, check-in, chat). Each setting says in plain words what it does and has its own **Save**. Type amounts in dollars and shares in percent.
+1. **Settings**: pick a topic, or type a word in **Find a setting** (deposit, check-in, chat). Each setting says in plain words what it does and has its own **Save**. Type amounts in dollars and shares in percent. Under **Leads, chat and phone** you choose who of Sales hears of a new lead first, whether Sales call before they write, and the weekly hours in which owners and partners book a call. Booked calls are off until you turn them on.
 2. **Staff**: people and roles are managed in the Almash hub. Ending someone there ends their access here at once.
-3. **Site health**: the database schema, the email queue, the shared phone line, scheduled jobs and problem reports. Each job shows when it last ran well and when it last did something, with what it did. Trouble here also raises an alert for Admins. When the mail service refuses an email, you hear it the first time.
+3. **Site health**: the database schema, the email queue, the shared phone line, scheduled jobs and problem reports. Each job shows when it last ran well and when it last did something, with what it did. Trouble here also raises an alert for Admins. When the mail service refuses an email, you hear it the first time. When staff pages opened slowly the day before, one To do names the three slowest; the limits are in **Settings**, under **Site and search**.
 4. **Email log**: every email in BOOOK's own design, its state and any last problem. Addresses and bodies are not shown.
 5. **Logs**: every sign-in and every change, newest first. Rows cannot be changed or removed.
+6. **Accounts** (under **Search and files**): find a guest, an owner, a local business or a partner and press **View as this person** to see their account as they see it. Under **See the portal as another role** you see the menu and the pages of Sales, Guest support, Operations, Finance or Crew. You only look: nothing can be changed, and door codes, ID pictures and payout numbers stay hidden. It ends by itself after 15 minutes, or when you press **Close it** in the bar at the top. The minutes are in **Settings**. Each look is kept with your name and the time.
+7. One person with two records? Open the first in **Accounts**, find the second under **The same person has another record?** and compare them. **Join the two records** moves the stays, messages and points into the kept one and closes the other. The person gets one email at both addresses. It cannot be taken back. Two property owners are never joined.
+
+Three switches about money start as off, in **Settings** under money: **Reminders for a stay paid in parts**, **Reminders for late invoices** and **Gift cards**. **Payments** and **Invoices** say how many people would get a reminder before you switch it on. Gift cards sold before you switch them off keep working.
 
 **Where people got stuck** on Site health lists the pages where the "Stuck?" help offered the guide, and how often it was opened. A page high on the list needs clearer words or a better guide section. The setting **Help offered to a person who is stuck** turns it off or changes the minutes and the errors.
 
@@ -69,7 +74,8 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 2. A refund: press **Approve and send**, or write why and press **Decline**. You cannot decide a refund you asked for; another Admin does.
 3. An offline request shows the stays on those dates. Press **Approve** to block the dates (or hide the place when there is no end date); each stay gets a To do to move or cancel it. Or write why and press **Decline**; the owner reads it.
 4. On an owner's page, **Terms and notes (Admin)** sets a fee for that owner with a reason, the status and staff notes. On a listing, **Owner and photos** puts the place under an owner.
-5. In **Settings**, **Owners and payouts** has the management fee, who keeps the cleaning fee, damage charges, the statement day and the payout wait. **Prices, deposits and fees** has the refund limit for Finance (for all refunds of one stay together), **Partners and links** the partner's share and reward, and **Emails, texts and alerts** the texts for urgent notices.
+5. In **Settings**, **Owners and payouts** has the management fee, who keeps the cleaning fee, damage charges, the statement day and the payout wait. **Prices, deposits and fees** has the refund limit for Finance (for all refunds of one stay together), **Partners and links** the partner's share and reward, and **Emails, texts and alerts** the texts for urgent notices. **Stays and guests** has **Guests ask to change a stay**, where more nights can say yes by themselves, and the number of failed tries after which an outside calendar counts as unread.
+6. **Turnovers and repairs** has **Nights kept for cleaning between two stays** (0 keeps none). When a stay needs such a night, open it and press **Let this stay use them** with a reason. Two stays on the same night can never be let through. Outside calendars are not told about these nights: set their own preparation time there.
 
 ## Terms updates and charge settings {#terms}
 > blurb: Tell people the terms changed; the money defaults of the stay set.
@@ -79,6 +85,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 3. Photos: every new listing photo is brought to the standard (4:3, levelled, no location data). On a property, **Use the original** keeps the photo as it was taken.
 4. **Rewards**, **Holiday greetings**: on each holiday, guests who agreed to our emails get one greeting with a small code and points. Press **Change the gift** to set the percent, the most it takes off, the days and the points, or to start or stop all greetings. They are on. Press **Edit** on a holiday to change its words, move its day by up to 7 days or leave it out. Nothing goes out until our mailing address is in **Settings**, **Partners and links**.
 5. To change a management fee on a later day, open the owner and use **Change the fee on a later day**, or use **The one management fee for every owner** on Terms updates. Pick the fee and the day and press **Plan it and tell the owner** (or **Plan it and tell the owners**). They get an email after ten minutes, so a slip can be taken back with **Take it back**. The new fee starts by itself on that day. A property with a signed agreement keeps the fee it has.
+6. **Agreement wording** (under **Settings**) holds the agreement a guest signs. Change the text, keep every fact in double brackets, say what changed and press **Publish a new version**. It is a new version: offers sent from now on use it. A signed agreement keeps the words it was signed with, and so does an offer that is already out. Let a lawyer read new wording first, and tick the box once they have.
 
 ## Self-healing {#self-healing}
 > blurb: What the site fixed by itself, and what needs you.
@@ -115,6 +122,8 @@ An agent never moves money, takes a charge, changes access or a setting, or dele
 > blurb: Which staff emails come at once.
 
 Staff emails to an Admin come in one daily email at 07:00, except the kinds you set to come at once (at most 3 an hour). Set each kind in **Settings**, topic **Emails, texts and alerts**, under **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
+
+**Email campaigns** (in the staff menu, under **Social plan**) holds five switches, all off at the start: campaigns, the weekly email about new places, the end of day and the weekly email for staff, and calendar invites. Each shows how many people would get it. A campaign goes out only after you look at it and press **Approve and send**. **Stop it** holds back what has not left yet. Marketing email needs our mailing address in **Settings**, and the STOP list from the staff hub.
 
 ## The academy and the investor deck {#academy}
 > blurb: Training and investors.

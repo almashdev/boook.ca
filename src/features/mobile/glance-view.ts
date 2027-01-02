@@ -5,7 +5,7 @@ import { safeGlance, sayer, timeWords, type Board, type BoardRow, type GlanceLoo
 // in it; the kit takes out anything else. Pure: the app's route and the minute tick share it.
 
 /** The parts of a staff member's day (app.staff_day): the title as the database says it. db/tests/72_glance.sql pins the same list. */
-export const DAY_PARTS = ['Arriving today', 'Leaving today', 'Turnovers today', 'Requests waiting for an answer', 'Offers that end today', 'Hottest leads', 'Tasks past their day', 'Money to collect', 'Deposit holds to settle', 'Repairs due', 'Supplies to reorder'] as const;
+export const DAY_PARTS = ['Arriving today', 'Leaving today', 'Turnovers today', 'Requests waiting for an answer', 'Offers that end today', 'Hottest leads', 'Tasks past their day', 'Money to collect', 'Deposit holds to settle', 'Repairs due', 'Supplies to reorder', 'Meetings today'] as const;
 const say = {
   yourStay: 'Your stay', yourPlaces: 'Your places', turnovers: 'Your turnovers', today: 'BOOOK today',
   // the widget's lines are short: the smallest one holds about 20 letters

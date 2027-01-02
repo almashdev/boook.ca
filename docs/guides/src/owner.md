@@ -31,6 +31,17 @@ sort: 11
 1. When our team sends your agreement it shows under **To do** and you get an email. Press **Read and sign**.
 2. Read the whole text: the management fee, your price limits, statements, payouts, expenses and how to end it.
 3. Tick that you agree, type your full name, draw your signature in the box (**Draw again** starts over) and press **Sign the agreement**. Your signed copy is kept under **Documents**, exactly as you signed it.
+4. Your agreement says how our fee works: a percent of the nights, a percent that changes with the number of live places, or a flat amount a month for each live place. A change starts on the first of a month, after you sign, and never changes a statement you already have.
+
+## Send us your papers {#papers}
+> blurb: Proof of ownership, insurance and licences, checked by our team.
+
+1. Open **Documents**. Under **Files we need from you**, choose what the file is and for which property.
+2. Type the day it ends when it has one. Insurance always does.
+3. Choose a PDF or a photo and press **Send the file** (in the app, **Take a photo**, **Choose a photo** or **Choose a PDF**).
+4. Each file says **Waiting for our check**, **Approved** or **Please send again** with what is missing. We email you when one comes back. You can remove a file that is not approved.
+
+Only you and the people who check them can open these files.
 
 ## Going live {#live}
 > blurb: Our team reviews every property before guests see it.
@@ -47,7 +58,7 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 1. We email you when a stay is confirmed, when one ends, and when one is cancelled or moved. A stay booked for the next two days also comes by text.
 2. **Stays** lists every stay with the nights, the guests and your share: the nightly revenue after discounts, less the management fee. You never see a guest's contact details or the taxes they pay.
 3. The **Calendar** on the property page shows one month: guest stays, your own nights and nights that are not available. The arrows go to another month.
-4. To stay at your own place, open the property and, under **Block nights for yourself**, pick free nights, add a reason if you like and press **Block these nights**. The page says how many nights you may take. Your own nights cost nothing and are not on your statement. **Free these nights** gives them back.
+4. To stay at your own place, open the property and, under **Block nights for yourself**, pick available nights, add a reason if you like and press **Block these nights**. The page says how many nights you may take. Your own nights cost nothing and are not on your statement. **Open these nights** gives them back.
 5. To take the property offline for repairs or a break, fill in **Take the property offline** and press **Ask to take it offline**. An Admin answers within one business day.
 
 ## The house guide {#house-guide}
@@ -69,7 +80,7 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 ## Statements and payouts {#money}
 > blurb: Once a month, checked by our Finance team.
 
-1. Early each month our Finance team checks and sends your statement for the month before: the stays that ended, the fee, damage guests paid for, expenses and the amount for you.
+1. Early each month our Finance team checks and sends your statement for the month before: the stays that ended, the fee, damage guests paid for, expenses and the amount for you. With a flat monthly fee, the amount for each place stands on its own line.
 2. Open **Statements** to read it. Press **Print or save as PDF** to keep a copy.
 3. We write to you when our management fee changes, with the day, the new fee and the fee before. A property with a signed agreement keeps its fee.
 4. Under **Year summary for your taxes**, take each year as **PDF** or **Spreadsheet (CSV)**: revenue, our fee, expenses and payouts by month and by property.
@@ -83,7 +94,7 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 
 1. **Updates** keeps every email we sent you, newest first. Press **Mark all as read** when you have read them.
 2. Urgent updates also come by text to the phone in **Profile**: a stay booked for tomorrow, a stay cancelled at short notice, or a payout that did not go through.
-3. Change your name, phone or company in **Profile** and press **Save**.
+3. Change your name, phone or company in **Profile** and press **Save**. We email you when your payout account is saved or a new device signs in.
 
 ## Problems, repairs and reviews {#care}
 > blurb: What you hear about while guests stay.

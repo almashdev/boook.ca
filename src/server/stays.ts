@@ -3,34 +3,43 @@ import { lookup } from 'node:dns/promises';
 import { cardSetupFromEnv, type CardSetup } from '@almash/kit/payments';
 import { parseIcal } from '@/lib/ical';
 import { rpc } from '@/lib/db/repo';
-import type { Code } from '../../emails/src/templates';
+import type { Code, StayMail } from '../../emails/src/templates';
 import { env, isProduction } from './env';
-import { queueMail } from './mail';
+import { queueMail, renderMail } from './mail';
 import { queuePush } from './push';
 import { logGuestNotice } from './notices';
 import { airwallexOnly, paymentEventOf, startAirwallex } from './airwallex';
+import { confirmedPaid } from '@/lib/pay-plan';
 import { holdDeposit, refundOnce, type DepositDue } from '@/lib/card-money';
 
 // Stays after the request: offers, payments, deposit holds, reminders and calendar feeds. The database decides every
 // rule and hands back what to email; this side talks to the payment provider and renders the branded emails.
 export interface MailRow { to: string | null; name: string | null; number: string; listing: string; check_in: string; check_out: string; guests: number; token: string; total: string; booking_id: string;
-  check_in_time: string; check_out_time: string; customer_id?: string | null; offer_token?: string; expires_at?: string; message?: string | null; lines?: Array<{ label: string; amount_cents: number }>; deposit?: string; amount?: string; credit?: string | null; reason?: string | null }
+  check_in_time: string; check_out_time: string; customer_id?: string | null; offer_token?: string; held?: boolean; answer_by?: string | null; expires_at?: string; message?: string | null; lines?: Array<{ label: string; amount_cents: number }>; deposit?: string; amount?: string; /** all that came in for the stay so far */ paid_cents?: number; credit?: string | null; reason?: string | null }
 const money = (cents: number) => `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toFixed(2)}`;
 type StayCode = Extract<Code, 'stay_offer_sent' | 'stay_agreement_signed' | 'stay_confirmed' | 'payment_receipt' | 'payment_failed' | 'check_in_details' | 'check_in_soon' | 'check_out_due' | 'stay_cancelled_by_us' | 'stay_cancelled_paid' | 'refund_issued' | 'deposit_declined' | 'deposit_released' | 'deposit_charge' | 'late_check_out_notice' | 'late_check_out_fee' | 'payment_reminder' | 'balance_overdue' | 'stay_offer_reminder' | 'guest_id_needed' | 'guest_id_refused' | 'stay_moved' | 'stay_price_changed'>;
 
 /** How a payment came in, in the words of a receipt. */
-export const payHow = (method: unknown): string => (method === 'etransfer' ? 'Interac e-Transfer' : method === 'cash' ? 'Cash' : method === 'card' ? 'Card, at our terminal' : 'Another way, recorded by our team');
+export const payHow = (method: unknown): string => (method === 'etransfer' ? 'Interac e-Transfer' : method === 'cash' ? 'Cash' : method === 'card' ? 'Card, at our terminal' : method === 'gift' ? 'Gift card' : 'Another way, recorded by our team');
+
+type Extra = { address?: string | null; accessCode?: string | null; accessNotes?: string | null; amount?: string | null; reason?: string | null; /** how the money came in, on a receipt */ how?: string };
+/** What a stay email says, from the row the database handed back. */
+function stayData(code: StayCode, m: MailRow, url: string, extra: Extra): StayMail {
+  return { name: m.name, number: m.number, listing: m.listing, checkIn: m.check_in, checkOut: m.check_out, guests: m.guests, total: m.total, url,
+    amount: code === 'stay_confirmed' ? confirmedPaid(m, extra.amount ?? m.amount) : extra.amount ?? m.amount ?? null, lines: m.lines?.map((l) => [l.label, money(l.amount_cents)] as [string, string]), expires: m.expires_at ?? null, message: m.message ?? null, deposit: m.deposit ?? null, credit: m.credit ?? null,
+    address: extra.address ?? null, accessCode: extra.accessCode ?? null, accessNotes: extra.accessNotes ?? null, time: code === 'check_out_due' || code === 'late_check_out_notice' ? m.check_out_time : m.check_in_time, reason: extra.reason ?? m.reason ?? null, how: extra.how ?? null, inTime: m.check_in_time, outTime: m.check_out_time, held: m.held, answerBy: m.answer_by ?? null };
+}
+/** The offer email as the guest would get it, for Preview. It is rendered and nothing is queued. */
+export const offerMail = (m: MailRow) => renderMail('stay_offer_sent', stayData('stay_offer_sent', m, '/offer/', {}));
 
 /** One stay email, once per moment (`once`). A failure to queue never undoes what the database already did. */
-export async function stayMail(code: StayCode, m: MailRow, once: string, extra: { address?: string | null; accessCode?: string | null; accessNotes?: string | null; amount?: string | null; reason?: string | null; /** how the money came in, on a receipt */ how?: string } = {}): Promise<void> {
+export async function stayMail(code: StayCode, m: MailRow, once: string, extra: Extra = {}): Promise<void> {
   if (!m.to || m.to.endsWith('@deleted.invalid')) return;
   // reminders follow the guest's notification choices; every other stay email is locked on (booking, money, legal)
   const optional = code === 'check_in_soon' || code === 'check_out_due' || code === 'stay_offer_reminder';
   if (optional && m.customer_id && !(await rpc<boolean>('notify_email_ok', { p_customer: m.customer_id, p_code: code }).catch(() => true))) return;
-  const url = code === 'stay_offer_sent' || code === 'stay_offer_reminder' || code === 'stay_agreement_signed' || code === 'payment_failed' || code === 'balance_overdue' || (code === 'stay_price_changed' && m.offer_token) ? `/offer/${m.offer_token ?? ''}` : `/account/stays/${m.number}${code === 'deposit_declined' ? '#deposit' : code === 'guest_id_refused' || code === 'guest_id_needed' ? '#guest-id' : ''}`;
-  await queueMail(m.to, code, { name: m.name, number: m.number, listing: m.listing, checkIn: m.check_in, checkOut: m.check_out, guests: m.guests, total: m.total, url,
-    amount: extra.amount ?? m.amount ?? null, lines: m.lines?.map((l) => [l.label, money(l.amount_cents)] as [string, string]), expires: m.expires_at ?? null, message: m.message ?? null, deposit: m.deposit ?? null, credit: m.credit ?? null,
-    address: extra.address ?? null, accessCode: extra.accessCode ?? null, accessNotes: extra.accessNotes ?? null, time: code === 'check_out_due' || code === 'late_check_out_notice' ? m.check_out_time : m.check_in_time, reason: extra.reason ?? m.reason ?? null, how: extra.how ?? null }, once)
+  const url = code === 'stay_offer_sent' || code === 'stay_offer_reminder' || code === 'stay_agreement_signed' || code === 'payment_failed' || code === 'balance_overdue' || (code === 'stay_price_changed' && m.offer_token) ? `/offer/${m.offer_token ?? ''}` : `/account/stays/${m.number}${code === 'deposit_declined' ? '#deposit' : code === 'late_check_out_fee' ? '#charges' : code === 'guest_id_refused' || code === 'guest_id_needed' ? '#guest-id' : ''}`;
+  await queueMail(m.to, code, stayData(code, m, url, extra), once)
     .catch(() => console.error(`stay mail ${code} could not be queued`));
   // the same moment in the guest's account (Updates), and texted through the shared line when it is urgent
   const words = NOTICE[code];
@@ -64,7 +73,6 @@ const NOTICE: Partial<Record<StayCode, [string, string]>> = {
   deposit_released: ['Your deposit hold is released', 'Your bank may take a few days to show it.'],
   deposit_charge: ['A charge from your deposit hold', 'We took part of the hold for {number}. The reason is in our email.'],
   late_check_out_notice: ['Check-out time has passed', 'Please leave {place} as soon as you can, or call us if something is wrong.'],
-  late_check_out_fee: ['A late check-out fee was added', 'It is taken from your deposit hold for {number}.'],
   guest_id_needed: ['Send your photo ID before check-in', 'Open your stay and add a photo of your ID.'],
   guest_id_refused: ['Please send your ID again', 'We could not accept the ID you sent. The reason is in your stay.'],
   stay_moved: ['Your stay {number} has moved to {place}', 'Same dates, same price. The reason is in our email; reply if the new place does not suit you.'] };
@@ -138,7 +146,7 @@ export async function priceSaved(r: Record<string, unknown>): Promise<void> {
   await closeCards(m.replaced).catch(() => console.error('a card form of an old price could not be closed; it is asked again before it takes money'));
   if (m.mail === 'stay_offer_sent') await stayMail('stay_offer_sent', m, `offer:${m.offer_id}`);
   else if (m.mail === 'stay_price_changed') await stayMail('stay_price_changed', m, `price:${m.booking_id}:${Date.now()}`);
-  if (m.confirmed && m.told) await stayMail('stay_confirmed', m, `confirmed:${m.booking_id}`, { amount: m.total });
+  if (m.confirmed && m.told) await stayMail('stay_confirmed', m, `confirmed:${m.booking_id}`);
 }
 
 type EventResult = Partial<MailRow> & { seen?: boolean; matched?: boolean; mail?: string; confirmed?: boolean; amount?: string; notify?: Array<{ email: string }>; url?: string };
@@ -273,7 +281,7 @@ export async function syncFeeds(fetcher: typeof fetch = fetch): Promise<{ read: 
       p = { id: f.id, ok: true, events: parseIcal(text) };
     } catch (e) { p = { id: f.id, ok: false, error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }; failed++; }
     const out = await rpc<{ notify?: Array<{ email: string }>; feed?: string; listing?: string; url?: string; fails?: number }>('feed_result', { p });
-    if (out.notify?.length) await staffNote(out.notify, `${out.feed} calendar is not updating`, `The ${out.feed} calendar for ${out.listing} could not be read three times. Nights booked there may not be blocked here.`, out.url ?? '/staff/calendar', `feed:${f.id}:${new Date().toISOString().slice(0, 10)}`);
+    if (out.notify?.length) await staffNote(out.notify, `${out.feed} calendar is not updating`, `The ${out.feed} calendar for ${out.listing} could not be read several times in a row. Nights booked there may not be blocked here, so new instant bookings wait as requests until it reads again.`, out.url ?? '/staff/calendar', `feed:${f.id}:${new Date().toISOString().slice(0, 10)}`);
   }
   return { read: due.length, failed };
 }

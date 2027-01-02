@@ -12,10 +12,13 @@ import { fileStore, UploadProblem } from '../files';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { signDocs } from '../sign-docs';
 import { addOnce, once, picked } from '../uploads';
+import { addReceipt } from '../receipts';
+import { mailPassedOn, staffInbox } from '../inbox';
 import { alertSeen } from '../alert-seen';
 import { door } from '../session';
 import { learn } from '@/features/learn/server';
 import { body, fail, json, type Handler } from './kit';
+import { offerMail, type MailRow } from '../stays';
 import { ACTIONS, pressable, readParams, roleOk } from './staff/actions';
 import { allowed, matchPage, openable, menuFor, TABS } from './staff/access';
 import { after } from './staff/after';
@@ -79,7 +82,7 @@ export const HANDLERS: Record<string, Handler> = {
         const reads = page.reads(ctx);
         const data: Record<string, unknown> = {};
         await Promise.all(reads.map(async (r, i) => {
-          try { data[r.key] = await door(s, r.write ? 'staff_do' : 'staff_read', r.name, r.p ?? {}); }
+          try { data[r.key] = await door(s, r.write ? 'staff_do' : r.admin ? 'admin_read' : 'staff_read', r.name, r.p ?? {}); }
           catch (e) { if (i === 0 && !('soft' in r)) throw e; if (!('soft' in r) || !(e instanceof DbRefusal)) throw e; data[r.key] = r.soft; }
         }));
         if (reads.length > 0 && (data[reads[0]!.key] === null || data[reads[0]!.key] === undefined) && !('soft' in reads[0]!)) return fail('not_found', 'This page is not available.', 404);
@@ -131,6 +134,18 @@ export const HANDLERS: Record<string, Handler> = {
       try { await agentDesk(s, a); } catch (e) { if (e instanceof DbRefusal) return fail('refused', e.message, 422); throw e; }
       return json({ ok: true, data: {} });
     }
+    // the inbox (0277): the same way as on the website, and an email that was set aside is a customer's
+    if (key === 'inbox' || key === 'mail_customer') {
+      if (!allowed(matchPage('/staff/inbox')!.rule, s.role)) return fail('refused', 'This is not for your role.', 403);
+      if (key === 'mail_customer') {
+        try { return json({ ok: true, data: { go: `/staff/leads/${await mailPassedOn(s, String(p.id ?? ''))}` } }); }
+        catch (e) { return fail('refused', e instanceof DbRefusal ? e.message : 'That did not work. Try again.', 422); }
+      }
+      const r = await staffInbox(s, { ...p, action: p.action === 'email' ? 'email' : 'do' }), now = (r.data as { c?: string } | undefined)?.c;
+      if (!r.ok) return fail('refused', String(r.error), 422);
+      // linking changes the key of a conversation: the app goes on with the new one
+      return json({ ok: true, data: now && now !== p.c ? { go: `/staff/inbox?c=${encodeURIComponent(now)}` } : {} });
+    }
     if (key === 'lead_call') {
       if (!['admin', 'sales', 'guest_support', 'operations', 'finance'].includes(s.role)) return fail('refused', 'This is not for your role.', 403);
       const id = typeof p.id === 'string' && UUID.test(p.id) ? p.id : '';
@@ -181,6 +196,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (key === 'todo_snooze') params.until = new Date(Date.now() + 86_400_000).toISOString();
     // a visit or a turnover finished while its photos were on their way: the app's queue may send it more than once (0192)
     const res = await once(s.id, 'finish', key === 'checkin_complete' || key === 'turnover_done' ? uploadKey(req.headers) : null, async () => (await door<Record<string, unknown> | null>(s, spec.call, spec.name, params)) ?? {});
+    if (key === 'offer_preview') { const m = await offerMail(res as unknown as MailRow); return json({ ok: true, data: { look: { title: m.subject, text: m.text } } }); }
     let go = spec.after ? await after(spec.after, res, r.p) : undefined;
     if (key === 'booking_create') go = `/staff/requests/${String(res.booking_id)}`;
     if (key === 'statement_build') go = `/staff/statements/${String(res.id)}`;
@@ -191,10 +207,11 @@ export const HANDLERS: Record<string, Handler> = {
     const kind = url.searchParams.get('kind');
     const form = await req.formData().catch(() => null);
     const id = typeof form?.get('id') === 'string' ? String(form!.get('id')) : '';
-    if (!UUID.test(id) || (kind !== 'turnover' && kind !== 'checkin' && kind !== 'listing')) return fail('bad_request', 'Choose or take at least one photo.', 400);
+    if (!UUID.test(id) || (kind !== 'turnover' && kind !== 'checkin' && kind !== 'listing' && kind !== 'expense')) return fail('bad_request', 'Choose or take at least one photo.', 400);
     const photos = (form!.getAll('photos') as unknown[]).filter((x): x is File => x instanceof File && x.size > 0).slice(0, kind === 'listing' ? 20 : 12);
     if (!photos.length) return fail('bad_request', 'Choose or take at least one photo.', 400);
     const damage = form!.get('kind') === 'damage_photo', key = uploadKey(req.headers);
+    if (kind === 'expense') { const r = await addReceipt(s, id, photos[0]!, key); return json({ ok: true, data: { added: 1, id: r.id } }); }
     const o = { turnover: ['turnover-photo', 'turnovers'], checkin: ['checkin-photo', 'checkins'], listing: ['listing-photo', 'listings'] }[kind] as [string, string];
     let last: Record<string, unknown> = {};
     for (const file of key ? photos.slice(0, 1) : photos) last = await addOnce({ id: s.id, customer: false }, { place: o[0], key, file, prefix: `${o[1]}/${id}` }, (saved) => (

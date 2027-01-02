@@ -13,8 +13,8 @@ import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 // person on our team answers the rest from the staff Inbox. The box asks every few seconds while it is open.
 // Leave an email and the answer comes by email too when you have left the page.
 type Msg = { id: number; author: 'guest' | 'staff' | 'system'; body: string; at: string; by: string | null };
-type State = { on: boolean; status?: string | null; messages: Msg[]; email?: string | null; name?: string | null };
-const HIDE = ['/staff', '/admin', '/account', '/owner', '/offer', '/pay', '/app'];
+type State = { on: boolean; status?: string | null; messages: Msg[]; email?: string | null; name?: string | null; /** signed in: we know who writes */ known?: boolean };
+const HIDE = ['/staff', '/admin', '/account', '/owner', '/offer', '/invoice', '/pay', '/app'];
 
 export function ChatBox() {
   const path = usePathname() ?? '/';
@@ -40,7 +40,7 @@ export function ChatBox() {
   if (HIDE.some((p) => path === p || path.startsWith(`${p}/`))) return null;
   const first = st.messages.length === 0;
   const last = st.messages.at(-1), auto = last?.author === 'system';
-  const askWho = first || (auto && !st.email);   // still asked after a quick answer, so a person can write back
+  const askWho = !st.known && (first || (auto && !st.email));   // still asked after a quick answer, so a person can write back
   async function send(body: string) {
     if (!body.trim()) { setError('Type your message.'); return; }
     setSending(true); setError(null);
@@ -71,7 +71,7 @@ export function ChatBox() {
                 <span className={`inline-block max-w-[85%] px-3 py-2 whitespace-pre-line text-left ${m.author === 'guest' ? 'bg-[#F5F3F0]' : 'bg-[#0A0A0A] text-white'}`}>{m.body}</span>
                 {m.author === 'system' && !(m === last && st.status === 'waiting') && <span className="block text-xs text-gray-600 mt-1">Quick answer</span>}
                 {m.author === 'staff' && m.by && <span className="block text-xs text-gray-600 mt-1">{m.by}</span>}</li>)}
-              {st.status === 'waiting' && <li className="text-xs text-gray-600">Sent. A person on our team answers here. {replyPromise ? `${replyPromise}. ` : ''}{st.email || email ? 'You also get the answer by email.' : ''}</li>}
+              {st.status === 'waiting' && <li className="text-xs text-gray-600">Sent. A person on our team answers here. {replyPromise ? `${replyPromise}. ` : ''}{st.known || st.email || email ? 'You also get the answer by email.' : ''}</li>}
               {st.status === 'closed' && <li className="text-xs text-gray-600">This chat is closed. Write again to start a new one.</li>}
             </ol>
             {(first || auto) && st.status !== 'closed' && <div className="flex gap-2 overflow-x-auto px-3 pb-2 shrink-0" role="group" aria-label="Common questions">

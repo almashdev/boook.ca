@@ -13,7 +13,17 @@ export async function pricingRuleSave(f: FormData) {
 export async function pricingRuleRemove(f: FormData) { return run(f, 'admin_do', 'pricing_rule_remove', { id: s(f, 'id') }); }
 export async function pricingSwitch(f: FormData) { return run(f, 'admin_do', 'pricing_switch', { on: s(f, 'on') === 'true' }); }
 export async function pricingApply(f: FormData) { return run(f, 'admin_do', 'pricing_apply', { listing_id: s(f, 'listing_id'), key: s(f, 'key') }); }
-export async function myDayEmail(f: FormData) { return run(f, 'staff_do', 'my_day_email', { on: s(f, 'on') === 'true' }); }
+export async function myDayEmail(f: FormData) { return run(f, 'staff_do', 'my_day_email', { on: s(f, 'on') === 'true', which: s(f, 'which') }); }
+// campaigns (0285) and staff meetings (0286)
+const WORDS = ['id', 'kind', 'audience', 'subject', 'heading', 'body', 'button_label', 'button_path'] as const;
+/** Saved, then shown: the exact email and who would get it. */
+export async function campaignSave(f: FormData) { return run(f, 'staff_do', 'campaign_save', Object.fromEntries(WORDS.map((k) => [k, s(f, k)])), async (r) => `/staff/campaigns?show=${String(r.id)}`); }
+export async function campaignRemove(f: FormData) { return run(f, 'staff_do', 'campaign_remove', { id: s(f, 'id') }); }
+export async function campaignApprove(f: FormData) { return run(f, 'admin_do', 'campaign_approve', { id: s(f, 'id'), version: s(f, 'version'), people: s(f, 'people') }); }
+export async function campaignStop(f: FormData) { return run(f, 'admin_do', 'campaign_stop', { id: s(f, 'id') }); }
+export async function sendSwitch(f: FormData) { return run(f, 'admin_do', 'send_switch', { key: s(f, 'key'), on: s(f, 'on') === 'true' }); }
+export async function meetingSave(f: FormData) { return run(f, 'staff_do', 'meeting_save', { ...Object.fromEntries(['id', 'title', 'day', 'time', 'minutes', 'place', 'note'].map((k) => [k, s(f, k)])), people: f.getAll('people').map(String) }); }
+export async function meetingCancel(f: FormData) { return run(f, 'staff_do', 'meeting_cancel', { id: s(f, 'id') }); }
 export async function supplySave(f: FormData) { return run(f, 'staff_do', 'stock_save', { id: s(f, 'id'), listing_id: s(f, 'listing_id'), name: s(f, 'name'), unit: s(f, 'unit'), count: s(f, 'count'), low_at: s(f, 'low_at'), buy_note: s(f, 'buy_note') }); }
 export async function supplyCount(f: FormData) { return run(f, 'staff_do', 'stock_count', { id: s(f, 'id'), count: s(f, 'count') }); }
 export async function supplyRemove(f: FormData) { return run(f, 'staff_do', 'stock_remove', { id: s(f, 'id') }); }

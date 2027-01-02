@@ -8,6 +8,9 @@ const p = (method: 'GET' | 'POST', path: string, perMinute: number, what: string
 export const ROUTES: readonly MobileRoute[] = [
   // guest account
   g('POST', '/account/fix', 20, 'Change my name or phone'),
+  g('GET', '/account/email', 60, 'A change of my sign-in email that waits for its links'),
+  g('POST', '/account/email', 6, 'Change my sign-in email: a link to both addresses'),
+  g('POST', '/account/devices/end', 10, 'Sign out every other device of mine'),
   g('POST', '/account/delete', 3, 'Delete my account (type the word delete)'),
   g('GET', '/account/export', 6, 'Everything BOOOK holds about me, as one file'),
   g('GET', '/account/rewards', 60, 'BOOOK Rewards: balance, tier, codes, history'),
@@ -47,6 +50,11 @@ export const ROUTES: readonly MobileRoute[] = [
   g('POST', '/owner/payout-setup', 6, 'Open the payout account setup'),
   g('POST', '/owner/payout-check', 12, 'Check the payout account again'),
   g('GET', '/owner/documents', 60, 'My agreements'),
+  g('GET', '/owner/files', 60, 'The ownership, insurance and licence files I sent'),
+  g('POST', '/owner/files', 30, 'Send one of those files for a check'),
+  g('GET', '/owner/files/:id', 30, 'Open a file I sent'),
+  g('POST', '/owner/files/:id/remove', 20, 'Take back a file that is not approved'),
+  g('GET', '/owner/addresses', 60, 'Street address suggestions'),
   g('GET', '/owner/statements', 60, 'My statements'),
   g('GET', '/owner/statements/:id', 60, 'One statement'),
   g('GET', '/owner/statements/:id/pdf', 20, 'One statement (PDF)'),
@@ -74,6 +82,7 @@ export const ROUTES: readonly MobileRoute[] = [
   // referral partner (the id and key from the welcome email are the credential)
   p('POST', '/partner/portal', 30, 'The partner page'),
   p('POST', '/partner/sign', 6, 'Sign the partner agreement'),
+  p('POST', '/partner/lead', 6, 'Hand in a property owner'),
   p('POST', '/partner/payout-setup', 6, 'Open the partner payout setup'),
   p('POST', '/partner/payout-check', 12, 'Check the partner payout account again'),
   // investor portal (its own session: the Bearer token is the investor's, not a guest's)

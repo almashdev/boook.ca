@@ -21,6 +21,7 @@ import { HANDLERS as VOICE } from './mobile/voice';
 import { makeDispatch } from './mobile/dispatch';
 import { requireMobileAdmin } from './mobile/admin';
 import { json, fail, body, S, type Handler, type Me } from './mobile/kit';
+import { phoneSeen } from './mobile/device';
 import { ownerTodo, type OwnerTodoIn } from '@/lib/owner-todo';
 const HANDLERS: Record<string, Handler> = {
   ...CONTENT, ...FLOWS, ...ACCOUNT, ...STAFF, ...ADMIN, ...ATTEST, ...LISTINGS, ...GLANCE, ...VOICE,
@@ -34,9 +35,10 @@ const HANDLERS: Record<string, Handler> = {
     return json({ ok: true, data: { sent: true } });
   },
   'POST /auth/link': async ({ req }) => {
-    const t = linkToken((await body(req)).link);
+    const b = await body(req), t = linkToken(b.link);
     if (!t) return fail('bad_request', 'That link is not a BOOOK sign-in link. Ask for a new one.', 400);
     const r = await rpc<{ session: string }>('account_link_use', { p_token: t, p_via: 'app' });
+    await phoneSeen(r.session, b);
     return json({ ok: true, data: { token: r.session, expires_in_days: 30 } });
   },
   'POST /auth/sign-out': async (c) => { await rpc('account_end', S(c)); return json({ ok: true, data: {} }); },

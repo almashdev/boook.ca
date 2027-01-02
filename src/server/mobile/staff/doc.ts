@@ -22,9 +22,9 @@ export type Block =
   | { t: 'list'; empty: string; items: Item[] }
   | { t: 'chips'; items: Array<{ label: string; go: string; on?: boolean }> }
   /** `steps`: the form is asked in two short steps, the second from the field `from` on. An app build from before shows it as one. */
-  | { t: 'form'; title?: string; fields: Field[]; act: Act; steps?: { from: string; titles: [string, string] } }
+  | { t: 'form'; title?: string; fields: Field[]; act: Act; /** shows what `act` would send, and sends nothing; an app build from before leaves it out */ look?: Act; steps?: { from: string; titles: [string, string] } }
   | { t: 'acts'; items: Act[] }
-  | { t: 'files'; ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' | 'supply' }
+  | { t: 'files'; ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' | 'supply'; /** they are PDFs: each has a button that opens it */ pdf?: boolean }
   | { t: 'chat'; items: Array<{ key: string; mine: boolean; who: string; body: string; at: string }> }
   | { t: 'nights'; days: string[]; rows: Array<{ key: string; title: string; cells: Array<'' | 'stay' | 'confirmed' | 'block' | 'clash'>; note?: string }> }
   | { t: 'link'; label: string; go: string }
@@ -32,7 +32,7 @@ export type Block =
   | { t: 'livemap'; data: unknown; /** the route of the app's API the map asks by itself */ live?: { ask: string } }
   /** Public photos, one at a time, large when pressed; with none, a drawing and these words. */
   | { t: 'gallery'; urls: string[]; alt: string; /** whose photos they are, when they load from its own website, and the page they stand on */ credit?: string; go?: string; icon: 'boat' | 'car' | 'building'; empty: string }
-  /** A month at a time of free and taken days, to look at. */
+  /** A month at a time of available and taken days, to look at. */
   | { t: 'month'; label: string; taken: Array<[string, string]>; note: string }
   | { t: 'steps'; items: Array<[string, string]> }
   | { t: 'share'; label: string; title: string; url: string }
@@ -69,7 +69,7 @@ export const text = (s: string, quiet = false): Block => ({ t: 'text', text: s, 
 const shown = (k: string, v: string): string => (k !== 'Message' && /^[a-z][a-z ]*$/.test(v) ? v[0]!.toUpperCase() + v.slice(1) : v);
 export const kv = (rows: Array<[string, string | number | null | undefined]>): Block => ({ t: 'kv', rows: rows.filter(([, v]) => v !== null && v !== undefined && String(v) !== '').map(([k, v]) => [k, shown(k, String(v))] as [string, string]) });
 export const list = (empty: string, items: Item[]): Block => ({ t: 'list', empty, items });
-export const form = (fields: Field[], act: Act, title?: string): Block => ({ t: 'form', ...(title ? { title } : {}), fields, act });
+export const form = (fields: Field[], act: Act, title?: string, look?: Act): Block => ({ t: 'form', ...(title ? { title } : {}), fields, act, ...(look ? { look } : {}) });
 export const acts = (...items: Array<Act | null | false | undefined>): Block => ({ t: 'acts', items: items.filter(Boolean) as Act[] });
 export const f = (name: string, label: string, kind: FieldKind = 'text', o: Partial<Field> = {}): Field => ({ name, label, kind, ...o });
 export const opts = (...pairs: Array<string | readonly [string, string]>): Opt[] => pairs.map((x) => (typeof x === 'string' ? { value: x, label: words(x).charAt(0).toUpperCase() + words(x).slice(1) } : { value: x[0], label: x[1] }));

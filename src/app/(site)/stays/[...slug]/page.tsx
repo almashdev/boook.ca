@@ -13,7 +13,7 @@ export default async function Page({ params }: Props) {
   const { page } = pageFor('stays', (await params).slug), place = placeOf(page.path), twin = await twinNow(page.canonical);
   return (
     <GridView page={page}>
-      {twin && <p className="mb-10 text-lg"><Link href={twin} className="underline font-medium">{`Our own places in ${place?.name}, with prices and free nights`}</Link></p>}
+      {twin && <p className="mb-10 text-lg"><Link href={twin} className="underline font-medium">{`Our own places in ${place?.name}, with prices and available nights`}</Link></p>}
       <LocalNear kinds={['stay']} place={place} size={6} />
     </GridView>
   );

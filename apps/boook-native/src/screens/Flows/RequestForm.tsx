@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Done, FormVoice, Button, Card, Field, Note, P, success, useTheme } from '../../ui';
 import { space, type } from '../../theme';
+import { stayTimes } from '../../words';
 import type { Quote, Sent } from '../../api-flows';
 import { captureSent, captureTyped } from './leads';
 import { flows, useGo } from './flowsApi';
@@ -65,7 +66,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
     <View accessibilityLiveRegion="polite" style={{ gap: space.m, alignItems: 'center', padding: space.l }}>
       <Done tap={false}>{sent.number ? `Request ${sent.number} sent.` : 'Message sent.'}</Done>
       <P quiet>We will email you shortly.</P>
-      {sent.offer_token ? <Button kind="accent" title="These dates are free: sign and pay now" onPress={() => go(`/offer/${sent.offer_token}`)} /> : null}
+      {sent.offer_token ? <Button kind="accent" title="These dates are available: sign and pay now" onPress={() => go(`/offer/${sent.offer_token}`)} /> : null}
       {sent.token ? <Button title="See my request" onPress={() => go(`/my-request/${sent.token}`)} /> : null}
       {onDone ? <Button kind="quiet" title="Close" onPress={onDone} /> : null}
     </View>
@@ -75,7 +76,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
     <View style={{ gap: space.m }}>
       <StepHead at={at} title={at === 0 ? 'Your dates' : 'Your details'} />
       {at === 0 ? <>
-      <Card><RangeDays key={`${dateFrom}|${dateTo}`} label="Free and taken nights" from={f.check_in} to={f.check_out} taken={listing.taken} onChange={(check_in, check_out) => setF((x) => ({ ...x, check_in, check_out }))} /></Card>
+      <Card><RangeDays key={`${dateFrom}|${dateTo}`} label="Available and taken nights" from={f.check_in} to={f.check_out} taken={listing.taken} onChange={(check_in, check_out) => setF((x) => ({ ...x, check_in, check_out }))} /></Card>
       <Field label={`Guests (up to ${listing.max_guests})`} value={String(f.guests)} keyboardType="number-pad" inputMode="numeric" onChangeText={(t) => set('guests', Math.max(1, Number(t.replace(/\D/g, '')) || 1))} />
       {nights > 0 ? <P quiet>{`${plural(nights, 'night')}.`}</P> : null}
       {nights > 0 && nights < least ? <Note kind="warn">{`This place takes stays of ${least} nights or more.`}</Note> : null}
@@ -85,12 +86,13 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
         <Card>
           {priced.lines.map((l) => <Fact key={l.code + l.label} k={l.label} v={signed(l.amount_cents)} />)}
           <Fact k="Total" v={dollars(priced.total_cents, true)} strong />
+          {stayTimes(priced.check_in_time, priced.check_out_time) ? <P quiet>{stayTimes(priced.check_in_time, priced.check_out_time).trim()}</P> : null}
           {priced.nudge ? <View style={{ gap: space.s, marginVertical: space.s }} accessibilityRole="summary" testID="estimate-upsell"><P>{priced.nudge.text}</P><Button title={priced.nudge.button} kind="quiet" onPress={() => set('check_out', addNightsTo(f.check_in, nights + priced.nudge!.addNights))} /></View> : null}
           {priced.deposit_cents > 0 ? <P quiet>{`Plus a damage deposit hold of ${dollars(priced.deposit_cents, true)} before check-in. It is a hold, not a charge.`}</P> : null}
           {priced.instant_book ? (
             <View style={{ gap: space.s, marginTop: space.s }}>
               <Pills label="How do you want to book?" value={how} onChange={(v) => setHow(v as 'instant' | 'request')} options={[{ value: 'instant', label: 'Book instantly' }, { value: 'request', label: 'Request to book' }]} />
-              <P quiet>{how === 'instant' ? (priced.free ? 'Book instantly: these dates are free, so you sign and pay right after sending.' : 'Book instantly: some nights are taken, so it goes as a request and we suggest the closest free dates.') : 'Request to book: we answer first with an offer, nothing is charged.'}</P>
+              <P quiet>{how === 'instant' ? (priced.free ? 'Book instantly: these dates are available, so you sign and pay right after sending.' : 'Book instantly: some nights are taken, so it goes as a request and we suggest the closest available dates.') : 'Request to book: we answer first with an offer, nothing is charged.'}</P>
             </View>) : null}
         </Card>
       ) : (

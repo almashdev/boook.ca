@@ -277,6 +277,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/gift-cards"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/guide"
             },
             {
@@ -462,12 +467,22 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/staff/accounts"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/staff/activity"
             },
             {
               "scheme": "https",
               "host": "boook.ca",
               "path": "/staff/agents"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/agreements"
             },
             {
               "scheme": "https",
@@ -493,6 +508,11 @@
               "scheme": "https",
               "host": "boook.ca",
               "path": "/staff/calendar"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/campaigns"
             },
             {
               "scheme": "https",
@@ -552,6 +572,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/staff/invoices"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/staff/issues"
             },
             {
@@ -563,6 +588,11 @@
               "scheme": "https",
               "host": "boook.ca",
               "path": "/staff/maintenance"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/meetings"
             },
             {
               "scheme": "https",
@@ -747,6 +777,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "pathPrefix": "/call/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "pathPrefix": "/car-models/"
             },
             {
@@ -793,6 +828,11 @@
               "scheme": "https",
               "host": "boook.ca",
               "pathPrefix": "/investor/in/"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "pathPrefix": "/invoice/"
             },
             {
               "scheme": "https",
@@ -1137,6 +1177,11 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/gift-cards"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/guide"
             },
             {
@@ -1322,12 +1367,22 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/staff/accounts"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/staff/activity"
             },
             {
               "scheme": "https",
               "host": "www.boook.ca",
               "path": "/staff/agents"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/agreements"
             },
             {
               "scheme": "https",
@@ -1353,6 +1408,11 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "path": "/staff/calendar"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/campaigns"
             },
             {
               "scheme": "https",
@@ -1412,6 +1472,11 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/staff/invoices"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/staff/issues"
             },
             {
@@ -1423,6 +1488,11 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "path": "/staff/maintenance"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/meetings"
             },
             {
               "scheme": "https",
@@ -1607,6 +1677,11 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "pathPrefix": "/call/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "pathPrefix": "/car-models/"
             },
             {
@@ -1653,6 +1728,11 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "pathPrefix": "/investor/in/"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "pathPrefix": "/invoice/"
             },
             {
               "scheme": "https",

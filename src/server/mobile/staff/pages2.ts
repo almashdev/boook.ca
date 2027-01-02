@@ -1,21 +1,72 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { stop } from '@almash/kit/time';
-import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS } from '@almash/kit/leads';
-import { LEAD_FORM_NAMES, leadDetail, leadFrom } from '../../../features/leads/words.ts';
+import { AGAIN, gateTotals, heldLine, HOWS, nextLine, RESULTS } from '@almash/kit/leads';
+import { LOST, lostWord } from '../../../lib/lost-words.ts';
+import { bookedCalls, CALL_FIRST, LEAD_FORM_NAMES, leadDetail, leadFrom, OPENS, phoneSteps } from '../../../features/leads/words.ts';
+import { callTime, callWhen } from '../../../lib/call-times.ts';
+import { partsNote } from '../../../lib/pay-plan.ts';
 import { torontoToday } from '../../../lib/toronto-day.ts';
 import { timesInWords } from '../../../lib/clock.ts';
-import { answerGoes } from '../../../lib/chat-answer.ts';
 import { clock12 } from '../../../lib/dates.ts';
-import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Block } from './doc.ts';
+import { answerSubject, CHANNEL_WORD, HISTORY_KINDS, INBOX_EMPTY, INBOX_TABS, inboxInAddress, newestShown, waitFor, wayFirst, type HistoryRow, type InboxList, type InboxTab, type InboxThread } from '@almash/kit/inbox';
+import { asideRows } from '@almash/kit/mail-in/aside';
+import type { MailRow } from '@almash/kit/mail-in/MailList';
+import { acts, badge, card, dollars, f, form, kv, list, opts, statusTone, text, warnCard, when, words, type Act, type Block, type Doc } from './doc.ts';
 import { A, personOnly, chips, day, doc, fin, link, money, nv, UUID, type Page } from './pages.ts';
 
 type J = any;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (s: string, n: number) => iso(new Date(Date.parse(`${s}T00:00:00Z`) + n * 86_400_000));
 const LEADERS = ['admin', 'sales', 'guest_support'];
+const SORTS_MAIL = ['admin', 'guest_support'];
 const LEAD_FILTERS = ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
-const WHY: Record<string, string> = { stay: 'A stay', block: 'Blocked on the calendar', feed: 'Booked on a listing site' };
+const WHY: Record<string, string> = { stay: 'A stay', block: 'Blocked on the calendar', feed: 'Booked on a listing site', cleaning: 'Kept for cleaning beside another stay' };
 const imgFor = (ids: string[], alt: string, base: 'files' | 'photos' | 'evidence' = 'files'): Block | null => (ids.length ? { t: 'files', ids, alt, base } : null);
+
+// The inbox (0277): the same conversations as the website's, by the same door. Who waits comes first; an answer goes out the way it came in.
+const tabOf = (t: string | undefined): InboxTab => INBOX_TABS.find(([k]) => k === t)?.[0] ?? 'waiting';
+const pageOf = (n: string | undefined): number => Math.max(0, Math.floor(Number(n)) || 0);
+const talk = (c: string, more = '') => `/staff/inbox?c=${encodeURIComponent(c)}${more}`;
+const say = (...v: unknown[]) => v.filter(Boolean).join(', ');
+const HISTORY: Record<HistoryRow['kind'], string> = { message: 'Message', site: 'Site', update: 'Update', work: 'Work' };
+function inboxList(l: InboxList, q: Record<string, string>): Doc {
+  const tab = tabOf(q.tab), word = (q.q ?? '').trim(), from = pageOf(q.from), counts: Partial<Record<InboxTab, number>> = l.counts;
+  const page = (n: number) => `/staff/inbox?tab=${tab}${word ? `&q=${encodeURIComponent(word)}` : ''}&from=${n}`;
+  return doc('/staff/inbox', 'Inbox', { lead: 'Chats, emails and requests of one person together. Who waits comes first.', refresh_s: 15 },
+    chips(INBOX_TABS.filter(([k]) => k !== 'link' || counts.link || tab === k).map(([k, w]) => ({ label: counts[k] ? `${w} ${counts[k]}` : w, go: `/staff/inbox?tab=${k}`, on: k === tab && !word }))),
+    list(word ? 'No conversation has that.' : INBOX_EMPTY[tab], l.rows.map((r) => ({ key: r.c, title: r.name ?? 'Visitor', sub: `${r.ours ? 'You: ' : ''}${r.words}`, meta: when(r.at), go: talk(r.c),
+      badges: [...(r.waits ? [badge(`Waits ${waitFor(r.since)}`, 'gold')] : []), badge(r.channels.map((x) => CHANNEL_WORD[x]).join(', ')), ...(r.guess ? [badge(`May be ${r.guess}`)] : []), ...(r.with ? [badge(r.with)] : [])] }))),
+    from > 0 ? link('Newer', page(Math.max(0, from - 50))) : null, l.more ? link('Older', page(from + 50)) : null,
+    card('Find a conversation', form([f('q', 'Name, email, phone or words', 'text', { required: true, min: 2, max: 80, value: word })], { do: 'go:/staff/inbox', label: 'Search', tone: 'quiet' })));
+}
+/** can_take, can_done: who may answer it (0277) */
+type Thread = InboxThread & { can_take?: boolean; can_done?: boolean };
+function thread(t: Thread, q: Record<string, string>, found: Array<{ key: string; label: string; detail?: string }> | null): Doc {
+  const way = t.ways.find((w) => w.channel === q.by) ?? wayFirst(t), newest = newestShown(t.lines), sure = { tone: 'quiet' as const };
+  const move = (what: string, label: string, p: Record<string, string> = {}, o: Partial<Act> = sure) => A('inbox', label, { do: what, c: t.c, ...p }, o);
+  const open = t.can_link && !t.person, hits = (found ?? []).filter((x) => x.key !== t.c).slice(0, 8), linked = t.parts.filter((p) => p.link), more = [t.email, t.phone].filter(Boolean).join(', ');
+  return doc(talk(t.c), t.name ?? 'Visitor', { lead: more || 'No contact yet.', badges: [t.waits ? badge(`Waits ${waitFor(t.since)}`, 'gold') : badge('Answered', 'dark'), ...(t.with ? [badge(t.with)] : [])], refresh_s: 10 },
+    t.guess ? warnCard(`Is this ${t.guess.label ?? 'the same person'}?`, text('Read the words first. Linking sends nothing and can be undone.', true), acts(move('link', 'Yes, link', { to: t.guess.key }, {}), move('unlink', 'Not them'))) : null,
+    { t: 'chat', items: t.lines.map((l, n) => ({ key: `${n}`, mine: l.sent, who: `${l.note ? 'Staff only: ' : ''}${l.sent ? l.who ?? 'BOOOK' : t.name ?? 'Visitor'}, ${CHANNEL_WORD[l.channel].toLowerCase()}`, body: [l.channel === 'email' ? l.subject : null, l.body, l.state].filter(Boolean).join('\n'), at: when(l.at) })) },
+    t.ways.length > 1 ? chips(t.ways.map((w) => ({ label: w.channel === 'chat' ? 'Answer in the chat' : 'Answer by email', go: talk(t.c, `&by=${w.channel}`), on: w === way }))) : null,
+    way ? form([...(way.channel === 'email' ? [f('subject', 'Subject', 'text', { required: true, max: 200, value: answerSubject(t.lines, 'Your message to BOOOK') })] : []),
+      f('body', way.channel === 'email' ? `Email to ${way.to ?? 'them'}` : 'Answer in the chat', 'long', { required: true, max: way.channel === 'email' ? 8000 : 2000 })], A('inbox', 'Send', way.channel === 'email' ? { action: 'email', id: way.id, to: way.to ?? '' } : { do: 'reply', c: t.c, channel: way.channel, id: way.id }))
+      : text('They left no way to write back. Call them, or link the conversation when you know who they are.', true),
+    acts(t.waits && t.can_done && newest ? move('done', 'No answer needed', { at: newest }) : null, !t.can_take ? null : t.mine ? move('release', 'Give back') : move('take', t.with ? `Take from ${t.with}` : 'Take it')),
+    t.card ? card('Who this is', link('History', talk(t.c, '&history=')), list('', (t.card.records ?? []).map((r, n) => ({ key: String(n), title: r.label, badges: r.status ? [badge(r.status)] : [], go: r.url ?? undefined })))) : t.lead ? link('Open the lead', `/staff/leads/${t.lead}`) : null,
+    open ? card('Link to a customer', form([f('find', 'Name, email, phone or stay number', 'text', { required: true, min: 2, max: 80, value: q.find ?? '' })], { do: 'go:/staff/inbox', label: 'Find', tone: 'quiet', p: { c: t.c } }),
+      found ? list('Nobody by that name.', hits.map((x) => ({ key: x.key, title: x.label, sub: x.detail, acts: [move('link', 'Link', { to: x.key }, { tone: 'quiet', confirm: `Link this conversation to ${x.label}?` })] }))) : null) : null,
+    linked.length ? card('Linked conversations', list('', linked.map((p) => ({ key: p.conv, title: CHANNEL_WORD[p.channel], sub: when(p.at), acts: [move('unlink', 'Not theirs', { conv: p.conv })] })))) : null);
+}
+function history(h: { rows: HistoryRow[]; more: boolean }, q: Record<string, string>): Doc {
+  const c = q.c!, only = q.history ?? '';
+  return doc(talk(c, `&history=${only}`), 'History', { lead: 'Messages, stays, updates and visits, newest first.' },
+    chips(HISTORY_KINDS.map(([k, w]) => ({ label: w, go: talk(c, `&history=${k}`), on: k === only }))),
+    list('Nothing yet.', h.rows.map((r, n) => ({ key: `${n}`, title: r.channel ? `${CHANNEL_WORD[r.channel]} ${r.note ? 'note' : r.sent ? `from ${r.who ?? 'us'}` : 'from them'}` : r.title ?? HISTORY[r.kind], sub: say(r.channel ? r.title : null, r.state, r.detail) || undefined, meta: when(r.at), go: r.url }))),
+    h.more && h.rows.length ? link('Older', talk(c, `&history=${only}&before=${encodeURIComponent(h.rows[h.rows.length - 1]!.at)}`)) : null);
+}
+/** Emails set aside, with the reason and "This is a customer", as on the website. */
+const asideList = (rows: MailRow[]): Block => list('No email is set aside.', asideRows(rows).map((m) => ({ key: m.id, title: m.subject, sub: [m.from, m.body.slice(0, 600)].filter(Boolean).join('\n'), meta: when(m.at), badges: [badge(m.reason)], acts: m.button ? [A('mail_customer', m.button, { id: m.id }, { tone: 'quiet' })] : undefined })));
 
 export const PAGE_B: Record<string, Page> = {
   '/staff/calendar': {
@@ -28,66 +79,69 @@ export const PAGE_B: Record<string, Page> = {
       const days = Array.from({ length: 42 }, (_, i) => addDays(from, i));
       return doc('/staff/calendar', 'Calendar', { lead: `${from} to ${d.c.to}. Gold: open request. Black: stay. Grey: block. Red outline: clash.` },
         chips([{ label: 'Earlier', go: `/staff/calendar?from=${addDays(from, -28)}${q}` }, { label: 'Later', go: `/staff/calendar?from=${addDays(from, 28)}${q}` }, ...(listing ? [{ label: 'All places', go: `/staff/calendar?from=${from}` }] : [])]),
-        d.o ? card(`Today, ${d.o.day}`, { t: 'stats', items: [{ k: 'Check-ins', v: String(d.o.arrivals.length), go: '/staff/now' }, { k: 'Check-outs', v: String(d.o.departures.length), go: '/staff/now' }, { k: 'In house', v: String(d.o.in_house.length), go: '/staff/now' }, { k: 'Free tonight', v: `${d.o.free.length} of ${d.o.places}` }] },
-          d.o.free.length ? text(`Free tonight: ${(d.o.free as J[]).map((x) => x.place).join(', ')}.`, true) : null) : null,
-        card('Which places are free', form([f('in', 'Check-in', 'date', { required: true, value: c.q.in ?? '' }), f('out', 'Check-out', 'date', { required: true, value: c.q.out ?? '' })], { do: 'go:/staff/calendar', label: 'Show', p: { from } }),
-          d.a ? list('', (d.a as J[]).map((x) => ({ key: x.id, title: x.title, sub: x.free ? 'Free' : `Not free: ${WHY[x.reason ?? ''] ?? x.reason}${x.next_free ? `, free next from ${x.next_free}` : ', not in the next 120 days'}`, badges: x.free ? [badge('Free', 'dark')] : [] }))) : null),
+        d.o ? card(`Today, ${d.o.day}`, { t: 'stats', items: [{ k: 'Check-ins', v: String(d.o.arrivals.length), go: '/staff/now' }, { k: 'Check-outs', v: String(d.o.departures.length), go: '/staff/now' }, { k: 'In house', v: String(d.o.in_house.length), go: '/staff/now' }, { k: 'Available tonight', v: `${d.o.free.length} of ${d.o.places}` }] },
+          d.o.free.length ? text(`Available tonight: ${(d.o.free as J[]).map((x) => x.place).join(', ')}.`, true) : null) : null,
+        card('Which places are available', form([f('in', 'Check-in', 'date', { required: true, value: c.q.in ?? '' }), f('out', 'Check-out', 'date', { required: true, value: c.q.out ?? '' })], { do: 'go:/staff/calendar', label: 'Show', p: { from } }),
+          d.a ? list('', (d.a as J[]).map((x) => ({ key: x.id, title: x.title, sub: x.free ? 'Available' : `Not available: ${WHY[x.reason ?? ''] ?? x.reason}${x.next_free ? `, available next from ${x.next_free}` : ', not in the next 120 days'}`, badges: x.free ? [badge('Available', 'dark')] : [] }))) : null),
         d.c.listings.length === 0 ? text('The calendar shows real listings. Add the first one in Admin, Listings.', true) : null,
         ...(d.c.listings as J[]).map((l): Block => card(l.title, { t: 'nights', days, rows: [{ key: l.id, title: `Nights for ${l.title}: ${l.stays.length} stays, ${l.blocks.length} blocks`, cells: days.map((x) => {
           const stays = l.stays.filter((s: J) => s.from <= x && x < s.to); const stay = stays[0]; const block = l.blocks.find((b: J) => b.from <= x && x < b.to);
           return ((stay && block) || stay?.clash || stays.length > 1 ? 'clash' : stay ? (['confirmed', 'checked_in', 'checked_out', 'completed'].includes(stay.status) ? 'confirmed' : 'stay') : block ? 'block' : '') as '' | 'stay' | 'confirmed' | 'block' | 'clash'; }) }] },
-          ...((l.late ?? []) as J[]).map((x) => text(`The ${x.name} calendar does not update. ${x.last_ok ? `Last read ${x.last_ok}.` : 'It was never read.'} ${x.error ? `Reason: ${x.error}. ` : ''}Nights booked there may look free here.`)),
+          ...((l.late ?? []) as J[]).map((x) => text(`The ${x.name} calendar does not update. ${x.last_ok ? `Last read ${x.last_ok}.` : 'It was never read.'} ${x.error ? `Reason: ${x.error}. ` : ''}Nights booked there may look available here.`)),
           list('', [...l.stays.map((s: J) => ({ key: s.id, title: `${s.number} ${words(s.status)}, ${s.from} to ${s.to}${s.clash ? ' (clash)' : ''}`, go: `/staff/requests/${s.id}` })),
             ...l.blocks.map((b: J) => ({ key: b.id, title: `Block: ${b.reason}, ${b.from} to ${b.to}`, acts: [A('block_remove', 'Remove block', { id: b.id }, { tone: 'quiet', confirm: 'Remove this block?' })] }))]),
-          acts(A('block_add', 'Block nights', { listing_id: l.id }, { tone: 'quiet', fields: [f('from', 'First night', 'date', { required: true }), f('to', 'Free again on', 'date', { required: true }), f('reason', 'Reason', 'text', { max: 200, hint: 'Owner stay, deep clean, held for a guest' })] })))));
+          acts(A('block_add', 'Block nights', { listing_id: l.id }, { tone: 'quiet', fields: [f('from', 'First night', 'date', { required: true }), f('to', 'Available again on', 'date', { required: true }), f('reason', 'Reason', 'text', { max: 200, hint: 'Owner stay, deep clean, held for a guest' })] })))));
     }
   },
   '/staff/leads': {
-    reads: (c) => [{ key: 'l', name: 'leads', p: LEAD_FILTERS.includes(c.q.status ?? '') ? { status: c.q.status } : {} }, ...(LEADERS.includes(c.role) ? [{ key: 'b', name: 'lead_box', p: {} }, { key: 'q', name: 'lead_followups', p: {}, soft: null }] : [])],
-    build: (c, d) => { const t = gateTotals(d.b ?? []); return doc('/staff/leads', 'Leads', { lead: 'Every form, also one started and not sent, phone numbers left on the photos, prize claims and missed calls. The hottest come first with the reason. Phone numbers are masked in lists.', search: true },
-      LEADERS.includes(c.role) ? acts({ do: 'lead_take', label: 'Take the next free lead' }) : null,
+    reads: (c) => SORTS_MAIL.includes(c.role) && c.q.view === 'aside' ? [{ key: 'a', name: 'mail_aside', p: { before: c.q.before ?? '' } }] : LEADERS.includes(c.role) && c.q.view === 'calls' ? [{ key: 'm', name: 'lead_meetings', p: {} }] : [{ key: 'l', name: 'leads', p: LEAD_FILTERS.includes(c.q.status ?? '') ? { status: c.q.status } : {} }, ...(LEADERS.includes(c.role) ? [{ key: 'b', name: 'lead_box', p: {} }, { key: 'q', name: 'lead_followups', p: {}, soft: null }] : [])],
+    build: (c, d) => { const t = gateTotals(d.b ?? []);
+      const filters = chips([{ label: 'All', go: '/staff/leads', on: !c.q.status && !d.a && !d.m }, ...LEAD_FILTERS.map((s) => ({ label: s, go: `/staff/leads?status=${s}`, on: c.q.status === s })), ...(LEADERS.includes(c.role) ? [{ label: 'Booked calls', go: '/staff/leads?view=calls', on: !!d.m }] : []), ...(SORTS_MAIL.includes(c.role) ? [{ label: 'Set aside', go: '/staff/leads?view=aside', on: !!d.a }] : [])]);
+      if (d.a) { const rows = d.a.rows as MailRow[]; return doc('/staff/leads?view=aside', 'Leads', { lead: 'Emails nobody has to answer, with the reason. Is one from a customer? Say so.' }, filters, asideList(rows), rows.length === 50 ? link('Older emails', `/staff/leads?view=aside&before=${encodeURIComponent(rows[49]!.at)}`) : null); }
+      if (d.m) return doc('/staff/leads?view=calls', 'Leads', { lead: 'Calls that owners and partners booked from our weekly hours. Call them at that time, then save what came of it on the lead.' }, filters, text(bookedCalls(d.m)),
+        list('No call is booked.', (d.m.calls as J[]).map((m) => ({ key: m.id, title: callWhen(m.slot_at), sub: [m.name ?? 'No name yet', LEAD_FORM_NAMES[m.form] ?? m.form, m.owner ?? 'Nobody yet'].join(', '), go: `/staff/leads/${m.lead_id}` }))));
+      return doc('/staff/leads', 'Leads', { lead: 'Every form, also one started and not sent, phone numbers left on the photos, prize claims and missed calls. The hottest come first with the reason. Phone numbers are masked in lists.', search: true },
+      LEADERS.includes(c.role) ? acts({ do: 'lead_take', label: 'Take the next available lead' }) : null,
       t.shown > 0 ? text(`Phone box on the photos, last 30 days: asked ${t.shown}, gave a number ${t.given}, skipped ${t.skipped}, closed ${t.closed}.`, true) : null,
-      chips([{ label: 'All', go: '/staff/leads', on: !c.q.status }, ...LEAD_FILTERS.map((s) => ({ label: s, go: `/staff/leads?status=${s}`, on: c.q.status === s }))]),
+      filters,
+      d.q?.phone?.people && !c.q.status ? text(phoneSteps(d.q.phone), true) : null,
       d.q?.people?.length && !c.q.status ? card('Went quiet', text(d.q.ready ? 'We were in touch and they did not come back. One email asks if they still need help.' : 'The email needs our mailing address in Settings first.', true), list('', (d.q.people as J[]).map((r) => ({ key: r.id, title: r.name ?? 'No name yet', sub: `Last contact ${when(r.last_contact_at)}`, go: `/staff/leads/${r.id}`, acts: d.q.ready ? [A('lead_followup_send', 'Ask if they need help', { ids: r.id }, { tone: 'quiet' })] : undefined })))) : null,
       list('No leads here yet. They arrive from the site forms, the phone box on the photos, the prize wheel and missed calls.', (d.l as J[]).map((r) => ({ key: r.id, title: r.name ?? 'No name yet', sub: `${[leadFrom(r), r.owner ? '' : nextLine(r) ?? '', [words(r.role_hint), r.market].filter(Boolean).join(', '), [r.has_email ? 'Email' : '', r.phone_masked ?? ''].filter(Boolean).join(', ')].filter(Boolean).join('. ')}. Arrived ${when(r.created_at)}${r.heat?.why?.length ? `. Heat ${r.heat.score}: ${r.heat.why.slice(0, 3).join(', ')}` : ''}`,
-        badges: [badge(r.status, statusTone(r.status)), ...(r.owner ? [] : [badge('Free to take', 'warn')]), ...(r.held_by ? [badge(`Open with ${r.held_by}`)] : [])], meta: r.owner ? heldLine(r) : undefined, go: `/staff/leads/${r.id}` })))); }
+        badges: [badge(r.status, statusTone(r.status)), ...(r.owner || ['won', 'lost', 'spam'].includes(r.status) ? [] : [r.opens_at ? badge(`Opens to you at ${callTime(r.opens_at)}`) : badge('Available', 'warn')]), ...(r.held_by ? [badge(`Open with ${r.held_by}`)] : [])], meta: r.owner ? heldLine(r) : undefined, go: `/staff/leads/${r.id}` })))); }
   },
   '/staff/leads/[id]': {
     reads: (c) => [{ key: 'l', name: 'lead', p: { id: c.id } }, { key: 'h', name: 'lead_hold', p: { id: c.id }, write: true, soft: { held: true } }],
     build: (c, d) => {
-      const l = d.l; const id = l.id; const hold = d.h ?? { held: true }, next = nextLine(l), works = LEADERS.includes(c.role) && !['spam', 'merged'].includes(l.status);
+      const l = d.l; const id = l.id; const hold = d.h ?? { held: true }, next = nextLine(l), works = LEADERS.includes(c.role) && !['spam', 'merged'].includes(l.status), booked = l.meeting?.status === 'booked' && Date.parse(l.meeting.slot_at) > Date.now();
       return doc(`/staff/leads/${id}`, l.name ?? 'No name yet', { lead: `${leadFrom(l)}, ${when(l.created_at)}`, badges: [badge(l.status, statusTone(l.status))] },
         !hold.held ? warnCard(undefined, text(`${hold.held_by ?? 'A colleague'} has this lead open now. Check with them before you call or write.`)) : null,
+        l.opens_at ? warnCard(undefined, text(OPENS(callTime(l.opens_at)))) : null,
+        l.call_first && l.email ? text(CALL_FIRST) : null,
         l.heat?.why?.length ? text(`Heat ${l.heat.score}: ${l.heat.why.join(', ')}.`) : null,
         card('The person', kv([['Email', l.email], ['Phone', l.phone], ['They are', words(l.role_hint)], ['City or market', l.market], [l.source === 'unfinished_form' ? 'They were on' : 'Sent from', l.path], ['Message', l.message], ...leadDetail(l.detail, words, when)]),
           l.booking_id ? link(`Open stay request ${l.booking_number}`, `/staff/requests/${l.booking_id}`) : works ? link('Make a stay request from this lead', `/staff/requests/new?lead=${id}`) : null, l.phone ? acts({ do: 'lead_call', label: 'Call on the shared line', p: { id } }) : null, ...(works && !l.email ? [form([f('email', 'Their email address', 'email', { required: true, max: 254 })], A('lead_email_add', 'Save email address', { id }, { tone: 'quiet' }))] : []), ...(works ? personOnly(id, l.person_only) : [])),
         l.typed?.length ? card('What they did on the site', list('', l.typed.map((t: J, i: number) => ({ key: String(i), title: t.form === 'photo_box' ? 'Left a number to see the photos' : `${LEAD_FORM_NAMES[t.form] ?? t.form}: ${t.sent ? 'typed and sent' : 'typed, not sent'}`, sub: `${t.about ? `On ${t.about}, ` : ''}${when(t.at)}${t.asked_at ? `; we emailed them once to finish it, ${when(t.asked_at)}` : ''}` })))) : null,
         l.merged_into ? link('Open the lead this one was joined to', `/staff/leads/${l.merged_into}`) : null,
-        card('Who has it', text([heldLine(l), next, l.status === 'lost' && l.lost_why ? `Lost: ${lostWord(l.lost_why).toLowerCase()}` : ''].filter(Boolean).join('. ')), !works ? null : !l.owner_id ? acts(A('lead_take', 'Take this lead', { id })) : l.owner_id === l.me ? acts(A('lead_give_back', 'Give it back', { id }, { tone: 'quiet' })) : null),
-        works ? card('What happened', form([f('how', 'How you contacted them', 'select', { required: true, options: opts(...HOWS) }), f('result', 'What came of it', 'select', { required: true, options: opts(...RESULTS) }), f('again', 'Try again', 'select', { options: opts(...AGAIN), value: '' }), f('lost_why', 'If lost, why', 'select', { options: opts(['', 'Not lost'], ...LOST), value: '' }), f('note', 'Note (optional)', 'text', { max: 1500 })], A('lead_outcome', 'Save what happened', { id }))) : null,
+        card('Who has it', text([l.owner_id ? heldLine(l) : l.opens_at ? 'Not open to you yet' : 'Available', next, l.status === 'lost' && l.lost_why ? `Lost: ${lostWord(l.lost_why).toLowerCase()}` : ''].filter(Boolean).join('. ')), !works || l.opens_at ? null : !l.owner_id ? acts(A('lead_take', 'Take this lead', { id })) : l.owner_id === l.me ? acts(A('lead_give_back', 'Give it back', { id }, { tone: 'quiet' })) : null),
+        works && booked ? card('A call is booked', text(`${callWhen(l.meeting.slot_at)}, about ${l.meeting.minutes} minutes`), form([f('note', 'A word to them (optional)', 'text', { max: 300 })], A('lead_meeting', 'Cancel the call', { id, act: 'cancel' }, { tone: 'quiet' })))
+          : works && l.calls_on && l.email && !l.call_first && !l.opens_at ? acts(A('lead_meeting', 'Email a link to pick a time for a call', { id, act: 'link' }, { tone: 'quiet' })) : null,
+        works && !l.opens_at ? card('What happened', form([f('how', 'How you contacted them', 'select', { required: true, options: opts(...HOWS) }), f('result', 'What came of it', 'select', { required: true, options: opts(...RESULTS) }), f('again', 'Try again', 'select', { options: opts(...AGAIN), value: '' }), f('lost_why', 'If lost, why', 'select', { options: opts(['', 'Not lost'], ...LOST), value: '' }), f('note', 'Note (optional)', 'text', { max: 1500 })], A('lead_outcome', 'Save what happened', { id }))) : null,
         card('Work it', form([f('staff_id', 'Owner', 'select', { options: opts(...(l.owner_id && !l.staff.some((s: J) => s.id === l.owner_id) ? [[l.owner_id, l.held_by_name ?? 'Not active any more'] as [string, string]] : []), ...l.staff.map((s: J): [string, string] => [s.id, `${s.name} (${words(s.role)})`])), value: l.owner_id ?? c.me })], A('lead_assign', l.owner_id ? 'Change owner' : 'Assign', { id })),
           form([f('status', 'Status', 'select', { options: opts(...LEAD_FILTERS), value: l.status }), f('next_step', 'Next step', 'text', { max: 200, value: l.next_step ?? '' })], A('lead_status', 'Save', { id }, { tone: 'quiet' }))),
         card('Notes', list('', l.notes.map((n: J, i: number) => ({ key: String(i), title: n.body, sub: `${n.author ?? (n.via === 'system' ? 'By itself' : 'Staff')}, ${when(n.at)}${n.via === 'hub' ? ', from the hub' : ''}` }))), form([f('text', 'Add a note (calls, what was agreed)', 'long', { required: true, max: 2000 })], A('lead_note', 'Save note', { id }, { tone: 'quiet' }))));
     }
   },
   '/staff/inbox': {
-    reads: () => [{ key: 'i', name: 'inbox', p: {} }],
-    build: (_c, d) => doc('/staff/inbox', 'Inbox', { lead: "The site chat and guests' messages about their stays. Answer waiting ones first: visitors watch the chat box for a few minutes.", search: true, refresh_s: 15 },
-      list('No conversations right now.', (d.i as J[]).map((r) => ({ key: r.id, title: `${r.name}${r.number ? `, stay ${r.number}` : ' (site chat)'}`, sub: `${r.last ?? ''} ${when(r.last_at)}${r.assignee ? `, ${r.assignee}` : ''}${r.page ? `, from ${r.page}` : ''}`.trim(),
-        badges: [r.status === 'waiting' ? badge(`waiting${r.unread ? ', new' : ''}`, 'gold') : badge(r.status, r.status === 'closed' ? 'plain' : 'dark')], go: `/staff/inbox/${r.id}` }))))
+    reads: (c) => {
+      const c0 = inboxInAddress(`?c=${encodeURIComponent(c.q.c ?? '')}`), find = (c.q.find ?? '').trim();
+      if (c0 && c.q.history !== undefined) return [{ key: 'h', name: 'inbox', p: { what: 'history', person: c0, ...(c.q.history ? { only: c.q.history } : {}), ...(c.q.before ? { before: c.q.before } : {}) } }];
+      if (c0) return [{ key: 't', name: 'inbox', p: { what: 'thread', c: c0 } }, ...(find.length > 1 ? [{ key: 'f', name: 'inbox', p: { what: 'find', q: find }, soft: [] }] : [])];
+      return [{ key: 'i', name: 'inbox', p: { what: 'list', tab: tabOf(c.q.tab), q: (c.q.q ?? '').trim(), from: pageOf(c.q.from) } }];
+    },
+    build: (c, d) => (d.t ? thread(d.t, c.q, d.f) : d.h ? history(d.h, c.q) : inboxList(d.i, c.q))
   },
-  '/staff/inbox/[id]': {
-    reads: (c) => [{ key: 't', name: 'thread', p: { id: c.id } }],
-    build: (_c, d) => {
-      const t = d.t; const id = t.id;
-      return doc(`/staff/inbox/${id}`, t.name, { lead: t.booking ? `Stay ${t.booking.number} at ${t.booking.listing}, ${t.booking.check_in} to ${t.booking.check_out}.` : `Site chat${t.page ? ` from ${t.page}` : ''}, started ${stop(when(t.created_at))}${t.email ? ` Email: ${t.email}.` : ' No email left.'}`, badges: [badge(t.status)], refresh_s: 10 },
-        t.booking ? link('Open the stay', `/staff/requests/${t.booking.id}`) : null,
-        card(undefined, { t: 'chat', items: t.messages.map((m: J) => ({ key: String(m.id), mine: m.author !== 'guest', who: m.author === 'staff' ? m.by ?? 'Staff' : m.author === 'system' ? 'Automatic answer' : t.name, body: m.body, at: when(m.at) })) }),
-        card('Reply', text(answerGoes(t), true), form([f('body', 'Your reply (sign with your own name only)', 'long', { required: true, max: 2000 })], A('chat_reply', 'Send', { id })),
-          t.status !== 'closed' ? acts(A('chat_close', 'Close the chat', { id }, { tone: 'quiet', confirm: 'Close the chat?' })) : null,
-          t.status !== 'closed' ? text('A visitor who left an email gets a copy of the chat. An answered chat with no message for a day closes by itself.', true) : null));
-    }
-  },
+  // one chat, as an alert or a To do names it: the same conversation
+  '/staff/inbox/[id]': { reads: (c) => [{ key: 't', name: 'inbox', p: { what: 'thread', c: `chat:${c.id}` } }], build: (c, d) => thread(d.t, c.q, null) },
   '/staff/issues': {
     reads: () => [{ key: 'i', name: 'issues', p: {} }],
     build: (_c, d) => doc('/staff/issues', 'Problems', { lead: 'What guests report during a stay. Answer each one: the guest reads it on their stay page and by email. Fixed ones stay here for 14 days.', search: true },
@@ -254,6 +308,8 @@ export const PAGE_B: Record<string, Page> = {
           sub: [when(r.at), r.memo ? `Message: ${r.memo}` : 'No message', r.why, r.verified ? '' : 'Check the bank account first.'].filter(Boolean).join('. '), badges: r.verified ? [] : [badge('not proven', 'warn')],
           acts: [A('bank_receipt_record', `Record ${money(r.amount_cents)}`, { id: r.id }, { money: true, fields: [f('item', 'For', 'select', { required: true, value: r.item ?? undefined, options: opts(...(d.e.open as J[]).map((o): [string, string] => [o.item, [o.number, o.name, `${money(o.owed_cents)} owed`].filter(Boolean).join(', ')])) })] }),
             A('bank_receipt_close', 'Close without recording', { id: r.id }, { tone: 'quiet', money: true, fields: [f('note', 'Why', 'text', { required: true, min: 3, max: 500 })] })] })))) : null,
+        d.m.parts?.rows.length ? card('Parts of long stays', text(partsNote(d.m.parts), true), list('', (d.m.parts.rows as J[]).map((x) => ({ key: `${x.booking_id}-${x.n}`, title: `${money(x.open_cents)}, ${x.number}`, sub: `${x.customer}, part ${x.n}, ${x.due_on}`, badges: x.late ? [badge('late', 'warn')] : [], go: `/staff/requests/${x.booking_id}` })))) : null,
+        link('Invoices and gift cards', '/staff/invoices'),
         list('No payments yet.', (d.m.payments as J[]).map((p) => ({ key: p.id, title: `${p.kind === 'refund' ? '-' : ''}${money(p.amount_cents)} ${KIND[p.kind] ?? p.kind}`, sub: `${p.number}, ${words(p.method)}${p.provider === 'manual' ? ', recorded by hand' : p.provider === 'fake' ? ', test' : ''}, ${when(p.at)}`,
           badges: [badge(words(p.status), p.status === 'failed' || p.status === 'expired' ? 'warn' : p.status === 'held' ? 'gold' : 'plain')], go: `/staff/requests/${p.booking_id}` }))));
     }

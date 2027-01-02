@@ -3,12 +3,14 @@ import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
 import { useFresh } from '../../nav/fresh';
 import { Button, H1, P, Screen, Skeleton, Card, Note, useTheme } from '../../ui';
+import { planLines } from '../../../../../src/lib/pay-plan.ts';
 import type { StayFull, StayMoreView } from '../../api-account';
 import { account } from './store';
 import { KV, Section, useNav } from './common';
 import { AddToCalendar, Arriving, ArrivalPhotos, CancelStay, CheckinDetails, Charges, Claims, DepositHold, MonthlyCheckin, Messages, PhotoId, Problems, Review, SecondContact, Tip } from './StayParts';
 import { ChangeStay, FileButton, HouseGuide, NextThing, Owed, Ready, StepLine } from './StayPlan';
 import { dayRange } from '../Flows/logic';
+import { stayTimes } from '../../words';
 import { PAYMENT_KIND, STAY_WORDS, dayClock, money, plural, staySections, stayIcs } from './logic';
 
 // One stay for its guest (site: /account/stays/[number]). The address and the way in appear only for a signed, paid stay
@@ -35,7 +37,7 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
     <Screen>
       {back ? <Button title="Back" kind="quiet" onPress={back} /> : null}
       <H1>{s.listing.title}</H1>
-      <P quiet>{`${s.listing.location}. ${dayRange(s.check_in, s.check_out)}, ${plural(s.guests, 'guest')}.`}</P>
+      <P quiet>{`${s.listing.location}. ${dayRange(s.check_in, s.check_out)}, ${plural(s.guests, 'guest')}.${stayTimes(s.in_time, s.out_time)}`}</P>
       <Text style={{ fontWeight: '700', fontSize: 16, color: c.text }}>{STAY_WORDS[s.status] ?? s.status}</Text>
       {err ? <Note kind="warn">{`${err} Showing what we had last.`}</Note> : null}
       {at === 'guide' ? guide : null}
@@ -57,7 +59,7 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
       {s.offer ? (
         <Section title="Price and payments">
           {s.offer.quote.lines.map((l) => <KV key={l.code + l.label} k={l.label} v={money(l.amount_cents)} />)}
-          <KV k="Total" v={money(s.offer.total_cents)} /><KV k="Received" v={money(s.paid_cents)} />{view?.plan?.balance_cents ? <KV k="Left to pay" v={money(view.plan.balance_cents)} /> : null}{view?.plan?.credit_cents ? <KV k="Coming back to you" v={money(view.plan.credit_cents)} /> : null}
+          <KV k="Total" v={money(s.offer.total_cents)} /><KV k="Received" v={money(s.paid_cents)} />{view?.plan?.balance_cents ? <KV k="Left to pay" v={money(view.plan.balance_cents)} /> : null}{planLines(view?.plan?.plan).map(([k, v]) => <KV key={k} k={k} v={v} />)}{view?.plan?.credit_cents ? <KV k="Coming back to you" v={money(view.plan.credit_cents)} /> : null}
           {s.payments.length > 0 ? <><P>Receipts</P>{s.payments.map((p) => <KV key={p.at + p.kind} k={`${PAYMENT_KIND[p.kind] ?? p.kind}, ${dayClock(p.at)}${p.status !== 'succeeded' ? `, ${p.status}` : ''}`} v={`${p.kind === 'refund' ? '-' : ''}${money(p.amount_cents)}`} />)}<FileButton title="Download my receipt (PDF)" get={() => account.receipt(s.number)} /></> : null}
         </Section>) : null}
       {s.agreement ? (

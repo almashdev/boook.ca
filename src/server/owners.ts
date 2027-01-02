@@ -19,7 +19,7 @@ import { payments, staffNote } from './stays';
 // alert, and, only when urgent, texted through the hub's shared line. Money out goes through the kit's payout queue.
 
 // ---------------------------------------------------------------- the owner account
-export interface OwnerHome { id: string; name: string | null; email: string; phone: string | null; company: string | null; status: string; fee_pct: number;
+export interface OwnerHome { id: string; name: string | null; email: string; phone: string | null; company: string | null; status: string; fee_pct: number; fee_words: string;
   properties: Array<{ id: string; title: string; status: string; review: string; review_note: string | null; slug: string; location: string; cover: string | null; blockers: string[] }>;
   upcoming: OwnerStay[]; month_cents: number; coming_cents: number; paid_year_cents: number; data_checks: unknown; to_sign: Array<{ token: string; title: string; listing: string | null; sent_at: string }>; unread: number; payouts_ready: boolean; bank_added: boolean }
 export interface OwnerStay { number: string; listing_id: string; listing: string; check_in: string; check_out: string; nights: number; guests: number; guest: string; own: boolean; status: string;
@@ -42,7 +42,7 @@ export async function requireOwner(next = '/owner'): Promise<{ guest: Guest; hom
 const db: PaymentsDb = { rpc: <T,>(fn: string, args?: Record<string, unknown>) => rpc<T>(fn as DbFn, args ?? {}) };
 
 // ---------------------------------------------------------------- notices: email, app alert, text
-interface DueNotice { id: number; push: boolean; code: string; title: string; body: string; url: string | null; data: { facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }; to: string | null; name: string | null; customer_id: string | null }
+interface DueNotice { id: number; push: boolean; code: string; title: string; body: string; url: string | null; data: { facts?: Array<[string, string]>; note?: string | null; reason?: string | null; page?: string | null }; to: string | null; also?: string | null; name: string | null; customer_id: string | null }
 const NOTICE_SET = new Set<string>(NOTICE_CODES);
 export async function sendNotices(): Promise<{ emailed: number }> {
   const due = await rpc<DueNotice[]>('notices_to_email', { p_limit: 50 });
@@ -50,7 +50,8 @@ export async function sendNotices(): Promise<{ emailed: number }> {
   const again: number[] = [];
   for (const d of due) {
     if (d.to && !d.to.endsWith('@deleted.invalid') && NOTICE_SET.has(d.code)) {
-      await queueMail(d.to, d.code as Code & 'owner_stay_new', { name: d.name, title: d.title, body: d.body, url: d.url, facts: d.data.facts, note: d.data.note ?? null, reason: d.data.reason ?? null }, `notice:${d.id}`)
+      // a changed sign-in email goes to the address before it too
+      for (const to of new Set([d.to, d.also ?? d.to])) await queueMail(to, d.code as Code & 'owner_stay_new', { name: d.name, title: d.title, body: d.body, url: d.url, facts: d.data.facts, note: d.data.note ?? null, reason: d.data.reason ?? null }, `notice:${d.id}`)
         .then(() => { n++; }).catch(() => { again.push(d.id); });
     }
     if (d.customer_id && d.push !== false) await queuePush(d.customer_id, d.title, d.body.slice(0, 160), d.url ?? '/owner', `notice:${d.id}`);

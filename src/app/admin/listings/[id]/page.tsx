@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/portal/ui';
 import { feedAdd, feedRemove, listingOwner, listingSave } from '@/server/actions/staff';
 import { CATEGORY_LABELS } from '@/lib/cards';
+import { AddressField } from '@/features/addresses/AddressField';
 import { dayRange } from '@/lib/dates';
 import { origin } from '@/server/env';
 import { door, requireAdmin } from '@/server/session';
@@ -49,7 +50,7 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
         {sel('market', 'Marketplace filter', kept('market', [['Toronto', 'Toronto'], ['GTA', 'GTA']]))}
         {sel('city_id', 'City', d.cities.map((c) => [c.id, c.name]), 'No city')}
         {sel('area_id', 'Neighbourhood', d.areas.map((a) => [a.id, a.name]), 'No neighbourhood')}
-        <label className="text-sm block md:col-span-2">Exact address <span className="text-xs text-gray-500">(private: never on the site; a guest sees it only with a paid, signed stay)</span><input name="exact_address" defaultValue={v(l, 'exact_address')} autoComplete="off" className={input} /></label>
+        <label className="text-sm block md:col-span-2">Exact address <span className="text-xs text-gray-500">(private: never on the site; a guest sees it only with a paid, signed stay)</span><AddressField name="exact_address" label="Exact address (private)" value={v(l, 'exact_address')} autoComplete="off" className={input} /></label>
       </div></Card>
       <Card title="Price and space"><div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
         <label className="text-sm block">Price (dollars)<input name="price" type="number" inputMode="decimal" min="0" step="0.01" required defaultValue={l ? String(Number(l.price_cents) / 100) : ''} className={input} /></label>
@@ -66,14 +67,14 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
         <F label="Weekly discount %" name="weekly_discount_pct" l={l} type="number" hint="7 nights or more" /><F label="Monthly discount %" name="monthly_discount_pct" l={l} type="number" hint="28 nights or more" />
         <F label="Minimum nights" name="min_nights" l={l} type="number" />
         <label className="text-sm block">Damage deposit hold (dollars)<input name="deposit" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={l?.deposit_cents != null ? String(Number(l.deposit_cents) / 100) : ''} placeholder="Settings default" className={input} /></label>
-        <div className="flex items-end col-span-2">{check('instant_book', 'Instant book: free dates get their offer at once')}</div>
+        <div className="flex items-end col-span-2">{check('instant_book', 'Instant book: available dates get their offer at once')}</div>
         <label className="text-sm block col-span-2">Access code <span className="text-xs text-gray-500">(private, like the address)</span><input name="access_code" defaultValue={v(l, 'access_code')} autoComplete="off" className={input} /></label>
         <label className="text-sm block col-span-2">How to get in <span className="text-xs text-gray-500">(private)</span><input name="access_notes" defaultValue={v(l, 'access_notes')} autoComplete="off" className={input} /></label>
       </div></Card>
       <div className="mb-6"><button className={btn}>Save listing</button></div>
     </form>
     {!isNew && <OwnerCard id={id} staff={staff} current={(l as Record<string, unknown> | null)?.owner_id as string | null ?? null} />}
-    {waits.length > 0 && <div id="waits"><Card title="Waiting for dates"><p className="text-sm mb-2">These guests asked to be told when the nights open. Free the nights and each one gets an email by itself.</p>
+    {waits.length > 0 && <div id="waits"><Card title="Waiting for dates"><p className="text-sm mb-2">These guests asked to be told when the nights open. Open the nights and each one gets an email by itself.</p>
       <ul className="text-sm list-disc pl-5">{waits.map((w) => <li key={w.check_in + w.check_out}>{dayRange(w.check_in, w.check_out)}: {w.people} {w.people === 1 ? 'person' : 'people'}</li>)}</ul></Card></div>}
     {!isNew && feeds && <Card title="Calendars with listing sites">
       <p className="text-sm mb-2">Give this address to Airbnb, VRBO or any site that imports a calendar. It shows this listing&apos;s confirmed stays and blocks as busy days, with no names.</p>

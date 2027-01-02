@@ -28,7 +28,7 @@ function questions(p: SeoPage): Array<{ question: string; answer: string }> {
   const night = fact(p, 'From, per night'), month = fact(p, 'From, per month'), open30 = fact(p, 'Open for the next 30 days'), sleeps = fact(p, 'Largest place sleeps');
   if (night && p.length !== 'monthly') q.push({ question: `How much do ${plural} in ${where} cost per night?`, answer: `Our ${plural} in ${where} start at ${night} per night${fact(p, 'Typical night') ? `, and a typical night is ${fact(p, 'Typical night')}` : ''}, before taxes and fees.` });
   if (month) q.push({ question: `Can I rent one of the ${plural} in ${where} by the month?`, answer: `Yes. Monthly stays start at ${month} per month${fact(p, 'Typical month') ? `, and a typical month is ${fact(p, 'Typical month')}` : ''}.` });
-  if (open30) q.push({ question: `How many ${plural} in ${where} are open in the next 30 days?`, answer: `${open30} of our ${p.count} ${plural} in ${where} have every night free for the next 30 days. Others have some nights free: each listing shows its taken nights.` });
+  if (open30) q.push({ question: `How many ${plural} in ${where} are open in the next 30 days?`, answer: `${open30} of our ${p.count} ${plural} in ${where} have every night available for the next 30 days. Others have some nights available: each listing shows its taken nights.` });
   if (sleeps) q.push({ question: `How many guests can stay?`, answer: `The largest of these ${plural} sleeps ${sleeps} guests. Each listing shows its own limit.` });
   return q;
 }
@@ -37,7 +37,7 @@ export async function placeMetadata(type: string, length: 'monthly' | null, plac
   const p = await seoPage(type, length, place).catch(() => null);
   if (!p) return { title: 'Rentals | BOOOK', robots: { index: false, follow: true } };
   const night = fact(p, 'From, per night'), month = fact(p, 'From, per month');
-  const d = `${counted(p)} in ${p.place.name}, ${p.place.region}${p.length === 'monthly' ? ' for monthly stays' : ''}${p.length !== 'monthly' && night ? `, from ${night} per night` : ''}${month ? `, from ${month} per month` : ''}. See real prices and free nights, then send a stay request.`;
+  const d = `${counted(p)} in ${p.place.name}, ${p.place.region}${p.length === 'monthly' ? ' for monthly stays' : ''}${p.length !== 'monthly' && night ? `, from ${night} per night` : ''}${month ? `, from ${month} per month` : ''}. See real prices and available nights, then send a stay request.`;
   return meta({ title: heading(p), path: p.path, description: d.slice(0, 160) });
 }
 

@@ -24,6 +24,7 @@ import { businessPage, nearBusiness, type PageItem } from '@/server/supply';
 import { pickedWords, readPick } from '@/lib/pick';
 import { pickKinds } from '@/server/pick';
 import { torontoToday } from '@/lib/toronto-day';
+import { KindBar } from '@/features/site/KindBar';
 
 // One local business (REQ-122): photos it gave us, its price with where we saw it, a calendar, the details and
 // a request form. Guests never get its website, phone, email or street: every request goes through us, and nothing suggests reaching the
@@ -87,6 +88,7 @@ export default async function BusinessPage({ params, searchParams }: Props) {
     </AskProvider>
     {near.length > 0 && <section className="mb-12"><h2 className="text-2xl font-bold mb-4">Similar ones nearby</h2><CardGrid items={near} /></section>}
     {!b.claimed && <section className="border border-gray-200 p-5 mb-8"><h2 className="text-xl font-semibold mb-1">Is this your business?</h2><p className="text-gray-700 mb-4">Claim this page to add photos, prices and your calendar. It is free and takes about 3 minutes.</p><p className="mb-4"><Link href={`/claim?b=${b.slug}`} rel="nofollow" className="inline-flex items-center min-h-11 px-6 py-3 bg-[#C9A84C] text-[#0A0A0A] font-bold">Claim this business</Link></p><details><summary className="cursor-pointer underline py-2">Remove my photos or this page</summary><div className="pt-3"><ClaimForm slug={b.slug} /></div></details></section>}
+    <KindBar className="mt-8 mb-6" />
     {b.from_map && <p className="text-xs text-gray-600">{CREDIT}{b.checked_at ? ` Checked ${day(b.checked_at)}.` : ''}</p>}
   </div></div>);
 }

@@ -22,10 +22,13 @@ export const leadsDeps = (h: Headers, who: Pick<LeadsDeps, 'account' | 'staff'>)
   onLead: (id, form) => tellTeam(id, form).catch(() => console.error('a new lead could not be emailed to the team'))
 });
 
+/** People who left only a phone number (0284): the next of their four tries. A text goes only when its setting is on and this site has its hub key; a person calls otherwise. */
+const phoneSteps = () => rpc<{ texts: number; late: number }>('lead_phone_follow', { p_line: !!(env('HUB_INTERNAL_URL') && env('HUB_KEY_ID') && env('HUB_KEY_SECRET')) });
 /** Every 5 minutes: forms left alone become leads, one "finish your request" email in all to a person, claims and reminders. */
-export async function followLeads(): Promise<{ leads: number; emails: number }> {
+export async function followLeads(): Promise<{ leads: number; emails: number; texts: number }> {
+  const { texts } = await phoneSteps();   // before the follow-ups, which open the To do to call for who is still due
   const r = await rpc<{ new: Array<{ id: string; form: string }>; finish: Array<{ to: string; form: string; about: string | null }> }>('lead_follow');
   for (const l of r.new) await tellTeam(l.id, l.form).catch(() => console.error('a new lead could not be emailed to the team'));
   for (const m of r.finish) await queueMail(m.to, 'finish_request', { form: LEAD_FORM_NAMES[m.form] ?? 'request', url: m.about ?? LEAD_FORMS[m.form]?.at ?? '/book' }, 'once', unsubscribeUrl(m.to)).catch(() => console.error('a finish email could not be queued'));
-  return { leads: r.new.length, emails: r.finish.length };
+  return { leads: r.new.length, emails: r.finish.length, texts };
 }

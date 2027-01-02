@@ -9,7 +9,7 @@
         {
           "caption": "Leads lists every form, also one started and not sent, phone numbers left on the photos, prize claims and missed calls. Numbers are masked in lists; open the lead to see them.",
           "points": [
-            "Press Take the next free lead, or Take this lead on its page","After each call press Save what happened: a next try reminds you",
+            "Press Take the next available lead, or Take this lead on its page","After each call press Save what happened: a next try reminds you",
             "A colleague has it open: check first"
           ]
         },
@@ -26,6 +26,21 @@
         },
         {
           "caption": "Call on the shared line opens the call in the Almash hub from the shared number. Then add a note of what was agreed."
+        }
+      ]
+    },
+    {
+      "title": "One inbox",
+      "scenes": [
+        {
+          "caption": "Inbox has one conversation for each person: chats, emails and requests together. Who waits comes first.",
+          "points": [
+            "Take it before you answer",
+            "Your answer goes out the way they wrote"
+          ]
+        },
+        {
+          "caption": "Anybody can type an address. Press Yes, link only when the words fit the guest."
         }
       ]
     },
@@ -176,6 +191,16 @@
       "answer": 2,
       "explain": "Your own number is never used.",
       "joke": 3
+    },
+    {
+      "prompt": "A request has the email address of a guest. Is it theirs?",
+      "options": [
+        "Yes, always",
+        "Perhaps: read it, then link it or press Not them",
+        "No, never"
+      ],
+      "answer": 1,
+      "explain": "Anybody can type an address, so a person decides."
     },
     {
       "prompt": "Where do you write what a caller agreed?",

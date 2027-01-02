@@ -123,6 +123,20 @@
     ]
   },
   {
+    "id": "2027-01-02-inbox",
+    "title": "One inbox for staff (2027-01-02)",
+    "date": "2027-01-02",
+    "summary": "everything a guest wrote is in one conversation, whoever on the team answers.",
+    "points": [
+      "Inbox: one conversation for each person over the site chat, email, requests and forms. Who waits comes first, and the number is in the menu.",
+      "An answer goes out the way they wrote. A typed address never opens a guest by itself: staff link it with one press and can undo it.",
+      "The page of a stay and of an owner shows the conversation with the stays, updates and visits.",
+      "Emails set aside are on Leads with the reason, and one press makes a customer's email a lead.",
+      "Only an Admin sees the sign-in codes and the bank emails among them.",
+      "The conversation says when a visitor left no email, when their address does not work, and when the email copy of an answer did not go out."
+    ]
+  },
+  {
     "id": "2027-01-01-answers",
     "title": "Answers before you book (2027-01-01)",
     "date": "2027-01-01",
@@ -351,7 +365,7 @@
       "A name with an email or phone number that is typed into a form and not sent becomes one lead after ten minutes.",
       "After the first four photos of a place the visitor is asked once for a mobile number. They can skip it.",
       "One email in all asks the person to finish. Nobody who unsubscribed gets it.",
-      "Staff take the next free lead, save what happened, and are reminded when it is time to try again.",
+      "Staff take the next available lead, save what happened, and are reminded when it is time to try again.",
       "\"Needed only\" in the cookie notice keeps nothing of a form that was not sent.",
       "A phone that another person signs in on no longer shows the alerts that waited for the person before."
     ]

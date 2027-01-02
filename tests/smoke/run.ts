@@ -476,7 +476,7 @@ async function main() {
   check('saved places: a visitor keeps the list in the browser, a signed-in guest on the account', ((await (await postJson('/api/saved', { add: ['smoke-loft-one'] })).json()) as { account: boolean }).account === false && ((await (await postJson('/api/saved', { add: ['smoke-loft-one'] }, guestCookie)).json()) as { slugs: string[] }).slugs.includes('smoke-loft-one') && sql(`select count(*) from app.saved_place`) === '1');
   const far = (n: number) => sql(`select current_date + ${n}`);
   sql(`insert into app.calendar_block (listing_id, start_date, end_date, reason) select id, current_date + 300, current_date + 310, 'smoke' from app.listing where slug = 'smoke-loft-two'`);
-  check('dates open: free nights are refused, taken nights are kept', (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(330), check_out: far(333), email: 'waiter@example.test' })).status === 422 && (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(302), check_out: far(305), email: 'waiter@example.test' })).status === 200);
+  check('dates open: available nights are refused, taken nights are kept', (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(330), check_out: far(333), email: 'waiter@example.test' })).status === 422 && (await postJson('/api/date-watch', { listing: 'smoke-loft-two', check_in: far(302), check_out: far(305), email: 'waiter@example.test' })).status === 200);
   check('dates open: the one list leaves the taken place out', !(await (await get(`/book?from=${far(302)}&to=${far(305)}`)).text()).includes('href="/book/smoke-loft-two?'));
   const appGet = async (path: string) => ((await (await fetch(`${BASE}/api/m/v1${path}`, { headers: { 'x-boook-build': '99' } })).json()) as { ok: boolean; data: Record<string, unknown> }).data;
   const appPlace = await appGet('/book/smoke-loft-two') as { images: string[]; similar: unknown[]; cancel: string };
@@ -497,9 +497,17 @@ async function main() {
   check('a place with no reviews has no rating markup', !(await (await get('/book/smoke-loft-two')).text()).includes('AggregateRating'));
   door('staff_do', 'maint_add', { listing_id: listingId, title: 'Replace the hallway bulb', priority: 'normal' });
   await runTick('guest-ops');
-  for (const p of ['/staff/issues', `/staff/issues/${issueId}`, '/staff/maintenance', '/staff/reviews', '/staff/inbox', `/staff/inbox/${thread}`]) {
-    const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && b.includes('<h1'), `got ${r.status}`);
+  for (const p of ['/staff/issues', `/staff/issues/${issueId}`, '/staff/maintenance', '/staff/reviews', '/staff/inbox', `/staff/inbox/${thread}`, '/staff/leads?view=aside']) {
+    const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && (b.includes('<h1') || p.endsWith(thread) && b.includes(`/staff/inbox?c=chat:${thread}`)), `got ${r.status}`);
   }
+  // the inbox (0277): a signed-in person reads and answers by its one route, a visitor never
+  const ask = async (b: unknown, cookie: string) => { const r = await fetch(`${BASE}/api/staff/inbox`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, cookie }, body: JSON.stringify(b) }); return { status: r.status, ...(await r.json()) as { ok: boolean; error?: string; data?: { lines?: Array<{ body: string }>; ways?: Array<{ channel: string }> } } }; };
+  const conv = `chat:${thread}`, talked = await ask({ action: 'read', what: 'thread', c: conv }, session);
+  check('the inbox opens a chat with what was said and a way to answer', talked.ok && !!talked.data?.lines?.some((l) => l.body === 'Do you take pets?') && !!talked.data?.ways?.some((w) => w.channel === 'chat'), JSON.stringify(talked).slice(0, 200));
+  const sent = await ask({ action: 'do', do: 'reply', c: conv, channel: 'chat', id: thread, body: 'Shall I hold the loft for you?' }, session);
+  check('an answer from the inbox is in the chat', sent.ok && sql(`select count(*) from app.chat_message where thread_id = '${thread}' and author = 'staff' and body = 'Shall I hold the loft for you?'`) === '1', JSON.stringify(sent).slice(0, 200));
+  check('a link to a conversation survives the sign-in', decodeURIComponent(decodeURIComponent((await get(`/staff/inbox?c=${conv}`)).headers.get('location') ?? '')).includes(`c=${conv}`));
+  check('nobody reads the inbox without signing in', (await ask({ action: 'read', what: 'list' }, '')).status === 401);
   await runTick('notices');
   check('guest notices are emailed in the BOOOK theme', sql(`select count(*) from app.notification_outbox where to_address = 'gina@example.test' and subject in ('We have your report: wifi', 'Fixed: wifi') and html like '%#C9A84C%'`) === '2');
 
@@ -615,6 +623,12 @@ async function main() {
     check(`${role}: the app's Visitors ${sees ? 'has the live map' : 'is the list only'}`, r.status === 200 && (sees ? Array.isArray(map?.data?.pins) && map?.live?.ask === '/staff/live-map' : !map), `${r.status} ${JSON.stringify(j).slice(0, 200)}`);
     const n = await fetch(`${BASE}/api/m/v1/staff/live-map?now=1`, { headers: { authorization: `Bearer ${t}` } }), k = await n.json() as { ok?: boolean; code?: string; data?: { now?: unknown[] } };
     check(`${role}: the app ${sees ? 'asks who is here now' : 'is told there is no map'}`, sees ? n.status === 200 && Array.isArray(k.data?.now) : n.status === 404 && k.code === 'not_found', `${n.status} ${JSON.stringify(k).slice(0, 200)}`);
+    // the same inbox in the app (0277): Operations answers a chat as on the site
+    const c0 = `chat:${sql(`select id from app.chat_thread where visitor_key is not null order by created_at limit 1`)}`, auth = { authorization: `Bearer ${t}` };
+    const talk = await fetch(`${BASE}/api/m/v1/staff/screen?path=${encodeURIComponent(`/staff/inbox?c=${c0}`)}`, { headers: auth }), said = await talk.text();
+    check(`${role}: the app opens a conversation`, talk.status === 200 && said.includes('Answer in the chat') && said.includes('Do you take pets?'), `${talk.status} ${said.slice(0, 200)}`);
+    const wrote = await fetch(`${BASE}/api/m/v1/staff/act`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ do: 'inbox', p: { do: 'reply', c: c0, channel: 'chat', id: c0.slice(5), body: `From the app, ${role}.` } }) });
+    check(`${role}: an answer from the app is in the chat`, wrote.status === 200 && sql(`select count(*) from app.chat_message where body = 'From the app, ${role}.' and author = 'staff'`) === '1', `${wrote.status} ${(await wrote.text()).slice(0, 200)}`);
     if (sees) check('nobody signed in asks for no map', (await fetch(`${BASE}/api/m/v1/staff/live-map?now=1`)).status === 401);
   }
   // ---- photos sent behind the person (REQ-112, 0192): one key stores one file, and nobody uses the file of someone else
@@ -694,7 +708,7 @@ async function main() {
   const goneStay = sql(`with b as (select (app.capture(jsonb_build_object('form', 'stay_request', 'listing', 'smoke-loft-three', 'check_in', current_date + 80, 'check_out', current_date + 83, 'guests', 1, 'name', 'Owen Owes', 'email', 'owen.owes@example.test'), 'visitor-owen-gone', 'rk-owen-gone') ->> 'booking_id')::uuid as id) select id from b`);
   const goneOffer = door('staff_do', 'offer_send', { id: goneStay }).offer_token!;
   sql(`select app.offer_sign('${goneOffer}', 'Owen Owes', true, 'smoke', 'data:image/png;base64,' || repeat('A', 300)); update app.booking set check_in = current_date - 9, check_out = current_date - 6 where id = '${goneStay}'; set session_replication_role = replica;
-    update app.signature s set document = app.agreement_text(b, o.total_cents, o.deposit_cents), document_sha256 = encode(sha256(convert_to(app.agreement_text(b, o.total_cents, o.deposit_cents), 'UTF8')), 'hex') from app.booking b, app.offer o where b.id = '${goneStay}' and s.booking_id = b.id and o.id = s.offer_id; set session_replication_role = default`); // the clock went on, so the signed text has the days that are gone too
+    update app.signature s set document = app.agreement_text(b, o.total_cents, o.deposit_cents, s.template_version), document_sha256 = encode(sha256(convert_to(app.agreement_text(b, o.total_cents, o.deposit_cents, s.template_version), 'UTF8')), 'hex') from app.booking b, app.offer o where b.id = '${goneStay}' and s.booking_id = b.id and o.id = s.offer_id; set session_replication_role = default`); // the clock went on, so the signed text has the days that are gone too
   const goneNumber = sql(`select number from app.booking where id = '${goneStay}'`), goneOn = [await asOwen(`/account/stays/${goneNumber}`), visibleText(await (await get(`/offer/${goneOffer}`)).text())];
   check('still to pay: a signed stay whose days are gone asks nobody for money', (await appOwed()).length === 2 && goneOn.every((t) => /These dates have passed/.test(t) && /You owe nothing/.test(t) && !/Pay to confirm|left to pay|Still to pay/.test(t)), goneOn[0]!.slice(0, 600));
   if (!process.env.SMOKE_HOLD) {
@@ -855,7 +869,7 @@ async function main() {
   check('leads: a post from another site is refused', (await fetch(`${BASE}/api/leads`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://other.example.test' }, body: JSON.stringify({ mark: box, op: 'typed', form: 'contact', email: 'evil123@example.test' }) })).status >= 400 && leadsOf('evil123@example.test') === '0|');
   const unaId = sql(`select id from app.lead where email = 'una123@example.test'`), leadDesk = { headers: { cookie: `__Host-boook_staff=${await seal(newSession({ sid: randomUUID(), sub: sql(`select id from app.staff where email = 'guest_support.widgets@example.test'`), role: 'guest_support', functions: [], aal: 'aal2', sfa: Math.floor(Date.now() / 1000), mv: 1 }), sessionSecret)}` } },
     leadList = await (await get('/staff/leads', leadDesk)).text(), leadPage = await (await get(`/staff/leads/${unaId}`, leadDesk)).text();
-  check('leads: the staff list and the lead page say what happened', leadList.includes('Una Unsent') && leadList.includes('Free to take') && leadList.includes('data-testid="box-report"') && leadPage.includes('data-testid="typed"') && leadPage.includes('una123@example.test') && leadPage.includes('Take this lead'));
+  check('leads: the staff list and the lead page say what happened', leadList.includes('Una Unsent') && leadList.includes('Available') && leadList.includes('data-testid="box-report"') && leadPage.includes('data-testid="typed"') && leadPage.includes('una123@example.test') && leadPage.includes('Take this lead'));
   const watch = await (await fetch(`${BASE}/api/tick?job=fleet-watch`, { method: 'POST', headers: { authorization: `Bearer ${tick}` } })).json() as { ran: Array<{ ok: boolean }> };
   check('cars: the watch agrees that the pages show the feed', watch.ran[0]?.ok === true, JSON.stringify(watch));
   const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/staff', '/admin', `/my-request/${rj.token}`], mustDisallow: ['/admin', '/staff', '/api/', '/internal/'],
