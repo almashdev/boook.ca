@@ -13,7 +13,7 @@ export const KINDS: Record<PublicKind, { path: string; plural: string; one: stri
 };
 export const kindOf = (path: string): PublicKind | null => (Object.keys(KINDS) as PublicKind[]).find((k) => KINDS[k].path === path) ?? null;
 export const REGIONS: Record<string, string> = { ON: 'Ontario', QC: 'Quebec', BC: 'British Columbia', AB: 'Alberta', MB: 'Manitoba', SK: 'Saskatchewan', NS: 'Nova Scotia', NB: 'New Brunswick', PE: 'Prince Edward Island', NL: 'Newfoundland and Labrador', YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut' };
-const OFFERS: Record<string, string> = { wifi: 'Wi-Fi', hot_tub: 'Hot tub', bbq: 'Barbecue', suv: 'SUV', jet_ski: 'Jet skis', kayak: 'Kayaks', canoe: 'Canoes', pontoon: 'Pontoon boats', fishing_boat: 'Fishing boats', speedboat: 'Speedboats', paddleboard: 'Paddleboards', sedan: 'Sedans', stretch: 'Stretch limousines', sprinter: 'Sprinter vans',
+const OFFERS: Record<string, string> = { wifi: 'Wi-Fi', ev_charging: 'EV charging', hot_tub: 'Hot tub', bbq: 'Barbecue', suv: 'SUV', jet_ski: 'Jet skis', kayak: 'Kayaks', canoe: 'Canoes', pontoon: 'Pontoon boats', fishing_boat: 'Fishing boats', speedboat: 'Speedboats', paddleboard: 'Paddleboards', sedan: 'Sedans', stretch: 'Stretch limousines', sprinter: 'Sprinter vans',
   airport: 'Airport rides', wedding: 'Weddings', corporate: 'Business travel', pets: 'Pets welcome', waterfront: 'On the water', parking: 'Free parking' };
 const sentence = (k: string) => { const t = k.replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 export const offerWord = (k: string): string => (Object.hasOwn(OFFERS, k) ? OFFERS[k]! : sentence(k));

@@ -13,7 +13,7 @@ export default async function OwnerHome({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const todo = ownerTodo(h);
   return (
-    <OwnerPage title={`Hello${h.name ? `, ${h.name.split(' ')[0]}` : ''}`} lead={`Signed in as ${h.email}. Your management fee is ${h.fee_pct}% of nightly revenue.`} current="/owner" unread={h.unread}>
+    <OwnerPage title={`Hello${h.name ? `, ${h.name.split(' ')[0]}` : ''}`} lead={`Signed in as ${h.email}. Your management fee is ${h.fee_words}.`} current="/owner" unread={h.unread}>
       <Note sp={sp} />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
         {([['Earned this month so far', h.month_cents, '/owner/stays'], ['On its way to you', h.coming_cents, '/owner/payouts'], [`Paid to you in ${torontoToday().slice(0, 4)}`, h.paid_year_cents, '/owner/payouts']] as const).map(([label, cents, href]) => <Link key={label} href={href} className="block bg-white border border-gray-200 p-4"><span className="block text-sm text-gray-600">{label}</span><span className="block text-2xl font-bold">{money(cents)}</span></Link>)}

@@ -29,7 +29,8 @@ sort: 1
 > blurb: Today, My day, Now and Unanswered.
 
 1. **Today** lists what needs an answer now, newest first. Press **Done** when one is handled, or **Snooze a day**.
-2. **My day** is your own list, by role: stays, tasks and people that wait for you today. The same list comes once by email each morning; press **Stop the email** or **Send me the email** at the bottom of the page. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**.
+2. **My day** is your own list, by role: stays, tasks and people that wait for you today. The same list comes once by email each morning; press **Stop the email** or **Send me the email** at the bottom of the page. **Also:** on a To do means that the same person has more than one thing waiting. Do them all in one contact, then press **Done**. When an Admin has switched them on, two more emails come by role: one at the end of the day (done, left, tomorrow) and one each week. Each has its own button on **My day**.
+   **Meetings** lists the meetings you are in. Anyone in the office can plan one, change it or cancel it. When calendar invites are on, everyone in the meeting gets the invite by email and their calendar follows each change. Operations gets the same for check-in visits.
 3. **Now** shows arrivals and departures for today and tomorrow, guests in the house, money owed and holds to release. Each arrival says **Good to go** or **Not yet** with what is missing.
 4. **Unanswered** lists everyone waiting on us, longest wait first: stay requests with no answer and new leads nobody has contacted. Work it from the top.
 
@@ -76,12 +77,13 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 1. Open the stay. The box above **Arrival** says **Good to go** or **Not yet**: the agreement, the payment, the photo ID, the deposit, the place and the way in.
 2. Each missing line says who it waits for, with a link when you can do it yourself.
 3. Press **Guest has checked in**. The button is there from the day before the check-in. When something is still missing, write first why the guest goes in anyway. It is kept in the activity.
+4. A check-in or check-out recorded late, or on the wrong stay: under **Check-in and check-out times** press **Change the check-in time** and give the day and time it happened, or press **Take back the check-in**. Both need a reason. Nobody gets a message, and no late fee follows from a time that is put right. A check-out stays when the place is already cleaned or the owner has the statement: change its time instead.
 
 ## When a guest asks to change the stay {#stay-asks}
 > blurb: More nights, an earlier check-in or a later check-out.
 
 1. A guest with a confirmed or current stay asks from their stay page. Guest support and Operations get an alert.
-2. More nights say yes by themselves when every night is free, every outside calendar reads, nobody said no to more nights on this stay, and nothing is left to pay. The guest gets the price and the pay button at once, and you get an alert. Nights that are not paid within 24 hours come off by themselves; the owner is paid for them only once the guest paid. They stay on, and Finance gets a To do, when the guest says an e-Transfer is sent, when a bank email that fits waits, or when the guest is still in the place after the check-out time. Money that comes later puts them back when they are still free, or Finance gets a To do. Everything else waits for you: open the stay. Under **Changes the guest asked for** you see what they want, the price and their note. If the nights were taken since they asked, it says so.
+2. More nights say yes by themselves when every night is available, every outside calendar reads, nobody said no to more nights on this stay, and nothing is left to pay. The guest gets the price and the pay button at once, and you get an alert. Nights that are not paid within 24 hours come off by themselves; the owner is paid for them only once the guest paid. They stay on, and Finance gets a To do, when the guest says an e-Transfer is sent, when a bank email that fits waits, or when the guest is still in the place after the check-out time. Money that comes later puts them back when they are still available, or Finance gets a To do. Everything else waits for you: open the stay. Under **Changes the guest asked for** you see what they want, the price and their note. If the nights were taken since they asked, it says so.
 3. More nights are priced by the site, with no second cleaning fee; you may take something off. For a time change, type a price or leave it empty for free.
 4. Press **Approve**, or write why and press **Decline**. The guest accepts and pays on their own page. Nothing is charged by itself. Your yes stays open for 48 hours; then it closes, the guest is told, and they can ask again.
 5. Accepted but not paid? Press **Not paid: take the change back** and the stay goes back to its old dates. When the guest leaves before those nights start, they come off by themselves.
@@ -110,13 +112,14 @@ A list with 8 rows or more has tools above it.
 > Good to know: when the line above a list says that only the first rows are loaded, older ones exist. Find those under **Search and files**, or with the search box in the menu.
 
 ## Keep the calendar right {#calendar}
-> blurb: Today at a glance, which places are free, and blocks.
+> blurb: Today at a glance, which places are available, and blocks.
 
-1. **Calendar** opens with today: **Check-ins**, **Check-outs**, **In house** and **Free tonight**. Press a number to see the names.
-2. Under it, choose a check-in and a check-out and press **Show** to see which places are free, why not, and when they are free next.
+1. **Calendar** opens with today: **Check-ins**, **Check-outs**, **In house** and **Available tonight**. Press a number to see the names.
+2. Under it, choose a check-in and a check-out and press **Show** to see which places are available, why not, and when they are available next.
 3. Each place has its own nights below, with colours for an open request, a stay, a block and a clash. **Earlier** and **Later** move the dates.
-4. To hold nights (an owner stay, a deep clean, a guest on hold), press **Block nights** under the place, fill in the first night, the day it is free again and the reason, and press **Block nights** again.
-5. Press **Remove block** to free the nights again. People who asked to be told when those dates open get an email by themselves.
+4. To hold nights (an owner stay, a deep clean, a guest on hold), press **Block nights** under the place, fill in the first night, the day it is available again and the reason, and press **Block nights** again.
+5. Press **Remove block** to open the nights again. People who asked to be told when those dates open get an email by themselves.
+6. When an Admin keeps nights for cleaning between stays, a request that touches them says **These nights are kept for cleaning**. Change the dates with the guest, or ask an Admin to let this stay use them.
 
 ## The house guide of a place {#house-guide}
 > blurb: Wifi, parking, heating and more, for the guest who is staying.
@@ -195,6 +198,19 @@ A list with 8 rows or more has tools above it.
 
 > Watch out: Recording money, refunds and releasing a hold are Finance and Admin actions. The database refuses them for everyone else.
 
+A long stay in parts (Finance, Sales and Guest support). On a stay with an offer, from 28 nights, open **Let the guest pay in parts** and type how many. Before the guest signs, the parts are in the agreement. After, the guest gets an email. **Another day** moves one part and **One amount again** takes the parts off. A late part becomes a To do. **Payments** lists the parts that are late or due soon. The guest gets a reminder only while an Admin has it on in Settings.
+
+## Invoices and gift cards (Finance) {#invoices}
+> blurb: Bill any person or company, and look after the gift cards.
+
+1. Open **Invoices**, in the **Money** group. Under **Write an invoice** pick a partner or type the name and the email. Write what it is for, the amount and the tax, and press **Save as a draft**.
+2. Press **Send it**. They get an email with a page that shows how to pay by e-Transfer. **The page they see** opens it. A sent invoice keeps its amounts: to change one, press **Void it** and write a new one.
+3. When the money is in the bank, open **Record money received** and press **Record payment**. A part is fine. They get a receipt by email. An invoice has no card payment.
+4. Did money go back? Send it from the bank first, then open **Write down money you sent back**. This sends nothing. Was a payment typed by mistake? Tick that box: the invoice is open again.
+5. A gift card sold on the site is here as an order. It starts to work when you record its money, and then the code goes out by email. You see its last 4 letters and what is left on it. **Send the code again** emails it to the same person.
+6. A stay paid with a gift card shows **Gift card**. A refund of that payment goes back on the card. To give cash back for an unused card, use step 4 on its order.
+7. A late invoice becomes a To do. The page says how many people would get a reminder, and if reminders are on.
+
 ## A deposit hold that waits {#hold-waits}
 > blurb: Damage words, a claim, damage found or money owed.
 
@@ -209,7 +225,7 @@ A list with 8 rows or more has tools above it.
 > blurb: Forms, forms not sent, phone numbers from the photos, prize claims and missed calls.
 
 1. **Leads** lists every form, a form a person started and did not send, a phone number left to see the photos, every prize claim and every missed call, the hottest first. The number from 0 to 100 says how likely the person is to book, with the reasons under it. Press **Newest first** for the order they came in. Phone numbers are masked in lists; open the lead to see them.
-2. Press **Take the next free lead** (Admins, Sales and Guest support), or open a lead marked "Free to take" and press **Take this lead**. Work on it soon: a lead you took and did nothing with goes back to the list. Press **Give it back** if you cannot work on it. The lead page also shows what the person typed and the page they were on.
+2. Press **Take the next available lead** (Admins, Sales and Guest support), or open a lead marked "Available" and press **Take this lead**. Work on it soon: a lead you took and did nothing with goes back to the list. Press **Give it back** if you cannot work on it. The lead page also shows what the person typed and the page they were on.
 3. Press **Call on the shared line**. The call opens in the Almash hub from the shared number. Greet with your own name, never a business name. They left no email address? Ask for it, type it under **Their email address** and press **Save email address**: an offer goes by email.
 4. After a call, text or email, fill in **What happened**: how you contacted them, what came of it and when to try again. You get a reminder at that time. A lost lead needs a reason.
 5. Write what was agreed under **Add a note (calls, what was agreed)** and press **Save note**. Set the status and the next step and press **Save**.
@@ -220,6 +236,10 @@ A list with 8 rows or more has tools above it.
 10. **Went quiet** on Leads lists people we were in touch with who did not come back for two days. Take the tick off who should not get it and press **Ask if they still need help**. Each person is asked once.
 11. A person who leaves only a phone number gets one text that we have it, while texts are on. Call them soon.
 12. Press **Dashboard** on Leads (Sales, Finance and Admins) to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+13. Does a lead say "Opens to you at" with a time? It is open to a part of Sales first. If nobody took it by then, you get the alert and can take it.
+14. Sales call before they write: when a person left a phone number, the first email or offer waits for a call. Save what came of it under **What happened**, also when nobody answered. Then you can write.
+15. **Booked calls** on Leads lists the calls that owners and partners booked. Call at that time: you get an alert 15 minutes before. On a lead of an owner or a partner, press **Email a link to pick a time for a call** to offer times, or **Cancel the call** to cancel one. They get an email each time.
+16. A person who left only a phone number gets four tries over a week. Each try is a To do to call, or a text when an Admin allows it. **Went quiet** shows how many people are in it.
 
 ## Local businesses {#local}
 > blurb: Listings people post, business pages and their requests.
@@ -247,7 +267,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 3. Did they send a document? Press **Open the document**. It must show the name of the business. Each time it is opened is written down, and it is deleted 30 days after the answer.
 4. Not theirs, or not sure: press **Refuse**. They read only that we could not confirm it, and that address gets no link for 30 days. Other claims of the page wait for you in that time.
 5. We remind them on day 2, 5 and 10. After that you get a To do to help them finish.
-6. A wrong person got a page? Tell an Admin at once. **Undo this claim** takes the page back and removes what that person entered. Sales gets a To do with the visitors to tell. From then on every claim of the page waits for a check. If the person has deleted the account, the page is free already: the Admin presses **This claim was wrong**.
+6. A wrong person got a page? Tell an Admin at once. **Undo this claim** takes the page back and removes what that person entered. Sales gets a To do with the visitors to tell. From then on every claim of the page waits for a check. If the person has deleted the account, the page is open to claim already: the Admin presses **This claim was wrong**.
 
 > Watch out: Never tell a person what a page has received before the claim is proved.
 
@@ -267,8 +287,8 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 
 1. **Owners** lists the applications from the list your property page, the properties sent for review and every owner.
 2. Sales: call the applicant, then press **Make the owner account**. The owner gets a welcome email that signs them in.
-3. Open the owner and use **Send the management agreement** for one property or all of them. A fee above the table needs a reason.
-4. Operations: open a property under properties to review, check the details, the photos and **Same address as another listing**, then press **Publish it** or write what to change and press **Ask for changes**. Under a photo, **Edit** turns, crops or brightens it, and **Undo edit** goes back to the original.
+3. Open the owner and use **Send the management agreement** for one property or all of them. A fee above the table needs a reason. **Own terms** has two more ways: steps by number of live places (write 1: 30, 3: 25, 6: 20), or a flat amount a month for each live place. They need a reason, start with a month and count after the owner signs.
+4. Operations: open a property under properties to review, check the details, the photos and **Same address as another listing**, then press **Publish it** or write what to change and press **Ask for changes**. Under a photo, **Edit** turns, crops or brightens it, and **Undo edit** goes back to the original. Until a person picks one, the site picks the cover by shape, size, sharpness and light. It does not know what is on a photo and does not change a background. **Make cover** keeps your choice, and **Pick the cover for me** hands it back.
 5. To move a guest to another place (the owner took theirs offline, or a problem at the place), open the stay and use **Move the stay**. The guest and both owners are told.
 
 > Watch out: An owner never sees a guest's contact details, the taxes or the cleaning fee. Do not send them by email either.
@@ -276,6 +296,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 6. **Owner onboarding** (the board linked at the top of Owners) shows every owner's property by step: the details, photos, agreement sent, agreement signed, sent for review, checked and live. Each row says the next action, whose it is and how many days it has waited.
 7. Sales: when it is the owner's turn, open **Call script** and call, or press **Send a nudge** (once a day). The owner gets a reminder by itself after 2, 5 and 10 days, with the reason for the step. After the last one Sales get a To do to call. A step that waits more than three days alerts the Admins and Sales, and a step on our side also gives Sales a To do. These To dos close by themselves when the step is done.
 8. An Admin can use **Mark this step** (done or not needed) with a short note, for example an agreement signed on paper.
+9. Operations: **Files from the owner** holds proof of ownership, insurance and licences. Open the file, type the day it ends and press **Approve**, or write what is missing and press **Send back**; the owner gets it by email. A To do opens before an approved file ends, until a newer one is approved.
 
 ## Monthly check-ins on long stays {#checkins}
 > blurb: A short visit about once a month on stays of 28 nights or more.
@@ -288,9 +309,9 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 ## Statements, payouts and expenses (Finance) {#statements}
 > blurb: Monthly owner statements and money out.
 
-1. On the statement day the site drafts last month's statements and gives Finance a To do. Open **Statements**, open each draft and check every stay, the fee, the expenses and the total.
+1. On the statement day the site drafts last month's statements and gives Finance a To do. Open **Statements**, open each draft and check every stay, the fee, the expenses and the total. A flat monthly fee has its own lines and is part of the management fee.
 2. Press **Send to the owner**. The owner is emailed, the statement is kept in their account and its payout is queued.
-3. **Expenses**: add repairs and supplies with **Add the expense**. Charged to the owner, they come off the next statement and the owner is told.
+3. **Expenses**: add repairs and supplies with **Add the expense**. Charged to the owner, they come off the next statement and the owner is told. Add a photo or a PDF of the receipt with it, or later in the list. For a cost that comes back, open **Add a monthly expense**: on its day Finance gets a To do, and you press **Record it** or **Skip this month**. Nothing is recorded by itself.
 4. **Payouts**: the site sends each payout to the person's payout account when its hold ends. For a person with no payout account, pay by bank transfer, type the reference and press **Record as paid**.
 5. The Finance limit is for everything refunded on one stay. A refund that passes it waits on **Approvals** for an Admin other than you.
 
@@ -298,7 +319,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 > blurb: Links, partner pages and commissions.
 
 1. **Partners** lists applications, commissions and every partner.
-2. Sales: press **Make them a partner**. The partner gets their link and their private partner page by email. **Email a new page link** replaces a link that got out.
+2. Sales: press **Make them a partner**. The partner gets their link and their private partner page by email. When a partner hands in an owner we knew already, the notes of that lead say so, or the activity when it is an owner with us. There is no fee for it, and the partner is not told. **Email a new page link** replaces a link that got out.
 3. Finance: a commission is approved only after the partner signed their agreement. Press **Approve** to queue its payout, or write why and press **Void**.
 
 ## Documents to sign {#documents}
@@ -320,7 +341,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 **Inbox** is for Sales, Guest support, Operations and Admins. It has one conversation for each person: their chats, their emails, and the requests and forms they sent. Who waits for an answer is under **Waiting**, with how long. The number beside **Inbox** in the menu says how many people wait.
 
 1. Press a name. You read what they wrote and what we answered, the newest last, with their stays above it.
-2. Press **Take it** when you work on it, so that a colleague does not answer too. A lead in it is then yours on **Leads** too. **Give back** frees both.
+2. Press **Take it** when you work on it, so that a colleague does not answer too. A lead in it is then yours on **Leads** too. **Give back** gives both back.
 3. Write your answer and press **Send**. It goes out the way they wrote: in the chat, or by email with your name. With more than one way, pick **Chat** or **Email** first. A visitor who left the chat also gets your answer by email. Read the note above the box: it says when they left no email, or when their address does not work. Did the email copy of an answer not go out? It says so under that answer.
 4. Nothing to answer, such as "thank you"? Press **No answer needed**. Nobody is reminded of it, and its lead leaves **Unanswered**. When they write again, they wait again. A stay they asked for still needs its yes or no on its own page.
 5. An offer that you send is an answer too. A chat closes by itself after a day without a message, and a visitor who left an email gets a copy.
@@ -396,9 +417,10 @@ Advertising, receipts, sign-in codes and bank emails need no answer, so they are
 
 1. **Tips** lists every tip a guest left after a stay: half to the salesperson, half to the cleaner (all to the cleaner when there is no salesperson). Tips join the next pay run; Finance can **Record paid** for anyone paid another way.
 2. **Social plan** is written by itself for next month on the 20th, with a format and a time for each post. Edit a caption and save it, write a post again, then **Approve** it (or approve all the drafts at once). After posting it by hand, mark it as posted with the link. Nothing is posted that was not approved.
-3. **Accounting** (Finance and Admin) shows the books: every payment, charge, refund, tip, commission and payout is posted by itself within a minute. **Download CSV** or **Download PDF** for the accountant; **Post the entry** for a bank fee or a bill; **Close the month** once the statements match.
-4. On **Leads**, possible duplicates (the same email or phone) are listed first: **Merge into the first** keeps the notes and where each came from.
-5. **Ask** (bottom right on every page) answers from this guide. Press **Yes** or **No** under the answer so the guide gets better.
+3. **Email campaigns** (Sales and Admin) is for a campaign, a newsletter or a win-back email. Pick who gets it, write it, then look at the exact email and the number of people. It goes only to people who said yes to our emails, and an Admin approves each one.
+4. **Accounting** (Finance and Admin) shows the books: every payment, charge, refund, tip, commission and payout is posted by itself within a minute. **Download CSV** or **Download PDF** for the accountant; **Post the entry** for a bank fee or a bill; **Close the month** once the statements match.
+5. On **Leads**, possible duplicates (the same email or phone) are listed first: **Merge into the first** keeps the notes and where each came from.
+6. **Ask** (bottom right on every page) answers from this guide. Press **Yes** or **No** under the answer so the guide gets better.
 
 ## The BOOOK app {#app}
 > blurb: The same pages on your phone.
@@ -437,7 +459,7 @@ The agent never moves money, checks an ID, sends an agreement, cancels a stay or
 | A refund or payment button is refused | It is a Finance or Admin action |
 | The guest says the offer has ended | They can press **Ask for a new offer** on its page, and you get a To do. Send it from the request |
 | The page says it is for another role | The page names the roles that open it; ask an Admin if you need it for your work |
-| Some nights a guest asked for are taken | Press **Decline** with a message, or free the nights first |
+| Some nights a guest asked for are taken | Press **Decline** with a message, or open the nights first |
 | A guest's ID is unreadable | Press **Ask for it again** with what is wrong |
 | A lead says a colleague has it open | Check with them before you call or write |
 | "Not yet" when publishing a property | Read what is missing; the owner adds it, or the agreement is still to sign |

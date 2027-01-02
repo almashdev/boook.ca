@@ -11,6 +11,7 @@ import { CHAT_COOKIE, GUEST_COOKIE, requireGuest } from '../guest';
 import { queueMail } from '../mail';
 import { payOwed } from '../owed';
 import { fakeHold, guestHold } from '../deposit-hold';
+import { invoiceSaidPut, spendGift } from '../invoices';
 import { paymentEvent, payProvider, staffNote, startPayment, stayMail, type MailRow } from '../stays';
 
 // What a guest does: sign the agreement and pay on one page, sign in by emailed link, and look after their stays.
@@ -51,6 +52,22 @@ export async function etransferSaid(f: FormData) {
   if (!t) redirect('/book');
   try { await rpc('etransfer_said_put', { p_token: t }); } catch (e) { fail(`/offer/${t}?pay=etransfer`, e); }
   redirect(`/offer/${t}?pay=etransfer`);
+}
+/** The same for an invoice or a gift card order (0280). */
+export async function invoiceSaid(f: FormData) {
+  const t = token(s(f, 'token'));
+  if (!t) redirect('/');
+  try { await invoiceSaidPut(t); } catch (e) { fail(`/invoice/${t}`, e); }
+  redirect(`/invoice/${t}`);
+}
+/** A gift card pays what is open on a signed stay (0280). */
+export async function giftUse(f: FormData) {
+  const t = token(s(f, 'token'));
+  if (!t) redirect('/book');
+  const back = `/offer/${t}`;
+  let to = back;
+  try { const r = await spendGift(t, s(f, 'code'), (await rateKeyNow()) ?? null); to = 'error' in r ? `${back}?error=${encodeURIComponent(r.error)}#gift` : `${back}?gift=1`; } catch (e) { fail(back, e); }
+  redirect(to);
 }
 /** Pay one row of Still to pay: the database says the amount now, and an earlier link of the same row is replaced. */
 export async function owedPay(f: FormData) {

@@ -188,7 +188,7 @@ select test.throws('a sign-in link works once', format($$select app.account_link
 select test.eq('the session knows the guest', app.account_me((select j ->> 'session' from ss)) ->> 'email', 'greta@example.test');
 select test.eq('a guest sees only their own stays', jsonb_array_length(app.account_stays((select j ->> 'session' from ss))), 1);
 select test.eq('another guest''s stay is not readable', app.account_stay((select j ->> 'session' from ss), (select number from app.booking where id = (select (j ->> 'booking_id')::uuid from pb))), null::jsonb);
-select test.eq('a guest gets the signature they drew on their own stay (0279)', app.account_stay((select j ->> 'session' from ss), (select number from app.booking where id = pg_temp.bid())) -> 'agreement' ->> 'drawn_png', (select drawn_png from app.signature where booking_id = pg_temp.bid() and drawn_png is not null));
+select test.eq('a guest gets the signature they drew on their own stay (0299)', app.account_stay((select j ->> 'session' from ss), (select number from app.booking where id = pg_temp.bid())) -> 'agreement' ->> 'drawn_png', (select drawn_png from app.signature where booking_id = pg_temp.bid() and drawn_png is not null));
 select test.ok('the tokens are stored as hashes only', not exists (select from app.customer_session where token_hash = (select j ->> 'session' from ss)) and not exists (select from app.customer_login where token_hash = (select j ->> 'token' from lk)));
 create temp table lk2 as select app.account_link_start('paula@example.test') as j;
 create temp table s2 as select app.account_link_use((select j ->> 'token' from lk2)) as j;

@@ -15,6 +15,7 @@ import { etransferReceipts } from '../etransfers';
 import { captureCharge } from '../operations';
 import { sendFollowUps } from '../carry';
 import { after as afterWrite, requestMade } from '../mobile/staff/after';
+import { moneyMailsNow, planSaved } from '../invoices';
 import { offerMail, payHow, priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
@@ -23,6 +24,7 @@ import { readSetting, type SettingAnswer, type SettingRow } from '@/lib/settings
 import { addLeadEmail, sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '../investor';
 import { mailPassedOn } from '../inbox';
+import { callLinkMail } from '../calls';
 
 const MAIL = { needs_info: 'stay_request_needs_info', confirmed: 'stay_request_confirmed', declined: 'stay_request_declined', cancelled: 'stay_request_cancelled' } as const;
 export async function bookingStatus(f: FormData) {
@@ -58,7 +60,7 @@ export async function leadCall(f: FormData) {
 export async function leadAssign(f: FormData) { return run(f, 'staff_do', 'lead_assign', { id: s(f, 'id'), staff_id: s(f, 'staff_id') }); }
 export async function leadNote(f: FormData) { return run(f, 'staff_do', 'lead_note', { id: s(f, 'id'), text: s(f, 'text') }); }
 export async function leadTake(f: FormData) { return run(f, 'staff_do', 'lead_take', { id: s(f, 'id') }); }
-/** The next free lead: takes it and opens it. */
+/** The next available lead: takes it and opens it. */
 export async function leadNext() {
   const staff = await requireStaff('/staff/leads');
   let to = '/staff/leads';
@@ -66,6 +68,8 @@ export async function leadNext() {
   catch (e) { if (!(e instanceof DbRefusal)) throw e; to += `?error=${encodeURIComponent(e.message)}`; }
   redirect(to);
 }
+/** A booked call with an owner or a partner: email the link to pick a time, or cancel the call (0283). */
+export async function leadMeeting(f: FormData) { return run(f, 'staff_do', 'lead_meeting', { id: s(f, 'id'), act: s(f, 'act'), note: s(f, 'note') }, callLinkMail); }
 export async function leadGiveBack(f: FormData) { return run(f, 'staff_do', 'lead_give_back', { id: s(f, 'id') }); }
 export async function leadOutcome(f: FormData) { return run(f, 'staff_do', 'lead_outcome', { id: s(f, 'id'), how: s(f, 'how'), result: s(f, 'result'), lost_why: s(f, 'lost_why'), again: s(f, 'again'), note: s(f, 'note') }); }
 export async function leadStatus(f: FormData) { return run(f, 'staff_do', 'lead_status', { id: s(f, 'id'), status: s(f, 'status'), next_step: s(f, 'next_step') }); }
@@ -125,6 +129,21 @@ export async function priceTell(f: FormData) { return run(f, 'staff_do', 'price_
 export async function offerWithdraw(f: FormData) { return run(f, 'staff_do', 'offer_withdraw', { id: s(f, 'id'), note: s(f, 'note') }); }
 /** A link to pay what is open; an e-Transfer that did not work; a payment typed on the wrong stay or with a wrong amount (0263). */
 export async function payLink(f: FormData) { return run(f, 'staff_do', 'pay_link', { id: s(f, 'id'), note: s(f, 'note') }); }
+/** A long stay paid in parts (0279). */
+export async function payPlanSet(f: FormData) { return run(f, 'staff_do', 'pay_plan_set', { id: s(f, 'id'), parts: s(f, 'parts') }, planSaved); }
+export async function payPlanMove(f: FormData) { return run(f, 'staff_do', 'pay_plan_move', { id: s(f, 'id'), n: s(f, 'n'), due_on: s(f, 'due_on') }, planSaved); }
+export async function payPlanRemove(f: FormData) { return run(f, 'staff_do', 'pay_plan_remove', { id: s(f, 'id') }, planSaved); }
+/** Invoices to anyone, and the gift cards sold on the site (0280). */
+export async function invoiceSave(f: FormData) {
+  const p: Record<string, unknown> = Object.fromEntries(['id', 'partner_id', 'to_name', 'company', 'email', 'tax_pct', 'due_on', 'note'].map((k) => [k, s(f, k)]));
+  for (const i of [1, 2, 3, 4, 5]) { p[`item${i}`] = s(f, `item${i}`); p[`amount${i}`] = s(f, `amount${i}`); }
+  return run(f, 'staff_do', 'invoice_save', p, async (r) => `/staff/invoices?on=${String(r.id)}`);
+}
+export async function invoiceSend(f: FormData) { return run(f, 'staff_do', 'invoice_send', { id: s(f, 'id') }, moneyMailsNow); }
+export async function invoicePay(f: FormData) { return run(f, 'staff_do', 'invoice_pay', { id: s(f, 'id'), amount: s(f, 'amount'), method: s(f, 'method'), note: s(f, 'note') }, moneyMailsNow); }
+export async function invoiceRefund(f: FormData) { return run(f, 'staff_do', 'invoice_refund', { id: s(f, 'id'), amount: s(f, 'amount'), method: s(f, 'method'), note: s(f, 'note'), mistake: f.get('mistake') === 'on' }, moneyMailsNow); }
+export async function invoiceVoid(f: FormData) { return run(f, 'staff_do', 'invoice_void', { id: s(f, 'id') }); }
+export async function giftResend(f: FormData) { return run(f, 'staff_do', 'gift_resend', { id: s(f, 'id') }, moneyMailsNow); }
 export async function etransferDeclined(f: FormData) { return run(f, 'staff_do', 'etransfer_declined', { id: s(f, 'id'), reason: s(f, 'reason') }); }
 export async function paymentFix(f: FormData) { return run(f, 'staff_do', 'payment_fix', { id: s(f, 'id'), payment_id: s(f, 'payment_id'), reason: s(f, 'reason'), to: s(f, 'to') }, (r) => afterWrite('payment_fix', r, {})); }
 export async function leadFollowupSend(f: FormData) { return run(f, 'staff_do', 'lead_followup_send', { ids: f.getAll('ids').filter((x) => typeof x === 'string').join(',') }, sendFollowUps); }
@@ -142,7 +161,7 @@ export async function paymentManual(f: FormData) {
 /** An e-Transfer that waits for a person: recorded on what it pays, or closed with a note. */
 export async function etransferSettle(f: FormData) {
   f.set('back', '/staff/money');
-  return run(f, 'staff_do', 'bank_receipt_settle', { id: s(f, 'id'), do: s(f, 'do'), item: s(f, 'item'), note: s(f, 'note') }, async () => { await etransferReceipts(); });
+  return run(f, 'staff_do', 'bank_receipt_settle', { id: s(f, 'id'), do: s(f, 'do'), item: s(f, 'item'), note: s(f, 'note') }, async () => { await etransferReceipts(); await moneyMailsNow(); });
 }
 export async function etransferSwitch(f: FormData) {
   f.set('back', '/staff/money');
@@ -170,6 +189,9 @@ export async function depositRelease(f: FormData) {
 export async function depositClear(f: FormData) { return run(f, 'staff_do', 'deposit_clear', { id: s(f, 'id'), source: s(f, 'source'), reason: s(f, 'reason') }); }
 export async function checkIn(f: FormData) { return run(f, 'staff_do', 'check_in', { id: s(f, 'id'), reason: s(f, 'reason') }); }
 export async function checkOut(f: FormData) { return run(f, 'staff_do', 'check_out', { id: s(f, 'id') }); }
+/** A check-in or check-out put right: the time it happened, or taken back. Nobody is written to. */
+export async function stepFix(f: FormData) { return run(f, 'staff_do', 'step_fix', { id: s(f, 'id'), step: s(f, 'step'), op: s(f, 'op'), day: s(f, 'day'), time: s(f, 'time'), reason: s(f, 'reason') }); }
+export async function bufferOverride(f: FormData) { return run(f, 'staff_do', 'buffer_override', { id: s(f, 'id'), reason: s(f, 'reason') }); }
 export async function bookingCreate(f: FormData) {
   const { normalisePhone } = await import('@almash/kit/track');
   const raw = s(f, 'phone'), phone = raw ? normalisePhone(raw) : '';
@@ -236,7 +258,9 @@ export async function ownerApprove(f: FormData) {
 export async function ownerUpdate(f: FormData) { return run(f, 'admin_do', 'owner_update', { id: s(f, 'id'), fee_pct: s(f, 'fee_pct'), fee_reason: s(f, 'fee_reason'), status: s(f, 'status'), company: s(f, 'company'), notes: s(f, 'notes') }); }
 /** One tap: remind the owner to sign the agreement waiting for them. */
 export async function agreementRemind(f: FormData) { return run(f, 'staff_do', 'agreement_remind', { owner_id: s(f, 'owner_id') }); }
-export async function agreementSend(f: FormData) { return run(f, 'staff_do', 'agreement_send', { owner_id: s(f, 'owner_id'), listing_id: s(f, 'listing_id'), fee_pct: s(f, 'fee_pct'), reason: s(f, 'reason') }); }
+export async function agreementSend(f: FormData) { return run(f, 'staff_do', 'agreement_send', { owner_id: s(f, 'owner_id'), listing_id: s(f, 'listing_id'), fee_pct: s(f, 'fee_pct'), reason: s(f, 'reason'), plan: s(f, 'plan'), tiers: s(f, 'tiers'), monthly: s(f, 'monthly'), starts: s(f, 'starts') }); }
+/** An owner's file: approved with the day it ends, or sent back with what is missing. */
+export async function ownerDocumentReview(f: FormData) { return run(f, 'staff_do', 'owner_document_review', { id: s(f, 'id'), decision: s(f, 'decision'), reason: s(f, 'reason'), expires_on: s(f, 'expires_on') }); }
 export async function listingReview(f: FormData) { return run(f, 'staff_do', 'listing_review', { id: s(f, 'id'), decision: s(f, 'decision'), note: s(f, 'note') }); }
 export async function listingOwner(f: FormData) { return run(f, 'admin_do', 'listing_owner', { listing_id: s(f, 'listing_id'), owner_id: s(f, 'owner_id') }); }
 export async function staffPhotoChange(f: FormData) {
@@ -261,9 +285,11 @@ export async function stayMove(f: FormData) {
 export async function statementBuild(f: FormData) { return run(f, 'staff_do', 'statement_build', { owner_id: s(f, 'owner_id'), period: s(f, 'period') }, async (r) => `/staff/statements/${String(r.id)}`); }
 export async function statementSend(f: FormData) { return run(f, 'staff_do', 'statement_send', { id: s(f, 'id'), note: s(f, 'note') }); }
 export async function statementVoid(f: FormData) { return run(f, 'staff_do', 'statement_void', { id: s(f, 'id'), reason: s(f, 'reason') }); }
-export async function expenseAdd(f: FormData) {
-  return run(f, 'staff_do', 'expense_add', { listing_id: s(f, 'listing_id'), amount: s(f, 'amount'), category: s(f, 'category'), note: s(f, 'note'), spent_on: s(f, 'spent_on'), charge_owner: f.get('charge_owner') === 'on', paid_with: s(f, 'paid_with') });
+/** A cost that comes back every month (0281). The site never records it by itself. */
+export async function expenseRepeatAdd(f: FormData) {
+  return run(f, 'staff_do', 'expense_repeat_add', { listing_id: s(f, 'listing_id'), amount: s(f, 'amount'), category: s(f, 'category'), note: s(f, 'note'), day: s(f, 'day'), charge_owner: f.get('charge_owner') === 'on' });
 }
+export async function expenseRepeatDo(f: FormData) { return run(f, 'staff_do', 'expense_repeat_do', { id: s(f, 'id'), do: s(f, 'do'), amount: s(f, 'amount') }); }
 /** Finance pays back an expense paid with someone's own money, or declines it with the reason (the person is told). */
 export async function reimbursementDecide(f: FormData) { return run(f, 'staff_do', 'reimbursement_decide', { id: s(f, 'id'), decision: s(f, 'decision'), reason: s(f, 'reason') }); }
 export async function expenseVoid(f: FormData) { return run(f, 'staff_do', 'expense_void', { id: s(f, 'id') }); }

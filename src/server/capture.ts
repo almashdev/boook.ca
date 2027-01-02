@@ -6,17 +6,18 @@ import { rateAddress } from '@/lib/identity';
 import { foldEmail } from '@/features/mobile/contract';
 import { dollars } from '@/lib/money';
 import { env, isProduction } from './env';
+import { giftOrderPut } from './invoices';
 import { queueMail } from './mail';
 import { supplyForm } from './supply';
 
 // One entry for every public form. The database validates, rate limits and writes (app.capture); this side checks the
 // bot challenge, normalises the phone number and queues the branded emails.
-export const FORMS = ['stay_request', 'contact', 'game_claim', 'owner_application', 'partner_application', 'supply_request', 'supply_claim', 'supply_join'] as const;
+export const FORMS = ['stay_request', 'contact', 'game_claim', 'owner_application', 'partner_application', 'supply_request', 'supply_claim', 'supply_join', 'gift_order'] as const;
 export type Form = (typeof FORMS)[number];
 export interface CaptureInput { form: Form; name?: string; email?: string; phone?: string; message?: string; role?: string; market?: string; listing?: string;
   check_in?: string; check_out?: string; guests?: number; /** the kind we picked the listing for (0258) */ pick?: string; purpose?: string; how?: 'instant' | 'request'; consent_marketing?: boolean; path?: string; detail?: Record<string, unknown>; turnstile?: string; ref?: string; origin?: Record<string, string> }
 interface Captured { lead_id: string; booking_id: string | null; number: string | null; token: string | null; estimate_cents: number | null; listing_title: string | null; is_sample: boolean;
-  conflicts: Array<{ kind: string; label: string; from: string; to: string }>; code: string | null; prize: string | null; code_expires_at: string | null; check_in_time?: string | null; check_out_time?: string | null; offer_token: string | null; by_email: boolean | null; notify: Array<{ email: string; name: string }> }
+  conflicts: Array<{ kind: string; label: string; from: string; to: string }>; code: string | null; prize: string | null; code_expires_at: string | null; check_in_time?: string | null; check_out_time?: string | null; offer_token: string | null; by_email: boolean | null; /** an owner or a partner picks a time for a call with it, while booked calls are on (0283) */ call_token: string | null; notify: Array<{ email: string; name: string }> }
 export class FormProblem extends Error {}
 
 const str = (v: unknown, n: number): string | undefined => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : undefined);
@@ -41,6 +42,8 @@ export async function capture(input: CaptureInput, who: { ip: string | null; vis
   const rateKey = (await addressKey(rateAddress(who.ip, isProduction()), env('VISITOR_SALT') ?? 'local')) ?? null;
   // requests to local businesses, claims and new listing accounts have their own functions (mig 0120)
   if (input.form === 'supply_request' || input.form === 'supply_claim' || input.form === 'supply_join') return supplyForm({ ...fields, form: input.form, phone }, rateKey);
+  // a gift card is an order to pay, not a lead (mig 0280)
+  if (input.form === 'gift_order') return { ok: true as const, go: `/invoice/${await giftOrderPut({ ...input.detail, name: input.name, email: input.email, message: input.message }, rateKey)}` };
   const r = await rpc<Captured>('capture', { p: { ...fields, phone }, p_visitor: who.visitor, p_rate_key: rateKey });
 
   // a test address or one of our own team on the live site: kept, marked as a test, and nobody is called about it
@@ -62,13 +65,13 @@ export async function capture(input: CaptureInput, who: { ip: string | null; vis
       }
     } else if (input.email) {
       if (input.form === 'game_claim' && r.code && r.prize && r.code_expires_at) await queueMail(input.email, 'prize_code', { name: input.name, prize: r.prize, code: r.code, expires: r.code_expires_at });
-      else if (input.form === 'owner_application') await queueMail(input.email, 'owner_application_received', { name: input.name });
-      else if (input.form === 'partner_application') await queueMail(input.email, 'partner_application_received', { name: input.name });
+      else if (input.form === 'owner_application') await queueMail(input.email, 'owner_application_received', { name: input.name, callUrl: r.call_token ? `/call/${r.call_token}` : null });
+      else if (input.form === 'partner_application') await queueMail(input.email, 'partner_application_received', { name: input.name, callUrl: r.call_token ? `/call/${r.call_token}` : null });
       else await queueMail(input.email, 'enquiry_received', { name: input.name, about: r.is_sample ? 'a place like the sample you picked' : null });
       for (const s of r.notify) await queueMail(s.email, 'staff_enquiry_new', { source: input.form.replace(/_/g, ' '), url: `/staff/leads/${r.lead_id}` });
     }
   } catch { console.error('capture: mail could not be queued'); }
   // the address is known under another name (mig 0182): the links go to that inbox only, never to this screen
   const byEmail = r.by_email === true;
-  return { ok: true as const, number: r.number, token: byEmail ? null : r.token, by_email: byEmail, is_sample: r.is_sample, code: r.code, prize: r.prize, estimate_cents: r.estimate_cents, offer_token: byEmail ? null : r.offer_token ?? null };
+  return { ok: true as const, number: r.number, token: byEmail ? null : r.token, by_email: byEmail, is_sample: r.is_sample, code: r.code, prize: r.prize, estimate_cents: r.estimate_cents, offer_token: byEmail ? null : r.offer_token ?? null, call_token: byEmail ? null : r.call_token ?? null };
 }

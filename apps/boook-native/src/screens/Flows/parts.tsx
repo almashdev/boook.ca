@@ -90,15 +90,15 @@ export function Tick({ on, onChange, children }: { on: boolean; onChange: (v: bo
 export function Lines({ lines }: { lines: string[] }) { return <>{lines.map((l, i) => <P key={i}>{l}</P>)}</>; }
 export const linkOut = (url: string) => { openOutside(url); };
 
-/** The shared line: Call, Text and WhatsApp (nothing until the number is in settings). */
-export function LineButtons({ phone }: { phone: string | null }) {
+/** The shared line: Call and Text (nothing until the number is in settings), and WhatsApp while an Admin has it on. */
+export function LineButtons({ phone, whatsapp }: { phone: string | null; whatsapp?: boolean }) {
   if (!phone) return null;
   const shown = phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
   return (
     <View style={{ gap: space.s }}>
       <Button title={`Call ${shown}`} onPress={() => linkOut(`tel:${phone}`)} />
       <Button title="Text us" kind="quiet" onPress={() => linkOut(`sms:${phone}`)} />
-      <Button title="WhatsApp" kind="quiet" onPress={() => linkOut(`https://wa.me/${phone.replace(/\D/g, '')}`)} />
+      {whatsapp ? <Button title="WhatsApp" kind="quiet" onPress={() => linkOut(`https://wa.me/${phone.replace(/\D/g, '')}`)} /> : null}
     </View>
   );
 }

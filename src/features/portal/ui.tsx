@@ -1,6 +1,7 @@
 import './portal.css';
 import { Children, cloneElement, Fragment, isValidElement, Suspense, type ComponentProps, type ReactElement, type ReactNode } from 'react';
-import { ROLE_LABEL, type Role } from '@/server/session';
+import { LookBar } from '@/features/look/LookBar';
+import { ROLE_LABEL, type Look, type Role } from '@/server/session';
 import { StaffGuide } from '@/features/guide-me/Help';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
 import { LiveRefresh } from './LiveRefresh';
@@ -24,18 +25,19 @@ import '@almash/kit/list/list.css';
 // BOOOK's brand values set in globals.css: black, gold and sand, square corners. No colour is typed here: every part
 // reads a token, so the site and the portal change together. A status is always a word, never colour alone.
 // The menu's pages and groups are in nav.ts, its look in portal.css.
-export function Shell({ role, sorts, waits, children }: { role: Role; sorts: SavedSorts; waits: number; children: ReactNode }) {
+export function Shell({ role, look, sorts, waits, children }: { role: Role; /** an Admin looks at the portal as this role */ look?: Look; sorts: SavedSorts; waits: number; children: ReactNode }) {
   const groups = groupsFor(role);
   return (
     <div className="portal min-h-dvh bg-[var(--surface)] text-[var(--text)]">
+      {look && <LookBar what={look.what} until={look.until} inPortal />}
       <PortalNav home={homeOf(role)} role={ROLE_LABEL[role]} groups={groups} you={youFor(role)} bar={barFor(role)} search={role !== 'crew'} waits={waits} tools={<><MuteButton className="pn__tool pn__wide" /><WhatsNew /><BugReport /><StaffGuide role={role} /></>} />
       <main className="portal-main mx-auto max-w-7xl px-4 py-6"><FamilyNav groups={groups} /><SortPrefs saved={sorts}>{children}</SortPrefs></main>
       <VoiceEnhancer buttonClass="min-h-9 rounded border border-[var(--border)] px-3 text-sm font-semibold" />
       <LiveRefresh />
       <KeepPlace />
-      <Suspense fallback={null}><PageSeen seen={seeAlerts} /></Suspense>
+      {!look && <><Suspense fallback={null}><PageSeen seen={seeAlerts} /></Suspense>
       <StuckHelp role={role} />
-      {role !== 'crew' && <Assistant />}
+      {role !== 'crew' && <Assistant />}</>}
     </div>
   );
 }

@@ -6,6 +6,7 @@ select test.mk_staff('Felix', 'finance');
 select test.mk_staff('Gwen', 'guest_support');
 select test.mk_staff('Ava', 'admin');
 create temp table keep_c as select key, value from app.setting;
+update app.setting set value = 'false' where key = 'call_first';   -- an offer needs no call in this suite (0282 is checked in 99_zzzzzzz_lead_work)
 -- bank emails another test left open may fit the stays made here
 update app.bank_receipt set status = 'ignored', settled_at = now() where status = 'new';
 update app.setting set value = '"+14165550100"' where key = 'phone_e164';
