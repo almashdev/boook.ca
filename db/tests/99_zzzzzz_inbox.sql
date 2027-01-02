@@ -64,6 +64,11 @@ update app.notification_outbox set status = 'sent', dedupe_key = null where mess
 select test.eq('it was never queued: the sender is told', pg_temp.states('chat:' || test.id('ib:t4')), 'The email copy did not go out. They read it only in the chat');
 update app.notification_outbox set dedupe_key = (select (j #>> '{mail,once}') || ':lou@ib-typed.ca' from a1) where message_id = '0100019a-ibis-chat-000000';
 
+-- a second answer inside the gap is not emailed again: it says so
+create temp table a2 as select pg_temp.d('Ops', 'staff_do', 'inbox', jsonb_build_object('do', 'reply', 'c', 'chat:' || test.id('ib:t4'), 'channel', 'chat', 'id', test.id('ib:t4'), 'body', 'Ibis says more')) as j;
+select test.eq('a second answer inside the gap says that no email went', (select count(*) filter (where l ->> 'body' = 'Ibis says more' and l::text like '%did not go out%') || '/' || count(*) filter (where l ->> 'body' = 'Ibis says yes' and l::text like '%did not go out%') from jsonb_array_elements(pg_temp.th('Ops', 'chat:' || test.id('ib:t4')) -> 'lines') l), '1/0');
+delete from app.chat_message where thread_id = test.id('ib:t4') and body = 'Ibis says more';
+
 -- a chat closes by itself after a day, with a copy by email: an answered one, one that needs no answer and one that ended in thanks; not one that waits
 insert into app.chat_thread (id, visitor_key, name, email, status) select test.id('ib:e' || n), md5('ibe' || n) || md5('ibe' || n), 'End ' || n, 'end' || n || '@ib-typed.ca', 'waiting' from generate_series(1, 4) n;
 insert into app.chat_message (thread_id, author, body) select test.id('ib:e' || n), 'guest', 'Ibis end?' from generate_series(1, 4) n;
@@ -174,3 +179,16 @@ create or replace function app._inbox_big() returns integer language sql immutab
 update app.inbox_sync set full_at = now() - interval '2 hours' where one;
 select app.inbox_minute();
 select test.eq('a small one keeps nothing', (select count(*) from app.inbox_row), 0::bigint);
+-- a copy of an email: half a year from the day it came in, whatever its own date says
+select pg_temp.mail('<ibold>', 'clock@ib-typed.ca', 'Ibis with a wrong clock', '{"received_at": "2020-01-01T10:00:00Z"}');
+select test.eq('an email with an old date is kept when it comes in', (select count(*)::int from app.inbound_mail where message_id = '<ibold>'), 1);
+update app.inbound_mail set created_at = now() - interval '181 days' where message_id = '<ibold>';
+select app.inbound_mail_clean();
+select test.eq('after half a year its copy is gone, filed or not', (select count(*)::int from app.inbound_mail where message_id = '<ibold>'), 0);
+-- somebody signed in types the address of another customer, who then answers our email: the chat stays with who signed in
+insert into app.customer (id, kind, email, name, email_verified) values (test.id('ib:an'), 'guest', 'anna@ib-two.ca', 'Anna Two', true), (test.id('ib:be'), 'guest', 'ben@ib-two.ca', 'Ben Two', true);
+insert into app.chat_thread (id, visitor_key, customer_id, name, email, status) values (test.id('ib:tx'), md5('ibx') || md5('ibx'), test.id('ib:an'), 'Anna', 'ben@ib-two.ca', 'waiting'), (test.id('ib:ty'), md5('iby') || md5('iby'), test.id('ib:be'), 'Ben', 'anna@ib-two.ca', 'waiting');
+insert into app.chat_message (thread_id, author, body) values (test.id('ib:tx'), 'guest', 'Two of Anna'), (test.id('ib:ty'), 'guest', 'Two of Ben');
+insert into app.notification_outbox (to_address, subject, html, body_text, category, dedupe_key, message_id) values ('ben@ib-two.ca', 'A reply', 'x', 'x', 'transactional', 'chat_reply:' || test.id('ib:tx') || ':1:ben@ib-two.ca', '0100019a-ibis-two-x'), ('anna@ib-two.ca', 'A reply', 'x', 'x', 'transactional', 'chat_reply:' || test.id('ib:ty') || ':1:anna@ib-two.ca', '0100019a-ibis-two-y');
+select pg_temp.mail('<ibtwo1>', 'ben@ib-two.ca', 'Two answers x', '{"in_reply_to": "<0100019a-ibis-two-x@ca-central-1.amazonses.com>"}'), pg_temp.mail('<ibtwo2>', 'anna@ib-two.ca', 'Two answers y', '{"in_reply_to": "<0100019a-ibis-two-y@ca-central-1.amazonses.com>"}');
+select test.eq('a chat stays with who signed in, whoever answers the email', (pg_temp.th('Guest', 'chat:' || test.id('ib:tx')) ->> 'c') || ' ' || (pg_temp.th('Guest', 'chat:' || test.id('ib:ty')) ->> 'c'), 'customer:' || test.id('ib:an') || ' customer:' || test.id('ib:be'));

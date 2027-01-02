@@ -223,7 +223,7 @@ end $$;
 -- sent: the conversation our email was in, whoever answers it. p_convs: those that are in one of these or answer it
 -- A business that makes a lead of every email (mail-answer): an email is in its own lead, but an answer to us is where our email was
 create function app._inbox_mails(p_convs text[] default null) returns table (id uuid, home text, parent text, sent text) language sql stable set search_path = app, pg_temp set jit = off as $$
-  select h.id, case when h.ours and h.sent !~ '^mailx?:' then h.sent when h.lead_id is not null and not (h.ours and h.sent is not null) then 'lead:' || h.lead_id else h.conv end,
+  select h.id, case when h.conv like 'mailx:private-%' then h.conv when h.ours and h.sent !~ '^mailx?:' then h.sent when h.lead_id is not null and not (h.ours and h.sent is not null) then 'lead:' || h.lead_id else h.conv end,
       case when h.ours and h.sent ~ '^mailx?:' and h.sent <> h.conv then h.sent end, coalesce(h.sent, 'lead:' || h.lead_id)
     from (select m.id, m.conv, m.lead_id, m.proven and lower(btrim(o.to_address)) = m.from_address as ours,
         -- an answer to a chat goes by email when the visitor left: kit chat names the chat in dedupe_key (chat_reply:<id>:...)
@@ -267,7 +267,7 @@ create function app._inbox_all(p_convs text[] default null) returns setof app.in
     select c.conv, coalesce(s.apart, false) as apart, s.link_to, s.assigned_to, s.done_at, s.read_at, d.conv is not null as made,
         coalesce(case when app._inbox_is_person(s.link_to) then s.link_to end, case when split_part(c.conv, ':', 1) not in ('chat', 'mail', 'mailx', 'lead', 'text') and app._inbox_is_person(c.conv) then c.conv end, case when s.apart is not true and s.link_to is null then c.person end) as person,
         coalesce(case when s.link_to like 'lead:%' then s.link_to end, case when s.apart is not true then coalesce(c.parent, d.home, j.parent) end) as parent
-      from (select r.conv, max(r.person) as person, max(r.parent) as parent from raw r group by r.conv) c
+      from (select r.conv, coalesce(max(r.person) filter (where r.channel <> 'email'), max(r.person)) as person, max(r.parent) as parent from raw r group by r.conv) c -- who signed in to a chat owns it, whatever address they typed there
       left join app.inbox_state s on s.conv = c.conv left join made d on d.conv = c.conv left join (select x.conv, max(x.parent) as parent from app._inbox_joined() x group by 1) j on j.conv = c.conv),
   -- from each conversation up to the person, or to the one that belongs to nobody
   up as (
@@ -816,11 +816,8 @@ begin
   update app.inbox_sync set full_at = null where one;
 end $$;
 
--- once a day, as before, but what staff linked and what belongs to a conversation of ours is kept with it
-create or replace function app.inbound_mail_clean() returns integer
-language sql security definer set search_path = app, pg_temp as $$
-  with d as (delete from app.inbound_mail m where m.status = 'system' and m.received_at < now() - interval '30 days' or m.status in ('waiting', 'set aside') and m.received_at < now() - interval '180 days'
-      and not exists (select 1 from app.inbox_state s where s.conv = m.conv and s.link_to is not null) and m.id not in (select x.id from app._inbox_mails() x join app.inbound_mail y on y.id = x.id where x.home <> y.conv or x.parent is not null) returning 1) select count(*)::int from d $$;
+-- the rule of 0250 stays as it is: no copy of an email is kept longer than half a year (a machine's thirty days), counted from the day it came in
+
 
 do $$
 declare f regprocedure;
@@ -1112,7 +1109,7 @@ select pg_temp.patch_fn('app.lead_email_send(uuid, jsonb)'::regprocedure, $o$app
 -- an answer to a chat goes by email when the visitor left: the email keeps the chat it is from, so that what they answer comes back to it
 select pg_temp.patch_fn('app.d_chat_reply(jsonb)'::regprocedure, $o$'chatmail:' || t.id$o$, $n$'chat_reply:' || t.id$n$);
 select pg_temp.patch_fn('app.d_chat_reply(jsonb)'::regprocedure, $o$    v_mail := true;$o$, $n$    v_mail := true;
-    update app.chat_message set mail_key = left('chat_reply:' || t.id || ':' || v_bucket || ':' || lower(t.email), 200) where id = (select max(m.id) from app.chat_message m where m.thread_id = t.id and m.author = 'staff');$n$);
+    update app.chat_message set mail_key = (select case when exists (select from app.notification_outbox o where o.dedupe_key = x) then left(x, 180) || ':not sent' else x end from (select left('chat_reply:' || t.id || ':' || v_bucket || ':' || lower(t.email), 200) as x) q) where id = (select max(m.id) from app.chat_message m where m.thread_id = t.id and m.author = 'staff');$n$);
 select pg_temp.patch_fn('app.chat_waits(timestamptz)'::regprocedure, $o$'body', v_say, 'once', 'chathold:' || r.event ||$o$, $n$'body', v_say, 'once', 'chat_reply:' || r.id || ':hold' ||$n$);
 
 -- ---- the doors. The hub asks for the list of chats with nothing in p and keeps the answer it knows
