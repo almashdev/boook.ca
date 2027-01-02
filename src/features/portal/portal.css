@@ -104,3 +104,21 @@
 .pn td a[href^="/staff/requests/"] { white-space: nowrap; }
 /* the tools above a list (@almash/kit/list): square, like every field here */
 .lt { --lt-bg: var(--bg); --lt-line: var(--grey-300); --lt-round: 0; }
+
+/* the Today head (kit today.css, REQ-159) in BOOOK's black and gold, square corners */
+.portal { --today-bg: var(--black); --today-accent: var(--accent); --today-accent-ink: var(--black); --today-tile: var(--bg); --today-tile-ink: var(--black);
+  --today-note: var(--text-2); --today-mark: var(--accent-text); --today-danger: var(--destructive); --today-radius: 0px; }
+
+/* a list's main link (.rowlink) opens from the whole row; other controls in the row stay on top of it. A table row only as a
+   phone card: a computer's table row cannot hold the stretched link in every browser. */
+.portal-main li:has(.rowlink) { position: relative; }
+.portal-main li .rowlink::after { content: ''; position: absolute; inset: 0; }
+.portal-main li:has(.rowlink) :is(a:not(.rowlink), button, input, select, summary) { position: relative; z-index: 1; }
+@media (max-width: 47.99rem) {
+  .portal-main .pt tr:has(.rowlink) { position: relative; }
+  .portal-main .pt .rowlink::after { content: ''; position: absolute; inset: 0; }
+  .portal-main .pt tr:has(.rowlink) :is(a:not(.rowlink), button, input, select, summary) { position: relative; z-index: 1; }
+  /* a phone's tap target is 44 px; a link inside a sentence gets it without moving the lines */
+  .portal-main :is(.btn, a.block, button.underline, summary.underline, select, input:not([type='checkbox'], [type='radio'], [type='hidden'])) { min-height: 44px; }
+  .portal-main a.underline:not(.rowlink) { padding-block: .875rem; }
+}

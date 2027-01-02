@@ -10,7 +10,7 @@ export default async function UnansweredPage() {
     <Head title="Unanswered" lead="Stay requests and new leads nobody answered. The longest wait is first." />
     {rows.length === 0 ? <Empty>Nobody is waiting. Good work.</Empty> : (
       <Table head={['Waiting since', 'What', 'Kind', 'Owner']}>{rows.map((u) => (
-        <tr key={u.kind + u.id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{when(u.since)}</td><td className="p-3 font-medium"><Link href={u.url} className="underline">{u.label}</Link></td>
+        <tr key={u.kind + u.id} className="border-b border-[var(--line)]"><td className="p-3 whitespace-nowrap">{when(u.since)}</td><td className="p-3 font-medium"><Link href={u.url} className="underline rowlink">{u.label}</Link></td>
           <td className="p-3"><Badge tone={u.kind === 'request' ? 'gold' : 'plain'}>{u.kind === 'request' ? 'Stay request' : 'Lead'}</Badge></td><td className="p-3">{u.owner ?? 'Nobody yet'}</td></tr>))}</Table>)}
   </>);
 }

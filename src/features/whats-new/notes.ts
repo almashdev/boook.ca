@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-new-today', date: '2027-01-02', summary: 'A new Today screen, and lists that are easier to press.',
+    items: [
+      'Admins, Sales, Guest support, Operations and Finance: Today opens with what waits for you, your main buttons and one tile for each queue. A red tile waits for a person.',
+      'On a phone, press anywhere on a row of a list to open it.',
+      'Guests and owners pick dates in a calendar that is easy to press.'
+    ] },
   { release: 'p2027-01-02-money', date: '2027-01-02', summary: 'A long stay paid in parts, invoices to anyone, gift cards and receipts.',
     items: [
       'Finance, Sales and Guest support: on a stay of 28 nights or more, open Let the guest pay in parts. The first part confirms the stay.',

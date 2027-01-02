@@ -1,6 +1,7 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { DateField } from '@almash/kit/ui/date-field';
 import { sendForm } from './SiteContext';
 import { GIFT } from '@/lib/invoice';
 
@@ -23,7 +24,7 @@ export function GiftForm({ amount, min, max, today }: { amount: string; min: num
       <label>Who it is for (optional)<input name="to_name" maxLength={120} className={field} /></label>
       <label>Their email (empty: we send the code to you)<input name="to_email" type="email" maxLength={200} className={field} /></label>
       <label className="sm:col-span-2">A message on the card (optional)<textarea name="message" maxLength={300} rows={3} className={field} /></label>
-      <label>Send it on (empty: when your payment is in)<input name="send_on" type="date" min={today} className={field} /></label>
+      <label>Send it on (empty: when your payment is in)<DateField name="send_on" min={today} className={field} /></label>
       <div className="sm:col-span-2 grid gap-3">
         {error && <p role="alert" className="border-l-4 border-red-600 bg-white p-3 text-foreground">{error}</p>}
         <button disabled={busy} className="py-3 min-h-11 bg-[#0A0A0A] text-white font-medium disabled:opacity-60">{busy ? 'One moment' : GIFT.button}</button>

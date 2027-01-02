@@ -97,12 +97,12 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       <Card title="The request">
         <dl className="text-sm divide-y divide-gray-100">{([['Place', r.listing.title], ['Check-in', day(r.check_in)], ['Check-out', day(r.check_out)], ['Guests', `${r.guests} (sleeps ${r.listing.max_guests})`], ['Estimate', dollars(r.estimate_cents)], ['Taken by', r.source === 'phone' ? 'Phone' : r.source === 'instant' ? 'Instant book' : 'The site'], ['Second contact', r.secondary_contact ? `${r.secondary_contact.name}${r.secondary_contact.phone ? `, ${r.secondary_contact.phone}` : ''}` : ''], ['Purpose', r.purpose ?? ''], ['Message', r.message ?? '']] as Array<[string, string]>)
           .filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium text-right whitespace-pre-line">{v}</dd></div>)}</dl>
-        <p className="mt-3 text-sm"><Link href={`/staff/calendar?listing=${r.listing.id}`} className="underline">Open the calendar for this place</Link> · <Link href={`/book/${r.listing.slug}`} className="underline">Public page</Link></p>
+        <p className="mt-3 flex flex-wrap gap-2"><Link href={`/staff/calendar?listing=${r.listing.id}`} className={btn2}>Open the calendar for this place</Link><Link href={`/book/${r.listing.slug}`} className={btn2}>Public page</Link></p>
       </Card>
       <Card title="The guest">
         <dl className="text-sm divide-y divide-gray-100">{([['Name', r.customer.name ?? ''], ['Email', r.customer.email ?? ''], ['Phone', phoneWords(r.customer.phone)]] as Array<[string, string]>).filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2 flex justify-between gap-4"><dt className="text-gray-600">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
         {r.source !== 'owner' && r.customer.email && !r.call_first && mayDo(r.role, 'booking_status') && <div className="mt-3"><LeadEmailBox to={r.customer.email} send={emailGuest.bind(null, r.id)} subject={`Your stay ${r.number}`} /></div>}
-        {r.lead_id && <p className="mt-3 text-sm"><Link href={`/staff/leads/${r.lead_id}`} className="underline">Open the lead</Link></p>}
+        {r.lead_id && <p className="mt-3 text-sm"><Link href={`/staff/leads/${r.lead_id}`} className={btn2}>Open the lead</Link></p>}
         {r.source !== 'owner' && mayDo(r.role, 'person_only') && <PersonOnly id={r.id} back={back} on={!!r.ops.person_only} />}
       </Card>
     </div>

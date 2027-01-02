@@ -22,7 +22,7 @@ export default async function Commissions({ searchParams }: { searchParams: Prom
   return (<>
     <Head title="Commissions" lead="Sales earn on completed stays paid in full, by the month's tier." />
     <Flash sp={sp} />
-    <p className="text-sm mb-3"><a className="underline" href={`/staff/commissions?month=${prev.toISOString().slice(0, 10)}`}>Earlier month</a> · <strong>{monthName(d.month)}</strong> · <a className="underline" href={`/staff/commissions?month=${next.toISOString().slice(0, 10)}`}>Later month</a></p>
+    <p className="mb-3 flex flex-wrap items-center gap-3 text-sm"><a className={btn2} href={`/staff/commissions?month=${prev.toISOString().slice(0, 10)}`}>Earlier month</a><strong>{monthName(d.month)}</strong><a className={btn2} href={`/staff/commissions?month=${next.toISOString().slice(0, 10)}`}>Later month</a></p>
     <Card title="By person">{d.people.length === 0 ? <Empty>No commission in this month.</Empty> : (
       <Table head={['Person', 'Nights', 'Counting', 'Approved', 'Paid', '']}>{d.people.map((p) => <tr key={p.staff_id} className="border-b border-[var(--line)]">
         <td className="p-3">{p.name}</td><td className="p-3">{p.nights ?? 0}</td><td className="p-3">{dollars(p.accrued ?? 0, true)}</td><td className="p-3">{dollars(p.approved ?? 0, true)}</td><td className="p-3">{dollars(p.paid ?? 0, true)}</td>

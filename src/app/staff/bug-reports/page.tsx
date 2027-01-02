@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BUG_SEVERITY_LABEL, BUG_STATUS_LABEL } from '@almash/kit/bug-report';
-import { Badge, btn, Card, Empty, Flash, Head, input, Table, when } from '@/features/portal/ui';
+import { btn2, Badge, btn, Card, Empty, Flash, Head, input, Table, when } from '@/features/portal/ui';
 import { bugReportSet } from '@/server/actions/staff';
 import { currentStaff, door, requireStaff } from '@/server/session';
 
@@ -24,7 +24,7 @@ export default async function BugReports({ searchParams }: { searchParams: Promi
     const b = await door<Row>(staff, 'staff_read', 'bug_reports', { id: sp.id }).catch(() => null);
     if (!b) notFound();
     return (<>
-      <p className="mb-3 text-sm"><Link href="/staff/bug-reports" className="underline">All bug reports</Link></p>
+      <p className="mb-3 text-sm"><Link href="/staff/bug-reports" className={btn2}>All bug reports</Link></p>
       <Head title={b.number} lead={`${BUG_SEVERITY_LABEL[b.severity]}, from ${b.reporter?.name ?? 'staff'}, ${when(b.created_at)}, on ${b.page_path}`}><Badge tone={tone(b.status)}>{BUG_STATUS_LABEL[b.status]}</Badge></Head>
       <Flash sp={sp} />
       <Card title="What happened">
@@ -56,7 +56,7 @@ export default async function BugReports({ searchParams }: { searchParams: Promi
   return (<>
     <Head title="Bug reports" lead={isAdmin ? 'Everything staff sent with Report a bug, newest first.' : 'The bugs you reported, newest first, and where each one stands.'} />
     {r.reports.length ? <Table head={['Report', 'How bad', 'What happened', 'Status', 'Sent']}>
-      {r.reports.map((b) => <tr key={b.id} className="border-b border-[var(--line)] align-top"><td className="p-3"><Link href={`/staff/bug-reports?id=${b.id}`} className="font-medium underline">{b.number}</Link></td><td className="p-3">{BUG_SEVERITY_LABEL[b.severity]}</td><td className="p-3 break-words">{b.happened}</td><td className="p-3"><Badge tone={tone(b.status)}>{BUG_STATUS_LABEL[b.status]}</Badge></td><td className="p-3 whitespace-nowrap">{when(b.created_at)}</td></tr>)}
+      {r.reports.map((b) => <tr key={b.id} className="border-b border-[var(--line)] align-top"><td className="p-3"><Link href={`/staff/bug-reports?id=${b.id}`} className="font-medium underline rowlink">{b.number}</Link></td><td className="p-3">{BUG_SEVERITY_LABEL[b.severity]}</td><td className="p-3 break-words">{b.happened}</td><td className="p-3"><Badge tone={tone(b.status)}>{BUG_STATUS_LABEL[b.status]}</Badge></td><td className="p-3 whitespace-nowrap">{when(b.created_at)}</td></tr>)}
     </Table> : <Empty>No bug reports yet.</Empty>}
   </>);
 }

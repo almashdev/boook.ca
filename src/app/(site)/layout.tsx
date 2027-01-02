@@ -17,7 +17,7 @@ import { giftsOnSale, settings } from '@/server/public';
 export default async function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [s, gifts] = await Promise.all([settings(), giftsOnSale()]);
   return (
-    <SiteProvider value={{ contactEmail: s.contact_email, phone: s.phone_e164, replyPromise: s.reply_promise, feeTiers: s.fee_tiers, calculator: s.calculator, cleaningFeeTo: s.owner_cleaning_fee_to, gifts }}>
+    <SiteProvider value={{ contactEmail: s.contact_email, phone: s.phone_e164, whatsapp: s.whatsapp_on === true, replyPromise: s.reply_promise, feeTiers: s.fee_tiers, calculator: s.calculator, cleaningFeeTo: s.owner_cleaning_fee_to, gifts }}>
       <JsonLd nodes={[organization(SITE, { description: SUMMARY, email: s.contact_email, phone: s.phone_e164 ?? undefined }), website(SITE)]} />
       <Leads box={s.phone_box} />
       <Navbar />
