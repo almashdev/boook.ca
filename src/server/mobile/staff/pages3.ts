@@ -3,6 +3,7 @@ import { stop } from '@almash/kit/time';
 import { CLAIM_WORDS, claimActs, claimLine, type ClaimRow } from '@almash/kit/claim';
 import { COVER_AUTO, COVER_BEST, PHOTO_OPS } from '../../../lib/photo-edit.ts';
 import { remindNote } from '../../../lib/invoice.ts';
+import { waitingWords } from '../../../lib/pay-plan.ts';
 import { payoutAwxCheck, payoutAwxLine } from '../../../lib/payout-awx.ts';
 import { acts, badge, card, f, form, kv, list, opts, statusTone, text, warnCard, when, words, wordsCap, type Block, type Item } from './doc.ts';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
@@ -307,6 +308,7 @@ export const PAGE_C: Record<string, Page> = {
         s.status === 'draft' ? card('Check and send', text('Check each stay, the fee, the expenses and the total. Sending emails the owner, keeps it in their account and queues the payout for the amount.'), form([f('note', 'Note to the owner (optional)', 'long', { max: 1000 })], A('statement_send', 'Send to the owner', { id }, { money: true, confirm: 'Send this statement to the owner?' }))) : null,
         card(`Statement for ${monthName(s.period.slice(0, 7))}`, kv([['Owner', `${s.owner}${s.company ? `, ${s.company}` : ''}`], ['Email', s.email ?? ''], ['Built', when(s.built_at)], ...(s.sent_at ? [['Sent', `${when(s.sent_at)}${s.approved_by ? ` by ${s.approved_by}` : ''}`] as [string, string]] : []), ...(s.note ? [['Note', s.note] as [string, string]] : [])])),
         card('Stays', list('No stays on this statement.', s.lines.map((l: J) => ({ key: l.booking_id, title: `${l.listing}, ${l.number}`, sub: `${l.check_in} to ${l.check_out}, ${l.nights} nights${l.status === 'cancelled' ? ', cancelled' : ''}. Nights ${money(l.base_cents)}, fee ${l.fee_pct}% ${money(l.fee_cents)}${l.damage_cents ? `, damage ${money(l.damage_cents)}` : ''}`, meta: signed(l.owner_cents + l.damage_cents) })))),
+        waitingWords(s.waiting) ? text(waitingWords(s.waiting)!, true) : null,
         s.monthly?.length ? card('Flat amount for the month', list('', s.monthly.map((m: J) => ({ key: m.listing_id, title: m.listing, meta: `-${money(m.amount_cents)}` }))), text('It is part of the management fee in the total.', true)) : null,
         s.expenses.length ? card('Expenses', list('', s.expenses.map((e: J) => ({ key: e.id, title: `${wordsCap(e.category)}: ${e.note}`, sub: `${e.listing}, ${e.spent_on}`, meta: `-${money(e.amount_cents)}` })))) : null,
         card('Total', kv([['Stay revenue', money(s.stays_cents)], ['Management fee', s.fee_cents ? `-${money(s.fee_cents)}` : money(0)], ...(s.damage_cents ? [['Damage charges passed on', money(s.damage_cents)] as [string, string]] : []), ['Expenses', s.expense_cents ? `-${money(s.expense_cents)}` : money(0)], ...(s.carried_cents ? [['Carried from earlier', signed(s.carried_cents)] as [string, string]] : []), ['For the owner', signed(s.net_cents)]]), s.payout ? text(`Payout ${words(s.payout.status)}, ${money(s.payout.amount_cents)}.`, true) : null),

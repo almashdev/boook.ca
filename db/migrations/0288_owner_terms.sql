@@ -89,7 +89,7 @@ create function app.fee_plan_words(p_plan jsonb, p_pct numeric, p_short boolean 
     || case when p_plan is null then '' when p_short then ', from ' || to_char((p_plan ->> 'from')::date, 'Mon FMDD, YYYY')
          else ' This starts on ' || to_char((p_plan ->> 'from')::date, 'FMMonth FMDD, YYYY') || '. Until that day the terms before it stay as they are, and a statement that was sent never changes.' end $$;
 
-/* What staff typed, checked. null: the usual percent from the day it is signed. p_dated: terms of their own end, so the percent gets a first day too. */
+/* What staff typed, checked. null: the usual percent from the day it is signed. p_dated: the signed terms have a first day, so the percent that follows gets one too. */
 create function app.fee_plan_read(p jsonb, p_dated boolean) returns jsonb language plpgsql stable set search_path = app, pg_temp as $$
 declare v_kind text := coalesce(nullif(p ->> 'plan', ''), 'percent'); v_from date; v_this date := date_trunc('month', now() at time zone 'America/Toronto')::date; v_tiers jsonb := '[]'::jsonb; v_cents integer; x text; m text[]; v_last integer := 0;
 begin
@@ -119,7 +119,7 @@ end $$;
 select pg_temp.patch_fn('app.d_agreement_send(jsonb)'::regprocedure, $o$v_template text; v_again boolean;$o$, $n$v_template text; v_again boolean; v_plan jsonb; v_said text;$n$);
 select pg_temp.patch_fn('app.d_agreement_send(jsonb)'::regprocedure, $o$  v_default := app.owner_fee_pct(o.id, l.id);$o$, $n$  v_default := app.owner_fee_usual(o.id, l.id);$n$);
 select pg_temp.patch_fn('app.d_agreement_send(jsonb)'::regprocedure, $o$  v_fee := coalesce(nullif(p ->> 'fee_pct', '')::numeric, v_default);$o$,
-  $n$  v_plan := app.fee_plan_read(p, exists (select from app.party_agreement where owner_id = o.id and listing_id is not distinct from l.id and status = 'signed' and terms #>> '{plan,kind}' in ('tiers', 'flat')));
+  $n$  v_plan := app.fee_plan_read(p, exists (select from app.party_agreement where owner_id = o.id and listing_id is not distinct from l.id and status = 'signed' and terms ? 'plan'));
   v_fee := case v_plan ->> 'kind' when 'flat' then coalesce(nullif(p ->> 'fee_pct', '')::numeric, 0) when 'tiers' then (v_plan #>> '{tiers,0,pct}')::numeric else coalesce(nullif(p ->> 'fee_pct', '')::numeric, v_default) end;
   if v_plan ->> 'kind' in ('tiers', 'flat') and length(coalesce(trim(p ->> 'reason'), '')) < 5 then raise exception 'Write why this owner gets terms of their own.'; end if;$n$);
 select pg_temp.patch_fn('app.d_agreement_send(jsonb)'::regprocedure, $o$  v_again := exists$o$, $n$  if v_plan is not null then
@@ -142,6 +142,16 @@ create function app.owner_monthly(p_owner uuid, p_month date) returns jsonb lang
     from (select date_trunc('month', p_month)::date as m) d, app.listing l cross join lateral app.owner_agreement_on(p_owner, l.id, date_trunc('month', p_month)::date) a
    where l.owner_id = p_owner and a.terms #>> '{plan,kind}' = 'flat'
      and (app.live_in_month(l.id, d.m) or exists (select from app.booking k where k.listing_id = l.id and k.status in ('checked_out', 'completed') and k.source <> 'owner' and k.check_out >= d.m and k.check_out < d.m + interval '1 month')) $$;
+/* A stay paid in parts counts for the owner once the guest paid all of it. */
+create function app.stay_waits(k app.booking) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
+  select k.status = 'checked_out' and exists (select from app.pay_plan_part q where q.booking_id = k.id) and app.booking_balance_cents(k.id) > 0 $$;
+revoke all on function app.stay_waits(app.booking) from public, anon, authenticated;
+grant execute on function app.stay_waits(app.booking) to service_role;
+-- until then it is on no statement, so in no payout. After that it is on the statement of its own month, or on the next one that is made
+select pg_temp.patch_fn('app.statement_build(uuid, date)'::regprocedure, $o$(k.status in ('checked_out', 'completed') and k.check_out >= v_from and k.check_out < v_to)$o$, $n$(k.status in ('checked_out', 'completed') and k.check_out < v_to and not app.stay_waits(k)
+          and (k.check_out >= v_from or exists (select from app.pay_plan_part q where q.booking_id = k.id)
+            and not exists (select from app.owner_statement x, jsonb_array_elements(x.lines) e where x.owner_id = p_owner and x.status = 'draft' and x.id is distinct from s.id and e ->> 'booking_id' = k.id::text)))$n$);
+select pg_temp.patch_fn('app.owner_notice_stay(uuid, text, text)'::regprocedure, $o$' goes on this month''s statement.'$o$, $n$case when app.stay_waits(k) then ' goes on the next statement once the guest has paid every part.' else ' goes on this month''s statement.' end$n$);
 select pg_temp.patch_fn('app.statement_build(uuid, date)'::regprocedure, $o$v_first boolean; v_id uuid;$o$, $n$v_first boolean; v_id uuid; v_monthly jsonb;$n$);
 select pg_temp.patch_fn('app.statement_build(uuid, date)'::regprocedure, $o$  if jsonb_array_length(v_lines) = 0 and$o$, $n$  -- the flat amounts are part of the management fee, so every total of the statement holds
   v_monthly := app.owner_monthly(p_owner, v_from);
@@ -153,7 +163,8 @@ select pg_temp.patch_fn('app.statement_build(uuid, date)'::regprocedure, $o$net_
 select pg_temp.patch_fn('app.statement_build(uuid, date)'::regprocedure, $o$+ v_carry, v_first) returning$o$, $n$+ v_carry, v_first, v_monthly) returning$n$);
 select pg_temp.patch_fn('app.statement_build(uuid, date)'::regprocedure, $o$first_period = v_first, built_at$o$, $n$first_period = v_first, monthly = v_monthly, built_at$n$);
 select pg_temp.patch_fn('app.owner_statement_guard()'::regprocedure, $o$new.expenses is distinct from old.expenses)$o$, $n$new.expenses is distinct from old.expenses or new.monthly is distinct from old.monthly or new.fee_cents is distinct from old.fee_cents)$n$);
-select pg_temp.patch_fn('app.statement_view(uuid)'::regprocedure, $o$'expenses', s.expenses,$o$, $n$'expenses', s.expenses, 'monthly', s.monthly,$n$);
+select pg_temp.patch_fn('app.statement_view(uuid)'::regprocedure, $o$'expenses', s.expenses,$o$, $n$'expenses', s.expenses, 'monthly', s.monthly,
+    'waiting', (select coalesce(jsonb_agg(k.number || ', ' || l.title order by k.check_out, k.number), '[]'::jsonb) from app.booking k join app.listing l on l.id = k.listing_id where l.owner_id = s.owner_id and k.source <> 'owner' and k.check_out < s.period + interval '1 month' and app.stay_waits(k)),$n$);
 select pg_temp.patch_fn('app.owner_year(text, integer)'::regprocedure, $o$        union all select coalesce(x ->> 'listing', 'Not tied to one property')$o$, $n$        union all select x ->> 'listing', 0, 0, (x ->> 'amount_cents')::bigint, 0, 0 from s, jsonb_array_elements(s.monthly) x
         union all select coalesce(x ->> 'listing', 'Not tied to one property')$n$);
 select pg_temp.patch_fn('app.company_month(date)'::regprocedure, $o$  v_damage := coalesce($o$, $n$  v_fee := v_fee + coalesce((select sum((x ->> 'amount_cents')::bigint) from app.owner o, jsonb_array_elements(app.owner_monthly(o.id, m)) x where o.status <> 'ended'), 0);

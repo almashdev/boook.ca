@@ -30,6 +30,7 @@ create table app.lead_meeting (
   mailed       text,
   reminded_for timestamptz,
   told_for     timestamptz,
+  link_sent_at timestamptz,
   created_at   timestamptz not null default now(),
   check (status <> 'booked' or slot_at is not null and booked_at is not null)
 );
@@ -84,7 +85,7 @@ begin
   v_open := app.call_booking_on() and l.status in ('new', 'contacted', 'qualified', 'quoted');
   v_slots := case when v_open then app.call_slots(m.id) else '{}' end;
   return jsonb_build_object('name', split_part(btrim(coalesce(l.name, '')), ' ', 1), 'booked_at', case when m.status = 'booked' then m.slot_at end, 'over', m.status = 'done' or m.status = 'booked' and m.slot_at <= now(), 'cancelled', m.status = 'cancelled', 'minutes', case when m.status = 'booked' then m.minutes else (app.setting('call_booking') ->> 'minutes')::integer end,
-    'phone', case when l.phone is not null then right(l.phone, 4) end, 'open', v_open, 'about', case when l.form in ('partner_application', 'concierge_partner') then 'partner' else 'owner' end, 'slots', to_jsonb(v_slots));
+    'phone', case when l.phone is not null then right(l.phone, 4) end, 'open', v_open, 'seq', case when m.status = 'booked' then greatest(0, extract(epoch from m.booked_at - m.created_at))::integer end, 'about', case when l.form in ('partner_application', 'concierge_partner') then 'partner' else 'owner' end, 'slots', to_jsonb(v_slots));
 end $$;
 create function app.call_book(p_token text, p_slot timestamptz, p_phone text default null, p_rate_key text default null) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
 declare m app.lead_meeting; l app.lead; v_was timestamptz; v_phone text := nullif(btrim(p_phone), '');
@@ -135,7 +136,7 @@ create function app.d_lead_meeting(p jsonb) returns jsonb language plpgsql secur
 declare l app.lead; m app.lead_meeting; v_token text;
 begin
   perform app.need_role('sales', 'guest_support');
-  select * into l from app.lead where id = (p ->> 'id')::uuid and app.lead_seen(owner_id);
+  select * into l from app.lead where id = (p ->> 'id')::uuid and app.lead_seen(owner_id) for update;
   if l.id is null or app.lead_opens_at(app.me(), l) is not null then raise exception 'That lead was not found.'; end if;
   if p ->> 'act' = 'cancel' then
     select * into m from app.lead_meeting where lead_id = l.id and status = 'booked' and slot_at > now() for update;
@@ -150,6 +151,9 @@ begin
   if app.only_person_writes(l.email, l.phone) or not app.email_may_send(l.email, 'transactional') then raise exception 'Email to this address does not go out. Reach them another way.'; end if;
   v_token := app.lead_meeting_token(l.id);
   if v_token is null then raise exception 'No time is open, or this lead is not an owner or a partner.'; end if;
+  -- the button pressed twice is one email: the second answer carries no link, so nothing is sent
+  update app.lead_meeting set link_sent_at = now() where lead_id = l.id and (link_sent_at is null or link_sent_at < now() - interval '2 minutes');
+  if not found then return jsonb_build_object('ok', true, 'again', true); end if;
   perform app.lead_say(l.id, app.me(), 'Sent a link to pick a time for a call.');
   update app.lead set last_contact_at = now(), owner_id = coalesce(owner_id, app.me()), status = case when status = 'new' then 'contacted' else status end where id = l.id;
   perform app.live_bump(array['leads']);
@@ -175,11 +179,21 @@ select pg_temp.patch_fn('app.lead_follow_rules()'::regprocedure, $o$  return new
 select pg_temp.patch_fn('app.lead_outcome(uuid, jsonb)'::regprocedure, $o$  perform app.lead_say(l.id, p_staff, (case v_how$o$, $n$  if v_how in ('call', 'visit') then update app.lead_meeting set status = 'done' where lead_id = l.id and status = 'booked' and slot_at < now() + interval '15 minutes'; end if;
   perform app.lead_say(l.id, p_staff, (case v_how$n$);
 create function app.lead_meeting_follows() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
-declare m app.lead_meeting;
+declare m app.lead_meeting; k app.lead;
 begin
-  if new.status = 'merged' and new.merged_into is not null and not exists (select from app.lead_meeting where lead_id = new.merged_into) then
-    update app.lead_meeting set lead_id = new.merged_into where lead_id = new.id;
-    return null;
+  -- the call goes with the person: a link nobody used, or a call that is over, makes room for a booked one
+  if new.status = 'merged' and new.merged_into is not null then
+    select * into m from app.lead_meeting where lead_id = new.id and status = 'booked' and slot_at > now();
+    if m.id is not null then delete from app.lead_meeting where lead_id = new.merged_into and not (status = 'booked' and slot_at > now()); end if;
+    if not exists (select from app.lead_meeting where lead_id = new.merged_into) then
+      update app.lead_meeting set lead_id = new.merged_into where lead_id = new.id;
+      if m.id is not null then
+        update app.lead set claim_until = null, follow_up_at = null where id = new.merged_into returning * into k;
+        perform app.lead_todo(new.id, null);
+        perform app.lead_meeting_todo(k, 'Call ' || coalesce(nullif(btrim(k.name), ''), 'this lead') || ' on ' || app.call_when(m.slot_at) || ': they booked this time', (m.slot_at at time zone 'America/Toronto')::date);
+      end if;
+      return null;
+    end if;
   end if;
   for m in select * from app.lead_meeting where lead_id = new.id and status = 'booked' and slot_at > now() loop
     if new.status = 'spam' then update app.lead_meeting set status = 'cancelled', cancelled_by = 'staff', mailed = 'cancelled' where id = m.id;
@@ -188,8 +202,11 @@ begin
   return null;
 end $$;
 create trigger lead_meeting_follows after update of status on app.lead for each row when (new.status in ('merged', 'lost', 'spam') and new.status is distinct from old.status) execute function app.lead_meeting_follows();
-select pg_temp.patch_fn('app.account_delete(text)'::regprocedure, $o$  update app.lead set name = null,$o$, $n$  delete from app.lead_meeting where lead_id in (select l.id from app.lead l where l.customer_id = v);
-  update app.lead set name = null,$n$);
+-- an account that is deleted: its booked call goes, also on a lead that has only the email or the number, with the To do that names the person
+select pg_temp.patch_fn('app.account_delete(text)'::regprocedure, $o$  delete from app.contact_consent where email = v_email;$o$, $n$  with gone as (delete from app.lead_meeting where lead_id in (select l.id from app.lead l where l.customer_id = v or lower(l.email) = lower(v_email)
+      or l.email is null and l.phone = (select c.phone from app.customer c where c.id = v)) returning lead_id)
+    delete from app.todo where ref in (select 'lead:' || lead_id from gone);
+  delete from app.contact_consent where email = v_email;$n$);
 -- the form's answer carries the link, so the person picks a time at once
 select pg_temp.patch_fn('app.capture(jsonb, text, text)'::regprocedure, $o$return jsonb_build_object('lead_id', v_lead,$o$, $n$return jsonb_build_object('lead_id', v_lead, 'call_token', app.lead_meeting_token(v_lead),$n$);
 

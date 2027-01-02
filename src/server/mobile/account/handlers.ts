@@ -4,6 +4,7 @@ import { MOBILE_API_VERSION } from '../../../features/mobile/contract.ts';
 import { normalisePhone } from '@almash/kit/track';
 import type { OwedRow } from '@almash/kit/payments/owed';
 import { arrivalList, askTimes, askWords, stayFacts, stayNext, staySteps } from '../../../lib/stay-steps.ts';
+import { LAST_PART } from '../../../lib/pay-plan.ts';
 import { dayClock } from '../../../lib/clock.ts';
 import { torontoToday } from '../../../lib/toronto-day.ts';
 import { lastTwelve, rates, type PerfMonth } from '../../../lib/performance.ts';
@@ -57,7 +58,7 @@ export interface Deps {
 }
 
 type StayRow = Parameters<typeof stayFacts>[0] & { checkin_opens_at: string };
-type PlanRow = Omit<NonNullable<Parameters<typeof stayFacts>[3]>, 'asks'> & { has_phone: boolean; has_second_contact: boolean; asks: Array<{ ends_at: string | null; status: string; kind: string; want_date: string | null; want_time: string | null; auto?: boolean; pay_by?: string | null; pay_hours?: number }> };
+type PlanRow = Omit<NonNullable<Parameters<typeof stayFacts>[3]>, 'asks'> & { has_phone: boolean; has_second_contact: boolean; asks: Array<{ ends_at: string | null; status: string; kind: string; want_date: string | null; want_time: string | null; auto?: boolean; pay_by?: string | null; pay_hours?: number; last_part?: boolean }> };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const H = { 'cache-control': 'no-store', 'x-boook-mobile-api': String(MOBILE_API_VERSION) };
 const ok = (data: unknown) => Response.json({ ok: true, data }, { headers: H });
@@ -155,7 +156,7 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
       const checkin = ['confirmed', 'checked_in'].includes(s.status) ? await d.rpc('account_checkin', me).catch(() => null) : null;
       const f = plan ? stayFacts(s, ops, more, plan, dayClock(s.checkin_opens_at), torontoToday()) : null;   // the same steps as the site, worked out once
       return ok({ owed, more, checkin, plan: plan && { ...plan, asks: plan.asks.map((a) => ({ ...a, what: askWords(a), until: a.ends_at ? dayClock(a.ends_at) : null,
-        unpaid: a.pay_by ? `Added to your stay. Pay by ${dayClock(a.pay_by)}, or the nights come off again.` : a.status === 'approved' && a.auto ? `If the nights are not paid within ${a.pay_hours ?? 24} hours, or before your check-out time if that is sooner, they come off again and you owe nothing for them.` : null })), ...askTimes(plan) }, steps: f ? staySteps(f) : [], next: f ? stayNext(f) : null, ready: f && plan ? arrivalList(f, plan) : [] });
+        unpaid: a.pay_by ? `Added to your stay. Pay by ${dayClock(a.pay_by)}, or the nights come off again.` : a.last_part ? (a.status === 'accepted' ? LAST_PART.added : LAST_PART.ask) : a.status === 'approved' && a.auto ? `If the nights are not paid within ${a.pay_hours ?? 24} hours, or before your check-out time if that is sooner, they come off again and you owe nothing for them.` : null })), ...askTimes(plan) }, steps: f ? staySteps(f) : [], next: f ? stayNext(f) : null, ready: f && plan ? arrivalList(f, plan) : [] });
     },
     'POST /stays/:id/extend-quote': async (c) => {
       const n = stay(c); if (!n) return BAD_STAY();

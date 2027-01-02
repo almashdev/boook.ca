@@ -7,6 +7,13 @@ export interface PlanPart { n: number; due_on: string; cents: number; open_cents
 export const planLines = (plan: readonly PlanPart[] | null | undefined): Array<[string, string]> => (plan ?? []).map((p) => [
   p.n === 1 ? 'When you sign' : `By ${day(p.due_on)}`,
   `${dollars(p.cents, true)}${p.open_cents === 0 ? ', paid' : p.open_cents < p.cents ? `, ${dollars(p.open_cents, true)} left` : ''}${p.late ? ', late' : ''}`]);
+/** "Paid" in the email that confirms a stay: what came in so far. The first part confirms it, so never the whole price by itself. */
+export const confirmedPaid = (m: { paid_cents?: number | null }, given?: string | null): string | null => (typeof m.paid_cents === 'number' ? dollars(m.paid_cents, true) : given ?? null);
+/** Under the stays of an owner's statement: the ones that are not on it yet. */
+export const waitingWords = (stays: readonly string[] | null | undefined): string | null => (!stays?.length ? null
+  : `Not on a statement yet: ${stays.join('; ')}. The guest pays in parts. ${stays.length === 1 ? 'The stay goes' : 'Each stay goes'} on the next statement once every part is paid.`);
+/** Extra nights or times on a stay paid in parts: how they are paid. */
+export const LAST_PART = { ask: 'You pay for it with the last part of your stay. Nothing is charged now.', added: 'Added to your stay. You pay for it with the last part.', button: 'Accept' };
 /** What is asked now on an offer, and if the stay needs nothing today: all of it is paid, or no part is due yet. */
 export const offerMoney = (o: { paid: boolean; signed: boolean; due_cents: number; pay_now_cents: number; pay_due_cents: number; plan: readonly PlanPart[] | null }): { now: number; done: boolean } => ({
   now: o.due_cents > 0 ? o.pay_now_cents : 0, done: o.paid && o.signed && (o.due_cents <= 0 || (!!o.plan && o.pay_due_cents <= 0)) });

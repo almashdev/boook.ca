@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { callDays, callView, callWhen, type CallPage } from './call-times.ts';
 
-const page: CallPage = { name: 'Olga', booked_at: null, over: false, cancelled: false, minutes: 20, phone: '0142', open: true, about: 'owner', slots: ['2027-01-04T15:00:00+00:00', '2027-01-04T15:20:00+00:00', '2027-01-06T04:40:00+00:00'] };
+const page: CallPage = { name: 'Olga', booked_at: null, over: false, cancelled: false, minutes: 20, phone: '0142', open: true, seq: null, about: 'owner', slots: ['2027-01-04T15:00:00+00:00', '2027-01-04T15:20:00+00:00', '2027-01-06T04:40:00+00:00'] };
 test('the open times stand under their Toronto day', () => {
   assert.deepEqual(callDays(page.slots), [{ day: '2027-01-04', label: 'Mon, Jan 4', times: [{ at: page.slots[0], label: '10:00 a.m.' }, { at: page.slots[1], label: '10:20 a.m.' }] },
     { day: '2027-01-05', label: 'Tue, Jan 5', times: [{ at: page.slots[2], label: '11:40 p.m.' }] }]);

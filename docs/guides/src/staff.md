@@ -319,7 +319,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 > blurb: Links, partner pages and commissions.
 
 1. **Partners** lists applications, commissions and every partner.
-2. Sales: press **Make them a partner**. The partner gets their link and their private partner page by email. **Email a new page link** replaces a link that got out.
+2. Sales: press **Make them a partner**. The partner gets their link and their private partner page by email. When a partner hands in an owner we knew already, the notes of that lead say so, or the activity when it is an owner with us. There is no fee for it, and the partner is not told. **Email a new page link** replaces a link that got out.
 3. Finance: a commission is approved only after the partner signed their agreement. Press **Approve** to queue its payout, or write why and press **Void**.
 
 ## Documents to sign {#documents}

@@ -4,7 +4,7 @@ import { isoDay } from '@almash/kit/time';
 // The page where an owner or a partner picks a time for a call (0283): one copy of its words and its days for the
 // website's page and the phone app's screen. Pure code. Every time is Toronto time.
 export const CALL_TOKEN = /^[a-f0-9]{64}$/;
-export interface CallPage { name: string; booked_at: string | null; over: boolean; cancelled: boolean; minutes: number; phone: string | null; open: boolean; about: 'owner' | 'partner'; slots: string[] }
+export interface CallPage { name: string; booked_at: string | null; over: boolean; cancelled: boolean; minutes: number; phone: string | null; open: boolean; /** rises each time it is booked or moved: the calendar file's version */ seq: number | null; about: 'owner' | 'partner'; slots: string[] }
 export interface CallDay { day: string; label: string; times: Array<{ at: string; label: string }> }
 export interface CallView { title: string; line: string; note: string | null; booked: boolean; ask_phone: boolean; days: CallDay[] }
 /** "10:30 a.m." in Toronto. */

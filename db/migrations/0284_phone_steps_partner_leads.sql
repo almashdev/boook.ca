@@ -62,8 +62,23 @@ select pg_temp.patch_fn('app.s_lead_followups(jsonb)'::regprocedure, $o$return j
 -- ---------------------------------------------------------------- a partner hands in an owner
 create function app.partner_may_hand_in(x app.partner) returns boolean language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce((app.setting('partner_leads') ->> 'on')::boolean, false) and x.status = 'active' and exists (select from app.party_agreement a where a.partner_id = x.id and a.status = 'signed') $$;
+-- A person we knew already: no lead and no fee. The partner reads what every partner reads, and the team reads that we knew them.
+create table app.partner_known (
+  id          uuid primary key default gen_random_uuid(),
+  partner_id  uuid not null references app.partner (id) on delete cascade,
+  name        text not null,
+  lead_id     uuid references app.lead (id) on delete cascade,
+  customer_id uuid references app.customer (id) on delete cascade,
+  created_at  timestamptz not null default now()
+);
+create index partner_known_partner on app.partner_known (partner_id, created_at desc);
+create index partner_known_lead on app.partner_known (lead_id);
+create index partner_known_customer on app.partner_known (customer_id);
+alter table app.partner_known enable row level security;
+revoke all on app.partner_known from public, anon, authenticated, service_role;
+grant select on app.partner_known to service_role;
 create function app.partner_lead_add(p_id uuid, p_key text, p jsonb, p_rate_key text default null) returns jsonb language plpgsql security definer set search_path = app, pg_temp as $$
-declare x app.partner; l app.lead; v_name text := nullif(btrim(p ->> 'name'), ''); v_email text := nullif(lower(btrim(p ->> 'email')), ''); v_phone text := nullif(btrim(p ->> 'phone'), ''); v_about text := nullif(btrim(p ->> 'about'), ''); v_city text := nullif(left(btrim(p ->> 'city'), 120), '');
+declare x app.partner; l app.lead; v_lead uuid; v_owner uuid; v_customer uuid; v_name text := nullif(btrim(p ->> 'name'), ''); v_email text := nullif(lower(btrim(p ->> 'email')), ''); v_phone text := nullif(btrim(p ->> 'phone'), ''); v_about text := nullif(btrim(p ->> 'about'), ''); v_city text := nullif(left(btrim(p ->> 'city'), 120), '');
 begin
   if p_rate_key is not null and not app.rate_limit('partner:' || p_rate_key, 120, interval '1 hour') then raise exception 'Too many tries. Wait an hour.' using errcode = 'P0429'; end if;
   x := app.partner_by_key(p_id, p_key);
@@ -76,11 +91,17 @@ begin
   if length(coalesce(v_about, '')) > 1000 then raise exception 'That note is too long. Please shorten it.'; end if;
   if not coalesce((p ->> 'agreed')::boolean, false) then raise exception 'Ask the owner first. Then tick that they agreed that we contact them.'; end if;
   perform pg_advisory_xact_lock(hashtextextended('app.partner_lead:' || x.id, 0));
-  if (select count(*) from app.lead where partner_id = x.id and form = 'partner_lead' and created_at > now() - interval '1 day') >= coalesce((app.setting('partner_leads') ->> 'per_day')::integer, 20) then raise exception 'That is all we can take in one day. Please send the next ones tomorrow.'; end if;
-  -- somebody we are already in touch with is nobody's hand-in: the fee is for a new owner
-  if exists (select from app.lead d where d.status not in ('merged', 'spam', 'lost') and d.created_at > now() - interval '365 days' and (lower(d.email) = v_email or app.text_stop_key(d.phone) = app.text_stop_key(v_phone)) and (d.form in ('owner_application', 'partner_lead') or d.role_hint = 'property_owner'))
-     or exists (select from app.owner o join app.customer c on c.id = o.customer_id where c.email = v_email or app.text_stop_key(c.phone) = app.text_stop_key(v_phone)) then
-    raise exception 'We are already in touch with this person, so this one is not added.';
+  if (select count(*) from app.lead where partner_id = x.id and form = 'partner_lead' and created_at > now() - interval '1 day') + (select count(*) from app.partner_known where partner_id = x.id and created_at > now() - interval '1 day') >= coalesce((app.setting('partner_leads') ->> 'per_day')::integer, 20) then raise exception 'That is all we can take in one day. Please send the next ones tomorrow.'; end if;
+  -- somebody we are already in touch with is nobody's hand-in: the fee is for a new owner. The answer is the same, so a partner never learns who we know
+  select d.id into v_lead from app.lead d where d.status not in ('merged', 'spam', 'lost') and d.created_at > now() - interval '365 days' and (lower(d.email) = v_email or app.text_stop_key(d.phone) = app.text_stop_key(v_phone)) and (d.form in ('owner_application', 'partner_lead') or d.role_hint = 'property_owner') order by d.created_at desc limit 1;
+  select o.id, o.customer_id into v_owner, v_customer from app.owner o join app.customer c on c.id = o.customer_id where c.email = v_email or app.text_stop_key(c.phone) = app.text_stop_key(v_phone) order by o.created_at limit 1;
+  if v_lead is not null or v_owner is not null then
+    insert into app.partner_known (partner_id, name, lead_id, customer_id) values (x.id, v_name, v_lead, v_customer);
+    if v_lead is not null then perform app.lead_say(v_lead, null, 'The partner ' || x.name || ' handed in this person too. We knew them already, so there is no fee for it.'); end if;
+    if v_owner is not null then perform app.activity_add('handed_in', 'owner', v_owner::text, 'The partner ' || x.name || ' handed in this owner. We knew them already, so there is no fee for it', '/staff/owners/' || v_owner);
+    else perform app.activity_add('handed_in', 'lead', v_lead::text, 'The partner ' || x.name || ' handed in a person we knew already', '/staff/leads/' || v_lead); end if;
+    perform app.live_bump(array['leads', 'partners']);
+    return jsonb_build_object('ok', true);
   end if;
   insert into app.lead (name, email, phone, message, source, form, brand_id, role_hint, market, partner_id, detail)
     values (v_name, v_email, v_phone, v_about, 'partner', 'partner_lead', 'boook', 'property_owner', v_city, x.id, jsonb_build_object('handed_in_by', x.name)) returning * into l;
@@ -90,7 +111,8 @@ begin
   perform app.live_bump(array['leads', 'partners']);
   return jsonb_build_object('ok', true);
 end $$;
-/* What the partner sees of each one: the name they typed, how far it is, and the fee once it is earned. Never a contact, a note or a reason. */
+/* What the partner sees of each one: the name they typed, how far it is, and the fee once it is earned. Never a contact, a note or a reason.
+   A person we knew already stays at the first stage. */
 create function app.partner_handed(p_partner uuid) returns jsonb language sql stable security definer set search_path = app, pg_temp as $$
   select coalesce(jsonb_agg(jsonb_build_object('name', r.name, 'at', r.created_at, 'stage', r.stage, 'fee_cents', r.fee) order by r.created_at desc), '[]'::jsonb) from (
     select l.name, l.created_at, c.amount_cents as fee, case when c.id is not null or o.live then 'live' when o.id is not null then 'joined' when d.status in ('lost', 'spam') then 'closed' when m.id is not null then 'call_booked' when d.last_contact_at is not null or d.status in ('contacted', 'qualified', 'quoted') then 'talking' else 'sent' end as stage
@@ -98,7 +120,9 @@ create function app.partner_handed(p_partner uuid) returns jsonb language sql st
       left join lateral (select w.id, exists (select from app.listing g where g.owner_id = w.id and g.status = 'live') as live from app.owner w where w.lead_id in (l.id, d.id) order by w.created_at limit 1) o on true
       left join app.partner_commission c on c.owner_id = o.id and c.partner_id = p_partner and c.status <> 'void'
       left join app.lead_meeting m on m.lead_id = d.id and m.status = 'booked'
-     where l.partner_id = p_partner and l.form = 'partner_lead' order by l.created_at desc limit 100) r $$;
+     where l.partner_id = p_partner and l.form = 'partner_lead'
+    union all select n.name, n.created_at, null, 'sent' from app.partner_known n where n.partner_id = p_partner
+     order by 2 desc limit 100) r $$;
 select pg_temp.patch_fn('app.partner_portal(uuid, text, text)'::regprocedure, $o$    'referred', jsonb_build_object($o$, $n$    'hand_in', app.partner_may_hand_in(x), 'handed', app.partner_handed(x.id),
     'referred', jsonb_build_object($n$);
 select pg_temp.patch_fn('app.partner_portal(uuid, text, text)'::regprocedure, $o$'paid', (select status from app.payout$o$, $n$'paid', (select case when status = 'held' and hold_reason = 'Paid by hand' then 'pending' else status end from app.payout$n$);
@@ -126,6 +150,9 @@ select pg_temp.patch_fn('app._agent_waits()'::regprocedure, $o$from app.lead d w
 select pg_temp.patch_fn('app._agent_own(uuid, text, jsonb)'::regprocedure, $o$      if d.source = 'unfinished_form' then$o$, $n$      if d.source = 'partner' and d.last_contact_at is null then raise exception 'A partner handed this person in. A person of the team makes the first contact.'; end if;
       if d.source = 'unfinished_form' then$n$);
 select pg_temp.patch_fn('app.account_delete(text)'::regprocedure, $o$where source in ('unfinished_form', 'phone_box') and$o$, $n$where source in ('unfinished_form', 'phone_box', 'partner') and$n$);
+select pg_temp.patch_fn('app.account_delete(text)'::regprocedure, $o$  delete from app.contact_consent where email = v_email;$o$, $n$  delete from app.partner_known where customer_id = v or lead_id in (select l.id from app.lead l where l.customer_id = v or lower(l.email) = lower(v_email)
+    or l.email is null and l.phone = (select c.phone from app.customer c where c.id = v));
+  delete from app.contact_consent where email = v_email;$n$);
 
 do $$ declare f record; begin
   for f in select oid::regprocedure as sig from pg_proc where pronamespace = 'app'::regnamespace and proname in ('phone_step_wait', 'lead_phone_steps', 'lead_phone_follow', 'partner_may_hand_in', 'partner_lead_add', 'partner_handed', 'commission_by_hand') loop

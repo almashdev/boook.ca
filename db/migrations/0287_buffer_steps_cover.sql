@@ -32,6 +32,10 @@ create index buffer_override_by_staff on app.buffer_override (by_staff);
 alter table app.buffer_override enable row level security;
 revoke all on app.buffer_override from public, anon, authenticated;
 
+/* The last day a stay uses its place: one that left early gives the nights after it back. */
+create function app.stay_left(k app.booking) returns date language sql stable security definer set search_path = app, pg_temp as $$
+  select case when k.status in ('checked_out', 'completed') and k.checked_out_at is not null then least(k.check_out, greatest(k.check_in, (k.checked_out_at at time zone 'America/Toronto')::date)) else app.stay_until(k) end $$;
+
 /* The nights next to another stay that are kept for cleaning and that these dates would use. Empty while the setting is 0. A stay that
    already holds its nights is not measured again on a side it does not move, so turning the setting on never marks stays made before. */
 create function app.buffer_conflicts(p_listing uuid, p_in date, p_out date, p_except uuid) returns jsonb
@@ -41,14 +45,14 @@ language sql stable security definer set search_path = app, pg_temp as $$
             not exists (select from app.booking k where k.id = p_except and k.listing_id = p_listing and k.status in ('accepted', 'confirmed', 'checked_in', 'checked_out', 'completed') and p_in >= k.check_in) as before_on,
             not exists (select from app.booking k where k.id = p_except and k.listing_id = p_listing and k.status in ('accepted', 'confirmed', 'checked_in', 'checked_out', 'completed') and p_out <= k.check_out) as after_on) s
     cross join lateral (
-      select k.id, k.number as label, k.check_in as f, app.stay_until(k) as t, case when k.status = 'accepted' then 'accepted' else 'confirmed' end as st
+      select k.id, k.number as label, k.check_in as f, app.stay_left(k) as t, case when k.status = 'accepted' then 'accepted' else 'confirmed' end as st
         from app.booking k where k.listing_id = p_listing and k.status in ('accepted', 'confirmed', 'checked_in', 'checked_out', 'completed') and k.id is distinct from p_except and k.check_in < p_out + s.n
       union all
       select b.id, b.reason, b.start_date, b.end_date, 'confirmed' from app.calendar_block b where b.listing_id = p_listing and b.feed_id is not null and b.start_date < p_out + s.n) o
    where s.n > 0 and ((s.before_on and o.t <= p_in and p_in < o.t + s.n) or (s.after_on and o.f >= p_out and o.f < p_out + s.n))
      and not exists (select from app.buffer_override v where v.booking_id = p_except and v.listing_id = p_listing and p_in >= v.check_in and p_out <= v.check_out) $$;
-revoke all on function app.turnover_nights(), app.buffer_conflicts(uuid, date, date, uuid) from public, anon, authenticated;
-grant execute on function app.turnover_nights(), app.buffer_conflicts(uuid, date, date, uuid) to service_role;
+revoke all on function app.turnover_nights(), app.stay_left(app.booking), app.buffer_conflicts(uuid, date, date, uuid) from public, anon, authenticated;
+grant execute on function app.turnover_nights(), app.stay_left(app.booking), app.buffer_conflicts(uuid, date, date, uuid) to service_role;
 
 -- every check of dates reads date_conflicts: a request, a quote, an offer, a move, more nights, an owner's own stay
 select pg_temp.patch_fn('app.date_conflicts(uuid, date, date, uuid)'::regprocedure, $o$      and k.id is distinct from p_except
@@ -62,8 +66,8 @@ select pg_temp.patch_fn('app.s_availability(jsonb)'::regprocedure, $o$then 'feed
 select pg_temp.patch_fn('app.listing_taken(uuid)'::regprocedure, $o$  select b.start_date, b.end_date from app.calendar_block b where b.listing_id = p_listing and b.end_date > current_date$o$,
   $n$  select b.start_date - case when b.feed_id is null then 0 else app.turnover_nights() end, b.end_date + case when b.feed_id is null then 0 else app.turnover_nights() end from app.calendar_block b where b.listing_id = p_listing and b.end_date + app.turnover_nights() > current_date$n$);
 select pg_temp.patch_fn('app.listing_taken(uuid)'::regprocedure, $o$  select k.check_in, app.stay_until(k) from app.booking k where k.listing_id = p_listing and k.status in ('confirmed', 'checked_in') and app.stay_until(k) > current_date$o$,
-  $n$  select k.check_in - app.turnover_nights(), app.stay_until(k) + app.turnover_nights() from app.booking k where k.listing_id = p_listing
-    and (k.status in ('confirmed', 'checked_in') or (k.status in ('checked_out', 'completed') and app.turnover_nights() > 0)) and app.stay_until(k) + app.turnover_nights() > current_date$n$);
+  $n$  select k.check_in - app.turnover_nights(), app.stay_left(k) + app.turnover_nights() from app.booking k where k.listing_id = p_listing
+    and (k.status in ('confirmed', 'checked_in') or (k.status in ('checked_out', 'completed') and app.turnover_nights() > 0)) and app.stay_left(k) + app.turnover_nights() > current_date$n$);
 select pg_temp.patch_fn('app.gap_length(uuid, date)'::regprocedure, $o$select k.check_in as f, app.stay_until(k) as t from$o$, $n$select k.check_in - app.turnover_nights() as f, app.stay_until(k) + app.turnover_nights() as t from$n$);
 select pg_temp.patch_fn('app.gap_length(uuid, date)'::regprocedure, $o$select b.start_date, b.end_date from$o$,
   $n$select b.start_date - case when b.feed_id is null then 0 else app.turnover_nights() end, b.end_date + case when b.feed_id is null then 0 else app.turnover_nights() end from$n$);

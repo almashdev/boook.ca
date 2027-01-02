@@ -204,7 +204,8 @@ select pg_temp.patch_fn('app.outbox_due(integer)'::regprocedure, $o$'template', 
 -- calendar is often shared. A stay that was checked out early or a visit that is done keeps its entry.
 create function app.calendar_wanted(p_now timestamptz default now()) returns table (kind text, ref_id uuid, uid text, to_address text, to_name text, is_staff boolean, starts_at timestamptz, ends_at timestamptz, summary text, place text, note text, path text, fresh boolean)
 language sql stable security definer set search_path = app, pg_temp as $$
-  select * from (
+  -- one entry for an address: somebody on the team who is the guest too gets the guest's
+  select distinct on (w.kind, w.ref_id, w.to_address) * from (
     select 'stay', k.id, 'stay-' || k.number || '@boook.ca', lower(btrim(c.email)), c.name, false,
            (k.check_in + app.stay_time(k, true)::time) at time zone 'America/Toronto' as s, (k.check_out + app.stay_time(k, false)::time) at time zone 'America/Toronto' as e,
            'BOOOK stay: ' || l.title, l.location_label, 'Stay ' || k.number || '. The address and how to get in are on your stay page before check-in.', '/account/stays/' || k.number, k.status = 'confirmed' and k.check_in >= (p_now at time zone 'America/Toronto')::date
@@ -220,7 +221,8 @@ language sql stable security definer set search_path = app, pg_temp as $$
     union all
     select 'meeting', m.id, 'meeting-' || m.id || '@boook.ca', lower(s.email), s.name, true, m.starts_at, m.starts_at + make_interval(mins => m.minutes), m.title, coalesce(m.place, ''), coalesce(m.note, ''), '/staff/meetings?on=' || m.id, true
       from app.staff_meeting m join app.staff_meeting_person x on x.meeting_id = m.id join app.staff s on s.id = x.staff_id where m.status = 'on' and s.active
-  ) w (kind, ref_id, uid, to_address, to_name, is_staff, starts_at, ends_at, summary, place, note, path, fresh) where w.ends_at > p_now and w.ends_at > w.starts_at $$;
+  ) w (kind, ref_id, uid, to_address, to_name, is_staff, starts_at, ends_at, summary, place, note, path, fresh) where w.ends_at > p_now and w.ends_at > w.starts_at
+   order by w.kind, w.ref_id, w.to_address, w.is_staff, w.path, w.note, w.to_name $$;
 -- what has to be sent now: a first invite (only while the switch is on), a change, a cancellation. Writes nothing.
 create function app.calendar_due(p_limit integer default 30, p_now timestamptz default now()) returns jsonb
 language sql stable security definer set search_path = app, pg_temp as $$

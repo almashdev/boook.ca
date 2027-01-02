@@ -90,6 +90,8 @@ begin
     v_day := case when i = 1 then least(v_today, k.check_in) when v_month then (k.check_in + make_interval(months => i - 1))::date else k.check_in + (v_nights * (i - 1)) / v_parts end;
     insert into app.pay_plan_part (booking_id, n, due_on, amount_cents, created_by) values (k.id, i, v_day, v_total / v_parts + case when i = v_parts then v_total % v_parts else 0 end, app.me());
   end loop;
+  -- extra nights that are not paid yet are in the parts now: they do not come off by themselves
+  update app.stay_ask set pay_by = null where booking_id = k.id and auto and status = 'accepted' and paid_at is null;
   return app.pay_plan_changed(k.id, 'The stay is paid in ' || v_parts || ' parts');
 end $$;
 
@@ -116,6 +118,7 @@ begin
   perform app.need_role('guest_support', 'sales', 'finance');
   select * into k from app.booking where id = (p ->> 'id')::uuid for update;
   if not found then raise exception 'That stay was not found.'; end if;
+  if k.status = 'checked_out' then raise exception 'The guest has checked out, so the parts stay. Record each payment here.'; end if;
   delete from app.pay_plan_part where booking_id = k.id;
   if not found then raise exception 'This stay is not paid in parts.'; end if;
   -- the whole balance is open from now: its reminders count from today
@@ -142,12 +145,12 @@ begin
   return r || jsonb_build_object('ok', true, 'replaced', (select coalesce(jsonb_agg(y.provider_ref), '[]'::jsonb) from app.payment y where y.booking_id = k.id and y.kind = 'stay' and y.status = 'pending' and y.provider = 'airwallex' and y.provider_ref is not null and y.amount_cents <> app.pay_now_cents(k.id)));
 end $$;
 
-/** The parts that are open on a stay that goes on: late ones and those of the next days. Finance sees them on Payments, and who gets a reminder. */
+/** The parts that are open on a stay that goes on, also a first part that opened again: late ones and those of the next days. Finance sees them on Payments, and who gets a reminder. */
 create function app.pay_plan_open(p_days integer) returns table (booking_id uuid, number text, customer_id uuid, customer text, n integer, due_on date, open_cents integer, late boolean)
 language sql stable security definer set search_path = app, pg_temp as $$
   select k.id, k.number, k.customer_id, c.name, x.n, x.due_on, x.open_cents, x.due_on < d.today
   from (select (now() at time zone 'America/Toronto')::date as today) d, app.booking k join app.customer c on c.id = k.customer_id cross join lateral app.pay_plan(k.id) x
-  where k.status in ('confirmed', 'checked_in', 'checked_out') and k.id in (select q.booking_id from app.pay_plan_part q) and x.n > 1 and x.open_cents > 0 and x.due_on <= d.today + p_days order by x.due_on, k.number $$;
+  where k.status in ('confirmed', 'checked_in', 'checked_out') and k.id in (select q.booking_id from app.pay_plan_part q) and x.open_cents > 0 and x.due_on <= d.today + p_days order by x.due_on, k.number $$;
 
 /** Every quarter of an hour: a late part is a To do for Guest support. The guest hears about it only while the reminders are on, in the daytime, once before and once after. */
 create function app.pay_plan_rounds() returns integer
@@ -157,7 +160,7 @@ declare c jsonb := coalesce(app.setting('pay_plan_reminders'), '{}'::jsonb); r r
 begin
   update app.todo t set done_at = now(), closed_note = 'The part is paid' where t.done_at is null and t.ref like 'planlate:%' and app.pay_due_cents(split_part(t.ref, ':', 2)::uuid) = 0;
   for r in select * from app.pay_plan_open(greatest(coalesce((c ->> 'days_before')::integer, 3), 0)) loop
-    if r.late then perform app.todo_open('balance', 'Part ' || r.n || ' of ' || r.number || ' is late: ' || app.money(r.open_cents), 'It was due ' || to_char(r.due_on, 'FMMonth FMDD') || '. Record it if it came another way, or call the guest. You can give the part another day on the stay.', 'guest_support', '/staff/requests/' || r.booking_id, 'planlate:' || r.booking_id || ':' || r.n || ':' || r.due_on, 1, v_today); end if;
+    if r.late then perform app.todo_open('balance', 'Part ' || r.n || ' of ' || r.number || ' is late: ' || app.money(r.open_cents), 'It was due ' || to_char(r.due_on, 'FMMonth FMDD') || '. Record it if it came another way, or call the guest.' || case when r.n > 1 then ' You can give the part another day on the stay.' else '' end, 'guest_support', '/staff/requests/' || r.booking_id, 'planlate:' || r.booking_id || ':' || r.n || ':' || r.due_on, 1, v_today); end if;
     continue when not v_say or exists (select from app.etransfer_said e where e.booking_id = r.booking_id and e.status = 'waiting');
     select token into v_token from app.offer where booking_id = r.booking_id and status = 'accepted' order by accepted_at desc nulls last limit 1;
     continue when v_token is null;
@@ -186,6 +189,20 @@ select pg_temp.patch_fn('app.d_pay_link(jsonb)'::regprocedure, $o$jsonb_build_ar
 select pg_temp.patch_fn('app.d_price_change(jsonb)'::regprocedure, $o$and y.amount_cents <> app.booking_balance_cents(k.id)$o$, $n$and y.amount_cents <> app.pay_now_cents(k.id)$n$);
 select pg_temp.patch_fn('app.offer_view(text)'::regprocedure, $o$'paid', k.paid_at is not null$o$, $n$'plan', app.pay_plan_json(k.id), 'pay_now_cents', case when o.status = 'accepted' then least(app.owed_cents(k), app.pay_now_cents(k.id)) else least(app.confirm_cents(k.id), o.total_cents) end, 'pay_due_cents', case when o.status = 'accepted' then least(app.owed_cents(k), app.pay_due_cents(k.id)) else o.total_cents end, 'paid', k.paid_at is not null$n$);
 select pg_temp.patch_fn('app.agreement_text(app.booking,integer,integer)'::regprocedure, $o$' 1 guests', ' 1 guest')$o$, $n$' 1 guests', ' 1 guest') || app.pay_plan_words(k.id)$n$);
+-- what the email says was paid when a new price confirms the stay
+select pg_temp.patch_fn('app.d_price_change(jsonb)'::regprocedure, $o$jsonb_build_object('id', k.id, 'told', v_tell, 'confirmed',$o$, $n$jsonb_build_object('id', k.id, 'told', v_tell, 'paid_cents', app.booking_paid_cents(k.id), 'confirmed',$n$);
+-- extra nights while other parts are open are in the last part: no day of their own, they do not come off, and the owner hears it now.
+-- When only these nights are open they are paid at once, as on any stay, and the last part has that day
+select pg_temp.patch_fn('app.account_ask_accept(text,text,uuid)'::regprocedure, $o$a app.stay_ask; o app.offer;$o$, $n$a app.stay_ask; o app.offer; v_last boolean;$n$);
+select pg_temp.patch_fn('app.account_ask_accept(text,text,uuid)'::regprocedure, $o$  if a.auto then$o$, $n$  v_last := a.amount_cents > 0 and exists (select from app.pay_plan(k.id) x where x.open_cents > 0);
+  if a.auto then$n$);
+select pg_temp.patch_fn('app.account_ask_accept(text,text,uuid)'::regprocedure, $o$set pay_by = app.stay_ask_pay_by(k, k.check_out) where id = a.id;$o$, $n$set pay_by = case when not v_last then app.stay_ask_pay_by(k, k.check_out) end where id = a.id returning * into a;
+    if a.pay_by is not null then update app.pay_plan_part p set due_on = greatest(p.due_on, (a.pay_by at time zone 'America/Toronto')::date) where p.booking_id = k.id and p.n = (select max(q.n) from app.pay_plan_part q where q.booking_id = k.id); end if;$n$);
+select pg_temp.patch_fn('app.account_ask_accept(text,text,uuid)'::regprocedure, $o$  return jsonb_build_object('offer_token', o.token, 'amount_cents', a.amount_cents);$o$, $n$  if v_last and a.auto then
+    update app.stay_ask set owner_at = now() where id = a.id;
+    perform app.owner_notice_stay(k.id, 'extended');
+  end if;
+  return jsonb_build_object('offer_token', case when not v_last then o.token end, 'amount_cents', a.amount_cents);$n$);
 -- an e-Transfer may be one part or all of it
 select pg_temp.patch_fn('app._bank_owed()'::regprocedure, $o$app.owed_cents(k)::bigint, null::bigint[],$o$, $n$app.owed_cents(k)::bigint, (select array_agg(distinct v.cents) from (select x.open_cents::bigint as cents from app.pay_plan(k.id) x where x.open_cents > 0 union all select app.pay_now_cents(k.id)::bigint from app.pay_plan_part q where q.booking_id = k.id) v),$n$);
 -- reminders of an open balance are for stays without parts: a part has its own day
@@ -197,6 +214,7 @@ select pg_temp.patch_fn('app.stay_ready(uuid)'::regprocedure, $o$'pay', 'Paid in
 select pg_temp.patch_fn('app.account_owed(text,text)'::regprocedure, $o$app.owed_cents(b) as cents, app.stay_paid_cents(k.id) <= 0 as first$o$, $n$least(app.owed_cents(b), app.pay_now_cents(k.id)) as cents, app.stay_paid_cents(k.id) <= 0 as first$n$);
 select pg_temp.patch_fn('app.account_owed(text,text)'::regprocedure, $o$case when app.stay_paid_cents(k.id) > 0 then greatest($o$, $n$case when app.stay_paid_cents(k.id) > 0 and exists (select from app.pay_plan_part q where q.booking_id = k.id) then (select min(x.due_on) from app.pay_plan(k.id) x where x.open_cents > 0) when app.stay_paid_cents(k.id) > 0 then greatest($n$);
 select pg_temp.patch_fn('app.account_stay_plan(text,text)'::regprocedure, $o$'credit_cents', k.price_credit_cents,$o$, $n$'credit_cents', k.price_credit_cents, 'plan', app.pay_plan_json(k.id), 'due_cents', app.pay_due_cents(k.id),$n$);
+select pg_temp.patch_fn('app.account_stay_plan(text,text)'::regprocedure, $o$'auto', a.auto,$o$, $n$'auto', a.auto, 'last_part', a.amount_cents > 0 and a.status in ('approved', 'accepted') and a.pay_by is null and exists (select from app.pay_plan(k.id) x where x.open_cents > 0),$n$);
 -- the address and the way in: for a guest whose parts are paid up to now
 select pg_temp.patch_fn('app.checkin_details(uuid)'::regprocedure, $o$and k.paid_at is not null and$o$, $n$and k.paid_at is not null and (k.status = 'checked_in' or not exists (select from app.pay_plan_part q where q.booking_id = k.id) or app.pay_due_cents(k.id) = 0) and$n$);
 select pg_temp.patch_fn('app.s_stay(jsonb)'::regprocedure, $o$'price_credit_cents', k.price_credit_cents,$o$, $n$'price_credit_cents', k.price_credit_cents, 'plan', app.pay_plan_json(k.id), 'plan_min_nights', coalesce(app.setting_int('pay_plan_min_nights'), 28),$n$);

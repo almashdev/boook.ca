@@ -5,6 +5,7 @@
 - A guest types the code on the offer page of a signed stay. The stay and the card are locked first, so the same money is never used twice. A refund of that payment goes back on the card.
 - Money reports count a gift card when it is sold, the books when it is used. The bank email of an invoice always waits for a person.
 - OFF until an Admin turns them on: `gift_cards`, `invoice_reminders`. Invoices says how many people would get a reminder.
+- Each use of a gift card has its own reference, so each can be refunded. Money sent back before the code goes out changes that email, or stops it.
 - Test: db/tests/99_zzzzzzz_invoices_gift_cards.sql, src/lib/invoice.test.ts, src/server/mobile/invoice-doc.test.ts
 
 REQ-150. Requested by the owner.

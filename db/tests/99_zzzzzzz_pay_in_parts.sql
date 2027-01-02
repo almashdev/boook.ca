@@ -64,4 +64,54 @@ select pg_temp.does('Fern', 'payment_fix', jsonb_build_object('id', c, 'payment_
 select test.ok('the first part taken back: not paid any more', (select k.paid_at is null and app.pay_now_cents(k.id) = 200000 from app.booking k, s where k.id = c));
 select pg_temp.does('Pia', 'pay_plan_remove', jsonb_build_object('id', c)) from s;
 select test.eq('without parts the whole price is open', app.pay_now_cents(c), 400000) from s;
+
+-- a first part that opens again on a confirmed stay is not forgotten
+create temp table s2 as select pg_temp.stay(4, 10, 92, 900000) as d, pg_temp.stay(5, 10, 92, 900000) as e;
+select pg_temp.does('Pia', 'pay_plan_set', jsonb_build_object('id', x, 'parts', 3)), pg_temp.sign(x) from s2, unnest(array[d, e]) x;
+select test.eq('the email that confirms the stay gets what came in, not the price', (select (r ->> 'confirmed') || ' ' || (r ->> 'paid_cents') || ' ' || (r ->> 'total') from (select pg_temp.does('Fern', 'payment_manual', jsonb_build_object('id', d, 'amount', '3000', 'method', 'cash')) as r from s2) z), 'true 300000 $9,000.00');
+select pg_temp.does('Pia', 'pay_plan_set', jsonb_build_object('id', d, 'parts', 2)) from s2;
+select test.eq('split again: what is open of the first part is on Payments', (select string_agg(x.n || ' ' || x.open_cents, ', ') from s2, app.pay_plan_open(7) x where x.booking_id = d), '1 150000');
+update app.pay_plan_part set due_on = current_date - 1 from s2 where booking_id = d and n = 1;
+select app.pay_plan_rounds();
+select test.ok('and when its day went by it is a To do', exists (select from app.todo, s2 where ref = 'planlate:' || d || ':1:' || (current_date - 1) and done_at is null));
+
+-- the owner is paid for the stay once the guest paid all of it
+create temp table ow as select gen_random_uuid() as id, gen_random_uuid() as cust, date_trunc('month', current_date)::date as m;
+insert into app.customer (id, email, name) select cust, 'pp-owner@example.test', 'Parts Owner' from ow;
+insert into app.owner (id, customer_id, status) select id, cust, 'active' from ow;
+update app.listing set owner_id = ow.id from ow where slug = 'pp-4';
+update app.booking k set status = 'checked_out', checked_out_at = now(), check_in = m - 62, check_out = m - 2 from s2, ow where k.id = d;
+insert into app.owner_expense (listing_id, owner_id, spent_on, amount_cents, category, note, charge_owner, paid_with) select l.id, ow.id, m - 3, 100, 'other', 'A key', true, 'company' from app.listing l, ow where slug = 'pp-4';
+create temp table st as select app.statement_build(id, (m - 1)) as id from ow;
+select test.eq('a part is open: the stay is not on the statement, and the statement says so', (select jsonb_array_length(v -> 'lines') || ' ' || (v ->> 'net_cents') || ' ' || (v ->> 'waiting') from (select app.statement_view(id) as v from st) z), (select '0 -100 ["' || k.number || ', Long Place 4"]' from app.booking k, s2 where k.id = d));
+select app.owner_notice_stay(d, 'completed') from s2;
+select test.ok('the owner reads when it comes', exists (select from app.notice n, ow where n.customer_id = ow.cust and n.code = 'owner_stay_completed' and n.body like '%goes on the next statement once the guest has paid every part.'));
+select test.throws('the parts cannot be taken away to get round it', format($$ select pg_temp.does('Pia', 'pay_plan_remove', '{"id": "%s"}') $$, d), 'The guest has checked out, so the parts stay. Record each payment here.') from s2;
+select pg_temp.does('Fern', 'statement_send', jsonb_build_object('id', id)) from st;
+select test.ok('no payout while a part is open', (select payout_id is null and status = 'sent' from app.owner_statement where id = (select id from st)));
+select pg_temp.does('Fern', 'payment_manual', jsonb_build_object('id', d, 'amount', '6000', 'method', 'cash')) from s2;
+create temp table st2 as select app.statement_build(id, m) as id from ow;
+select test.eq('all is paid: it is on the next statement, whole', (select (v #>> '{lines,0,base_cents}') || ' ' || jsonb_array_length(v -> 'lines') || ' ' || (v ->> 'waiting') from (select app.statement_view(id) as v from st2) z), '900000 1 []');
+select pg_temp.does('Fern', 'statement_send', jsonb_build_object('id', id)) from st2;
+select test.ok('and once only', (select app.statement_build(ow.id, (m + interval '1 month')::date) is null from ow));
+
+-- extra nights on a stay paid in parts are in the last part
+select pg_temp.does('Fern', 'payment_manual', jsonb_build_object('id', e, 'amount', '3000', 'method', 'cash')) from s2;
+create temp table ss as select repeat('ab', 32) as s;
+insert into app.customer_session (token_hash, customer_id, expires_at) select app.token_hash(s), k.customer_id, now() + interval '1 day' from ss, s2 join app.booking k on k.id = s2.e;
+create function pg_temp.more(k uuid, p_cents integer) returns uuid language sql as $$
+  insert into app.stay_ask (booking_id, kind, want_date, quote, amount_cents, status, auto, decided_at) select b.id, 'extend', b.check_out + 2, jsonb_build_object('lines', '[]'::jsonb, 'nights', 2, 'nights_cents', p_cents, 'total_cents', p_cents), p_cents, 'approved', true, now() from app.booking b where b.id = k returning id $$;
+create temp table a1 as select pg_temp.more(e, 50000) as id from s2;
+create function pg_temp.seen(p_id uuid) returns jsonb language sql as $$ select x from ss, s2 join app.booking k on k.id = s2.e, jsonb_array_elements(app.account_stay_plan(s, k.number) -> 'asks') x where x ->> 'id' = p_id::text $$;
+select test.eq('the guest reads that before they say yes', (select pg_temp.seen(id) ->> 'last_part' from a1), 'true');
+select test.ok('yes: no page to pay now', (select app.account_ask_accept(s, k.number, a1.id) -> 'offer_token' = 'null'::jsonb from ss, a1, s2 join app.booking k on k.id = s2.e));
+select test.eq('the last part has them, they have no day to come off', (select (select string_agg(x.cents::text, ' ' order by x.n) from app.pay_plan(e) x) || ' ' || app.pay_now_cents(e) || ' ' || (select (pay_by is null) || ' ' || (owner_at is not null) from app.stay_ask join a1 using (id)) || ' ' || (select pg_temp.seen(id) ->> 'last_part' from a1) from s2), '300000 300000 350000 300000 true true true');
+select pg_temp.does('Fern', 'payment_manual', jsonb_build_object('id', e, 'amount', '6000', 'method', 'cash')) from s2;
+select app.stay_asks_close();
+select test.eq('only they are open: they still stay on', (select k.check_out = k.check_in + 94 and app.booking_balance_cents(k.id) = 50000 from app.booking k, s2 where k.id = e), true);
+select pg_temp.does('Fern', 'payment_manual', jsonb_build_object('id', e, 'amount', '500', 'method', 'cash')) from s2;
+select test.ok('paid with the last part', (select paid_at is not null from app.stay_ask join a1 using (id)));
+create temp table a2 as select pg_temp.more(e, 20000) as id from s2;
+select test.ok('every part is paid: more nights are paid at once', (select (pg_temp.seen(a2.id) ->> 'last_part') = 'false' and app.account_ask_accept(s, k.number, a2.id) ->> 'offer_token' is not null from ss, a2, s2 join app.booking k on k.id = s2.e));
+select test.eq('just that amount, by its own day', (select app.pay_now_cents(e) || ' ' || (select pay_by is not null from app.stay_ask join a2 using (id)) || ' ' || (select count(*) from app.pay_plan(e) x where x.open_cents > 0 and x.due_on < current_date) from s2), '20000 true 0');
 update app.setting s set value = k.value from keep_pp k where k.key = s.key and s.value is distinct from k.value;

@@ -42,6 +42,9 @@ select pg_temp.patch_fn('app.lead_take(uuid, jsonb)'::regprocedure, $o$and (l.em
      order by$o$, $n$and (l.email is not null or l.phone is not null) and app.lead_opens_at(p_staff, l) is null
      order by$n$);
 select pg_temp.patch_fn('app.s_owners(jsonb)'::regprocedure, $o$in ('admin', 'sales') then d.phone end,$o$, $n$in ('admin', 'sales') and app.lead_opens_at(app.me(), d) is null then d.phone end,$n$);
+-- until then the page names the person and nothing of how to reach them, as on the lead
+select pg_temp.patch_fn('app.s_owners(jsonb)'::regprocedure, $o$'name', d.name, 'email', d.email,$o$, $n$'name', d.name, 'email', case when app.lead_opens_at(app.me(), d) is null then d.email end,$n$);
+select pg_temp.patch_fn('app.s_owners(jsonb)'::regprocedure, $o$'detail', d.detail, 'message', d.message,$o$, $n$'detail', case when app.lead_opens_at(app.me(), d) is null then d.detail else '{}' end, 'message', case when app.lead_opens_at(app.me(), d) is null then d.message end,$n$);
 
 -- the alert of a new lead goes to the first wave; the second gets it when the lead opens to them
 select pg_temp.patch_fn('app.alert_raise(text, text, text, text, text)'::regprocedure, $o$(s.owner and 'admin' = any (r.who)))$o$, $n$(s.owner and 'admin' = any (r.who)))
@@ -83,7 +86,8 @@ begin
   elsif p_id like 'inbox:%' then select * into l from app.lead x where lower(x.email) = lower(p_to) and x.status <> 'merged' order by x.created_at desc limit 1;
   else select * into l from app.lead x where x.id = p_id::uuid;
   end if;
-  if l.id is not null and app.lead_call_due(l) then
+  -- a lead of a colleague: the call is theirs to make and to save, so nobody else waits for it
+  if l.id is not null and (l.owner_id is null or l.owner_id = p_staff) and app.lead_call_due(l) then
     raise exception 'Call first: this person left a phone number. Save on the lead what came of the call, also when nobody answered. Then you can write.' using errcode = 'P0001';
   end if;
 end $$;
@@ -99,9 +103,9 @@ select pg_temp.patch_fn('app.lead_outcome(uuid, jsonb)'::regprocedure, $o$last_c
 -- the second wave sees the lead and when it opens, not how to reach the person
 select pg_temp.patch_fn('app.s_leads(jsonb)'::regprocedure, $o$app.lead_heat(d) as heat from$o$, $n$app.lead_heat(d) as heat, app.lead_opens_at(app.me(), d) as opens_at from$n$);
 select pg_temp.patch_fn('app.s_leads(jsonb)'::regprocedure, $o$'claim_until', x.claim_until,$o$, $n$'opens_at', x.opens_at, 'claim_until', x.claim_until,$n$);
-select pg_temp.patch_fn('app.s_stay(jsonb)'::regprocedure, $o$    'role', current_setting('app.staff_role', true))$o$, $n$    'call_first', current_setting('app.staff_role', true) = 'sales' and coalesce((select app.lead_call_due(l) from app.lead l where l.booking_id = k.id order by l.created_at desc limit 1), false),
+select pg_temp.patch_fn('app.s_stay(jsonb)'::regprocedure, $o$    'role', current_setting('app.staff_role', true))$o$, $n$    'call_first', current_setting('app.staff_role', true) = 'sales' and coalesce((select (l.owner_id is null or l.owner_id = app.me()) and app.lead_call_due(l) from app.lead l where l.booking_id = k.id order by l.created_at desc limit 1), false),
     'role', current_setting('app.staff_role', true))$n$);
-select pg_temp.patch_fn('app.s_lead(jsonb)'::regprocedure, $o$  from app.lead d where d.id$o$, $n$    || case when app.lead_opens_at(app.me(), d) is null then jsonb_build_object('opens_at', null, 'call_first', current_setting('app.staff_role', true) = 'sales' and app.lead_call_due(d)) else jsonb_build_object('opens_at', app.lead_opens_at(app.me(), d), 'call_first', false, 'email', null, 'phone', null) end
+select pg_temp.patch_fn('app.s_lead(jsonb)'::regprocedure, $o$  from app.lead d where d.id$o$, $n$    || case when app.lead_opens_at(app.me(), d) is null then jsonb_build_object('opens_at', null, 'call_first', current_setting('app.staff_role', true) = 'sales' and app.lead_call_due(d)) else jsonb_build_object('opens_at', app.lead_opens_at(app.me(), d), 'call_first', false, 'email', null, 'phone', null, 'message', null, 'detail', '{}'::jsonb) end
   from app.lead d where d.id$n$);
 
 do $$ declare f record; begin

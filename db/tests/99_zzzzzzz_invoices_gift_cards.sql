@@ -87,4 +87,28 @@ create temp table g2 as select c.id, c.invoice_id from g2t z join app.invoice i 
 select pg_temp.does('invoice_pay', jsonb_build_object('id', invoice_id, 'amount', '40', 'method', 'cash')) from g2;
 select pg_temp.does('invoice_refund', jsonb_build_object('id', invoice_id, 'amount', '40', 'note', 'Typed on the wrong one', 'mistake', 'true')) from g2;
 select test.eq('the card stops and the invoice is open again', (select c.status || ' ' || c.balance_cents || ' ' || i.status || ' ' || app.invoice_open_cents(i) from app.gift_card c join g2 using (id) join app.invoice i on i.id = c.invoice_id), 'waiting 0 sent 4000');
+
+-- the same card twice on one stay: each use goes back by itself
+create temp table g3t as select app.gift_order('{"amount": "500", "name": "Cleo Marsh", "email": "cleo3@example.test"}', 'k') ->> 'token' as token;
+create temp table g3 as select z.token, c.id, c.code, c.invoice_id from g3t z join app.invoice i on i.token = z.token join app.gift_card c on c.invoice_id = i.id;
+select pg_temp.does('invoice_pay', jsonb_build_object('id', invoice_id, 'amount', '500', 'method', 'cash')) from g3;
+create temp table s3 as select pg_temp.stay(3, 30000) as c;
+select app.gift_use(pg_temp.tok(c), code, 'y') from s3, g3;
+update app.booking set total_cents = 40000 from s3 where id = c; update app.offer set total_cents = 40000 from s3 where booking_id = c;
+select app.gift_use(pg_temp.tok(c), code, 'y') from s3, g3;
+select pg_temp.does('refund', jsonb_build_object('id', c, 'amount', '300', 'note', 'First use')) from s3;
+select pg_temp.does('refund', jsonb_build_object('id', c, 'amount', '100', 'note', 'Second use')) from s3;
+select test.eq('both are back on the card, to the cent', (select g.balance_cents || ' ' || app.booking_paid_cents(c) from s3, app.gift_card g join g3 using (id)), '50000 0');
+
+-- refunded before its email goes out
+create temp table g4t as select app.gift_order(jsonb_build_object('amount', '50', 'name', 'Cleo Marsh', 'email', 'cleo4@example.test', 'to_name', 'Dara Moss', 'to_email', 'dara4@example.test', 'send_on', current_date + 5), 'k') ->> 'token' as token;
+create temp table g4 as select c.id, c.invoice_id from g4t z join app.invoice i on i.token = z.token join app.gift_card c on c.invoice_id = i.id;
+select pg_temp.does('invoice_pay', jsonb_build_object('id', invoice_id, 'amount', '50', 'method', 'cash')) from g4;
+select pg_temp.does('invoice_refund', jsonb_build_object('id', invoice_id, 'amount', '20', 'note', 'Too much')) from g4;
+select test.eq('part of it back: the email says what is left, on the same day', (select count(*) || ' ' || min(data ->> 'title') || ' ' || min((send_after at time zone 'America/Toronto')::date - current_date) from app.money_mail, g4 where once = 'gift:' || g4.id), '1 Cleo Marsh sent you a BOOOK gift card of $30.00 5');
+select pg_temp.does('invoice_refund', jsonb_build_object('id', invoice_id, 'amount', '30', 'note', 'The rest too')) from g4;
+select test.eq('all of it back: no email', (select count(*)::int from app.money_mail, g4 where once = 'gift:' || g4.id), 0);
+select test.throws('and no code to send again', format($$ select pg_temp.does('gift_resend', '{"id": "%s"}') $$, invoice_id), 'Nothing is left on this gift card, so there is no code to send.') from g4;
+-- the tax return
+select test.eq('invoices are in the sales line of the GST/HST return', (select cra_line from app.ledger_account where code = '4300'), '101');
 update app.setting s set value = k.value from keep_ig k where k.key = s.key and s.value is distinct from k.value;

@@ -94,6 +94,43 @@ update app.email_change set expires_at = now() - interval '1 minute' where custo
 select test.throws('a link works for a day', $$select app.email_change_confirm(j ->> 'new_token') from E4$$, 'ended');
 select test.ok('a deleted account takes its other addresses with it', (select (app.account_delete(pg_temp.session(c.id)) ->> 'deleted')::boolean from app.customer c where c.id = (select id from C where who = 'o3')) and not exists (select from app.customer_alias where customer_id = (select id from C where who = 'o3')));
 
+-- ---------------------------------------------------------------- what a join keeps of the contact details, and what it must never do
+create function pg_temp.person(p_email text, p_phone text, p_proven boolean) returns uuid language sql as $$ insert into app.customer (kind, name, email, phone, email_verified) values ('guest', 'Pat Pair', p_email, p_phone, p_proven) returning id $$;
+create function pg_temp.opens(p_email text) returns uuid language plpgsql as $$ declare j jsonb := app.account_link_start(p_email); begin return (app.account_link_use(j ->> 'token') ->> 'customer_id')::uuid; end $$;
+select pg_temp.person('mw-typo@example.test', '+15550103911', false) as u, pg_temp.person('mw-real@example.test', '+15550103912', true) as p \gset
+insert into app.data_check_reminder (subject, subject_id) values ('mw', :'p');
+select pg_temp.session(:'u') as us \gset
+-- a charge of theirs with evidence they sent
+insert into app.stay_charge (booking_id, number, kind, amount_cents, reason, status) select (select id from app.booking where customer_id = :'k' limit 1), 'BKC-980291', code, 5000, 'A broken lamp in the hall', 'proposed' from app.charge_type where active limit 1;
+insert into app.charge_evidence (charge_id, kind, source, label, by_customer) select id, 'note', 'guest', 'It was broken before', :'p' from app.stay_charge where number = 'BKC-980291';
+select pg_temp.door('MwAdmin', 'admin_read', 'customer_merge', pg_temp.both(:'u', :'p')) -> 'contact' as ct \gset
+select test.eq('the page says which address signs in, which one stops, and the numbers', :'ct'::jsonb, '{"signin": "mw-real@example.test", "proven": true, "also": [], "lost": "mw-typo@example.test", "phone": "+15550103911", "also_phones": ["+15550103912"]}'::jsonb);
+select pg_temp.door('MwAdmin', 'admin_do', 'customer_merge', pg_temp.both(:'u', :'p'));
+select test.eq('the proven address takes the place of one nobody proved', (select email || ':' || email_verified from app.customer where id = :'u'), 'mw-real@example.test:true');
+select test.ok('the address nobody proved opens nothing, and its sign-in ended', app.account_link_start('mw-typo@example.test') is null and app.account_me(:'us') is null);
+select test.eq('and nothing is sent to it', (select count(*) || ':' || count(*) filter (where data ->> 'also' is not null) from app.notice where customer_id = :'u'), '1:0');
+select test.eq('evidence moves with its words as they were', (select by_customer || ':' || label from app.charge_evidence e join app.stay_charge c on c.id = e.charge_id where c.number = 'BKC-980291'), :'u' || ':It was broken before');
+select test.throws('and still nobody changes it', $$update app.charge_evidence set label = 'x', by_customer = by_customer where charge_id = (select id from app.stay_charge where number = 'BKC-980291')$$, 'cannot be changed');
+select test.eq('a call from either number finds the person', (select string_agg((app.api_customer_lookup(jsonb_build_object('phone', f)) ->> 'id' = :'u')::text, ',') from unnest(array['+15550103911', '+15550103912']) f), 'true,true');
+select test.eq('so does the search of the Admin, which shows it', (pg_temp.door('MwAdmin', 'admin_read', 'accounts', '{"q":"555 010 3912"}') #> '{people,0,also}'), '["+15550103912"]'::jsonb);
+select test.eq('no reminder is left on the joined record', (select count(*) || ':' || min(subject_id::text) from app.data_check_reminder where subject = 'mw'), '1:' || :'u');
+insert into app.contact_consent (phone, brand_id, channel, status, basis) values ('+15550103912', 'boook', 'text', 'withdrawn', 'transactional');
+select test.eq('a STOP is answered for the number that was asked', (select string_agg(app.api_customer_lookup(jsonb_build_object('phone', f)) #>> '{consent,text}', ',') from unnest(array['+15550103911', '+15550103912']) f), 'none,withdrawn');
+select test.eq('a STOP by email reaches both numbers', (select string_agg(x, ',' order by x) from app.text_stop_phones('mw-real@example.test') x), '+15550103911,+15550103912');
+-- a link proves the address it was sent to
+select pg_temp.person('mw-main@example.test', null, false) as m \gset
+insert into app.customer_alias (email, customer_id) values ('mw-second@example.test', :'m');
+select pg_temp.opens('mw-second@example.test') = :'m' as won \gset
+select test.eq('a second address signs in and does not prove the first', :'won' || ':' || (select email_verified from app.customer where id = :'m'), 't:false');
+select pg_temp.opens('mw-main@example.test') = :'m' as won \gset
+select test.eq('the first one proves itself', :'won' || ':' || (select email_verified from app.customer where id = :'m'), 't:true');
+-- a new sign-in email is the only one
+create temp table E5 as select app.account_email_ask(pg_temp.session(:'m'), 'mw-only@example.test') as j;
+select app.email_change_confirm(j ->> 'old_token') from E5; select app.email_change_confirm(j ->> 'new_token') from E5;
+select test.eq('after the change no other address signs in', (app.account_link_start('mw-second@example.test') is null) || ':' || (app.account_link_start('mw-main@example.test') is null) || ':' || (pg_temp.opens('mw-only@example.test') = :'m'), 'true:true:true');
+select app.account_delete(pg_temp.session(:'u'));
+select test.eq('a deleted account leaves no number', (select count(*) from app.customer_number where customer_id = :'u'), 0::bigint);
+
 -- ---------------------------------------------------------------- the wording of the guest agreement
 create temp table B as select b.id, b.number, (app.offer_make(b.id, test.id('staff:MwAdmin')) ->> 'offer_token') as t, row_number() over (order by b.check_in) as n from app.booking b where b.customer_id = :'k';
 create temp table A0 as select n, app.offer_view(t) ->> 'agreement' as doc from B;

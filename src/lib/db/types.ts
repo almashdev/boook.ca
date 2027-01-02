@@ -81,7 +81,8 @@ export interface Tables {
   customer: { id: string; kind: string; name: string | null; email: string | null; phone: string | null; email_verified: boolean; phone_verified: boolean; flags: string[]; created_at: string; updated_at: string; deleted_at: string | null; partner_id: string | null; birthday: string | null; birthday_set_at: string | null; birthday_credit_year: number | null; merged_into: string | null };
   customer_alias: { email: string; customer_id: string; created_at: string };
   customer_device: { customer_id: string; device_hash: string; label: string; first_at: string; last_at: string };
-  customer_login: { token_hash: string; customer_id: string; expires_at: string; used_at: string | null };
+  customer_login: { token_hash: string; customer_id: string; expires_at: string; used_at: string | null; email: string | null };
+  customer_number: { phone: string; customer_id: string; created_at: string };
   customer_session: { token_hash: string; customer_id: string; created_at: string; expires_at: string; ended_at: string | null; via: string };
   data_check: { key: string; subject: string; severity: string; label: string; sort: number; active: boolean };
   data_check_answer: { key: string; subject_id: string; answer: string; reason: string | null; fingerprint: string; until: string | null; by_staff: string | null; created_at: string };
@@ -158,7 +159,7 @@ export interface Tables {
   lead_box_day: { day: string; kind: string; shown: number; given: number; skipped: number; closed: number };
   lead_capture: { id: string; browser: string; form: string; about: string | null; name: string | null; email: string | null; phone: string | null; visitor: string | null; account_id: string | null; finish: boolean; lead_id: string | null; created_at: string; typed_at: string; sent_at: string | null; asked_at: string | null; made: boolean; retired: boolean };
   lead_email_sent: { id: number; lead_id: string; staff_id: string | null; subject: string; body_hash: string; sent_at: string; outbox_id: string | null; body: string | null };
-  lead_meeting: { id: string; lead_id: string; token: string; status: string; slot_at: string | null; minutes: number; booked_at: string | null; cancelled_by: string | null; cancel_note: string | null; mailed: string | null; reminded_for: string | null; told_for: string | null; created_at: string };
+  lead_meeting: { id: string; lead_id: string; token: string; status: string; slot_at: string | null; minutes: number; booked_at: string | null; cancelled_by: string | null; cancel_note: string | null; mailed: string | null; reminded_for: string | null; told_for: string | null; link_sent_at: string | null; created_at: string };
   lead_note: { id: string; lead_id: string; body: string; author: string | null; via: string; at: string };
   learn_setting: { id: boolean; pass_bps: number; gate: boolean; updated_at: string; updated_by: string | null };
   ledger_account: { code: string; name: string; type: string; cra_line: string | null; note: string | null; active: boolean };
@@ -204,6 +205,7 @@ export interface Tables {
   page_time_day: { day: string; pages: Json; at: string };
   partner: { id: string; name: string; business: string | null; email: string; phone: string | null; kind: string; code: string; key_hash: string; status: string; guest_pct: number | null; owner_bounty_cents: number | null; lead_id: string | null; created_by: string | null; created_at: string };
   partner_commission: { id: string; partner_id: string; kind: string; booking_id: string | null; owner_id: string | null; base_cents: number; amount_cents: number; status: string; decided_by: string | null; decided_at: string | null; void_reason: string | null; payout_id: string | null; created_at: string };
+  partner_known: { id: string; partner_id: string; name: string; lead_id: string | null; customer_id: string | null; created_at: string };
   party_agreement: { id: string; party_kind: string; owner_id: string | null; partner_id: string | null; listing_id: string | null; template_version: string; fee_pct: number | null; terms: Json; document: string; document_sha256: string; status: string; token: string; signer_name: string | null; ip_key: string | null; sent_by: string | null; sent_at: string; signed_at: string | null; ended_at: string | null; end_reason: string | null; drawn_png: string | null };
   pay_plan_part: { booking_id: string; n: number; due_on: string; amount_cents: number; created_by: string | null; created_at: string };
   payment: { id: string; booking_id: string; kind: string; method: string; amount_cents: number; captured_cents: number; currency: string; status: string; provider: string; provider_ref: string | null; payment_intent: string | null; provider_customer: string | null; note: string | null; created_by: string | null; created_at: string; settled_at: string | null; claim_id: string | null; credit_cents: number };
@@ -1265,6 +1267,7 @@ export interface Functions {
   may_export: { p_kind: unknown };
   may_market: { p_email: unknown };
   me: {  };
+  merge_contact: { k: unknown; d: unknown };
   merge_row: { c: unknown };
   merge_stop: { k: unknown; d: unknown };
   message_is_closing: { p_body: unknown };
@@ -1601,6 +1604,7 @@ export interface Functions {
   sales_leaderboard: { p_month?: unknown };
   says_here: { p_text: unknown };
   season_covers: { r: unknown; d: unknown };
+  sends_on: { p_kind: unknown };
   seo_gated_list: {  };
   seo_gated_pages: {  };
   seo_page: { p_type: unknown; p_length: unknown; p_place: unknown };
@@ -1726,6 +1730,7 @@ export interface Functions {
   stay_fee_day: { k: unknown };
   stay_helped: { p_booking: unknown };
   stay_issues: {  };
+  stay_left: { k: unknown };
   stay_missing: { p_booking: unknown; p_skip?: unknown };
   stay_money_waits: { p_booking: unknown };
   stay_ops: { p_booking: unknown };
@@ -1739,6 +1744,7 @@ export interface Functions {
   stay_sweep_run: { p_now?: unknown; p_max?: unknown };
   stay_time: { k: unknown; p_in: unknown };
   stay_until: { k: unknown };
+  stay_waits: { k: unknown };
   step_board: { p_flow: unknown };
   step_facts: { p_flow: unknown; p_subject: unknown };
   step_nudge: { p_flow: unknown; p_subject: unknown; p_by: unknown };

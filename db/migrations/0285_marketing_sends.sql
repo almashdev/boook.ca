@@ -166,12 +166,24 @@ begin
   end loop;
   return v_out;
 end $$;
+create function app.sends_on(p_kind text) returns boolean
+language sql stable security definer set search_path = app, pg_temp as $$
+  select coalesce((app.setting(case p_kind when 'new_places' then 'new_places_digest' else 'marketing_sends' end) ->> 'on')::boolean, false) $$;
+-- switched off, on whichever page: what waits in the outbox does not leave either
+create function app.sends_off() returns trigger
+language plpgsql security definer set search_path = app, pg_temp as $$
+begin
+  update app.notification_outbox set status = 'suppressed', last_error = 'switched off' where status = 'queued' and category = 'marketing' and template = case new.key when 'new_places_digest' then 'new_places' else 'campaign_email' end;
+  return null;
+end $$;
+create trigger setting_sends_off after update of value on app.setting for each row
+  when (new.key in ('marketing_sends', 'new_places_digest') and not coalesce((new.value ->> 'on')::boolean, false)) execute function app.sends_off();
 -- the email goes in the outbox and the person is marked in one step, so nobody gets two
 create function app.campaign_queue(p_campaign uuid, p_email text, p_subject text, p_html text, p_text text, p_unsubscribe text, p_now timestamptz default now()) returns boolean
 language plpgsql security definer set search_path = app, pg_temp as $$
 declare v_kind text;
 begin
-  update app.campaign_send s set status = 'queued', at = p_now from app.campaign c where c.id = s.campaign_id and c.status = 'sending' and s.campaign_id = p_campaign and s.email = p_email and s.status = 'waiting' returning c.kind into v_kind;
+  update app.campaign_send s set status = 'queued', at = p_now from app.campaign c where c.id = s.campaign_id and c.status = 'sending' and app.sends_on(c.kind) and s.campaign_id = p_campaign and s.email = p_email and s.status = 'waiting' returning c.kind into v_kind;
   if v_kind is null then return false; end if;
   insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url, dedupe_key, created_at, expires_at)
   values (p_email, p_subject, p_html, p_text, 'marketing', case v_kind when 'new_places' then 'new_places' else 'campaign_email' end, p_unsubscribe, 'campaign:' || p_campaign || ':' || md5(p_email), p_now, p_now + interval '2 days');
@@ -277,7 +289,7 @@ select pg_temp.patch_fn('app.account_delete(text)'::regprocedure, $o$  delete fr
   delete from app.campaign_send where email = lower(btrim(v_email));$n$);
 
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('marketing_people', 'marketing_lately', 'marketing_count', 'marketing_block', 'new_places', 'new_places_open', 'campaign_body', 'campaign_next', 'campaign_queue', 's_campaigns', 's_campaign', 'd_campaign_save', 'd_campaign_approve', 'd_campaign_stop', 'd_campaign_remove') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('marketing_people', 'marketing_lately', 'marketing_count', 'marketing_block', 'new_places', 'new_places_open', 'campaign_body', 'sends_on', 'sends_off', 'campaign_next', 'campaign_queue', 's_campaigns', 's_campaign', 'd_campaign_save', 'd_campaign_approve', 'd_campaign_stop', 'd_campaign_remove') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

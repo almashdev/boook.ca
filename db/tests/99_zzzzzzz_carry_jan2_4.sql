@@ -68,6 +68,13 @@ create temp table O2 as select pg_temp.ask(1, current_date + 12, 2) as id;
 select test.throws('a real clash is never let through', $$select pg_temp.door('CfAdmin', 'staff_do', 'buffer_override', jsonb_build_object('id', (select id from O2), 'reason', 'I want both of them'))$$, 'do not use any night');
 update app.setting set value = '0' where key = 'turnover_buffer_nights';
 
+-- a stay of ten nights that left after two
+create temp table E1 as select pg_temp.past(9, current_date - 2, 10, 'checked_out') as id;
+update app.booking set checked_out_at = now() where id = (select id from E1);
+update app.setting set value = '1' where key = 'turnover_buffer_nights';
+select test.eq('an early check-out gives the nights back, all but the one for cleaning', (select string_agg((t - current_date)::text, ',') from app.listing_taken(pg_temp.lid(9))) || '|' || pg_temp.dr(9, 0, 2) || '|' || pg_temp.dr(9, 1, 3) || '|' || pg_temp.dr(9, 8, 10), '1|buffer 0-1|none|none');
+update app.setting set value = '0' where key = 'turnover_buffer_nights';
+
 -- ---------------------------------------------------------------- a step put right
 create temp table N0 as select (select count(*) from app.notice) n, (select count(*) from app.notification_outbox) e, (select count(*) from app.text_outbox) t;
 create function pg_temp.told() returns text language sql as $$ select ((select count(*) from app.notice) - n) || ':' || ((select count(*) from app.notification_outbox) - e) || ':' || ((select count(*) from app.text_outbox) - t) from N0 $$;
@@ -150,7 +157,7 @@ select pg_temp.door('CfFina', 'staff_do', 'statement_send', jsonb_build_object('
 select test.eq('the owner sees each flat amount', (select jsonb_array_length(app.owner_statement((select s from W where n = 'flat'), (select id from ST)) -> 'monthly')), 2);
 select test.eq('the year counts it under its place', (select sum((x ->> 'fee_cents')::integer) from jsonb_array_elements(app.owner_year((select s from W where n = 'flat'), extract(year from current_date)::integer) -> 'properties') x), 61000::bigint);
 select test.throws('a sent statement never changes', $$update app.owner_statement set monthly = '[]' where id = (select id from ST)$$, 'cannot be changed');
-select app.ledger_extra_post('monthly:' || id, 50, id::text) from ST;
+select app.ledger_extra_post('monthly:' || id, 52, id::text) from ST;
 select test.eq('the books take it from what the owner is owed', (select string_agg(account_code || ' ' || debit_cents || '/' || credit_cents, ', ' order by account_code) from app.journal_line l join app.journal j on j.id = l.journal_id where j.source_key = 'monthly:' || (select id from ST)), '2000 60000/0, 4200 0/60000');
 select pg_temp.door('CfFina', 'staff_do', 'statement_void', jsonb_build_object('id', (select id from ST), 'reason', 'A test of a void'));
 select test.eq('a void puts it back', (select string_agg(k, ',') from app.ledger_extra_due(1000) where i = (select id::text from ST)), 'monthly_void:' || (select id from ST));
@@ -159,6 +166,9 @@ select test.eq('made again, it counts the same', (select net_cents from app.owne
 -- back to a percent next month: this month stays flat
 select pg_temp.sign('flat', pg_temp.send('flat', jsonb_build_object('fee_pct', '20', 'starts', pg_temp.m(1))));
 select test.eq('ending the terms leaves this month as it was', app.owner_fee_at(pg_temp.own('flat'), pg_temp.lid(5), pg_temp.m(0)) || ':' || jsonb_array_length(app.owner_monthly(pg_temp.own('flat'), pg_temp.m(0))) || ':' || app.owner_fee_at(pg_temp.own('flat'), pg_temp.lid(5), pg_temp.m(1)) || ':' || jsonb_array_length(app.owner_monthly(pg_temp.own('flat'), pg_temp.m(1))), '5.00:2:20.00:0');
+-- a newer percent with no month typed: months before it keep their terms
+select pg_temp.sign('flat', pg_temp.send('flat', '{"fee_pct": "18"}'));
+select test.eq('it starts this month and leaves last month alone', app.owner_fee_at(pg_temp.own('flat'), pg_temp.lid(5), pg_temp.m(-1)) || ':' || app.owner_fee_at(pg_temp.own('flat'), pg_temp.lid(5), pg_temp.m(0)), '20.00:18.00');
 -- by how many places were live in the month
 select pg_temp.sign('tier', pg_temp.send('tier', '{"plan": "tiers", "tiers": "1: 30, 2: 25, 5: 20", "reason": "Many places"}'));
 select test.eq('two live places: the second step', app.owner_fee_at(pg_temp.own('tier'), pg_temp.lid(7), pg_temp.m(0)), 25::numeric);
@@ -185,6 +195,7 @@ select test.throws('sent back only with what is missing', $$select pg_temp.door(
 select pg_temp.door('CfOps', 'staff_do', 'owner_document_review', jsonb_build_object('id', (select id from D), 'decision', 'return', 'reason', 'The second page is missing'));
 select test.eq('the owner reads the reason, once, on the file', (select count(*) || ':' || min(url) || ':' || min(body) from app.notice where code = 'owner_document_returned' and customer_id = (select customer from W where n = 'other')), (select '1:/owner/documents?on=' || id || '#files:The second page is missing' from D));
 select app.owner_file_remove((select s from W where n = 'other'), jsonb_build_object('id', (select id from D)));
+select test.eq('and it is in the audit log', (select count(*) || ':' || min(detail ->> 'kind') from app.audit_log where action = 'owner_document.removed' and subject = (select id::text from D)), '1:insurance');
 select test.eq('a file taken back leaves the store too', (select count(*) from app.supply_file_gone where storage_key = 'owner-files/cf/ins-1.pdf'), 1::bigint);
 create temp table D2 as select pg_temp.file('other', 'ins-2', jsonb_build_object('kind', 'insurance', 'expires_on', current_date + 20, 'listing_id', pg_temp.lid(9))) as id;
 select pg_temp.door('CfOps', 'staff_do', 'owner_document_review', jsonb_build_object('id', (select id from D2), 'decision', 'approve'));

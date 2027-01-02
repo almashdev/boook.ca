@@ -140,7 +140,7 @@ export const TEMPLATES = {
     facts: stayRows(d), button: go(d, c, 'Pay to confirm the stay'), why: WHY_STAY } })) as Builder<StayMail>,
   stay_confirmed: ((d, c) => ({ subject: `Your stay is confirmed: ${d.number}`, category: 'transactional', block: {
     heading: 'Your stay is confirmed', lines: [hi(d.name), `${d.listing} is yours. The address and how to get in arrive by email before check-in, and they are in your account from then on.`],
-    facts: [...stayRows(d), ['Paid', d.amount ?? d.total ?? '']], button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
+    facts: [...stayRows(d), ...(d.amount ? [['Paid', d.amount] as [string, string]] : [])], button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
   payment_receipt: ((d, c) => ({ subject: `Receipt for ${d.amount}: ${d.number}`, category: 'transactional', block: {
     heading: 'We received your payment', lines: [hi(d.name), `Thank you. We received ${d.amount} for your stay at ${d.listing}.`], facts: [...stayRows(d), ['Received', d.amount ?? ''], ...(d.how ? [['How it came in', d.how] as [string, string]] : [])], button: go(d, c, 'See the receipt'), why: WHY_STAY } })) as Builder<StayMail>,
   payment_failed: ((d, c) => ({ subject: `Your payment did not go through: ${d.number}`, category: 'transactional', block: {

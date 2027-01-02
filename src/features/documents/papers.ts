@@ -3,6 +3,7 @@ import { csvCell } from '@/lib/csv';
 import { dayClock, monthName } from '@/lib/clock';
 import { day, dayRange, stayTimes } from '@/lib/dates';
 import { dollars } from '@/lib/money';
+import { waitingWords } from '@/lib/pay-plan';
 import { torontoDay } from '@/lib/toronto-day';
 import type { Statement } from '@/features/owner/StatementView';
 import { makePdf } from './pdf';
@@ -36,9 +37,10 @@ export function agreementPdf(s: PaperStay): Promise<Uint8Array> {
 export function statementPdf(s: Statement): Promise<Uint8Array> {
   return makePdf(`BOOOK owner statement ${monthName(s.period)}`, (p) => {
     p.text(`Owner statement: ${monthName(s.period)}`, { size: 16, b: true }); p.text(`${s.owner}${s.company ? `, ${s.company}` : ''}${s.sent_at ? `. Sent ${torontoDay(s.sent_at)}.` : ''}`, { grey: true });
-    p.h('Stays that ended in the month');
+    p.h('Stays on this statement');
     if (!s.lines.length) p.text('None.');
     else p.table(['Stay', 'Place', 'Dates', 'Nights', 'Revenue', 'Fee', 'Damage', 'Your share'], s.lines.map((l) => [`${l.number}${l.status === 'cancelled' ? ' (cancelled)' : ''}`, l.listing, dayRange(l.check_in, l.check_out), String(l.nights), money(l.base_cents), money(-l.fee_cents), money(l.damage_cents), money(l.owner_cents + l.damage_cents)]), [0.12, 0.2, 0.17, 0.08, 0.12, 0.1, 0.09, 0.12]);
+    const waiting = waitingWords(s.waiting); if (waiting) p.text(waiting, { grey: true });
     if (s.monthly?.length) { p.h('Flat amount for the month'); for (const m of s.monthly) p.pair(m.listing, money(-m.amount_cents)); p.text('It is part of the management fee below.', { grey: true }); }
     p.h('Expenses charged to you');
     if (!s.expenses.length) p.text('None.');

@@ -60,6 +60,19 @@ select test.ok('the next one waits some days', app.marketing_lately('mk.past@exa
 select test.lives('stopped', $$select pg_temp.door('MkAda', 'admin_do', 'campaign_stop', (select jsonb_build_object('id', id) from D))$$);
 select test.eq('what had not left is stopped', (select (select count(*) from app.campaign_send where campaign_id = D.id and status = 'waiting') || ':' || (select status from app.notification_outbox where to_address = 'mk.past@example.test') || ':' || pg_temp.queue(id, 'mk.owner@example.test') from D), '0:suppressed:false');
 
+-- switched off: what waits in the outbox stays there, on the page and in Settings
+insert into app.notification_outbox (to_address, subject, html, body_text, category, template, unsubscribe_url) values ('mk.a@example.test', 'x', 'x', 'x', 'marketing', 'campaign_email', 'https://boook.example.test/u'), ('mk.b@example.test', 'x', 'x', 'x', 'marketing', 'new_places', 'https://boook.example.test/u'), ('mk.c@example.test', 'x', 'x', 'x', 'transactional', 'stay_request_confirmed', null);
+create function pg_temp.out() returns text language sql as $$ select string_agg(status, ',' order by to_address) from app.notification_outbox where to_address in ('mk.a@example.test', 'mk.b@example.test', 'mk.c@example.test') $$;
+select pg_temp.door('MkAda', 'admin_do', 'send_switch', '{"key":"marketing_sends","on":false}');
+select test.eq('campaigns off: a waiting campaign email does not leave, the others do', pg_temp.out(), 'suppressed,queued,queued');
+update app.campaign set status = 'sending' where id = (select id from D);
+update app.campaign_send set status = 'waiting' where campaign_id = (select id from D) and email = 'mk.owner@example.test';
+select test.eq('and nothing new goes in', (select pg_temp.queue(id, 'mk.owner@example.test') from D), false);
+update app.campaign set status = 'stopped' where id = (select id from D);
+select pg_temp.conf('new_places_digest', '{"on": false}');
+select test.eq('new places off: the same', pg_temp.out(), 'suppressed,suppressed,queued');
+select pg_temp.conf('marketing_sends', '{"on": true}');
+
 -- a win-back goes once a year
 insert into app.campaign (kind, audience, subject, heading, body, status, approved_at, ends_at) values ('win_back', 'quiet', 'Come back', 'Come back', 'Pick your dates.', 'sent', now(), now());
 insert into app.campaign_send (campaign_id, email, status, at) select id, 'mk.past@example.test', 'queued', now() - interval '30 days' from app.campaign where subject = 'Come back';

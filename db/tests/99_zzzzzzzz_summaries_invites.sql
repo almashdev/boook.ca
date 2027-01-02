@@ -70,6 +70,13 @@ update app.booking set check_out = check_out + 1 where id = (select id from K);
 select test.eq('a longer stay is a change', (select (j ->> 'sequence') || ':' || pg_temp.send(j) from (select pg_temp.due((select id from K), 'iv.guest@example.test') j) x), '1:true');
 update app.booking set status = 'cancelled' where id = (select id from K);
 select test.eq('a cancelled stay leaves the calendar', pg_temp.due((select id from K), 'iv.guest@example.test') ->> 'method', 'CANCEL');
+-- a visit at the place of a guest who is on the team too: one address, one entry
+insert into app.customer (kind, email, name) values ('guest', pg_temp.mail('IvOle'), 'Ole Guest');
+insert into app.booking (number, listing_id, customer_id, check_in, check_out, guests, status, source) select 'BK-IV2', l.id, c.id, current_date + 60, current_date + 90, 1, 'confirmed', 'site' from app.listing l, app.customer c where l.slug = 'iv-1' and c.email = pg_temp.mail('IvOle');
+insert into app.checkin_visit (booking_id, seq, due_on, status, slot_at) select id, 91, current_date + 70, 'booked', (current_date + 70 + time '10:00') at time zone 'America/Toronto' from app.booking where number = 'BK-IV2';
+create temp table W as select v.id from app.checkin_visit v join app.booking k on k.id = v.booking_id where k.number = 'BK-IV2' and v.seq = 91;
+select test.eq('the guest''s entry, once', (select count(*) || ':' || bool_and(pg_temp.send(r)) || ':' || bool_or((r ->> 'is_staff')::boolean) from jsonb_array_elements(app.calendar_due(5000)) r where r ->> 'ref_id' = (select id::text from W) and r ->> 'to_address' = pg_temp.mail('IvOle')), '1:true:false');
+select test.ok('and the next minute has nothing to change', pg_temp.due((select id from W), pg_temp.mail('IvOle')) is null);
 select test.throws('only an Admin sees the switches', $$select pg_temp.door('IvSam', 'staff_read', 'send_switches')$$, 'not allow');
 select test.eq('five switches, each with a count', (select count(*) filter (where (s ->> 'people')::integer >= 0) from jsonb_array_elements(pg_temp.door('IvAda', 'staff_read', 'send_switches')) s), 5::bigint);
 select test.throws('no other setting is switched there', $$select pg_temp.door('IvAda', 'admin_do', 'send_switch', '{"key":"guest_id_required","on":false}')$$, 'not known');

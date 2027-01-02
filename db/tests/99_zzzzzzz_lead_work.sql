@@ -21,6 +21,9 @@ update app.setting set value = '{"on": true, "first": "salary", "minutes": 10}' 
 select pg_temp.ask('one', 'contact', '+15550108201');
 select test.eq('on: the first wave alone gets the alert', (select string_agg(s.name, ',') from app.alert a join app.staff s on s.id = a.staff_id where a.ref = 'lead:' || pg_temp.lead('one82@example.test') and s.role = 'sales'), 'Lw_sal');
 select test.ok('the second wave reads when it opens and no contact', (select (j ->> 'opens_at') is not null and j ->> 'email' is null and j ->> 'phone' is null from (select pg_temp.r('Lw_com', 'lead', jsonb_build_object('id', pg_temp.lead('one82@example.test'))) j) x));
+select pg_temp.ask('ownw', 'owner_application', '+15550108230');
+create function pg_temp.appl(who text) returns jsonb language sql as $$ select a from jsonb_array_elements(pg_temp.r(who, 'owners', '{}') -> 'applications') a where a ->> 'id' = pg_temp.lead('ownw82@example.test')::text $$;
+select test.ok('the owners page keeps the contact back too', (select j ->> 'name' = 'Lead ownw' and j ->> 'email' is null and j ->> 'phone' is null and j ->> 'message' is null and j -> 'detail' = '{}' from (select pg_temp.appl('Lw_com') j) x) and pg_temp.appl('Lw_sal') ->> 'email' = 'ownw82@example.test');
 select test.ok('the first wave reads it all', (select j ->> 'opens_at' is null and j ->> 'phone' = '+15550108201' from (select pg_temp.r('Lw_sal', 'lead', jsonb_build_object('id', pg_temp.lead('one82@example.test'))) j) x));
 select test.throws('the second wave cannot take it yet', $$select pg_temp.d('Lw_com', 'lead_take', jsonb_build_object('id', pg_temp.lead('one82@example.test')))$$, 'open to you from');
 select test.throws('nor by an outcome', $$select pg_temp.d('Lw_com', 'lead_outcome', jsonb_build_object('id', pg_temp.lead('one82@example.test'), 'how', 'call', 'result', 'reached'))$$, 'open to you from');
@@ -54,6 +57,10 @@ insert into app.listing (slug, category, title, location_label, city_id, price_c
 create temp table B82 as select (app.capture(jsonb_build_object('form', 'stay_request', 'listing', 'lw-loft', 'check_in', current_date + 40, 'check_out', current_date + 43, 'guests', 1, 'name', 'Stay Lead', 'email', 'stay82@example.test', 'phone', '+15550108204'), 'v82-s', 'rk82-s') ->> 'booking_id')::uuid as id;
 select test.ok('the request says so to Sales, not to Guest support', (pg_temp.r('Lw_sal', 'stay', jsonb_build_object('id', (select id from B82))) ->> 'call_first')::boolean and not (pg_temp.r('Lw_gus', 'stay', jsonb_build_object('id', (select id from B82))) ->> 'call_first')::boolean);
 select test.throws('no offer before the call', $$select pg_temp.d('Lw_sal', 'offer_send', jsonb_build_object('id', (select id from B82)))$$, 'Call first');
+update app.lead set owner_id = test.id('staff:Lw_com') where id = pg_temp.lead('stay82@example.test');
+select test.ok('a colleague has the lead: the call is theirs, and nobody else waits for it', not (pg_temp.r('Lw_sal', 'stay', jsonb_build_object('id', (select id from B82))) ->> 'call_first')::boolean and (pg_temp.r('Lw_com', 'stay', jsonb_build_object('id', (select id from B82))) ->> 'call_first')::boolean);
+select test.lives('so the offer is not stopped', $$select app.lead_call_first(test.id('staff:Lw_sal'), 'stay:' || (select id from B82))$$);
+update app.lead set owner_id = null where id = pg_temp.lead('stay82@example.test');
 select pg_temp.d('Lw_sal', 'lead_outcome', jsonb_build_object('id', pg_temp.lead('stay82@example.test'), 'how', 'call', 'result', 'reached'));
 select test.lives('after the call the offer goes', $$select pg_temp.d('Lw_sal', 'offer_send', jsonb_build_object('id', (select id from B82)))$$);
 
@@ -99,10 +106,32 @@ select test.throws('a link is an email too: call first', $$select pg_temp.d('Lw_
 select pg_temp.d('Lw_gus', 'lead_meeting', jsonb_build_object('id', pg_temp.lead('own282@example.test'), 'act', 'cancel', 'note', 'We are closed that day.'));
 select test.eq('not mailed yet, so nothing to take back', pg_temp.mails(), 'none');
 select test.eq('staff send the link', pg_temp.d('Lw_gus', 'lead_meeting', jsonb_build_object('id', pg_temp.lead('own282@example.test'), 'act', 'link')) ->> 'token', (select two from C82));
+select test.ok('pressed twice is one email', (select (j ->> 'again')::boolean and j ->> 'token' is null from (select pg_temp.d('Lw_gus', 'lead_meeting', jsonb_build_object('id', pg_temp.lead('own282@example.test'), 'act', 'link')) j) x));
 select app.call_book((select two from C82), (select a from T82));
 update app.lead set status = 'spam' where id = pg_temp.lead('own282@example.test');
 select test.eq('spam: the time is open again and no email goes', (select status from app.lead_meeting where token = (select two from C82)) || '|' || pg_temp.mails(), 'cancelled|none');
 select test.eq('a wrong link shows nothing', app.call_page(repeat('a', 64)), null::jsonb);
+-- applied twice, booked on the later one, merged into the first
+create temp table G82 as select (j ->> 'lead_id')::uuid as keep, null::uuid as other, null::text as token from (select pg_temp.ask('twice', 'owner_application', '+15550108231') j) x;
+update G82 set (other, token) = (select (j ->> 'lead_id')::uuid, j ->> 'call_token' from (select pg_temp.ask('twice', 'owner_application', '+15550108231') j) x);
+select app.call_book((select token from G82), (select a from T82));
+select pg_temp.sent();
+select pg_temp.d('Lw_gus', 'lead_merge', (select jsonb_build_object('keep', keep, 'other', other) from G82));
+select test.eq('a merge keeps the booked call, its link and its To do, and nobody is written to', (select m.status || '|' || (m.token = G82.token) || '|' || pg_temp.mails() || '|' || (select count(*) from app.todo where ref = 'lead:' || G82.keep and done_at is null and title like 'Call Lead twice on %') from app.lead_meeting m join G82 on G82.keep = m.lead_id), 'booked|true|none|1');
+create temp table V82 as select (app.call_page(token) ->> 'seq')::integer as n from G82;
+update app.lead_meeting set created_at = created_at - interval '1 minute' where token = (select token from G82);   -- a minute goes by
+select app.call_book((select token from G82), (select b from T82));
+select test.ok('a moved call has a higher version for the calendar', (select (app.call_page(token) ->> 'seq')::integer from G82) > (select n from V82));
+-- a lead a partner handed in, with a booked call, of somebody who then deletes the account
+insert into app.lead (name, email, source, form, brand_id, role_hint) values ('Gone Soon', 'gone82@example.test', 'partner', 'partner_lead', 'boook', 'property_owner');
+select app.lead_meeting_token(pg_temp.lead('gone82@example.test'));
+update app.lead_meeting set status = 'booked', slot_at = now() + interval '1 day', booked_at = now() where lead_id = pg_temp.lead('gone82@example.test');
+select app.lead_todo(pg_temp.lead('gone82@example.test'), 'Call Gone Soon');
+create temp table X82 as select pg_temp.lead('gone82@example.test') as lead, md5(random()::text) || md5(random()::text) as s;
+insert into app.customer (kind, name, email) values ('property_owner', 'Gone Soon', 'gone82@example.test');
+insert into app.customer_session (token_hash, customer_id, expires_at) select app.token_hash(s), (select id from app.customer where email = 'gone82@example.test'), now() + interval '1 day' from X82;
+select app.account_delete((select s from X82));
+select test.eq('a deleted account takes its booked call and To do along', (select (select count(*) from app.lead_meeting where lead_id = X82.lead) || '|' || (select count(*) from app.todo where ref = 'lead:' || X82.lead) || '|' || (select coalesce(name, '-') from app.lead where id = X82.lead) from X82), '0|0|-');
 
 -- ---------------------------------------------------------------- only a phone number: four tries
 select app.lead_phone(jsonb_build_object('browser', '00000000-0000-4000-8000-000000820001', 'kind', 'photos', 'phone', '+15550108210', 'about', '/book/lw-loft', 'visitor', 'v82-p'));
@@ -147,7 +176,15 @@ select test.throws('only with the owner''s yes', $$select pg_temp.hand('{"name":
 select test.throws('a wrong key adds nothing', $$select app.partner_lead_add((select (j ->> 'id')::uuid from P82), repeat('b', 64), '{"name": "Olga Own", "phone": "+15550108220", "agreed": true}')$$, 'not valid');
 select pg_temp.hand('{"name": "Olga Own", "phone": "+15550108220", "email": "olga82@example.test", "city": "Toronto", "about": "Two condos", "agreed": true}');
 select test.eq('an open lead of this partner for Sales, with a To do', (select l.form || '|' || (l.partner_id = (select (j ->> 'id')::uuid from P82)) || '|' || (l.owner_id is null) || '|' || t.role from app.lead l join app.todo t on t.ref = 'lead:' || l.id where l.email = 'olga82@example.test'), 'partner_lead|true|true|sales');
-select test.throws('the same person again is not added', $$select pg_temp.hand('{"name": "O. Own", "phone": "+15550108220", "agreed": true}')$$, 'already in touch');
+-- somebody we knew: the same answer and a neutral stage for the partner, no lead, and the team reads it
+select test.eq('a person we knew gets the same answer', pg_temp.hand('{"name": "O. Own", "phone": "+15550108220", "agreed": true}'), '{"ok": true}'::jsonb);
+select test.eq('no second lead, and the lead says so', (select count(*) from app.lead where form = 'partner_lead' and app.text_stop_key(phone) = app.text_stop_key('+15550108220')) || '|' || (select count(*) from app.lead_note where lead_id = pg_temp.lead('olga82@example.test') and body like '%Hana Hands handed in this person too%no fee%'), '1|1');
+create function pg_temp.known() returns jsonb language sql as $$ select h from jsonb_array_elements(pg_temp.page() -> 'handed') h where h ->> 'name' = 'O. Own' $$;
+select test.eq('the partner reads the first stage, as for anybody', pg_temp.known() - 'at', '{"name": "O. Own", "stage": "sent", "fee_cents": null}'::jsonb);
+update app.setting set value = value || '{"per_day": 2}' where key = 'partner_leads';
+select test.throws('a person we knew counts toward the day', $$select pg_temp.hand('{"name": "Third One", "phone": "+15550108221", "agreed": true}')$$, 'all we can take in one day');
+update app.setting set value = value || '{"per_day": 20}' where key = 'partner_leads';
+update app.partner_known set created_at = created_at - interval '1 hour';   -- below, the first of the list is the new owner
 select test.eq('no agent writes to this person first', (select count(*) from app._agent_work('sales') w where w.ref like '%' || pg_temp.lead('olga82@example.test') || '%'), 0::bigint);
 create function pg_temp.stage() returns text language sql as $$ select (pg_temp.page() #>> '{handed,0,stage}') || ':' || coalesce(pg_temp.page() #>> '{handed,0,fee_cents}', '-') $$;
 select test.eq('stage: with our team', pg_temp.stage(), 'sent:-');
@@ -160,6 +197,7 @@ select set_config('app.staff_id', test.id('staff:Lw_adm')::text, false);
 insert into app.listing (slug, category, title, location_label, city_id, price_cents, price_unit, property_type, max_guests, owner_id, status) select 'lw-olga', 'property', 'Olga Loft', 'Downtown', 'toronto', 10000, 'night', 'condo', 2, id, 'draft' from O82;
 insert into app.partner_commission (partner_id, kind, owner_id, amount_cents) select (select (j ->> 'id')::uuid from P82), 'owner', id, 25000 from O82 on conflict (owner_id) do nothing;
 select test.eq('stage: live, with the flat fee', pg_temp.stage(), 'live:25000');
+select test.eq('and the one we knew still says nothing more', pg_temp.known() ->> 'stage', 'sent');
 create temp table F82 as select id from app.partner_commission where owner_id = (select id from O82);
 select pg_temp.d('Lw_fin', 'commission_decide', jsonb_build_object('id', (select id from F82), 'decision', 'approve'));
 create temp table Y82 as select y.* from app.payout y join app.partner_commission c on c.payout_id = y.id where c.id = (select id from F82);

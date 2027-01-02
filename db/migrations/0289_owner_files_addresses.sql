@@ -79,6 +79,7 @@ begin
   delete from app.owner_document where id = (p ->> 'id')::uuid and owner_id = o.id and status <> 'approved' returning * into d;
   if not found then raise exception 'That file cannot be removed. An approved file stays on record.'; end if;
   insert into app.supply_file_gone (storage_key) values (d.storage_key) on conflict do nothing;
+  insert into app.audit_log (actor, action, subject, detail) values ('customer', 'owner_document.removed', d.id::text, jsonb_build_object('kind', d.kind, 'owner_id', o.id));
   update app.todo set done_at = now(), closed_note = 'The owner took the file back' where ref = 'ownerdoc:' || d.id and done_at is null;
   update app.alert set read_at = now() where ref = 'ownerdoc:' || d.id and read_at is null;
   perform app.live_bump(array['owners', 'todos']);

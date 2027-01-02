@@ -113,7 +113,7 @@ insert into app.setting (key, value, label, is_public) values
   ('gift_cards', '{"on": false, "min_cents": 2500, "max_cents": 100000}', 'Gift cards: sell them on the site, and the smallest and largest amount. Cards already sold keep working while this is off', false),
   ('invoice_reminders', '{"on": false, "days_after": 1}', 'Invoices: one reminder by email when an invoice is not paid after its due day. While it is off nobody gets one', false)
 on conflict (key) do nothing;
-insert into app.ledger_account (code, name, type) values ('2300', 'Gift cards not used yet', 'liability'), ('4300', 'Other invoices', 'revenue') on conflict (code) do nothing;
+insert into app.ledger_account (code, name, type, cra_line) values ('2300', 'Gift cards not used yet', 'liability', null), ('4300', 'Other invoices', 'revenue', '101') on conflict (code) do nothing;
 
 -- ---------------------------------------------------------------- how it works
 create function app.money_mail_add(p_once text, p_to text, p_code text, p_name text, p_title text, p_body text, p_url text, p_facts jsonb, p_note text default null, p_after timestamptz default now()) returns void
@@ -142,15 +142,16 @@ begin
   insert into app.gift_move (card_id, what, amount_cents, staff_id) values (g.id, 'paid_in', g.amount_cents, p_staff);
   perform app.gift_mail(g, 'gift:' || g.id, case when g.send_on is not null then (g.send_on + time '09:00') at time zone 'America/Toronto' end);
 end $$;
+/** The email with the code. It says what is on the card now: part of it may be refunded before the day it goes out. */
 create function app.gift_mail(g app.gift_card, p_once text, p_after timestamptz default null) returns void
 language plpgsql security definer set search_path = app, pg_temp as $$
 declare i app.invoice;
 begin
   select * into i from app.invoice where id = g.invoice_id;
   perform app.money_mail_add(p_once, coalesce(g.to_email, i.email), 'gift_card', case when g.to_email is null then i.to_name else g.to_name end,
-    case when g.to_email is null then 'Your BOOOK gift card of ' || app.money(g.amount_cents) else g.from_name || ' sent you a BOOOK gift card of ' || app.money(g.amount_cents) end,
+    case when g.to_email is null then 'Your BOOOK gift card of ' || app.money(g.balance_cents) else g.from_name || ' sent you a BOOOK gift card of ' || app.money(g.balance_cents) end,
     'It pays for a stay with us. Ask for your dates and sign the agreement. Then type the code on your offer page, under Use a gift card. What is left stays on the card for next time. Keep this email: who has the code can use the card.',
-    '/book', jsonb_build_array(jsonb_build_array('Code', g.code), jsonb_build_array('Worth', app.money(g.amount_cents))), g.message, greatest(p_after, now()));
+    '/book', jsonb_build_array(jsonb_build_array('Code', g.code), jsonb_build_array('Worth', app.money(g.balance_cents))), g.message, greatest(p_after, now()));
 end $$;
 
 /** Money recorded on an invoice, by a person in Finance. Never more than is open. The last of it closes the invoice, and starts a gift card. */
@@ -273,7 +274,7 @@ end $$;
 /** Finance writes down money that a person sent back, or a payment that was recorded by mistake (then the invoice is open again). */
 create function app.d_invoice_refund(p jsonb) returns jsonb
 language plpgsql security definer set search_path = app, pg_temp as $$
-declare i app.invoice; g app.gift_card; v_cents integer := app.typed_cents(p ->> 'amount'); v_note text := left(nullif(btrim(p ->> 'note'), ''), 300); v_wrong boolean := coalesce(nullif(p ->> 'mistake', '')::boolean, false); v_method text := coalesce(nullif(p ->> 'method', ''), 'etransfer'); y app.invoice_payment;
+declare i app.invoice; g app.gift_card; v_cents integer := app.typed_cents(p ->> 'amount'); v_note text := left(nullif(btrim(p ->> 'note'), ''), 300); v_wrong boolean := coalesce(nullif(p ->> 'mistake', '')::boolean, false); v_method text := coalesce(nullif(p ->> 'method', ''), 'etransfer'); y app.invoice_payment; v_after timestamptz;
 begin
   perform app.need_role('finance');
   if length(coalesce(v_note, '')) < 5 then raise exception 'Say why the money went back.'; end if;
@@ -288,7 +289,12 @@ begin
     if v_cents > g.balance_cents then raise exception 'Only % is left on this gift card. What was used on a stay goes back through the stay.', app.money(g.balance_cents); end if;
     if v_wrong and g.balance_cents < g.amount_cents then raise exception 'This gift card was used already, so its payment stays. Refund what is left instead.'; end if;
     if v_wrong then update app.gift_card set status = 'waiting', balance_cents = 0, activated_at = null where id = g.id; delete from app.money_mail where once = 'gift:' || g.id and sent_at is null;
-    else update app.gift_card set balance_cents = balance_cents - v_cents where id = g.id; end if;
+    else
+      update app.gift_card set balance_cents = balance_cents - v_cents where id = g.id returning * into g;
+      -- the code is not out yet: its email says what is left, or is not sent at all
+      delete from app.money_mail where once = 'gift:' || g.id and sent_at is null returning send_after into v_after;
+      if found and g.balance_cents > 0 then perform app.gift_mail(g, 'gift:' || g.id, v_after); end if;
+    end if;
     insert into app.gift_move (card_id, what, amount_cents, staff_id) values (g.id, 'refunded', case when v_wrong then g.balance_cents else v_cents end, app.me());
   end if;
   insert into app.invoice_payment (invoice_id, kind, method, amount_cents, note, created_by) values (i.id, 'refund', v_method, v_cents, case when v_wrong then 'Recorded by mistake: ' else '' end || v_note, app.me()) returning * into y;
@@ -328,6 +334,7 @@ begin
   perform app.need_role('finance');
   select * into g from app.gift_card where invoice_id = (p ->> 'id')::uuid;
   if not found or g.status <> 'active' then raise exception 'This gift card does not work yet, so there is no code to send.'; end if;
+  if g.balance_cents = 0 then raise exception 'Nothing is left on this gift card, so there is no code to send.'; end if;
   if not app.rate_check('giftmail:' || g.id, 3, '1 day') then raise exception 'It went out three times today.'; end if;
   perform app.gift_mail(g, 'gift:' || g.id || ':' || extract(epoch from clock_timestamp())::bigint);
   perform app.activity_add('sent', 'invoice', g.invoice_id::text, 'Gift card ending ' || right(g.code, 4) || ' sent again', '/staff/invoices?on=' || g.invoice_id, app.me());
@@ -423,7 +430,8 @@ begin
   if g.balance_cents = 0 then return jsonb_build_object('error', 'This gift card is used up.'); end if;
   v_cents := least(g.balance_cents, app.booking_balance_cents(k.id));
   update app.gift_card set balance_cents = balance_cents - v_cents where id = g.id returning * into g;
-  insert into app.payment (booking_id, kind, method, amount_cents, status, provider, payment_intent, note, settled_at) values (k.id, 'stay', 'gift', v_cents, 'succeeded', 'gift', 'gift:' || g.id, 'Gift card ending ' || right(g.code, 4), now()) returning * into y;
+  -- its own reference for each use: a refund goes back against the use it is for
+  insert into app.payment (booking_id, kind, method, amount_cents, status, provider, payment_intent, note, settled_at) values (k.id, 'stay', 'gift', v_cents, 'succeeded', 'gift', 'gift:' || g.id || ':' || gen_random_uuid(), 'Gift card ending ' || right(g.code, 4), now()) returning * into y;
   insert into app.gift_move (card_id, what, amount_cents, payment_id) values (g.id, 'used', v_cents, y.id);
   perform app.activity_add('paid', 'booking', k.id::text, app.money(v_cents) || ' paid with a gift card on ' || k.number, '/staff/requests/' || k.id);
   return app.booking_settle(k.id) || jsonb_build_object('payment_id', y.id, 'amount', app.money(v_cents), 'method', 'gift', 'left', app.money(g.balance_cents),
@@ -500,6 +508,7 @@ select pg_temp.patch_fn('app._bank_judge(app.bank_receipt)'::regprocedure, $o$  
   return v_fit || jsonb_build_object('do', 'record');$n$);
 select pg_temp.patch_fn('app._bank_pick(uuid,text,text)'::regprocedure, $o$  if k.item is null then$o$, $n$  if k.item like 'invoice:%' then raise exception 'A person in Finance records money for an invoice or a gift card.' using errcode = 'P0001'; end if;
   if k.item is null then$n$);
+select pg_temp.patch_fn('app.bank_receipt_mails()'::regprocedure, $o$'confirmed', k.status$o$, $n$'paid_cents', app.booking_paid_cents(k.id), 'confirmed', k.status$n$);
 select pg_temp.patch_fn('app.bank_receipt_mails()'::regprocedure, $o$and mailed_at is null order$o$, $n$and mailed_at is null and item not like 'invoice:%' order$n$);
 select pg_temp.patch_fn('app.door(uuid,text,text,text,jsonb)'::regprocedure, $o$when 'staff_read:money' then$o$, $n$when 'staff_read:invoices' then return app.s_invoices(p);
     when 'staff_do:invoice_save' then return app.d_invoice_save(p);

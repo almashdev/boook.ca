@@ -8,4 +8,5 @@ Patched functions: `owner_fee_pct`, `owner_fee_at`, `d_agreement_send`, `stateme
 
 Safe with the image before it: `monthly` has a default of no lines, and the percent of an agreement keeps its meaning.
 
+- **A stay paid in parts waits.** `stay_waits` keeps it off the statement and out of payouts while the guest owes a part. After the last part it is on its own month, or on the next statement made.
 - Test: `db/tests/99_zzzzzzz_carry_jan2_4.sql`

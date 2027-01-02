@@ -18,7 +18,7 @@ sort: 12
 1. Your link is under **Your link** on your page. Share it with guests looking for a stay and owners with a place to rent.
 2. A person who opens your link and sends a request or an application within the days your agreement says is your referral. The first partner to refer a person keeps the referral.
 3. Your page shows how many referrals, stays and owners came through you.
-4. Do you know an owner who wants us to manage a property? Ask them first. Then fill in **Hand in a property owner** on your page and press **Hand in this owner**. Our team calls them, and the list below it shows how far we are. When their first property goes live you earn your fee for a new owner, and a person on our team sends it to you.
+4. Do you know an owner who wants us to manage a property? Ask them first. Then fill in **Hand in a property owner** on your page and press **Hand in this owner**. Our team calls them, and the list below it shows how far we are. The fee is for an owner who is new to us. When their first property goes live you earn it, and a person on our team sends it to you.
 
 ## Commissions and payouts {#money}
 > blurb: Checked by our Finance team, paid to your payout account.
