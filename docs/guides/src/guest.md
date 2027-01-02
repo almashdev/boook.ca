@@ -47,11 +47,11 @@ sort: 10
 3. Press **Sign and pay**, then pay on our payment provider's secure page. We never see your card number.
 4. Your stay is confirmed. The address and how to get in arrive by email before check-in, once your ID is checked.
 
-**A long stay in parts.** When we agreed on parts, the offer page lists each one with its day. The first part confirms the stay. Open the same page to pay the next part, early if you like.
+A long stay in parts. When we agreed on parts, the offer page lists each one with its day. The first part confirms the stay. Open the same page to pay the next part, early if you like.
 
-**A gift card.** After you sign, the offer page has **Use a gift card** when cards are in use. Type the code and press **Pay with the gift card**. What is left stays on the card.
+A gift card. After you sign, the offer page has **Use a gift card** when cards are in use. Type the code and press **Pay with the gift card**. What is left stays on the card.
 
-**By e-Transfer, in the app too.** When the page shows the e-Transfer steps, follow them and press **I sent the e-Transfer**.
+By e-Transfer, in the app too. When the page shows the e-Transfer steps, follow them and press **I sent the e-Transfer**.
 
 ## Your stays {#account}
 > blurb: Sign in with a link by email. No password.

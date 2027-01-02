@@ -198,7 +198,7 @@ A list with 8 rows or more has tools above it.
 
 > Watch out: Recording money, refunds and releasing a hold are Finance and Admin actions. The database refuses them for everyone else.
 
-**A long stay in parts** (Finance, Sales and Guest support). On a stay with an offer, from 28 nights, open **Let the guest pay in parts** and type how many. Before the guest signs, the parts are in the agreement. After, the guest gets an email. **Another day** moves one part and **One amount again** takes the parts off. A late part becomes a To do. **Payments** lists the parts that are late or due soon. The guest gets a reminder only while an Admin has it on in Settings.
+A long stay in parts (Finance, Sales and Guest support). On a stay with an offer, from 28 nights, open **Let the guest pay in parts** and type how many. Before the guest signs, the parts are in the agreement. After, the guest gets an email. **Another day** moves one part and **One amount again** takes the parts off. A late part becomes a To do. **Payments** lists the parts that are late or due soon. The guest gets a reminder only while an Admin has it on in Settings.
 
 ## Invoices and gift cards (Finance) {#invoices}
 > blurb: Bill any person or company, and look after the gift cards.
