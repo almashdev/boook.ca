@@ -9,8 +9,8 @@ import { CREDIT, descriptionOf, KINDS, kindOf, rangeText, REGIONS, titleOf, type
 import { SITE } from '@/lib/site-seo';
 import { findList, findPrices, findRegions, findTowns } from '@/server/supply';
 
-// /find/<kind>, /find/<kind>/<province>, /find/<kind>/<province>/<town>. A place with nothing in it answers 404; a place
-// with fewer than three businesses, a kind with none, and every page after the first are not offered to search engines.
+// /find/<kind>, /find/<kind>/<province>, /find/<kind>/<province>/<town>. A place with nothing in it answers 404. Every first
+// page is offered to search engines (almash REQ-155); page 2 and on carry noindex.
 const LICENCE: [string, string] = ['/guides/boat-and-jet-ski-licence-ontario', 'The licence and age rules for boats and jet skis'];
 const READ: Record<PublicKind, Array<[string, string]>> = {
   stay: [['/stays', 'Kinds of stays and what to ask'], ['/guides/toronto-short-term-rental-rules', 'Toronto\'s short-term rental rules']], boat: [LICENCE, ['/boats', 'Kinds of boats and what to ask']],

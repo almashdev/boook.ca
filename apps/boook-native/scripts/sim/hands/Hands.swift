@@ -20,12 +20,21 @@ import XCTest
   private func words(_ key: String) -> [String] { (env[key] ?? "").split(separator: "|").map(String.init) }
   private func has(_ word: String) -> Bool { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", word)).firstMatch.exists }
   /// A drag near the left edge, so nothing under the finger is pressed. In points from the app's own corner, and at 3% of the width:
-  /// on the open iPhone Duo a part of the window's size, or a drag further in, does not move the page.
+  /// on the open iPhone Duo a place on the screen may move nothing. Then the page itself is swiped, as in the kit's hand (sim-hand/Hand.swift).
   private func drag(_ a: Double = 0.7, _ b: Double = 0.35) {
     let size = app.frame.size, corner = app.coordinate(withNormalizedOffset: .zero)
+    let page = self.page, mark = (page ?? app).staticTexts.firstMatch, was = mark.exists ? mark.frame.minY : 0
     let at = { (y: Double) in corner.withOffset(CGVector(dx: size.width * 0.03, dy: size.height * y)) }
-    at(a).press(forDuration: 0.05, thenDragTo: at(b)); wait(0.8)
+    if sideWorks {
+      at(a).press(forDuration: 0.05, thenDragTo: at(b)); wait(0.8)
+      if mark.exists && abs(mark.frame.minY - was) >= 1 { return }
+      sideWorks = false
+    }
+    guard let page else { return }
+    a > b ? page.swipeUp() : page.swipeDown(); wait(0.8)
   }
+  private var sideWorks = true
+  private var page: XCUIElement? { app.scrollViews.allElementsBoundByIndex.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height } }
   private func reach(_ e: XCUIElement) -> Bool {
     var still = 0, last = CGRect.zero
     for _ in 0..<60 {
