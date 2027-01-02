@@ -6,3 +6,5 @@ The shared number came to the site on Jan 2, and the WhatsApp buttons appeared w
 - Site: the round button, "WhatsApp us" on the owners page and the WhatsApp button beside Call and Text show only while it is on.
 - App: the WhatsApp button on Contact and on a place shows only while it is on.
 - Call and Text do not change.
+
+Deck: none, the buttons were there for a few hours only.
