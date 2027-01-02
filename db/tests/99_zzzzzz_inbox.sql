@@ -1,4 +1,4 @@
--- 0275 One inbox (platform REQ-150): one conversation a person over chat, email and requests. A chat belongs to the guest who was signed in;
+-- 0277 One inbox (platform REQ-150): one conversation a person over chat, email and requests. A chat belongs to the guest who was signed in;
 -- a typed address opens nobody's record; each role sees and answers what it may; the answer comes back to the same conversation; mail that was
 -- set aside can be passed on; slow pages are told once a day. The kit's own tests cover the shared rules.
 select test.suite('one inbox');

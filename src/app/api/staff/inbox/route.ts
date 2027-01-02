@@ -3,7 +3,7 @@ import { currentStaff } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
 const json = (v: unknown, status = 200) => Response.json(v, { status, headers: { 'cache-control': 'no-store' } });
-// The inbox of the staff portal (0275): only a signed-in staff member; the database checks the role, the person and the lead.
+// The inbox of the staff portal (0277): only a signed-in staff member; the database checks the role, the person and the lead.
 export async function POST(req: Request): Promise<Response> {
   const staff = await currentStaff();
   if (!staff) return json({ ok: false, error: 'Sign in again.' }, 401);

@@ -18,7 +18,7 @@ export async function inboxDo(staff: Staff, p: Record<string, unknown>): Promise
   if (mail) await queueMail(mail.email, 'chat_reply_visitor', { name: mail.name, body: String(p.body ?? ''), page: '/' }, mail.once).catch(() => console.error('the email of a chat answer could not be queued'));
   return said;
 }
-/** One request to the inbox (0275, kit inbox), from the website and from the app: the database decides what this person sees and may do. */
+/** One request to the inbox (0277, kit inbox), from the website and from the app: the database decides what this person sees and may do. */
 export const staffInbox = async (staff: Staff, body: Record<string, unknown>): Promise<Record<string, unknown>> =>
   inboxAction({
     by: staff.id, refusal: (e) => (e instanceof DbRefusal ? e.message : null),

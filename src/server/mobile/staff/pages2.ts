@@ -20,7 +20,7 @@ const LEAD_FILTERS = ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 
 const WHY: Record<string, string> = { stay: 'A stay', block: 'Blocked on the calendar', feed: 'Booked on a listing site' };
 const imgFor = (ids: string[], alt: string, base: 'files' | 'photos' | 'evidence' = 'files'): Block | null => (ids.length ? { t: 'files', ids, alt, base } : null);
 
-// The inbox (0275): the same conversations as the website's, by the same door. Who waits comes first; an answer goes out the way it came in.
+// The inbox (0277): the same conversations as the website's, by the same door. Who waits comes first; an answer goes out the way it came in.
 const tabOf = (t: string | undefined): InboxTab => INBOX_TABS.find(([k]) => k === t)?.[0] ?? 'waiting';
 const pageOf = (n: string | undefined): number => Math.max(0, Math.floor(Number(n)) || 0);
 const talk = (c: string, more = '') => `/staff/inbox?c=${encodeURIComponent(c)}${more}`;
@@ -36,7 +36,7 @@ function inboxList(l: InboxList, q: Record<string, string>): Doc {
     from > 0 ? link('Newer', page(Math.max(0, from - 50))) : null, l.more ? link('Older', page(from + 50)) : null,
     card('Find a conversation', form([f('q', 'Name, email, phone or words', 'text', { required: true, min: 2, max: 80, value: word })], { do: 'go:/staff/inbox', label: 'Search', tone: 'quiet' })));
 }
-/** can_take, can_done: who may answer it (0275) */
+/** can_take, can_done: who may answer it (0277) */
 type Thread = InboxThread & { can_take?: boolean; can_done?: boolean };
 function thread(t: Thread, q: Record<string, string>, found: Array<{ key: string; label: string; detail?: string }> | null): Doc {
   const way = t.ways.find((w) => w.channel === q.by) ?? wayFirst(t), newest = newestShown(t.lines), sure = { tone: 'quiet' as const };

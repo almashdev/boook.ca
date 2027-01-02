@@ -1,5 +1,5 @@
--- 0275_one_inbox: chats, emails and requests of one person in one conversation, mail that was set aside on a page, and slow staff pages
--- told once a day (platform REQ-150, kit 0.123.0). See docs/changes/0275-one-inbox.md.
+-- 0277_one_inbox: chats, emails and requests of one person in one conversation, mail that was set aside on a page, and slow staff pages
+-- told once a day (platform REQ-150, kit 0.123.0). See docs/changes/0277-one-inbox.md.
 -- locks-ok: new tables; the changed ones hold a few thousand rows (incoming emails, emails staff sent, chats) and get nullable columns; the outbox index takes a moment at night.
 -- Put at the top of any migration that changes a function in place. Migrations are history (spec section 4): an applied
 -- migration is never edited, so a change to a function is a new migration that wraps or patches it. patch_fn stops the
@@ -1167,4 +1167,4 @@ end $$;
 -- conversations older than a week do not wait on the first day, and nobody hears of it
 select app.inbox_start();
 
-update app.schema_marker set version = 275, applied_at = now();
+update app.schema_marker set version = 277, applied_at = now();

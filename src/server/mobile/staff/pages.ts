@@ -25,7 +25,7 @@ export const nv = (s: unknown) => (s === null || s === undefined ? '' : String(s
 export const chips = (items: Array<{ label: string; go: string; on?: boolean }>): Block => ({ t: 'chips', items });
 export const link = (label: string, go: string): Block => ({ t: 'link', label, go });
 export const doc = (path: string, title: string, o: Partial<Doc>, ...blocks: Array<Block | null | false | undefined>): Doc => ({ path, title: datesInWords(title), ...o, ...(o.lead ? { lead: datesInWords(o.lead) } : {}), blocks: (blocks.filter(Boolean) as Block[]).map(inWords) });
-/** Every message of a guest or an owner with their stays and updates (0275), for the roles that answer people. */
+/** Every message of a guest or an owner with their stays and updates (0277), for the roles that answer people. */
 export const history = (role: Role, customer: string): Block | null => (['admin', 'sales', 'guest_support', 'operations'].includes(role) ? link('Conversation and history', `/staff/inbox?c=customer:${customer}&history=`) : null);
 /** "Only a person writes" (0233), the words of features/portal/PersonOnly. */
 export const personOnly = (id: string, on: boolean): Block[] => [text(on ? 'Only a person writes to them. Emails about a booking or a payment still go.' : 'Our automatic follow-ups may write to them.', true),

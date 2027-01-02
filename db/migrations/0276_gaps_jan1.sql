@@ -1,5 +1,5 @@
--- 0273_gaps_jan1: more nights approve themselves, an unread outside calendar stops instant booking, the late fee in true words,
--- times beside the dates, a notice of a new sign-in, and the offer seen before it is sent (platform REQ-150). See docs/changes/0273-gaps-jan1.md.
+-- 0276_gaps_jan1: more nights approve themselves, an unread outside calendar stops instant booking, the late fee in true words,
+-- times beside the dates, a notice of a new sign-in, and the offer seen before it is sent (platform REQ-150). See docs/changes/0276-gaps-jan1.md.
 -- locks-ok: the chats are a few hundred rows, marked once; heal_tick_run holds one row for each job (a few dozen), so its delete takes milliseconds.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -203,7 +203,7 @@ begin
       update app.todo t set done_at = now() where t.done_at is null and t.ref in (select 'staypay:' || x.id from app.stay_ask x where x.booking_id = k.id);
       if v_tell then perform app.owner_notice_stay(k.id, 'extended'); end if;
       if exists (select from app.owner_statement s, jsonb_array_elements(s.lines) e where s.status = 'sent' and e ->> 'booking_id' = k.id::text and (e ->> 'base_cents')::integer < (app.stay_split(k.id) ->> 'base_cents')::integer) then
-        perform app.todo_open('statement', 'Extra nights on ' || k.number || ' were paid after the owner''s statement', 'The statement with this stay is already sent, without these nights. Put the difference in the owner''s next payout.', 'finance', '/staff/statements', 'priceowner:' || k.id || ':' || extract(epoch from now())::bigint, 2, current_date);
+        perform app.todo_open('statement', 'Extra nights on ' || k.number || ' were paid after the owner''s statement', 'The statement with this stay is already sent, without these nights. Put the difference in the owner''s next payout.', 'finance', '/staff/statements/' || (select s.id from app.owner_statement s, jsonb_array_elements(s.lines) e where s.status = 'sent' and e ->> 'booking_id' = k.id::text order by s.period desc limit 1), 'priceowner:' || k.id || ':' || extract(epoch from now())::bigint, 2, current_date);
       end if;
     end if;
   end if;
@@ -411,4 +411,4 @@ select pg_temp.patch_fn('app.heal_tick_report(jsonb,timestamptz)'::regprocedure,
 -- failures from before the longest pace (a week) belong to jobs that are gone: no alarm about them on the first run
 delete from app.heal_tick_run where not ok and at < now() - interval '8 days';
 
-update app.schema_marker set version = 273, applied_at = now();
+update app.schema_marker set version = 276, applied_at = now();

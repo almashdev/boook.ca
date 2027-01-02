@@ -307,7 +307,7 @@ export async function reviewAdd(f: FormData) {
 }
 export async function reviewHide(f: FormData) { return run(f, 'admin_do', 'review_hide', { id: s(f, 'id'), hide: s(f, 'hide') !== 'false', reason: s(f, 'reason') }); }
 export async function personOnly(f: FormData) { return run(f, 'staff_do', 'person_only', { id: s(f, 'id'), on: s(f, 'on') === 'true' }); }
-/** "This is a customer" on an email that was set aside (0275): it becomes a lead as if it had just come in. */
+/** "This is a customer" on an email that was set aside (0277): it becomes a lead as if it had just come in. */
 export async function mailCustomer(id: string): Promise<{ ok: boolean; url?: string; message?: string }> {
   const staff = await requireStaff('/staff/leads?view=aside');
   try { const lead = await mailPassedOn(staff, id); return { ok: true, url: `/staff/leads/${lead}` }; }

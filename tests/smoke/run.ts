@@ -500,7 +500,7 @@ async function main() {
   for (const p of ['/staff/issues', `/staff/issues/${issueId}`, '/staff/maintenance', '/staff/reviews', '/staff/inbox', `/staff/inbox/${thread}`, '/staff/leads?view=aside']) {
     const r = await as(p); const b = await r.text(); check(`portal ${p.replace(/[0-9a-f-]{36}/, ':id')} answers 200`, r.status === 200 && (b.includes('<h1') || p.endsWith(thread) && b.includes(`/staff/inbox?c=chat:${thread}`)), `got ${r.status}`);
   }
-  // the inbox (0275): a signed-in person reads and answers by its one route, a visitor never
+  // the inbox (0277): a signed-in person reads and answers by its one route, a visitor never
   const ask = async (b: unknown, cookie: string) => { const r = await fetch(`${BASE}/api/staff/inbox`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, cookie }, body: JSON.stringify(b) }); return { status: r.status, ...(await r.json()) as { ok: boolean; error?: string; data?: { lines?: Array<{ body: string }>; ways?: Array<{ channel: string }> } } }; };
   const conv = `chat:${thread}`, talked = await ask({ action: 'read', what: 'thread', c: conv }, session);
   check('the inbox opens a chat with what was said and a way to answer', talked.ok && !!talked.data?.lines?.some((l) => l.body === 'Do you take pets?') && !!talked.data?.ways?.some((w) => w.channel === 'chat'), JSON.stringify(talked).slice(0, 200));
@@ -623,7 +623,7 @@ async function main() {
     check(`${role}: the app's Visitors ${sees ? 'has the live map' : 'is the list only'}`, r.status === 200 && (sees ? Array.isArray(map?.data?.pins) && map?.live?.ask === '/staff/live-map' : !map), `${r.status} ${JSON.stringify(j).slice(0, 200)}`);
     const n = await fetch(`${BASE}/api/m/v1/staff/live-map?now=1`, { headers: { authorization: `Bearer ${t}` } }), k = await n.json() as { ok?: boolean; code?: string; data?: { now?: unknown[] } };
     check(`${role}: the app ${sees ? 'asks who is here now' : 'is told there is no map'}`, sees ? n.status === 200 && Array.isArray(k.data?.now) : n.status === 404 && k.code === 'not_found', `${n.status} ${JSON.stringify(k).slice(0, 200)}`);
-    // the same inbox in the app (0275): Operations answers a chat as on the site
+    // the same inbox in the app (0277): Operations answers a chat as on the site
     const c0 = `chat:${sql(`select id from app.chat_thread where visitor_key is not null order by created_at limit 1`)}`, auth = { authorization: `Bearer ${t}` };
     const talk = await fetch(`${BASE}/api/m/v1/staff/screen?path=${encodeURIComponent(`/staff/inbox?c=${c0}`)}`, { headers: auth }), said = await talk.text();
     check(`${role}: the app opens a conversation`, talk.status === 200 && said.includes('Answer in the chat') && said.includes('Do you take pets?'), `${talk.status} ${said.slice(0, 200)}`);

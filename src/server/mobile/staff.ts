@@ -133,7 +133,7 @@ export const HANDLERS: Record<string, Handler> = {
       try { await agentDesk(s, a); } catch (e) { if (e instanceof DbRefusal) return fail('refused', e.message, 422); throw e; }
       return json({ ok: true, data: {} });
     }
-    // the inbox (0275): the same way as on the website, and an email that was set aside is a customer's
+    // the inbox (0277): the same way as on the website, and an email that was set aside is a customer's
     if (key === 'inbox' || key === 'mail_customer') {
       if (!allowed(matchPage('/staff/inbox')!.rule, s.role)) return fail('refused', 'This is not for your role.', 403);
       if (key === 'mail_customer') {

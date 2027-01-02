@@ -27,6 +27,7 @@ import { FLOW_SCREENS } from './src/nav/flows';
 import { AppBar } from './src/nav/bar';
 import { AccountScreen } from './src/nav/account';
 import { AdminPage, BreakGlassPage } from './src/nav/admin';
+import { askRow } from '@almash/kit/native-app/row-first';
 import { StaffPage } from './src/nav/staff';
 import { Tabs } from './src/nav/tabs';
 import { PersonProvider, setPartnerKey, usePerson } from './src/nav/person';
@@ -54,6 +55,7 @@ const linking: LinkingOptions<Record<string, Params | undefined>> = {
     // boook://tab/<name> opens one tab of the bar (nav/tabs.tsx has the names)
     const tab = /^\/?tab\/([^/?#]+)$/.exec(path)?.[1];
     if (tab) return { routes: [{ name: 'Tabs', state: { routes: [{ name: decodeURIComponent(tab) }] } }] };
+    askRow(path.startsWith('/') ? path : `/${path}`);
     const t = routeFor(path.startsWith('/') ? path : `/${path}`);
     if (t && !('external' in t) && t.name === 'Home') return { routes: [{ name: 'Tabs', state: { routes: [{ name: 'Home' }] } }] }; // from any tab; a side without a Home tab opens its first
     if (!t || 'external' in t) return { routes: [{ name: 'Tabs' }] };

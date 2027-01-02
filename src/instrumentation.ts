@@ -1,4 +1,4 @@
-// How long staff pages take to open (0275, kit page-time): the route and the milliseconds, never a person or a record.
+// How long staff pages take to open (0277, kit page-time): the route and the milliseconds, never a person or a record.
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     const { watchPages } = await import('@almash/kit/page-time');

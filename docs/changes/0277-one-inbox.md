@@ -1,4 +1,4 @@
-# 0275: one inbox, emails set aside, slow pages (REQ-150)
+# 0277: one inbox, emails set aside, slow pages (REQ-150)
 
 The shared part is the kit (`sql/inbox.sql.tmpl`, `sql/mail-aside.sql.tmpl`, `sql/slow-pages.sql.tmpl`, kit 0.123.0). The inbox is a view over what is already kept: chats, emails to our desks, and leads.
 
