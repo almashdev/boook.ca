@@ -20,7 +20,7 @@ begin
   if v ? 'preview' then v := pg_temp.op(p_role, 'call', a || '{"confirm": true}'); end if;
   return coalesce(v ->> 'message', case when v ? 'result' then 'done' else v::text end);
 end $$;
--- the next item of a role is the one about p_ref: answers {id, title, source, detail}. One person has one open item (0303), and one guest of this
+-- the next item of a role is the one about p_ref: answers {id, title, source, detail}. One person has one open item (0305), and one guest of this
 -- file has a chat, a request and a problem at once: what is queued about them goes first. An agent takes the most urgent item of all its desks.
 create function pg_temp.next(p_role text, p_ref text default null) returns jsonb language plpgsql as $$ begin
   if p_ref is not null then
@@ -156,7 +156,7 @@ select test.eq('it reads the stay', pg_temp.act('finance', (select x ->> 'id' fr
 select test.eq('writes the note', pg_temp.act('finance', (select x ->> 'id' from n_fin), 'stay_note', jsonb_build_object('id', pg_temp.i('out'), 'text', 'No damage and no open charge on record.')), 'done');
 select test.eq('and hands the money step to a person', pg_temp.op('finance', 'finish', jsonb_build_object('id', (select x ->> 'id' from n_fin), 'result', 'hand_back', 'summary', 'Release the hold on BK-A4.')) ->> 'status', 'handed_back');
 select test.eq('the note is on the stay and Finance has a To do with the agent''s words', (select count(*) from app.booking_note where booking_id = pg_temp.i('out') and author = pg_temp.agent('finance')) || ':' || (select count(*) from app.todo where kind = 'agent_handback' and role = 'finance' and detail = 'Release the hold on BK-A4.'), '1:1');
--- The Admin desk does its plain work itself (0303); an approval is not one of its tools
+-- The Admin desk does its plain work itself (0305); an approval is not one of its tools
 insert into app.agent_item (role, source, title, priority) values ('admin', 'staff', 'Note on the lead', 1);
 update app.agent_item set status = 'cancelled' where role = 'admin' and title <> 'Note on the lead';
 create temp table n_adm as select pg_temp.next('admin') as x;
@@ -327,7 +327,7 @@ select test.ok('a sentence that gives something away is left out, the rest is an
 select test.ok('a link to another site is refused', pg_temp.does(x, 'chat_reply', jsonb_build_object('id', md5('agents1')::uuid, 'body', 'Look at www.elsewhere.example.org please.')) like 'A message links only to our own site%') from en;
 select test.eq('a link to our own site passes, for three people in one item', (select string_agg(left(pg_temp.does(x, 'chat_reply', jsonb_build_object('id', md5('agents' || n)::uuid, 'body', 'All homes are on boook.ca/book for you.')), 14), ',' order by n) from en, generate_series(1, 4) n), 'done,done,done,That is enough');
 select test.eq('a later agents file without the addresses keeps them', (select array_to_string(sites, ',') from app.agent_setting), 'boook.ca');
--- Growth (0303): a draft is opened, gets better words or a new draft, and stays a draft; what a person approved is not shown
+-- Growth (0305): a draft is opened, gets better words or a new draft, and stays a draft; what a person approved is not shown
 insert into app.social_plan_post (month, channel, day, pillar, format, caption, path, status) select date_trunc('month', x.d)::date, x.c, x.d, 'Places', 'photo', 'Words that say nothing at all.', '/book/agents-test-loft', x.s
   from (values ('agentsa', current_date + 3, 'draft'), ('agentsb', current_date + 4, 'approved'), ('agentsc', current_date + 30, 'draft')) x (c, d, s);
 create function pg_temp.post(p text) returns jsonb language sql as $$ select jsonb_build_object('id', id) from app.social_plan_post where channel = p $$;

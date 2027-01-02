@@ -1,4 +1,4 @@
--- 0303_five_agents: five agents with a name in place of six, one desk for each old one, and a new Growth agent (platform REQ-162, REQ-145, REQ-050). See docs/changes/2027-01-02-0300_five_agents.md.
+-- 0305_five_agents: five agents with a name in place of six, one desk for each old one, and a new Growth agent (platform REQ-162, REQ-145, REQ-050). See docs/changes/2027-01-02-0305_five_agents.md.
 -- The parts of the kit are copied as they are, in the order of its src/agents/FIVE.md; what this business writes is between them.
 
 -- ================================================================================================ kit patch-fn.sql.tmpl
@@ -1129,4 +1129,4 @@ select pg_temp.patch_fn('app._agent_rule(text,jsonb)'::regprocedure, $o$      if
         raise exception 'Another agent or a person has this chat and answers it. Leave it to them.';
       end if;$n$);
 
-update app.schema_marker set version = 303, applied_at = now();
+update app.schema_marker set version = 305, applied_at = now();

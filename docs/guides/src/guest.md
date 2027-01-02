@@ -59,7 +59,7 @@ By e-Transfer, in the app too. When the page shows the e-Transfer steps, follow 
 1. Open Your stays, type the email address you used and press **Email me a sign-in link**. The link works once, for 30 minutes. When a new device signs in we email you. To sign out everywhere else, open your profile and press **Sign out my other devices**. Do you have an Almash account? Press **Continue with your Almash account** instead: it opens the stays of the same email address.
 2. Open a stay. The top shows the step you are on and the one next thing to do. Below are the check-in details, the price and payments and your signed agreement.
 3. Press **Add the stay to my calendar** to keep the dates. You may also get a calendar invite by email: accept it, and your calendar follows if your dates change.
-4. **Download my receipt (PDF)** is under **Price and payments**. **Download it (PDF)** under **Your signed agreement** saves your copy.
+4. **Download my receipt (PDF)** is under **Price and payments**. **Your signed agreement** shows the text and, under it, the signature you drew. **Download it (PDF)** there saves both as your copy.
 5. Add **A second contact** we may call if we cannot reach you, and press **Save**.
 6. Need to cancel? Press **Ask to cancel**. A person on our team confirms it by email.
 7. If we need your phone number or full name, a box at the top of your account asks for it: type it and press **Save**.

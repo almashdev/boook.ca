@@ -10,6 +10,12 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Admins: when an agent needs a decision, write it under Decide, and let the agent answer. It tells the guest in its own words.',
       'After a phone call, the agent does the next steps you agreed, unless you write to the person within two hours.'
     ] },
+  { release: 'p2027-01-02-guest-signature', date: '2027-01-02', summary: 'Guests see the signature they drew.',
+    items: [
+      'A guest who asks for the signed agreement finds it on the stay page under Your signed agreement, with the signature they drew under the text. The PDF they download has it too.',
+      'Only the guest of that stay sees the drawing. You still see who signed and when on the stay.',
+      'On a request with no offer yet, the card to change the dates is called Dates.'
+    ] },
   { release: 'p2027-01-02-chased', date: '2027-01-02', summary: 'Who did not sign is reminded by itself, and check-in details wait for an address.',
     items: [
       'Sales, Guest support and Operations: a person who did not sign a document or a management agreement gets a reminder after 3 and 6 days. Then a To do says who to call.',

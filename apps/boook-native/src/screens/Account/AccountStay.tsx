@@ -10,6 +10,7 @@ import { KV, Section, useNav } from './common';
 import { AddToCalendar, Arriving, ArrivalPhotos, CancelStay, CheckinDetails, Charges, Claims, DepositHold, MonthlyCheckin, Messages, PhotoId, Problems, Review, SecondContact, Tip } from './StayParts';
 import { ChangeStay, FileButton, HouseGuide, NextThing, Owed, Ready, StepLine } from './StayPlan';
 import { dayRange } from '../Flows/logic';
+import { DrawnSignature } from '../Flows/parts';
 import { stayTimes } from '../../words';
 import { PAYMENT_KIND, STAY_WORDS, dayClock, money, plural, staySections, stayIcs } from './logic';
 
@@ -64,7 +65,7 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
         </Section>) : null}
       {s.agreement ? (
         <Section title="Your signed agreement"><P quiet>{`Signed by ${s.agreement.signer_name} on ${stop(dayClock(s.agreement.signed_at))}`}</P>
-          <Button kind="quiet" title={agreement ? 'Hide it' : 'Read it'} onPress={() => setAgreement((v) => !v)} />{agreement ? <P exact>{s.agreement.document}</P> : null}<FileButton title="Download it (PDF)" get={() => account.agreement(s.number)} /></Section>) : null}
+          <Button kind="quiet" title={agreement ? 'Hide it' : 'Read it'} onPress={() => setAgreement((v) => !v)} />{agreement ? <><P exact>{s.agreement.document}</P><DrawnSignature png={s.agreement.drawn_png} name={s.agreement.signer_name} on={dayClock(s.agreement.signed_at)} /></> : null}<FileButton title="Download it (PDF)" get={() => account.agreement(s.number)} /></Section>) : null}
       {sec.secondContact && !saved ? <SecondContact s={s} reload={load} /> : null}
       {sec.cancel && !saved ? <CancelStay s={s} reload={load} /> : null}
     </Screen>

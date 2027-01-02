@@ -3,7 +3,7 @@ select test.eq('SECURITY DEFINER functions without a search_path', (select count
   where n.nspname = 'app' and p.prosecdef and not exists (select from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 0::bigint);
 select test.eq('app functions callable by a browser role', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'app' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
--- the server role calls every function but these: inner steps of the agents, which only app.agent_op and the like run (0303). A name more or less is a decision
+-- the server role calls every function but these: inner steps of the agents, which only app.agent_op and the like run (0305). A name more or less is a decision
 select test.eq('app functions the server role cannot call', (select string_agg(p.proname, ' ' order by p.proname collate "C") from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'app' and not has_function_privilege('service_role', p.oid, 'execute')), replace('_agent_busy _agent_call_who _agent_day _agent_from_person _agent_given _agent_given_error _agent_given_plain _agent_included_error _agent_known
 _agent_known_asks _agent_known_do _agent_known_favour _agent_known_fill _agent_known_for _agent_known_json _agent_known_learn _agent_known_ok

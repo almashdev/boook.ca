@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { DrawnSignature } from '@/features/site/DrawnSignature';
 import { notFound } from 'next/navigation';
 import { rpc } from '@/lib/db/repo';
 import { Box, btnGold, day, field, Note, OwnerPage, STATUS } from '@/features/owner/ui';
@@ -21,8 +21,7 @@ export default async function AgreementPage({ params, searchParams }: { params: 
       {sp.signed && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Signed. Your copy is kept under Documents and we emailed you a note.</p>}
       <Box>
         <div className="whitespace-pre-wrap text-sm leading-relaxed">{a.document}</div>
-        {a.drawn_png && a.signer_name && <figure className="mt-4"><Image src={a.drawn_png} alt={`Signature of ${a.signer_name}`} width={300} height={90} unoptimized className="h-20 w-auto" />
-          <figcaption className="text-xs text-gray-600">Signed by {a.signer_name}{a.signed_at ? ` on ${day(a.signed_at)}` : ''}</figcaption></figure>}
+        <DrawnSignature png={a.drawn_png} name={a.signer_name} on={a.signed_at ? day(a.signed_at) : null} />
         <p className="text-xs text-gray-600 mt-4">Document fingerprint: {a.sha256.slice(0, 16)}</p>
         <div className="mt-3 print:hidden"><PrintButton /></div>
       </Box>

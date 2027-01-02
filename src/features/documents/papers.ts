@@ -11,7 +11,7 @@ import { makePdf } from './pdf';
 // The papers a guest and an owner may download. Each holds only what their own page already shows them.
 const money = (c: number) => (c < 0 ? `-${dollars(-c, true)}` : dollars(c, true));
 export interface PaperStay { number: string; check_in: string; check_out: string; in_time?: string; out_time?: string; guests: number; listing: { title: string; location: string }; offer: { quote: { lines: Array<{ code: string; label: string; amount_cents: number }> }; total_cents: number } | null;
-  payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>; agreement: { signed_at: string; signer_name: string; document: string } | null }
+  payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>; agreement: { signed_at: string; signer_name: string; document: string; drawn_png?: string | null } | null }
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', tip: 'Tip for the team' };
 const METHOD: Record<string, string> = { card: 'card', etransfer: 'Interac e-Transfer', cash: 'cash', bank: 'bank transfer' };
 
@@ -29,10 +29,10 @@ export function receiptPdf(s: PaperStay, who: { name: string | null; email: stri
 }
 export function agreementPdf(s: PaperStay): Promise<Uint8Array> {
   const a = s.agreement!;
-  return makePdf(`BOOOK stay agreement ${s.number}`, (p) => {
+  return makePdf(`BOOOK stay agreement ${s.number}`, (p, drawn) => {
     p.text(`Stay agreement ${s.number}`, { size: 16, b: true }); p.text(`${s.listing.title}, ${dayRange(s.check_in, s.check_out)}`, { grey: true }); p.gap();
-    p.text(a.document); p.gap(12); p.rule(); p.text(`Signed by ${a.signer_name} on ${dayClock(a.signed_at)}, Toronto time.`, { b: true });
-  });
+    p.text(a.document); p.gap(12); p.rule(); if (drawn) p.image(drawn, 240, 72, 24); p.text(`Signed by ${a.signer_name} on ${dayClock(a.signed_at)}, Toronto time.`, { b: true });
+  }, a.drawn_png);
 }
 export function statementPdf(s: Statement): Promise<Uint8Array> {
   return makePdf(`BOOOK owner statement ${monthName(s.period)}`, (p) => {

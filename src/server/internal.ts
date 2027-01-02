@@ -88,7 +88,7 @@ const routes: Record<string, Route> = {
   } },
   // the shared line's whole STOP list: those people get no marketing email here either (0218, REQ-132)
   'POST /comms/stops': textStopsRoute((numbers) => rpc('text_stops_set', { p_numbers: numbers })),
-  // what was agreed in a call on the shared line, for the agent that serves this person now (0303, REQ-050)
+  // what was agreed in a call on the shared line, for the agent that serves this person now (0305, REQ-050)
   'POST /calls/steps': callStepsRoute((steps) => rpc('_agent_call_steps', { p: { ...steps } })),
   'GET /staff': { handle: list('api_staff') },
   'POST /staff/sync': { handle: async (c) => {

@@ -1,4 +1,4 @@
--- 0303: five agents with a name (REQ-162). The kit's own tests cover its parts; here: no work of an old agent is lost, each kind of it belongs to
+-- 0305: five agents with a name (REQ-162). The kit's own tests cover its parts; here: no work of an old agent is lost, each kind of it belongs to
 -- one agent or desk, Growth has its own work, and BOOOK's own functions (who wants to work with us, whose number it is, our prices) answer right.
 select test.suite('five agents');
 select test.eq('five agents, two desks', (select string_agg(concat_ws(':', r.role, r.team, r.name, r.gone_to, r.staff_role), ' ' order by r.role) from app.agent_role r),
@@ -47,7 +47,7 @@ set session_replication_role = origin;
 -- what waits now, as kind and the role it goes to
 create temp table held as select distinct case when w.kind = 'daily' then 'daily ' || r.role when w.source = 'todo' then 'To do of ' || r.role when w.kind = 'visit' then 'visit: ' || w.title else w.kind end as kind, r.role
   from app.agent_role r, lateral app._agent_work(r.role) w where w.kind <> 'call';
--- the list (who did it before 0303, and who does it since): docs/changes/2027-01-02-0303_five_agents.md has it in words
+-- the list (who did it before 0305, and who does it since): docs/changes/2027-01-02-0305_five_agents.md has it in words
 create temp table work_list (kind text, was text, now text);
 insert into work_list values
   ('chat', 'sales', 'sales'), ('lead', 'sales', 'sales'), ('owner_step', 'sales', 'sales'), ('To do of sales', 'sales', 'sales'),
