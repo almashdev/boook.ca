@@ -15,6 +15,8 @@ export function dayRange(from: string | null | undefined, to: string | null | un
   if (a.m !== b.m) return `${a.m} ${a.d} to ${b.m} ${b.d}, ${b.y}`;
   return a.d === b.d ? day(from) : `${a.m} ${a.d} to ${b.d}, ${b.y}`;
 }
+/** When a stay starts and ends, beside its dates: "Check-in from 4:00 p.m., check-out by 11:00 a.m." Empty when a time is missing. */
+export const stayTimes = (from: string | null | undefined, until: string | null | undefined): string => (from && until ? `Check-in from ${clock12(from)}, check-out by ${clock12(until)}` : '');
 /** "16:00" as "4:00 p.m.". Words that are not a time come back as they are. */
 export function clock12(time: string | null | undefined): string {
   const x = /^(\d{1,2}):(\d{2})/.exec(time ?? ''), h = Number(x?.[1]);

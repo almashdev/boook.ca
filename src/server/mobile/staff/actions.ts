@@ -40,6 +40,7 @@ export const ACTIONS: Record<string, Spec> = {
   alerts_read: S('alerts_read', 'id:s'),
   bug_report: S('bug_report', 'page:s,body:s'),
   bug_close: D('bug_close', 'id:s,status:s'),
+  offer_preview: S('offer_preview', 'id:s,discount:s,discount_label:s,code:s,message:s,hours:s', { roles: SALES }),
   offer_send: S('offer_send', 'id:s,discount:s,discount_label:s,code:s,message:s,hours:s', { roles: SALES, after: 'offer_send' }),
   sign_doc_remind: S('sign_doc_act', 'id:s,signer:s', { roles: NOCREW, fixed: { what: 'remind' } }),
   sign_doc_withdraw: S('sign_doc_act', 'id:s,note:s', { roles: NOCREW, fixed: { what: 'withdraw' } }),

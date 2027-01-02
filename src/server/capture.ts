@@ -16,7 +16,7 @@ export type Form = (typeof FORMS)[number];
 export interface CaptureInput { form: Form; name?: string; email?: string; phone?: string; message?: string; role?: string; market?: string; listing?: string;
   check_in?: string; check_out?: string; guests?: number; /** the kind we picked the listing for (0258) */ pick?: string; purpose?: string; how?: 'instant' | 'request'; consent_marketing?: boolean; path?: string; detail?: Record<string, unknown>; turnstile?: string; ref?: string; origin?: Record<string, string> }
 interface Captured { lead_id: string; booking_id: string | null; number: string | null; token: string | null; estimate_cents: number | null; listing_title: string | null; is_sample: boolean;
-  conflicts: Array<{ kind: string; label: string; from: string; to: string }>; code: string | null; prize: string | null; code_expires_at: string | null; offer_token: string | null; by_email: boolean | null; notify: Array<{ email: string; name: string }> }
+  conflicts: Array<{ kind: string; label: string; from: string; to: string }>; code: string | null; prize: string | null; code_expires_at: string | null; check_in_time?: string | null; check_out_time?: string | null; offer_token: string | null; by_email: boolean | null; notify: Array<{ email: string; name: string }> }
 export class FormProblem extends Error {}
 
 const str = (v: unknown, n: number): string | undefined => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : undefined);
@@ -49,12 +49,12 @@ export async function capture(input: CaptureInput, who: { ip: string | null; vis
   if (!test) try {
     if (r.booking_id && r.number && r.token && input.email) {
       await queueMail(input.email, 'stay_request_received', { name: input.name, number: r.number, listing: r.listing_title ?? '', checkIn: input.check_in!, checkOut: input.check_out!, guests: input.guests ?? 1,
-        estimate: r.estimate_cents ? dollars(r.estimate_cents) : null, token: r.token });
+        estimate: r.estimate_cents ? dollars(r.estimate_cents) : null, token: r.token, inTime: r.check_in_time, outTime: r.check_out_time });
       // instant book: the offer is already there, so the guest gets it with the link to sign and pay
       if (r.offer_token) {
         const o = await rpc<{ total_cents: number; deposit_cents: number; expires_at: string; quote: { lines: Array<{ label: string; amount_cents: number }> } } | null>('offer_view', { p_token: r.offer_token });
         if (o) await queueMail(input.email, 'stay_offer_sent', { name: input.name, number: r.number, listing: r.listing_title ?? '', checkIn: input.check_in!, checkOut: input.check_out!, guests: input.guests ?? 1, total: dollars(o.total_cents, true),
-          url: `/offer/${r.offer_token}`, expires: o.expires_at, deposit: o.deposit_cents ? dollars(o.deposit_cents, true) : null, lines: o.quote.lines.map((l) => [l.label, `${l.amount_cents < 0 ? '-' : ''}${dollars(Math.abs(l.amount_cents), true)}`] as [string, string]) }, `offer:${r.offer_token}`);
+          inTime: r.check_in_time, outTime: r.check_out_time, url: `/offer/${r.offer_token}`, expires: o.expires_at, deposit: o.deposit_cents ? dollars(o.deposit_cents, true) : null, lines: o.quote.lines.map((l) => [l.label, `${l.amount_cents < 0 ? '-' : ''}${dollars(Math.abs(l.amount_cents), true)}`] as [string, string]) }, `offer:${r.offer_token}`);
       }
       for (const s of r.notify) {
         await queueMail(s.email, 'staff_stay_request_new', { number: r.number, listing: r.listing_title, checkIn: input.check_in, checkOut: input.check_out, guests: input.guests ?? 1, url: `/staff/requests/${r.booking_id}` });

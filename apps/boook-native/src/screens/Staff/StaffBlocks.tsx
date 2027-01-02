@@ -6,7 +6,7 @@ import { DateField, MonthDays, RangeDays, ShareButton, StepList } from '../Flows
 import { PhotoGallery } from '../Flows/PhotoGallery';
 import { StepHead } from '../../steps';
 import { torontoToday } from '../Flows/logic';
-import { Badge, Button, Card, Choose, Field as Input, H2, Note, P, Row, Sheet, Pressy, useTheme } from '../../ui';
+import { Badge, Button, Card, Choose, Field as Input, H2, Note, P, Row, Sheet, Pressy, Strong, useTheme } from '../../ui';
 import { HIT, space } from '../../theme';
 import { nice } from '../../words';
 import { shareFile } from '../Account/media';
@@ -16,10 +16,10 @@ import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
 import { useUploads } from '@almash/kit/uploads';
 import { MB, own, uploads as box } from '../../uploads';
 import { LiveMap } from '@almash/kit/native-app/LiveMap';
-import { askMap } from '../../api-staff';
+import { askMap, type Look } from '../../api-staff';
 import { siteOrigin } from '../../session';
 
-export type Run = { open: (path: string) => void; act: (a: Act, v: Values) => Promise<string | null>; refresh: () => unknown;
+export type Run = { open: (path: string) => void; act: (a: Act, v: Values) => Promise<string | null>; /** what a button would send; nothing is saved */ look?: (a: Act, v: Values) => Promise<Look | string>; refresh: () => unknown;
   /** A person left a field of a form (public pages only), and the page the photos are of. */ left?: (a: Act, v: Values) => void; about?: string } & Files;
 type Picture = { uri: string; headers?: Record<string, string> };
 /** Where pictures come from: the staff API, or the account's own for a person's listing. `claimDoc` sends the one photo of a claim's document. */
@@ -90,18 +90,24 @@ function Photos({ kind, id, label, run }: { kind: Exclude<UploadKind, 'claim'>; 
   );
 }
 
-type FormProps = { fields: Field[]; act: Act; run: Run; onDone?: () => void; hint?: string; steps?: Extract<Block, { t: 'form' }>['steps'] };
+type FormProps = { fields: Field[]; act: Act; look?: Act; run: Run; onDone?: () => void; hint?: string; steps?: Extract<Block, { t: 'form' }>['steps'] };
 /** A form starts again when the saved values change (after a save), and keeps what is typed when the page only refreshes. */
 const FormBody = (p: FormProps) => <FormFields key={JSON.stringify(p.fields.map((f) => [f.name, f.value]))} {...p} />;
 /** The fields of a form, a sheet or an inline form, with its own busy and error state. */
-function FormFields({ fields, act, run, onDone, hint, steps }: FormProps) {
+function FormFields({ fields, act, look, run, onDone, hint, steps }: FormProps) {
   const [at, setAt] = useState(0);
   const cut = steps ? fields.findIndex((f) => f.name === steps.from) : -1;
   const shown = cut < 0 ? fields : at === 0 ? fields.slice(0, cut) : fields.slice(cut), first = cut >= 0 && at === 0;
   const [values, setValues] = useState<Values>(() => initialValues(fields));
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const [picked, setPicked] = useState(false);
+  const [seen, setSeen] = useState<Look | null>(null);
   const up = isUpload(act);
+  async function preview() {
+    const bad = firstError(fields, values); if (bad) return setErr(bad);
+    setBusy(true); setErr(null); const r = await run.look!(look!, values); setBusy(false);
+    if (typeof r === 'string') setErr(r); else setSeen(r);
+  }
   async function send() {
     const bad = up ? null : firstError(fields, values);
     if (bad) return setErr(bad);
@@ -139,6 +145,8 @@ function FormFields({ fields, act, run, onDone, hint, steps }: FormProps) {
       </View>) : shown.map((f) => f.kind === 'range' ? <Range key={f.name} f={f} values={values} set={(x) => setValues({ ...values, ...x })} /> : <FieldInput key={f.name} f={f} v={values[f.name]} set={(x) => setValues({ ...values, [f.name]: x })} onLeft={run.left ? () => run.left!(act, values) : undefined} />)}
       {err ? <Note kind="bad">{err}</Note> : null}
       {cut >= 0 && at === 1 ? <Button title="Back" kind="quiet" onPress={() => { setErr(null); setAt(0); }} /> : null}
+      {look && run.look && !first ? <Button title={look.label} kind="quiet" onPress={preview} busy={busy} /> : null}
+      <Sheet open={!!seen} onClose={() => setSeen(null)} title="What the guest gets">{seen ? <View style={{ gap: space.m }}><Strong>{seen.title}</Strong><P>{seen.text}</P><P quiet>Nothing is sent yet.</P><Button title={act.label} onPress={() => { setSeen(null); void send(); }} busy={busy} /></View> : null}</Sheet>
       {up ? null : first ? <Button title="Continue" onPress={next} /> : <Button title={act.label} kind={act.tone === 'quiet' ? 'quiet' : 'primary'} onPress={send} busy={busy} />}
     </View>
   );
@@ -202,7 +210,7 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
     case 'stats': return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>{b.items.map((s) => <View key={s.k} style={{ flexGrow: 1, flexBasis: 130 }}><Pressy onPress={s.go ? () => run.open(s.go!) : undefined} label={`${s.k}: ${s.v}`}><Card><Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 28, fontWeight: '700', color: c.text }}>{s.v}</Text><Text style={{ color: c.text2 }}>{s.k}</Text></Card></Pressy></View>)}</View>;
     case 'list': return b.items.length === 0 ? (b.empty ? <P quiet>{b.empty}</P> : null) : <View style={{ gap: space.m }}>{b.items.map((it) => <ItemRow key={it.key} it={it} run={run} />)}</View>;
     case 'chips': return <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{b.items.map((x) => <Pressy key={x.label} role="tab" label={x.label} onPress={() => run.open(x.go)}><View style={{ minHeight: HIT, minWidth: HIT, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1, borderColor: x.on ? c.ink : c.line, backgroundColor: x.on ? c.ink : c.card }}><Text style={{ color: x.on ? c.bg : c.text }}>{x.label.charAt(0).toUpperCase() + x.label.slice(1)}</Text></View></Pressy>)}</ScrollView>;
-    case 'form': return <View style={{ gap: space.s }}>{b.title ? <H2>{b.title}</H2> : null}<FormBody key={JSON.stringify([b.act.p, b.fields.map((x) => x.value)])} fields={b.fields} act={b.act} run={run} steps={b.steps} /></View>;
+    case 'form': return <View style={{ gap: space.s }}>{b.title ? <H2>{b.title}</H2> : null}<FormBody key={JSON.stringify([b.act.p, b.fields.map((x) => x.value)])} fields={b.fields} act={b.act} look={b.look} run={run} steps={b.steps} /></View>;
     case 'acts': return <View style={{ gap: space.s }}>{b.items.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View>;
     case 'files': return <Pictures ids={b.ids} alt={b.alt} base={b.base} picture={run.picture} />;
     case 'file': return <FileButton b={b} />;

@@ -83,7 +83,7 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 
 1. **Updates** keeps every email we sent you, newest first. Press **Mark all as read** when you have read them.
 2. Urgent updates also come by text to the phone in **Profile**: a stay booked for tomorrow, a stay cancelled at short notice, or a payout that did not go through.
-3. Change your name, phone or company in **Profile** and press **Save**.
+3. Change your name, phone or company in **Profile** and press **Save**. We email you when your payout account is saved or a new device signs in.
 
 ## Problems, repairs and reviews {#care}
 > blurb: What you hear about while guests stay.

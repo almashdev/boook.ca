@@ -27,7 +27,7 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
   return {
     meta: () => c.get<Meta>('/meta'),
     start: (email: string) => c.post<{ sent: boolean }>('/auth/start', { email }),
-    link: (link: string) => c.post<{ token: string; expires_in_days: number }>('/auth/link', { link }),
+    link: (link: string, phone: { device: string; platform: string } | null = null) => c.post<{ token: string; expires_in_days: number }>('/auth/link', { link, ...phone }),
     signOut: () => c.post<Record<string, never>>('/auth/sign-out', {}),
     me: () => c.get<Me>('/me'),
     places: () => c.get<Place[]>('/places'),

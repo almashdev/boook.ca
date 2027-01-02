@@ -12,6 +12,7 @@ import { readPick } from '@/lib/pick';
 import { torontoToday } from '@/lib/toronto-day';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { addOnce, picked } from '../uploads';
+import { phoneSeen } from './device';
 import { body, fail, json, type Handler } from './kit';
 import { businessDoc, claimDoc, claimKeyDoc, claimStartDoc, claimStepsDoc, editDoc, mineDoc, newDoc, pickDoc, pickKindDoc, postDoc, type Claim, type Picked } from './listings-doc';
 
@@ -23,11 +24,11 @@ const str = (b: Record<string, unknown>) => (k: string): string => (typeof b[k] 
 
 const W = claimWords('BOOOK');
 /** One step of a claim. The last one answers with a session of the account, and the app signs in with it. */
-async function claimStep(s: (k: string) => string, agree: boolean): Promise<Response> {
+async function claimStep(s: (k: string) => string, agree: boolean, b: Record<string, unknown>): Promise<Response> {
   const session = s('session');
   const r = await rpc<{ done: boolean; session?: string; tell?: ClaimMail | null }>('supply_claim_save', { p: { session, via: 'app', step: s('step'), name: s('name'), business: s('business'), phone: s('phone'), about: s('about'), agree, signed: s('signed'), sha256: s('sha256') } });
   if (!r.done) return json({ ok: true, data: { go: `/claim/s.${session}` } });
-  mailLater(r.tell);
+  mailLater(r.tell); await phoneSeen(r.session!, b);
   return json({ ok: true, data: { token: r.session } });
 }
 
@@ -67,7 +68,7 @@ export const HANDLERS: Record<string, Handler> = {
   'POST /listings/claim': async ({ req }) => {
     if (!(await visitorWithin('claim-app', 60, '15 minutes'))) return fail('rate', 'Too many tries. Wait a few minutes.', 429);
     const b = await body(req), s = str(b);
-    if (b.step !== undefined) return claimStep(s, b.agree === true);
+    if (b.step !== undefined) return claimStep(s, b.agree === true, b);
     const token = typeof b.token === 'string' && TOKEN.test(b.token) ? b.token : null;
     if (!token) return fail('bad_request', 'This link has ended. Ask for a new one on your business page.', 400);
     if (b.photos_off === true) { await rpc('supply_site_photos_off', { p_token: token }); return json({ ok: true, data: {} }); }

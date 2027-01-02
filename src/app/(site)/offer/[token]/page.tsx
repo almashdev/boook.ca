@@ -5,7 +5,7 @@ import { rpc } from '@/lib/db/repo';
 import { etransferSaid, offerAskAgain, payAgain, signAndPay } from '@/server/actions/guest';
 import { SignaturePad } from '@/features/site/SignaturePad';
 import { dayClock } from '@/lib/clock';
-import { dayRange } from '@/lib/dates';
+import { dayRange, stayTimes } from '@/lib/dates';
 import { eTransferSteps } from '@almash/kit/payments';
 import { payProvider } from '@/server/stays';
 import { settings } from '@/server/public';
@@ -13,7 +13,7 @@ import { settings } from '@/server/public';
 export const metadata = { title: 'Your BOOOK offer', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 interface Offer { offer_token: string; status: string; expired: boolean; expires_at: string; quote: { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number }; total_cents: number; deposit_cents: number;
-  message: string | null; number: string; booking_status: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; due_cents: number; paid: boolean; booking_token: string; agreement: string; agreement_reviewed: boolean;
+  message: string | null; number: string; booking_status: string; check_in: string; check_out: string; in_time?: string; out_time?: string; guests: number; guest_name: string | null; signed: boolean; due_cents: number; paid: boolean; booking_token: string; agreement: string; agreement_reviewed: boolean;
   listing: { title: string; location: string; slug: string }; payments_enabled: boolean;
   next_token: string | null; shut: string | null; can_ask_again: boolean; asked_again: boolean; credit_cents: number; etransfer_said_at: string | null }
 
@@ -36,7 +36,7 @@ export default async function OfferPage({ params, searchParams }: { params: Prom
       <div className="container mx-auto px-4 max-w-3xl">
         <p className="text-sm text-gray-600 mb-1">Stay {o.number}</p>
         <h1 className="text-3xl md:text-4xl font-bold text-[#0A0A0A] mb-2">{closed ? 'This stay is closed' : ended || !live ? 'This offer has ended' : done ? 'Your stay is confirmed' : part ? `${dollars(due, true)} is left to pay` : o.signed && o.shut ? 'These dates are not open' : o.signed ? 'One step left: payment' : 'Your offer'}</h1>
-        <p className="text-gray-700 mb-6">{o.listing.title}, {o.listing.location}. {dayRange(o.check_in, o.check_out)}, {o.quote.nights} night{o.quote.nights === 1 ? '' : 's'}, {o.guests} guest{o.guests === 1 ? '' : 's'}.</p>
+        <p className="text-gray-700 mb-6">{o.listing.title}, {o.listing.location}. {dayRange(o.check_in, o.check_out)}, {o.quote.nights} night{o.quote.nights === 1 ? '' : 's'}, {o.guests} guest{o.guests === 1 ? '' : 's'}.{stayTimes(o.in_time, o.out_time) && ` ${stayTimes(o.in_time, o.out_time)}`}</p>
         {sp.error && <p role="alert" className="mb-4 border-l-4 border-red-600 bg-white p-3 text-sm">{sp.error}</p>}
         {sp.changed && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">The offer changed after that link was sent. This is the newest one.</p>}
         {sp.paid && due > 0 && <p role="status" className="mb-4 border-l-4 border-[#C9A84C] bg-white p-3 text-sm">Your payment is being confirmed. This page updates in a moment: reload it, and we will email your receipt.</p>}

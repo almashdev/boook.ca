@@ -31,7 +31,8 @@ export const askMap = (url: string): NonNullable<LiveMapProps['ask']> => async (
 export const sendBug = sendBugForm(`${BASE}/staff/bug-report`, getStaffToken, () => ({ 'x-boook-build': String(BUILD) }));
 
 export type StaffMenu = { id: string; name: string | null; role: Role; tabs: Array<{ id: string; label: string; path: string }>; more: Array<{ label: string; path: string }>; grace: boolean; step_up_ok: boolean };
-export type ActResult = { go?: string; call_url?: string };
+export type Look = { title: string; text: string };
+export type ActResult = { go?: string; call_url?: string; /** what a button would send, to read first */ look?: Look };
 export type StepUp = { step_up?: boolean };
 export const staffApi = {
   start: () => client.post<{ verifier: string; state: string; url: string; fresh_url: string }>('/staff/auth/start'),

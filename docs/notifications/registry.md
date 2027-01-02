@@ -62,7 +62,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `staff_note` | staff | staff | Calendar feed failing, payment failed, card dispute, guest asked to cancel | yes |
 | `deposit_charge` | guest | transactional | Finance takes a charge after the stay from the damage deposit hold | yes |
 | `late_check_out_notice` | guest | transactional | The check-out time and the grace minutes have passed and the stay is not checked out | yes |
-| `late_check_out_fee` | guest | transactional | The late check-out fee is added to the stay | yes |
+| `late_check_out_fee` | guest | transactional | A late check-out fee is proposed: the amount, the day to answer by, and the deposit hold only when one stands | yes |
 | `guest_id_needed` | guest | transactional | Check-in is near and the guest has not sent their photo ID | yes |
 | `guest_id_refused` | guest | transactional | Staff cannot accept the guest's photo ID, and once more a day later when no new one came | yes |
 | `stay_price_changed` | guest | transactional | Staff change the price or the dates of a signed stay, unless they save it without an email | yes |
@@ -135,6 +135,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
 | `stay_offer_ended` | guest | transactional | An offer ended with no answer: ask for a new one or pick other dates | yes |
+| `security_new_sign_in` | guest | transactional | A device we have not seen before signs in to the account (never for the first device) | yes |
+| `security_email_changed` | guest | transactional | The sign-in email of an account changed; goes to the new address and the one before it | yes |
+| `security_payout_changed` | owner | transactional | The bank account for an owner's payouts was saved | yes |
 | `stay_offer_withdrawn` | guest | transactional | Staff took an offer back | yes |
 | `guest_id_approved` | guest | transactional | Staff approved the photo ID | yes |
 | `payment_etransfer_declined` | guest | transactional | Finance could not take the e-Transfer: the reason and how to send it again (urgent: texted too) | yes |
