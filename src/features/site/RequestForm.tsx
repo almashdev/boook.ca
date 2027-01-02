@@ -9,14 +9,14 @@ import { RequestSteps } from "@almash/kit/request-steps"
 import { NeedDays, STEP_BUTTONS } from "@/features/site/steps"
 import { DatesOpen } from "@/features/site/DatesOpen"
 import { RangeCalendar } from "@/features/site/RangeCalendar"
-import { dayRange } from "@/lib/dates"
+import { dayRange, stayTimes } from "@/lib/dates"
 import { useKept } from "@almash/kit/forms/keep"
 import { addNights } from "@/lib/quote-nudge"
 import { sendForm, toView, useSite } from "@/features/site/SiteContext"
 import { dollars, estimateCents, nightsBetween, nightsOverlap, unitLabel, type PriceUnit } from "@/lib/money"
 
 export interface RequestListing { slug: string; title: string; price_cents: number; price_unit: PriceUnit; max_guests: number; is_sample: boolean; taken?: Array<[string, string]>; instant_book?: boolean; min_nights?: number }
-interface Quote { nudge?: { text: string; button: string; addNights: number } | null; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; deposit_cents: number; instant_book: boolean; free: boolean; open?: Array<{ from: string; to: string }> }
+interface Quote { nudge?: { text: string; button: string; addNights: number } | null; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number; deposit_cents: number; instant_book: boolean; free: boolean; check_in_time?: string; check_out_time?: string; open?: Array<{ from: string; to: string }> }
 
 // The stay request form: a calendar of free and taken nights (typed dates stay as the way without script), guests, name,
 // email, phone, message. It shows the live price, offers the next free dates when the nights are taken, lists what is
@@ -120,6 +120,7 @@ export function RequestForm({ listing, dateFrom = "", dateTo = "", guests = 1 }:
         <div className="bg-gray-50 p-4" data-testid="quote">
           <dl className="text-sm">{priced.lines.map((l) => <div key={l.code + l.label} className="flex justify-between gap-3 py-0.5"><dt className="text-gray-600">{l.label}</dt><dd>{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}
             <div className="flex justify-between gap-3 pt-2 mt-2 border-t border-gray-200 font-bold text-[#0A0A0A]"><dt>Total</dt><dd>{dollars(priced.total_cents, true)}</dd></div></dl>
+          {stayTimes(priced.check_in_time, priced.check_out_time) && <p className="text-xs text-gray-600 mt-2" data-testid="quote-times">{stayTimes(priced.check_in_time, priced.check_out_time)}</p>}
           {priced.nudge && <p className="flex flex-wrap items-center gap-2 text-sm mt-2 rounded-lg bg-gray-50 px-3 py-2" role="status" data-testid="estimate-upsell"><span className="flex-1 min-w-[12rem]">{priced.nudge.text}</span><button type="button" className="underline font-semibold" onClick={() => setF({ ...f, check_out: addNights(f.check_in, nights + priced.nudge!.addNights) })} data-testid="estimate-upsell-add">{priced.nudge.button}</button></p>}
           {priced.deposit_cents > 0 && <p className="text-xs text-gray-600 mt-2">Plus a damage deposit hold of {dollars(priced.deposit_cents, true)} before check-in. It is a hold, not a charge.</p>}
           {priced.instant_book && <fieldset className="mt-3 grid gap-1 text-sm" data-testid="book-choice"><legend className="text-xs font-medium text-gray-600 mb-1">How do you want to book?</legend>

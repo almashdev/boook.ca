@@ -4,7 +4,7 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { createClient, query, type Answer } from '@almash/kit/native-app/api-core';
 import type { Act, Block, Doc, Val } from '../../../../../src/server/mobile/staff/doc.ts';
 import { AskSpot, Button, Enter, H1, Note, P, Screen, Skeleton } from '../../ui';
-import { getToken, goNext, signIn } from '../../session';
+import { deviceId, getToken, goNext, platform, signIn } from '../../session';
 import { goto } from '../../nav/router';
 import { BlockView, type Files, type Run } from '../Staff/StaffBlocks';
 import { bodyFor } from '../Staff/logic';
@@ -75,7 +75,7 @@ export function FlowsListing({ path, picked }: { path: string; picked?: Record<s
         await load(); return null;
       }
       if (what.startsWith('claim')) {
-        const r = await client.post<{ token?: string; go?: string; said?: string }>('/listings/claim', what === 'claim_step' ? p : { token: p.token, ...({ 'claim:open': { open: true }, claim_again: { again: true }, claim_stop: { stop: true } }[what] ?? { remove: true }) });
+        const r = await client.post<{ token?: string; go?: string; said?: string }>('/listings/claim', what === 'claim_step' ? { ...p, device: await deviceId(), platform } : { token: p.token, ...({ 'claim:open': { open: true }, claim_again: { again: true }, claim_stop: { stop: true } }[what] ?? { remove: true }) });
         if (!r.ok) return r.error;
         if (r.data.token) { await signIn(r.data.token); open('/account/listings'); }
         else if (r.data.go) open(r.data.go);

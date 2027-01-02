@@ -9,6 +9,7 @@ import { KV, Section, useNav } from './common';
 import { AddToCalendar, Arriving, ArrivalPhotos, CancelStay, CheckinDetails, Charges, Claims, DepositHold, MonthlyCheckin, Messages, PhotoId, Problems, Review, SecondContact, Tip } from './StayParts';
 import { ChangeStay, FileButton, HouseGuide, NextThing, Owed, Ready, StepLine } from './StayPlan';
 import { dayRange } from '../Flows/logic';
+import { stayTimes } from '../../words';
 import { PAYMENT_KIND, STAY_WORDS, dayClock, money, plural, staySections, stayIcs } from './logic';
 
 // One stay for its guest (site: /account/stays/[number]). The address and the way in appear only for a signed, paid stay
@@ -35,7 +36,7 @@ export function AccountStay({ number, at }: { number: string; at?: string }) {
     <Screen>
       {back ? <Button title="Back" kind="quiet" onPress={back} /> : null}
       <H1>{s.listing.title}</H1>
-      <P quiet>{`${s.listing.location}. ${dayRange(s.check_in, s.check_out)}, ${plural(s.guests, 'guest')}.`}</P>
+      <P quiet>{`${s.listing.location}. ${dayRange(s.check_in, s.check_out)}, ${plural(s.guests, 'guest')}.${stayTimes(s.in_time, s.out_time)}`}</P>
       <Text style={{ fontWeight: '700', fontSize: 16, color: c.text }}>{STAY_WORDS[s.status] ?? s.status}</Text>
       {err ? <Note kind="warn">{`${err} Showing what we had last.`}</Note> : null}
       {at === 'guide' ? guide : null}

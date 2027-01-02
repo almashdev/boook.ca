@@ -1,7 +1,7 @@
 import 'server-only';
 import { csvCell } from '@/lib/csv';
 import { dayClock, monthName } from '@/lib/clock';
-import { day, dayRange } from '@/lib/dates';
+import { day, dayRange, stayTimes } from '@/lib/dates';
 import { dollars } from '@/lib/money';
 import { torontoDay } from '@/lib/toronto-day';
 import type { Statement } from '@/features/owner/StatementView';
@@ -9,7 +9,7 @@ import { makePdf } from './pdf';
 
 // The papers a guest and an owner may download. Each holds only what their own page already shows them.
 const money = (c: number) => (c < 0 ? `-${dollars(-c, true)}` : dollars(c, true));
-export interface PaperStay { number: string; check_in: string; check_out: string; guests: number; listing: { title: string; location: string }; offer: { quote: { lines: Array<{ code: string; label: string; amount_cents: number }> }; total_cents: number } | null;
+export interface PaperStay { number: string; check_in: string; check_out: string; in_time?: string; out_time?: string; guests: number; listing: { title: string; location: string }; offer: { quote: { lines: Array<{ code: string; label: string; amount_cents: number }> }; total_cents: number } | null;
   payments: Array<{ kind: string; method: string; amount_cents: number; status: string; at: string }>; agreement: { signed_at: string; signer_name: string; document: string } | null }
 const KIND: Record<string, string> = { stay: 'Payment', extra: 'Extra charge', refund: 'Refund', tip: 'Tip for the team' };
 const METHOD: Record<string, string> = { card: 'card', etransfer: 'Interac e-Transfer', cash: 'cash', bank: 'bank transfer' };
@@ -18,7 +18,7 @@ export function receiptPdf(s: PaperStay, who: { name: string | null; email: stri
   const paid = s.payments.filter((p) => p.status === 'succeeded' && KIND[p.kind]);
   return makePdf(`BOOOK receipt ${s.number}`, (p) => {
     p.text(`Receipt for stay ${s.number}`, { size: 16, b: true });
-    p.text(`${s.listing.title}, ${s.listing.location}`); p.text(`${dayRange(s.check_in, s.check_out)}, ${s.guests} guest${s.guests === 1 ? '' : 's'}`); p.text(`For ${who.name ? `${who.name}, ` : ''}${who.email}. Made ${dayClock(new Date().toISOString())}`, { grey: true });
+    p.text(`${s.listing.title}, ${s.listing.location}`); p.text(`${dayRange(s.check_in, s.check_out)}, ${s.guests} guest${s.guests === 1 ? '' : 's'}`); if (stayTimes(s.in_time, s.out_time)) p.text(stayTimes(s.in_time, s.out_time)); p.text(`For ${who.name ? `${who.name}, ` : ''}${who.email}. Made ${dayClock(new Date().toISOString())}`, { grey: true });
     if (s.offer) { p.h('The price'); for (const l of s.offer.quote.lines) p.pair(l.label, money(l.amount_cents)); p.pair('Total', money(s.offer.total_cents), { b: true }); }
     p.h('Payments'); if (!paid.length) p.text('None yet.');
     for (const y of paid) p.pair(`${KIND[y.kind]}${METHOD[y.method] ? ` by ${METHOD[y.method]}` : ''}, ${dayClock(y.at)}`, money(y.kind === 'refund' ? -y.amount_cents : y.amount_cents));

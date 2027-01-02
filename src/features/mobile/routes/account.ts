@@ -8,6 +8,7 @@ const p = (method: 'GET' | 'POST', path: string, perMinute: number, what: string
 export const ROUTES: readonly MobileRoute[] = [
   // guest account
   g('POST', '/account/fix', 20, 'Change my name or phone'),
+  g('POST', '/account/devices/end', 10, 'Sign out every other device of mine'),
   g('POST', '/account/delete', 3, 'Delete my account (type the word delete)'),
   g('GET', '/account/export', 6, 'Everything BOOOK holds about me, as one file'),
   g('GET', '/account/rewards', 60, 'BOOOK Rewards: balance, tier, codes, history'),

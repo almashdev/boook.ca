@@ -56,7 +56,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 
 1. **Settings**: pick a topic, or type a word in **Find a setting** (deposit, check-in, chat). Each setting says in plain words what it does and has its own **Save**. Type amounts in dollars and shares in percent.
 2. **Staff**: people and roles are managed in the Almash hub. Ending someone there ends their access here at once.
-3. **Site health**: the database schema, the email queue, the shared phone line, scheduled jobs and problem reports. Each job shows when it last ran well and when it last did something, with what it did. Trouble here also raises an alert for Admins. When the mail service refuses an email, you hear it the first time.
+3. **Site health**: the database schema, the email queue, the shared phone line, scheduled jobs and problem reports. Each job shows when it last ran well and when it last did something, with what it did. Trouble here also raises an alert for Admins. When the mail service refuses an email, you hear it the first time. When staff pages opened slowly the day before, one To do names the three slowest; the limits are in **Settings**, under **Site and search**.
 4. **Email log**: every email in BOOOK's own design, its state and any last problem. Addresses and bodies are not shown.
 5. **Logs**: every sign-in and every change, newest first. Rows cannot be changed or removed.
 
@@ -69,7 +69,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 2. A refund: press **Approve and send**, or write why and press **Decline**. You cannot decide a refund you asked for; another Admin does.
 3. An offline request shows the stays on those dates. Press **Approve** to block the dates (or hide the place when there is no end date); each stay gets a To do to move or cancel it. Or write why and press **Decline**; the owner reads it.
 4. On an owner's page, **Terms and notes (Admin)** sets a fee for that owner with a reason, the status and staff notes. On a listing, **Owner and photos** puts the place under an owner.
-5. In **Settings**, **Owners and payouts** has the management fee, who keeps the cleaning fee, damage charges, the statement day and the payout wait. **Prices, deposits and fees** has the refund limit for Finance (for all refunds of one stay together), **Partners and links** the partner's share and reward, and **Emails, texts and alerts** the texts for urgent notices.
+5. In **Settings**, **Owners and payouts** has the management fee, who keeps the cleaning fee, damage charges, the statement day and the payout wait. **Prices, deposits and fees** has the refund limit for Finance (for all refunds of one stay together), **Partners and links** the partner's share and reward, and **Emails, texts and alerts** the texts for urgent notices. **Stays and guests** has **Guests ask to change a stay**, where more nights can say yes by themselves, and the number of failed tries after which an outside calendar counts as unread.
 
 ## Terms updates and charge settings {#terms}
 > blurb: Tell people the terms changed; the money defaults of the stay set.

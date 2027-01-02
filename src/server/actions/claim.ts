@@ -4,7 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { claimWords, type ClaimAnswer, type ClaimMail } from '@almash/kit/claim';
 import { DbRefusal, rpc } from '@/lib/db/repo';
 import { claimCookie, claimSteps, mailLater, setClaimCookie, STEP_HOURS } from '../claim';
-import { GUEST_COOKIE } from '../guest';
+import { browserSeen, DEVICE_COOKIE, GUEST_COOKIE } from '../guest';
 import { visitorWithin, visitorRate } from '../visitor';
 
 // Claim a business on the website: open the link, the steps, a new link, stop. The form that asks for the link is sent
@@ -40,11 +40,13 @@ export async function claimSave(f: FormData): Promise<ClaimAnswer> {
   const session = await claimCookie();
   if (!(await claimSteps(session))) return { ok: false, message: 'These steps are closed. Open the link in our email again.' };
   try {
-    const app = ((await headers()).get('user-agent') ?? '').includes('BoookApp/');
+    const ua = (await headers()).get('user-agent') ?? '', app = ua.includes('BoookApp/');
     const r = await rpc<{ done: boolean; session?: string; tell?: ClaimMail | null }>('supply_claim_save', { p: { session, via: app ? 'app' : 'web', step: s(f, 'step', 20), name: s(f, 'name', 80), business: s(f, 'business', 120), phone: s(f, 'phone', 40), about: s(f, 'about', 1000), agree: f.get('agree') === 'on', signed: s(f, 'signed', 80), sha256: s(f, 'sha256') } });
     if (!r.done) return { ok: true, go: '/claim/setup' };
     mailLater(r.tell);
-    (await cookies()).set({ name: GUEST_COOKIE, value: r.session!, path: '/', maxAge: 30 * 86_400, httpOnly: true, secure: true, sameSite: 'lax' });
+    const jar = await cookies(), device = await browserSeen(r.session!, ua, jar.get(DEVICE_COOKIE)?.value);
+    jar.set({ name: DEVICE_COOKIE, value: device, path: '/', maxAge: 400 * 86_400, httpOnly: true, secure: true, sameSite: 'lax' });
+    jar.set({ name: GUEST_COOKIE, value: r.session!, path: '/', maxAge: 30 * 86_400, httpOnly: true, secure: true, sameSite: 'lax' });
     await setClaimCookie(null);
     return { ok: true, go: '/account/listings?claimed=1' };
   } catch (e) { return said(e); }

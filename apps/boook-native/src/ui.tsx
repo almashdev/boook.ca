@@ -17,6 +17,7 @@ import * as Kit from '@almash/kit/native-app/ui';
 import { voice } from '@almash/kit/native-app/voice-slot';
 import { placeOf } from './bar-map';
 import { PageScroll } from './page-scroll';
+import { ToTop } from './to-top';
 import { nice } from './words';
 import { HIT, space, type } from './theme';
 import { Icon } from './Icon';
@@ -147,12 +148,12 @@ const useTopSpace = () => (useContext(HeadCtx) ? space.xs : space.l);
  * with a tab's large title, and on an iPhone runs on under the system's bar. `inner` is the look of what is in it.
  */
 export function PageScrollView({ box, inner, children, onScroll, ...p }: Omit<ScrollViewProps, 'ref'> & { box: RefObject<ScrollViewInstance | null>; inner: ViewStyle }) {
-  const { c } = useTheme(); const { under, onY } = useBarScroll(); const top = useTopSpace();
+  const { c } = useTheme(); const { under, onY } = useBarScroll(); const top = useTopSpace(), first = useRef<number | null>(null);
   const view = (
-    <ScrollView keyboardShouldPersistTaps="handled" ref={box} {...p} onScroll={(e) => { onY(e.nativeEvent.contentOffset.y); onScroll?.(e); }} scrollEventThrottle={16} contentInsetAdjustmentBehavior={under ? 'automatic' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
+    <ScrollView keyboardShouldPersistTaps="handled" ref={box} {...p} scrollToOverflowEnabled={under} onScroll={(e) => { first.current ??= e.nativeEvent.contentOffset.y; onY(e.nativeEvent.contentOffset.y); onScroll?.(e); }} scrollEventThrottle={16} contentInsetAdjustmentBehavior={under ? 'automatic' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
       <BarTitle /><View style={[inner, inner.padding ? { paddingTop: top } : null]}>{children}</View>
     </ScrollView>);
-  return under ? <PageScroll>{view}</PageScroll> : view;
+  return <>{under ? <PageScroll>{view}</PageScroll> : view}<ToTop first={first} under={under} go={(y, animated) => box.current?.scrollTo({ y, animated })} /></>;
 }
 
 /** A screen of content. It scrolls, keeps the field being typed in above the keyboard, and is centred on wide screens. */
@@ -303,13 +304,13 @@ export function PullActionsList<T>({ header, under: more, actions = [], onAction
   const box = useRef<FlatListInstance>(null); const { row, list } = useKeepRow((y) => box.current?.scrollToOffset({ offset: y, animated: false }));
   const per = columns === undefined ? 1 : 2, side = (columns ?? 1) > 1 && data.length > 1 /* one card alone takes the whole width */, rows: T[][] = [];
   for (let i = 0; i < data.length; i += per) rows.push(data.slice(i, i + per));
-  const { under, onY } = useBarScroll();
+  const { under, onY } = useBarScroll(), first = useRef<number | null>(null);
   // a tab starts with its large title and the search under it; an opened page says its own title first
   const inTab = !!useContext(HeadCtx)?.tab, find = <View style={{ marginHorizontal: -space.l, marginTop: inTab ? 0 : space.s }}><BarTitle /></View>;
   useBarSearch(search ?? null);
   useBarActs(actions.map((a) => ({ key: placeOf(a.id), item: { label: a.label, on: on === a.id, onPress: () => onAction?.(a.id) } })));
-  return (<RowPlace.Provider value={row}>
-    <FlatList<T[]> keyboardShouldPersistTaps="handled" ref={box} {...list} onScroll={(e) => { onY(e.nativeEvent.contentOffset.y); list.onScroll(e); }} CellRendererComponent={Cell} scrollEventThrottle={16} {...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: marked } : null)} data={rows} keyExtractor={(r, i) => keyExtractor(r[0]!, i * per)} style={{ flex: 1, backgroundColor: c.bg }}
+  return (<RowPlace.Provider value={row}><ToTop first={first} under={under} go={(y, animated) => box.current?.scrollToOffset({ offset: y, animated })} />
+    <FlatList<T[]> keyboardShouldPersistTaps="handled" ref={box} {...list} scrollToOverflowEnabled={under} onScroll={(e) => { first.current ??= e.nativeEvent.contentOffset.y; onY(e.nativeEvent.contentOffset.y); list.onScroll(e); }} CellRendererComponent={Cell} scrollEventThrottle={16} {...(under ? { contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: marked } : null)} data={rows} keyExtractor={(r, i) => keyExtractor(r[0]!, i * per)} style={{ flex: 1, backgroundColor: c.bg }}
       renderItem={({ item, index }) => <Pair side={side}>{item.map((x, k) => <View key={keyExtractor(x, index * per + k)} style={part(side)}>{renderItem({ item: x, index: index * per + k })}</View>)}{side && item.length === 1 ? <View key="none" style={part(side)} /> : null}</Pair>}
       contentContainerStyle={[{ padding: space.l, gap: space.m, paddingBottom: space.xxl }, contentContainerStyle, { paddingTop: top }, capped(max && (side || roomy) ? Math.max(max, 960) : max)]}
       automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive"

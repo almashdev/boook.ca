@@ -15,12 +15,12 @@ Scope asked: boats, jet skis, vehicles, chauffeurs and small stays only. The cod
 | boat rental Toronto with captain | local | `/boats/.../with-captain/in/<place>` | weak (no rate) | [Harbourfront Centre](https://harbourfrontcentre.com/program/thnc/boat-rentals/), [Getmyboat](https://www.getmyboat.com/trips/VKVQgEGY) |
 | do I need a licence to rent a boat or jet ski Ontario | question | `/guides/boat-and-jet-ski-licence-ontario` | has | [Transport Canada](https://tc.canada.ca/en/marine-transportation/marine-safety/boating-safety/rental-boats), [BoaterExam](https://www.boaterexam.com/blog/boating-license-for-a-jet-ski-in-ontario/) |
 | car rental Toronto, rent a car GTA | head | `/cars-for-rent` | has | large rental firms and aggregators (not researched further) |
-| exotic or luxury car rental Toronto price, age, deposit | price | `/cars-for-rent`, `/cars/<class>` | weak (no class page with real prices and rules) | [Enterprise](https://www.enterprise.ca/en/help/faqs/requirements-for-renting-an-exotic-car.html), [Kayak](https://www.ca.kayak.com/Toronto-Luxury-car-Rentals.11592.clx.ksp) |
+| exotic or luxury car rental Toronto price, age, deposit | price | `/cars-for-rent`, `/cars/<class>` | has prices when the partner has such a car; age and deposit rules not held | [Enterprise](https://www.enterprise.ca/en/help/faqs/requirements-for-renting-an-exotic-car.html), [Kayak](https://www.ca.kayak.com/Toronto-Luxury-car-Rentals.11592.clx.ksp) |
 | chauffeur service Toronto | local | `/chauffeur`, `/find/chauffeurs/on` | has (`/chauffeur` for Canada, `/find/chauffeurs/on/<town>` for a town) | [Blacklane](https://www.blacklane.com/en/chauffeur-service-toronto), [Sixt](https://www.sixt.com/ride/chauffeur-limousine-service/toronto/) |
-| airport transfer cost Toronto, hourly chauffeur rate | price | `/chauffeur/airport-transfer...` | weak (no price on the page) | [Blacklane](https://www.blacklane.com/en/countries/canada/toronto/chauffeur-service/), [Detailed Drivers](https://www.detaileddrivers.com/locations/toronto/chauffeur-service) |
+| airport transfer cost Toronto, hourly chauffeur rate | price | `/chauffeur/airport-transfer...` | has the range of listed prices when 3 or more show one; no fixed fare | [Blacklane](https://www.blacklane.com/en/countries/canada/toronto/chauffeur-service/), [Detailed Drivers](https://www.detaileddrivers.com/locations/toronto/chauffeur-service) |
 | cottage rental near Toronto, pet friendly, hot tub | local | `/stays/cottage/.../in/<place>`, `/find/stays/on` | has | [Airbnb](https://www.airbnb.ca/greater-toronto-area-canada/stays/cottages), [Hipcamp](https://www.hipcamp.com/en-CA/d/canada/ontario/toronto/camping/cabins-and-pets) |
 | monthly furnished rental Toronto | price | `/rentals/<type>/monthly/<place>`, `/stays/<type>/any-size/monthly/in/<place>` | weak: `/rentals` lists no place page yet | [Airbnb monthly](https://airbnb.com/toronto-canada/stays/monthly), [liv.rent](https://liv.rent/rental-listings/city/toronto/furnished-short-term-apartments), [Apartments.com](https://www.apartments.com/toronto-on/furnished/12/) |
-| list my boat for rent, how much can I earn | supply | `/host/<asset>/<topic>`, `/post-a-listing` | weak (no figures) | [Boatsetter](https://www.boatsetter.com/why-list) |
+| list my boat for rent, how much can I earn | supply | `/host/<asset>/<topic>`, `/post-a-listing` | weak (asking prices shown, no earnings figures) | [Boatsetter](https://www.boatsetter.com/why-list) |
 | list my cottage, car, chauffeur service | supply | `/post-a-listing` | has | [Boatsetter](https://www.boatsetter.com/why-list) (boats) |
 | short term rental rules Toronto principal residence | question | `/guides/toronto-short-term-rental-rules` | has | [City of Toronto](https://www.toronto.ca/community-people/housing-shelter/rental-housing-rights-information/short-term-rentals/short-term-rental-operators-hosts/) |
 | Airbnb management Toronto fees | supply | none on purpose | out of scope (owner, Dec 24) | [Hostaway guide](https://www.hostaway.com/blog/airbnb-rules-in-toronto/) |
@@ -62,10 +62,20 @@ Every `/boats`, `/stays` and `/chauffeur` page shows the real businesses of its 
 - In scope: cars, boats, jet skis, small stays, chauffeurs. Tickets, clubs, events, villas, penthouses, mansions, homes of 5 bedrooms or more and management as a service are in no menu, sitemap or search page. Their addresses answer one permanent redirect (`src/lib/seo-grid/retired.ts`, REQ-030). Listings of those kinds stay in the database with their pages; they are only not promoted (`promoted()` in `src/lib/offer.ts`).
 - Removed for want of proof: years of experience, "GTA + USA markets", "Hand-picked", "verified", "Turo-style", "5-star", "24/7", "within 2 hours", "onboard within 2 weeks".
 
+## Gaps closed on Jan 2 2027
+
+1. The list of the five things is on every public page, also local businesses, listings, answers, guides and the written pages (`src/features/site/KindBar.tsx`, `ContentPage.tsx`, `FindShell`; test `src/lib/offer-bar.test.ts`).
+2. Car class and car model pages show the partner's cars of that type or model with their day price (`src/features/site/CarsNow.tsx`, `src/lib/grid-facts.ts`).
+3. Grid pages of a place show the starting price range of the place from 3 or more listings, so chauffeur, boat and stay pages carry real prices (`src/features/supply/LocalNear.tsx`).
+4. Owner earnings and pricing pages show what listings ask (`src/features/supply/HostAsks.tsx`). These are asking prices, not earnings.
+5. The booking pages no longer say tickets. `/services` and `/notes` are in the sitemap.
+
 ## Still open
 
-- `/book` and its listing pages still say "tickets" in two places (`src/app/(site)/book/page.tsx`, `src/app/(site)/book/[slug]/page.tsx`); they are being rebuilt in other work.
-- No figures for what a boat or a jet ski earns, no price for an airport transfer, no page with the partner's car rules.
+- Boat with captain: no captain rate is stored. Airport transfer: no fixed fare is stored, only each business's starting price.
+- Partner car age and deposit rules, insurance terms and earnings figures: Boook does not hold them.
+- Monthly place pages open as listings that take monthly stays are added. Review pages wait for real reviews. French waits for an owner decision.
+- Search volumes and positions wait for the Search Console sign-in (owner).
 
 ## Not checked
 

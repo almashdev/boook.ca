@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useSavedReload } from '@almash/kit/native-app/saved-files';
-import { api, setToken } from '../../session';
+import { api, deviceId, setToken } from '../../session';
 import { Button, Field, P } from '../../ui';
+import { refreshAlerts } from '../../push';
 import { setSide } from '../../uploads';
 import { account } from './store';
 import { shareText } from './media';
@@ -12,8 +13,8 @@ import { checkDelete, checkName, checkPhone } from './logic';
 export function AccountProfile() {
   const { go, ext } = useNav();
   const [email, setEmail] = useState(''); const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [word, setWord] = useState('');
-  const [, setM1, n1] = useMsg(); const [, setM2, n2] = useMsg(); const [, setM3, n3] = useMsg(); const [, setM4, n4] = useMsg();
-  const a1 = useAction(setM1), a2 = useAction(setM2), a3 = useAction(setM3), a4 = useAction(setM4);
+  const [, setM1, n1] = useMsg(); const [, setM2, n2] = useMsg(); const [, setM3, n3] = useMsg(); const [, setM4, n4] = useMsg(); const [, setM5, n5] = useMsg();
+  const a1 = useAction(setM1), a2 = useAction(setM2), a3 = useAction(setM3), a4 = useAction(setM4), a5 = useAction(setM5);
   const [copy, setCopy] = useState(false);   // old words from this phone are read, not saved back
   const load = () => api.me().then((r) => { if (r.ok) { setCopy(!!r.savedAt); setEmail(r.data.email); setName(r.data.name ?? ''); setPhone(r.data.phone ?? ''); } });
   useEffect(() => { void load(); }, []);
@@ -26,6 +27,8 @@ export function AccountProfile() {
       <Section><Field label="Mobile phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
         <P quiet>We text about check-in, the way in and payment problems. Never marketing unless you choose it.</P>{n2}
         <Button title="Save phone" busy={a2.busy} disabled={copy} onPress={() => { const v = checkPhone(phone); return v.ok ? a2.run(() => account.fix('phone', phone.trim()), 'Saved.') : setM2({ kind: 'bad', text: v.error }); }} /></Section>
+      <Section title="Your other devices"><P quiet>We email you when a new device signs in. Lost a phone, or used a shared computer? Sign out everywhere else. You stay signed in here.</P>{n5}
+        <Button kind="quiet" title="Sign out my other devices" busy={a5.busy} onPress={() => a5.run(() => deviceId().then(account.endOthers), 'Your other devices are signed out.', () => { void refreshAlerts().catch(() => undefined); })} /></Section>
       <Section title="Also">
         <Button kind="quiet" title="How we keep you posted" onPress={() => go({ portal: 'guest', screen: 'notifications' })} />
         <Button kind="quiet" title="Your rewards" onPress={() => go({ portal: 'guest', screen: 'rewards' })} /></Section>

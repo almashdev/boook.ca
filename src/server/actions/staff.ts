@@ -15,13 +15,14 @@ import { etransferReceipts } from '../etransfers';
 import { captureCharge } from '../operations';
 import { sendFollowUps } from '../carry';
 import { after as afterWrite, requestMade } from '../mobile/staff/after';
-import { payHow, priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
+import { offerMail, payHow, priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../stays';
 import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../files';
 import { checkinFinish, turnoverFinish } from '../finish';
 import { readSetting, type SettingAnswer, type SettingRow } from '@/lib/settings-form';
 import { addLeadEmail, sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
 import { investorDeps } from '../investor';
+import { mailPassedOn } from '../inbox';
 
 const MAIL = { needs_info: 'stay_request_needs_info', confirmed: 'stay_request_confirmed', declined: 'stay_request_declined', cancelled: 'stay_request_cancelled' } as const;
 export async function bookingStatus(f: FormData) {
@@ -29,7 +30,7 @@ export async function bookingStatus(f: FormData) {
     const code = MAIL[r.status as keyof typeof MAIL];
     if (code && typeof r.customer_email === 'string') {
       await queueMail(r.customer_email, code, { name: r.customer_name as string | null, number: String(r.number), listing: String(r.listing_title), checkIn: String(r.check_in), checkOut: String(r.check_out),
-        guests: Number(r.guests), token: String(r.token), reply: (r.reply as string | null) ?? null }).catch(() => console.error('status mail could not be queued'));
+        guests: Number(r.guests), token: String(r.token), reply: (r.reply as string | null) ?? null, inTime: r.check_in_time as string | undefined, outTime: r.check_out_time as string | undefined }).catch(() => console.error('status mail could not be queued'));
     }
   });
 }
@@ -104,6 +105,14 @@ export async function ownerStep(f: FormData) { return run(f, 'admin_do', 'owner_
 
 // ---------------------------------------------------------------- R2: offers, money, check-in and check-out
 const mail = (r: Record<string, unknown>) => r as unknown as MailRow;
+/** The offer email as the guest would get it. Nothing is saved or sent (app.d_offer_preview takes its own work back). */
+export async function offerPreview(f: FormData): Promise<{ subject: string; html: string } | { error: string }> {
+  const id = s(f, 'id'), staff = await requireStaff(`/staff/requests/${id}`);
+  try {
+    const m = await offerMail(await door<MailRow>(staff, 'staff_do', 'offer_preview', { id, discount: s(f, 'discount'), discount_label: s(f, 'discount_label'), code: s(f, 'code'), message: s(f, 'message'), hours: s(f, 'hours') }));
+    return { subject: m.subject, html: m.html };
+  } catch (e) { if (e instanceof DbRefusal) return { error: e.message }; throw e; }
+}
 export async function offerSend(f: FormData) {
   return run(f, 'staff_do', 'offer_send', { id: s(f, 'id'), discount: s(f, 'discount'), discount_label: s(f, 'discount_label'), code: s(f, 'code'), message: s(f, 'message'), hours: s(f, 'hours') },
     async (r) => { await stayMail('stay_offer_sent', mail(r), `offer:${String(r.offer_id)}`); });
@@ -297,17 +306,12 @@ export async function reviewAdd(f: FormData) {
   return run(f, 'staff_do', 'review_add', { listing_id: s(f, 'listing_id'), source: s(f, 'source'), rating: s(f, 'rating'), author: s(f, 'author'), body: s(f, 'body'), url: s(f, 'url'), stayed_on: s(f, 'stayed_on') });
 }
 export async function reviewHide(f: FormData) { return run(f, 'admin_do', 'review_hide', { id: s(f, 'id'), hide: s(f, 'hide') !== 'false', reason: s(f, 'reason') }); }
-export async function chatReply(f: FormData) {
-  return run(f, 'staff_do', 'chat_reply', { id: s(f, 'id'), body: s(f, 'body') }, async (r) => {
-    if (typeof r.email === 'string') await queueMail(r.email, 'chat_reply_visitor', { name: r.name as string | null, body: s(f, 'body'), page: '/' }, String(r.once));
-  });
-}
 export async function personOnly(f: FormData) { return run(f, 'staff_do', 'person_only', { id: s(f, 'id'), on: s(f, 'on') === 'true' }); }
-export async function chatClose(f: FormData) {
-  return run(f, 'staff_do', 'chat_close', { id: s(f, 'id') }, async (r) => {
-    if (typeof r.email === 'string') await queueMail(r.email, 'chat_transcript', { name: r.name as string | null, lines: r.messages as Array<[string, string]> }, `transcript:${String(r.id)}`);
-    return '/staff/inbox';
-  });
+/** "This is a customer" on an email that was set aside (0277): it becomes a lead as if it had just come in. */
+export async function mailCustomer(id: string): Promise<{ ok: boolean; url?: string; message?: string }> {
+  const staff = await requireStaff('/staff/leads?view=aside');
+  try { const lead = await mailPassedOn(staff, id); return { ok: true, url: `/staff/leads/${lead}` }; }
+  catch (e) { if (!(e instanceof DbRefusal)) throw e; return { ok: false, message: e.message }; }
 }
 
 // ---------------------------------------------------------------- people money: credit, commissions, payroll, company statement
