@@ -32,7 +32,7 @@ const acts = (d: Doc): Act[] => { const o: Act[] = []; walk(d.blocks, (a) => o.p
 
 test('every staff page of the site has a screen rule, and the rules name no page the site lacks', () => {
   const site = pageRoutes().filter((r) => r !== '/staff/no-access'); // the refused answer of the site: the app has its own
-  assert.equal(site.length, 63);
+  assert.equal(site.length, 65);
   for (const r of site) {
     const sample = r.replace(/\[id\]/g, '11111111-1111-1111-1111-111111111111').replace('[slug]', 'welcome');
     if (r === '/staff/academy/[slug]' && !matchPage(sample)) assert.fail(r);
@@ -51,7 +51,7 @@ test('role gating matches the site: pages of other roles are refused, crew only 
   assert.equal(can('finance', '/staff/owners/onboarding'), false); assert.equal(can('sales', '/staff/owners/onboarding'), true); assert.equal(can('finance', '/staff/owners/11111111-1111-1111-1111-111111111111'), true);
   const crew = ROLES.filter((r) => r === 'crew');
   const reach = PAGES.filter((p) => crew.every((r) => allowed(p, r))).map((p) => p.pattern).sort();
-  assert.deepEqual(reach, ['/staff/academy', '/staff/agents', '/staff/academy/[slug]', '/staff/alerts', '/staff/bug', '/staff/bug-reports', '/staff/checkins', '/staff/checkins/[id]', '/staff/crew-plan', '/staff/daily', '/staff/guide', '/staff/pay', '/staff/supplies', '/staff/turnovers', '/staff/turnovers/[id]'].sort());
+  assert.deepEqual(reach, ['/staff/academy', '/staff/agents', '/staff/academy/[slug]', '/staff/alerts', '/staff/bug', '/staff/bug-reports', '/staff/checkins', '/staff/checkins/[id]', '/staff/crew-plan', '/staff/daily', '/staff/guide', '/staff/meetings', '/staff/pay', '/staff/supplies', '/staff/turnovers', '/staff/turnovers/[id]'].sort());
   assert.equal(matchPage('/admin/staff'), null); assert.equal(matchPage('/staff/nope'), null); assert.equal(matchPage('/staff/requests/../x'), null);
 });
 test('every tab opens a page its own role may open, and More lists only allowed pages', () => {
@@ -73,7 +73,7 @@ test('writes: only listed keys reach the door, types are enforced, role and mone
   for (const [k, s] of Object.entries(ACTIONS)) { assert.ok(['staff_do', 'admin_do'].includes(s.call), k); if (s.call === 'admin_do') assert.deepEqual(s.roles, ['admin'], k); }
 });
 test('reader mapping: every read is a door read name the site pages use', () => {
-  const SITE = new Set(['mail_aside', 'bank_receipts', 'lead_followups', 'my_day', 'sign_docs', 'sign_doc', 'crew_plan', 'supplies', 'sourcing', 'pricing', 'records', 'stay_asks', 'house_guide', 'accounting', 'activity', 'alerts', 'approvals', 'availability', 'bug_reports', 'calendar', 'charges', 'checkin_queue', 'checkin_visit', 'commissions', 'company', 'deposits', 'expenses', 'id_queue', 'inbox', 'issue', 'issues', 'lead', 'leads', 'listing_review', 'listings', 'maintenance', 'money', 'my_pay', 'now', 'owner', 'owner_board', 'owners', 'partners', 'payouts', 'payroll', 'referrals', 'requests', 'reviews', 'scripts', 'search', 'occupancy', 'social', 'statement', 'statements', 'stay', 'tasks', 'thread', 'tips', 'today', 'turnover', 'turnovers', 'unanswered', 'visitors', 'drive_imports', 'lead_hold', 'lead_box', 'lead_call', 'data_checks', 'supply']);
+  const SITE = new Set(['mail_aside', 'bank_receipts', 'lead_followups', 'my_day', 'campaigns', 'campaign', 'send_switches', 'meetings', 'sign_docs', 'sign_doc', 'crew_plan', 'supplies', 'sourcing', 'pricing', 'records', 'stay_asks', 'house_guide', 'accounting', 'activity', 'alerts', 'approvals', 'availability', 'bug_reports', 'calendar', 'charges', 'checkin_queue', 'checkin_visit', 'commissions', 'company', 'deposits', 'expenses', 'id_queue', 'inbox', 'issue', 'issues', 'lead', 'leads', 'listing_review', 'listings', 'maintenance', 'money', 'my_pay', 'now', 'owner', 'owner_board', 'owners', 'partners', 'payouts', 'payroll', 'referrals', 'requests', 'reviews', 'scripts', 'search', 'occupancy', 'social', 'statement', 'statements', 'stay', 'tasks', 'thread', 'tips', 'today', 'turnover', 'turnovers', 'unanswered', 'visitors', 'drive_imports', 'lead_hold', 'lead_box', 'lead_call', 'data_checks', 'supply']);
   const c = { role: 'admin' as Role, id: '11111111-1111-1111-1111-111111111111', q: { in: '2026-01-01', out: '2026-01-03' }, me: 'me' };
   for (const [pattern, page] of Object.entries(REGISTRY)) for (const r of page.reads(c)) assert.ok(SITE.has(r.name), `${pattern} reads ${r.name}`);
   assert.deepEqual(REGISTRY['/staff/requests/[id]']!.reads(c).map((r) => r.name), ['stay', 'charges', 'listings', 'stay_asks']);
@@ -253,4 +253,17 @@ test('a conversation in the app: the answer goes out the way they wrote, a guess
   const aside = leads.build({ ...c, q: { view: 'aside' } }, { a: { rows: [mail, { ...mail, id: 'm2', why: 'pitch', body: 'Hello' }] } });
   assert.match(JSON.stringify(aside), /A sign-in code/); assert.doesNotMatch(JSON.stringify(aside), /1234/); assert.deepEqual(acts(aside).map((x) => x.p), [{ id: 'm2' }]);
   assert.equal(leads.reads({ ...c, role: 'sales', q: { view: 'aside' } })[0]!.name, 'leads');
+});
+
+test('campaigns and meetings: the count and the approval for an Admin, writing for Sales, reading for crew', () => {
+  const counts = { everyone: { people: 2, lately: 1 } }, one = { id: '11111111-1111-1111-1111-111111111111', kind: 'campaign', audience: 'everyone', subject: 'Spring', heading: 'Spring', body: 'Pick your dates.', button_label: null, button_path: null, version: 3, status: 'draft', address: 'x', places: [], people: 2, lately: 1 };
+  const d = { on: true, daily: 200, gap_days: 7, quiet_days: 90, block: null, counts, rows: [{ ...one, created_at: '2026-12-01T15:00:00Z', approved_at: null, by: 'Sam', approved_by: null, waiting: 0, queued: 0, skipped: 0, sent: 0 }] };
+  const show = (role: Role, x: object) => REGISTRY['/staff/campaigns']!.build({ role, q: { show: one.id } } as never, { d, one, s: [{ key: 'marketing_sends', on: true, people: 3, more: 0 }], ...x } as never);
+  const go = acts(show('admin', {})).find((a) => a.do === 'campaign_approve');
+  assert.deepEqual(go?.p, { id: one.id, version: 3, people: 2 }); assert.match(JSON.stringify(go), /2 people would get it now\. 1 person had an email from us/);
+  assert.ok(acts(show('admin', {})).some((a) => a.do === 'send_switch')); assert.ok(!acts(show('sales', { s: undefined })).some((a) => ['campaign_approve', 'send_switch'].includes(a.do)));
+  assert.ok(!acts(show('admin', { d: { ...d, on: false } })).some((a) => a.do === 'campaign_approve'));
+  const m = { may_add: false, invites_on: false, me: 'x', people: [], rows: [{ id: 'm', title: 'Week plan', starts_at: '2026-12-01T15:00:00Z', day: '2026-12-01', time: '10:00', minutes: 30, place: null, note: null, mine: false, by: 'Sam', people: [{ id: 'x', name: 'Cru' }] }] };
+  const meet = (x: object) => acts(REGISTRY['/staff/meetings']!.build({ role: 'crew', q: {} } as never, { d: { ...m, ...x } } as never)).map((a) => a.do);
+  assert.deepEqual(meet({}), []); assert.deepEqual(meet({ may_add: true }), ['meeting_save']);
 });

@@ -497,6 +497,11 @@
             {
               "scheme": "https",
               "host": "boook.ca",
+              "path": "/staff/campaigns"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
               "path": "/staff/checkins"
             },
             {
@@ -563,6 +568,11 @@
               "scheme": "https",
               "host": "boook.ca",
               "path": "/staff/maintenance"
+            },
+            {
+              "scheme": "https",
+              "host": "boook.ca",
+              "path": "/staff/meetings"
             },
             {
               "scheme": "https",
@@ -1357,6 +1367,11 @@
             {
               "scheme": "https",
               "host": "www.boook.ca",
+              "path": "/staff/campaigns"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
               "path": "/staff/checkins"
             },
             {
@@ -1423,6 +1438,11 @@
               "scheme": "https",
               "host": "www.boook.ca",
               "path": "/staff/maintenance"
+            },
+            {
+              "scheme": "https",
+              "host": "www.boook.ca",
+              "path": "/staff/meetings"
             },
             {
               "scheme": "https",

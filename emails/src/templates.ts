@@ -24,6 +24,10 @@ export interface ChatMail { name?: string | null; body?: string; page?: string |
 export interface DatesOpenMail { listing: string; location: string; checkIn: string; checkOut: string; url: string; stopUrl: string }
 /** A holiday greeting (REQ-132): the words of the kit's greetingWords and our mailing address. */
 export interface GreetingMail { subject: string; hello: string; message: string; points: string | null; code: { code: string; saves: string; until: string } | null; address: string }
+/** A marketing email as app.campaign_body gives it, to one person. */
+export interface CampaignMail { name?: string | null; subject: string; heading: string; body: string; button_label?: string | null; button_path?: string | null; address: string; places: Array<{ title: string; location: string; path: string; price: string }> }
+/** `file`: the address of the .ics for a mail app that does not show the one in the email. */
+export interface InviteMail { name?: string | null; mode: 'new' | 'changed' | 'cancelled'; summary: string; starts: string; ends: string; place?: string | null; note?: string | null; url: string; file: string }
 export interface StaffNote { title: string; line: string; url: string }
 export interface AdminDigestData { name?: string | null; items: Array<{ line: string; more: number }>; count: number; url: string }
 /** One person's day (0148): each part has a title, its count and up to five lines. */
@@ -80,6 +84,21 @@ const notice = (label: string, why: string, fallback = '/owner') => ((d, c) => (
 // a partner's page opens with their own private link, which only their welcome email holds
 const partnerNotice = ((d, c) => { const m = notice('See the programme', WHY_PARTNER, '/partners')(d, c); return { ...m, block: { ...m.block, lines: [...m.block.lines, 'See it on your partner page: open it with the button in your welcome email. Lost it? Reply to this email and we send it again.'] } }; }) as Builder<NoticeData>;
 const mine = (d: StayData, c: Ctx) => ({ label: 'See my request', href: `${c.origin}/my-request/${d.token}` });
+
+/** The end of the day and the week (0286): the shape of the morning email. */
+const round = (kind: 'evening' | 'weekly'): Builder<StaffDaily> => (d, c) => ({ subject: kind === 'evening' ? `Your day at BOOOK is done: ${day(d.day)}` : `Your week at BOOOK: ${day(d.day)}`, category: 'staff', block: {
+  heading: kind === 'evening' ? 'The day is done' : 'Your week', lines: [hi(d.name), ...d.parts.map((p) => `${p.title} (${p.count}): ${p.items.map(([t]) => t).join('; ')}${p.count > p.items.length ? `; and ${p.count - p.items.length} more` : ''}.`), 'You can switch this email off on the My day page.'],
+  button: { label: 'Open my day', href: `${c.origin}/staff/daily` }, why: 'You are getting this email because you work with BOOOK.' } });
+/** A calendar invite (0286), its change or its cancellation. The .ics file is attached; the link gives the same event. */
+const invite = (staff: boolean): Builder<InviteMail> => (d, c) => {
+  const what = d.summary.replace(/^BOOOK /, ''), name = what.charAt(0).toUpperCase() + what.slice(1), gone = d.mode === 'cancelled';
+  return { subject: `${gone ? 'Cancelled' : d.mode === 'changed' ? 'Changed' : 'Invite'}: ${name}`.slice(0, 90), category: staff ? 'staff' : 'transactional', block: {
+    heading: gone ? 'This is cancelled' : d.mode === 'changed' ? 'The time or the place changed' : 'Put it in your calendar',
+    lines: [hi(d.name), gone ? 'Your calendar takes it out by itself. Is it still there? Then delete it.' : d.mode === 'changed' ? 'Your calendar takes the change over by itself.' : 'Open the invite in this email and it stands in your calendar. If something changes, your calendar follows.', ...(d.note ? [d.note] : [])],
+    facts: [['What', name], ['From', when(d.starts)], ['To', when(d.ends)], ...(d.place ? [['Where', d.place] as [string, string]] : [])], ...(gone ? {} : { button: { label: staff ? 'Open it' : 'Open my stay', href: `${c.origin}${d.url}` }, link: { text: 'Does your email app not show the invite?', label: 'Add it to my calendar', href: `${c.origin}${d.file}` } }),
+    why: staff ? 'You are getting this email because you work with BOOOK.' : WHY_STAY } };
+};
+const WHY_YES = (address: string) => `You are getting this email because you agreed to emails from BOOOK. BOOOK, ${address.replace(/\.$/, '')}.`;
 
 export const TEMPLATES = {
   stay_request_received: ((d, c) => ({ subject: `We have your stay request ${d.number}`, category: 'transactional', block: {
@@ -186,6 +205,14 @@ export const TEMPLATES = {
   owner_terms_fee: notice('Open my owner account', WHY_OWNER),
   owner_terms_change: notice('Read the terms', WHY_OWNER, '/terms'),
   partner_terms_change: notice('Read the terms', WHY_PARTNER, '/terms'),
+  // a campaign, a newsletter or a win-back email (0285): the words an Admin approved
+  campaign_email: ((d, c) => ({ subject: d.subject, category: 'marketing', block: {
+    heading: d.heading, lines: [hi(d.name), ...d.body.split(/\n+/).map((x) => x.trim()).filter(Boolean)], ...(d.button_label && d.button_path ? { button: { label: d.button_label, href: `${c.origin}${d.button_path}` } } : {}), why: WHY_YES(d.address) } })) as Builder<CampaignMail>,
+  new_places: ((d, c) => ({ subject: d.subject, category: 'marketing', block: {
+    heading: d.heading, lines: [hi(d.name), d.body], facts: d.places.slice(0, 6).map((p): [string, string] => [`${p.title}, ${p.location}, ${p.price}`, `${c.origin}${p.path}`]),
+    button: { label: d.places.length === 1 ? 'See the place' : 'See every place', href: `${c.origin}${d.places.length === 1 ? d.places[0]!.path : '/book'}` }, why: WHY_YES(d.address) } })) as Builder<CampaignMail>,
+  calendar_invite: invite(false),
+  staff_calendar_invite: invite(true),
   stay_again: ((d, c) => ({ subject: 'Would you like to stay with us again?', category: 'marketing', block: {
     heading: 'Would you like to stay again?', lines: [`Thank you for staying at ${d.place}. Are you planning another trip? Pick your dates and see the price before you ask.`, 'Would you like a person to help? Reply to this email.'],
     button: go(d, c, 'Pick my dates'), why: `You are getting this email because you agreed to emails from BOOOK. BOOOK, ${d.address}.` } })) as Builder<{ place: string; url: string; address: string }>,
@@ -290,6 +317,8 @@ export const TEMPLATES = {
   staff_daily: ((d, c) => ({ subject: `Your day at BOOOK: ${day(d.day)}`, category: 'staff', block: {
     heading: 'Your day', lines: [hi(d.name), ...d.parts.map((p) => `${p.title} (${p.count}): ${p.items.map(([t]) => t).join('; ')}${p.count > p.items.length ? `; and ${p.count - p.items.length} more` : ''}.`), 'You can switch this email off on the My day page.'],
     button: { label: 'Open my day', href: `${c.origin}/staff/daily` }, why: 'You are getting this email because you work with BOOOK.' } })) as Builder<StaffDaily>,
+  staff_evening: round('evening'),
+  staff_weekly: round('weekly'),
   // The Admin's daily email (0057, kit sql/admin-email-quiet.sql.tmpl): the staff emails held back since the last one, one
   // line per kind with how many more like it
   admin_digest: ((d, c) => ({ subject: `Your BOOOK daily summary: ${d.count} ${d.count === 1 ? 'update' : 'updates'}`, category: 'staff', block: {

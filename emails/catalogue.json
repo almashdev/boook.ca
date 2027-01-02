@@ -130,5 +130,11 @@
   {"code": "owner_terms_change", "to": "owner", "category": "transactional", "when": "An Admin published a terms update for owners, with the day it starts"},
   {"code": "partner_terms_change", "to": "partner", "category": "transactional", "when": "An Admin published a terms update for partners, with the day it starts"},
   {"code": "stay_again", "to": "customer", "category": "marketing", "when": "A week after check-out, to a person who agreed to our emails, once a stay and once in 60 days; nothing while Greetings is off or our mailing address is empty"},
-  {"code": "lead_follow_up", "to": "customer", "category": "marketing", "when": "Sales or Guest support pick a lead who went quiet: asked once if they still need help; nothing while our mailing address is empty"}
+  {"code": "lead_follow_up", "to": "customer", "category": "marketing", "when": "Sales or Guest support pick a lead who went quiet: asked once if they still need help; nothing while our mailing address is empty"},
+  {"code": "staff_evening", "to": "staff", "category": "staff", "when": "At the end of the day from the set hour (staff_digest_evening, 18:00 Toronto time), by role: what was done, what is left and what comes tomorrow; off until an Admin turns it on, and each person may switch theirs off"},
+  {"code": "staff_weekly", "to": "staff", "category": "staff", "when": "Once a week (staff_digest_weekly, Monday 08:00), by role: the last 7 days and the next 7; off until an Admin turns it on, and each person may switch theirs off"},
+  {"code": "staff_calendar_invite", "to": "staff", "category": "staff", "when": "A check-in visit is booked (Operations) or a staff meeting is made, changed or cancelled: the calendar file is attached; off until an Admin turns invites on"},
+  {"code": "calendar_invite", "to": "guest", "category": "transactional", "when": "A stay is confirmed or a check-in visit is booked, and again when it changes or is cancelled: the calendar file is attached; off until an Admin turns invites on"},
+  {"code": "campaign_email", "to": "customer", "category": "marketing", "when": "A campaign, newsletter or win-back email that an Admin approved after the preview and the count: only people who said yes, a daily limit, days between two; off until an Admin turns campaigns on"},
+  {"code": "new_places", "to": "customer", "category": "marketing", "when": "Once a week, when a new place is live and complete: to past guests and subscribers who said yes; off until an Admin turns it on"}
 ]

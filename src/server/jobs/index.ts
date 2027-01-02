@@ -22,6 +22,8 @@ import { watchFleet } from '../fleet';
 import { claimsDue } from '../claim';
 import { chase, interest, invites, purgePhotos, sendCars, syncAjar } from '../supply';
 import { sendGreetings } from '../greetings';
+import { sendCampaigns } from '../campaigns';
+import { sendInvites } from '../invites';
 import { signDocs } from '../sign-docs';
 import { runNotes } from '../notes';
 import { watchCardPage } from '../card-watch';
@@ -53,6 +55,15 @@ async function sendStaffDay(): Promise<number> {
   let failed = 0;
   for (const d of due) await queueMail(d.email, 'staff_daily', { name: d.name, day: d.day, parts: d.parts }, `day:${d.staff_id}:${d.day}`).catch(() => { failed++; });
   if (failed) throw new Error(`${failed} daily summaries could not be queued`);
+  return due.length;
+}
+
+/** The end of the day and the week, by role (0286). */
+async function sendStaffRounds(): Promise<number> {
+  const due = await rpc<Array<{ kind: 'evening' | 'weekly'; staff_id: string; email: string; name: string; day: string; parts: Array<{ title: string; url: string; count: number; items: Array<[string, string]> }> }>>('staff_rounds_due');
+  let failed = 0;
+  for (const d of due) await queueMail(d.email, d.kind === 'evening' ? 'staff_evening' : 'staff_weekly', { name: d.name, day: d.day, parts: d.parts }, `${d.kind}:${d.staff_id}:${d.day}`).catch(() => { failed++; });
+  if (failed) throw new Error(`${failed} summaries could not be queued`);
   return due.length;
 }
 
@@ -97,6 +108,8 @@ async function syncSearchConsole(): Promise<void> {
 export const JOBS: readonly Job[] = [
   { name: 'alerts', every: 1, run: () => rpc('tick_minutely') },
   { name: 'greetings', every: 1, run: () => sendGreetings() },   // the holiday greeting of the day (0207); before the outbox, so a late one is stopped first
+  { name: 'campaigns', every: 1, run: () => sendCampaigns() },   // what an Admin approved, and new places once a week (0285)
+  { name: 'invites', every: 1, run: () => sendInvites() },   // calendar invites, their changes and cancellations (0286)
   { name: 'outbox', every: 1, run: () => sendOutbox() },
   { name: 'stays', every: 1, run: () => stayMoments() },
   { name: 'dates-open', every: 1, run: () => sendDatesOpen() },
@@ -142,6 +155,7 @@ export const JOBS: readonly Job[] = [
   { name: 'admin_digest', every: 15, run: () => sendAdminDigests() },
   // 0148: the staff day, dates picked with nothing sent (a To do only, never an email), and the nightly look at stay data
   { name: 'staff-day', every: 15, run: () => sendStaffDay() },
+  { name: 'staff-rounds', every: 15, run: () => sendStaffRounds() },
   { name: 'abandoned-requests', every: 10, run: () => rpc('abandoned_requests') },
   // 0171: forms typed and not sent, the one email to finish them, claims without contact and reminders
   { name: 'leads', every: 5, run: () => followLeads() },
