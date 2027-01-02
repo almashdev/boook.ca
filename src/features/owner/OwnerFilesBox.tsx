@@ -1,3 +1,4 @@
+import { DateField } from '@almash/kit/ui/date-field';
 import { ownerFileRemove } from '@/server/actions/owner';
 import { OWNER_FILE_KINDS, OWNER_FILE_STATUS, type OwnerFiles } from '@/lib/owner-files';
 import { Box, btn, day, field } from './ui';
@@ -14,7 +15,7 @@ export function OwnerFilesBox({ v }: { v: OwnerFiles }) {
     <form action="/api/owner/document" method="post" encType="multipart/form-data" className="grid sm:grid-cols-2 gap-3">
       <label className="text-sm font-medium">What the file is<select name="kind" required className={field}>{OWNER_FILE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <label className="text-sm font-medium">For<select name="listing_id" className={field}><option value="">All my properties</option>{v.places.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
-      <label className="text-sm font-medium">Day it ends (needed for insurance)<input type="date" name="expires_on" className={field} /></label>
+      <label className="text-sm font-medium">Day it ends (needed for insurance)<DateField name="expires_on" className={field} /></label>
       <label className="text-sm font-medium">A PDF or a photo, up to 12 MB<input type="file" name="file" required accept="application/pdf,image/jpeg,image/png" className={field} /></label>
       <div><button className={btn}>Send the file</button></div>
     </form>

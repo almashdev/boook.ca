@@ -1,5 +1,6 @@
 "use client"
 
+import { DateField } from '@almash/kit/ui/date-field'
 import { useState } from "react"
 import { PLACES, type PickAsk } from "@/lib/pick"
 
@@ -12,9 +13,9 @@ export function PickForm({ kind, start, today }: { kind: { code: string; /** nig
     <form action="/pick" data-testid="pick-form" className="grid gap-4 p-5 bg-[#F5F3F0] border border-gray-200" onSubmit={(e) => { if (missing.length) e.preventDefault() }}>
       <input type="hidden" name="kind" value={kind.code} />
       <label className={label}>Where<select name="where" defaultValue={start.where} className={field}>{PLACES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className={label}>{kind.stay ? "Check-in" : "First day"}<input name="from" type="date" required min={today} value={from} onChange={(e) => setFrom(e.target.value)} className={field} /></label>
-        <label className={label}>{kind.stay ? "Check-out" : "Last day (optional)"}<input name="to" type="date" required={kind.stay} min={from || today} value={to} onChange={(e) => setTo(e.target.value)} className={field} /></label>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3">
+        <label className={label}>{kind.stay ? "Check-in" : "First day"}<DateField name="from" required min={today} value={from} onChange={(e) => setFrom(e.target.value)} className={field} /></label>
+        <label className={label}>{kind.stay ? "Check-out" : "Last day (optional)"}<DateField name="to" required={kind.stay} min={from || today} value={to} onChange={(e) => setTo(e.target.value)} className={field} /></label>
       </div>
       <label className={label}>People<input name="guests" type="number" inputMode="numeric" min={1} max={99} defaultValue={start.guests} className={field} /></label>
       <div className="flex flex-wrap items-center gap-3">

@@ -123,6 +123,17 @@
     ]
   },
   {
+    "id": "2027-01-02-today",
+    "title": "New Today screen, and date fields (2027-01-02)",
+    "date": "2027-01-02",
+    "summary": "Almash REQ-159. No migration.",
+    "points": [
+      "Staff Today: a greeting, what waits for the person, the main buttons and one tile for each queue, in BOOOK's colours. A full To-do list is said as \"30 or more\".",
+      "Staff lists: on a phone a whole row opens its record.",
+      "Guest and owner forms, with the gift card and owner files forms: dates are picked in the kit's calendar (kit 0.127.0) or typed. The forms send the same fields as before."
+    ]
+  },
+  {
     "id": "2027-01-02-inbox",
     "title": "One inbox for staff (2027-01-02)",
     "date": "2027-01-02",
