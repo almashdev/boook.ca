@@ -10,3 +10,11 @@ export function flowParams(name: string, href: string): Record<string, string> {
   return out;
 }
 
+type LinkState = { routes: readonly { name: string; state?: { routes: readonly { name: string }[] } }[] } | undefined;
+/** A link whose whole answer is the tabs: they are already under the page on top, so go back to them and never add a second copy. */
+export function backToTabs(state: LinkState): { screen: string } | Record<string, never> | null {
+  const [r, more] = state?.routes ?? [];
+  if (more || r?.name !== 'Tabs') return null;
+  const tab = r.state?.routes[0]?.name;
+  return tab ? { screen: tab } : {};
+}

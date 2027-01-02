@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, AppState, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
-import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef, type LinkingOptions } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme, createNavigationContainerRef, getActionFromState, StackActions, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -32,6 +32,7 @@ import { StaffPage } from './src/nav/staff';
 import { Tabs } from './src/nav/tabs';
 import { PersonProvider, setPartnerKey, usePerson } from './src/nav/person';
 import { goto, type Nav } from './src/nav/router';
+import { backToTabs } from './src/nav/router-params';
 import { isSignInLink, pathOf, routeFor } from './src/nav/routes';
 import { account, setInvestorToken } from './src/screens/Account/store';
 import type { AccountTarget } from './src/screens/Account/logic';
@@ -42,7 +43,10 @@ import { openOutside } from './src/links';
 type Params = Record<string, unknown>;
 const S = createNativeStackNavigator<Record<string, Params | undefined>>();
 const navRef = createNavigationContainerRef<Record<string, Params | undefined>>();
-const nav: Nav = { navigate: (n, p) => { if (navRef.isReady()) (navRef.navigate as (n: string, p?: object) => void)(n, p); } };
+const nav: Nav = {
+  navigate: (n, p) => { if (navRef.isReady()) (navRef.navigate as (n: string, p?: object) => void)(n, p); },
+  popTo: (n, p) => { if (navRef.isReady()) navRef.dispatch(StackActions.popTo(n, p)); }
+};
 
 const openPath = (path: string) => goto(nav, path);
 const taps = { initial: () => getInitialNotification(getMessaging()), opened: (l: (m: { data?: Record<string, unknown> }) => void) => onNotificationOpenedApp(getMessaging(), l) };
@@ -60,7 +64,8 @@ const linking: LinkingOptions<Record<string, Params | undefined>> = {
     if (t && !('external' in t) && t.name === 'Home') return { routes: [{ name: 'Tabs', state: { routes: [{ name: 'Home' }] } }] }; // from any tab; a side without a Home tab opens its first
     if (!t || 'external' in t) return { routes: [{ name: 'Tabs' }] };
     return { index: 1, routes: [{ name: 'Tabs' }, { name: t.name, params: t.params }] };
-  }
+  },
+  getActionFromState: (state, config) => { const tabs = backToTabs(state); return tabs ? StackActions.popTo('Tabs', tabs) as unknown as ReturnType<typeof getActionFromState> : getActionFromState(state, config); }
 };
 
 /** Finishes the links that sign a person in (emailed to them), whichever screen is open. Each works once. */
@@ -78,7 +83,7 @@ function SignInLinks({ ready }: { ready: boolean }) {
       if (!r.ok) { Alert.alert('Sign-in link', r.error); return; }
       await (guest ? setToken(r.data.token) : setInvestorToken(r.data.token));
       if (guest) { const next = Linking.parse(url).queryParams?.next; goNext(typeof next === 'string' ? next : null); }
-      success(); await latest.current.refresh(investor ? 'investor' : undefined); nav.navigate('Tabs');
+      success(); await latest.current.refresh(investor ? 'investor' : undefined); nav.popTo!('Tabs'); // back to the tabs, never a second copy of them
       const to = takeNext(); if (to) goto(nav, to); // the page that asked for the sign-in
     }
     Linking.getInitialURL().then(use).catch(() => {});

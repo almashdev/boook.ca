@@ -15,7 +15,7 @@ export default ({ flow, eq, sql, w }) => {
   flow('a visitor chats', async (open) => {
     const v = await open('visitor', '/book');
     await v.tap('Chat'); await v.sees('Chat with BOOOK'); await v.sees('Is there parking?'); await v.shot('chat-0-open');
-    await v.tap('Is there parking?'); await v.sees('Places with parking list it under Amenities'); await v.shot('chat-1-answered');
+    await v.tap('Is there parking?'); await v.tap('Allow and send'); await v.sees('Places with parking list it under Amenities'); await v.shot('chat-1-answered');
     await v.tap('Talk to a person'); await v.sees('A team member will join soon.');
     await v.type('Your message', 'Is the lake warm enough to swim in June'); await v.tap('Send'); await v.sees('Is the lake warm enough');
     await v.type('Your email, in case we get cut off', 'vera.chat@example.test'); await v.tap('Save'); await v.sees('My email is vera.chat@example.test'); await v.shot('chat-2-waiting');

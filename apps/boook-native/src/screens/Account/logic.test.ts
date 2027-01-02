@@ -9,6 +9,8 @@ const P = (o: Partial<Property> = {}): Property => ({ id: 'i', title: 'Loft', st
 test('money and dates read as the site writes them', () => {
   assert.equal(money(12345), '$123.45'); assert.equal(money(-500), '-$5.00'); assert.equal(money(null), '$0.00');
   assert.equal(day('2026-11-08'), 'Nov 8, 2026'); assert.equal(month('2026-11-01'), 'November 2026');
+  // a moment in the evening is that day in Toronto, though UTC is already on the next one
+  assert.equal(day('2027-01-02T01:00:00Z'), 'Jan 1, 2027');
 });
 test('profile checks', () => {
   assert.equal(checkPhone('416 555 0100').ok, true); assert.equal(checkPhone('12').ok, false); assert.equal(checkPhone('', false).ok, true); assert.equal(checkPhone('').ok, false);
