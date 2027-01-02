@@ -1,3 +1,4 @@
+import { askRow } from '@almash/kit/native-app/row-first';
 import { openOutside } from '../links';
 import { routeFor } from './routes';
 
@@ -9,6 +10,7 @@ let tabs = new Set<string>();
 export const setTabsNow = (ids: string[]) => { tabs = new Set(ids); };
 
 export function goto(nav: Nav, href: string, how: 'open' | 'return' = 'open'): void {
+  askRow(href);   // an alert's ?on=<id>: the lists of that page begin with that row
   const t = routeFor(href);
   if (!t) return;
   if ('external' in t) { openOutside(t.external); return; }
