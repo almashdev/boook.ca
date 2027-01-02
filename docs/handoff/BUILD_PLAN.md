@@ -1243,6 +1243,8 @@ Features the current Boook site has that no inventory row covers, or covers only
 
 ## SEO pages (programmatic)
 
+Superseded (Jan 2, 2027): the plan below, with its family IDs, counts and section numbers, is the Nov 13 one. The owner has since narrowed what Boook is for and dropped the quality gate (almash REQ-155). `SEO_PAGES.md` lists the pages that exist.
+
 Owner request (2026-11-13): a very large number of search pages, built the way CarmaCars builds its place and vehicle pages. Full design in `SEO_PAGES.md` (this folder) and `docs/handoff/SEO_STRATEGY.md` in the Almash repo. Addressable URLs: 1,038,050,000 (1.04 billion); launch sitemap: 22,200 URLs; the indexed set grows only through the quality gate. This section places the work in releases; it adds to the release sections above and wins where they disagree (for example a row above marked "not needed": the writing kit quality gates and the programmatic page counts are needed).
 
 | Release | SEO pages work (families by ID from SEO_PAGES.md) |
