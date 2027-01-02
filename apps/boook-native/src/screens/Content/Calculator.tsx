@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text, TextInput, View } from 'react-native';
+import { amountText } from '@almash/kit/native-app/typing';
 import { Pressy, useTheme } from '../../ui';
 import { HIT, radius, space, type } from '../../theme';
 import type { CalculatorData } from '../../api-content';
@@ -36,11 +37,12 @@ function Result({ label, value, negative, raw }: { label: string; value: number;
 }
 
 function Num({ label, value, max, onChange }: { label: string; value: number; max: number; onChange: (n: number) => void }) {
-  const { c } = useTheme();
+  const { c } = useTheme(); const [typed, setTyped] = useState('');
+  const num = (t: string) => Math.min(max, Number(amountText(t)) || 0), shown = typed && num(typed) === value ? typed : String(value);
   return (
     <View style={{ gap: space.xs }}>
       <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text }}>{label}</Text>
-      <TextInput accessibilityLabel={label} keyboardType="decimal-pad" value={String(value)} onChangeText={(t) => onChange(Math.min(max, Number(t.replace(/[^\d.]/g, '')) || 0))} style={{ minHeight: HIT, borderWidth: 1, borderColor: c.line, borderRadius: radius.inner, paddingHorizontal: space.m, fontSize: type.input, color: c.text, backgroundColor: c.card }} />
+      <TextInput accessibilityLabel={label} keyboardType="decimal-pad" value={shown} onChangeText={(t) => { const x = t.replace(/[^\d.,]/g, '').replace(/^0+(?=\d)/, ''); setTyped(num(x) === Number(amountText(x)) ? x : ''); onChange(num(x)); }} style={{ minHeight: HIT, borderWidth: 1, borderColor: c.line, borderRadius: radius.inner, paddingHorizontal: space.m, fontSize: type.input, color: c.text, backgroundColor: c.card }} />
     </View>
   );
 }

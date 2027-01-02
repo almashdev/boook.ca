@@ -130,11 +130,11 @@ export function Button({ title, label = title, onPress, kind = 'primary', busy =
 }
 
 export function Field({ label, error, style, ...p }: TextInputProps & { label: string; error?: string }) {
-  const { c } = useTheme(), Speak = p.multiline && p.onChangeText && p.editable !== false ? voice.parts?.Speak : undefined;
+  const { c } = useTheme(), amount = Kit.useAmount(p), Speak = p.multiline && p.onChangeText && p.editable !== false ? voice.parts?.Speak : undefined;
   return (
     <View style={{ gap: space.xs }}>
       <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{label}</Text>
-      <TextInput placeholderTextColor={c.text2} accessibilityLabel={label} {...typingFor(label)} {...p} style={[s.input, { color: c.text, borderColor: error ? c.bad : c.line, backgroundColor: c.card }, p.multiline ? { minHeight: 96, textAlignVertical: 'top' } : null, style]} />
+      <TextInput placeholderTextColor={c.text2} accessibilityLabel={label} {...typingFor(label)} {...p} {...amount} style={[s.input, { color: c.text, borderColor: error ? c.bad : c.line, backgroundColor: c.card }, p.multiline ? { minHeight: 96, textAlignVertical: 'top' } : null, style]} />
       {Speak ? <Speak value={p.value ?? ''} onText={p.onChangeText!} max={p.maxLength} /> : null}
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: c.bad, fontSize: type.small }}>{error}</Text> : null}
     </View>

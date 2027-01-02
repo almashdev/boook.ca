@@ -325,12 +325,12 @@ function One({ b, go }: { b: Block; go: Go }) {
       return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
           {b.items.map((it, i) => (
-            <View key={i} style={{ width: columns > 1 ? '48%' : '100%', flexGrow: 1 }}><Reveal i={i}>
-              <Pressy label={it.title} role={it.href ? 'link' : 'button'} disabled={!it.href} onPress={() => { if (it.href) go(it.href); }}>
-                <View style={{ gap: space.s, ...(b.variant === 'card' ? { backgroundColor: k.card, borderWidth: 1, borderColor: k.line, borderRadius: radius.outer, padding: space.l } : {}) }}>
-                  <IconTile name={it.icon} dark={k.dark || b.variant === 'plain'} />
+            <View key={i} style={{ width: b.tiles ? '46%' : columns > 1 ? '48%' : '100%', flexGrow: 1 }}><Reveal i={i}>
+              <Pressy label={b.tiles && it.text ? `${it.title}, ${it.text}` : it.title} role={it.href ? 'link' : 'button'} disabled={!it.href} onPress={() => { if (it.href) go(it.href); }}>
+                <View style={{ gap: space.s, ...(b.variant === 'card' ? { backgroundColor: k.card, borderWidth: 1, borderColor: k.line, borderRadius: radius.outer, padding: b.tiles ? space.m : space.l } : {}), ...(b.tiles ? { minHeight: 96, ...(it.href ? {} : { backgroundColor: 'transparent', borderStyle: 'dashed' as const }) } : {}) }}>
+                  {b.tiles ? null : <IconTile name={it.icon} dark={k.dark || b.variant === 'plain'} />}
                   <Text accessibilityRole="header" style={{ fontSize: type.h3, fontWeight: '700', color: k.text }}>{it.title}</Text>
-                  {it.text ? <Text style={{ fontSize: type.body, lineHeight: 24, color: k.quiet }}>{it.text}</Text> : null}
+                  {it.text ? <Text style={{ fontSize: b.tiles ? type.small : type.body, lineHeight: b.tiles ? 20 : 24, color: k.quiet }}>{it.text}</Text> : null}
                 </View>
               </Pressy>
             </Reveal></View>

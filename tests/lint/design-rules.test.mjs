@@ -29,5 +29,7 @@ test('fields carry the mobile attributes', () => {
     if (/name="email"/.test(t) && !/type="email"/.test(t) && !/type="hidden"/.test(t)) bad.push(`${f.p}: an email field without type="email"`);
     if (/type="number"/.test(t) && !/inputMode=/.test(t)) bad.push(`${f.p}: a number field without inputMode`);
   }
+  // an iPhone's number keys have no minus
+  for (const f of tsx) for (const m of f.text.matchAll(/\(minus [^<]*(<input\b[^>]*>)/g)) if (!/inputMode="text"/.test(m[1])) bad.push(`${f.p}: a field that takes a minus needs inputMode="text"`);
   assert.deepEqual(bad, []);
 });

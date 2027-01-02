@@ -2,6 +2,8 @@
 // one gets, in plain words, and reads the form back into the same JSON shape. A setting it has no line for still gets a
 // control worked out from its value, so a new one is never a box of code. Pure: the site's page, its action and the app's
 // API all use it, and it is unit tested against every setting the migrations create.
+import { amountText } from '@almash/kit/native-app/typing';
+
 type Opt = readonly [string, string];
 type Node = { empty?: boolean } & (
   | { t: 'switch' } | { t: 'text'; long?: boolean; as?: 'url' | 'email' } | { t: 'time' }
@@ -148,7 +150,7 @@ class Wrong extends Error {}
 const one = (x: ReturnType<Sent>): string => (Array.isArray(x) ? String(x[0] ?? '') : x == null || typeof x === 'boolean' ? '' : String(x)).trim();
 const lines = (x: ReturnType<Sent>): string[] => one(x).split(/\r?\n/).map((y) => y.trim()).filter(Boolean);
 function toNumber(raw: string, label: string, n: Extract<Node, { t: 'number' }>): number {
-  const x = Number(raw.replace(/[$,%\s]/g, ''));
+  const x = Number(amountText(raw.replace('%', '')));
   if (!raw || !Number.isFinite(x)) throw new Wrong(`${label}: write a number.`);
   if (!n.dec && !Number.isInteger(x)) throw new Wrong(`${label}: write a whole number.`);
   const say = (y: number) => `${n.unit === '$' ? '$' : ''}${y.toLocaleString('en-CA')}`;

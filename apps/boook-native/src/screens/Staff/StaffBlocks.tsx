@@ -51,7 +51,7 @@ function FieldInput({ f, v, set, error, onLeft }: { f: Field; v: Values[string];
       </View>
     );
   }
-  const keyboard = f.kind === 'number' ? 'decimal-pad' : f.kind === 'email' ? 'email-address' : f.kind === 'phone' ? 'phone-pad' : f.kind === 'url' ? 'url' : 'default';
+  const keyboard = f.kind === 'number' ? ((f.min ?? 0) < 0 ? 'numbers-and-punctuation' : 'decimal-pad') : f.kind === 'email' ? 'email-address' : f.kind === 'phone' ? 'phone-pad' : f.kind === 'url' ? 'url' : 'default';
   return <Input label={f.label} value={String(v ?? '')} onChangeText={set} onBlur={onLeft} keyboardType={keyboard} multiline={f.kind === 'long'} autoCapitalize={f.kind === 'text' || f.kind === 'long' ? 'sentences' : 'none'} placeholder={f.hint} maxLength={f.max && f.kind !== 'number' ? f.max : undefined} error={error ?? undefined} />;
 }
 

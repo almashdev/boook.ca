@@ -7,6 +7,7 @@ import { appShellOf, SHELL_MARK_SCRIPT } from '@/lib/native/shell';
 import './globals.css';
 import '@almash/kit/select/select.css';
 import '@/features/app-shell/app-shell.css';
+import { Amounts } from '@almash/kit/forms/amounts';
 import { StaleGuard } from '@almash/kit/client-error/StaleGuard';
 import { DomGuard } from '@/lib/client-error/DomGuard'
 import { searchVerification } from '@almash/kit/seo'
@@ -26,7 +27,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en-CA" data-shell={shell ? 'app' : undefined} data-platform={shell?.platform}>
       <head><DomGuard /></head>
-      <body className="font-sans antialiased"><StaleGuard />
+      <body className="font-sans antialiased"><StaleGuard /><Amounts />
         <script nonce={h.get('x-nonce') ?? undefined} dangerouslySetInnerHTML={{ __html: SHELL_MARK_SCRIPT }} />
         {children}
         <ButtonMotion /><SelectSearch />
