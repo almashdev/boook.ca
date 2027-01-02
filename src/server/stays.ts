@@ -19,7 +19,7 @@ const money = (cents: number) => `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 1
 type StayCode = Extract<Code, 'stay_offer_sent' | 'stay_agreement_signed' | 'stay_confirmed' | 'payment_receipt' | 'payment_failed' | 'check_in_details' | 'check_in_soon' | 'check_out_due' | 'stay_cancelled_by_us' | 'stay_cancelled_paid' | 'refund_issued' | 'deposit_declined' | 'deposit_released' | 'deposit_charge' | 'late_check_out_notice' | 'late_check_out_fee' | 'payment_reminder' | 'balance_overdue' | 'stay_offer_reminder' | 'guest_id_needed' | 'guest_id_refused' | 'stay_moved' | 'stay_price_changed'>;
 
 /** How a payment came in, in the words of a receipt. */
-export const payHow = (method: unknown): string => (method === 'etransfer' ? 'Interac e-Transfer' : method === 'cash' ? 'Cash' : method === 'card' ? 'Card, at our terminal' : 'Another way, recorded by our team');
+export const payHow = (method: unknown): string => (method === 'etransfer' ? 'Interac e-Transfer' : method === 'cash' ? 'Cash' : method === 'card' ? 'Card, at our terminal' : method === 'gift' ? 'Gift card' : 'Another way, recorded by our team');
 
 type Extra = { address?: string | null; accessCode?: string | null; accessNotes?: string | null; amount?: string | null; reason?: string | null; /** how the money came in, on a receipt */ how?: string };
 /** What a stay email says, from the row the database handed back. */

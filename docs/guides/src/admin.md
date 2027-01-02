@@ -60,6 +60,8 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 4. **Email log**: every email in BOOOK's own design, its state and any last problem. Addresses and bodies are not shown.
 5. **Logs**: every sign-in and every change, newest first. Rows cannot be changed or removed.
 
+**Three switches about money start as off**, in **Settings** under money: **Reminders for a stay paid in parts**, **Reminders for late invoices** and **Gift cards**. **Payments** and **Invoices** say how many people would get a reminder before you switch it on. Gift cards sold before you switch them off keep working.
+
 **Where people got stuck** on Site health lists the pages where the "Stuck?" help offered the guide, and how often it was opened. A page high on the list needs clearer words or a better guide section. The setting **Help offered to a person who is stuck** turns it off or changes the minutes and the errors.
 
 ## Approvals and owner terms {#approvals}

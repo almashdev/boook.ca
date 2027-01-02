@@ -8,6 +8,8 @@
   "/list-your-property": "FlowsList",
   "/my-request/[token]": "FlowsMyRequest",
   "/offer/[token]": "FlowsOffer",
+  "/invoice/[token]": "FlowsListing",
+  "/gift-cards": "FlowsListing",
   "/owner/agreements/[token]": "FlowsAgreement",
   "/pay/card/[id]": "FlowsPayCard",
   "/pay/test/[id]": "FlowsPayTest",

@@ -43,6 +43,8 @@ export const FLOW_SCREENS: Array<{ name: string; title: string; component: Compo
   { name: 'FlowsRewards', title: 'BOOOK Rewards', component: FlowsRewards },
   { name: 'FlowsGame', title: 'Prize game', component: withParams<{ game?: string }>(FlowsGame) },
   { name: 'FlowsAgreement', title: 'Agreement', component: withParams<{ token: string }>(FlowsAgreement) },
+  { name: 'FlowsInvoice', title: 'Your BOOOK invoice', component: listing('/invoice/') },
+  { name: 'FlowsGiftCards', title: 'Gift cards', component: listing('/gift-cards') },
   { name: 'FlowsPost', title: 'Post a listing', component: listing('/post-a-listing') },
   { name: 'FlowsPick', title: 'Pick a kind', component: listing('/pick/') },
   { name: 'FlowsPickKind', title: 'Pick a kind', component: listing('/pick/') },

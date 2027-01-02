@@ -6,12 +6,13 @@ import { rateAddress } from '@/lib/identity';
 import { foldEmail } from '@/features/mobile/contract';
 import { dollars } from '@/lib/money';
 import { env, isProduction } from './env';
+import { giftOrderPut } from './invoices';
 import { queueMail } from './mail';
 import { supplyForm } from './supply';
 
 // One entry for every public form. The database validates, rate limits and writes (app.capture); this side checks the
 // bot challenge, normalises the phone number and queues the branded emails.
-export const FORMS = ['stay_request', 'contact', 'game_claim', 'owner_application', 'partner_application', 'supply_request', 'supply_claim', 'supply_join'] as const;
+export const FORMS = ['stay_request', 'contact', 'game_claim', 'owner_application', 'partner_application', 'supply_request', 'supply_claim', 'supply_join', 'gift_order'] as const;
 export type Form = (typeof FORMS)[number];
 export interface CaptureInput { form: Form; name?: string; email?: string; phone?: string; message?: string; role?: string; market?: string; listing?: string;
   check_in?: string; check_out?: string; guests?: number; /** the kind we picked the listing for (0258) */ pick?: string; purpose?: string; how?: 'instant' | 'request'; consent_marketing?: boolean; path?: string; detail?: Record<string, unknown>; turnstile?: string; ref?: string; origin?: Record<string, string> }
@@ -41,6 +42,8 @@ export async function capture(input: CaptureInput, who: { ip: string | null; vis
   const rateKey = (await addressKey(rateAddress(who.ip, isProduction()), env('VISITOR_SALT') ?? 'local')) ?? null;
   // requests to local businesses, claims and new listing accounts have their own functions (mig 0120)
   if (input.form === 'supply_request' || input.form === 'supply_claim' || input.form === 'supply_join') return supplyForm({ ...fields, form: input.form, phone }, rateKey);
+  // a gift card is an order to pay, not a lead (mig 0280)
+  if (input.form === 'gift_order') return { ok: true as const, go: `/invoice/${await giftOrderPut({ ...input.detail, name: input.name, email: input.email, message: input.message }, rateKey)}` };
   const r = await rpc<Captured>('capture', { p: { ...fields, phone }, p_visitor: who.visitor, p_rate_key: rateKey });
 
   // a test address or one of our own team on the live site: kept, marked as a test, and nobody is called about it

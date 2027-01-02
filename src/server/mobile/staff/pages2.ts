@@ -2,6 +2,7 @@
 import { stop } from '@almash/kit/time';
 import { AGAIN, gateTotals, heldLine, HOWS, LOST, lostWord, nextLine, RESULTS } from '@almash/kit/leads';
 import { LEAD_FORM_NAMES, leadDetail, leadFrom } from '../../../features/leads/words.ts';
+import { partsNote } from '../../../lib/pay-plan.ts';
 import { torontoToday } from '../../../lib/toronto-day.ts';
 import { timesInWords } from '../../../lib/clock.ts';
 import { clock12 } from '../../../lib/dates.ts';
@@ -298,6 +299,8 @@ export const PAGE_B: Record<string, Page> = {
           sub: [when(r.at), r.memo ? `Message: ${r.memo}` : 'No message', r.why, r.verified ? '' : 'Check the bank account first.'].filter(Boolean).join('. '), badges: r.verified ? [] : [badge('not proven', 'warn')],
           acts: [A('bank_receipt_record', `Record ${money(r.amount_cents)}`, { id: r.id }, { money: true, fields: [f('item', 'For', 'select', { required: true, value: r.item ?? undefined, options: opts(...(d.e.open as J[]).map((o): [string, string] => [o.item, [o.number, o.name, `${money(o.owed_cents)} owed`].filter(Boolean).join(', ')])) })] }),
             A('bank_receipt_close', 'Close without recording', { id: r.id }, { tone: 'quiet', money: true, fields: [f('note', 'Why', 'text', { required: true, min: 3, max: 500 })] })] })))) : null,
+        d.m.parts?.rows.length ? card('Parts of long stays', text(partsNote(d.m.parts), true), list('', (d.m.parts.rows as J[]).map((x) => ({ key: `${x.booking_id}-${x.n}`, title: `${money(x.open_cents)}, ${x.number}`, sub: `${x.customer}, part ${x.n}, ${x.due_on}`, badges: x.late ? [badge('late', 'warn')] : [], go: `/staff/requests/${x.booking_id}` })))) : null,
+        link('Invoices and gift cards', '/staff/invoices'),
         list('No payments yet.', (d.m.payments as J[]).map((p) => ({ key: p.id, title: `${p.kind === 'refund' ? '-' : ''}${money(p.amount_cents)} ${KIND[p.kind] ?? p.kind}`, sub: `${p.number}, ${words(p.method)}${p.provider === 'manual' ? ', recorded by hand' : p.provider === 'fake' ? ', test' : ''}, ${when(p.at)}`,
           badges: [badge(words(p.status), p.status === 'failed' || p.status === 'expired' ? 'warn' : p.status === 'held' ? 'gold' : 'plain')], go: `/staff/requests/${p.booking_id}` }))));
     }

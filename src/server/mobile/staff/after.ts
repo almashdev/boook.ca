@@ -7,6 +7,7 @@ import { unusedFiles } from '@/lib/photo-edit';
 import { removeFiles } from '../../files';
 import { decidedMail, linkMail } from '../../supply';
 import { sendFollowUps } from '../../carry';
+import { moneyMailsNow, planSaved } from '../../invoices';
 import { payHow, priceSaved, releaseHold, sendRefund, staffNote, stayMail, type MailRow } from '../../stays';
 
 // What the site does after a write comes back from the door (mail, refund, capture): the same calls, with the same
@@ -30,6 +31,8 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
     }
     case 'offer_send': return void (await stayMail('stay_offer_sent', mail(r), `offer:${String(r.offer_id)}`));
     case 'price': return priceSaved(r);
+    case 'plan': return planSaved(r);
+    case 'money_mail': return moneyMailsNow();
     case 'sign_paper': if (r.confirmed) await stayMail('stay_confirmed', mail(r), `confirmed:${String(r.booking_id)}`); return;
     case 'payment_manual':
       await stayMail('payment_receipt', mail(r), `pay:${String(r.payment_id)}`, { amount: String(r.amount), how: payHow(r.method) });
@@ -42,7 +45,7 @@ export async function after(key: string, r: R, p: R): Promise<string | void> {
       return;
     case 'booking_create': await requestMade(r, p); return `/staff/requests/${String(r.booking_id)}`;
     case 'lead_followup_send': return sendFollowUps(r);
-    case 'etransfer': await etransferReceipts(); return;
+    case 'etransfer': await etransferReceipts(); await moneyMailsNow(); return;
     case 'refund':
       if (r.waiting) { await staffNote(r.notify as Array<{ email: string }>, `A refund of ${String(r.amount)} on ${String(r.number)} waits for you`, 'It is above the Finance limit, so an Admin other than the person who asked approves or declines it.', '/staff/approvals', `refundask:${String(r.ask_id)}`); return; }
       await sendRefund(r as unknown as Parameters<typeof sendRefund>[0], str(p.note) || null); return;

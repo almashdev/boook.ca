@@ -74,7 +74,7 @@ function Group({ title, links }: { title: string; links: Array<{ href: string; l
 }
 
 export function Footer() {
-  const { contactEmail } = useSite()
+  const { contactEmail, gifts } = useSite()
   return (
     <footer className="bg-[#0A0A0A] text-white">
       <div className="container mx-auto px-6 pt-10 pb-24 md:pt-16">
@@ -84,7 +84,7 @@ export function Footer() {
             <p className="text-white/70 text-sm">Cars, boats, jet skis, small stays and chauffeurs.</p>
             <a href={`mailto:${contactEmail}`} className={link}>{contactEmail}</a>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 md:gap-8">{GROUPS.map((g) => <Group key={g.title} {...g} />)}</div>
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 md:gap-8">{GROUPS.map((g) => <Group key={g.title} {...g} links={gifts && g.title === "About" ? [...g.links, { href: "/gift-cards", label: "Gift cards" }] : g.links} />)}</div>
         </div>
 
         {/* TripleO Divider */}

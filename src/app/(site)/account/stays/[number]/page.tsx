@@ -10,6 +10,7 @@ import { dayClock, untilCheckIn } from '@/lib/clock';
 import { torontoToday } from '@/lib/toronto-day';
 import { clock12, day, dayRange } from '@/lib/dates';
 import { arrivalList, stayNext, staySteps, stayFacts } from '@/lib/stay-steps';
+import { planLines } from '@/lib/pay-plan';
 import { ArrivalList, ChangeStay, NextCard, StepBar, type ExtendQuote, type Plan } from '@/features/site/StayPlan';
 import { Fold } from '@/features/site/Fold';
 import { OwedList } from '@/features/site/OwedList';
@@ -96,6 +97,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
           <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Total</dt><dd className="font-bold">{dollars(s.offer.total_cents, true)}</dd></div>
           <div className="py-2 flex justify-between gap-4"><dt>Received</dt><dd className="font-medium">{dollars(s.paid_cents, true)}</dd></div>
           {facts.balance_cents > 0 && <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Left to pay</dt><dd className="font-bold">{dollars(facts.balance_cents, true)}</dd></div>}
+          {planLines(plan?.plan).map(([k, v]) => <div key={k} className="py-2 flex flex-wrap justify-between gap-x-4"><dt>{k}</dt><dd className="font-medium">{v}</dd></div>)}
           {credit > 0 && <div className="py-2 flex justify-between gap-4"><dt className="font-bold">Coming back to you</dt><dd className="font-bold">{dollars(credit, true)}</dd></div>}</dl>
         {s.payments.length > 0 && <><h3 className="font-semibold mt-4 mb-1">Payments</h3><ul className="text-sm divide-y divide-gray-100">{s.payments.map((p) => <li key={p.at + p.kind} className="py-2 flex justify-between gap-4"><span>{KIND[p.kind] ?? p.kind}, {at(p.at)}{p.status !== 'succeeded' ? `, ${p.status}` : ''}</span><span className="font-medium">{p.kind === 'refund' ? '-' : ''}{dollars(p.amount_cents, true)}</span></li>)}</ul></>}
         {s.payments.some((p) => p.status === 'succeeded' && p.kind !== 'deposit_hold') && <p className="mt-3 text-sm"><a href={`/account/stays/${s.number}/receipt`} className="underline">Download my receipt (PDF)</a></p>}
