@@ -43,7 +43,7 @@ export default async function RewardsAdmin({ searchParams }: { searchParams: Pro
     <Card title="Add or take points">
       <form action={rewardsAdjust} className="grid sm:grid-cols-4 gap-2 items-end"><input type="hidden" name="back" value={back} />
         <label className="text-sm">Guest email<input name="email" type="email" required className={input} /></label>
-        <label className="text-sm">Points (minus to take)<input name="points" type="number" inputMode="numeric" required min={-100000} max={100000} className={input} /></label>
+        <label className="text-sm">Points (minus to take)<input name="points" type="number" inputMode="text" required min={-100000} max={100000} className={input} /></label>
         <label className="text-sm">Reason (the guest reads it)<input name="reason" required minLength={5} maxLength={160} className={input} /></label>
         <div><button className={btn2}>Save</button></div></form></Card>
     <Card title="Members">{d.members.length === 0 ? <Empty>No member has points yet.</Empty> : (

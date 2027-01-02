@@ -21,3 +21,8 @@ test('a tap works the first time while the keyboard is up', () => {
   for (const f of readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => x.endsWith('.tsx')))
     for (const tag of readFileSync(join(src, f), 'utf8').match(/<(ScrollView|FlatList|SectionList)[ <][^\n]*/g) ?? []) assert.match(tag, /keyboardShouldPersistTaps="handled"/, f);
 });
+
+test('the field of an amount shows the keys and gives the page the number', () => {
+  const ui = readFileSync(new URL('./ui.tsx', import.meta.url).pathname, 'utf8');
+  assert.match(ui, /amount = Kit\.useAmount\(p\)/); assert.match(ui, /\{\.\.\.p\} \{\.\.\.amount\}/);
+});

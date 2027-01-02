@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { dollars } from '@/lib/money';
@@ -86,7 +87,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
             <label className="text-sm" htmlFor="ci-at">A time<select id="ci-at" name="at" defaultValue={ci.next.slot_at ?? ci.next.slots[0]} className="block border border-gray-300 p-2 text-base min-h-11">{ci.next.slots.map((t) => <option key={t} value={t}>{at(t)}</option>)}</select></label>
             <button className="px-4 py-2 min-h-11 bg-[#0A0A0A] text-white text-sm font-medium">{ci.next.slot_at ? 'Change the time' : 'Book this time'}</button></form>}
           {ci.next && ci.next.slots.length === 0 && <p className="text-sm text-gray-700">Times open five days before the visit is due. Reply to our email if you would like another day.</p>}
-          {ci.visits.some((v) => v.status === 'done') && <p className="text-sm text-gray-600 mt-3">Done: {ci.visits.filter((v) => v.status === 'done').map((v) => at(v.done_at!)).join(', ')}.</p>}
+          {ci.visits.some((v) => v.status === 'done') && <p className="text-sm text-gray-600 mt-3">Done: {stop(ci.visits.filter((v) => v.status === 'done').map((v) => at(v.done_at!)).join(', '))}</p>}
         </Fold>)}
       <StayTalk lastDay={facts.last_day} number={s.number} status={s.status} more={more} sp={sp} />
 

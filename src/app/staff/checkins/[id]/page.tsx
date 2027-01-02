@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -47,7 +48,7 @@ export default async function CheckinPage({ params, searchParams }: { params: Pr
         <label className="text-sm grow">Why (kept with the stay)<input name="reason" required minLength={3} maxLength={200} className={input} /></label><button className={btn2}>Skip this visit</button></form>
     </Card>}
     {v.status === 'done' && <Card title="Done" warn={!!v.damage_found}>
-      <p className="text-sm">Finished {when(v.done_at)}.{v.damage_found ? ' Damage reported.' : ''}</p>
+      <p className="text-sm">Finished {stop(when(v.done_at))}{v.damage_found ? ' Damage reported.' : ''}</p>
       {v.checklist && <ul className="text-sm mt-2">{Object.entries(v.checklist).map(([k, ok]) => <li key={k}>{ok ? 'Yes' : 'No'}: {k}</li>)}</ul>}
       {v.notes && <p className="text-sm mt-2 whitespace-pre-line">{v.notes}</p>}</Card>}
     {(v.status === 'skipped' || v.status === 'cancelled') && <Card title={v.status === 'skipped' ? 'Skipped' : 'Cancelled'}><p className="text-sm">{v.closed_reason}</p></Card>}
