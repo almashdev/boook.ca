@@ -11,6 +11,8 @@ export const nice = (s: string): string => s
   // a saved note that already ends in a full stop, and a count of one
   .replace(/(\w)\.\.(?=\s|$)/g, '$1.').replace(/(?<![\d.,])1 (guest|night|bedroom|stay|block|photo)s\b/g, '1 $1');
 /** "16:00" as "4:00 p.m."; anything else is left alone. */
+/** When a stay starts and ends, the site's words, to stand after the dates: " Check-in from 4:00 p.m., check-out by 11:00 a.m." */
+export const stayTimes = (from?: string | null, until?: string | null): string => (from && until ? ` Check-in from ${clock(from)}, check-out by ${clock(until)}` : '');
 export const clock = (s: string): string => { const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(s.trim()); return m ? `${+m[1]! % 12 || 12}:${m[2]} ${+m[1]! < 12 ? 'a.m.' : 'p.m.'}` : s; };
 /** The parts of a staff page a person reads get `nice`; values, addresses, ids and what a button sends stay as they are. */
 const KEEP = new Set(['go', 'p', 'do', 'path', 'key', 'ids', 'days', 'cells', 'value', 'name', 'kind', 'tone', 't', 'base', 'back']);

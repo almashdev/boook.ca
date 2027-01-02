@@ -1,4 +1,4 @@
--- 0275_hub_reads: pages the hub could not show yet are on its list (platform REQ-038). See docs/changes/.
+-- 0279_hub_reads: pages the hub could not show yet are on its list (platform REQ-038). See docs/changes/.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -21,4 +21,4 @@ on conflict do nothing;
 select pg_temp.patch_fn('app.s_checkin_queue(jsonb)'::regprocedure, $o$jsonb_agg(v || jsonb_build_object($o$,
   $n$jsonb_agg((v - array['notes', 'photos', 'checklist', 'picked_by', 'done_by', 'closed_reason']) || jsonb_build_object($n$);
 
-update app.schema_marker set version = 275, applied_at = now();
+update app.schema_marker set version = 279, applied_at = now();

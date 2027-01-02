@@ -19,7 +19,7 @@ function pageRoutes(dir = APP, base = '/staff'): string[] {
   }
   return out;
 }
-const SPECIAL = new Set(['lead_call', 'learn_quiz', 'learn_seen']);
+const SPECIAL = new Set(['inbox', 'mail_customer', 'lead_call', 'learn_quiz', 'learn_seen']);
 function walk(blocks: Block[], f: (a: Act, where: string) => void): void {
   for (const b of blocks) {
     if (b.t === 'card') walk(b.body, f);
@@ -73,7 +73,7 @@ test('writes: only listed keys reach the door, types are enforced, role and mone
   for (const [k, s] of Object.entries(ACTIONS)) { assert.ok(['staff_do', 'admin_do'].includes(s.call), k); if (s.call === 'admin_do') assert.deepEqual(s.roles, ['admin'], k); }
 });
 test('reader mapping: every read is a door read name the site pages use', () => {
-  const SITE = new Set(['bank_receipts', 'lead_followups', 'my_day', 'sign_docs', 'sign_doc', 'crew_plan', 'supplies', 'sourcing', 'pricing', 'records', 'stay_asks', 'house_guide', 'accounting', 'activity', 'alerts', 'approvals', 'availability', 'bug_reports', 'calendar', 'charges', 'checkin_queue', 'checkin_visit', 'commissions', 'company', 'deposits', 'expenses', 'id_queue', 'inbox', 'issue', 'issues', 'lead', 'leads', 'listing_review', 'listings', 'maintenance', 'money', 'my_pay', 'now', 'owner', 'owner_board', 'owners', 'partners', 'payouts', 'payroll', 'referrals', 'requests', 'reviews', 'scripts', 'search', 'occupancy', 'social', 'statement', 'statements', 'stay', 'tasks', 'thread', 'tips', 'today', 'turnover', 'turnovers', 'unanswered', 'visitors', 'drive_imports', 'lead_hold', 'lead_box', 'lead_call', 'data_checks', 'supply']);
+  const SITE = new Set(['mail_aside', 'bank_receipts', 'lead_followups', 'my_day', 'sign_docs', 'sign_doc', 'crew_plan', 'supplies', 'sourcing', 'pricing', 'records', 'stay_asks', 'house_guide', 'accounting', 'activity', 'alerts', 'approvals', 'availability', 'bug_reports', 'calendar', 'charges', 'checkin_queue', 'checkin_visit', 'commissions', 'company', 'deposits', 'expenses', 'id_queue', 'inbox', 'issue', 'issues', 'lead', 'leads', 'listing_review', 'listings', 'maintenance', 'money', 'my_pay', 'now', 'owner', 'owner_board', 'owners', 'partners', 'payouts', 'payroll', 'referrals', 'requests', 'reviews', 'scripts', 'search', 'occupancy', 'social', 'statement', 'statements', 'stay', 'tasks', 'thread', 'tips', 'today', 'turnover', 'turnovers', 'unanswered', 'visitors', 'drive_imports', 'lead_hold', 'lead_box', 'lead_call', 'data_checks', 'supply']);
   const c = { role: 'admin' as Role, id: '11111111-1111-1111-1111-111111111111', q: { in: '2026-01-01', out: '2026-01-03' }, me: 'me' };
   for (const [pattern, page] of Object.entries(REGISTRY)) for (const r of page.reads(c)) assert.ok(SITE.has(r.name), `${pattern} reads ${r.name}`);
   assert.deepEqual(REGISTRY['/staff/requests/[id]']!.reads(c).map((r) => r.name), ['stay', 'charges', 'listings', 'stay_asks']);
@@ -106,8 +106,10 @@ test('screen logic: lists carry the site words, filters, empty text and links', 
   assert.equal(d.title, 'Stay requests'); assert.equal(d.search, true); assert.equal(d.pull?.[0]?.go, '/staff/requests/new');
   const chips = d.blocks[0]; assert.ok(chips && chips.t === 'chips' && chips.items.length === 11 && chips.items.find((c) => c.on)?.label === 'confirmed');
   const l = d.blocks[1]; assert.ok(l && l.t === 'list' && l.items[0]!.go === '/staff/requests/a' && l.items[0]!.badges!.some((b) => b.t === 'Dates clash'));
-  const empty = REGISTRY['/staff/inbox']!.build({ role: 'admin', id: null, q: {}, me: 'm' }, { i: [] }).blocks[0];
-  assert.ok(empty && empty.t === 'list' && empty.empty === 'No conversations right now.');
+  const inbox = (i: object) => REGISTRY['/staff/inbox']!.build({ role: 'admin', id: null, q: {}, me: 'm' }, { i: { rows: [], more: false, counts: { waiting: 0, mine: 0, link: 0 }, ...i } });
+  const none = inbox({}).blocks[1]; assert.ok(none && none.t === 'list' && none.empty === 'Everyone has an answer.');
+  const row = inbox({ counts: { waiting: 1, mine: 0, link: 0 }, rows: [{ c: 'lead:1', name: null, channels: ['form'], words: 'Is it free?', ours: false, at: '2026-01-01T12:00:00Z', waits: true, since: '2026-01-01T12:00:00Z', unread: true, linked: false, with: null, guess: 'Ann' }] });
+  assert.match(JSON.stringify(row), /"Waiting 1".*"Visitor".*"\/staff\/inbox\?c=lead%3A1".*"May be Ann"/);
   const today = REGISTRY['/staff']!.build({ role: 'admin', id: null, q: {}, me: 'm' }, { t: null });
   assert.equal(today.lead, 'Today did not load this time. The page tries again in a moment.');
 });
@@ -232,4 +234,23 @@ test('documents to sign: follow, remind and withdraw in the app; a draft and a s
   const list = REGISTRY['/staff/documents']!.build({ role: 'sales', id: null, q: {}, me: 'm' }, { d: [{ ...view('sent') }] });
   assert.match(JSON.stringify(list), /DOC-1, Gina/);
   assert.ok(!roleOk(ACTIONS['sign_doc_remind']!, 'crew'));
+});
+
+test('a conversation in the app: the answer goes out the way they wrote, a guess is a question, an email set aside has its reason', () => {
+  const line = { conv: 'mail:1', at: '2026-01-01T12:00:00Z', channel: 'email', sent: false, subject: 'Dates', body: 'Is it free?' };
+  const t = { c: 'mail:1', name: 'Rita', channels: ['email'], waits: true, since: line.at, with: null, person: null, card: null, email: 'rita@example.test', phone: null, lead: null, mine: false, can_link: true, can_take: true, can_done: true, guess: { key: 'customer:1', label: 'Rita Roe' }, parts: [], lines: [line], more: false,
+    ways: [{ channel: 'email', id: 'inbox:mail:1', to: 'rita@example.test' }] };
+  const c = { role: 'guest_support' as Role, id: null, q: {}, me: 'm' }, page = REGISTRY['/staff/inbox']!;
+  const d = page.build(c, { t }), a = acts(d);
+  assert.deepEqual(a.find((x) => x.label === 'Send')?.p, { action: 'email', id: 'inbox:mail:1', to: 'rita@example.test' }); assert.match(JSON.stringify(d), /"Re: Dates"/);
+  assert.deepEqual(a.find((x) => x.label === 'No answer needed')?.p, { do: 'done', c: 'mail:1', at: line.at });
+  assert.deepEqual(a.find((x) => x.label === 'Yes, link')?.p, { do: 'link', c: 'mail:1', to: 'customer:1' }); assert.match(JSON.stringify(d), /Is this Rita Roe\?/);
+  assert.equal(acts(page.build(c, { t: { ...t, ways: [] } })).some((x) => x.label === 'Send'), false);
+  assert.deepEqual(page.reads({ ...c, q: { c: 'mail:1', find: 'Roe' } }).map((r) => r.p), [{ what: 'thread', c: 'mail:1' }, { what: 'find', q: 'Roe' }]);
+  assert.deepEqual(page.reads({ ...c, q: { c: 'customer:1', history: '' } })[0]!.p, { what: 'history', person: 'customer:1' });
+  assert.deepEqual(REGISTRY['/staff/inbox/[id]']!.reads({ ...c, id: 'x' })[0]!.p, { what: 'thread', c: 'chat:x' });
+  const leads = REGISTRY['/staff/leads']!, mail = { id: 'm1', from: 'news@example.test', name: null, subject: 'Your code', at: line.at, body: '1234', status: 'aside', why: 'code' };
+  const aside = leads.build({ ...c, q: { view: 'aside' } }, { a: { rows: [mail, { ...mail, id: 'm2', why: 'pitch', body: 'Hello' }] } });
+  assert.match(JSON.stringify(aside), /A sign-in code/); assert.doesNotMatch(JSON.stringify(aside), /1234/); assert.deepEqual(acts(aside).map((x) => x.p), [{ id: 'm2' }]);
+  assert.equal(leads.reads({ ...c, role: 'sales', q: { view: 'aside' } })[0]!.name, 'leads');
 });

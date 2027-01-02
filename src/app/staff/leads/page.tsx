@@ -7,23 +7,30 @@ import { rangeOf, type LeadDashboardData } from '@almash/kit/lead-dashboard';
 import '@almash/kit/lead-dashboard/lead-dashboard.css';
 import { gateTotals, heldLine, nextLine, type GateDay } from '@almash/kit/leads';
 import { leadFrom } from '@/features/leads/words';
-import { leadFollowupSend, leadNext } from '@/server/actions/staff';
+import { leadFollowupSend, leadNext, mailCustomer } from '@/server/actions/staff';
+import { MailAside } from '@almash/kit/mail-in/MailAside';
+import type { MailRow } from '@almash/kit/mail-in/MailList';
 import { LeadDuplicates } from '@/features/staff/LeadDuplicates';
 
 type Row = { id: string; created_at: string; status: string; source: string; form: string; claim_until: string | null; follow_up_at: string | null; name: string | null; has_email: boolean; phone_masked: string | null; owner: string | null; role_hint: string | null; market: string | null; booking_id: string | null; held_by: string | null; heat: { score: number; why: string[] } };
 const CLOSED = new Set(['won', 'lost', 'spam', 'merged']);
 const heldWords = (r: Row) => (r.owner ? heldLine(r) : 'Nobody');
 const FILTERS = ['new', 'contacted', 'qualified', 'quoted', 'won', 'lost', 'spam'];
-export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string; sort?: string; error?: string; ok?: string }> }) {
+export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ status?: string; view?: string; range?: string; sort?: string; before?: string; error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/leads');
   const q = await searchParams, mayDash = ['admin', 'sales', 'finance'].includes(staff.role), dash = mayDash && q.view === 'dashboard';
   const status = FILTERS.includes(q.status ?? '') ? q.status! : null;
   const newest = q.sort === 'newest', order = (n: boolean) => { const u = new URLSearchParams({ ...(status ? { status } : {}), ...(n ? { sort: 'newest' } : {}) }).toString(); return `/staff/leads${u ? `?${u}` : ''}`; };
-  const works = ['admin', 'sales', 'guest_support'].includes(staff.role), quiet = works && q.view === 'quiet';
-  const chips = <Chips label="Status" items={[{ href: '/staff/leads', label: 'All', on: !dash && !quiet && !status }, ...FILTERS.map((f) => ({ href: `/staff/leads?status=${f}`, label: f, on: !dash && !quiet && status === f })), ...(works ? [{ href: '/staff/leads?view=quiet', label: 'Went quiet', on: quiet }] : []), ...(mayDash ? [{ href: '/staff/leads?view=dashboard', label: 'Dashboard', on: dash }] : [])]} />;
+  const works = ['admin', 'sales', 'guest_support'].includes(staff.role), quiet = works && q.view === 'quiet', mail = ['admin', 'guest_support'].includes(staff.role), aside = mail && q.view === 'aside', plain = !dash && !quiet && !aside;
+  const chips = <Chips label="Status" items={[{ href: '/staff/leads', label: 'All', on: plain && !status }, ...FILTERS.map((f) => ({ href: `/staff/leads?status=${f}`, label: f, on: plain && status === f })), ...(works ? [{ href: '/staff/leads?view=quiet', label: 'Went quiet', on: quiet }] : []), ...(mail ? [{ href: '/staff/leads?view=aside', label: 'Set aside', on: aside }] : []), ...(mayDash ? [{ href: '/staff/leads?view=dashboard', label: 'Dashboard', on: dash }] : [])]} />;
   if (dash) {
     const d = await door<LeadDashboardData>(staff, 'staff_read', 'lead_dashboard', { range: rangeOf(q.range) });
     return (<><Head title="Leads" lead="Every way people reach us, and what became of them." />{chips}<LeadDashboard d={d} base="/staff/leads?view=dashboard" words={{ request: 'Booking requests', win: 'Paid bookings' }} /></>);
+  }
+  if (aside) {
+    const { rows } = await door<{ rows: MailRow[] }>(staff, 'staff_read', 'mail_aside', { before: q.before ?? '' });
+    return (<><Head title="Leads" lead="Emails nobody has to answer, with the reason. Is one from a customer? Say so." />{chips}<MailAside rows={rows} time={when} customer={mailCustomer} older={rows.length === 50 ? `/staff/leads?view=aside&before=${encodeURIComponent(rows[49]!.at)}` : undefined}
+      look={{ list: 'divide-y divide-[var(--line)] bg-[var(--bg)] border border-[var(--line)] px-4', row: 'py-4 grid gap-1 text-sm justify-items-start', title: 'font-semibold', note: 'text-[var(--text-2)]', warn: 'text-xs font-semibold', body: 'mt-2', main: btn, empty: 'border border-dashed border-[var(--grey-300)] bg-[var(--bg)] p-6 text-center text-[var(--text-2)]' }} /></>);
   }
   if (quiet) {
     const d = await door<{ ready: boolean; people: Array<{ id: string; name: string | null; last_contact_at: string }> }>(staff, 'staff_read', 'lead_followups');

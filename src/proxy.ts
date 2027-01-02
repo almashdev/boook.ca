@@ -59,6 +59,7 @@ export async function proxy(req: NextRequest): Promise<Response> {
   headers.set('x-nonce', nonce);
   headers.set('content-security-policy', csp);
   headers.set('x-path', pathname);
+  headers.set('x-search', req.nextUrl.search);   // the sign-in brings a person back to the exact conversation, not only to the page
 
   // staff: ask the hub every 5 minutes whether the person is still active; 30 minutes of grace when it is silent. The answer
   // holds for this very request: an ended session is taken out of the Cookie header before the page or route reads it.

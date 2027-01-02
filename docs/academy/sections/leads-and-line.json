@@ -30,6 +30,21 @@
       ]
     },
     {
+      "title": "One inbox",
+      "scenes": [
+        {
+          "caption": "Inbox has one conversation for each person: chats, emails and requests together. Who waits comes first.",
+          "points": [
+            "Take it before you answer",
+            "Your answer goes out the way they wrote"
+          ]
+        },
+        {
+          "caption": "Anybody can type an address. Press Yes, link only when the words fit the guest."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -176,6 +191,16 @@
       "answer": 2,
       "explain": "Your own number is never used.",
       "joke": 3
+    },
+    {
+      "prompt": "A request has the email address of a guest. Is it theirs?",
+      "options": [
+        "Yes, always",
+        "Perhaps: read it, then link it or press Not them",
+        "No, never"
+      ],
+      "answer": 1,
+      "explain": "Anybody can type an address, so a person decides."
     },
     {
       "prompt": "Where do you write what a caller agreed?",
