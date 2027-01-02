@@ -71,7 +71,7 @@ function priceCards(r: J, role: Role): Block[] {
   if (!may && !changes.length) return [];
   const tell = [f('message', 'Message to the guest (optional, goes in the email)', 'long', { max: 1000 }), f('tell', 'Tell the guest by email', 'switch', { value: true })];
   const save = (label: string, p: J) => A('price_change', label, { id, ...p }, { tone: 'quiet' });
-  return [card(now ? 'Change the price or the dates' : 'Change the dates',
+  return [card(now ? 'Change the price or the dates' : 'Dates',
     changes.length ? list('', changes.map((x) => ({ key: x.id, title: `${x.what}: ${money(x.old_total_cents)} to ${money(x.new_total_cents)}`, sub: `${when(x.at)}${x.by ? `, ${x.by}` : ''}`, badges: [badge(x.told ? 'Emailed' : 'Not emailed', x.told ? 'plain' : 'warn')] }))) : null,
     may && changes.some((x) => !x.told) ? acts(A('price_tell', 'Email the guest the new price', { id }, { tone: 'quiet' })) : null,
     may && now ? form([f('line', 'Line', 'select', { required: true, options: opts(...changeable(now.lines)) }), f('op', 'Do this', 'select', { required: true, value: 'amount', options: opts(['amount', 'Give it the new amount'], ['remove', 'Take it off']) }), f('amount', 'New amount ($, before taxes)', 'number', { min: 0 }), ...tell], save('Save the line', {}), 'Change one line') : null,
