@@ -6,7 +6,7 @@ import { clientIp, env, isProduction } from '@/server/env';
 import { GUEST_COOKIE } from '@/server/guest';
 
 // "Tell me when these dates open": a visitor leaves an email for a place and dates that are taken. The database checks
-// the dates, limits it (10 an hour per address, 10 open waits per email) and sends one email when the nights are free.
+// the dates, limits it (10 an hour per address, 10 open waits per email) and sends one email when the nights are available.
 export async function POST(req: Request): Promise<Response> {
   const raw = await req.text();
   let b: Record<string, unknown>;

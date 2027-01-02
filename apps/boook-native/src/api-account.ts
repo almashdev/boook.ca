@@ -1,5 +1,6 @@
 import type { PlanPart } from '../../../src/lib/pay-plan.ts';
 import type { OwnerFiles } from '../../../src/lib/owner-files.ts';
+import type { EmailChange } from '../../../src/lib/email-change.ts';
 import { createClient, seg, type Answer } from '@almash/kit/native-app/api-core';
 
 // Typed calls for the account slice: the guest account, one stay, the owner portal, the investor portal and the partner
@@ -97,6 +98,8 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
   return {
     // guest account
     fix: (fix: 'name' | 'phone', value: string) => g.post<Ok>('/account/fix', { fix, value }),
+    emailChange: () => g.get<EmailChange | { email: null }>('/account/email'),
+    changeEmail: (email: string) => g.post<Ok>('/account/email', { email }),
     endOthers: (device: string) => g.post<{ ended: number }>('/account/devices/end', { device }),
     deleteAccount: (confirm: string) => g.post<Ok>('/account/delete', { confirm }),
     exportAccount: () => g.get<Record<string, unknown>>('/account/export'),

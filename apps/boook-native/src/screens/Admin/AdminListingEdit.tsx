@@ -73,7 +73,7 @@ function ListingForm({ api, go, id, d, reload }: AdminProps & { id: string; d: L
         <N label="Weekly discount % (7 nights or more)" value={s('weekly_discount_pct')} onChangeText={set('weekly_discount_pct')} /><N label="Monthly discount % (28 nights or more)" value={s('monthly_discount_pct')} onChangeText={set('monthly_discount_pct')} />
         <N label="Minimum nights" value={s('min_nights')} onChangeText={set('min_nights')} />
         <N label="Damage deposit hold (dollars, empty uses the Settings default)" value={s('deposit')} onChangeText={set('deposit')} />
-        <Flag label="Instant book: free dates get their offer at once" value={b('instant_book')} onChange={set('instant_book')} />
+        <Flag label="Instant book: available dates get their offer at once" value={b('instant_book')} onChange={set('instant_book')} />
         <T label="Access code (private, like the address)" value={s('access_code')} onChangeText={set('access_code')} autoComplete="off" />
         <T label="How to get in (private)" value={s('access_notes')} onChangeText={set('access_notes')} autoComplete="off" />
       </Section>

@@ -66,7 +66,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
     <View accessibilityLiveRegion="polite" style={{ gap: space.m, alignItems: 'center', padding: space.l }}>
       <Done tap={false}>{sent.number ? `Request ${sent.number} sent.` : 'Message sent.'}</Done>
       <P quiet>We will email you shortly.</P>
-      {sent.offer_token ? <Button kind="accent" title="These dates are free: sign and pay now" onPress={() => go(`/offer/${sent.offer_token}`)} /> : null}
+      {sent.offer_token ? <Button kind="accent" title="These dates are available: sign and pay now" onPress={() => go(`/offer/${sent.offer_token}`)} /> : null}
       {sent.token ? <Button title="See my request" onPress={() => go(`/my-request/${sent.token}`)} /> : null}
       {onDone ? <Button kind="quiet" title="Close" onPress={onDone} /> : null}
     </View>
@@ -76,7 +76,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
     <View style={{ gap: space.m }}>
       <StepHead at={at} title={at === 0 ? 'Your dates' : 'Your details'} />
       {at === 0 ? <>
-      <Card><RangeDays key={`${dateFrom}|${dateTo}`} label="Free and taken nights" from={f.check_in} to={f.check_out} taken={listing.taken} onChange={(check_in, check_out) => setF((x) => ({ ...x, check_in, check_out }))} /></Card>
+      <Card><RangeDays key={`${dateFrom}|${dateTo}`} label="Available and taken nights" from={f.check_in} to={f.check_out} taken={listing.taken} onChange={(check_in, check_out) => setF((x) => ({ ...x, check_in, check_out }))} /></Card>
       <Field label={`Guests (up to ${listing.max_guests})`} value={String(f.guests)} keyboardType="number-pad" inputMode="numeric" onChangeText={(t) => set('guests', Math.max(1, Number(t.replace(/\D/g, '')) || 1))} />
       {nights > 0 ? <P quiet>{`${plural(nights, 'night')}.`}</P> : null}
       {nights > 0 && nights < least ? <Note kind="warn">{`This place takes stays of ${least} nights or more.`}</Note> : null}
@@ -92,7 +92,7 @@ export function RequestForm({ listing, dateFrom = '', dateTo = '', guests = 1, c
           {priced.instant_book ? (
             <View style={{ gap: space.s, marginTop: space.s }}>
               <Pills label="How do you want to book?" value={how} onChange={(v) => setHow(v as 'instant' | 'request')} options={[{ value: 'instant', label: 'Book instantly' }, { value: 'request', label: 'Request to book' }]} />
-              <P quiet>{how === 'instant' ? (priced.free ? 'Book instantly: these dates are free, so you sign and pay right after sending.' : 'Book instantly: some nights are taken, so it goes as a request and we suggest the closest free dates.') : 'Request to book: we answer first with an offer, nothing is charged.'}</P>
+              <P quiet>{how === 'instant' ? (priced.free ? 'Book instantly: these dates are available, so you sign and pay right after sending.' : 'Book instantly: some nights are taken, so it goes as a request and we suggest the closest available dates.') : 'Request to book: we answer first with an offer, nothing is charged.'}</P>
             </View>) : null}
         </Card>
       ) : (

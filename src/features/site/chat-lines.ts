@@ -1,5 +1,5 @@
 // What the live chat says first on a public page, up to four lines in a visit (platform REQ-145). Each line stands on its own and promises no
-// price and no free date. Pages with nothing to ask about stay silent.
+// price and no available date. Pages with nothing to ask about stay silent.
 const QUIET = /^\/(careers|privacy|terms|cancellation-policy|post-a-listing|saved|rewards)(\/|$)/;
 const ALL = ['Tell us your dates and where you want to be, and we help you choose.', 'Ask about a place, a car or a boat here. Common questions get an answer right away.', 'Leave your email in the chat and the answer reaches you there too.'];
 const LINES: [RegExp, string[]][] = [

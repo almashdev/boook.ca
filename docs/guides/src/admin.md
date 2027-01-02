@@ -17,7 +17,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 2. Fill in the title, the description and the search copy, the photo addresses (real photos only for a real listing), the price, the monthly price, the weekend night, the cleaning fee and the damage deposit hold.
 3. The exact address and the access code are private: never on the site. A guest sees them only with a paid, signed stay.
 4. Press **Save**.
-5. **Waiting for dates** counts the people who asked to be told when taken nights open. Open the listing to see which dates. Free those nights and each person gets one email by itself.
+5. **Waiting for dates** counts the people who asked to be told when taken nights open. Open the listing to see which dates. Open those nights and each person gets one email by itself.
 6. While you type an exact address, addresses we know show under it. Press one to fill it in, then add the unit number. Nothing shows until the list of addresses is loaded.
 
 > Watch out: A sample listing shows a stock photo and says so. Never present a sample as a real place.
@@ -60,6 +60,8 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 3. **Site health**: the database schema, the email queue, the shared phone line, scheduled jobs and problem reports. Each job shows when it last ran well and when it last did something, with what it did. Trouble here also raises an alert for Admins. When the mail service refuses an email, you hear it the first time. When staff pages opened slowly the day before, one To do names the three slowest; the limits are in **Settings**, under **Site and search**.
 4. **Email log**: every email in BOOOK's own design, its state and any last problem. Addresses and bodies are not shown.
 5. **Logs**: every sign-in and every change, newest first. Rows cannot be changed or removed.
+6. **Accounts** (under **Search and files**): find a guest, an owner, a local business or a partner and press **View as this person** to see their account as they see it. Under **See the portal as another role** you see the menu and the pages of Sales, Guest support, Operations, Finance or Crew. You only look: nothing can be changed, and door codes, ID pictures and payout numbers stay hidden. It ends by itself after 15 minutes, or when you press **Close it** in the bar at the top. The minutes are in **Settings**. Each look is kept with your name and the time.
+7. One person with two records? Open the first in **Accounts**, find the second under **The same person has another record?** and compare them. **Join the two records** moves the stays, messages and points into the kept one and closes the other. The person gets one email at both addresses. It cannot be taken back. Two property owners are never joined.
 
 **Three switches about money start as off**, in **Settings** under money: **Reminders for a stay paid in parts**, **Reminders for late invoices** and **Gift cards**. **Payments** and **Invoices** say how many people would get a reminder before you switch it on. Gift cards sold before you switch them off keep working.
 
@@ -83,6 +85,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 3. Photos: every new listing photo is brought to the standard (4:3, levelled, no location data). On a property, **Use the original** keeps the photo as it was taken.
 4. **Rewards**, **Holiday greetings**: on each holiday, guests who agreed to our emails get one greeting with a small code and points. Press **Change the gift** to set the percent, the most it takes off, the days and the points, or to start or stop all greetings. They are on. Press **Edit** on a holiday to change its words, move its day by up to 7 days or leave it out. Nothing goes out until our mailing address is in **Settings**, **Partners and links**.
 5. To change a management fee on a later day, open the owner and use **Change the fee on a later day**, or use **The one management fee for every owner** on Terms updates. Pick the fee and the day and press **Plan it and tell the owner** (or **Plan it and tell the owners**). They get an email after ten minutes, so a slip can be taken back with **Take it back**. The new fee starts by itself on that day. A property with a signed agreement keeps the fee it has.
+6. **Agreement wording** (under **Settings**) holds the agreement a guest signs. Change the text, keep every fact in double brackets, say what changed and press **Publish a new version**. It is a new version: offers sent from now on use it. A signed agreement keeps the words it was signed with, and so does an offer that is already out. Let a lawyer read new wording first, and tick the box once they have.
 
 ## Self-healing {#self-healing}
 > blurb: What the site fixed by itself, and what needs you.

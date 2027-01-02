@@ -14,7 +14,7 @@ const json = (b: unknown, status = 200) => Response.json(b, { status, headers: {
 export async function GET(): Promise<Response> {
   const raw = (await cookies()).get(COOKIE)?.value;
   const me = await currentGuest();
-  return json({ ...await readChat(raw && /^[a-f0-9]{48}$/.test(raw) ? chatKey(raw) : null, me?.id ?? null), known: !!me });
+  return json({ ...await readChat(raw && /^[a-f0-9]{48}$/.test(raw) ? chatKey(raw) : null, me?.view ? null : me?.id ?? null), known: !!me });
 }
 export async function POST(req: Request): Promise<Response> {
   const b = (await req.json().catch(() => null)) as { body?: unknown; name?: unknown; email?: unknown; page?: unknown } | null;

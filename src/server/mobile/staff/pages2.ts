@@ -78,18 +78,18 @@ export const PAGE_B: Record<string, Page> = {
       const days = Array.from({ length: 42 }, (_, i) => addDays(from, i));
       return doc('/staff/calendar', 'Calendar', { lead: `${from} to ${d.c.to}. Gold: open request. Black: stay. Grey: block. Red outline: clash.` },
         chips([{ label: 'Earlier', go: `/staff/calendar?from=${addDays(from, -28)}${q}` }, { label: 'Later', go: `/staff/calendar?from=${addDays(from, 28)}${q}` }, ...(listing ? [{ label: 'All places', go: `/staff/calendar?from=${from}` }] : [])]),
-        d.o ? card(`Today, ${d.o.day}`, { t: 'stats', items: [{ k: 'Check-ins', v: String(d.o.arrivals.length), go: '/staff/now' }, { k: 'Check-outs', v: String(d.o.departures.length), go: '/staff/now' }, { k: 'In house', v: String(d.o.in_house.length), go: '/staff/now' }, { k: 'Free tonight', v: `${d.o.free.length} of ${d.o.places}` }] },
-          d.o.free.length ? text(`Free tonight: ${(d.o.free as J[]).map((x) => x.place).join(', ')}.`, true) : null) : null,
-        card('Which places are free', form([f('in', 'Check-in', 'date', { required: true, value: c.q.in ?? '' }), f('out', 'Check-out', 'date', { required: true, value: c.q.out ?? '' })], { do: 'go:/staff/calendar', label: 'Show', p: { from } }),
-          d.a ? list('', (d.a as J[]).map((x) => ({ key: x.id, title: x.title, sub: x.free ? 'Free' : `Not free: ${WHY[x.reason ?? ''] ?? x.reason}${x.next_free ? `, free next from ${x.next_free}` : ', not in the next 120 days'}`, badges: x.free ? [badge('Free', 'dark')] : [] }))) : null),
+        d.o ? card(`Today, ${d.o.day}`, { t: 'stats', items: [{ k: 'Check-ins', v: String(d.o.arrivals.length), go: '/staff/now' }, { k: 'Check-outs', v: String(d.o.departures.length), go: '/staff/now' }, { k: 'In house', v: String(d.o.in_house.length), go: '/staff/now' }, { k: 'Available tonight', v: `${d.o.free.length} of ${d.o.places}` }] },
+          d.o.free.length ? text(`Available tonight: ${(d.o.free as J[]).map((x) => x.place).join(', ')}.`, true) : null) : null,
+        card('Which places are available', form([f('in', 'Check-in', 'date', { required: true, value: c.q.in ?? '' }), f('out', 'Check-out', 'date', { required: true, value: c.q.out ?? '' })], { do: 'go:/staff/calendar', label: 'Show', p: { from } }),
+          d.a ? list('', (d.a as J[]).map((x) => ({ key: x.id, title: x.title, sub: x.free ? 'Available' : `Not available: ${WHY[x.reason ?? ''] ?? x.reason}${x.next_free ? `, available next from ${x.next_free}` : ', not in the next 120 days'}`, badges: x.free ? [badge('Available', 'dark')] : [] }))) : null),
         d.c.listings.length === 0 ? text('The calendar shows real listings. Add the first one in Admin, Listings.', true) : null,
         ...(d.c.listings as J[]).map((l): Block => card(l.title, { t: 'nights', days, rows: [{ key: l.id, title: `Nights for ${l.title}: ${l.stays.length} stays, ${l.blocks.length} blocks`, cells: days.map((x) => {
           const stays = l.stays.filter((s: J) => s.from <= x && x < s.to); const stay = stays[0]; const block = l.blocks.find((b: J) => b.from <= x && x < b.to);
           return ((stay && block) || stay?.clash || stays.length > 1 ? 'clash' : stay ? (['confirmed', 'checked_in', 'checked_out', 'completed'].includes(stay.status) ? 'confirmed' : 'stay') : block ? 'block' : '') as '' | 'stay' | 'confirmed' | 'block' | 'clash'; }) }] },
-          ...((l.late ?? []) as J[]).map((x) => text(`The ${x.name} calendar does not update. ${x.last_ok ? `Last read ${x.last_ok}.` : 'It was never read.'} ${x.error ? `Reason: ${x.error}. ` : ''}Nights booked there may look free here.`)),
+          ...((l.late ?? []) as J[]).map((x) => text(`The ${x.name} calendar does not update. ${x.last_ok ? `Last read ${x.last_ok}.` : 'It was never read.'} ${x.error ? `Reason: ${x.error}. ` : ''}Nights booked there may look available here.`)),
           list('', [...l.stays.map((s: J) => ({ key: s.id, title: `${s.number} ${words(s.status)}, ${s.from} to ${s.to}${s.clash ? ' (clash)' : ''}`, go: `/staff/requests/${s.id}` })),
             ...l.blocks.map((b: J) => ({ key: b.id, title: `Block: ${b.reason}, ${b.from} to ${b.to}`, acts: [A('block_remove', 'Remove block', { id: b.id }, { tone: 'quiet', confirm: 'Remove this block?' })] }))]),
-          acts(A('block_add', 'Block nights', { listing_id: l.id }, { tone: 'quiet', fields: [f('from', 'First night', 'date', { required: true }), f('to', 'Free again on', 'date', { required: true }), f('reason', 'Reason', 'text', { max: 200, hint: 'Owner stay, deep clean, held for a guest' })] })))));
+          acts(A('block_add', 'Block nights', { listing_id: l.id }, { tone: 'quiet', fields: [f('from', 'First night', 'date', { required: true }), f('to', 'Available again on', 'date', { required: true }), f('reason', 'Reason', 'text', { max: 200, hint: 'Owner stay, deep clean, held for a guest' })] })))));
     }
   },
   '/staff/leads': {

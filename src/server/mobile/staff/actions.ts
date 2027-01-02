@@ -158,6 +158,7 @@ export const ACTIONS: Record<string, Spec> = {
   ledger_entry: S('ledger_entry', `action:s,id:s,posted_on:s,memo:s,ref:s,${LEDGER}`, { roles: FIN, money: true }),
   ledger_period: S('ledger_period', 'action:s,month:s', { roles: FIN }),
   social: S('social', 'do:s,id:s,month:s,caption:s,url:s', { roles: ['admin', 'sales'] }),
+  customer_merge: D('customer_merge', 'keep:s,drop:s'),
   terms_ack: S('terms_ack', 'id:n')
 };
 

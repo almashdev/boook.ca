@@ -188,6 +188,12 @@ export const TEMPLATES = {
   account_sign_in: ((d, c) => ({ subject: 'Your BOOOK sign-in link', category: 'transactional', block: {
     heading: 'Sign in to BOOOK', lines: [hi(d.name), 'Use the button to open your stays. The link works once and for 30 minutes. If you did not ask for it, ignore this email.'], button: { label: 'Sign in', href: `${c.origin}${d.url}` },
     why: 'You are getting this email because someone asked to sign in to BOOOK with this address.' } })) as Builder<LinkData>,
+  account_email_old: ((d, c) => ({ subject: 'Confirm the change of your BOOOK sign-in email', category: 'transactional', block: {
+    heading: 'Change your sign-in email?', lines: [hi(d.name), 'You asked to sign in to BOOOK with another email address. Press the button to say yes from this address. We sent a link to the new address too, and nothing changes before both are confirmed. The links work for one day.', 'If you did not ask for this, do nothing and reply to this email.'], button: { label: 'Yes, it was me', href: `${c.origin}${d.url}` },
+    why: 'You are getting this email because someone asked to change the sign-in email of your BOOOK account.' } })) as Builder<LinkData>,
+  account_email_new: ((d, c) => ({ subject: 'Confirm your new BOOOK sign-in email', category: 'transactional', block: {
+    heading: 'Is this your address?', lines: [hi(d.name), 'You asked to sign in to BOOOK with this email address. Press the button to confirm it. We sent a link to the address you have now too, and nothing changes before both are confirmed. The links work for one day.', 'If you did not ask for this, ignore this email.'], button: { label: 'Confirm this address', href: `${c.origin}${d.url}` },
+    why: 'You are getting this email because someone asked to sign in to BOOOK with this address.' } })) as Builder<LinkData>,
   stay_moved: ((d, c) => ({ subject: `Your stay ${d.number} has moved to ${d.listing}`, category: 'transactional', block: {
     heading: 'Your stay has moved to another place', lines: [hi(d.name), `We are sorry for the change. Your stay is now at ${d.listing}, on the same dates and for the same price. The reason is below.`, 'If the new place does not work for you, reply to this email and we will cancel with a full refund.'],
     quote: d.reason, facts: stayRows(d), button: go(d, c, 'See my stay'), why: WHY_STAY } })) as Builder<StayMail>,
@@ -281,6 +287,7 @@ export const TEMPLATES = {
   stay_checked_in: notice('Open my stay', WHY_STAY, '/account'),
   stay_checked_out: notice('Open my stay', WHY_STAY, '/account'),
   security_new_sign_in: notice('Check my devices', WHY_ACCOUNT, '/account/profile'),
+  account_merged: notice('Open my account', WHY_ACCOUNT, '/account'),
   security_email_changed: notice('Open my profile', WHY_ACCOUNT, '/account/profile'),
   security_payout_changed: notice('See my payout account', WHY_ACCOUNT, '/owner/payouts'),
   stay_ask_answer: notice('Open my stay', WHY_STAY, '/account'),
@@ -318,7 +325,7 @@ export const TEMPLATES = {
     heading: 'Your chat with us', lines: [hi(d.name), 'The chat is closed. Here is a copy for your records. Reply to this email any time and a person on our team answers.'],
     facts: d.lines, button: { label: 'Browse places', href: `${c.origin}/book` }, why: WHY_CHAT } })) as Builder<ChatMail>,
   dates_open: ((d, c) => ({ subject: `Your dates are open: ${d.listing}`, category: 'transactional', block: {
-    heading: 'Your dates are open', lines: ['Hello,', `The nights you asked about at ${d.listing} are free again. Others may be waiting for them too, so send your request soon. Nothing is charged when you ask.`],
+    heading: 'Your dates are open', lines: ['Hello,', `The nights you asked about at ${d.listing} are available again. Others may be waiting for them too, so send your request soon. Nothing is charged when you ask.`],
     facts: [['Place', d.listing], ['Where', d.location], ['Check-in', day(d.checkIn)], ['Check-out', day(d.checkOut)]], button: go(d, c, 'See the place and request it'), stop: { label: 'Stop these date alerts', href: `${c.origin}${d.stopUrl}` },
     why: 'You are getting this one email because you asked us on boook.ca to tell you when these dates open.' } })) as Builder<DatesOpenMail>,
   finish_request: ((d, c) => ({ subject: 'Your request at BOOOK is not sent yet', category: 'marketing', block: {
@@ -360,7 +367,7 @@ export const TEMPLATES = {
       'You can also use the link to take the page off the site. That works at once, and we will not write again.'],
     facts: [['Your page now', `${c.origin}${d.page}`]], button: go(d, c, 'Claim my business'), ...photosLink(d.photosUrl, c), why: `${seenAt(d.seenUrl)} BOOOK, ${d.address}.` } })) as Builder<SupplyInvite>,
   supply_ask_open: ((d, c) => ({ subject: `Someone asks for dates: ${d.item}`.slice(0, 88), category: 'marketing', block: {
-    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'A visitor on boook.ca asked if you are free on the dates below. Open the link, claim your page in about 3 minutes, and answer yes or no. After a yes, our team arranges the price and payment with them and confirms with you.', 'It is free. If you do not answer, we ask a similar business nearby.'],
+    heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'A visitor on boook.ca asked if you are available on the dates below. Open the link, claim your page in about 3 minutes, and answer yes or no. After a yes, our team arranges the price and payment with them and confirms with you.', 'It is free. If you do not answer, we ask a similar business nearby.'],
     facts: supplyRows(d), button: go({ url: d.url! }, c, 'See the request'), why: `${seenAt(d.seenUrl ?? null)} BOOOK, ${d.address}.` } })) as Builder<SupplyMail>,
   supply_ask: ((d, c) => ({ subject: `New request ${d.number}: ${d.item}`.slice(0, 88), category: 'transactional', block: {
     heading: 'Someone wants your dates', lines: [`Hello ${d.name},`, 'Please say yes or no in your account. After a yes, our team arranges the price and payment with them and confirms with you. If you do not answer, we ask a similar business nearby.'],
@@ -369,7 +376,7 @@ export const TEMPLATES = {
     heading: 'The dates are yours to host', lines: [`Hello ${d.name},`, 'We told the visitor. Our team sends them the price and how to pay, then confirms with you. There is nothing you need to send them.'],
     facts: supplyRows({ ...d, business: undefined }), button: go({ url: d.url! }, c, 'See the request'), why: WHY_LISTING } })) as Builder<SupplyMail>,
   supply_interest: ((d, c) => ({ subject: 'People are looking at your listing', category: 'transactional', block: {
-    heading: 'Interest in your listings', lines: [`Hello ${d.name},`, `${d.n === 1 ? 'Someone' : `${d.n} people`} started a request or looked for a while at: ${d.items.join(', ')}.`, 'Open your listings to see it. Keeping your price, photos and free days up to date brings more requests.'],
+    heading: 'Interest in your listings', lines: [`Hello ${d.name},`, `${d.n === 1 ? 'Someone' : `${d.n} people`} started a request or looked for a while at: ${d.items.join(', ')}.`, 'Open your listings to see it. Keeping your price, photos and available days up to date brings more requests.'],
     button: go({ url: d.url }, c, 'See the interest'), why: WHY_LISTING } })) as Builder<{ name: string; n: number; items: string[]; url: string }>,
   supply_claim_link: ((d, c) => (d.claim ? { subject: `Your link to claim ${d.business}`.slice(0, 88), category: 'transactional', block: {
     heading: 'Claim your page', lines: [hi(d.name), `You asked for the page of ${d.business}${d.place ? ` in ${d.place}` : ''} on boook.ca. Press the button: your address is confirmed, then you check your details, sign the terms, and your free account is open.`, 'The link works once and only for this address. Do not pass it on.'],
@@ -406,7 +413,7 @@ export const TEMPLATES = {
 };
 export type Code = keyof typeof TEMPLATES;
 /** Notices written by the database (app.notice) and emailed by the minute tick, one template shape for all. */
-export const NOTICE_CODES = ['security_new_sign_in', 'security_email_changed', 'security_payout_changed', 'supply_listing_decided', 'owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_document_returned', 'owner_property_live', 'owner_property_step', 'owner_property_nudge',
+export const NOTICE_CODES = ['security_new_sign_in', 'security_email_changed', 'account_merged', 'security_payout_changed', 'supply_listing_decided', 'owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_document_returned', 'owner_property_live', 'owner_property_step', 'owner_property_nudge',
   'checkin_visit_due', 'checkin_visit_followup', 'checkin_visit_booked', 'owner_stay_new', 'owner_stay_changed',
   'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided', 'owner_fix_details', 'guest_fix_details',
   'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',

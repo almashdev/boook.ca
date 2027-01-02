@@ -54,5 +54,5 @@ export function callback(url: string, state: string): { code: string } | null {
   const code = p.get('code') ?? '';
   return p.get('state') === state && /^[a-f0-9]{64}$/.test(code) ? { code } : null;
 }
-export const CELL: Record<string, string> = { '': 'free', stay: 'open request', confirmed: 'confirmed stay', block: 'block', clash: 'clash' };
+export const CELL: Record<string, string> = { '': 'available', stay: 'open request', confirmed: 'confirmed stay', block: 'block', clash: 'clash' };
 export const isStepUp = (r: { ok: false; error: string } & { step_up?: boolean }): boolean => r.step_up === true;

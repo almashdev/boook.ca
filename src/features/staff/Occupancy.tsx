@@ -3,7 +3,7 @@ import { day } from '@/lib/dates';
 
 type Stay = { id: string; number: string; check_out: string; place: string; guest: string | null };
 export type Tonight = { day: string; arrivals: Stay[]; departures: Stay[]; in_house: Stay[]; free: Array<{ id: string; place: string }>; places: number };
-/** Today at a glance above the calendar (app.s_occupancy): who arrives and leaves, who is in, and what is free tonight. */
+/** Today at a glance above the calendar (app.s_occupancy): who arrives and leaves, who is in, and what is available tonight. */
 export function Occupancy({ o }: { o: Tonight }) {
   const box = (title: string, count: string, rows: Array<{ id: string; href: string; name: string; more?: string }>, none: string) => (
     <details className="bg-[var(--bg)] border border-[var(--line)] group">
@@ -16,6 +16,6 @@ export function Occupancy({ o }: { o: Tonight }) {
       {box('Check-ins', String(o.arrivals.length), stays(o.arrivals), 'Nobody checks in today.')}
       {box('Check-outs', String(o.departures.length), stays(o.departures), 'Nobody checks out today.')}
       {box('In house', String(o.in_house.length), stays(o.in_house, true), 'No guest is in a place now.')}
-      {box('Free tonight', `${o.free.length} of ${o.places}`, o.free.map((x) => ({ id: x.id, href: `/staff/calendar?listing=${x.id}`, name: x.place })), 'Every place is taken tonight.')}
+      {box('Available tonight', `${o.free.length} of ${o.places}`, o.free.map((x) => ({ id: x.id, href: `/staff/calendar?listing=${x.id}`, name: x.place })), 'Every place is taken tonight.')}
     </div></section>);
 }

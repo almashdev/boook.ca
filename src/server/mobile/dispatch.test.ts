@@ -51,3 +51,15 @@ test('a route marked staff in the contract is dispatched by the same function th
   const src = await readFile(new URL('../mobile.ts', import.meta.url), 'utf8');
   assert.match(src, /makeDispatch\(/); assert.match(src, /staff: requireMobileAdmin/);
 });
+
+test('the token of an Admin who looks at an account reads, and every other route of the guest is refused', async () => {
+  const called: string[] = [];
+  const handlers: DispatchDeps['handlers'] = Object.fromEntries(MOBILE_ROUTES.map((r) => [routeKey(r), async () => { called.push(routeKey(r)); return Response.json({ ok: true }); }]));
+  const handle = makeDispatch({ handlers, me: async () => ({ id: 'p1', view: true }), staff: async () => null, who: async () => 'a', rateOk: async () => true, ip: () => null, onError: () => null });
+  const guest = MOBILE_ROUTES.filter((r) => r.auth === 'guest');
+  for (const r of guest) {
+    const a = await handle(new Request(`https://x.test/api/m/v1${r.path}`, { method: r.method, headers: { authorization: `Bearer ${TOKEN}` } }), r.path.replace(/:id/, 'abc').split('/').filter(Boolean));
+    assert.equal(a.status, r.method === 'GET' ? 200 : 403, routeKey(r));
+  }
+  assert.ok(called.length > 10 && called.every((k) => k.startsWith('GET ')));
+});

@@ -87,7 +87,7 @@ export function ChangeStay({ number, plan, checkIn, checkOut, quote, quoteError,
         <dl className="divide-y divide-gray-100 my-2">{quote.lines.map((l) => <div key={l.code + l.label} className="py-1.5 flex justify-between gap-4"><dt>{l.label}</dt><dd className="font-medium">{l.amount_cents < 0 ? `-${dollars(-l.amount_cents, true)}` : dollars(l.amount_cents, true)}</dd></div>)}
           <div className="py-1.5 flex justify-between gap-4 font-bold"><dt>Total for the added nights</dt><dd>{dollars(quote.total_cents, true)}</dd></div></dl>
         <label className="block mb-3">Anything we should know (optional)<input name="note" maxLength={500} className={field} /></label>
-        <button className={gold}>Ask for these nights</button><p className="text-gray-600 mt-2">These nights are free right now. Most of the time you can accept and pay at once; if our team has to look first, we tell you here and by email. Nothing is charged now.</p></form>}
+        <button className={gold}>Ask for these nights</button><p className="text-gray-600 mt-2">These nights are available right now. Most of the time you can accept and pay at once; if our team has to look first, we tell you here and by email. Nothing is charged now.</p></form>}
     </div>}
 
     {plan.can_ask && <div className="grid sm:grid-cols-2 gap-5">

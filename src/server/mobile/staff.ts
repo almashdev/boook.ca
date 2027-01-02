@@ -82,7 +82,7 @@ export const HANDLERS: Record<string, Handler> = {
         const reads = page.reads(ctx);
         const data: Record<string, unknown> = {};
         await Promise.all(reads.map(async (r, i) => {
-          try { data[r.key] = await door(s, r.write ? 'staff_do' : 'staff_read', r.name, r.p ?? {}); }
+          try { data[r.key] = await door(s, r.write ? 'staff_do' : r.admin ? 'admin_read' : 'staff_read', r.name, r.p ?? {}); }
           catch (e) { if (i === 0 && !('soft' in r)) throw e; if (!('soft' in r) || !(e instanceof DbRefusal)) throw e; data[r.key] = r.soft; }
         }));
         if (reads.length > 0 && (data[reads[0]!.key] === null || data[reads[0]!.key] === undefined) && !('soft' in reads[0]!)) return fail('not_found', 'This page is not available.', 404);

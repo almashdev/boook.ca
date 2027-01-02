@@ -135,12 +135,15 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `guest_fix_details` | guest | transactional | Staff send the guest the details to fix before their stay (data checks, once a day at most) | yes (db/migrations/0088_data_checks.sql) |
 | `finish_request` | customer | marketing | A form typed and not sent for an hour: one email in all to a person, with one-click unsubscribe; never to someone who unsubscribed | yes |
 | `holiday_greeting` | customer | marketing | The day of a holiday, once a person: the greeting with a small code and points, with one-click unsubscribe; nothing without our mailing address, to a person who switched off "Rewards and news", or who owes money or has an open problem | yes (db/migrations/0200_holiday_greetings.sql, tick job greetings) |
-| `dates_open` | customer | transactional | Nights a visitor asked to be told about are free again: one email, one-click stop; a signed-in guest also gets the update in the account ("Rewards and news" choice) | yes (db/migrations/0142_saved_places_dates_open.sql, tick job dates-open) |
+| `dates_open` | customer | transactional | Nights a visitor asked to be told about are available again: one email, one-click stop; a signed-in guest also gets the update in the account ("Rewards and news" choice) | yes (db/migrations/0142_saved_places_dates_open.sql, tick job dates-open) |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
 | `stay_offer_ended` | guest | transactional | An offer ended with no answer: ask for a new one or pick other dates | yes |
 | `security_new_sign_in` | guest | transactional | A device we have not seen before signs in to the account (never for the first device) | yes |
+| `account_email_old` | guest | transactional | A guest asks for another sign-in email: a link to the address they have now | yes |
+| `account_email_new` | guest | transactional | The same ask: a link to the new address; both are pressed before anything changes | yes |
+| `account_merged` | guest | transactional | An Admin joined two records of one guest; goes to both addresses | yes |
 | `security_email_changed` | guest | transactional | The sign-in email of an account changed; goes to the new address and the one before it | yes |
 | `security_payout_changed` | owner | transactional | The bank account for an owner's payouts was saved | yes |
 | `stay_offer_withdrawn` | guest | transactional | Staff took an offer back | yes |
