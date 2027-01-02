@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { stop } from '@almash/kit/time';
 import { AGAIN, gateTotals, heldLine, HOWS, nextLine, RESULTS } from '@almash/kit/leads';
-import { LOST, lostWord } from '@/lib/lost-words';
+import { LOST, lostWord } from '../../../lib/lost-words.ts';
 import { bookedCalls, CALL_FIRST, LEAD_FORM_NAMES, leadDetail, leadFrom, OPENS, phoneSteps } from '../../../features/leads/words.ts';
 import { callTime, callWhen } from '../../../lib/call-times.ts';
 import { partsNote } from '../../../lib/pay-plan.ts';
