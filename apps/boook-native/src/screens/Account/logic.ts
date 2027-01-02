@@ -1,10 +1,11 @@
 // The account screens' logic, with no React Native import so node --test runs it. Words are the site's.
 import type { PropertyForm, Property, Rewards } from '../../api-account.ts';
+import { isoDay } from '@almash/kit/time';
 import { dayRange } from '../Flows/logic.ts';
 
 export const money = (c: number | null | undefined) => { const v = c || 0; const s = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(Math.abs(v) / 100); return v < 0 ? `-${s}` : s; };
-/** A calendar date as the site's owner pages write it: "Nov 8, 2026". */
-export const day = (iso: string | null | undefined) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '');
+/** A date, or the Toronto day of a moment, as the site's owner pages write it: "Nov 8, 2026". */
+export const day = (iso: string | null | undefined) => (iso ? new Date(`${iso.length > 10 ? isoDay(new Date(iso)) : iso}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '');
 export const month = (iso: string) => new Date(`${iso.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', timeZone: 'UTC' });
 /** A moment in Toronto time: "Nov 8, 2026, 3:05 p.m." */
 export const dayClock = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' }) : '');
@@ -71,7 +72,7 @@ export function checkRedeem(points: number, r: Pick<Rewards, 'balance' | 'rules'
   return Number.isInteger(points) && points >= range.min && points <= range.max && points % range.step === 0 ? good : bad(`Use ${points_(range.min)} to ${points_(range.max)} points, in hundreds.`);
 }
 const points_ = points;
-export const checkBirthday = (v: string): Check => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && v < new Date().toISOString().slice(0, 10) ? good : bad('Type your date of birth as year-month-day.'));
+export const checkBirthday = (v: string): Check => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && v < isoDay() ? good : bad('Type your date of birth as year-month-day.'));
 
 /** The property form as text fields, from the property (prices in dollars). */
 export function propertyForm(p: Property): PropertyForm {

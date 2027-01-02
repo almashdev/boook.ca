@@ -13,8 +13,8 @@
     "Payment provider (card details)",
     "Email and text delivery",
     "Google Firebase (alert delivery)",
-    "Cloudflare (speech to text)",
-    "AI provider (first answers in the chat)"
+    "Cloudflare (speech to text, and AI that reads chat text to write answers)",
+    "Anthropic (AI that reads chat text to write answers)"
   ],
   "not_collected": [
     "Precise or coarse location",

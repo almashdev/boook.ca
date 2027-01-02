@@ -14,7 +14,7 @@ export function goto(nav: Nav, href: string, how: 'open' | 'return' = 'open'): v
   const t = routeFor(href);
   if (!t) return;
   if ('external' in t) { openOutside(t.external); return; }
-  if (t.tab && tabs.has(t.tab)) return nav.navigate('Tabs', { screen: t.tab });
+  if (t.tab && tabs.has(t.tab)) return (nav.popTo ?? nav.navigate)('Tabs', { screen: t.tab });
   // after paying, the offer or the stay already open is shown again with its new state, not a second copy of it
   if (how === 'return' && nav.popTo) return nav.popTo(t.name, t.params);
   (nav.push ?? nav.navigate)(t.name, t.params);
