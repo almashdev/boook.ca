@@ -32,7 +32,7 @@ export type Block =
   | { t: 'livemap'; data: unknown; /** the route of the app's API the map asks by itself */ live?: { ask: string } }
   /** Public photos, one at a time, large when pressed; with none, a drawing and these words. */
   | { t: 'gallery'; urls: string[]; alt: string; /** whose photos they are, when they load from its own website, and the page they stand on */ credit?: string; go?: string; icon: 'boat' | 'car' | 'building'; empty: string }
-  /** A month at a time of free and taken days, to look at. */
+  /** A month at a time of available and taken days, to look at. */
   | { t: 'month'; label: string; taken: Array<[string, string]>; note: string }
   | { t: 'steps'; items: Array<[string, string]> }
   | { t: 'share'; label: string; title: string; url: string }

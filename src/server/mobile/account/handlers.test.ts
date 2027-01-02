@@ -13,7 +13,7 @@ function setup(answers: Record<string, unknown> = {}) {
     rpc: async (fn, args = {}) => { calls.push({ fn, args }); const a = fn in answers ? answers[fn] : {}; if (a instanceof Error) throw a; return (typeof a === 'function' ? (a as (x: unknown) => unknown)(args) : a) as never; },
     upload: async (f, prefix) => { uploads.push(prefix); if (f.name === 'bad.txt') throw new (await import('./pure.ts')).Problem('Use a photo (JPG or PNG).'); return { key: `${prefix}/${f.name}`, content_type: 'image/png', bytes: f.size }; },
     removeFiles: async (k) => { removed.push(...k); },
-    encryptDigits: async (x) => `enc:${x}`, last4: (x) => x.slice(-4), normalisePhone: (r) => (/^\d{10}$/.test(r) ? `+1${r}` : null),
+    emailChange: async (session, email) => { calls.push({ fn: 'email_change', args: { session, email } }); }, encryptDigits: async (x) => `enc:${x}`, last4: (x) => x.slice(-4), normalisePhone: (r) => (/^\d{10}$/.test(r) ? `+1${r}` : null),
     owed: async (_s, n) => (n === null ? [{ key: 'stay:BK-10001', title: 'The rest of your stay at Test Loft', cents: 11300 }] : []),
     payOwed: async (_s, key) => { if (key === 'stay:BK-9999') throw new Error('provider'); return `/pay/card/x?k=${key}`; },
     tip: async (s, t) => { if (t.number === 'BK-9999') throw new Error('not-open'); return { url: `/pay/card/x?n=${t.number}` }; },
@@ -349,4 +349,11 @@ test('the owner reads the month, the numbers and the year, for their own propert
   assert.equal((await t.call('GET /owner/year/:id', { id: 'all' })).status, 404);
   await t.call('POST /owner/properties/:id/house-guide', { id: LISTING, body: { wifi_name: 'Loft', listing_id: 'other' } });
   assert.equal((t.calls.at(-1)!.args.p as { listing_id: string }).listing_id, LISTING);
+});
+
+test('another sign-in email: the address is folded, both links are asked for, and the open change is read', async () => {
+  const t = setup({ account_email_state: { email: 'new@example.test', old_done: false, new_done: true } });
+  await t.call('POST /account/email', { body: { email: 'NEW@example.test' } });
+  assert.deepEqual(t.calls.at(-1), { fn: 'email_change', args: { session: SESSION, email: 'new@example.test' } });
+  const r = await t.call('GET /account/email'); assert.equal(r.json.data.email, 'new@example.test');
 });

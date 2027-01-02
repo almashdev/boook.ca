@@ -43,7 +43,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const t = gateTotals(box);
   return (<>
     <Head title="Leads" lead="Forms, started forms, phone numbers, prize claims and missed calls. The hottest are first.">
-      {works && <form action={leadNext}><button className={btn}>Take the next free lead</button></form>}</Head>
+      {works && <form action={leadNext}><button className={btn}>Take the next available lead</button></form>}</Head>
     <Flash sp={{ error: q.error }} />
     <LeadDuplicates staff={staff} />
     {chips}
@@ -56,7 +56,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <td className="p-3 min-w-48">{r.heat.why.length > 0 ? <><Badge tone={r.heat.score >= 60 ? 'gold' : 'plain'}>{r.heat.score}</Badge><span className="block text-xs mt-1 text-[var(--text-2)]">{r.heat.why.slice(0, 3).join(', ')}</span></> : ''}</td>
           <td className="p-3">{leadFrom(r)}</td><td className="p-3 capitalize">{words(r.role_hint)}{r.market ? `, ${r.market}` : ''}</td>
           <td className="p-3 whitespace-nowrap">{r.has_email ? 'Email' : ''}{r.has_email && r.phone_masked ? ', ' : ''}{r.phone_masked ?? ''}</td>
-          <td className="p-3">{r.owner || CLOSED.has(r.status) ? heldWords(r) : <Badge tone="warn">Free to take</Badge>}{nextLine(r) && <span className="block text-xs mt-1 text-[var(--text-2)]">{nextLine(r)}</span>}</td><td className="p-3"><Badge tone={statusTone(r.status)}>{r.status}</Badge></td><td className="p-3 whitespace-nowrap">{when(r.created_at)}</td>
+          <td className="p-3">{r.owner || CLOSED.has(r.status) ? heldWords(r) : <Badge tone="warn">Available to take</Badge>}{nextLine(r) && <span className="block text-xs mt-1 text-[var(--text-2)]">{nextLine(r)}</span>}</td><td className="p-3"><Badge tone={statusTone(r.status)}>{r.status}</Badge></td><td className="p-3 whitespace-nowrap">{when(r.created_at)}</td>
         </tr>))}</Table>)}
   </>);
 }

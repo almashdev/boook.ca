@@ -38,7 +38,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
       {cal && <MonthCalendar c={cal} base={`/owner/properties/${p.id}`} />}
       {p.status === 'live' && cal?.limits.on && (<div className="border-t border-gray-200 mt-5 pt-4">
         <h3 className="font-semibold mb-1">Block nights for yourself</h3>
-        <p className="text-sm text-gray-700 mb-2">Your own nights cost nothing and are not on your statement. Pick nights that are free, up to {cal.limits.max_nights} at a time{cal.limits.max_per_year ? ` and ${cal.limits.max_per_year} in a year` : ''}. Our team sees them on the calendar.</p>
+        <p className="text-sm text-gray-700 mb-2">Your own nights cost nothing and are not on your statement. Pick nights that are available, up to {cal.limits.max_nights} at a time{cal.limits.max_per_year ? ` and ${cal.limits.max_per_year} in a year` : ''}. Our team sees them on the calendar.</p>
         <form action={ownStay} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"><input type="hidden" name="listing_id" value={p.id} /><input type="hidden" name="month" value={cal.month} />
           <label className="text-sm font-medium">First night<input name="check_in" type="date" min={today} required className={field} /></label>
           <label className="text-sm font-medium">Day you leave<input name="check_out" type="date" min={today} required className={field} /></label>

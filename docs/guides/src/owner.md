@@ -47,7 +47,7 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 1. We email you when a stay is confirmed, when one ends, and when one is cancelled or moved. A stay booked for the next two days also comes by text.
 2. **Stays** lists every stay with the nights, the guests and your share: the nightly revenue after discounts, less the management fee. You never see a guest's contact details or the taxes they pay.
 3. The **Calendar** on the property page shows one month: guest stays, your own nights and nights that are not available. The arrows go to another month.
-4. To stay at your own place, open the property and, under **Block nights for yourself**, pick free nights, add a reason if you like and press **Block these nights**. The page says how many nights you may take. Your own nights cost nothing and are not on your statement. **Free these nights** gives them back.
+4. To stay at your own place, open the property and, under **Block nights for yourself**, pick available nights, add a reason if you like and press **Block these nights**. The page says how many nights you may take. Your own nights cost nothing and are not on your statement. **Open these nights** gives them back.
 5. To take the property offline for repairs or a break, fill in **Take the property offline** and press **Ask to take it offline**. An Admin answers within one business day.
 
 ## The house guide {#house-guide}

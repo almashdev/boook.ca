@@ -17,6 +17,7 @@ import { investorDeps, investorFeedItems } from '../investor';
 import { payoutRefresh, payoutSetupUrl } from '../owners';
 import { startTip } from '../tips';
 import { owedFor, payOwed } from '../owed';
+import { askEmailChange } from '../email-change';
 import { guestHold } from '../deposit-hold';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { addOnce, filesOf, picked, queuedCharge, queuedId, queuedIssue } from '../uploads';
@@ -39,6 +40,7 @@ const deps: Deps = {
   owed: owedFor,
   payOwed,
   hold: guestHold,
+  emailChange: askEmailChange,
   chargeKit: async (session, charge) => {
     const k = await rpc<Parameters<typeof kitPdf>[0] | null>('account_charge_kit', { p_session: session, p_charge: charge });
     return k ? { name: `boook-dispute-kit-${charge}.pdf`, b64: b64(await kitPdf(k)) } : null;

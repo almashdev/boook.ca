@@ -2,6 +2,15 @@ import type { ReleaseNote } from '@almash/kit/whatsnew';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the release name is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-accounts', date: '2027-01-02', summary: 'See an account as its owner sees it, and join two records of one person.',
+    items: [
+      'Admins: open Accounts and press View as this person. You see what they see and can change nothing. It ends by itself after 15 minutes.',
+      'Admins: on the same page you see the portal as Sales, Guest support, Operations, Finance or Crew.',
+      'Admins: join two records of one guest. Everything moves into the one you keep, and the person gets an email.',
+      'Admins: change the agreement a guest signs on Agreement wording. Signed ones keep their words.',
+      'A guest can change their own sign-in email. Both addresses have to agree.',
+      'A night, a day or a lead nobody has taken is now called available everywhere.'
+    ] },
   { release: 'p2027-01-02-inbox', date: '2027-01-02', summary: 'One inbox: the chats, emails and requests of a person in one conversation.',
     items: [
       'Sales, Guest support, Operations and Admins: open Inbox. Who waits for an answer comes first, and the number is in the menu.',
@@ -14,7 +23,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
     ] },
   { release: 'p2027-01-01-more-nights', date: '2027-01-01', summary: 'More nights say yes by themselves, and an offer has a preview.',
     items: [
-      'A guest who asks for more nights gets a yes and the price at once when the nights are free and nothing is left to pay. You get an alert. Not paid within 24 hours, they come off by themselves. The rest still waits for you. An Admin can turn it off in Settings, under Stays and guests.',
+      'A guest who asks for more nights gets a yes and the price at once when the nights are available and nothing is left to pay. You get an alert. Not paid within 24 hours, they come off by themselves. The rest still waits for you. An Admin can turn it off in Settings, under Stays and guests.',
       'Sales and Guest support: press Preview on an offer to read the exact email before you send it. In the app too.',
       'When an outside calendar fails three times in a row, new instant bookings of that place wait as requests until it reads again.',
       'Finance: a late check-out fee is one To do, not two. The guest reads that nothing is taken yet.',
@@ -262,7 +271,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
     items: [
       'Admins, Sales and Guest support: when a person types an email or a phone number into a form and stops, Leads shows them after a few minutes with what they typed and the page they were on.',
       'After the first photos of a place the visitor is asked once for a mobile number. They can skip it. A number they leave is a lead.',
-      'Press Take the next free lead, or take one from its page. Give it back if you cannot work on it.',
+      'Press Take the next available lead, or take one from its page. Give it back if you cannot work on it.',
       'What happened on the lead page saves the call, text or email, what came of it and when to try again. You are reminded at that time.',
       'A person who did not finish gets one email in all. Nobody who unsubscribed gets it. The BOOOK app works the same way.'
     ] },

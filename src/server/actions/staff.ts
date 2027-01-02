@@ -58,7 +58,7 @@ export async function leadCall(f: FormData) {
 export async function leadAssign(f: FormData) { return run(f, 'staff_do', 'lead_assign', { id: s(f, 'id'), staff_id: s(f, 'staff_id') }); }
 export async function leadNote(f: FormData) { return run(f, 'staff_do', 'lead_note', { id: s(f, 'id'), text: s(f, 'text') }); }
 export async function leadTake(f: FormData) { return run(f, 'staff_do', 'lead_take', { id: s(f, 'id') }); }
-/** The next free lead: takes it and opens it. */
+/** The next available lead: takes it and opens it. */
 export async function leadNext() {
   const staff = await requireStaff('/staff/leads');
   let to = '/staff/leads';

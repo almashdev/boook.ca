@@ -26,14 +26,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const to = addDays(from, 42);
   const listing = /^[0-9a-f-]{36}$/.test(sp.listing ?? '') ? sp.listing! : null;
   const fIn = /^\d{4}-\d{2}-\d{2}$/.test(sp.in ?? '') ? sp.in! : null, fOut = /^\d{4}-\d{2}-\d{2}$/.test(sp.out ?? '') ? sp.out! : null;
-  // r44 port (0025): which places are free for a check-in and a check-out, with the reason and when they are free next
+  // r44 port (0025): which places are available for a check-in and a check-out, with the reason and when they are available next
   const [cal, free, tonight] = await Promise.all([door<Cal>(staff, 'staff_read', 'calendar', { from, to, ...(listing ? { listing } : {}) }),
     fIn && fOut ? door<Free>(staff, 'staff_read', 'availability', { from: fIn, to: fOut }).catch((e: Error) => e.message) : Promise.resolve(null), door<Tonight>(staff, 'staff_read', 'occupancy')]);
   const days = Array.from({ length: 42 }, (_, i) => addDays(from, i));
   const back = `/staff/calendar?from=${from}${listing ? `&listing=${listing}` : ''}`;
   const go = (f: string | null) => `/staff/calendar${f || listing ? '?' : ''}${[f && `from=${f}`, listing && `listing=${listing}`].filter(Boolean).join('&')}`;
   return (<>
-    <Head title="Calendar" lead={`${dayRange(from, addDays(to, -1))}. The day a guest leaves is free for the next one.`}>
+    <Head title="Calendar" lead={`${dayRange(from, addDays(to, -1))}. The day a guest leaves is available for the next one.`}>
       <Link href={go(addDays(from, -28))} className={btn2}>Earlier</Link>
       {sp.from && <Link href={go(null)} className={btn2}>From today</Link>}
       <Link href={go(addDays(from, 28))} className={btn2}>Later</Link>
@@ -41,17 +41,17 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     </Head>
     <Flash sp={sp} />
     <Occupancy o={tonight} />
-    <Card title="Which places are free">
+    <Card title="Which places are available">
       <form method="get" className="flex flex-wrap items-end gap-2">{listing && <input type="hidden" name="listing" value={listing} />}<input type="hidden" name="from" value={from} /><label className="text-xs">Check-in<input type="date" name="in" defaultValue={fIn ?? ''} required className={input} /></label>
         <label className="text-xs">Check-out<input type="date" name="out" defaultValue={fOut ?? ''} required className={input} /></label><button className={btn}>Show</button></form>
       {typeof free === 'string' ? <p role="alert" className="mt-3 text-sm">{free}</p> : free && <Rows id="free-places" className="mt-3 text-sm divide-y divide-[var(--line)]" data-testid="free-places">{free.map((x) => (
         <li key={x.id} className="py-2 flex flex-wrap justify-between gap-2"><span className="font-medium">{x.title}</span>
-          <span>{x.free ? <strong>Free</strong> : <>Not free: {WHY[x.reason ?? ''] ?? x.reason}{x.next_free ? `, free next from ${day(x.next_free)}` : ', not in the next 120 days'}</>}</span></li>))}</Rows>}
+          <span>{x.free ? <strong>Available</strong> : <>Not available: {WHY[x.reason ?? ''] ?? x.reason}{x.next_free ? `, available next from ${day(x.next_free)}` : ', not in the next 120 days'}</>}</span></li>))}</Rows>}
     </Card>
     <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-4 text-xs text-[var(--text-2)]" aria-label="Colours">{KEY.map(([look, name]) => <li key={name} className="flex items-center gap-1.5"><span className={`w-4 h-4 ${look}`} aria-hidden="true" />{name}</li>)}</ul>
     {cal.listings.length === 0 ? <Empty>The calendar shows real listings. Add the first one in Admin, Listings.</Empty> : cal.listings.map((l) => (
       <Card key={l.id} title={l.title}>
-        {l.late?.map((f) => <p key={f.name} role="alert" className="mb-3 text-sm"><strong>The {f.name} calendar does not update.</strong> {f.last_ok ? `Last read ${f.last_ok}.` : 'It was never read.'} {f.error ? `Reason: ${f.error}. ` : ''}Nights booked there may look free here.{staff.role === 'admin' && <> <Link href={`/admin/listings/${l.id}`} className="underline">Change the calendar</Link></>}</p>)}
+        {l.late?.map((f) => <p key={f.name} role="alert" className="mb-3 text-sm"><strong>The {f.name} calendar does not update.</strong> {f.last_ok ? `Last read ${f.last_ok}.` : 'It was never read.'} {f.error ? `Reason: ${f.error}. ` : ''}Nights booked there may look available here.{staff.role === 'admin' && <> <Link href={`/admin/listings/${l.id}`} className="underline">Change the calendar</Link></>}</p>)}
         <div className="grid gap-px grid-cols-7 lg:grid-cols-[repeat(42,minmax(0,1fr))]" role="img" aria-label={`Nights for ${l.title}: ${l.stays.length} stays, ${l.blocks.length} blocks`}>
           {days.map((d, i) => {
             const stay = l.stays.find((s) => s.from <= d && d < s.to), block = l.blocks.find((b) => b.from <= d && d < b.to);
@@ -69,7 +69,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         {may && <details className="mt-3"><summary className="cursor-pointer underline text-sm min-h-10 inline-flex items-center">Block nights</summary><form action={blockAdd} className="mt-1 flex flex-wrap items-end gap-2">
           <input type="hidden" name="listing_id" value={l.id} /><input type="hidden" name="back" value={back} />
           <label className="text-xs">First night<input type="date" name="from" required className={input} /></label>
-          <label className="text-xs">Free again on<input type="date" name="to" required className={input} /></label>
+          <label className="text-xs">Available again on<input type="date" name="to" required className={input} /></label>
           <label className="text-xs">Reason<input name="reason" maxLength={200} placeholder="Owner stay, deep clean, held for a guest" className={input} /></label>
           <button className={btn}>Block nights</button>
         </form></details>}

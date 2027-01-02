@@ -10,7 +10,7 @@ const QA = [
   { question: 'How much is the management fee?', answer: 'A percent of the nightly revenue of each stay, after discounts. The percent depends on how many properties you list with us, and it is written in your agreement before you sign.' },
   { question: 'Who pays the taxes and the cleaning?', answer: 'Guests pay the accommodation taxes and the cleaning fee on top of the nightly price. Taxes go to the government; the cleaning fee pays the crew that turns the place over between stays.' },
   { question: 'When am I paid?', answer: 'Every month you get a statement of the stays that ended, the fee, any expenses and the amount for you. Our Finance team checks it before it is sent, and the amount is paid to your payout account a few days later.' },
-  { question: 'Can I stay at my own place?', answer: 'Yes. Block your own nights in your owner account when they are free. Your own stays cost nothing and are not on your statement.' },
+  { question: 'Can I stay at my own place?', answer: 'Yes. Block your own nights in your owner account when they are available. Your own stays cost nothing and are not on your statement.' },
   { question: 'Can I take the property offline?', answer: 'Yes. Ask in your owner account. An Admin answers within one business day, and any stay already booked on those dates is moved to a similar place or cancelled with a full refund to the guest.' },
   { question: 'Is my address shown on the site?', answer: 'No. Guests see the area only. The exact address and the way in are sent only to a guest whose stay is signed and paid, shortly before check-in.' }
 ];

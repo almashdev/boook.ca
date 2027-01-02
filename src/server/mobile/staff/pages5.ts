@@ -7,6 +7,9 @@ import { clock12 } from '../../../lib/dates.ts';
 import { basisWords, dayName, firstWords, hours, type CrewPlan } from '../../../lib/crew-plan.ts';
 import { KINDS, ruleValue, whyNight, type Pricing, type RuleKind } from '../../../lib/pricing-rules.ts';
 import { kindsFor, type Records } from '../../../lib/records.ts';
+import { KIND, MERGE_WHAT, movesIn, nameOf, type Accounts, type Merge } from '../../../lib/accounts.ts';
+import { agreementLine, type Agreements } from '../../../lib/agreements.ts';
+import { phoneWords } from '../../../lib/phone.ts';
 import { acts, badge, card, dollars, f, form, kv, list, opts, text, when, words, type Act, type Block, type Field } from './doc.ts';
 import { doc, type Page } from './pages.ts';
 
@@ -30,6 +33,31 @@ export const PAGE_E: Record<string, Page> = {
       ...d.parts.map((p: J): Block => card(`${p.title} (${p.count})`, list('', p.items.map(([t, u]: [string, string], i: number) => ({ key: String(i), title: timesInWords(t), go: u }))), p.count > p.items.length ? { t: 'link', label: `See all ${p.count}`, go: p.url } : null)),
       card('Morning email', text(!d.all_on ? 'The morning email is off for everyone. An Admin can switch it on in Settings.' : d.email_on ? `You get this list by email once a day, from ${clock12(`${d.hour}:00`)} A day with nothing in it sends nothing.` : 'You do not get the morning email.'),
         d.all_on ? acts(A('my_day_email', d.email_on ? 'Stop the email' : 'Send me the email', { on: !d.email_on }, { tone: 'quiet' })) : null))
+  },
+  // seeing an account as its owner sees it needs the website itself; here an Admin finds the person and joins two records
+  '/staff/accounts': {
+    reads: (c) => [{ key: 'd', name: 'accounts', p: { id: UUID.test(c.q.id ?? '') ? c.q.id : '', partner: UUID.test(c.q.partner ?? '') ? c.q.partner : '' }, admin: true },
+      ...(UUID.test(c.q.id ?? '') && UUID.test(c.q.with ?? '') ? [{ key: 'm', name: 'customer_merge', p: { keep: c.q.id, drop: c.q.with }, admin: true }] : [])],
+    build: (c, x: J) => {
+      const d = x.d as Accounts, m = x.m as Merge | undefined, one = UUID.test(c.q.id ?? ''), a = one ? d.people[0] : undefined;
+      const line = (p: Accounts['people'][number]) => [KIND[p.kind], p.email, p.phone && phoneWords(p.phone), `${p.stays} ${p.stays === 1 ? 'stay' : 'stays'}`].filter(Boolean).join(', ');
+      return doc('/staff/accounts', 'Accounts', { lead: 'Find a person and join two records of one person. To see an account or the portal as somebody else, open this page on the website.', search: !one },
+        one && !a ? text('That account was not found. It may be deleted.', true) : null,
+        a ? card(nameOf(a), text(line(a)), a.owner_id ? { t: 'link', label: 'Owner record', go: `/staff/owners/${a.owner_id}` } : null, a.last_id ? { t: 'link', label: 'Last stay', go: `/staff/requests/${a.last_id}` } : null) : null,
+        m ? card('Join these two records?', ...([['Kept', m.keep], ['Moves into it, then closes', m.drop]] as const).map(([w, s]) => (s ? kv([[w, nameOf(s)], ['Contact', line(s)], ['Holds', movesIn(s)]]) : null)),
+          text(m.stop ? `They cannot be joined. ${m.stop}` : MERGE_WHAT), m.stop || !m.keep || !m.drop ? null : acts(A('customer_merge', 'Join the two records', { keep: m.keep.id, drop: m.drop.id }, { confirm: MERGE_WHAT })), m.stop ? null : { t: 'link', label: 'Keep the other one', go: `/staff/accounts?id=${c.q.with}&with=${c.q.id}` }) : null,
+        a && !m ? text('To join this record with another one, find the other one on the website and compare the two.', true) : null,
+        one || c.q.partner ? null : card('The newest accounts', list('Nobody yet.', d.people.map((p) => ({ key: p.id, title: nameOf(p), sub: line(p), go: `/staff/accounts?id=${p.id}` })))),
+        one ? null : card('Who looked lately', list('Nobody yet.', d.looks.map((l, i) => ({ key: String(i), title: l.what.charAt(0).toUpperCase() + l.what.slice(1), sub: `${l.by ?? 'An Admin'}, ${when(l.at)}` })))));
+    }
+  },
+  '/staff/agreements': {
+    reads: () => [{ key: 'd', name: 'agreements', admin: true }],
+    build: (_c, x: J) => {
+      const d = x.d as Agreements;
+      return doc('/staff/agreements', 'Agreement wording', { lead: 'The agreement a guest signs with an offer. Change the wording on the website. Signed agreements and open offers keep their words.' },
+        ...d.versions.map((v): Block => card(`Version ${v.version}`, text(agreementLine(v, when(v.at)), true), v.version === d.now ? text(v.body) : null)));
+    }
   },
   // a PDF is prepared and downloaded on the website; the app follows it, reminds and withdraws
   '/staff/documents': {

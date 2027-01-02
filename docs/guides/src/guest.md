@@ -12,9 +12,9 @@ sort: 10
 2. Open a place. Read the details, what is included and the house rules.
 3. Pick your dates on the calendar: taken nights are marked. Choose the number of guests. The full price shows before you send anything.
 4. Fill in your full name and email (and your phone if you like), then send the request.
-5. We check the calendar and reply by email. If the dates are free and the place allows it, you can sign and pay right away.
+5. We check the calendar and reply by email. If the dates are available and the place allows it, you can sign and pay right away.
 
-> Tip: Some of your nights already taken? The page shows free dates of the same length. Or type your email under **Tell me when these dates open** and press **Tell me**: we email you once if every night opens. The stop link in that email ends it.
+> Tip: Some of your nights already taken? The page shows available dates of the same length. Or type your email under **Tell me when these dates open** and press **Tell me**: we email you once if every night opens. The stop link in that email ends it.
 
 > Tip: When 1 to 3 more nights reach the weekly stay price, the price shows a tip with an **Add nights** button. An Apple Hide My Email address may not get our messages: use your real email.
 
@@ -57,12 +57,13 @@ sort: 10
 5. Add **A second contact** we may call if we cannot reach you, and press **Save**.
 6. Need to cancel? Press **Ask to cancel**. A person on our team confirms it by email.
 7. If we need your phone number or full name, a box at the top of your account asks for it: type it and press **Save**.
+8. A new email address? Open your profile, type it under **New sign-in email** and press the button. We send a link to the address you use now and one to the new one. Open both within a day. Then every device is signed out and you sign in with the new address.
 
 ## Stay longer or change the time {#change}
 > blurb: Ask from your stay page. Nothing is charged until you say yes.
 
 1. Open your stay and **Stay longer or change the time**.
-2. For more nights, pick your new check-out day and press **See the price** (the app shows it at once), then **Ask for these nights**. When they are free you can accept and pay at once. Pay within 24 hours, or they come off again and you owe nothing for them. If our team has to look first, the answer comes here and by email.
+2. For more nights, pick your new check-out day and press **See the price** (the app shows it at once), then **Ask for these nights**. When they are available you can accept and pay at once. Pay within 24 hours, or they come off again and you owe nothing for them. If our team has to look first, the answer comes here and by email.
 3. For another time, use **Ask to check in earlier** or **Ask to check out later**. It depends on the guests before and after you.
 4. Our team answers on your stay page and by email. When it is a yes, press **Accept and pay** or **No thank you**. The page says until when you can accept. You can **Take it back** while you wait.
 
@@ -159,7 +160,7 @@ sort: 10
 2. Under photos, press **Choose photos** and pick several at once. They are saved in the order you pick them while you carry on. Listings with photos and a price get the most requests. Until you add one, your page shows an **Example picture**, marked as one.
 3. A line says how complete your page is and what to add next. Fill in the price, how many people, the check-in and check-out times, the season, the shortest stay or booking and **House rules (optional)**, then press **Save**.
 4. Write **About you or the business** under **Business name, website and description**.
-5. Under **Days that are taken**, press the first and the last day in the calendar, then **Close these days**. Press **Free these days** to open them again. Visitors see these days in the calendar of your page and cannot ask for them.
+5. Under **Days that are taken**, press the first and the last day in the calendar, then **Close these days**. Press **Open these days** to open them again. Visitors see these days in the calendar of your page and cannot ask for them.
 6. We email you each request with the dates and what the person needs. Press **Yes, we can do it** or **No, not these dates**. You never get their name, phone or email: after a yes, our team arranges the booking and the payment with both sides.
 
 Somebody who started a request or looked at your page for a while shows under **Interest in your listings**, without who they are.

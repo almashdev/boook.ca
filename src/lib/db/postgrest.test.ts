@@ -16,6 +16,7 @@ test('a message the database wrote for people is shown; anything else is not', a
   await assert.rejects(say(400, { code: 'P0001', message: 'Please add your name.' }), (e: DbRefusal) => e.message === 'Please add your name.' && refusalStatus(e) === 400);
   await assert.rejects(say(400, { code: 'P0429', message: 'Too many.' }), (e: DbRefusal) => refusalStatus(e) === 429);
   await assert.rejects(say(500, { code: '42P01', message: 'relation "app.secret" does not exist' }), (e: DbRefusal) => e.message === GENERIC && refusalStatus(e) === 503);
+  await assert.rejects(say(400, { code: '25006', message: 'cannot execute UPDATE in a read-only transaction' }), (e: DbRefusal) => e.message === 'You are only looking. Nothing was changed.' && !e.later);
   assert.deepEqual(await say(200, { ok: true }), { ok: true });
   assert.equal(refusal({ code: '23505', message: 'duplicate key value (email)=(a@example.test)' }).message, GENERIC);
 });

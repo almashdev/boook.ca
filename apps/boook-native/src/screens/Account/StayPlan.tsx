@@ -62,7 +62,7 @@ export function ChangeStay({ number, checkOut, v, reload }: { number: string; ch
   const p = v.plan; if (!p || (!p.can_ask && !p.asks.length)) return null;
   const open = (k: StayAsk['kind']) => p.asks.some((a) => a.kind === k && (a.status === 'asked' || a.status === 'approved'));
   const pick = async (d: string) => { setOut(d); setQ(null); setMsg(null); const r = await account.extendQuote(number, d); if (r.ok) setQ(r.data); else setMsg({ kind: 'bad', text: r.error }); };
-  const ask = async (b: { kind: StayAsk['kind']; check_out?: string; time?: string }) => { const r = await run(() => account.ask(number, { ...b, note: why.trim() }), 'Sent. Our team answers here and by email.', reload); if (r.ok && r.data.approved) setMsg({ kind: 'ok', text: 'The nights are free. Accept them above, then pay on the next screen.' }); if (r.ok) { setQ(null); setOut(''); setEarly(''); setLate(''); setWhy(''); } };
+  const ask = async (b: { kind: StayAsk['kind']; check_out?: string; time?: string }) => { const r = await run(() => account.ask(number, { ...b, note: why.trim() }), 'Sent. Our team answers here and by email.', reload); if (r.ok && r.data.approved) setMsg({ kind: 'ok', text: 'The nights are available. Accept them above, then pay on the next screen.' }); if (r.ok) { setQ(null); setOut(''); setEarly(''); setLate(''); setWhy(''); } };
   const nights = nextNights(checkOut, p.max_out);
   return (
     <Section title="Stay longer or change the time">
@@ -81,7 +81,7 @@ export function ChangeStay({ number, checkOut, v, reload }: { number: string; ch
         <H2>Ask to stay longer</H2><P quiet>Pick your new check-out day to see the price.</P>
         <Chips label="Your new check-out day" value={out} options={nights} onChange={pick} />
         {q ? <><P>{`${plural(q.nights, 'more night')}, to ${day(q.check_out)}`}</P><Lines lines={q.lines} label="Total for the added nights" total={q.total_cents} />
-          <P quiet>These nights are free right now. Most of the time you can accept and pay at once; if our team has to look first, we tell you here and by email. Nothing is charged now.</P>
+          <P quiet>These nights are available right now. Most of the time you can accept and pay at once; if our team has to look first, we tell you here and by email. Nothing is charged now.</P>
           <Button kind="accent" title="Ask for these nights" busy={busy} onPress={() => ask({ kind: 'extend', check_out: q.check_out })} /></> : null}</> : null}
       {p.can_ask && p.can_ask_early && !open('early_check_in') && p.early.length > 0 ? <>
         <H2>Ask to check in earlier</H2><P quiet>It depends on the guests before you.</P><Chips label="Arrive from" value={early} options={p.early} onChange={setEarly} />

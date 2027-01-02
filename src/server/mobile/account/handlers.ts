@@ -50,6 +50,7 @@ export interface Deps {
     end(session: string): Promise<void>;
   };
   foldEmail(v: unknown): string;
+  emailChange(session: string, email: string): Promise<void>;
 }
 
 type StayRow = Parameters<typeof stayFacts>[0] & { checkin_opens_at: string };
@@ -117,6 +118,8 @@ export function buildHandlers(d: Deps): Record<string, Handler> {
       const fix = str(b, 'fix', 30);
       return /^[a-z_]{2,30}$/.test(fix) ? { ...S(c), p: { fix, value: str(b, 'value', 300) } } : no('bad_request', 'What would you like to change?', 400);
     }),
+    'GET /account/email': async (c) => ok((await d.rpc('account_email_state', S(c))) ?? { email: null }),
+    'POST /account/email': async (c) => { await d.emailChange(c.session!, d.foldEmail((await json(c.req)).email)); return ok({}); },
     'POST /account/devices/end': async (c) => ok(await d.rpc('account_end_others', { ...S(c), p_device: str(await json(c.req), 'device', 64) || null })),
     'POST /account/delete': async (c) => {
       if (str(await json(c.req), 'confirm', 20).toLowerCase() !== 'delete') return no('bad_request', 'Type the word delete to confirm.', 400);

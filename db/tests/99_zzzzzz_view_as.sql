@@ -19,7 +19,7 @@ insert into app.listing (slug, category, title, location_label, city_id, price_c
 insert into app.house_guide (listing_id, wifi_name, wifi_password) select id, 'Guest wifi', 'WIFI-7783' from app.listing where slug = 'va-1';
 create temp table K as select (app.capture(jsonb_build_object('form', 'stay_request', 'how', 'request', 'listing', 'va-1', 'check_in', current_date, 'check_out', current_date + 5, 'guests', 1, 'name', 'Vera Guest', 'email', 'va-guest@example.test'), 'visitor-va-0001', 'rk-va-1') ->> 'booking_id')::uuid as id;
 alter table K add number text, add offer text, add token text;
-update K set number = (select number from app.booking k where k.id = K.id), token = (select token from app.booking k where k.id = K.id);
+update K set number = (select x.number from app.booking x where x.id = K.id), token = (select x.token from app.booking x where x.id = K.id);
 select app.offer_make(id, test.id('staff:VaAdmin')) from K;
 update app.offer set status = 'accepted', accepted_at = now() where booking_id = (select id from K);
 update K set offer = (select token from app.offer where booking_id = K.id);

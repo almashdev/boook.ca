@@ -114,9 +114,9 @@ export function OwnerProperty({ id, at: start }: { id: string; at?: string }) {
       <Section title="Calendar">
         {p.calendar.length === 0 ? <P quiet>Nothing booked or blocked ahead.</P> : p.calendar.map((e, i) => (
           <View key={i} style={{ gap: space.xs }}><P>{`${day(e.from)} to ${day(e.to)}: ${e.what}`}</P>
-            {e.mine && e.id && e.from > today ? <Button kind="quiet" title="Free these nights" onPress={() => stay.run(() => account.ownStayCancel(id, e.id!), 'Saved.', refresh)} /> : null}</View>))}
+            {e.mine && e.id && e.from > today ? <Button kind="quiet" title="Open these nights" onPress={() => stay.run(() => account.ownStayCancel(id, e.id!), 'Saved.', refresh)} /> : null}</View>))}
         {p.status === 'live' ? <>
-          <H2>Block nights for yourself</H2><P quiet>Your own nights cost nothing and are not on your statement. Pick nights that are free. Our team sees them on the calendar.</P>
+          <H2>Block nights for yourself</H2><P quiet>Your own nights cost nothing and are not on your statement. Pick nights that are available. Our team sees them on the calendar.</P>
           <View style={{ flexDirection: 'row', gap: space.m }}><DateField label="First night" value={own.check_in} min={today} onChange={(x) => setOwn({ ...own, check_in: x })} />
           <DateField label="Day you leave" value={own.check_out} min={own.check_in || today} onChange={(x) => setOwn({ ...own, check_out: x })} /></View>
           <Field label="Guests" value={own.guests} onChangeText={(x) => setOwn({ ...own, guests: x })} keyboardType="number-pad" /><Field label="Reason (optional)" value={own.reason} onChangeText={(x) => setOwn({ ...own, reason: x })} maxLength={200} />

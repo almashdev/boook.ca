@@ -66,14 +66,14 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
         <F label="Weekly discount %" name="weekly_discount_pct" l={l} type="number" hint="7 nights or more" /><F label="Monthly discount %" name="monthly_discount_pct" l={l} type="number" hint="28 nights or more" />
         <F label="Minimum nights" name="min_nights" l={l} type="number" />
         <label className="text-sm block">Damage deposit hold (dollars)<input name="deposit" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={l?.deposit_cents != null ? String(Number(l.deposit_cents) / 100) : ''} placeholder="Settings default" className={input} /></label>
-        <div className="flex items-end col-span-2">{check('instant_book', 'Instant book: free dates get their offer at once')}</div>
+        <div className="flex items-end col-span-2">{check('instant_book', 'Instant book: available dates get their offer at once')}</div>
         <label className="text-sm block col-span-2">Access code <span className="text-xs text-gray-500">(private, like the address)</span><input name="access_code" defaultValue={v(l, 'access_code')} autoComplete="off" className={input} /></label>
         <label className="text-sm block col-span-2">How to get in <span className="text-xs text-gray-500">(private)</span><input name="access_notes" defaultValue={v(l, 'access_notes')} autoComplete="off" className={input} /></label>
       </div></Card>
       <div className="mb-6"><button className={btn}>Save listing</button></div>
     </form>
     {!isNew && <OwnerCard id={id} staff={staff} current={(l as Record<string, unknown> | null)?.owner_id as string | null ?? null} />}
-    {waits.length > 0 && <div id="waits"><Card title="Waiting for dates"><p className="text-sm mb-2">These guests asked to be told when the nights open. Free the nights and each one gets an email by itself.</p>
+    {waits.length > 0 && <div id="waits"><Card title="Waiting for dates"><p className="text-sm mb-2">These guests asked to be told when the nights open. Open the nights and each one gets an email by itself.</p>
       <ul className="text-sm list-disc pl-5">{waits.map((w) => <li key={w.check_in + w.check_out}>{dayRange(w.check_in, w.check_out)}: {w.people} {w.people === 1 ? 'person' : 'people'}</li>)}</ul></Card></div>}
     {!isNew && feeds && <Card title="Calendars with listing sites">
       <p className="text-sm mb-2">Give this address to Airbnb, VRBO or any site that imports a calendar. It shows this listing&apos;s confirmed stays and blocks as busy days, with no names.</p>

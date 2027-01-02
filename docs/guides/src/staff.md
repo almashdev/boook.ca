@@ -81,7 +81,7 @@ Each night the site also checks the data of every stay. A problem opens a To do 
 > blurb: More nights, an earlier check-in or a later check-out.
 
 1. A guest with a confirmed or current stay asks from their stay page. Guest support and Operations get an alert.
-2. More nights say yes by themselves when every night is free, every outside calendar reads, nobody said no to more nights on this stay, and nothing is left to pay. The guest gets the price and the pay button at once, and you get an alert. Nights that are not paid within 24 hours come off by themselves; the owner is paid for them only once the guest paid. They stay on, and Finance gets a To do, when the guest says an e-Transfer is sent, when a bank email that fits waits, or when the guest is still in the place after the check-out time. Money that comes later puts them back when they are still free, or Finance gets a To do. Everything else waits for you: open the stay. Under **Changes the guest asked for** you see what they want, the price and their note. If the nights were taken since they asked, it says so.
+2. More nights say yes by themselves when every night is available, every outside calendar reads, nobody said no to more nights on this stay, and nothing is left to pay. The guest gets the price and the pay button at once, and you get an alert. Nights that are not paid within 24 hours come off by themselves; the owner is paid for them only once the guest paid. They stay on, and Finance gets a To do, when the guest says an e-Transfer is sent, when a bank email that fits waits, or when the guest is still in the place after the check-out time. Money that comes later puts them back when they are still available, or Finance gets a To do. Everything else waits for you: open the stay. Under **Changes the guest asked for** you see what they want, the price and their note. If the nights were taken since they asked, it says so.
 3. More nights are priced by the site, with no second cleaning fee; you may take something off. For a time change, type a price or leave it empty for free.
 4. Press **Approve**, or write why and press **Decline**. The guest accepts and pays on their own page. Nothing is charged by itself. Your yes stays open for 48 hours; then it closes, the guest is told, and they can ask again.
 5. Accepted but not paid? Press **Not paid: take the change back** and the stay goes back to its old dates. When the guest leaves before those nights start, they come off by themselves.
@@ -110,13 +110,13 @@ A list with 8 rows or more has tools above it.
 > Good to know: when the line above a list says that only the first rows are loaded, older ones exist. Find those under **Search and files**, or with the search box in the menu.
 
 ## Keep the calendar right {#calendar}
-> blurb: Today at a glance, which places are free, and blocks.
+> blurb: Today at a glance, which places are available, and blocks.
 
-1. **Calendar** opens with today: **Check-ins**, **Check-outs**, **In house** and **Free tonight**. Press a number to see the names.
-2. Under it, choose a check-in and a check-out and press **Show** to see which places are free, why not, and when they are free next.
+1. **Calendar** opens with today: **Check-ins**, **Check-outs**, **In house** and **Available tonight**. Press a number to see the names.
+2. Under it, choose a check-in and a check-out and press **Show** to see which places are available, why not, and when they are available next.
 3. Each place has its own nights below, with colours for an open request, a stay, a block and a clash. **Earlier** and **Later** move the dates.
-4. To hold nights (an owner stay, a deep clean, a guest on hold), press **Block nights** under the place, fill in the first night, the day it is free again and the reason, and press **Block nights** again.
-5. Press **Remove block** to free the nights again. People who asked to be told when those dates open get an email by themselves.
+4. To hold nights (an owner stay, a deep clean, a guest on hold), press **Block nights** under the place, fill in the first night, the day it is available again and the reason, and press **Block nights** again.
+5. Press **Remove block** to open the nights again. People who asked to be told when those dates open get an email by themselves.
 
 ## The house guide of a place {#house-guide}
 > blurb: Wifi, parking, heating and more, for the guest who is staying.
@@ -209,7 +209,7 @@ A list with 8 rows or more has tools above it.
 > blurb: Forms, forms not sent, phone numbers from the photos, prize claims and missed calls.
 
 1. **Leads** lists every form, a form a person started and did not send, a phone number left to see the photos, every prize claim and every missed call, the hottest first. The number from 0 to 100 says how likely the person is to book, with the reasons under it. Press **Newest first** for the order they came in. Phone numbers are masked in lists; open the lead to see them.
-2. Press **Take the next free lead** (Admins, Sales and Guest support), or open a lead marked "Free to take" and press **Take this lead**. Work on it soon: a lead you took and did nothing with goes back to the list. Press **Give it back** if you cannot work on it. The lead page also shows what the person typed and the page they were on.
+2. Press **Take the next available lead** (Admins, Sales and Guest support), or open a lead marked "Available to take" and press **Take this lead**. Work on it soon: a lead you took and did nothing with goes back to the list. Press **Give it back** if you cannot work on it. The lead page also shows what the person typed and the page they were on.
 3. Press **Call on the shared line**. The call opens in the Almash hub from the shared number. Greet with your own name, never a business name. They left no email address? Ask for it, type it under **Their email address** and press **Save email address**: an offer goes by email.
 4. After a call, text or email, fill in **What happened**: how you contacted them, what came of it and when to try again. You get a reminder at that time. A lost lead needs a reason.
 5. Write what was agreed under **Add a note (calls, what was agreed)** and press **Save note**. Set the status and the next step and press **Save**.
@@ -247,7 +247,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 3. Did they send a document? Press **Open the document**. It must show the name of the business. Each time it is opened is written down, and it is deleted 30 days after the answer.
 4. Not theirs, or not sure: press **Refuse**. They read only that we could not confirm it, and that address gets no link for 30 days. Other claims of the page wait for you in that time.
 5. We remind them on day 2, 5 and 10. After that you get a To do to help them finish.
-6. A wrong person got a page? Tell an Admin at once. **Undo this claim** takes the page back and removes what that person entered. Sales gets a To do with the visitors to tell. From then on every claim of the page waits for a check. If the person has deleted the account, the page is free already: the Admin presses **This claim was wrong**.
+6. A wrong person got a page? Tell an Admin at once. **Undo this claim** takes the page back and removes what that person entered. Sales gets a To do with the visitors to tell. From then on every claim of the page waits for a check. If the person has deleted the account, the page is open to claim already: the Admin presses **This claim was wrong**.
 
 > Watch out: Never tell a person what a page has received before the claim is proved.
 
@@ -320,7 +320,7 @@ Cars on the site are a different thing: **Book** and the cars for rent page show
 **Inbox** is for Sales, Guest support, Operations and Admins. It has one conversation for each person: their chats, their emails, and the requests and forms they sent. Who waits for an answer is under **Waiting**, with how long. The number beside **Inbox** in the menu says how many people wait.
 
 1. Press a name. You read what they wrote and what we answered, the newest last, with their stays above it.
-2. Press **Take it** when you work on it, so that a colleague does not answer too. A lead in it is then yours on **Leads** too. **Give back** frees both.
+2. Press **Take it** when you work on it, so that a colleague does not answer too. A lead in it is then yours on **Leads** too. **Give back** gives both back.
 3. Write your answer and press **Send**. It goes out the way they wrote: in the chat, or by email with your name. With more than one way, pick **Chat** or **Email** first. A visitor who left the chat also gets your answer by email. Read the note above the box: it says when they left no email, or when their address does not work. Did the email copy of an answer not go out? It says so under that answer.
 4. Nothing to answer, such as "thank you"? Press **No answer needed**. Nobody is reminded of it, and its lead leaves **Unanswered**. When they write again, they wait again. A stay they asked for still needs its yes or no on its own page.
 5. An offer that you send is an answer too. A chat closes by itself after a day without a message, and a visitor who left an email gets a copy.
@@ -437,7 +437,7 @@ The agent never moves money, checks an ID, sends an agreement, cancels a stay or
 | A refund or payment button is refused | It is a Finance or Admin action |
 | The guest says the offer has ended | They can press **Ask for a new offer** on its page, and you get a To do. Send it from the request |
 | The page says it is for another role | The page names the roles that open it; ask an Admin if you need it for your work |
-| Some nights a guest asked for are taken | Press **Decline** with a message, or free the nights first |
+| Some nights a guest asked for are taken | Press **Decline** with a message, or open the nights first |
 | A guest's ID is unreadable | Press **Ask for it again** with what is wrong |
 | A lead says a colleague has it open | Check with them before you call or write |
 | "Not yet" when publishing a property | Read what is missing; the owner adds it, or the agreement is still to sign |

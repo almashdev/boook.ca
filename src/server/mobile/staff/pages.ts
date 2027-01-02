@@ -15,7 +15,7 @@ import { readyState, type ReadyLine } from '@almash/kit/ready/model';
 export type Ctx = { role: Role; id: string | null; q: Record<string, string>; me: string };
 type J = any;
 /** `soft`: what to use when this read is refused (the page still opens, as on the site). */
-export type Read = { key: string; name: string; p?: Record<string, unknown>; write?: boolean; soft?: unknown };
+export type Read = { key: string; name: string; p?: Record<string, unknown>; write?: boolean; /** a read only an Admin's door gives */ admin?: boolean; soft?: unknown };
 export type Page = { reads: (c: Ctx) => Read[]; build: (c: Ctx, d: Record<string, J>) => Doc };
 export const UUID = /^[0-9a-f-]{36}$/;
 export const day = /^\d{4}-\d{2}-\d{2}$/;
@@ -87,7 +87,7 @@ export function askCards(v: J, may: boolean): Block[] {
   if (!v) return [];
   return [...(v.balance_cents > 0 ? [text(`${money(v.balance_cents)} is open on this stay. The guest gets reminders; you get a To do after them.`)] : []), ...(v.asks as J[]).map((a) => {
     const by = [f('amount', a.kind === 'extend' ? 'Take off the nights ($, optional)' : 'Price ($, taxes in; empty: free)', 'number', { min: 0 }), f('note', 'Message to the guest (optional)', 'long', { max: 500 })];
-    return card(askWords(a), kv([['Now', ASK[a.status] ?? a.status], ['Asked', when(a.asked_at)], ['Answered', a.by ?? (a.auto && ['approved', 'accepted'].includes(a.status) ? 'By itself: the nights were free' : '')], ['Guest can accept until', a.ends_at ? when(a.ends_at) : ''], ['Not paid: off after', a.pay_by ? when(a.pay_by) : ''], ['Guest', a.note], ['We said', a.staff_note], ...((a.lines ?? []) as J[]).map((l): [string, string] => [l.label, signed(l.amount_cents)]), ['Total', a.lines ? money(a.amount_cents) : '']]),
+    return card(askWords(a), kv([['Now', ASK[a.status] ?? a.status], ['Asked', when(a.asked_at)], ['Answered', a.by ?? (a.auto && ['approved', 'accepted'].includes(a.status) ? 'By itself: the nights were available' : '')], ['Guest can accept until', a.ends_at ? when(a.ends_at) : ''], ['Not paid: off after', a.pay_by ? when(a.pay_by) : ''], ['Guest', a.note], ['We said', a.staff_note], ...((a.lines ?? []) as J[]).map((l): [string, string] => [l.label, signed(l.amount_cents)]), ['Total', a.lines ? money(a.amount_cents) : '']]),
       a.free === false ? text('Some of these nights were taken since the guest asked.') : null,
       may && a.status === 'asked' ? acts(A('stay_ask', 'Approve', { ask_id: a.id, action: 'approve' }, { fields: by }), A('stay_ask', 'Decline', { ask_id: a.id, action: 'decline' }, { tone: 'quiet', fields: [f('note', 'Message to the guest', 'long', { required: true, max: 500 })] })) : null,
       may && a.can_undo ? acts(A('stay_ask', 'Not paid: take the change back', { ask_id: a.id, action: 'undo' }, { tone: 'quiet', confirm: 'Take this change off the stay?' })) : null);

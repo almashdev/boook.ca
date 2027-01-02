@@ -19,7 +19,7 @@ export const deck: Deck = {
       'Turnovers with a checklist and photos of every room, and a damage deposit hold reviewed against those photos.'
     ] },
     { kind: 'points', title: 'The product', points: [
-      'Public site with property pages, city and area pages, stay requests and instant book where the dates are free.',
+      'Public site with property pages, city and area pages, stay requests and instant book where the dates are available.',
       'Guest account: the next step of a stay, check-in details after ID and payment, the house guide, asks to change a stay, receipts and the signed agreement.',
       'Owner account: properties, a month calendar, performance, statements, payouts and a year summary.',
       'Staff portal: requests and offers, calendar, guest ID, money and holds, leads and their dashboard, a live visitor map, the shared phone line, turnovers for crews.',
@@ -28,7 +28,7 @@ export const deck: Deck = {
     { kind: 'points', title: 'How it makes money', points: [
       'Guests pay per stay: nightly or monthly price, cleaning fee and the taxes set per city.',
       'Property owners: a management fee taken from each stay\'s nightly revenue after discounts, with monthly statements and payouts.',
-      'Local businesses: posting a listing and asking for dates are free, and our team arranges each booking.',
+      'Local businesses: posting a listing and asking for dates cost nothing, and our team arranges each booking.',
       'Fees and margins: to confirm.'
     ] },
     { kind: 'figures', title: 'Quality rules in the product', figures: [
