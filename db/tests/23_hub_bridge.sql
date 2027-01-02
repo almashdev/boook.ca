@@ -39,3 +39,6 @@ select test.eq('approving from the hub approves it', (select app.internal_approv
 select test.eq('the post is approved', (select status from app.social_plan_post where pillar = 'Hub check'), 'approved');
 select test.ok('the decision is in the audit log as from the hub', exists (select 1 from app.audit_log where action = 'hub_approve' and detail ->> 'via' = 'hub'));
 select test.throws('a refund is decided in the portal', $$select app.internal_approval_decide(test.id('staff:hubowner'), 'refund:' || gen_random_uuid(), true, null)$$, 'portal');
+
+-- 0275: pages the hub could not show yet
+select test.eq('the hub lists the pages of 0275', (select count(*)::int from app.hub_door_allow where call like '%\_read' and name in ('checkin_queue', 'data_checks')), 2);
