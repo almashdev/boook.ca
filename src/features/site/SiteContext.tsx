@@ -7,16 +7,16 @@ import { botToken } from "@/features/site/bot-check"
 // What the public pages read from settings: the desk address, the shared phone line (empty hides the buttons) and the
 // reply promise. Set once by the site layout.
 export interface FeeTier { from: number; to: number | null; pct: number }
-export interface SiteFacts { contactEmail: string; phone: string | null; replyPromise: string | null; feeTiers: FeeTier[]; calculator: { property: Record<string, number> }; cleaningFeeTo: string; /** gift cards are for sale (0280) */ gifts: boolean }
+export interface SiteFacts { contactEmail: string; phone: string | null; /** the shared number is on WhatsApp (0297) */ whatsapp: boolean; replyPromise: string | null; feeTiers: FeeTier[]; calculator: { property: Record<string, number> }; cleaningFeeTo: string; /** gift cards are for sale (0280) */ gifts: boolean }
 export const tierLabel = (t: FeeTier): string => (t.to === null ? `${t.from}+` : t.to === t.from ? String(t.from) : `${t.from} to ${t.to}`)
-const Ctx = createContext<SiteFacts>({ contactEmail: "hello@boook.ca", phone: null, replyPromise: null, feeTiers: [], calculator: { property: {} }, cleaningFeeTo: "boook", gifts: false })
+const Ctx = createContext<SiteFacts>({ contactEmail: "hello@boook.ca", phone: null, whatsapp: false, replyPromise: null, feeTiers: [], calculator: { property: {} }, cleaningFeeTo: "boook", gifts: false })
 export const useSite = () => useContext(Ctx)
 export function SiteProvider({ value, children }: { value: SiteFacts; children: ReactNode }) { return <Ctx.Provider value={value}>{children}</Ctx.Provider> }
 
-/** A WhatsApp link to the shared line. Renders nothing until the number is in settings. */
+/** A WhatsApp link to the shared line. Renders nothing until the number is in settings and an Admin says it is on WhatsApp. */
 export function WhatsApp({ children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement>) {
-  const { phone } = useSite()
-  if (!phone) return null
+  const { phone, whatsapp } = useSite()
+  if (!phone || !whatsapp) return null
   return <a href={`https://wa.me/${phone.replace(/\D/g, "")}`} {...rest}>{children}</a>
 }
 
@@ -30,7 +30,7 @@ export function LineButtons({ className = "", label = true }: { className?: stri
     <div className={`flex flex-wrap gap-3 ${className}`} data-testid="line-buttons">
       <a href={`tel:${phone}`} className="px-5 py-3 bg-[#0A0A0A] text-white font-medium">Call {label ? shown : ""}</a>
       <a href={`sms:${phone}`} className="px-5 py-3 border border-[#0A0A0A] text-[#0A0A0A] font-medium">Text us</a>
-      <a href={`https://wa.me/${phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="px-5 py-3 border border-[#0A0A0A] text-[#0A0A0A] font-medium">WhatsApp</a>
+      <WhatsApp target="_blank" rel="noopener noreferrer" className="px-5 py-3 border border-[#0A0A0A] text-[#0A0A0A] font-medium">WhatsApp</WhatsApp>
     </div>
   )
 }
