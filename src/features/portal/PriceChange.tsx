@@ -16,7 +16,7 @@ export function PriceChange({ id, back, may, status, checkIn, checkOut, lines, c
   if (!may && !changes.length) return null;
   const hidden = (op: string | null) => <><input type="hidden" name="id" value={id} /><input type="hidden" name="back" value={back} />{op && <input type="hidden" name="op" value={op} />}</>;
   const box = 'border border-[var(--line)] p-3', head = 'font-semibold text-sm cursor-pointer min-h-11 flex items-center';
-  return (<div id="price"><Card title={lines.length ? 'Change the price or the dates' : 'Change the dates'} warn={quiet}>
+  return (<div id="price"><Card title={lines.length ? 'Change the price or the dates' : 'Dates'} warn={quiet}>
     {changes.length > 0 && <ul className="divide-y divide-[var(--line)] text-sm mb-3">{changes.map((c) => <li key={c.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
       <span>{c.what}: {dollars(c.old_total_cents, true)} to <strong>{dollars(c.new_total_cents, true)}</strong>, {when(c.at)}{c.by ? `, ${c.by}` : ''}</span><Badge tone={c.told ? 'plain' : 'warn'}>{c.told ? 'Emailed' : 'Not emailed'}</Badge></li>)}</ul>}
     {may && quiet && <form action={priceTell} className="mb-4"><input type="hidden" name="id" value={id} /><input type="hidden" name="back" value={back} /><button className={btn2}>Email the guest the new price</button></form>}

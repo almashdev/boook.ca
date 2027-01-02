@@ -21,6 +21,9 @@ import { newSession, seal } from '@almash/kit/src/sso/session.ts';
 import { barFor, groupsFor, homeOf, mayOpen, youFor } from '../../src/features/portal/nav.ts';
 import { ROLES } from '../../src/server/mobile/staff/doc.ts';
 
+// a drawn signature: a small PNG with one line
+const GINA_SIGNATURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAAAtCAAAAABpZ82IAAABEUlEQVR42u2YwRaEIAhF3/r9//86ZxZTaZI8pTkucFOZwhUIMZQtGxIrsRIrsRKrafy27bDIGS68TnW97IJ14Ihc+A+VyvUylnG/hjUVrSYJg7BILoE1ExU5GEudBuPgeQqrCldOOJiOHhmrVtkC0OFgDauWBl9c1AY7BTxw0dlXLXOAddd2TGpsZHFRwLpbHcJS+44zuITejskhyDSKAc0uvj64HeDOT49R5FwVihKZbi76kxm9CUJPnvfvdjH1Y9mFXWXeLGvpQoSxWvn07kmmBRBDpZRW52t7ICJcKBaiHFfSiKL6afOUG+P9FGFU0iFnNBBXoKVStJQAAR0shgkNPVXvA5W/RhIrsRIrsYLaB/odRJ6xLjVGAAAAAElFTkSuQmCC';
+
 const PORT = Number(process.env.SMOKE_PORT ?? 3106), BASE = `http://localhost:${PORT}`;
 const PG = { PGHOST: process.env.PGHOST ?? '127.0.0.1', PGPORT: process.env.PGPORT ?? '55406', PGUSER: process.env.PGUSER ?? 'postgres' };
 const DB = process.env.SMOKE_DB ?? 'boook_smoke';
@@ -324,7 +327,7 @@ async function main() {
   check('the offer page shows the price, the agreement and one form to sign and pay', offerPage.includes('Sign and pay') && offerPage.includes('Stay agreement and house rules') && offerPage.includes('Municipal accommodation tax') && offerPage.includes('Welcome to the loft'));
   check('the offer page has no address and no access code', !/Hidden Mews|7788#|Side door/.test(offerPage) && /<meta name="robots" content="noindex/.test(offerPage));
   check('a made-up offer link answers 404', await is404(await get(`/offer/${'b'.repeat(64)}`)));
-  sql(`select app.offer_sign('${offer.offer_token}', 'Gina Guest', true, 'smoke', 'data:image/png;base64,' || repeat('A', 300))`);
+  sql(`select app.offer_sign('${offer.offer_token}', 'Gina Guest', true, 'smoke', '${GINA_SIGNATURE}')`);
   const pay = JSON.parse(sql(`select app.payment_start('${offer.offer_token}')`)) as { payment_id: string; amount_cents: number };
   sql(`select app.payment_ref_set('${pay.payment_id}', 'cs_smoke_1', 'fake')`);
   const { signTestWebhook } = await import('@almash/kit/src/payments/stripe.ts');
@@ -364,6 +367,8 @@ async function main() {
   check('the account sends a visitor to sign-in', await redirectsTo(await get('/account'), '/account/sign-in'));
   const acct = await (await asGuest('/account')).text(); const stayHtml = await (await asGuest(`/account/stays/${rj.number}`)).text();
   check('the guest sees the stay, the receipt and the signed agreement', acct.includes(rj.number!) && stayHtml.includes('Your signed agreement') && stayHtml.includes('Download my receipt'));
+  const signedPdf = Buffer.from(await (await asGuest(`/account/stays/${rj.number}/agreement`)).arrayBuffer());
+  check('the guest sees the signature they drew on the stay page and in the agreement PDF (0279)', stayHtml.includes(GINA_SIGNATURE) && stayHtml.includes('Signature of Gina Guest') && signedPdf.includes('/Subtype /Image'));
   check('before the check-in window the account shows no address and no code', !/Hidden Mews|7788#|Side door/.test(stayHtml) && stayHtml.includes('appear here and arrive by email'));
   sql(`update app.setting set value = '2400' where key in ('address_reveal_hours', 'deposit_hold_hours')`);
   // the R3 guest ID step is tested in db/tests/10_r3_operations.sql; this release 2 check reads the window alone

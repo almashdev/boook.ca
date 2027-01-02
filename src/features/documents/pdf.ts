@@ -1,15 +1,24 @@
 import 'server-only';
+import type { PDFImage } from 'pdf-lib';
 import { THEME } from '../../../emails/src/theme';
 
 // One small page writer for the documents people keep: receipts, signed agreements, statements and year summaries. Letter
 // size, the BOOOK name on top, a footer with the page number. pdf-lib loads only when a document is made.
 export interface Page { text(v: string, o?: { size?: number; b?: boolean; grey?: boolean; indent?: number }): void; h(v: string): void; rule(): void; gap(n?: number): void; pair(a: string, b: string, o?: { b?: boolean }): void;
-  table(head: string[], rows: string[][], widths: number[]): void }
+  table(head: string[], rows: string[][], widths: number[]): void;
+  /** a picture inside a box of this size, on one page with the `keep` points that follow it */ image(img: PDFImage, maxW: number, maxH: number, keep: number): void }
 const W = 612, H = 792, M = 48, FOOT = 40;
 // the standard fonts hold Western letters (accents included); anything else shows as a question mark
 const clean = (v: string) => v.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2022\u00B7]/g, '-').replace(/[^\x20-\x7E\u00A1-\u00FF\n]/g, '?');
 
-export async function makePdf(title: string, draw: (p: Page) => void): Promise<Uint8Array> {
+// A drawn signature as its PNG bytes, or null when it is not a PNG of a sensible size (a browser sends about 600 by 180).
+function pngBytes(url: string | null | undefined): Uint8Array | null {
+  const b = url?.startsWith('data:image/png;base64,') ? Buffer.from(url.slice(22), 'base64') : null;
+  return b && b.length > 24 && b.readUInt32BE(0) === 0x89504e47 && b.readUInt32BE(16) <= 4000 && b.readUInt32BE(20) <= 4000 ? b : null;
+}
+
+/** `png` is the drawn signature of the document, as the data address it is kept in. One that cannot be read is left out: the document still opens. */
+export async function makePdf(title: string, draw: (p: Page, picture: PDFImage | null) => void, png?: string | null): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create(), font = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
   doc.setTitle(title, { showInWindowTitleBar: true }); doc.setCreator('BOOOK'); doc.setLanguage('en-CA');
@@ -38,6 +47,7 @@ export async function makePdf(title: string, draw: (p: Page) => void): Promise<U
     text(v, o = {}) { const size = o.size ?? 10, f = o.b ? bold : font; for (const l of wrap(v, size, W - 2 * M - (o.indent ?? 0), f)) { room(size + 4); y -= size + 4; page.drawText(l, { x: M + (o.indent ?? 0), y, size, font: f, color: o.grey ? grey : ink }); } },
     h(v) { room(60); y -= 12; p.text(v, { size: 13, b: true }); y -= 4; },
     rule() { room(10); y -= 6; page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.7, color: line }); y -= 2; },
+    image(img, maxW, maxH, keep) { const k = Math.min(maxW / img.width, maxH / img.height, 1), h = img.height * k; room(h + 8 + keep); y -= h + 8; page.drawImage(img, { x: M, y, width: img.width * k, height: h }); },
     gap(n = 8) { y -= n; },
     pair(a, b, o = {}) { row([a, b], [0.72, 0.28], o.b ? bold : font); },
     table(head, rows, widths) { row(head, widths, bold); for (const r of rows) row(r, widths, font); }
@@ -45,7 +55,8 @@ export async function makePdf(title: string, draw: (p: Page) => void): Promise<U
   page.drawText('BOO', { x: M, y: y - 14, size: 18, font: bold, color: ink }); const w1 = bold.widthOfTextAtSize('BOO', 18), w2 = bold.widthOfTextAtSize('O', 18);
   page.drawText('O', { x: M + w1, y: y - 14, size: 18, font: bold, color: gold }); page.drawText('K', { x: M + w1 + w2, y: y - 14, size: 18, font: bold, color: ink });
   y -= 30;
-  draw(p);
+  const bytes = pngBytes(png);
+  draw(p, bytes ? await doc.embedPng(bytes).catch(() => null) : null);
   const pages = doc.getPages();
   pages.forEach((g, i) => { g.drawText(clean(THEME.legal), { x: M, y: 30, size: 8, font, color: grey }); const n = `Page ${i + 1} of ${pages.length}`; g.drawText(n, { x: W - M - font.widthOfTextAtSize(n, 8), y: 30, size: 8, font, color: grey }); });
   return doc.save();
