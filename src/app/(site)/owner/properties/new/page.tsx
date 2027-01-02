@@ -1,5 +1,6 @@
 import { rpc } from '@/lib/db/repo';
 import { Box, btn, field, Note, OwnerPage } from '@/features/owner/ui';
+import { AddressField } from '@/features/addresses/AddressField';
 import { propertyAdd } from '@/server/actions/owner';
 import { requireOwner } from '@/server/owners';
 
@@ -14,7 +15,7 @@ export default async function NewProperty({ searchParams }: { searchParams: Prom
       <Note sp={sp} />
       <Box>
         <form action={propertyAdd} className="grid gap-4">
-          <label className="text-sm font-medium">Street address, with the unit number<input name="address" required minLength={6} maxLength={300} autoComplete="street-address" className={field} /></label>
+          <label className="text-sm font-medium">Street address, with the unit number<AddressField name="address" label="Street address, with the unit number" required minLength={6} maxLength={300} autoComplete="street-address" className={field} /></label>
           <label className="text-sm font-medium">City<select name="city_id" required defaultValue="toronto" className={field}>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label className="text-sm font-medium">Kind of property<select name="property_type" defaultValue="condo" className={field}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
           <div><button className={btn}>Start this property</button></div>

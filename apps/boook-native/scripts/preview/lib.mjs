@@ -42,7 +42,7 @@ export function world(holdFile) {
   const id = {
     visit: one('select id from app.checkin_visit limit 1'),
     listing: hold.listing, property: hold.property, booking: hold.booking, stay: hold.stay, lead: hold.lead,
-    slug: one(`select slug from app.listing where id = '${hold.listing}'`), offer: one('select token from app.offer order by sent_at desc nulls last limit 1'), request: one('select token from app.booking order by placed_at desc limit 1'),
+    slug: one(`select slug from app.listing where id = '${hold.listing}'`), offer: one('select token from app.offer order by sent_at desc nulls last limit 1'), call: one('select token from app.lead_meeting limit 1'), request: one('select token from app.booking order by placed_at desc limit 1'),
     agreement: one(`select token from app.party_agreement where status = 'sent' and owner_id is not null limit 1`), payment: one(`select id from app.payment where status in ('created', 'pending') limit 1`), turnover: one('select id from app.turnover limit 1'),
     issue: one('select id from app.stay_issue limit 1'), thread: one('select id from app.chat_thread limit 1'), owner: one('select id from app.owner limit 1'), statement: one(`select id from app.owner_statement where status <> 'void' order by status desc limit 1`)
   };

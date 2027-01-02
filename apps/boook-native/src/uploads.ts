@@ -46,7 +46,7 @@ const stay = (what: string) => (a: Record<string, string>) => `/stays/${a.number
 
 export const uploads: AppUploads = createAppUploads({
   senders: {
-    turnover: to(getStaffToken, () => '/staff/upload?kind=turnover'), checkin: to(getStaffToken, () => '/staff/upload?kind=checkin'), listing: to(getStaffToken, () => '/staff/upload?kind=listing'),
+    turnover: to(getStaffToken, () => '/staff/upload?kind=turnover'), checkin: to(getStaffToken, () => '/staff/upload?kind=checkin'), listing: to(getStaffToken, () => '/staff/upload?kind=listing'), expense: to(getStaffToken, () => '/staff/upload?kind=expense'),
     arrival: to(getToken, stay('arrival-photos')), issue: to(getToken, stay('issue')), id: to(getToken, stay('guest-id')), charge: to(getToken, () => '/charges/upload', 'file'),
     'bug-shot': to(getStaffToken, () => '/staff/bug-report', 'shot'),
     place: to(getToken, (a) => `/owner/properties/${a.listing}/photos`), supply: to(getToken, () => '/listings/upload')

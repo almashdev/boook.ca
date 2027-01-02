@@ -53,16 +53,23 @@ export function FlowsListing({ path, picked }: { path: string; picked?: Record<s
 
   const run: Run = useMemo(() => ({
     ...files, open, refresh: load,
-    about: path, left: (a, v) => { if (a.do.startsWith('form:')) captureTyped(a.do.slice(5), { name: String(v.name ?? ''), email: String(v.email ?? ''), phone: String(v.phone ?? '') }, path); },
+    about: path, left: (a, v) => { if (a.do.startsWith('form:') && a.do !== 'form:gift_order') captureTyped(a.do.slice(5), { name: String(v.name ?? ''), email: String(v.email ?? ''), phone: String(v.phone ?? '') }, path); },
     act: async (a: Act, v: Record<string, Val>) => {
       const { do: what, p } = bodyFor(a, v); setNotice(null); setAt(null);
       if (what.startsWith('form:')) {
         const id = what.slice(5), r = await flows.send(id as FormId, { ...p, guests: Number(p.guests) || undefined, check_out: p.check_out || p.check_in || undefined, path });
         const key = r.ok && id === 'supply_claim' ? (r.data as { key?: string } | null)?.key : undefined;
+        const to = r.ok && id === 'gift_order' ? (r.data as { go?: string } | null)?.go : undefined;
+        if (to) { open(to); return null; }   // the page to pay the gift card
         if (r.ok) captureSent(id);
         if (key) { open(`/claim/d.${key}`); return null; }   // the answer everybody gets, and a way to send a document
         if (r.ok) { setNotice(SENT[id] ?? 'Sent.'); setAt(a.do); }
         return r.ok ? null : r.error;
+      }
+      if (what === 'money:said') {
+        const r = await flows.invoiceSaid(String(p.token ?? ''));
+        if (!r.ok) return r.error;
+        await load(); return null;
       }
       if (what === 'pick') {
         const r = await client.post<{ go: string }>('/listings/pick', p);

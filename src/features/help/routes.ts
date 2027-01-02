@@ -10,15 +10,15 @@ export const GUIDE_PATH: Record<HelpPortal, string> = { staff: '/staff/guide?por
 
 // /staff pages (the staff guide); a page an Admin or a crew member uses has its own guide below
 export const STAFF: Record<string, string> = {
-  '': 'today', search: 'today', 'no-access': 'getting-started', now: 'today', requests: 'requests', 'requests/[id]': 'requests', 'requests/new': 'requests', calendar: 'calendar', verify: 'guest-id', money: 'money',
-  unanswered: 'leads', tasks: 'today', deposits: 'money', referrals: 'partners', supply: 'local', leads: 'leads', 'leads/[id]': 'leads', phone: 'leads', visitors: 'visitors', activity: 'today', alerts: 'today', bug: 'trouble', 'bug-reports': 'trouble', guide: 'getting-started', academy: 'getting-started',
+  '': 'today', search: 'today', 'no-access': 'getting-started', now: 'today', requests: 'requests', 'requests/[id]': 'requests', 'requests/new': 'requests', calendar: 'calendar', verify: 'guest-id', money: 'money', invoices: 'invoices',
+  accounts: 'getting-started', agreements: 'getting-started', unanswered: 'leads', tasks: 'today', deposits: 'money', referrals: 'partners', supply: 'local', leads: 'leads', 'leads/[id]': 'leads', phone: 'leads', visitors: 'visitors', activity: 'today', alerts: 'today', bug: 'trouble', 'bug-reports': 'trouble', guide: 'getting-started', academy: 'getting-started',
   'academy/[slug]': 'getting-started', owners: 'owners', 'owners/[id]': 'owners', 'owners/listing/[id]': 'owners', approvals: 'money', statements: 'statements', 'statements/[id]': 'statements',
   payouts: 'statements', expenses: 'statements', partners: 'partners', documents: 'documents', 'documents/[id]': 'documents', issues: 'guest-care', 'issues/[id]': 'guest-care', inbox: 'inbox', 'inbox/[id]': 'inbox',
   maintenance: 'upkeep', reviews: 'upkeep', turnovers: 'upkeep', 'turnovers/[id]': 'upkeep', pay: 'pay', commissions: 'pay', payroll: 'pay', company: 'pay',
-  tips: 'tips', social: 'tips', accounting: 'tips', agents: 'agents', 'house/[id]': 'guest-care', checkins: 'checkins', 'checkins/[id]': 'checkins', 'owners/onboarding': 'owners', 'data-checks': 'owners',
+  tips: 'tips', social: 'tips', campaigns: 'tips', meetings: 'today', accounting: 'tips', agents: 'agents', 'house/[id]': 'guest-care', checkins: 'checkins', 'checkins/[id]': 'checkins', 'owners/onboarding': 'owners', 'data-checks': 'owners',
   daily: 'today', 'crew-plan': 'upkeep', supplies: 'upkeep', 'supplier-prices': 'supplier-prices', pricing: 'calendar', records: 'requests'
 };
-export const CREW: Record<string, string> = { turnovers: 'turnover', 'turnovers/[id]': 'turnover', checkins: 'checkin-visit', 'checkins/[id]': 'checkin-visit', alerts: 'getting-started', bug: 'trouble', 'bug-reports': 'trouble', guide: 'getting-started', academy: 'getting-started', 'academy/[slug]': 'getting-started', pay: 'getting-started', daily: 'getting-started', 'crew-plan': 'turnover', supplies: 'turnover', agents: 'agents' };
+export const CREW: Record<string, string> = { turnovers: 'turnover', 'turnovers/[id]': 'turnover', checkins: 'checkin-visit', 'checkins/[id]': 'checkin-visit', alerts: 'getting-started', bug: 'trouble', 'bug-reports': 'trouble', guide: 'getting-started', academy: 'getting-started', 'academy/[slug]': 'getting-started', pay: 'getting-started', daily: 'getting-started', meetings: 'getting-started', 'crew-plan': 'turnover', supplies: 'turnover', agents: 'agents' };
 export const ADMIN: Record<string, string> = {
   '': 'getting-started', agents: 'agents', listings: 'listings', 'listings/[id]': 'listings', taxes: 'taxes', payouts: 'payouts', seo: 'seo', settings: 'settings', staff: 'settings', health: 'trouble', 'self-healing': 'self-healing', 'reply-channels': 'reply-channels', lens: 'lens', logs: 'trouble', email: 'trouble',
   academy: 'academy', deck: 'getting-started', investors: 'academy', kpis: 'settings', rewards: 'settings', terms: 'terms'

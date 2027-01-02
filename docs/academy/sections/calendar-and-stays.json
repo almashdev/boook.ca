@@ -1,16 +1,16 @@
 {
   "slug": "calendar-and-stays",
   "title": "The calendar and stays",
-  "blurb": "Which places are free, and blocks.",
+  "blurb": "Which places are available, and blocks.",
   "lessons": [
     {
-      "title": "Which places are free",
+      "title": "Which places are available",
       "scenes": [
         {
-          "caption": "Calendar opens with today: check-ins, check-outs, guests in house and places free tonight. Press a number for the names."
+          "caption": "Calendar opens with today: check-ins, check-outs, guests in house and places available tonight. Press a number for the names."
         },
         {
-          "caption": "Calendar shows, for a check-in and a check-out, every place free or not, the reason and the next free check-in."
+          "caption": "Calendar shows, for a check-in and a check-out, every place available or not, the reason and the next available check-in."
         }
       ]
     },
@@ -18,7 +18,7 @@
       "title": "Blocks",
       "scenes": [
         {
-          "caption": "Block nights for an owner stay, a deep clean or a guest on hold, with the first night, the night it is free again and the reason.",
+          "caption": "Block nights for an owner stay, a deep clean or a guest on hold, with the first night, the night it is available again and the reason.",
           "points": [
             "Remove block frees them again",
             "A booking from a listing site blocks nights too"
@@ -45,7 +45,7 @@
           "visual": {
             "kind": "flow",
             "heading": "A block",
-            "alt": "Three steps: pick the first night and the night it is free again, write the reason, save the block",
+            "alt": "Three steps: pick the first night and the night it is available again, write the reason, save the block",
             "steps": [
               {
                 "icon": "calendar",
@@ -74,14 +74,14 @@
                 "dont": "Leave a block with no reason"
               },
               {
-                "do": "Check Calendar for free dates",
+                "do": "Check Calendar for available dates",
                 "dont": "Promise dates from memory"
               }
             ]
           }
         },
         {
-          "caption": "Why a night is not free.",
+          "caption": "Why a night is not available.",
           "visual": {
             "kind": "icons",
             "heading": "Busy nights",
@@ -132,7 +132,7 @@
       "explain": "A block keeps the calendar right for everyone."
     },
     {
-      "prompt": "How do you free blocked nights?",
+      "prompt": "How do you open blocked nights?",
       "options": [
         "Send the offer",
         "Remove block",
@@ -140,19 +140,19 @@
         "Ask the calendar nicely to forget"
       ],
       "answer": 1,
-      "explain": "The nights become free again.",
+      "explain": "The nights become available again.",
       "joke": 3
     },
     {
-      "prompt": "Where do you check which places are free for given dates?",
+      "prompt": "Where do you check which places are available for given dates?",
       "options": [
         "Activity",
         "In the weather forecast",
         "Settings",
-        "Calendar, Which places are free"
+        "Calendar, Which places are available"
       ],
       "answer": 3,
-      "explain": "It shows the reason and the next free check-in.",
+      "explain": "It shows the reason and the next available check-in.",
       "joke": 1
     },
     {

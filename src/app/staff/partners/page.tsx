@@ -1,5 +1,6 @@
 import { Badge, btn, btn2, Card, Empty, Flash, Head, input, Table, when, words, Rows } from '@/features/portal/ui';
 import { dollars } from '@/lib/money';
+import { LookButton } from '@/features/look/LookButton';
 import { commissionDecide, partnerAdd, partnerNewKey, partnerUpdate } from '@/server/actions/staff';
 import { door, requireStaff } from '@/server/session';
 
@@ -43,7 +44,7 @@ export default async function Partners({ searchParams }: { searchParams: Promise
             <td className="p-3">{staff.role === 'admin' ? <form action={partnerUpdate} className="grid gap-1"><input type="hidden" name="id" value={x.id} /><input type="hidden" name="back" value="/staff/partners" />
               <label className="text-xs">Guest %<input name="guest_pct" type="number" inputMode="decimal" min={0} max={50} step="0.5" defaultValue={x.guest_pct} className={input} /></label><label className="text-xs">Owner bonus ($, empty: the setting)<input name="owner_bounty" type="number" inputMode="decimal" min={0} className={input} /></label>
               <label className="text-xs">Status<select name="status" defaultValue={x.status} className={input}><option value="active">Active</option><option value="paused">Paused</option><option value="ended">Ended</option></select></label><button className={btn2}>Save</button></form> : `${x.guest_pct}%, ${x.status}`}</td>
-            <td className="p-3">{sales && <form action={partnerNewKey}><input type="hidden" name="id" value={x.id} /><input type="hidden" name="back" value="/staff/partners" /><button className={btn2}>Email a new page link</button></form>}</td></tr>))}</Table>)}
+            <td className="p-3">{sales && <form action={partnerNewKey}><input type="hidden" name="id" value={x.id} /><input type="hidden" name="back" value="/staff/partners" /><button className={btn2}>Email a new page link</button></form>}{staff.role === 'admin' && <div className="mt-2"><LookButton partner={x.id} label="View their page" /></div>}</td></tr>))}</Table>)}
     </Card>
   </>);
 }

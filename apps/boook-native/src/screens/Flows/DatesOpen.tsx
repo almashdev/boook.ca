@@ -8,7 +8,7 @@ import { flows } from './flowsApi';
 import { Callout } from './parts';
 import { EMAIL, dayRange } from './logic';
 
-/** The chosen nights are taken: the next free dates of the same length, and "Tell me when these dates open". */
+/** The chosen nights are taken: the next available dates of the same length, and "Tell me when these dates open". */
 export function DatesOpen({ slug, from, to, open, onPick }: { slug: string; from: string; to: string; open: DateRange[]; onPick: (r: DateRange) => void }) {
   const [email, setEmail] = useState(''), [busy, setBusy] = useState(false), [note, setNote] = useState(''), [done, setDone] = useState('');
   const send = async () => {
@@ -20,7 +20,7 @@ export function DatesOpen({ slug, from, to, open, onPick }: { slug: string; from
   };
   return (
     <View style={{ gap: space.m }}>
-      <Callout title="Some of these nights are taken." text={open.length ? 'Free for the same number of nights:' : 'Pick other dates, or leave your email and we tell you if they open.'} />
+      <Callout title="Some of these nights are taken." text={open.length ? 'Available for the same number of nights:' : 'Pick other dates, or leave your email and we tell you if they open.'} />
       {open.map((o) => <Button key={o.from} kind="quiet" title={dayRange(o.from, o.to)} onPress={() => onPick(o)} />)}
       {done === `${from}/${to}` ? <Note kind="ok">{`Done. We email you once if ${dayRange(from, to)} opens. One click in that email stops it.`}</Note> : (
         <>
