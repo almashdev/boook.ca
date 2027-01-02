@@ -1,4 +1,4 @@
--- 0280_almash_login: a guest or an owner signs in with their Almash login (platform REQ-114). The hub proves that a person owns an
+-- 0295_almash_login: a guest or an owner signs in with their Almash login (platform REQ-114). The hub proves that a person owns an
 -- email address (kit customer-login: signature, state, nonce, single use); this opens the account of that address.
 -- A copy of app.account_link_use (0020) that finds the account by its address instead of by the emailed link. Accounts have no
 -- password here and no session before the address is proven, so an account somebody else started with it holds nothing to clear.
@@ -21,4 +21,4 @@ end $$;
 revoke all on function app.account_almash(text) from public, anon, authenticated;
 grant execute on function app.account_almash(text) to service_role;
 
-update app.schema_marker set version = 280, applied_at = now();
+update app.schema_marker set version = 295, applied_at = now();

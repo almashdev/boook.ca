@@ -313,6 +313,8 @@ body:has(.ckbar) .bk-bar { display: none; }
 @media screen and (min-width: 641px) { :root body:has([data-ak-card]) footer:not(main footer, dialog footer, [role="dialog"] footer) { border-bottom: 17rem solid transparent; } }
 /* and it stands above the cookie bar while that one is open */
 @media (min-width: 48rem) { :root body:has(.ckbar) [data-ak-card] { bottom: 7rem; max-height: calc(100dvh - 8rem); } }
+/* the bar of a look has the foot of the site pages: the cookie bar stands above it, so "Close it" stays in reach */
+:root body:has([data-testid="look-bar"].fixed) .ckbar { bottom: 9rem; }
 
 /* Kit parts that need a hand (kit files are never edited). Two line chips keep air above and below, and the "All" row
    does not touch the last chip; a guide's step number sits beside its words, and a list in a guide keeps its bullets. */

@@ -4,6 +4,7 @@
 
 import { REFUSED_DIGEST } from './refused.ts';
 import { datesInWords } from '../clock.ts';
+import { LOOK_ONLY } from '../look.ts';
 
 /** Messages the database wrote for people (raise exception in a migration). Anything else is not shown. */
 const SHOWN = new Set(['P0001', 'P0429', 'P0409']);
@@ -22,6 +23,7 @@ export class DbRefusal extends Error {
   /** set for a role refusal: Next keeps it, so the portal's error panel says "not for you" instead of "it broke" */
   readonly digest?: string;
   constructor(message: string, code: string) {
+    if (code === '25006') { message = LOOK_ONLY; code = 'P0001'; }   // a change asked for during a look (0290)
     const shown = forPeople(message, code);
     super(shown ? datesInWords(message) : GENERIC); // a day in a refusal is written "Jan 6, 2027", never 2027-01-06
     this.name = 'DbRefusal'; this.code = code; this.shown = shown; this.later = code === 'P0429' || (!shown && !/^(22|23|P0|42501)/.test(code));

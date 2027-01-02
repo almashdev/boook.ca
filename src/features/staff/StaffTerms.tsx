@@ -5,6 +5,7 @@ import { door, type Staff } from '@/server/session';
 // The "We've updated our terms" pop-up for staff: one tap, logged (the staff side of the every-portal notice). REQ-178
 // (CarmaCars 936d6d5b): what changed in plain words, the full text one tap away, one button, Accept new terms.
 export async function StaffTerms({ staff, back }: { staff: Staff; back: string }) {
+  if (staff.look) return null;
   const t = await door<{ id: number; title: string; summary: string; url: string } | null>(staff, 'staff_read', 'terms_pending').catch(() => null);
   if (!t) return null;
   return (<div className="fixed inset-0 z-50 bg-[rgb(0_0_0/0.5)] flex items-end sm:items-center justify-center p-4 overscroll-contain" data-testid="staff-terms-popup">

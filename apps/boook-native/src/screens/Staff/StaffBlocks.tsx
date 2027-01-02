@@ -12,6 +12,7 @@ import { nice } from '../../words';
 import { shareFile } from '../Account/media';
 import { CELL, firstError, goTarget, initialValues, isUpload, type UploadKind, type Values } from './logic';
 import { pickPhotos, photosAvailable } from './photos';
+import { openPdf } from '../Account/media';
 import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
 import { useUploads } from '@almash/kit/uploads';
 import { MB, own, uploads as box } from '../../uploads';
@@ -55,6 +56,11 @@ function FieldInput({ f, v, set, error, onLeft }: { f: Field; v: Values[string];
   return <Input label={f.label} value={String(v ?? '')} onChangeText={set} onBlur={onLeft} keyboardType={keyboard} multiline={f.kind === 'long'} autoCapitalize={f.kind === 'text' || f.kind === 'long' ? 'sentences' : 'none'} placeholder={f.hint} maxLength={f.max && f.kind !== 'number' ? f.max : undefined} error={error ?? undefined} />;
 }
 
+/** A PDF of a record, opened in the phone's share sheet. */
+function PdfButton({ name, from }: { name: string; from: () => Promise<Picture> }) {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
+  return <><Button kind="quiet" title={`Open the PDF: ${name}`} busy={busy} onPress={async () => { setBusy(true); setErr(await openPdf(name, await from())); setBusy(false); }} />{err ? <Note kind="bad">{err}</Note> : null}</>;
+}
 /** A field of two days: the live calendar of the thing chosen above it. */
 function Range({ f, values, set }: { f: Field; values: Values; set: (x: Values) => void }) {
   const { c } = useTheme(), of = String((f.by && values[f.by]) ?? ''), to = f.to ?? `${f.name}_to`;
@@ -85,7 +91,7 @@ function Photos({ kind, id, label, run }: { kind: Exclude<UploadKind, 'claim'>; 
   return (
     <View style={{ gap: space.s }}>
       {kind === 'turnover' ? <FieldInput f={{ name: 'damage', label: 'The next photos show damage', kind: 'switch' }} v={damage} set={(x) => setDamage(x === true)} /> : null}
-      <MultiPhoto box={box} group={group} sender={kind} args={{ id, ...(damage ? { kind: 'damage_photo' } : {}) }} label={label} max={visit ? 60 : 20} maxMb={MB} alone={!visit} />
+      <MultiPhoto box={box} group={group} sender={kind} args={{ id, ...(damage ? { kind: 'damage_photo' } : {}) }} label={label} max={visit ? 60 : kind === 'expense' ? 1 : 20} maxMb={MB} alone={!visit} />
     </View>
   );
 }
@@ -204,15 +210,15 @@ export function BlockView({ b, run }: { b: Block; run: Run }) {
   switch (b.t) {
     case 'card': return <Card><View style={{ gap: space.m }}>{b.title ? <H2>{b.title}</H2> : null}{b.warn ? <Badge kind="warn">needs a look</Badge> : null}{b.body.map((x, i) => <BlockView key={i} b={x} run={run} />)}</View></Card>;
     case 'text': return <P quiet={b.quiet}>{b.text}</P>;
-    case 'kv': return <View style={{ gap: space.s }}>{b.rows.map(([k, v]) => (k.length + v.length < 42
-      ? <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}><Text style={{ color: c.text2, fontSize: 14 }}>{k}</Text><Text style={{ color: c.text, fontSize: 15, fontWeight: '600', flexShrink: 1, textAlign: 'right' }}>{v}</Text></View>
+    case 'kv': return <View style={{ gap: space.s }}>{b.rows.map(([k, v]) => (k.length + v.length < 42 || v.length < 14 // a long label wraps beside its amount
+      ? <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}><Text style={{ color: c.text2, fontSize: 14, flexShrink: 1 }}>{k}</Text><Text style={{ color: c.text, fontSize: 15, fontWeight: '600', flexShrink: v.length < 14 ? 0 : 1, textAlign: 'right' }}>{v}</Text></View>
       : <View key={k} style={{ gap: 2 }}><Text style={{ color: c.text2, fontSize: 14 }}>{k}</Text><Text style={{ color: c.text, fontSize: 16 }}>{v}</Text></View>))}</View>;
     case 'stats': return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>{b.items.map((s) => <View key={s.k} style={{ flexGrow: 1, flexBasis: 130 }}><Pressy onPress={s.go ? () => run.open(s.go!) : undefined} label={`${s.k}: ${s.v}`}><Card><Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 28, fontWeight: '700', color: c.text }}>{s.v}</Text><Text style={{ color: c.text2 }}>{s.k}</Text></Card></Pressy></View>)}</View>;
     case 'list': return b.items.length === 0 ? (b.empty ? <P quiet>{b.empty}</P> : null) : <View style={{ gap: space.m }}>{b.items.map((it) => <ItemRow key={it.key} it={it} run={run} />)}</View>;
     case 'chips': return <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>{b.items.map((x) => <Pressy key={x.label} role="tab" label={x.label} onPress={() => run.open(x.go)}><View style={{ minHeight: HIT, minWidth: HIT, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l, borderWidth: 1, borderColor: x.on ? c.ink : c.line, backgroundColor: x.on ? c.ink : c.card }}><Text style={{ color: x.on ? c.bg : c.text }}>{x.label.charAt(0).toUpperCase() + x.label.slice(1)}</Text></View></Pressy>)}</ScrollView>;
     case 'form': return <View style={{ gap: space.s }}>{b.title ? <H2>{b.title}</H2> : null}<FormBody key={JSON.stringify([b.act.p, b.fields.map((x) => x.value)])} fields={b.fields} act={b.act} look={b.look} run={run} steps={b.steps} /></View>;
     case 'acts': return <View style={{ gap: space.s }}>{b.items.map((a, i) => <ActButton key={i} a={a} run={run} />)}</View>;
-    case 'files': return <Pictures ids={b.ids} alt={b.alt} base={b.base} picture={run.picture} />;
+    case 'files': return b.pdf ? <>{b.ids.map((id) => <PdfButton key={id} name={b.alt} from={() => run.picture(id, b.base)} />)}</> : <Pictures ids={b.ids} alt={b.alt} base={b.base} picture={run.picture} />;
     case 'file': return <FileButton b={b} />;
     case 'gallery': return <PhotoGallery urls={b.urls} alt={(i) => `${b.alt}, photo ${i + 1}`} icon={b.icon} empty={b.empty} inset={0} credit={b.credit} onCredit={b.go ? () => run.open(b.go!) : undefined} about={run.about} />;
     case 'livemap': return <LiveMap site={siteOrigin} data={b.data} ask={b.live ? askMap(b.live.ask) : undefined} area="Ontario" words={{ lead: 'Lead', order: 'Stay' }} onOpen={run.open} />;

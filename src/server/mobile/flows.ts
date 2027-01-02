@@ -24,9 +24,13 @@ import { datesPassed } from '@/features/site/stay-words';
 import { torontoToday } from '@/lib/toronto-day';
 import { nounOf, readBrowse, SORTS } from '@/lib/browse';
 import { browse } from '../browse';
-import { catalogue, gatedPages, listingPage, listingReviews, myRequest, settings } from '../public';
+import { catalogue, gatedPages, giftsOnSale, listingPage, listingReviews, myRequest, settings } from '../public';
 import { paymentEvent, payProvider, startPayment, stayMail, type MailRow } from '../stays';
+import { invoiceSaidPut, spendGift } from '../invoices';
+import { giftUsed } from '@/lib/invoice';
 import { leadsDeps } from '../leads';
+import { bookCall, cancelCall, readCall } from '../calls';
+import type { CallView } from '@/lib/call-times';
 import { visitorKey } from '../visitor';
 import { chatKey, leaveEmail, readChat, sayInChat } from '../site-chat';
 import { savedCards, saveForGuest } from '../saved';
@@ -42,10 +46,12 @@ import { agreementTokenOk, bodyUpTo, dayOk, formOk, offerTokenOk, paymentIdOk, p
 // Every rule is the site's: the same database functions and server helpers the pages and actions call. The guest flows
 // are by private link token (as on the site); the owner agreement needs the owner's bearer session.
 const SIGN_BODY = 90_000;
+const typed = (b: Record<string, unknown>, k: string, max: number): string => (typeof b[k] === 'string' || typeof b[k] === 'number' ? String(b[k]).trim().slice(0, max) : '');
 const abs = (p: string): string => (p.startsWith('http') ? p : `${origin()}${p}`);
 const addr = async (req: Request) => (await addressKey(rateIp(req.headers), env('VISITOR_SALT') ?? 'local')) ?? 'none';
 const ipKey = async (req: Request) => addressKey(clientIp(req.headers), env('VISITOR_SALT') ?? 'local');
 const within = async (key: string, max: number, window: string) => rpc<boolean>('rate_check', { p_key: key, p_max: max, p_window: window }).catch(() => false);
+const callFor = (token: string, v: CallView) => ({ ...v, ics_url: `${origin()}/api/call-ics/${token}` });
 const NOT_FOUND = 'This link is not valid any more.';
 const NO_PHOTO = '/studio/coming-soon.jpg';
 /** A place's card for the phone: whole photo addresses, the "photos coming soon" picture when there is none, amenities by name. */
@@ -63,7 +69,7 @@ async function payFor(token: string): Promise<{ step: PayStep } | { error: strin
   }
 }
 
-interface Offer { offer_token: string; status: string; expired: boolean; expires_at: string; quote: { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number }; total_cents: number; deposit_cents: number;
+interface Offer { offer_token: string; status: string; expired: boolean; expires_at: string; quote: { nights: number; lines: Array<{ code: string; label: string; amount_cents: number }>; total_cents: number }; total_cents: number; deposit_cents: number; pay_now_cents: number;
   message: string | null; number: string; booking_status: string; check_in: string; check_out: string; guests: number; guest_name: string | null; signed: boolean; due_cents: number; paid: boolean; booking_token: string; agreement: string; agreement_reviewed: boolean;
   listing: { title: string; location: string; slug: string }; payments_enabled: boolean;
   next_token: string | null; shut: string | null; can_ask_again: boolean; asked_again: boolean; credit_cents: number }
@@ -85,8 +91,8 @@ async function cardView(c: Ctx): Promise<Response> {
 
 export const HANDLERS: Record<string, Handler> = {
   'GET /flows/site': async () => {
-    const [s, chat] = await Promise.all([settings(), readChat(null, null).then((c) => c.on, () => false)]), kinds = appGames(s.game_kinds);
-    return json({ ok: true, data: { chat, contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name, phone_box: s.phone_box,
+    const [s, chat, gift_cards] = await Promise.all([settings(), readChat(null, null).then((c) => c.on, () => false), giftsOnSale()]), kinds = appGames(s.game_kinds);
+    return json({ ok: true, data: { chat, gift_cards, contact_email: s.contact_email, phone: s.phone_e164, reply_promise: s.reply_promise, fee_tiers: s.fee_tiers, categories: s.categories, brand: s.brand_name, phone_box: s.phone_box,
       game: s.game_enabled && kinds.length ? { kinds, after_seconds: s.game_trigger_seconds, code_days: s.game_code_days } : null } });
   },
   // /book: the one list of the page, with the same filters in the address (src/lib/browse.ts)
@@ -182,6 +188,13 @@ export const HANDLERS: Record<string, Handler> = {
     const past = r ? datesPassed(r as { status: string; check_in: string }, torontoToday()) : false;
     return r ? json({ ok: true, data: { ...r, past, ...(past ? { offer_token: null } : {}), reply_promise: s.reply_promise, contact_email: s.contact_email } }) : fail('not_found', NOT_FOUND, 404);
   },
+  // a call with an owner or a partner (0283), the same page as /call/[token]
+  'GET /calls/:id': async ({ id }) => { const v = id ? await readCall(id) : null; return v ? json({ ok: true, data: callFor(id!, v) }) : fail('not_found', NOT_FOUND, 404); },
+  'POST /calls/:id/book': async (c) => {
+    const b = await body(c.req), r = await bookCall(c.id ?? '', String(b.slot ?? '').slice(0, 40), String(b.phone ?? '').slice(0, 40), c.req.headers);
+    return 'error' in r ? fail('refused', r.error, 422) : json({ ok: true, data: callFor(c.id!, r.view) });
+  },
+  'POST /calls/:id/cancel': async (c) => { const r = await cancelCall(c.id ?? '', c.req.headers); return 'error' in r ? fail('refused', r.error, 422) : json({ ok: true, data: callFor(c.id!, r.view) }); },
   'GET /offers/:id': async (c) => {
     if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
     const o = await rpc<Offer | null>('offer_view', { p_token: c.id });
@@ -189,7 +202,7 @@ export const HANDLERS: Record<string, Handler> = {
     if (['cancelled', 'declined', 'completed'].includes(o.booking_status)) o.due_cents = 0;
     // cards off (or sent here to pay by e-Transfer): the steps instead of the card button
     const cfg = o.due_cents > 0 && (c.url.searchParams.get('pay') === 'etransfer' || !payProvider()) ? await settings() : null;
-    const etransfer = cfg ? { steps: eTransferSteps({ email: cfg.etransfer_email, reference: o.number, amountCents: o.signed ? o.due_cents : o.total_cents })?.steps ?? null, help: cfg.contact_email } : null;
+    const etransfer = cfg ? { steps: eTransferSteps({ email: cfg.etransfer_email, reference: o.number, amountCents: o.pay_now_cents })?.steps ?? null, help: cfg.contact_email } : null;
     return json({ ok: true, data: { ...o, expires_label: dayClock(o.expires_at), etransfer, ics_url: `${origin()}/api/booking-ics/${o.booking_token}` } });
   },
   'POST /offers/:id/sign': async (c) => {
@@ -205,6 +218,22 @@ export const HANDLERS: Record<string, Handler> = {
     if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
     const p = await payFor(c.id);
     return 'error' in p ? fail('refused', p.error, 422) : json({ ok: true, data: { pay: p.step } });
+  },
+  // "I sent the e-Transfer": Finance looks for it. It records no payment (0263)
+  'POST /offers/:id/etransfer-said': async (c) => {
+    if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
+    await rpc('etransfer_said_put', { p_token: c.id });
+    return json({ ok: true, data: {} });
+  },
+  'POST /offers/:id/gift': async (c) => {
+    if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);
+    const r = await spendGift(c.id, typed(await body(c.req), 'code', 40), await addr(c.req));
+    return 'error' in r ? fail('refused', r.error, 422) : json({ ok: true, data: { said: giftUsed(r) } });
+  },
+  'POST /invoices/:id/said': async (c) => {
+    if (!offerTokenOk(c.id)) return fail('not_found', 'This page was not found.', 404);
+    await invoiceSaidPut(c.id);
+    return json({ ok: true, data: {} });
   },
   'POST /offers/:id/ask-again': async (c) => {
     if (!offerTokenOk(c.id)) return fail('not_found', NOT_FOUND, 404);

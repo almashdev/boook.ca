@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Done, FormVoice, Button, Card, Field, Note, P, success } from '../../ui';
 import { captureSent, captureTyped } from './leads';
-import { flows } from './flowsApi';
+import { flows, useGo } from './flowsApi';
 import { OWNER_FIELDS, PARTNER_FIELDS, applyMissing, stillNeededAnd } from './logic';
 
 // The owner and partner applications, the same two as the site's src/features/site/ApplyForm.tsx.
@@ -13,7 +13,7 @@ const KINDS = {
 export function ApplyForm({ kind }: { kind: keyof typeof KINDS }) {
   const k = KINDS[kind];
   const [f, setF] = useState<Record<string, string>>({ name: '', email: '', phone: '', message: '' });
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle'); const [problem, setProblem] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle'); const [problem, setProblem] = useState(''); const [call, setCall] = useState<string | null>(null); const go = useGo();
   const missing = applyMissing({ name: f.name ?? '', email: f.email ?? '' });
   const left = () => captureTyped(k.form, f, k.path);
   const set = (id: string) => (v: string) => setF((x) => ({ ...x, [id]: v }));
@@ -23,9 +23,9 @@ export function ApplyForm({ kind }: { kind: keyof typeof KINDS }) {
     setState('sending');
     const detail = Object.fromEntries(k.fields.map(([id]) => [id, (f[id] ?? '').slice(0, 200)]).filter(([, v]) => v));
     const r = await flows.send(k.form, { name: f.name, email: f.email, phone: f.phone || undefined, message: f.message || undefined, detail, path: k.path });
-    if (r.ok) { captureSent(k.form); setState('sent'); success(); } else { setProblem(r.code === 'offline' ? 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.' : r.error); setState('error'); }
+    if (r.ok) { captureSent(k.form); setCall(r.data.call_token ?? null); setState('sent'); success(); } else { setProblem(r.code === 'offline' ? 'We could not reach BOOOK. Check your connection and try again. What you typed is still here.' : r.error); setState('error'); }
   }
-  if (state === 'sent') return <Card><Done tap={false}>Thank you, we have your application.</Done><P>{k.thanks}</P></Card>;
+  if (state === 'sent') return <Card><Done tap={false}>Thank you, we have your application.</Done><P>{k.thanks}</P>{call ? <Button title="Pick a time for a call" onPress={() => go(`/call/${call}`)} /> : null}</Card>;
   return (
     <Card>
       <FormVoice fields={spoken} values={f} onFill={(got) => setF((x) => ({ ...x, ...got }))} />

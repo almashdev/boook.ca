@@ -6,7 +6,7 @@ import { dayRange } from '@/lib/dates';
 import { monthName } from '@/lib/clock';
 
 type Figures = {
-  booked: { stays: number; nights: number; nights_cents: number; cleaning_cents: number; tax_cents: number; owner_share_cents: number; fee_cents: number; own_places_cents: number; damage_cents: number };
+  booked: { stays: number; nights: number; nights_cents: number; cleaning_cents: number; tax_cents: number; owner_share_cents: number; fee_cents: number; own_places_cents: number; damage_cents: number; invoices_cents: number };
   cash: { received_cents: number; refunded_cents: number; payouts_cents: number };
   costs: { expenses_cents: number; staff_commission_cents: number; partner_commission_cents: number; payroll: Record<string, number> };
   statements: { owners: number; sent: number; net_to_owners_cents: number };
@@ -32,7 +32,7 @@ export default async function Company({ searchParams }: { searchParams: Promise<
     <p className="mb-3"><Badge tone={d.status === 'final' ? 'dark' : 'gold'}>{d.status === 'final' ? `Final${d.final_by ? `, by ${d.final_by}` : ''}` : d.status === 'draft' ? 'Draft' : 'Live figures (not drafted yet)'}</Badge></p>
     <div className="grid md:grid-cols-2 gap-4">
       <Card title="Booked"><Row k="Stays" v={String(f.booked.stays)} /><Row k="Nights" v={String(f.booked.nights)} /><Row k="Nights revenue" v={$(f.booked.nights_cents)} /><Row k="Cleaning fees" v={$(f.booked.cleaning_cents)} />
-        <Row k="Taxes collected (to remit)" v={$(f.booked.tax_cents)} /><Row k="Owners' share" v={$(f.booked.owner_share_cents)} /><Row k="Management fees" v={$(f.booked.fee_cents)} /><Row k="Our own places" v={$(f.booked.own_places_cents)} /><Row k="Damage kept from holds" v={$(f.booked.damage_cents)} /></Card>
+        <Row k="Taxes collected (to remit)" v={$(f.booked.tax_cents)} /><Row k="Owners' share" v={$(f.booked.owner_share_cents)} /><Row k="Management fees" v={$(f.booked.fee_cents)} /><Row k="Our own places" v={$(f.booked.own_places_cents)} /><Row k="Damage kept from holds" v={$(f.booked.damage_cents)} /><Row k="Other invoices paid" v={$(f.booked.invoices_cents)} /></Card>
       <Card title="Cash"><Row k="Received from guests" v={$(f.cash.received_cents)} /><Row k="Refunded" v={$(f.cash.refunded_cents)} /><Row k="Paid out to owners and partners" v={$(f.cash.payouts_cents)} />
         <Row k="Owner statements" v={`${f.statements.sent} of ${f.statements.owners} sent`} /><Row k="Net to owners on statements" v={$(f.statements.net_to_owners_cents)} /></Card>
       <Card title="Costs"><Row k="Our expenses" v={$(f.costs.expenses_cents)} /><Row k="Sales commissions" v={$(f.costs.staff_commission_cents)} /><Row k="Partner commissions" v={$(f.costs.partner_commission_cents)} />

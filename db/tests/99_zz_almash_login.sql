@@ -1,4 +1,4 @@
--- REQ-114: the account a proven address opens (0280).
+-- REQ-114: the account a proven address opens (0295).
 select test.suite('almash login');
 insert into app.customer (name, email) values ('Alma Guest', 'alma-login@example.test'), ('Bea Guest', 'bea-login@example.test');
 create temp table al as select app.account_almash('Alma-Login@example.test') as j;

@@ -1,0 +1,32 @@
+-- 0281 (almash REQ-150): the receipt on an expense, and an expense that comes back every month.
+set timezone to 'America/Toronto';
+select test.suite('expense receipts');
+select test.mk_staff('Farah', 'finance');
+select test.mk_staff('Otto', 'operations');
+select test.mk_staff('Gwen', 'guest_support');
+insert into app.listing (slug, category, title, location_label, city_id, price_cents, price_unit, property_type, max_guests) values ('er-1', 'property', 'Receipt Place', 'Downtown', 'toronto', 10000, 'night', 'condo', 2);
+create function pg_temp.does(p_who text, p_name text, p jsonb) returns jsonb language sql as $$ select app.door(test.id('staff:' || p_who), 'aal2', 'staff_do', p_name, p) $$;
+create function pg_temp.file(p_who text, p_id uuid) returns jsonb language sql as $$ select app.door(test.id('staff:' || p_who), 'aal2', 'staff_read', 'file', jsonb_build_object('id', p_id)) $$;
+create temp table e as select (pg_temp.does('Otto', 'expense_add', jsonb_build_object('listing_id', (select id from app.listing where slug = 'er-1'), 'amount', '45.10', 'category', 'supplies', 'note', 'Towels', 'paid_with', 'company')) ->> 'id')::uuid as id;
+select test.throws('only a photo or a PDF', format($$ select pg_temp.does('Otto', 'expense_receipt', '{"id": "%s", "key": "expenses/x", "content_type": "text/html"}') $$, id), 'Send a photo or a PDF.') from e;
+select pg_temp.does('Otto', 'expense_receipt', jsonb_build_object('id', id, 'key', 'expenses/er/one', 'content_type', 'image/jpeg')) from e;
+select test.eq('Finance opens the receipt', pg_temp.file('Farah', id) ->> 'key', 'expenses/er/one') from e;
+select test.throws('Guest support does not', format($$ select pg_temp.file('Gwen', '%s') $$, id), 'Your role does not allow this.') from e;
+select test.throws('Operations does not change one that is there', format($$ select pg_temp.does('Otto', 'expense_receipt', '{"id": "%s", "key": "expenses/er/two", "content_type": "image/jpeg"}') $$, id), 'It has a receipt already. Finance can put another one in its place.') from e;
+select test.eq('Finance does, and the file before is handed back', pg_temp.does('Farah', 'expense_receipt', jsonb_build_object('id', id, 'key', 'expenses/er/two', 'content_type', 'application/pdf')) ->> 'before', 'expenses/er/one') from e;
+select test.ok('the list says there is one', (select (x ->> 'receipt') = 'application/pdf' from e, jsonb_array_elements(app.door(test.id('staff:Farah'), 'aal2', 'staff_read', 'expenses', '{}') -> 'rows') x where x ->> 'id' = e.id::text));
+select test.ok('a file nobody knows stays closed', pg_temp.file('Farah', gen_random_uuid()) is null);
+
+select test.eq('the last day of a short month', app.month_day('2027-02-10', 31)::text || ' ' || app.month_day('2027-03-01', 31), '2027-02-28 2027-03-31');
+select test.throws('Operations does not plan them', format($$ select pg_temp.does('Otto', 'expense_repeat_add', '{"listing_id": "%s", "amount": "60", "category": "utilities", "note": "Internet", "day": "5"}') $$, (select id from app.listing where slug = 'er-1')), 'Your role does not allow this.');
+create temp table r as select (pg_temp.does('Farah', 'expense_repeat_add', jsonb_build_object('listing_id', (select id from app.listing where slug = 'er-1'), 'amount', '60', 'category', 'utilities', 'note', 'Internet', 'day', extract(day from current_date)::text)) ->> 'id')::uuid as id;
+select app.expense_repeat_due(); select app.expense_repeat_due();
+select test.eq('its day: one To do of Finance that opens it', (select count(*)::int from app.todo t, r where t.ref = 'exprepeat:' || r.id || ':' || current_date and t.role = 'finance' and t.url = '/staff/expenses?on=' || r.id and t.done_at is null), 1);
+select test.eq('nothing is recorded by itself', (select count(*)::int from app.owner_expense where note = 'Internet'), 0);
+select pg_temp.does('Farah', 'expense_repeat_do', jsonb_build_object('id', id, 'do', 'record', 'amount', '61.25')) from r;
+select test.eq('a person records it, with this month''s amount', (select amount_cents || ' ' || spent_on from app.owner_expense where note = 'Internet'), '6125 ' || current_date);
+select test.ok('the To do is closed and it comes back next month', (select (select done_at is not null from app.todo where ref = 'exprepeat:' || r.id || ':' || current_date) and x.next_on = app.month_day((date_trunc('month', current_date) + interval '1 month')::date, x.day) from app.expense_repeat x join r using (id)));
+select test.ok('not twice in one month', (select count(*) = 1 from app.owner_expense where note = 'Internet'));
+select test.throws('a second press says so', format($$ select pg_temp.does('Farah', 'expense_repeat_do', '{"id": "%s", "do": "record"}') $$, id)) from r;
+select pg_temp.does('Farah', 'expense_repeat_do', jsonb_build_object('id', id, 'do', 'stop')) from r;
+select test.eq('stopped: it is off the list', (select count(*)::int from r, jsonb_array_elements(app.door(test.id('staff:Farah'), 'aal2', 'staff_read', 'expenses', '{}') -> 'repeats') x where x ->> 'id' = r.id::text), 0);

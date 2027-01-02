@@ -63,7 +63,7 @@ export function StaffScreen({ path, open, onAuth, onStepUp }: Props) {
     }
   }), [open, load, onAuth, path]);
 
-  if (!doc) return <Screen>{err ? <><Note kind="bad">{err.text}</Note><Button title="Try again" onPress={load} /></> : <Skeleton lines={6} />}</Screen>;
+  if (!doc) return <Screen>{err ? <><Note kind="bad">{err.text}</Note>{err.code === 'refused' ? null : <Button title="Try again" onPress={load} />}</> : <Skeleton lines={6} />}</Screen>;
   const blocks = q ? filterBlocks(doc.blocks, q) : doc.blocks;
   const pull = (doc.pull ?? []).map((p) => ({ id: p.id, label: p.label }));
   return (

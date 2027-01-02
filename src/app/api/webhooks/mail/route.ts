@@ -1,6 +1,7 @@
 import { takeMail } from '@almash/kit/mail-in';
 import { rpc } from '@/lib/db/repo';
 import { mailDesks } from '@/lib/mail-desks';
+import { calendarAnswer } from '@/lib/invites';
 import { env } from '@/server/env';
 import { settings } from '@/server/public';
 
@@ -9,5 +10,5 @@ import { settings } from '@/server/public';
 // the website's AI, an agent and then a person answer. A failure answers 500, so the worker sends it again.
 export const dynamic = 'force-dynamic';
 const CUSTOMER = /\b(book(ing)?|stay(ing)?|rent(al|ing)?|check[- ]?(in|out)|guests?|nights?|cottage|condo|villa|yacht|my (place|property)|BK-?\d+)\b/i;
-export const POST = async (req: Request): Promise<Response> => { const pay = (await settings()).etransfer_email; return takeMail(req, { secret: env('MAIL_IN_SECRET') ?? '', ours: mailDesks(pay), customer: CUSTOMER, file: (p) => rpc('inbox_mail_in', { p }),
+export const POST = async (req: Request): Promise<Response> => { const pay = (await settings()).etransfer_email; return takeMail(req, { secret: env('MAIL_IN_SECRET') ?? '', ours: mailDesks(pay), customer: CUSTOMER, file: (p) => rpc('inbox_mail_in', { p: calendarAnswer(p) }),
   payTo: [pay].filter(Boolean), receipt: (p) => rpc('bank_receipt_take', { p }) }); };

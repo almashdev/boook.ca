@@ -9,7 +9,7 @@ export type GameKind = 'wheel' | 'scratch' | 'blackjack' | 'cups' | 'plinko' | '
 export const GAMES: GameKind[] = ['wheel', 'scratch', 'blackjack', 'cups', 'plinko', 'pack', 'coin', 'dice', 'slots', 'drop', 'mystery', 'jar'];
 
 /** Where the game never opens: a person who reads their stay, signs, pays or fills in a claim is not interrupted. */
-export const gameStaysAway = (path: string): boolean => /^\/(account|owner|offer|pay|my-request|claim|link-expired|unsubscribe)(\/|$)/.test(path);
+export const gameStaysAway = (path: string): boolean => /^\/(account|owner|offer|pay|my-request|call|claim|link-expired|unsubscribe)(\/|$)/.test(path);
 
 /** The games this browser has shown in the current round, with one more: once every game on was shown, a new round
  *  starts with the one just shown (so the next is never the same twice in a row). */

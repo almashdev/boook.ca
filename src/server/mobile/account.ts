@@ -17,6 +17,7 @@ import { investorDeps, investorFeedItems } from '../investor';
 import { payoutRefresh, payoutSetupUrl } from '../owners';
 import { startTip } from '../tips';
 import { owedFor, payOwed } from '../owed';
+import { askEmailChange } from '../email-change';
 import { guestHold } from '../deposit-hold';
 import { uploadKey } from '@almash/kit/uploads/server';
 import { addOnce, filesOf, picked, queuedCharge, queuedId, queuedIssue } from '../uploads';
@@ -39,6 +40,7 @@ const deps: Deps = {
   owed: owedFor,
   payOwed,
   hold: guestHold,
+  emailChange: askEmailChange,
   chargeKit: async (session, charge) => {
     const k = await rpc<Parameters<typeof kitPdf>[0] | null>('account_charge_kit', { p_session: session, p_charge: charge });
     return k ? { name: `boook-dispute-kit-${charge}.pdf`, b64: b64(await kitPdf(k)) } : null;
@@ -54,6 +56,11 @@ const deps: Deps = {
   },
   evidence: async (session, id) => {
     const f = await rpc<{ key: string; content_type: string } | null>('account_evidence_file', { p_session: session, p_evidence: id });
+    const obj = f ? await fileStore()?.get(f.key) : null;
+    return f && obj ? { content_type: f.content_type, b64: b64(obj.body) } : null;
+  },
+  ownerFile: async (session, id) => {
+    const f = await rpc<{ key: string; content_type: string } | null>('owner_file', { p_session: session, p_id: id });
     const obj = f ? await fileStore()?.get(f.key) : null;
     return f && obj ? { content_type: f.content_type, b64: b64(obj.body) } : null;
   },
@@ -122,6 +129,11 @@ export const HANDLERS: Record<string, Handler> = {
   'POST /stays/:id/issue': queued('POST /stays/:id/issue', STAY, queuedIssue),
   'POST /stays/:id/guest-id': queued('POST /stays/:id/guest-id', STAY, queuedId),
   'POST /charges/upload': queued('POST /charges/upload', CHARGE, queuedCharge, 'charge'),
+  'POST /owner/files': queued('POST /owner/files', /^[a-z]{1,20}$/, (me, kind, f, key) => {
+    const file = filesOf(f, 'file', 1, key)[0], t = (k: string) => String(f.get(k) ?? '').slice(0, 40);
+    if (!file) throw new UploadProblem('Choose a photo or a PDF.');
+    return addOnce({ id: me.id, customer: true }, { place: 'owner-file', key, file, prefix: `owner-files/${me.id}`, pdf: true }, (saved) => rpc('owner_file_add', { p_session: me.session, p: { kind, listing_id: t('listing_id'), expires_on: t('expires_on'), ...saved } }));
+  }, 'kind'),
   'POST /stays/:id/arrival-photos': queued('POST /stays/:id/arrival-photos', STAY, photo('arrival-photo', 'checkin', 'account_checkin_photo', (number) => ({ number }))),
   'POST /owner/properties/:id/photos': queued('POST /owner/properties/:id/photos', UUID, photo('listing-photo', 'listings', 'owner_photo_add', (listing_id, f) => ({ listing_id, picked: picked(f) })))
 };
