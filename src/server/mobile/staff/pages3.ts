@@ -173,7 +173,7 @@ export const PAGE_C: Record<string, Page> = {
     }
   },
   '/staff/pay': {
-    reads: (c) => [{ key: 'p', name: 'my_pay', p: {} }, ...(c.role === 'admin' || c.role === 'finance' ? [] : [{ key: 't', name: 'tips' }])],
+    reads: () => [{ key: 'p', name: 'my_pay', p: {} }, { key: 't', name: 'tips', p: { mine: true } }],
     build: (c, d) => { const x = d.p; const ST: Record<string, string> = { accrued: 'Counting (the month is open)', approved: 'Approved, to be paid', paid: 'Paid' };
       return doc('/staff/pay', 'My pay and scorecard', { lead: "Your week against your role's targets, your commissions and your pay statements. Only you and our Finance team see your money." },
         x.card ? card(`This week (from ${x.card.week})`, list('No targets for your role yet.', [...x.card.kpis.map((k: J) => ({ key: k.key, title: k.label, sub: k.target === null ? 'For the record' : `Target ${kpi(k.target, k.unit)}`, meta: kpi(k.value, k.unit),

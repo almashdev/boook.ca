@@ -115,6 +115,14 @@ try {
     const row = (await as(role, '/staff/pay')).getByRole('listitem').filter({ hasText: number });
     await expect(row).toHaveCount(1); await expect(row).toContainText('$37.50'); await expect(row).toContainText('to be paid'); await refused(role, '/staff/tips');
   }
+  for (const role of ['admin', 'finance']) {
+    step = `tip: ${role} sees their own share on My pay, and nobody else's`;
+    const row = async () => (await as(role, '/staff/pay')).getByRole('listitem').filter({ hasText: number });
+    await expect(await row()).toHaveCount(0);
+    sql(`update app.tip_share set staff_id = '${staffId(role)}' where role = 'sales' and tip_id = (select id from app.tip where booking_id = '${left}')`);
+    await expect(await row()).toHaveCount(1); await expect(await row()).toContainText('$37.50');
+    sql(`update app.tip_share set staff_id = '${staffId('sales')}' where role = 'sales' and tip_id = (select id from app.tip where booking_id = '${left}')`);
+  }
   step = 'tip: Finance records both as paid';
   for (const person of ['Widget crew', 'Widget sales']) {
     const row = (await as('finance', '/staff/tips')).getByRole('listitem').filter({ hasText: number }).filter({ hasText: person });

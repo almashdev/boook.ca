@@ -1603,6 +1603,7 @@ export interface Functions {
   todo_rule_of: { t: unknown };
   todo_rules_apply: {  };
   todo_seen: { p_role: unknown; p_person: unknown };
+  todo_shown: { d: unknown };
   todo_tell: { p_to: unknown; p_code: unknown; p_title: unknown; p_body: unknown; p_url: unknown };
   todo_waits_for: { t: unknown };
   token_hash: { p: unknown };

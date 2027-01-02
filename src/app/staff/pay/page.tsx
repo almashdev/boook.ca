@@ -15,9 +15,8 @@ const STATUS: Record<string, string> = { accrued: 'Counting (the month is open)'
 export default async function MyPay({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const staff = await requireStaff('/staff/pay');
   const sp = await searchParams;
-  // Finance and Admins read every share on Tips; anyone else gets their own only, so it shows here the moment a guest tips
-  const all = staff.role === 'finance' || staff.role === 'admin';
-  const [d, t] = await Promise.all([door<Data>(staff, 'staff_read', 'my_pay', {}), all ? { shares: [] } : door<{ shares: Tip[] }>(staff, 'staff_read', 'tips')]);
+  // your own shares only, also for Finance and Admins, so a share shows here the moment a guest tips
+  const [d, t] = await Promise.all([door<Data>(staff, 'staff_read', 'my_pay', {}), door<{ shares: Tip[] }>(staff, 'staff_read', 'tips', { mine: true })]);
   return (<>
     <Head title="My pay and scorecard" lead="Your week, commissions and pay statements. Only you and Finance see your money." />
     <Flash sp={sp} />
