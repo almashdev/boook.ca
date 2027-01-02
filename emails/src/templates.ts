@@ -196,6 +196,7 @@ export const TEMPLATES = {
   owner_agreement_signed: notice('See my signed copy', WHY_OWNER),
   owner_property_submitted: notice('See my property', WHY_OWNER),
   owner_property_changes: notice('Make the changes', WHY_OWNER),
+  owner_document_returned: notice('Send it again', WHY_OWNER, '/owner/documents'),
   owner_property_live: notice('See my property', WHY_OWNER),
   owner_property_step: notice('Open my property', WHY_OWNER),
   owner_property_nudge: notice('Open my property', WHY_OWNER),
@@ -349,7 +350,7 @@ export const TEMPLATES = {
 };
 export type Code = keyof typeof TEMPLATES;
 /** Notices written by the database (app.notice) and emailed by the minute tick, one template shape for all. */
-export const NOTICE_CODES = ['security_new_sign_in', 'security_email_changed', 'security_payout_changed', 'supply_listing_decided', 'owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_property_live', 'owner_property_step', 'owner_property_nudge',
+export const NOTICE_CODES = ['security_new_sign_in', 'security_email_changed', 'security_payout_changed', 'supply_listing_decided', 'owner_agreement_ready', 'owner_agreement_signed', 'owner_property_submitted', 'owner_property_changes', 'owner_document_returned', 'owner_property_live', 'owner_property_step', 'owner_property_nudge',
   'checkin_visit_due', 'checkin_visit_followup', 'checkin_visit_booked', 'owner_stay_new', 'owner_stay_changed',
   'owner_stay_completed', 'owner_weekly_summary', 'owner_statement_ready', 'owner_expense_added', 'owner_payout_sent', 'owner_payout_setup', 'owner_payout_failed', 'owner_offline_decided', 'owner_fix_details', 'guest_fix_details',
   'partner_commission_earned', 'partner_commission_approved', 'partner_payout_sent', 'partner_payout_setup', 'partner_payout_failed',

@@ -151,6 +151,7 @@ export function makeAdminHandlers(d: AdminDeps): Record<string, AdminHandler> {
     'GET /admin/academy': admin(async (_c, st) => ok(await d.learnRead(st.id))),
     'GET /admin/deck': admin(async () => ok(d.deck())),
     'GET /admin/investors': admin(async (_c, st) => ok(await d.investorRead(st.id))),
+    'GET /admin/addresses': admin(async (c) => ok(await d.rpc('address_search', { p_q: (c.url.searchParams.get('q') ?? '').slice(0, 120) }))),
     'GET /admin/self-healing': admin(async (_c, st) => ok(await d.rpc('heal_status', { p_by: st.id }))),
     'GET /admin/reply-channels': admin(async () => ok(await d.rpc('reply_channel_matrix', {}))),
     'GET /admin/agents': admin(async (_c, st) => { const o = await d.rpc<AgentOverview>('agent_overview', { p_staff: st.id }); return ok({ ...o, changes: changeRows({ did: o?.did, roles: o?.roles ?? [] }) }); }),

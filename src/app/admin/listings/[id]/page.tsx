@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Badge, btn, btn2, Card, Flash, Head, input, when } from '@/features/portal/ui';
 import { feedAdd, feedRemove, listingOwner, listingSave } from '@/server/actions/staff';
 import { CATEGORY_LABELS } from '@/lib/cards';
+import { AddressField } from '@/features/addresses/AddressField';
 import { dayRange } from '@/lib/dates';
 import { origin } from '@/server/env';
 import { door, requireAdmin } from '@/server/session';
@@ -49,7 +50,7 @@ export default async function ListingEdit({ params, searchParams }: { params: Pr
         {sel('market', 'Marketplace filter', kept('market', [['Toronto', 'Toronto'], ['GTA', 'GTA']]))}
         {sel('city_id', 'City', d.cities.map((c) => [c.id, c.name]), 'No city')}
         {sel('area_id', 'Neighbourhood', d.areas.map((a) => [a.id, a.name]), 'No neighbourhood')}
-        <label className="text-sm block md:col-span-2">Exact address <span className="text-xs text-gray-500">(private: never on the site; a guest sees it only with a paid, signed stay)</span><input name="exact_address" defaultValue={v(l, 'exact_address')} autoComplete="off" className={input} /></label>
+        <label className="text-sm block md:col-span-2">Exact address <span className="text-xs text-gray-500">(private: never on the site; a guest sees it only with a paid, signed stay)</span><AddressField name="exact_address" label="Exact address (private)" value={v(l, 'exact_address')} autoComplete="off" className={input} /></label>
       </div></Card>
       <Card title="Price and space"><div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
         <label className="text-sm block">Price (dollars)<input name="price" type="number" inputMode="decimal" min="0" step="0.01" required defaultValue={l ? String(Number(l.price_cents) / 100) : ''} className={input} /></label>

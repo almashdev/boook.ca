@@ -24,7 +24,7 @@ export type Block =
   /** `steps`: the form is asked in two short steps, the second from the field `from` on. An app build from before shows it as one. */
   | { t: 'form'; title?: string; fields: Field[]; act: Act; /** shows what `act` would send, and sends nothing; an app build from before leaves it out */ look?: Act; steps?: { from: string; titles: [string, string] } }
   | { t: 'acts'; items: Act[] }
-  | { t: 'files'; ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' | 'supply' }
+  | { t: 'files'; ids: string[]; alt: string; base: 'files' | 'photos' | 'evidence' | 'supply'; /** they are PDFs: each has a button that opens it */ pdf?: boolean }
   | { t: 'chat'; items: Array<{ key: string; mine: boolean; who: string; body: string; at: string }> }
   | { t: 'nights'; days: string[]; rows: Array<{ key: string; title: string; cells: Array<'' | 'stay' | 'confirmed' | 'block' | 'clash'>; note?: string }> }
   | { t: 'link'; label: string; go: string }

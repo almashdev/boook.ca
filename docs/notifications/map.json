@@ -81,6 +81,7 @@
   "owner_agreement_signed": {"roles": ["owner"], "channels": ["email", "inbox", "push"], "surfaces": ["alert"], "opens": "/owner/agreements/:token"},
   "owner_property_submitted": {"roles": ["owner"], "channels": ["email", "inbox", "push"], "surfaces": ["alert"], "opens": "/owner/properties/:id"},
   "owner_property_changes": {"roles": ["owner"], "channels": ["email", "inbox", "push"], "surfaces": ["alert", "widget"], "opens": "/owner/properties/:id"},
+  "owner_document_returned": {"roles": ["owner"], "channels": ["email", "inbox", "push"], "surfaces": ["alert"], "opens": "/owner/documents"},
   "owner_property_live": {"roles": ["owner"], "channels": ["email", "inbox", "push"], "surfaces": ["alert"], "opens": "/owner/properties/:id"},
   "owner_stay_new": {"roles": ["owner"], "channels": ["email", "inbox", "push"], "surfaces": ["alert", "widget"], "opens": "/owner/stays"},
   "owner_stay_changed": {"roles": ["owner"], "channels": ["email", "inbox", "push"], "surfaces": ["alert", "widget"], "opens": "/owner/stays"},

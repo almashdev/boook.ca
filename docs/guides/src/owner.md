@@ -31,6 +31,17 @@ sort: 11
 1. When our team sends your agreement it shows under **To do** and you get an email. Press **Read and sign**.
 2. Read the whole text: the management fee, your price limits, statements, payouts, expenses and how to end it.
 3. Tick that you agree, type your full name, draw your signature in the box (**Draw again** starts over) and press **Sign the agreement**. Your signed copy is kept under **Documents**, exactly as you signed it.
+4. Your agreement says how our fee works: a percent of the nights, a percent that changes with the number of live places, or a flat amount a month for each live place. A change starts on the first of a month, after you sign, and never changes a statement you already have.
+
+## Send us your papers {#papers}
+> blurb: Proof of ownership, insurance and licences, checked by our team.
+
+1. Open **Documents**. Under **Files we need from you**, choose what the file is and for which property.
+2. Type the day it ends when it has one. Insurance always does.
+3. Choose a PDF or a photo and press **Send the file** (in the app, **Take a photo**, **Choose a photo** or **Choose a PDF**).
+4. Each file says **Waiting for our check**, **Approved** or **Please send again** with what is missing. We email you when one comes back. You can remove a file that is not approved.
+
+Only you and the people who check them can open these files.
 
 ## Going live {#live}
 > blurb: Our team reviews every property before guests see it.
@@ -69,7 +80,7 @@ Each property page shows **Your steps to go live**: every step, whose turn it is
 ## Statements and payouts {#money}
 > blurb: Once a month, checked by our Finance team.
 
-1. Early each month our Finance team checks and sends your statement for the month before: the stays that ended, the fee, damage guests paid for, expenses and the amount for you.
+1. Early each month our Finance team checks and sends your statement for the month before: the stays that ended, the fee, damage guests paid for, expenses and the amount for you. With a flat monthly fee, the amount for each place stands on its own line.
 2. Open **Statements** to read it. Press **Print or save as PDF** to keep a copy.
 3. We write to you when our management fee changes, with the day, the new fee and the fee before. A property with a signed agreement keeps its fee.
 4. Under **Year summary for your taxes**, take each year as **PDF** or **Spreadsheet (CSV)**: revenue, our fee, expenses and payouts by month and by property.

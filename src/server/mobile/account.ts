@@ -57,6 +57,11 @@ const deps: Deps = {
     const obj = f ? await fileStore()?.get(f.key) : null;
     return f && obj ? { content_type: f.content_type, b64: b64(obj.body) } : null;
   },
+  ownerFile: async (session, id) => {
+    const f = await rpc<{ key: string; content_type: string } | null>('owner_file', { p_session: session, p_id: id });
+    const obj = f ? await fileStore()?.get(f.key) : null;
+    return f && obj ? { content_type: f.content_type, b64: b64(obj.body) } : null;
+  },
   photo: async (session, id) => {
     const f = await rpc<{ key: string; content_type: string } | null>('photo_get', { p_id: id, p_session: session, p_staff: null });
     const obj = f ? await fileStore()?.get(f.key) : null;
@@ -122,6 +127,11 @@ export const HANDLERS: Record<string, Handler> = {
   'POST /stays/:id/issue': queued('POST /stays/:id/issue', STAY, queuedIssue),
   'POST /stays/:id/guest-id': queued('POST /stays/:id/guest-id', STAY, queuedId),
   'POST /charges/upload': queued('POST /charges/upload', CHARGE, queuedCharge, 'charge'),
+  'POST /owner/files': queued('POST /owner/files', /^[a-z]{1,20}$/, (me, kind, f, key) => {
+    const file = filesOf(f, 'file', 1, key)[0], t = (k: string) => String(f.get(k) ?? '').slice(0, 40);
+    if (!file) throw new UploadProblem('Choose a photo or a PDF.');
+    return addOnce({ id: me.id, customer: true }, { place: 'owner-file', key, file, prefix: `owner-files/${me.id}`, pdf: true }, (saved) => rpc('owner_file_add', { p_session: me.session, p: { kind, listing_id: t('listing_id'), expires_on: t('expires_on'), ...saved } }));
+  }, 'kind'),
   'POST /stays/:id/arrival-photos': queued('POST /stays/:id/arrival-photos', STAY, photo('arrival-photo', 'checkin', 'account_checkin_photo', (number) => ({ number }))),
   'POST /owner/properties/:id/photos': queued('POST /owner/properties/:id/photos', UUID, photo('listing-photo', 'listings', 'owner_photo_add', (listing_id, f) => ({ listing_id, picked: picked(f) })))
 };

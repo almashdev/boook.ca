@@ -1,11 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { stop } from '@almash/kit/time';
 import { CLAIM_WORDS, claimActs, claimLine, type ClaimRow } from '@almash/kit/claim';
-import { PHOTO_OPS } from '../../../lib/photo-edit.ts';
+import { COVER_AUTO, COVER_BEST, PHOTO_OPS } from '../../../lib/photo-edit.ts';
 import { payoutAwxCheck, payoutAwxLine } from '../../../lib/payout-awx.ts';
 import { acts, badge, card, f, form, kv, list, opts, statusTone, text, warnCard, when, words, wordsCap, type Block, type Item } from './doc.ts';
 import { ACTION_WORDS, SOCIAL_EMPTY, SOCIAL_INTRO, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 import { ledgerCsv, ledgerTables as tables, VIEWS } from '@almash/kit/ledger';
+import { FEE_PLANS, TIERS_HINT } from '../../../lib/fee-plan.ts';
+import { OWNER_FILE_STATUS } from '../../../lib/owner-files.ts';
+import { mayDo } from './actions.ts';
 import { A, rowsOf, chips, dataChecks, doc, history, link, money, signed, type Page } from './pages.ts';
 
 type J = any;
@@ -110,13 +113,14 @@ export const PAGE_C: Record<string, Page> = {
   '/staff/owners/[id]': {
     reads: (c) => [{ key: 'o', name: 'owner', p: { id: c.id } }],
     build: (c, d) => { const o = d.o; const id = o.id; const last = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
-      return doc(`/staff/owners/${id}`, o.name, { lead: `${o.email}${o.phone ? `, ${o.phone}` : ''}${o.company ? `, ${o.company}` : ''}. Owner since ${stop(when(o.created_at))} Fee now ${o.fee_now}%.` },
+      return doc(`/staff/owners/${id}`, o.name, { lead: `${o.email}${o.phone ? `, ${o.phone}` : ''}${o.company ? `, ${o.company}` : ''}. Owner since ${stop(when(o.created_at))} Fee now ${o.fee_words}.` },
         dataChecks(o.data_checks, 'owner', id),
         card('Properties', list('No properties yet. The owner adds them in their account, starting with the address.', o.listings.map((l: J) => ({ key: l.id, title: l.title, sub: `${l.price ? money(l.price) : 'not set'}. Owner limits ${l.min !== null ? money(l.min) : 'none'} to ${l.max !== null ? money(l.max) : 'none'}. ${l.blockers.length ? `Missing: ${l.blockers.join('; ')}` : ''}`.trim(), badges: [badge(l.status === 'live' ? 'live' : words(l.review))], go: `/staff/owners/listing/${l.id}` })))),
         card('Agreements', o.agreements.some((a: J) => a.status === 'sent') ? text("Waiting for the owner's signature. No property of theirs goes live until it is signed.") : null,
           o.agreements.some((a: J) => a.status === 'sent') && ['sales', 'guest_support', 'admin'].includes(c.role) ? acts(A('agreement_remind', 'Send reminder', { owner_id: id }, { tone: 'quiet' })) : null,
-          list('', o.agreements.map((a: J) => ({ key: a.id, title: `${a.listing ?? 'All properties'}, ${a.fee_pct}%`, sub: `sent ${when(a.sent_at)}${a.signed_at ? `, signed ${when(a.signed_at)} by ${a.signer}` : ''} (fingerprint ${a.sha})`, badges: [badge(a.status, a.status === 'signed' ? 'dark' : a.status === 'sent' ? 'gold' : 'plain')] }))),
-          c.role === 'sales' || c.role === 'admin' ? form([f('listing_id', 'For', 'select', { options: [{ value: '', label: 'All their properties' }, ...o.listings.map((l: J) => ({ value: l.id, label: l.title }))] }), f('fee_pct', `Fee % (empty: ${o.fee_now}%)`, 'number', { min: 0, max: 100 }), f('reason', 'Reason if above the table', 'text')], A('agreement_send', 'Send the management agreement', { owner_id: id })) : null),
+          list('', o.agreements.map((a: J) => ({ key: a.id, title: `${a.listing ?? 'All properties'}, ${a.fee_words}`, sub: `sent ${when(a.sent_at)}${a.signed_at ? `, signed ${when(a.signed_at)} by ${a.signer}` : ''} (fingerprint ${a.sha})`, badges: [badge(a.status, a.status === 'signed' ? 'dark' : a.status === 'sent' ? 'gold' : 'plain')] }))),
+          c.role === 'sales' || c.role === 'admin' ? form([f('listing_id', 'For', 'select', { options: [{ value: '', label: 'All their properties' }, ...o.listings.map((l: J) => ({ value: l.id, label: l.title }))] }), f('fee_pct', `Fee % (empty: ${o.fee_usual}%; with a flat amount: 0)`, 'number', { min: 0, max: 100 }), f('plan', 'How the fee works', 'select', { options: opts(...FEE_PLANS), value: '' }), f('tiers', 'Steps: places, then percent', 'text', { max: 200, hint: TIERS_HINT }), f('monthly', 'Flat amount a month for each place ($)', 'number', { min: 1 }), f('starts', 'Own terms start with the month of (no date: this month)', 'date'), f('reason', 'Reason (above the table, or own terms)', 'text')], A('agreement_send', 'Send the management agreement', { owner_id: id })) : null),
+        fileReview(o.files, c.role),
         card('Stays', list('No stays yet.', o.stays.map((k: J) => ({ key: k.id, title: `${k.number}${k.own ? ' (own)' : ''}, ${k.listing}`, sub: `${k.check_in} to ${k.check_out}. Revenue ${money(k.split.base_cents)}, fee ${money(k.split.fee_cents)}, owner ${money(k.split.owner_cents)}`, badges: [badge(words(k.status))], go: `/staff/requests/${k.id}` }))),
           c.role === 'finance' || c.role === 'admin' ? form([f('period', 'Month', 'date', { value: last })], A('statement_build', 'Build the statement draft', { owner_id: id }, { tone: 'quiet' })) : null),
         card('Payouts', text(o.payout_account?.enabled ? 'Payout account ready.' : o.payout_account ? `Payout account started, ${o.payout_account.due.length} detail(s) still needed.` : 'No payout account yet: Finance pays by bank transfer and records it on Payouts.')),
@@ -275,6 +279,7 @@ export const PAGE_C: Record<string, Page> = {
         s.status === 'draft' ? card('Check and send', text('Check each stay, the fee, the expenses and the total. Sending emails the owner, keeps it in their account and queues the payout for the amount.'), form([f('note', 'Note to the owner (optional)', 'long', { max: 1000 })], A('statement_send', 'Send to the owner', { id }, { money: true, confirm: 'Send this statement to the owner?' }))) : null,
         card(`Statement for ${monthName(s.period.slice(0, 7))}`, kv([['Owner', `${s.owner}${s.company ? `, ${s.company}` : ''}`], ['Email', s.email ?? ''], ['Built', when(s.built_at)], ...(s.sent_at ? [['Sent', `${when(s.sent_at)}${s.approved_by ? ` by ${s.approved_by}` : ''}`] as [string, string]] : []), ...(s.note ? [['Note', s.note] as [string, string]] : [])])),
         card('Stays', list('No stays on this statement.', s.lines.map((l: J) => ({ key: l.booking_id, title: `${l.listing}, ${l.number}`, sub: `${l.check_in} to ${l.check_out}, ${l.nights} nights${l.status === 'cancelled' ? ', cancelled' : ''}. Nights ${money(l.base_cents)}, fee ${l.fee_pct}% ${money(l.fee_cents)}${l.damage_cents ? `, damage ${money(l.damage_cents)}` : ''}`, meta: signed(l.owner_cents + l.damage_cents) })))),
+        s.monthly?.length ? card('Flat amount for the month', list('', s.monthly.map((m: J) => ({ key: m.listing_id, title: m.listing, meta: `-${money(m.amount_cents)}` }))), text('It is part of the management fee in the total.', true)) : null,
         s.expenses.length ? card('Expenses', list('', s.expenses.map((e: J) => ({ key: e.id, title: `${wordsCap(e.category)}: ${e.note}`, sub: `${e.listing}, ${e.spent_on}`, meta: `-${money(e.amount_cents)}` })))) : null,
         card('Total', kv([['Stay revenue', money(s.stays_cents)], ['Management fee', s.fee_cents ? `-${money(s.fee_cents)}` : money(0)], ...(s.damage_cents ? [['Damage charges passed on', money(s.damage_cents)] as [string, string]] : []), ['Expenses', s.expense_cents ? `-${money(s.expense_cents)}` : money(0)], ...(s.carried_cents ? [['Carried from earlier', signed(s.carried_cents)] as [string, string]] : []), ['For the owner', signed(s.net_cents)]]), s.payout ? text(`Payout ${words(s.payout.status)}, ${money(s.payout.amount_cents)}.`, true) : null),
         s.status !== 'void' ? card('Void', form([f('reason', 'Reason', 'text', { required: true, min: 5 })], A('statement_void', 'Void this statement', { id }, { tone: 'quiet', confirm: 'Void this statement?' })), text("A statement whose payout was sent cannot be voided; put the difference on next month's statement.", true)) : null);
@@ -308,3 +313,13 @@ export const PAGE_C: Record<string, Page> = {
 };
 export { plain };
 void opts; void statusTone;
+
+/** The files of an owner and the two answers, the words of features/staff/OwnerFileReview. The roles that check them open them. */
+function fileReview(files: J[] | null | undefined, role: string): Block {
+  const may = mayDo(role, 'owner_document_review'), rows = files ?? [];
+  return { ...card('Files from the owner', rows.length ? null : text('No files yet. The owner sends them on their Documents page.', true), ...rows.flatMap((d): Block[] => [
+    list('', [{ key: d.id, title: `${d.label}${d.listing ? `, ${d.listing}` : ''}`, sub: [`Sent ${when(d.at)}`, d.expires_on ? `ends ${d.expires_on}` : '', d.by ? `checked by ${d.by}` : '', d.reason ?? ''].filter(Boolean).join('. '), badges: [badge(OWNER_FILE_STATUS[d.status] ?? d.status, d.status === 'approved' ? 'dark' : d.status === 'waiting' ? 'gold' : 'warn')],
+      acts: may ? [...(d.status === 'approved' ? [] : [A('owner_document_review', 'Approve', { id: d.id, decision: 'approve' }, { fields: [f('expires_on', 'Day it ends (needed for insurance)', 'date', { value: d.expires_on ?? '' })] })]),
+        ...(d.status === 'returned' ? [] : [A('owner_document_review', 'Send back', { id: d.id, decision: 'return' }, { tone: 'quiet', fields: [f('reason', 'What is missing (the owner reads it)', 'text', { required: true, min: 5, max: 500 })] })])] : undefined }]),
+    ...(may ? [{ t: 'files' as const, ids: [d.id], alt: d.label, base: 'files' as const, ...(d.pdf ? { pdf: true } : {}) }] : [])])), warn: rows.some((d) => d.status === 'waiting') } as Block;
+}

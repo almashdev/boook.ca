@@ -7,6 +7,7 @@ const post = (path: string, what: string, perMinute = 30): MobileRoute => ({ met
 export const ROUTES: readonly MobileRoute[] = [
   get('/admin/listings', 'Admin: every listing'),
   get('/admin/listings/:id', 'Admin: one listing to edit (id or new), its calendars and owners'),
+  get('/admin/addresses', 'Admin: street address suggestions for a listing'),
   post('/admin/listings/save', 'Admin: save a listing'),
   post('/admin/listings/owner', 'Admin: set a listing owner'),
   post('/admin/listings/feeds/add', 'Admin: connect a listing site calendar'),

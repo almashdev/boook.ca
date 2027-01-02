@@ -39,6 +39,7 @@ export function statementPdf(s: Statement): Promise<Uint8Array> {
     p.h('Stays that ended in the month');
     if (!s.lines.length) p.text('None.');
     else p.table(['Stay', 'Place', 'Dates', 'Nights', 'Revenue', 'Fee', 'Damage', 'Your share'], s.lines.map((l) => [`${l.number}${l.status === 'cancelled' ? ' (cancelled)' : ''}`, l.listing, dayRange(l.check_in, l.check_out), String(l.nights), money(l.base_cents), money(-l.fee_cents), money(l.damage_cents), money(l.owner_cents + l.damage_cents)]), [0.12, 0.2, 0.17, 0.08, 0.12, 0.1, 0.09, 0.12]);
+    if (s.monthly?.length) { p.h('Flat amount for the month'); for (const m of s.monthly) p.pair(m.listing, money(-m.amount_cents)); p.text('It is part of the management fee below.', { grey: true }); }
     p.h('Expenses charged to you');
     if (!s.expenses.length) p.text('None.');
     for (const e of s.expenses) p.pair(`${day(e.spent_on)}, ${e.listing}: ${e.note}`, money(-e.amount_cents));

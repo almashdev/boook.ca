@@ -1,3 +1,4 @@
+import type { OwnerFiles } from '../../../src/lib/owner-files.ts';
 import { createClient, seg, type Answer } from '@almash/kit/native-app/api-core';
 
 // Typed calls for the account slice: the guest account, one stay, the owner portal, the investor portal and the partner
@@ -42,7 +43,7 @@ export interface File64 { name?: string; content_type?: string; b64: string }
 // ---- owner
 export interface OwnerStayRow { number: string; listing_id: string; listing: string; check_in: string; check_out: string; nights: number; guests: number; guest: string; own: boolean; status: string;
   split: { base_cents: number; fee_pct: number; fee_cents: number; owner_cents: number; damage_cents: number } }
-export interface OwnerHome { id: string; name: string | null; email: string; phone: string | null; company: string | null; status: string; fee_pct: number;
+export interface OwnerHome { id: string; name: string | null; email: string; phone: string | null; company: string | null; status: string; fee_pct: number; /** none on a page kept from before */ fee_words?: string;
   properties: Array<{ id: string; title: string; status: string; review: string; review_note: string | null; slug: string; location: string; cover: string | null; blockers: string[] }>;
   /** null, like `todo`, on a page kept on the phone */ upcoming: OwnerStayRow[] | null; month_cents: number; coming_cents: number; paid_year_cents: number; to_sign: Array<{ token: string; title: string; listing: string | null; sent_at: string }>; unread: number; payouts_ready: boolean; todo: OwnerTodo[] | null }
 export interface OwnerTodo { key: string; title: string; body: string; button: string; url: string; first: boolean }
@@ -50,17 +51,18 @@ export interface PerfRates { available: number; booked: number; revenue_cents: n
 export interface OwnerPerformance { since: string | null; months: unknown[]; properties: Array<{ id: string; title: string }>; total: PerfRates; ahead: PerfRates; rows: Array<{ month: string; now: { revenue_cents: number } | null; before: { revenue_cents: number } | null }> }
 export interface OwnerMonth { month: string; today: string; spans: Array<{ from: string; to: string; kind: 'stay' | 'own' | 'block'; label: string; nights?: number }> }
 export interface OwnerPayouts { payouts: Array<{ amount_cents: number; status: string; eligible_at: string; sent_at: string | null; manual: boolean; statement: string | null }>; bank: { holder: string; last4: string; verified: boolean } | null }
+export interface AddressHit { label: string; city_id: string | null }
 export interface OwnerDoc { token: string; title: string; status: string; listing: string | null; sent_at: string; signed_at: string | null }
 export interface StatementRow { id: string; period: string; net_cents: number; stays: number; sent_at: string; payout: string | null }
 export interface Statement { id: string; owner: string; company: string | null; period: string; status: string;
   lines: Array<{ number: string; listing: string; check_in: string; check_out: string; nights: number; status: string; base_cents: number; fee_pct: number; fee_cents: number; damage_cents: number; owner_cents: number }>;
   expenses: Array<{ spent_on: string; listing: string; category: string; note: string; amount_cents: number }>; stays_cents: number; fee_cents: number; damage_cents: number; expense_cents: number; carried_cents: number; net_cents: number;
-  first_period: boolean; first_signed: string | null; note: string | null; sent_at: string | null;
+  /** flat amounts of the month, part of fee_cents; an answer kept from before has none */ monthly?: Array<{ listing_id: string; listing: string; amount_cents: number }>; first_period: boolean; first_signed: string | null; note: string | null; sent_at: string | null;
   payout: { status: string; amount_cents: number; sent_at: string | null; eligible_at: string; manual: boolean } | null }
 export interface Property { id: string; title: string; status: string; review: string; review_note: string | null; slug: string; address: string; description: string | null; bedrooms: number | null; beds: number | null; baths: number | null;
   max_guests: number; amenities: string[] | null; house_rules: string | null; price_cents: number; owner_min_cents: number | null; owner_max_cents: number | null; blockers: string[]; min_photos: number;
   photos: Array<{ id: string; cover: boolean; edit?: string | null }>; calendar: Array<{ from: string; to: string; what: string; id: string | null; mine: boolean }>; offline: Array<{ from: string; to: string | null; status: string; note: string | null }>;
-  agreement: { status: string; token: string; fee_pct: number; signed_at: string | null } | null }
+  cover_auto?: boolean; agreement: { status: string; token: string; fee_pct: number; fee_words?: string; signed_at: string | null } | null }
 export interface PropertyView { property: Property; steps: { stage?: string; [k: string]: unknown } | null; referrals: { scans: number; scans30: number; clicks: Record<string, number> } | null }
 export interface PropertyForm { title: string; description: string; bedrooms: string; beds: string; baths: string; max_guests: string; amenities: string; house_rules: string; price: string; owner_min: string; owner_max: string }
 
@@ -133,6 +135,11 @@ export function createAccountApi(base: string, build: number, getToken: () => Pr
     saveBank: (b: { holder: string; institution_no: string; transit_no: string; account_no: string }) => g.post<Ok>('/owner/bank', b),
     payoutSetup: () => g.post<{ url: string }>('/owner/payout-setup', {}),
     payoutCheck: () => g.post<Ok>('/owner/payout-check', {}),
+    ownerFiles: () => g.get<OwnerFiles>('/owner/files'),
+    ownerFileAdd: (form: FormData, key: string) => upload<{ id: string }>('/owner/files', form, key),
+    ownerFile: (id: string) => g.get<File64>(`/owner/files/${seg(id)}`),
+    ownerFileRemove: (id: string) => g.post<Ok>(`/owner/files/${seg(id)}/remove`),
+    addresses: (q: string) => g.get<AddressHit[]>(`/owner/addresses?q=${encodeURIComponent(q)}`),
     ownerDocuments: () => g.get<OwnerDoc[]>('/owner/documents'),
     statements: () => g.get<StatementRow[]>('/owner/statements'),
     statement: (id: string) => g.get<Statement>(`/owner/statements/${seg(id)}`),

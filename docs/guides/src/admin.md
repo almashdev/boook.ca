@@ -18,6 +18,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 3. The exact address and the access code are private: never on the site. A guest sees them only with a paid, signed stay.
 4. Press **Save**.
 5. **Waiting for dates** counts the people who asked to be told when taken nights open. Open the listing to see which dates. Free those nights and each person gets one email by itself.
+6. While you type an exact address, addresses we know show under it. Press one to fill it in, then add the unit number. Nothing shows until the list of addresses is loaded.
 
 > Watch out: A sample listing shows a stock photo and says so. Never present a sample as a real place.
 
@@ -70,6 +71,7 @@ An Admin has every staff page. The **Admin** group of the menu adds **Settings**
 3. An offline request shows the stays on those dates. Press **Approve** to block the dates (or hide the place when there is no end date); each stay gets a To do to move or cancel it. Or write why and press **Decline**; the owner reads it.
 4. On an owner's page, **Terms and notes (Admin)** sets a fee for that owner with a reason, the status and staff notes. On a listing, **Owner and photos** puts the place under an owner.
 5. In **Settings**, **Owners and payouts** has the management fee, who keeps the cleaning fee, damage charges, the statement day and the payout wait. **Prices, deposits and fees** has the refund limit for Finance (for all refunds of one stay together), **Partners and links** the partner's share and reward, and **Emails, texts and alerts** the texts for urgent notices. **Stays and guests** has **Guests ask to change a stay**, where more nights can say yes by themselves, and the number of failed tries after which an outside calendar counts as unread.
+6. **Turnovers and repairs** has **Nights kept for cleaning between two stays** (0 keeps none). When a stay needs such a night, open it and press **Let this stay use them** with a reason. Two stays on the same night can never be let through. Outside calendars are not told about these nights: set their own preparation time there.
 
 ## Terms updates and charge settings {#terms}
 > blurb: Tell people the terms changed; the money defaults of the stay set.

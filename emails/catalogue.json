@@ -47,6 +47,7 @@
   {"code": "checkin_visit_booked", "to": "guest", "category": "transactional", "when": "A time is booked for the monthly check-in"},
   {"code": "owner_agreement_signed", "to": "owner", "category": "transactional", "when": "The owner signs the management agreement"},
   {"code": "owner_property_submitted", "to": "owner", "category": "transactional", "when": "The owner sends a property for review"},
+  {"code": "owner_document_returned", "to": "owner", "category": "transactional", "when": "Operations or an Admin send back an ownership, insurance or licence file with what is missing"},
   {"code": "owner_property_changes", "to": "owner", "category": "transactional", "when": "Operations ask for changes before a property goes live"},
   {"code": "owner_property_live", "to": "owner", "category": "transactional", "when": "Operations publish the property"},
   {"code": "owner_stay_new", "to": "owner", "category": "transactional", "when": "A stay at the owner's property is confirmed (texted too when it starts within the short notice days)"},

@@ -115,7 +115,7 @@ begin
     update app.owner_document set status = 'returned', reason = left(v_why, 500), reviewed_by = app.me(), reviewed_at = now() where id = d.id returning * into d;
     update app.todo set done_at = now(), closed_note = 'The file was sent back' where ref like 'ownerdocend:' || d.id || ':%' and done_at is null;
     perform app.notice_add(v_customer, null, 'owner_document_returned', 'Please send your ' || lower(app.owner_doc_words(d.kind)) || ' again', v_why, '/owner/documents?on=' || d.id || '#files', false,
-      jsonb_build_object('reason', v_why, 'what', app.owner_doc_words(d.kind)), 'owner_document_returned:' || d.id || ':' || extract(epoch from now())::bigint);
+      jsonb_build_object('what', app.owner_doc_words(d.kind)), 'owner_document_returned:' || d.id || ':' || extract(epoch from now())::bigint);
   else raise exception 'Choose to approve it or to send it back.';
   end if;
   update app.todo set done_at = now() where ref = 'ownerdoc:' || d.id and done_at is null;
